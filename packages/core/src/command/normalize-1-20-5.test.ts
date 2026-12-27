@@ -40,6 +40,7 @@ const tree: CommandTreeNode = { type: "root", children: {
     }) }) }) }) }),
     run: { type: "literal" },
   }),
+  summon: literal({ entity: arg("minecraft:resource", { pos: arg("minecraft:vec3", { nbt: arg("minecraft:nbt_compound_tag") }) }) }),
   say: literal({ message: arg("minecraft:message") }),
   return: literal({ run: { type: "literal" } }),
   particle: literal({ name: { ...arg("minecraft:particle", { pos: arg("minecraft:vec3") }), executable: true } }),
@@ -135,9 +136,20 @@ it.each([
   // The patterns of a banner (#1468).
   ['data modify entity @s Item set value {id:"minecraft:white_banner",Count:1b,tag:{HideFlags:32,BlockEntityTag:{Patterns:[{Color:5,Pattern:"mr"}]}}}',
     'data modify entity @s Item set value {id:"minecraft:white_banner",count:1,components:{"minecraft:banner_patterns":[{color:"lime",pattern:"minecraft:rhombus"}],"minecraft:hide_additional_tooltip":{}}}'],
-  // A tag without a conversion stays, and the line reports it.
-  ['data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:{HideFlags:32}}',
-    'data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:{HideFlags:32}}'],
+  // Keys with a component of their own (#1643).
+  ['give @s stone{HideFlags:1}', 'give @s stone'],
+  ['give @s stone{}', 'give @s stone'],
+  [`give @s iron_pickaxe{CanDestroy:["stone"],Unbreakable:1b,HideFlags:8,Damage:3,display:{Name:'"Key"'},key:7s}`,
+    `give @s iron_pickaxe[can_break={predicates:[{blocks:"minecraft:stone"}],show_in_tooltip:0b},unbreakable={},damage=3,custom_name='"Key"',custom_data={key:7s}]`],
+  ['data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:{HideFlags:32,Unbreakable:0b,Enchantments:[{id:"mending",lvl:1s}]}}',
+    'data modify entity @s Item set value {id:"minecraft:stone",count:1,components:{"minecraft:hide_additional_tooltip":{},"minecraft:enchantments":{levels:{"minecraft:mending":1}}}}'],
+  // A merge goes into the components that the stack has.
+  [`data merge entity @s {Item:{tag:{foo:1b,Unbreakable:1b,Damage:0,display:{Lore:[]}}}}`,
+    'data merge entity @s {Item:{components:{"minecraft:custom_data":{foo:1b},"minecraft:unbreakable":{},"minecraft:damage":0,"minecraft:lore":[]}}}'],
+  // A tag without a conversion stays, and the line reports it. A merge cannot remove a component or replace the enchantments.
+  ...['data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:{RepairCost:1,foo:1b}}',
+    'data modify entity @s Item merge value {tag:{Unbreakable:0b}}', 'data modify entity @s Item merge value {tag:{Enchantments:[{id:"mending",lvl:1s}]}}',
+    'data modify entity @s Item merge value {id:"minecraft:written_book",tag:{title:"a"}}'].map((line): [string, string] => [line, line]),
 ])("normalizes %s to the 1.20.5 IR", (before, after) => {
   const original = parse(old, before);
   const result = normalize1_20_5ItemsAndText(original);
@@ -152,6 +164,26 @@ it.each([
   if (composed.ok && current.ok) expect(withoutSourcePositions(composed.ir)).toEqual(withoutSourcePositions(current.ir));
 });
 
+const summoned = (item: string, type = "item") => `summon ${type} ~ ~ ~ {Tags:["a"],Item:${item}}`;
+// What Java itself makes of these is in versioned-grammar-item-tags.servers.test.ts (#1606).
+it.each([
+  ['{id:"iron_pickaxe",Count:1b,tag:{HideFlags:8,Unbreakable:1b,CanDestroy:["stone","minecraft:oak_log[axis=x]","#logs"],CanPlaceOn:["dirt"],key:7s}}',
+    '{id:"iron_pickaxe",count:1,components:{"minecraft:unbreakable":{},"minecraft:can_break":{predicates:[{blocks:"minecraft:stone"},{blocks:"minecraft:oak_log",state:{axis:"x"}},{blocks:"#minecraft:logs"}],show_in_tooltip:0b},"minecraft:can_place_on":{predicates:[{blocks:"minecraft:dirt"}]},"minecraft:custom_data":{key:7s}}}'],
+  [`{id:"stick",Count:3b,tag:{display:{Name:'"Key"',Lore:['"one"']}}}`, `{id:"stick",count:3,components:{"minecraft:custom_name":'"Key"',"minecraft:lore":['"one"']}}`],
+  // Keys and values without a conversion stay in the tag, and the summon reports them.
+  ['{id:"iron_pickaxe",Count:1b,tag:{CanDestroy:["chest{Lock:\'a\'}"],Damage:3,Trim:{}}}', '{id:"iron_pickaxe",count:1,tag:{CanDestroy:["chest{Lock:\'a\'}"],Trim:{}},components:{"minecraft:damage":3}}'],
+  // A stack without a count is empty.
+  ['{id:"stick"}', '{id:"stick",count:0}'],
+])("converts the tag of a summoned %s", (before, after) => {
+  for (const type of ["item", "item_frame", "minecraft:glow_item_frame"]) {
+    const result = normalize1_20_5ItemsAndText(parse(old, summoned(before, type)));
+    if (!result.ok) throw new Error(result.reason);
+    expect(withoutSourcePositions(result.ir)).toEqual(withoutSourcePositions(parse(next, summoned(after, type))));
+  }
+  const other = parse(old, summoned(before, "chest_minecart"));
+  expect(normalize1_20_5ItemsAndText(other)).toEqual({ ok: true, ir: other });
+});
+
 it("marks the paths written with Count, which the runtime reads and writes as a byte (#1524)", () => {
   const marked = (source: string) => {
     const result = normalizeCommandIR(parse(old, source), "1.20.4");
@@ -164,7 +196,9 @@ it("marks the paths written with Count, which the runtime reads and writes as a 
 });
 
 it.each([
-  ["return run give @s stone{HideFlags:1}", "stone{HideFlags:1}", "専用コンポーネント"],
+  ["return run give @s stone{HideFlags:1,RepairCost:1,Trim:{},foo:1b}", "stone{HideFlags:1,RepairCost:1,Trim:{},foo:1b}", "'RepairCost'・'Trim' は"],
+  ["give @s stone{CanDestroy:[\"chest{Lock:'a'}\"]}", "stone{CanDestroy:[\"chest{Lock:'a'}\"]}", "'CanDestroy' は"],
+  ["clear @s stone{HideFlags:1}", "stone{HideFlags:1}", "専用コンポーネント"],
   ["clear @s stone{}", "stone{}", "空の旧アイテム tag"],
   ["data get entity @s SelectedItem.tag", "SelectedItem.tag", "tag 全体"],
   ["data get entity @s Inventory[{tag:{foo:1b}}].id", "Inventory[{tag:{foo:1b}}].id", "フィルタ"],

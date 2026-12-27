@@ -9,8 +9,8 @@
 | コンポーネント | `give`・`item replace` | 条件（`clear`・`if items`） | 制限 |
 | --- | --- | --- | --- |
 | `attribute_modifiers` | △ | × | アイテムは渡すが、この働きは再現しない（警告は要対応） |
-| `can_break` | ○ | × | ブロック ID の列挙だけ。タグ・状態・NBT の条件とマクロ行では失敗する。BE で同じ ID になるブロック（色違いのベッドなど）は区別しない |
-| `can_place_on` | ○ | × | ブロック ID の列挙だけ。タグ・状態・NBT の条件とマクロ行では失敗する。BE で同じ ID になるブロック（色違いのベッドなど）は区別しない |
+| `can_break` | ○ | × | ブロック ID の列挙だけ。タグ・状態・NBT の条件とマクロ行では失敗する。BE で同じ ID になるブロック（色違いのベッドなど）と、昔 ID を共有していたブロック（`stone` と花崗岩など）は区別しない |
+| `can_place_on` | ○ | × | ブロック ID の列挙だけ。タグ・状態・NBT の条件とマクロ行では失敗する。BE で同じ ID になるブロック（色違いのベッドなど）と、昔 ID を共有していたブロック（`stone` と花崗岩など）は区別しない |
 | `consumable` | △ | × | アイテムは渡すが、この働きは再現しない（警告は要対応） |
 | `custom_data` | ○ | ○ | 型を保つ。積み重なるアイテムでは説明の見えない部分に入れ、説明がなければ1行増える（[方式](../runtime-architecture.md#積み重なるアイテムの独自データ981)） |
 | `custom_model_data` | △ | ○ | 見た目は変わらない。条件で比べる値は残る。条件は有無と完全一致（`=`）だけ |
@@ -53,6 +53,22 @@
 - BE で 1 対 1 に決まらない ID は失敗する。
 - Java と比べたのは代表的な値だけ（[名前・エンチャント・本・`custom_data`](../findings/04-Script-API/417-item-commands.md)、[損傷・`can_break`・`custom_model_data` など](../findings/04-Script-API/895-item-components.md)）。`predicate` と進捗で使える条件は[別の表](datapacks.md#アイテムの条件)。
 - 変換前から容器・書見台・飾り壺・額縁などに入っているアイテムは、地形変換器が落とすデータのうち `custom_data`・`custom_model_data`・`enchantment_glint_override`・`item_name`・`custom_name`・`lore`・`unbreakable`・`can_break`・`can_place_on` を、`give` と同じ形で変換器が補う。旧 `tag` の同じデータとアイテムの中の中身も同じ（[実測](../findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/906-容器のアイテムの補完.md)）。残りは `ITEM_*` の警告に出る。
+
+### コマンドに書くアイテムの旧形式の `tag`
+
+1.20.4 以前のワールド・パックで、アイテムに直接書く `tag` は、Java 1.20.5 と同じ形のコンポーネントに直す（[実測](../findings/09-コマンドの文法-Java-26-3/1643-written-item-tags.md)）。キーごとの対応は[召喚するアイテムの表](entities.md#召喚するアイテムの旧形式の-tag)と同じ。
+
+| 書く場所 | 直せるキー | 直せないキーか値があるとき |
+| --- | --- | --- |
+| `give`・`item replace … with` | 表のキー | その行が失敗する。警告 `CMD_VERSION_UPGRADE`（要対応）にキーの名前を出す |
+| `setblock` の容器の `Items` | 表のキー | その行が失敗する（要対応）。理由にキーの名前を出す |
+| `data modify … set\|append\|prepend\|insert value` と、`data merge` のリスト（`Items` など） | 表のキー | 同上 |
+| 今あるアイテムに混ぜる `data merge entity … {Item:{…}}` と `data modify … merge value` | 表のキー。ただし `Enchantments`・`StoredEnchantments`、`title`・`author`・`pages` のそろわない本、`Unbreakable:0b` と空の `CanDestroy`・`CanPlaceOn` は直せない | 同上 |
+| `clear`、`nbt=`、`if data` のフィルタ（条件） | 独自のキーと `CustomModelData` | その行が失敗する（[#1427](https://github.com/tapu18/silkport/issues/1427)） |
+
+- 混ぜる書き込みで直せないキーがあるのは、Java 1.20.4 ではリストごと置き換わるか効果が消えるのに、コンポーネントでは前のものが残るため。
+- 直した後にそのコンポーネントを使えるかは[上の表](#アイテムのコンポーネント)に従う。ブロックタグや状態を書いた `CanDestroy`・`CanPlaceOn` は、直した後の行が失敗する。
+- `merge value {tag:{Damage:0}}` は、損傷がもう 0 でも、BE では「変更あり」になる。
 
 ### 旧アイテム `tag` への書き込み
 

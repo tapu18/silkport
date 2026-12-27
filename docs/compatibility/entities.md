@@ -32,13 +32,30 @@
 
 | 種類 | 反映するもの | 再現しないもの・差 |
 | --- | --- | --- |
-| `item` | `Item`・`Motion`・`NoGravity`・`PickupDelay`・`Age`・`Owner`・`Thrower` | BE で表せないコンポーネントは省く。1.20.4 以前の `Item.tag` は読まない |
+| `item` | `Item`・`Motion`・`NoGravity`・`PickupDelay`・`Age`・`Owner`・`Thrower` | BE で表せないコンポーネントは省く（警告あり）。壊せる・置けるブロックを省いたときは要対応（`CMD_SUMMON_ITEM_ADVENTURE`・`DP_SUMMON_ITEM_ADVENTURE`）。1.20.4 以前の `tag` は[下の表](#召喚するアイテムの旧形式の-tag) |
 | `painting` | `variant`・`facing` | 独自の絵柄は失敗する。壁のない位置では失敗する（Java はしばらく残ってから落ちる） |
 | `area_effect_cloud` | `Duration`・`WaitTime`・`Age`・`Radius`・`custom_effects` など | 雲の見た目の大きさと色は変わらない。`potion_contents.potion` の効果は付かない |
 | `trident`・`shulker_bullet` | `Motion`・`NoGravity` | 三叉槍の `item` と、シュルカーの弾の `Target` は反映しない |
 | `falling_block` | `BlockState`・`Motion`・`NoGravity`・`HurtEntities`・`FallHurtAmount`・`FallHurtMax` | `DropItem`・`CancelDrop`・`TileEntityData` は反映しない。金床は着地で欠けない。マクロ行は、`BlockState` が固定なら座標やほかのキーを値で埋めても使える（[実測](../findings/33-マクロを使う仕掛けのランタイム照合-374/1584-macro-falling-block.md)）。`BlockState` を値で埋める行（NBT 全体やキー名を埋める行を含む）は砂以外のブロックで失敗し、`DP_MACRO_ARGUMENT_TYPE` で警告する。BE に対応するブロックがない行は失敗する |
 | `fireball` | 位置・タグ・`Motion` | 動く火の玉は加速しない（警告あり）。BE の定義を召喚できる写しに置き換える |
 | `item_frame`・`glow_item_frame` | `Facing`・`Item`・`ItemRotation`・タグ。`type=`・`nbt={Item:{…}}` での選択、`if items entity … contents`、`data` での `Item` の読み取りと[書き換え](#額縁の中身) | `Fixed`・`Invulnerable`・`Invisible`・`ItemDropChance` は反映しない（警告あり）。プレイヤーが置いた額縁は選べない（`tag=` のない `type=` のセレクタに警告 `CHAIN_FRAME_SELECTOR`・`DP_FRAME_SELECTOR`） |
+
+### 召喚するアイテムの旧形式の `tag`
+
+1.20.4 以前のワールド・パックの `summon` で、`item`・`item_frame`・`glow_item_frame` の `Item` に書く `Count` と `tag` は、Java 1.20.5 と同じ形に直す（[実測](../findings/09-コマンドの文法-Java-26-3/1606-summoned-item-tags.md)）。直した後の扱いは [`give` のコンポーネント](items-and-text.md#アイテムのコンポーネント)と同じ。
+
+| `tag` のキー | 直した後 |
+| --- | --- |
+| `CanDestroy`・`CanPlaceOn` | `can_break`・`can_place_on`。ブロックの ID だけの指定が BE で働く。ブロックタグ・状態・NBT を含むと、その一覧の全部を省く（要対応） |
+| `display.Name`・`display.Lore` | `custom_name`・`lore` |
+| `Unbreakable`・`Damage`・`CustomModelData` | `unbreakable`・`damage`・`custom_model_data` |
+| `Enchantments`・`StoredEnchantments` | `enchantments`・`stored_enchantments`。`[{}]` は光るだけ |
+| `written_book` の `title`・`author`・`pages` など | `written_book_content`。`title` か `author` のない本は、Java と同じくページを出さない |
+| `display.color`・`HideFlags` | 色と、ツールチップの非表示。BE では見た目が変わらない |
+| 独自のキー | `custom_data` |
+| ほかのバニラのキー（`AttributeModifiers`・`SkullOwner`・`Potion` など） | 省く（注意） |
+
+- `Count` がないか 0 以下なら、Java と同じく落下アイテムは現れず、額縁は空になる。
 
 ## 召喚と保存エンティティの初期状態
 
@@ -211,7 +228,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | 額縁の回転 | 種類が変わる書き換えでは、召喚・保存したときの `ItemRotation` に戻る。プレイヤーが回した分は残らない |
 | プレイヤーが取り出したアイテム | コマンドに値を直接書いた `Item` のほかは、名前や `custom_data` のないアイテムが出てくる |
 | 旗 | 色と柄が出る。柄が出るのは、`Item` に値を直接書く行と、`summon` に書いた旗だけ。ほかから写した旗は、同じ色と柄を額縁に直接書く行があれば柄も出て、なければ色だけになる。`Item` 全体の読み取りには、どちらでも柄と `tooltip_display` が残る（[実測](../findings/04-Script-API/1468-frame-banners.md)）。`banner_patterns` だけを読み書きするパス、`give`・`item replace`・`loot` で渡す柄つきの旗、BE にない柄は使えない |
-| 旧形式（1.20.4 以前）の `Item set value {id,Count,tag}` | `tag` の独自のキーと `CustomModelData` は変換する。旗では `BlockEntityTag.Patterns` と、`HideFlags`（1 と 64 のビットを含まない値）も変換する。ほかの専用キー（`display`・`Enchantments`・旗以外の `HideFlags` など）を含む値は、その行が失敗する（要対応） |
+| 旧形式（1.20.4 以前）の `Item set value {id,Count,tag}` | `tag` を[コマンドに書くアイテムの範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)で変換する。旗では `BlockEntityTag.Patterns` も変換する。直せないキー（`RepairCost`・`AttributeModifiers` など）を含む値は、その行が失敗する（要対応） |
 | 旧形式の `Item.Count` | 読み書きできる（[旧形式の個数](#旧形式の個数-count)） |
 | 対象にできない額縁 | プレイヤーが置いた額縁（警告 `CHAIN_FRAME_SELECTOR`・`DP_FRAME_SELECTOR`） |
 
