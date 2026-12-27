@@ -7,6 +7,7 @@ import { golemWeather, isCopperGolem, writeGolemWeather } from "./copper-golem.t
 import { canStop, isStopped, readNoAi, writeNoAi } from "./no-ai.ts";
 import { readInteraction, writeInteractionFields } from "./interaction.ts";
 import { canFloat, floats, liftedImpulse, setFloating, verticalMotion } from "./lift.ts";
+import { settleAbovePlates } from "./above-plates.ts";
 import { frameRotation, settleFrame } from "./frames.ts";
 import { forgetOnGround, keepOnGround, onGround } from "./on-ground.ts";
 import { readPaintingField, settlePainting, writePaintingVariant } from "./paintings.ts";
@@ -107,7 +108,7 @@ export function applyTransform(entity: Entity, transform: EntityTransform): void
     }
     holdStandPitch(entity, angles.x);
   }
-  if (position) { settlePainting(entity); settleFrame(entity); }
+  if (position) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); }
   if (motion) {
     entity.clearVelocity();
     entity.applyImpulse(liftedImpulse(entity, motion));

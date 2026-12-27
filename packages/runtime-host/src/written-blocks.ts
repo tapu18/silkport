@@ -1,5 +1,6 @@
 import { world, type Block, type Vector3 } from "@minecraft/server";
 import type { Position } from "@je2be/core/host";
+import { settleWrittenPlates } from "./above-plates.ts";
 import { writesBlocks, writtenBounds } from "./block-writes.ts";
 import { bookshelfType, invalidateBookshelfAt, invalidateBookshelvesForCommand } from "./bookshelf.ts";
 import { forgetContainerLock, trackLockedBlocks } from "./container-locks.ts";
@@ -38,6 +39,7 @@ export function trackBlockWrite(dimension: string, origin: Position | undefined,
     rememberStructure(dimension, origin, command);
     invalidateBookshelvesForCommand(dimension, origin, command);
     followFallableWrite(dimension, origin, command);
+    settleWrittenPlates(dimension, origin, command);
     // Last, because it can place a template over the same blocks.
     if (settleLoads) { settleLoads(); potsMayBeIn(dimension, undefined); }
   };

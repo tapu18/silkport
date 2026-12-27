@@ -1,5 +1,6 @@
 import type { Entity, Vector3 } from "@minecraft/server";
 import { isDisplayType } from "@je2be/core/host";
+import { javaLocation } from "./above-plates.ts";
 
 // Java's `OnGround` of the entities without physics (#1481). They never look at the ground: the flag keeps its saved
 // value until a `tp` sets it. Bedrock reports `isOnGround` for the stand-ins even in the air.
@@ -17,7 +18,7 @@ const same = (a: number, b: number) => Math.abs(a - b) <= Math.max(1e-4, Math.ab
 /** Write the flag of an entity that was just placed, or moved by something else than `tp`. */
 export function holdOnGround(entity: Entity, value: boolean): void {
   if (value) grounded.add(entity.id);
-  entity.setDynamicProperty(property, value || entity.location);
+  entity.setDynamicProperty(property, value || javaLocation(entity));
 }
 
 export function onGround(entity: Entity): boolean {
@@ -25,7 +26,7 @@ export function onGround(entity: Entity): boolean {
   if (grounded.has(entity.id)) return true;
   const held = entity.getDynamicProperty(property);
   if (typeof held !== "object") return held === true;
-  const {x, y, z} = entity.location, at: Vector3 = held;
+  const {x, y, z} = javaLocation(entity), at: Vector3 = held;
   return !(same(at.x, x) && same(at.y, y) && same(at.z, z));
 }
 

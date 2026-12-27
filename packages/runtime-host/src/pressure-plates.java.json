@@ -1,0 +1,165 @@
+{
+  "pressed": {
+    "summoned": {
+      "marker": [],
+      "block_display": [],
+      "text_display": [],
+      "item_display": [],
+      "interaction": [],
+      "item_frame": [],
+      "glow_item_frame": [],
+      "pig": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "armor_stand": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "item": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "tripwire"
+      ],
+      "nothing": []
+    },
+    "away": {
+      "marker": [],
+      "block_display": [],
+      "text_display": [],
+      "item_display": [],
+      "interaction": [],
+      "item_frame": [],
+      "glow_item_frame": [],
+      "pig": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "armor_stand": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "item": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "tripwire"
+      ],
+      "nothing": []
+    },
+    "back": {
+      "marker": [],
+      "block_display": [],
+      "text_display": [],
+      "item_display": [],
+      "interaction": [],
+      "item_frame": [],
+      "glow_item_frame": [],
+      "pig": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "armor_stand": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "item": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "tripwire"
+      ],
+      "nothing": []
+    },
+    "named": {
+      "marker": [],
+      "block_display": [],
+      "text_display": [],
+      "item_display": [],
+      "interaction": [],
+      "item_frame": [],
+      "glow_item_frame": [],
+      "pig": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "armor_stand": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "item": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "tripwire"
+      ],
+      "nothing": []
+    },
+    "under": {
+      "marker": [],
+      "block_display": [],
+      "text_display": [],
+      "item_display": [],
+      "interaction": [],
+      "item_frame": [],
+      "glow_item_frame": [],
+      "pig": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "armor_stand": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "polished_blackstone_pressure_plate",
+        "stone_pressure_plate",
+        "tripwire"
+      ],
+      "item": [
+        "heavy_weighted_pressure_plate",
+        "light_weighted_pressure_plate",
+        "oak_pressure_plate",
+        "tripwire"
+      ],
+      "nothing": []
+    }
+  },
+  "placed": 42
+}

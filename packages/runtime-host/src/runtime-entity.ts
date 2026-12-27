@@ -3,6 +3,7 @@ import { GameMode, type Entity, type Player, type Vector3 } from "@minecraft/ser
 import { entityRotation } from "./entity-nbt.ts";
 import { heldRelation } from "./entity-state.ts";
 import { clickedPlayer } from "./interaction.ts";
+import { raisedLocation } from "./above-plates.ts";
 import { riderLocation, vehicleOf } from "./passengers.ts";
 
 // コアに渡すエンティティの見え方と、エンティティ間の関係の解決（#634 で host.ts から分割）。
@@ -52,6 +53,9 @@ export function relatedEntities(entity: Entity, relation: EntityRelation): reado
 /** Java's eye height where Bedrock's head location differs: 1.679 for an armor stand (#948). Other types: #801. */
 const javaEyeHeights: Readonly<Record<string, number>> = {"minecraft:armor_stand": 1.7775};
 
+/** Java's place of an entity that Bedrock has elsewhere. */
+const shownElsewhere = (entity: Entity, id: string): Vector3 | undefined => riderLocation(entity, id) ?? raisedLocation(entity, id);
+
 /** What the roster has read of an entity and keeps current (#1505). */
 export interface KnownEntity { readonly type: string; readonly tags: string[] }
 
@@ -90,7 +94,7 @@ class LazyEntity implements RuntimeEntity {
   get tags() { return this.#tags ??= this.#known?.tags ?? this.#entity.getTags(); }
   get position(): Position {
     if (!this.#position) {
-      const {x, y, z} = riderLocation(this.#entity, this.id) ?? this.#location ?? this.#entity.location;
+      const {x, y, z} = shownElsewhere(this.#entity, this.id) ?? this.#location ?? this.#entity.location;
       this.#position = [x, y, z];
     }
     return this.#position;
@@ -106,12 +110,12 @@ class LazyEntity implements RuntimeEntity {
   get boundingBox() {
     if (!this.#boundingBox) {
       const {center, extent} = this.#entity.getAABB();
-      const rider = riderLocation(this.#entity, this.id);
-      if (rider) {
+      const java = shownElsewhere(this.#entity, this.id);
+      if (java) {
         const {x, y, z} = this.#entity.location;
-        center.x += rider.x - x;
-        center.y += rider.y - y;
-        center.z += rider.z - z;
+        center.x += java.x - x;
+        center.y += java.y - y;
+        center.z += java.z - z;
       }
       this.#boundingBox = {
         min: [center.x - extent.x, center.y - extent.y, center.z - extent.z],
@@ -136,7 +140,7 @@ class LazyEntity implements RuntimeEntity {
   }
   /** What later uses of this object take without asking BE (#1517). Reads nothing that was not read before. */
   kept(): Partial<RuntimeEntity> {
-    const at = this.#position ? undefined : this.#location && (riderLocation(this.#entity, this.id) ?? this.#location);
+    const at = this.#position ? undefined : this.#location && (shownElsewhere(this.#entity, this.id) ?? this.#location);
     const position: Position | undefined = this.#position ?? (at && [at.x, at.y, at.z]);
     return {
       id: this.id, dimension: this.dimension,
