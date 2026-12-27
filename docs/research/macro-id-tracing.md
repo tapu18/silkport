@@ -11,7 +11,7 @@ python3 -I scripts/dump_macro_sources.py /path/to/sample-map > /tmp/macro-source
 node tools/trace-macro-ids.ts /tmp/macro-sources.jsonl servers/reports-26.3/reports/commands.json
 ```
 
-JSONL には関数 ID、storage 名、コマンド本文が含まれる。リポジトリ、Issue、PR、CI の成果物に載せない。不要になったら削除する。出力は集計のみ。抽出は ZIP のワールドと独立パックを対象にし、有効パックや優先順位、overlay を解決しない。同一ワールドの同名関数は区別せず、タグ・動的呼び出しは解決しない。現段階では非対応 ZIP を黙って飛ばす場合があり、完全性を保証しない。
+JSONL には関数 ID、storage 名、コマンド本文が含まれる。リポジトリ、Issue、PR、CI の成果物に載せない。不要になったら削除する。出力は集計のみ。抽出は ZIP のワールドと独立パックを対象にし、有効パックや優先順位を解決しない。`overlays` とディレクトリ名は、ワールドの版が読むものを選ぶ（#1704。この文書の値は選ぶ前のもの）。同一ワールドの同名関数は区別せず、タグ・動的呼び出しは解決しない。現段階では非対応 ZIP を黙って飛ばす場合があり、完全性を保証しない。
 
 ## 試探の経緯
 
