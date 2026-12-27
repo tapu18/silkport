@@ -109,7 +109,7 @@ Tier3 の書き直し（[設計 5.12](design.md#512-tier3-の書き直し)）は
 
 ### 委譲したブロックの変化の読み取り（#400）
 
-ランタイムチェーンと、その呼び出す関数・関数タグの途中にある `execute if/unless block(s)` では、変換時に `bedrockPredicate` が付いた条件（#676）を、データパックの関数と同じくホストの `matchBlock`（`Block.matches`）で判定する（#1411）。木・石系の感圧板の `powered=true` は、BE の値が 1〜15 に分かれるため、`except`（踏まれていない状態）を付けて「それ以外」を判定する（#1512）。同じ BE のブロックのどの行でも値が同じ状態（葉の `update_bit` など）は比べず、作物の成長や大釜の水位の途中の値は決めた範囲で Java の状態とみなす（#1521）。`Block.matches` は `stone` の条件に花崗岩も一致させるため、昔 ID を共有していた 12 種類（`shared-ids.ts`）では `typeId` も比べる（#1500）。付かない条件のうち、書き換え可能なものは BE コマンドへ委譲する。既存の `nativeCommands` 表に条件をキーとして登録し、末尾に副作用のない `gamerule commandblockoutput` の問い合わせを付ける。中核はその `successCount` で枝を継続するか決め、後続のスコア・storage・関数呼び出しは引き続き中核で実行する。`unless` も BE の条件として渡すので、未ロード位置を単純な真偽反転で通さない。ブロック状態を Java 形式へ逆変換するオーバーレイは作らない。
+ランタイムチェーンと、その呼び出す関数・関数タグの途中にある `execute if/unless block(s)` では、変換時に `bedrockPredicate` が付いた条件（#676）を、データパックの関数と同じくホストの `matchBlock`（`Block.matches`）で判定する（#1411）。木・石系の感圧板の `powered=true` は、BE の値が 1〜15 に分かれるため、`except`（踏まれていない状態）を付けて「それ以外」を判定する（#1512）。同じ BE のブロックのどの行でも値が同じ状態（葉の `update_bit` など）は比べず、作物の成長や大釜の水位の途中の値は決めた範囲で Java の状態とみなす（#1521）。つる類（`kelp` と `kelp_plant` など）の先端と茎は伸びる方向の隣のブロックで、鐘の `powered` は受けている信号で見分けるため、いつも逆引きで読む（#1569）。`Block.matches` は `stone` の条件に花崗岩も一致させるため、昔 ID を共有していた 12 種類（`shared-ids.ts`）では `typeId` も比べる（#1500）。付かない条件のうち、書き換え可能なものは BE コマンドへ委譲する。既存の `nativeCommands` 表に条件をキーとして登録し、末尾に副作用のない `gamerule commandblockoutput` の問い合わせを付ける。中核はその `successCount` で枝を継続するか決め、後続のスコア・storage・関数呼び出しは引き続き中核で実行する。`unless` も BE の条件として渡すので、未ロード位置を単純な真偽反転で通さない。ブロック状態を Java 形式へ逆変換するオーバーレイは作らない。
 
 条件判定の `runCommand` と、委譲した書き込みの後の読み取りには書き込み可能な段階が必要なため、ブロック条件を含むランタイムチェーンは、書き込みの有無にかかわらず丸ごと `deferred` にする。`setblock`・`fill`・`clone` は同期委譲され、その直後の条件は更新後の BE ワールドを読む。コマンドブロックの相対座標・関数内の実行位置は、他の委譲と同じ実行コンテキストを使う。チェーン全体の移動と比較器への影響は前節と同じで、`CHAIN_RUNTIME_DEFERRED` として報告する。
 
@@ -246,6 +246,14 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 
 時計だけが進んだ tick の確定（#877）：予定とほかの単位が変わらなければ、索引・marker・単位を書かず、動的プロパティ `je2be:state:clock` に `{"generation", "tick"}` だけを書く。復元では、この `generation` が確定世代と同じときだけ `tick` を論理時刻に使い、違えば schedule の単位にある時刻を使う。予定かほかの単位が変わった tick は、現在の時刻を入れた schedule の単位を含む新しい世代を従来どおり marker で確定する。そのため、途中で失敗しても前の世代とその時計が残る。schedule の単位は時刻 0 でも常に保存する。このプロパティのない以前の保存データはそのまま読める。BDS の実測は `docs/findings/08-性能/877-idle-clock-commit.md`。
 
+### 続けて書き込む行の追跡（#1692）
+
+`execute` の付かない `setblock`・`fill`・`clone` が続く間は、ほかの行が世界もスコアも読まない。中核は、最初の行の前と、ほかの行の前（または実行の終わり）に `ExecutionHost.blockWriteRun` を呼ぶ。ホストはその間だけ、次の追跡をまとめる（`written-blocks.ts`）。BE のコマンドは今までどおり 1 行ずつ呼ぶので、行ごとの成否は変わらない。
+
+- 落ちるブロック（#1423）：書いた範囲をためて、最後に 1 回で調べる。近い範囲は、合わせて 32,768 ブロックまで 1 つの問い合わせにする。読めない位置を含むか、落ちるブロックが 64 個を超えたら、範囲ごとに調べる
+- 飾り壺（#1167）：16×16×16 の区画ごとに、壺がないことを 1 回だけ確かめる。壺を置く行、壺があり得る範囲からの `clone`、構造物の配置の後は、その範囲を調べ直す。壺のある区画では行ごとに調べる
+- 向きの記憶（#1341）・鍵・看板のクリックなど、行の順番に依存する追跡はまとめない
+
 ### 使い回しの検証モード（#1517）
 
 使い回した値が古くても、失敗も警告も出ずに結果だけが変わる。そのため、使い回しが当たるたびに同じものを取り直して比べるモードを持つ。製品の既定では無効で、当たった箇所で `probeHooks.reuse` があるかを見るだけになる。
@@ -258,9 +266,11 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 | `decoded nbt` | marker・interaction・表示エンティティの復号した NBT（`DecodedNbt.read`、#1508） | 同じ文字列をもう一度復号した値 |
 | `java uuid` | Java の UUID から前に見つけたエンティティを引く手がかり（`entityByUuid`、#1509） | 全エンティティを走査して見つけた相手の ID |
 | `scores` | tick の中で BE のスコアを読み直さないこと（`syncScores`、#770） | BE から読んだスコア |
+| `no pots` | 書き込みの行が続く間、飾り壺がないと確かめた区画（`decorated-pot.ts`、#1692） | 書く範囲に壺がないこと |
 
 - 比較は `packages/runtime-host/src/probe/reuse-check.ts`（比べ方は `reuse-compare.ts`）がパックの外から足す。`BedrockServer.start` の `verifyReuse: true` で入り、停止・再起動のときに比べた回数を `JE2BE_REUSE_COUNTS` の行に出す。不一致があれば停止が失敗し、種類・対象・関数と行・直前の書き込みの操作・最初に違った場所と両方の値を示す
 - 環境変数 `JE2BE_VERIFY_REUSE=1` で、シナリオの BE の照合と代表マップの通しがこのモードになる。`bedrockRuntime: "actions"` のシナリオは、ふだんは操作を tick の外で呼ぶので使い回しを通らない。このモードでは、続けて行う操作を 1 つの tick の中（`beginTick`〜`endTick`）で呼ぶ。CI では定期の全件だけで有効にする。取り直しで tick が長くなるため、時間を測るテストでは使わない
+- `npm run handoff:worlds` と `npm run smoke:corpus` の BDS の観測も、`JE2BE_VERIFY_REUSE=1` を付けるとこのモードになる（#1596）。回ごとの `reuse` に、比べた回数（`counts`。読めなければ `null`）と不一致（`mismatches`）が入る。`handoff:worlds` は、不一致があるか回数を読めないと「要確認」にする。取り直しで遅くなるので、速さの記録と所有者に渡す一式には使わない
 - 手元では `JE2BE_VERIFY_REUSE=1 JE2BE_SCENARIO_IDS='["datapack/entity-nbt-write"]' npm run test:servers -- packages/bridge/src/scenario/scenarios.servers.test.ts` のように、変更が触るシナリオだけ流す
 
 使い回しを足すときの手順：

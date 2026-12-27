@@ -1,4 +1,4 @@
-import { BLOCK_LIMIT_RULE, bedrockEffect, blockReadLookup, OTHER_JAVA_BLOCK, javaEntityType, mannequinPoseProperty, mannequinType, naturalBabyState, pistonCandidates, sharesId, startsAsBaby, type Block, type ExecutionHost, type NbtCompound, type Position, type RuntimeState, type SummonInitial } from "@je2be/core/host";
+import { BLOCK_LIMIT_RULE, bedrockEffect, blockReadLookup, OTHER_JAVA_BLOCK, javaEntityType, mannequinPoseProperty, mannequinType, naturalBabyState, pistonCandidates, sharesId, startsAsBaby, vineCandidates, vineGrowth, type Block, type ExecutionHost, type NbtCompound, type Position, type RuntimeState, type SummonInitial } from "@je2be/core/host";
 import { blockLimit, changeBlockLimit } from "./block-limit.ts";
 import { world, type Entity, type Player } from "@minecraft/server";
 import { ownBoost, readAttributes, writeAttribute } from "./attributes.ts";
@@ -11,7 +11,7 @@ import { dimensionOf } from "./dimension.ts";
 import { readDisplay, spawnDisplay } from "./display.ts";
 import { readFallingBlock } from "./falling-blocks.ts";
 import { withRememberedFacing } from "./remembered-blocks.ts";
-import { writingBlock } from "./written-blocks.ts";
+import { blockWriteRun, writingBlock } from "./written-blocks.ts";
 import { forgetSavedLoot } from "./saved-loot.ts";
 import { applyEntityInitialState, applyEquipment, applyMannequinMainhand, initialSpawnOptions } from "./entity-initial-state.ts";
 import { applyEntityFields, applyTransform, entityMotion, hasVirtualInvisibility, readEntityField } from "./entity-nbt.ts";
@@ -85,6 +85,8 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       const candidates: Block[] = [];
       if (entry) {
         const waterlogged = entry.waterlogged ? String(block.isWaterlogged) : undefined;
+        // A Bedrock bell keeps only how often a signal came, not whether it has one (#1569).
+        const powered = id === "minecraft:bell" ? String((block.getRedstonePower() ?? 0) > 0) : undefined;
         const hasBook = entry.book ? String(!!block.getComponent("minecraft:inventory")?.container?.getItem(0)) : undefined;
         // Most callers compare only the state, so the block entity is read on demand.
         let nbt: NbtCompound | undefined | null = null;
@@ -101,6 +103,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
         for (const row of entry.rows) {
           if (waterlogged !== undefined && row.waterlogged !== undefined && row.waterlogged !== waterlogged) continue;
           if (hasBook !== undefined && row.hasBook !== undefined && row.hasBook !== hasBook) continue;
+          if (powered !== undefined && row.states.powered !== powered) continue;
           let same = true;
           for (let i = 0; i < row.keys.length; i++) if (observed[row.keys[i]!] !== row.values[i]) { same = false; break; }
           if (!same) continue;
@@ -114,6 +117,8 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
         }} as Block);
       }
       if (!candidates.length) return {success: false, error: `no Java block mapping for ${id} ${JSON.stringify(observed)}`};
+      const vine = vineGrowth(id);
+      if (vine) return vineCandidates(candidates, vine.ids.includes(block.offset({x: 0, y: vine.dy, z: 0})?.typeId ?? ""));
       if (entry?.piston) return pistonCandidates(candidates, block.getComponent("minecraft:piston")?.state);
       return withRememberedFacing(dimension, position, id, candidates);
     } catch (error) {
@@ -483,5 +488,6 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     },
     placeLectern: (dimension, position, book, keep) => writingBlock(bedrockDimension(dimension), position, "replace", () => placeLectern(bedrockDimension(dimension), position, book, keep)),
     runNative,
+    blockWriteRun,
   };
 }

@@ -1,11 +1,12 @@
 import { serializeStorage } from "../../command/ir-codec.ts";
 import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import { normalizeModelData } from "../../command/normalize-1-21-4.ts";
+import { currentId } from "../../command/renamed-ids.ts";
 import type { ItemComponent } from "../../command/arguments.ts";
 import { nbtList, parseSnbt } from "../../command/snbt.ts";
 import type { MappingLookup } from "../../mappings/mappings.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
-import { number, object, resourceId } from "../../runtime/predicate-json.ts";
+import { convertedBoolean, convertsJsonValues, number, object, resourceId } from "../../runtime/predicate-json.ts";
 import { predicateProblems, readPredicate, type Predicate } from "../../runtime/predicates.ts";
 import { componentBlocks, stackSpec } from "../item/components.ts";
 import { parseText } from "../item/name.ts";
@@ -60,6 +61,17 @@ function jsonNbt(value: unknown, smallest: boolean): NbtTag {
   return {type: "compound", value: new Map(Object.entries(object(value)).map(([key, item]) => [key, jsonNbt(item, smallest)]))};
 }
 
+/** The blocks of `can_break` or `can_place_on` under their current IDs. */
+function currentBlocks(tag: NbtTag, version: string): NbtTag {
+  if (tag.type === "string") {
+    const name = /[:#]/.test(tag.value) ? tag.value : "minecraft:" + tag.value, id = currentId(name, version);
+    return id === name ? tag : nbt.string(id);
+  }
+  if (tag.type === "list") return {...tag, value: tag.value.map(item => currentBlocks(item, version))};
+  if (tag.type !== "compound") return tag;
+  return {type: "compound", value: new Map([...tag.value].map(([key, value]) => [key, key === "blocks" || key === "predicates" ? currentBlocks(value, version) : value]))};
+}
+
 /** A book that Java would accept, to check the parts of one. */
 const bookWith = (part: NbtCompound): NbtCompound => ({type: "compound", value: new Map([["title", nbt.string("")], ["author", nbt.string("")], ...part.value])});
 
@@ -86,6 +98,10 @@ class Reader {
     if (Array.isArray(value)) return value;
     if (!this.modern) throw Error("expected array");
     return [value];
+  }
+
+  private isTrue(value: unknown): boolean {
+    return (convertsJsonValues(this.version) ? convertedBoolean(value) : value) === true;
   }
 
   private condition(raw: Record<string, unknown>): Predicate | undefined {
@@ -167,7 +183,8 @@ class Reader {
   /** Keep the components that Bedrock can hold, and note the others and what is lost of the kept ones. */
   private accept(id: string | undefined, components: [key: string, value: NbtTag][]): Extract<LootFunction, {kind: "set"}> | undefined {
     const kept: ItemComponent[] = [];
-    for (const [key, value] of components) {
+    for (const [key, source] of components) {
+      const value = key === "minecraft:can_break" || key === "minecraft:can_place_on" ? currentBlocks(source, this.version) : source;
       const blocks = this.mappings && componentBlocks({key, value}, this.mappings);
       const component: ItemComponent = {key, removed: false, value, ...(blocks && {bedrockBlocks: blocks})};
       const spec = this.stack(id, [component]);
@@ -207,7 +224,7 @@ class Reader {
     return {mode: mode as ListMode, ...(offset && {offset}), ...(o.size !== undefined && {size: number(o.size)})};
   }
   private lore(id: string | undefined, o: Record<string, unknown>): LootFunction | undefined {
-    const edit = this.listEdit(o, isEarlierJavaRelease(this.version, "1.20.5") ? o.replace === true ? "replace_all" : "append" : o.mode);
+    const edit = this.listEdit(o, isEarlierJavaRelease(this.version, "1.20.5") ? this.isTrue(o.replace) ? "replace_all" : "append" : o.mode);
     if (!Array.isArray(o.lore)) throw Error("invalid set_lore");
     const lines = nbtList(o.lore.map(line => jsonNbt(line, false)));
     if (o.lore.length && !this.accept(id, [["minecraft:lore", lines]])) return;
@@ -247,7 +264,7 @@ class Reader {
     // Only for the warnings.
     const item = id === "minecraft:book" ? "minecraft:enchanted_book" : id;
     if (!highest.value.size || !this.accept(item, [["minecraft:enchantments", highest]])) return [];
-    return [{kind: "enchant", levels, ...(o.add === true && {add: true})}];
+    return [{kind: "enchant", levels, ...(this.isTrue(o.add) && {add: true})}];
   }
 
   private function(raw: unknown, id: string | undefined): LootFunction[] {
@@ -258,7 +275,7 @@ class Reader {
       switch (type) {
         case "minecraft:set_count": {
           const count = this.number(o.count, "個数");
-          return count === undefined ? [] : [{kind: "count", count, ...(o.add === true && {add: true})}];
+          return count === undefined ? [] : [{kind: "count", count, ...(this.isTrue(o.add) && {add: true})}];
         }
         case "minecraft:set_components": {
           const components: [string, NbtTag][] = [], remove: string[] = [];
@@ -280,7 +297,7 @@ class Reader {
         case "minecraft:set_enchantments": return this.enchantments(id, o);
         case "minecraft:set_damage": {
           const left = this.fraction(o.damage, "耐久値");
-          return left === undefined ? [] : [{kind: "durability", left, ...(o.add === true && {add: true})}];
+          return left === undefined ? [] : [{kind: "durability", left, ...(this.isTrue(o.add) && {add: true})}];
         }
         case "minecraft:set_custom_model_data": return this.modelData(id, o);
         // Reports the loss. Bedrock stacks cannot hold modifiers.
@@ -320,7 +337,7 @@ class Reader {
     const weight = o.weight === undefined ? 1 : number(o.weight), weighted = {...common, ...(weight !== 1 && {weight})};
     switch (type) {
       case "minecraft:item": {
-        const id = resourceId(o.name);
+        const id = currentId(resourceId(o.name), this.version);
         // A signed book is made from the writable one.
         const made = id === "minecraft:written_book" ? "minecraft:writable_book" : id;
         if (id !== "minecraft:air" && this.mappings && !this.mappings.scriptItem(made)) {

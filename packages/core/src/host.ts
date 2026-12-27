@@ -3,6 +3,7 @@
 // （tools/build-runtime-host.ts がバンドルの入力を検査する）。runtime-host は core の内部パスを直接参照しない。
 export type { ItemBlocks, NbtPathNode, TextFormat } from "./command/arguments.ts";
 export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
+export { vineCandidates, vineGrowth } from "./features/block/vine.ts";
 export { alsoMatched, sharesId } from "./features/block/shared-ids.ts";
 export { facings, loadedFacing, lostFacingFilter, rememberedFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
 export { containerLockKey, lockFamily, lockTest, normalizeLock } from "./features/block_nbt/lock.ts";
@@ -39,6 +40,7 @@ export { achieveAdvancements } from "./features/advancement/command.ts";
 export { advancementGrants, isConsumableItem, isUsableBlock } from "./features/advancement/triggers.ts";
 export type { AdvancementEvent, TriggerItem } from "./features/advancement/triggers.ts";
 export { isDisplayField, isDisplayType } from "./features/entity/display-schema.ts";
+export type { ItemModels } from "./features/entity/item-model.ts";
 export { displayModel, displayModelProperty } from "./features/entity/display-model.ts";
 export { prepareDisplay } from "./features/entity/display.ts";
 export { mannequinType, mannequinPoseProperty } from "./features/entity/mannequin.ts";
