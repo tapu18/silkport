@@ -291,6 +291,39 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 - 1 tick の費用は `npm run profile:tick` の `skip`・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
 - 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md`
 
+### 関数の行をクロージャに組み立てる切り替え（#1627）
+
+関数を初めて呼ぶときに、行ごとに `execute` の段と終端を JS の関数につなぎ、以後は IR を読まずに動かす。**既定では無効**で、`RuntimeState.closures` に `LineClosures`（`packages/core/src/runtime/closures.ts`）を入れたときだけ使う。中身は製品のランタイムに入っているが、有効にするのは検証用のプローブ（`probeHooks.closures`）だけ。パックの形式は変わらない。
+
+**解釈に戻すもの**
+
+| 範囲 | 対象 |
+| --- | --- |
+| 関数ごと | マクロの行を持つ関数、BE 側の実装（Tier3）に置き換えた関数、32 段より深い呼び出し、`return` の行を組み立てられない関数 |
+| 行ごと | 扱わない段や終端（`facing`・`in`・`summon`・`on`、`^` の座標、NBT のあるブロック条件、`store storage` など）、`store` の後に委譲する行、Java 1.20.3 より前のパックの関数の呼び出し |
+| 終端だけ | マクロ・タグの関数の呼び出し、`plainNative` にない委譲コマンド |
+| 実行ごと | 結果が後で決まる委譲を許すチェーン（`continueAfterUnknownNative`）、`unsupportedLine` のないホスト |
+
+- Java 1.20.3 より前のパックでは、呼び出し元の `store` が呼んだ関数の行ごとの結果を受け取り、実行した行の数も結果になる（#1666）。クロージャはどちらも渡さないので、この呼び出しと呼ばれた関数は解釈する。効果があるのは、tick・load のタグや予約から直接動く関数の行だけになる
+- 32 段の上限は、段ごとに JS の呼び出しが 1 つ深くなるため。BDS のスタックは、段の多い再帰で 80 段までしか持たなかった（#1594）
+
+**上限と報告**
+
+- 命令数・分岐数・時間・深さは、解釈と 1 つの `Execution` で数える。止まるときは `ExecutionStop` を投げて入口まで巻き戻し、関数・行・元の行は IR から出す
+- 解釈は 1 つの段を全部の分岐に通してから次の段へ進み、クロージャは分岐を 1 本ずつ最後の段まで通す。どちらも、終端を動かす前に全部の分岐を選び終える。違うのは読む順だけで、変更の順は同じ
+- 段で行全体が失敗したか、分岐数の上限を超えたときは、分岐数を行の始めに戻してその行を解釈し直す。段は何も変えないのでやり直せる。これで数と止まる場所が解釈と同じになる。チェーンが BE に条件を聞く行は聞き直せないので、分岐を選ぶ段があれば始めから解釈する
+
+**行を飛ばす切り替え（#1593）との組み合わせ**
+
+同時に有効にできる。クロージャも行の前後で `RuntimeState.lines` の `enter`・`leave` を呼び、解釈と同じ結果を渡す。覚えた結果があればクロージャを動かさずに答える。動かした行と飛ばした行の数も、解釈のときと同じになる（`line-skips.data.test.ts`）。
+
+**使い方**
+
+- `BedrockServer.start` の `closures`。シナリオの BE の照合と代表マップの通しは環境変数 `JE2BE_CLOSURES=1`、CI は手動実行の `closures` で入る（`gh workflow run ci.yml --ref <ブランチ> -f closures=true`）。停止時に、組み立てた行の数と解釈に戻した理由を `JE2BE_CLOSURE_COUNTS` として出す。切り替えが入っていなければ停止が失敗する
+- 1 tick の費用は `npm run profile:tick` の `closures`・`closuresSkip` で測る
+- 解釈を変えるときは `closures.data.test.ts` を流す。固定の関数と乱数の関数を両方で動かし、結果・報告・変更の順・使った量・止まる場所を比べる。`JE2BE_CLOSURE_SEEDS` で回数を増やせる
+- 実測は `docs/findings/08-性能/1627-closures-switch.md`
+
 ## 積み重なるアイテムの独自データ（#981）
 
 BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・`item_name`・`enchantment_glint_override`、旗の `banner_patterns`・`tooltip_display`）は、アイテムごとに `serializeStorage` の JSON 1 つで持つ。積み重ならないアイテムは動的プロパティ `je2be:item_components` に入れる。BE は積み重なるアイテムに動的プロパティを許さないので、説明の `{"translate":"§r","with":["<JSON>"]}` に入れる（#980 で承認、[実測](findings/04-Script-API/966-stackable-item-data.md)）。読み書きは `packages/core/src/features/item/lore-data.ts`。

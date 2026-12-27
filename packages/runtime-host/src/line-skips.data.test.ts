@@ -30,7 +30,7 @@ vi.mock("@minecraft/server", () => {
 });
 // Nor scores to write to.
 vi.mock("./score-projection.ts", async original => ({...await original<object>(), project: () => ({ok: true})}));
-import { functionCall, RuntimeState, type Block } from "@je2be/core/host";
+import { functionCall, RuntimeState, type Block, type LineClosures } from "@je2be/core/host";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { LineSkips, type SkipMode } from "./probe/line-skips.ts";
@@ -48,16 +48,18 @@ const add = (...tags: string[]): Fake => {
 beforeEach(() => { fake.entities = []; fake.commands.length = 0; fake.block = "stone"; next = 0; });
 
 /** A world whose tick runs `t:main`. */
-function world(functions: Record<string, string[]>, mode?: SkipMode) {
+function world(functions: Record<string, string[]>, mode?: SkipMode, closures = false) {
   const reports: string[] = [];
   let skips: LineSkips | undefined;
   const blocks = ({host}: RuntimeState) => { host!.readBlockCandidates = () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]; };
   if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), report: text => reports.push(text)}); };
+  if (closures) probeHooks.closures = true;
   const state = new RuntimeState();
   for (const name of ["o", "p"]) state.scores.addObjective(name);
   for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(line => parse(line)));
-  const session = new RuntimeSession(state, command => ({command, completion: "synchronous"}));
+  const session = new RuntimeSession(state, command => ({command, completion: "synchronous"}), {continueOnUnsupported: true});
   delete probeHooks.skip;
+  delete probeHooks.closures;
   if (!mode) blocks(state);
   // The fake world keeps no scores to read back.
   session.syncScores = () => {};
@@ -196,12 +198,12 @@ function randomFunctions(random: () => number): Record<string, string[]> {
 const seeded = (seed: number) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 it("gives the same scores, storage, tags and blocks as running every line, for random functions and changes between ticks", () => {
-  let skipped = 0;
+  let skipped = 0, entered = 0;
   for (let seed = 1; seed <= 150; seed++) {
-    const functions = randomFunctions(seeded(seed));
-    const play = (mode?: SkipMode) => {
+    const functions = randomFunctions(seeded(seed)), counts: object[] = [];
+    const play = (mode?: SkipMode, closures = false) => {
       fake.entities = []; fake.block = "stone"; next = 0;
-      const random = seeded(seed + 1000), w = world(functions, mode), tags = ["a", "b", "c", "d"], history: unknown[] = [];
+      const random = seeded(seed + 1000), w = world(functions, mode, closures), tags = ["a", "b", "c", "d"], history: unknown[] = [];
       for (let i = 0; i < 6; i++) add(...tags.filter(() => random() < 0.4));
       for (let tick = 0; tick < 12; tick++) {
         w.tick();
@@ -213,12 +215,19 @@ it("gives the same scores, storage, tags and blocks as running every line, for r
         else if (what < 0.55 && entity) entity.location = {...entity.location, x: 1 + random() * 4}; else if (what < 0.65) w.state.scores.set("x", "o", 1); else if (what < 0.7) fake.block = "dirt";
       }
       if (mode === "check") expect(w.reports, `seed ${seed}`).toEqual([]);
-      if (mode === "skip") skipped += w.skips().counts.skipped;
+      if (mode === "skip") { skipped += w.skips().counts.skipped; const {ran, skipped: left} = w.skips().counts; counts.push({ran, left}); }
+      if (closures) entered += (w.state.closures as LineClosures).entered;
       return history;
     };
     const all = play();
     expect(play("skip"), `seed ${seed}\n${JSON.stringify(functions, null, 1)}`).toEqual(all);
     expect(play("check"), `seed ${seed}`).toEqual(all);
+    // Functions run as closures (#1627), alone and with the lines left out: also the same lines are.
+    expect(play(undefined, true), `seed ${seed}`).toEqual(all);
+    expect(play("skip", true), `seed ${seed}`).toEqual(all);
+    expect(play("check", true), `seed ${seed}`).toEqual(all);
+    expect(counts[1], `seed ${seed}`).toEqual(counts[0]);
   }
-  expect(skipped).toBeGreaterThan(5_000);
+  expect(skipped).toBeGreaterThan(10_000);
+  expect(entered).toBeGreaterThan(5_000);
 }, 60_000);

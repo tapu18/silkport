@@ -5,6 +5,7 @@ import { SCRIPT_API_VERSION } from "@je2be/converter";
 import { nbt, readBedrockLevelDat, writeBedrockLevelDat } from "@je2be/core";
 import { installPackProbe } from "./pack-probe.ts";
 import { paths } from "./paths.ts";
+import type { ClosureCounts } from "./probe-contract.ts";
 import { ServerProcess } from "./process.ts";
 import { DirLock, freeUdpPort } from "./resources.ts";
 
@@ -31,6 +32,8 @@ export interface BedrockStartOptions {
    * "check" で違いがあれば stop と restart が失敗する
    */
   skipLines?: "skip" | "check" | undefined;
+  /** 変換したワールドのランタイムで、関数の行をクロージャに組み立てて動かす（#1627）。skipLines と同時に使える */
+  closures?: boolean;
 }
 
 /** 使い回しの検証モードで流す指定か（定期の全件。docs/runtime-architecture.md「使い回しの検証モード」） */
@@ -41,9 +44,12 @@ export const skipLines = (): "skip" | "check" | undefined => {
   if (value && value !== "skip" && value !== "check") throw new Error("JE2BE_SKIP_LINES は skip か check");
   return value ? value as "skip" | "check" : undefined;
 };
+/** #1627 の切り替えを入れて流す指定。JE2BE_CLOSURES=1 */
+export const closures = (): boolean => process.env.JE2BE_CLOSURES === "1";
 /** 使い回しの検証か行を飛ばす切り替えのために、続けて行う操作を 1 つの tick の中で呼ぶか */
 export const reusesInTick = (): boolean => verifyReuse() || skipLines() !== undefined;
 const SKIPS = { mismatch: "JE2BE_SKIP_MISMATCH ", counts: "JE2BE_SKIP_COUNTS ", request: "je2be:skips" };
+const CLOSURES = { counts: "JE2BE_CLOSURE_COUNTS ", request: "je2be:closures" };
 const REUSE = { mismatch: "JE2BE_REUSE_MISMATCH ", counts: "JE2BE_REUSE_COUNTS ", request: "je2be:reuse" };
 
 export interface BedrockResponse<T = unknown> {
@@ -205,6 +211,8 @@ export class BedrockServer {
     else opts.verifyReuse = false;
     if (opts.skipLines && existsSync(join(initPack, "scripts", "main.js"))) installPackProbe(initPack, "skip-lines", { mode: opts.skipLines, ...SKIPS });
     else opts.skipLines = undefined;
+    if (opts.closures && existsSync(join(initPack, "scripts", "main.js"))) installPackProbe(initPack, "closures", CLOSURES);
+    else opts.closures = false;
   }
 
   /** 準備済みのワールドでサーバーを起動し、検証パックと読み込み範囲が使えるまで待つ。 */
@@ -355,19 +363,29 @@ export class BedrockServer {
   /** 検証モード（#1517・#1593）の結果を読む。比べた回数を記録し、不一致か、回数を読めなかった理由を返す。 */
   private async reuseProblem(): Promise<string | undefined> {
     return await this.probeProblem(this.opts.verifyReuse, REUSE, "使い回した値が取り直した値と違う（#1517）")
-      ?? await this.probeProblem(this.opts.skipLines !== undefined, SKIPS, "飛ばすはずの行が、覚えた結果と違った（#1593）");
+      ?? await this.probeProblem(this.opts.skipLines !== undefined, SKIPS, "飛ばすはずの行が、覚えた結果と違った（#1593）")
+      ?? await this.closureProblem();
   }
   private async probeProblem(on: boolean | undefined, marks: typeof REUSE, message: string): Promise<string | undefined> {
     if (!on) return undefined;
-    this.proc.write(`scriptevent ${marks.request} counts`);
-    try {
-      const line = await this.proc.waitFor((l) => l.includes(marks.counts), 30_000, "probe counts");
-      console.log(line.slice(line.indexOf(marks.counts)));
-    } catch (error) {
-      return `検証の結果を読めない: ${error}`;
-    }
+    try { await this.probeCounts(marks); } catch (error) { return `検証の結果を読めない: ${error}`; }
     const found = this.proc.lines.filter((l) => l.includes(marks.mismatch)).map((l) => l.slice(l.indexOf(marks.mismatch) + marks.mismatch.length));
     return found.length ? `${message}\n${found.join("\n")}` : undefined;
+  }
+
+  /** クロージャの切り替え（#1627）が、起動したランタイムに入っていたか。 */
+  private async closureProblem(): Promise<string | undefined> {
+    if (!this.opts.closures) return undefined;
+    try {
+      return (JSON.parse(await this.probeCounts(CLOSURES)) as ClosureCounts).on ? undefined : "クロージャの切り替えが入っていない（#1627）";
+    } catch (error) { return `クロージャの件数を読めない: ${error}`; }
+  }
+  private async probeCounts(marks: { counts: string; request: string }): Promise<string> {
+    this.proc.write(`scriptevent ${marks.request} counts`);
+    const line = await this.proc.waitFor((l) => l.includes(marks.counts), 30_000, "probe counts");
+    const at = line.indexOf(marks.counts);
+    console.log(line.slice(at));
+    return line.slice(at + marks.counts.length);
   }
 
   private async shutdown(): Promise<void> {

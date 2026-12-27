@@ -17,7 +17,7 @@ const patches: Record<string, readonly (readonly [from: string, to: string])[]> 
           state.host?.functionStarted?.(name);\n`],
     // 解釈に戻した行にも、関数の行番号と深さを渡す。
     ["timeExpired?: () => boolean): CommandResult {", "timeExpired?: () => boolean, initial?: {origin?: FunctionLine; depth: number}): CommandResult {"],
-    [`let request: Request = {kind: "command", ir, depth: 0,`, `let request: Request = {kind: "command", ...(initial?.origin && {origin: initial.origin}), ir, depth: initial?.depth ?? 0,`],
+    ["dimension: dimensionId(context.dimension)});", "dimension: dimensionId(context.dimension)}, initial?.depth, initial?.origin);"],
   ],
   "packages/runtime-host/src/session.ts": [
     ["    this.state = state;\n", "    this.state = state;\n    generatedHook.session?.(state, this);\n"],

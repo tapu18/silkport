@@ -54,4 +54,6 @@ export const probeHooks: {
   smoke?: SmokeObserver; tick?: TickObserver; reuse?: ReuseObserver;
   /** Called once the session has set up its host. */
   skip?: (state: RuntimeState, roster: EntityRoster) => LineSkipper;
+  /** Run functions as closures instead of interpreting them (#1627). Read once by each session. */
+  closures?: boolean;
 } = {};
