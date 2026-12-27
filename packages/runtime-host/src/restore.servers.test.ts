@@ -366,3 +366,27 @@ it("never releases a chunk that is loaded again by the next rectangle or a saved
     }
   });
 });
+
+it("brings back every entity when the saved forceload areas only fit after the restore (#1662)", async () => {
+  const chunks = [[0, 0], [3, 0], [1, 2], [3, 3]];
+  const entities = chunks.map(([x, z], index) => marker(x! * 16 + 8, z! * 16 + 8, `tight_${index}`));
+  const area = (x: number, z: number, width: number, depth: number) => ({dimension: "overworld", min: {x, z}, max: {x: x + width - 1, z: z + depth - 1}});
+  await withPack("restore-tight-", dir => {
+    // 225 chunks fit next to the 64 for the restore; the area of the entities does not.
+    writeInitPack(dir, {entities, savedForceload: [area(64, 64, 11, 9), area(64, 80, 11, 9), area(64, 96, 9, 3), area(0, 0, 4, 4)]});
+    seedStartup(dir, "seedReloads");
+  }, async bds => {
+    try {
+      const line = await bds.waitForLog(line => line.includes("[je2be] initialized"), 30_000, "initialization");
+      expect(line).toMatch(/0 entity errors, 1 ticking areas .* 0 batches deferred/);
+      const result = await probe<{reloaded: string[]; present: string[]}>(bds, "reloads");
+      const tags = entities.flatMap(entity => entity.tags);
+      // Otherwise the areas fit and this configuration tests nothing.
+      expect(result.reloaded.sort()).toEqual(tags);
+      expect(result.present.sort()).toEqual(tags);
+      expect(bds.log.filter(line => line.includes("did not come back"))).toEqual([]);
+    } finally {
+      await bds.stop();
+    }
+  });
+});
