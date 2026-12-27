@@ -8,7 +8,7 @@ import { JavaServer } from "./java.ts";
 import { advancements, lootTables, predicates } from "./loose-json/cases.ts";
 import { joinIdlePlayer } from "./loose-json/player.ts";
 
-/** The versions before 1.20.4 are not in the catalog yet (#1670). Values from the official manifest. */
+/** The versions of java.json; later ones are in versioned-grammar-loose-json-later.servers.test.ts. Values from the official manifest. */
 const sources = [
   { version: "1.20", protocol: 763, sha1: "15c777e2cfe0556eef19aab534b186c0c6f277e1" },
   { version: "1.20.1", protocol: 763, sha1: "84194a2f286ef7c14ed7ce0090dba59902951553" },

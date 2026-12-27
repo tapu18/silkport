@@ -79,7 +79,7 @@ async function measure(source: JavaGrammarSource) {
   }
 }
 
-const sources = javaGrammarSources().filter(({ version }) => version !== "1.20.3"), versions = sources.map(({ version }) => version);
+const sources = javaGrammarSources().filter(({ dataVersion }) => dataVersion >= 3700), versions = sources.map(({ version }) => version);
 // Two servers of 1 GB at a time.
 for (let i = 0; i < sources.length; i += 2) {
   const pair = sources.slice(i, i + 2);

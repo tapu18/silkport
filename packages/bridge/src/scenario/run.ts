@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createSimulatedPlayerPack, simulatedInput, spawnSimulatedPlayers } from "../simulated-player.ts";
 import { bedrockTriggerInput, buildMcstructure, commandBlock, type Facing as BeFacing } from "@je2be/core";
-import { compileBedrockRewrite, convertWorld, INIT_LOG_MARK, writeBlockCommands, javaGrammarSources, setupJavaGrammar, withTestOnlyJava, type BedrockRewrite, type ConvertReport } from "@je2be/converter";
+import { compileBedrockRewrite, convertWorld, INIT_LOG_MARK, writeBlockCommands, javaGrammarSources, setupJavaGrammar, type BedrockRewrite, type ConvertReport } from "@je2be/converter";
 import { BedrockServer, skipLines, verifyReuse } from "../bedrock.ts";
 import { paths, repoRoot } from "../paths.ts";
 import { rewriteResources } from "../rewrite-resources.ts";
@@ -75,8 +75,7 @@ export async function buildConvertedWorld(s: Scenario, log: string[]): Promise<{
     const bedrockRewrites = applyBedrockRewrite(s, join(work, "java"), version);
     const world = join(work, "bedrock");
     const rewrite = await rewriteResources();
-    // A scenario can name a version before its conversion is published (#1670).
-    const report = withTestOnlyJava(() => convertWorld(join(work, "java"), world, { java: paths.java, chunkerJar: chunkerJar(), rewrite, bedrockRewrites }));
+    const report = convertWorld(join(work, "java"), world, { java: paths.java, chunkerJar: chunkerJar(), rewrite, bedrockRewrites });
     log.push(`convert: ${JSON.stringify(report)}`);
     return { work, world, report };
   } catch (e) {

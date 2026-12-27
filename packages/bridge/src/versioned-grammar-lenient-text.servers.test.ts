@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { child, readNbt, readSnbtValue, StringReader, type NbtTag } from "@je2be/core";
-import { setupJavaGrammar, testableJavaSources } from "@je2be/converter";
+import { javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { JavaServer } from "./java.ts";
 import { lenientTexts } from "./lenient-text-1-20/cases.ts";
 
@@ -15,7 +15,7 @@ type Reading = { argument: string | null; name: string | null };
 const file = join(import.meta.dirname, "lenient-text-1-20/java.json");
 
 async function read(version: string): Promise<Record<string, Reading>> {
-  const grammar = await setupJavaGrammar(testableJavaSources().find(source => source.version === version)!);
+  const grammar = await setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!);
   const java = await JavaServer.start({ runtime: { java: grammar.java, serverDirectory: grammar.serverDirectory } });
   try {
     const names: (string | null)[] = [];
