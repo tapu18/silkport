@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { compareGeyserFiles, get } from "./version-canary-fetch.ts";
+import { compareGeyserFiles, get, skipsDetection } from "./version-canary-fetch.ts";
 import { GEYSER_SOURCE } from "../packages/converter/src/geyser-source.ts";
 
 const url = "https://raw.githubusercontent.com/GeyserMC/mappings/revision/items.json";
@@ -76,4 +76,18 @@ it("compares the Geyser files by content when the revision differs", async () =>
   const files = await compareGeyserFiles("0".repeat(40));
   expect(fetcher).toHaveBeenCalledTimes(5);
   expect(files["blocks.nbt"]).toMatchObject({ changed: true, pinnedSha256: GEYSER_SOURCE.sha256["blocks.nbt"] });
+});
+
+it.each([
+  ["persistent 503", Array.from({ length: 5 }, () => status(503)), true],
+  ["persistent connection errors", Array.from({ length: 5 }, () => broken), true],
+  ["the rate limit", [status(403, { "x-ratelimit-remaining": "0" })], true],
+  ["404", [status(404)], false],
+  ["another 403", [status(403)], false],
+])("skips the detection only in a PR and only for an outage: %s", async (_name, responses, outage) => {
+  const { result } = await getWith(responses);
+  expect(result).toBeInstanceOf(Error);
+  expect(skipsDetection("pull_request", result)).toBe(outage);
+  for (const event of ["schedule", "workflow_dispatch", undefined]) expect(skipsDetection(event, result)).toBe(false);
+  expect(skipsDetection("pull_request", new Error("Java release missing from manifest"))).toBe(false);
 });

@@ -8,6 +8,9 @@ function retryDelay(attempt: number, retryAfter: string | null): number {
   return Number.isNaN(requested) ? backoff : Math.min(Math.max(requested, backoff), 60_000);
 }
 
+/** 相手のサービスか通信の一時的な失敗。URL の誤りなど、直すべき失敗（404 など）と見分ける（#1720）。 */
+export class ServiceUnavailableError extends Error {}
+
 /** 429・5xx・通信エラーは一時的な失敗として間隔を空けてやり直す（#1462）。404 などはすぐ失敗させる。本体の受信中の失敗もやり直す。 */
 export async function downloadWithRetry(url: string, headers = new Headers(), attempts = 5): Promise<Uint8Array> {
   for (let attempt = 1; ; attempt++) {
@@ -17,11 +20,13 @@ export async function downloadWithRetry(url: string, headers = new Headers(), at
       if (response.ok) return new Uint8Array(await response.arrayBuffer());
       // GitHub API の回数制限（403）を、ほかの拒否と見分けられるようにする
       const remaining = response.headers.get("x-ratelimit-remaining");
-      failure = new Error(`${url}: HTTP ${response.status}${remaining === null ? "" : ` (x-ratelimit-remaining: ${remaining})`}`);
-      if (response.status !== 429 && response.status < 500) attempt = attempts;
+      const retryable = response.status === 429 || response.status >= 500;
+      const message = `${url}: HTTP ${response.status}${remaining === null ? "" : ` (x-ratelimit-remaining: ${remaining})`}`;
+      failure = retryable || remaining === "0" ? new ServiceUnavailableError(message) : new Error(message);
+      if (!retryable) attempt = attempts;
       retryAfter = response.headers.get("retry-after");
     } catch (error) {
-      failure = new Error(`${url}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+      failure = new ServiceUnavailableError(`${url}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
     }
     if (attempt >= attempts) throw failure;
     const wait = retryDelay(attempt, retryAfter);
