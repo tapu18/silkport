@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { NbtTag } from "@je2be/core";
 import { nbtToPlain } from "@je2be/core";
 import { javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
-import { BedrockServer, reusesInTick, skipLines, verifyReuse } from "../bedrock.ts";
+import { BedrockServer, closures, reusesInTick, skipLines, verifyReuse } from "../bedrock.ts";
 import { installPackProbe } from "../pack-probe.ts";
 import type { RuntimeStep } from "../probe-contract.ts";
 import { createSimulatedPlayerPack, spawnSimulatedPlayers } from "../simulated-player.ts";
@@ -50,7 +50,7 @@ async function runConvertedProbe(scenario: Scenario, javaVersion: string, probe:
     installPackProbe(join(converted.world, "behavior_packs", "je2be_init"), probe, {
       mark: SNAPSHOT, ticks: action.ticks, scores: scenario.observe.scores ?? [], storage: scenario.observe.storage ?? [],
     });
-    const bds = await BedrockServer.start({world: converted.world, worldSettings: "preserve", verifyReuse: verifyReuse(), skipLines: skipLines()});
+    const bds = await BedrockServer.start({world: converted.world, worldSettings: "preserve", verifyReuse: verifyReuse(), skipLines: skipLines(), closures: closures()});
     try {
       const line = await bds.waitForLog(l => l.includes(SNAPSHOT), 30_000, "load-tick snapshot");
       const snapshot = JSON.parse(line.slice(line.indexOf(SNAPSHOT) + SNAPSHOT.length),
@@ -117,7 +117,7 @@ export async function runBedrockRuntimeActions(scenario: Scenario, javaVersion: 
     let bds = await BedrockServer.start({
       world: converted.world,
       worldSettings: "preserve",
-      verifyReuse: verifyReuse(), skipLines: skipLines(),
+      verifyReuse: verifyReuse(), skipLines: skipLines(), closures: closures(),
       ...(playerPack && {behaviorPacks: [playerPack], betaApis: true}),
       ...(joinPlayers && {betaApis: false}),
     });
