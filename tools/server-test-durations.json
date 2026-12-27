@@ -42,6 +42,9 @@
     "packages/bridge/src/chunker-fluid-states.servers.test.ts": {
       "seconds": 72
     },
+    "packages/bridge/src/closures.servers.test.ts": {
+      "seconds": 32
+    },
     "packages/bridge/src/command-parser.servers.test.ts": {
       "seconds": 9
     },

@@ -2,6 +2,7 @@ import * as server from "@minecraft/server";
 import { system, world } from "@minecraft/server";
 import type { ApiCalls, CapacityLevel, HostCalls, ProfileMode, TickLines, TickProfile } from "../../../bridge/src/probe-contract.ts";
 import { probeHooks, session } from "../main.js";
+import { closureCounts } from "./closure-counts.ts";
 import { exclusiveTime } from "./exclusive-time.ts";
 import { LineSkips, type SkipCounts } from "./line-skips.ts";
 import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
@@ -14,6 +15,7 @@ import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 // - "unchanged": lines that read the same as one tick before (#1518, unchanged-lines.ts)
 // - "skip", "skipTimed", "skipCheck": lines that would change nothing are left out (#1593, line-skips.ts); with the time of
 //   its parts; or run anyway and compared
+// - "closures": functions run as closures (#1627); "closuresSkip": and lines that would change nothing are left out
 // - "capacity": the tick rate when a script callback takes a given time, with the runtime stopped
 
 export interface TickProfiler {
@@ -304,6 +306,14 @@ function skip(mode: ProfileMode): TickProfiler {
     },
   };
 }
+/** `other` is measured at the same time. */
+function closures(other?: TickProfiler): TickProfiler {
+  probeHooks.closures = true;
+  return {
+    start(now) { other?.start(now); }, end() { other?.end(); },
+    async finish() { return {closures: closureCounts(session!.state), ...await other?.finish()}; },
+  };
+}
 const structuredCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const levels = [0, 10, 20, 30, 35, 40, 45, 50, 60, 0], levelTicks = 100;
@@ -340,6 +350,8 @@ export function tickProfiler(mode: ProfileMode, ticks: number): TickProfiler {
     case "calls": return calls();
     case "unchanged": return unchanged(ticks);
     case "skip": case "skipTimed": case "skipCheck": return skip(mode);
+    case "closures": return closures();
+    case "closuresSkip": return closures(skip("skip"));
     case "capacity": return capacity();
   }
 }
