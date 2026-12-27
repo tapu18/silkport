@@ -71,9 +71,11 @@ Java 26.3 / 1.21 / 1.20.6 の実サーバーでは、広い `min_format`/`max_fo
 同じパック形式を共有する26・41・48・57・81・88では、今回生成した各版の文法のSHA-256は一致した。
 これは今回の固定版での結果であり、同じパック形式なら常に文法が同じという前提にはしない。
 
-## 1.20.2 → 1.20.3 の正規化（#1666）
+## 1.20.2 → 1.20.3 の正規化（#1666・#1667）
 
-構文は同じで、関数の結果の意味だけが変わる（[実測](findings/05-コマンドの意味の違い/1666-function-result-versions.md)）。1.20.2 以前の `function` の IR には印 `legacyResult` を付け、ランタイムは印のある呼び出しで、`return` のない関数の実行数を返し、呼び先の各行の結果を呼び出し元の store に書く。
+`grass` の改名と、寛容に読まれていた JSON テキストを直す（下の「改名」の段落と、「1.20.2 までの Java は JSON テキストを寛容に読む」の段落。#1667）。
+
+関数は、構文が同じで結果の意味だけが変わる（[実測](findings/05-コマンドの意味の違い/1666-function-result-versions.md)）。1.20.2 以前の `function` の IR には印 `legacyResult` を付け、ランタイムは印のある呼び出しで、`return` のない関数の実行数を返し、呼び先の各行の結果を呼び出し元の store に書く。
 
 ## 1.20.4 → 1.20.5 の正規化（#308）
 
@@ -166,9 +168,21 @@ node tools/parse-corpus.ts /tmp/commands.jsonl --java
 対象は predicate と進捗のアイテム・ブロック（`nbt` の中のスタックの ID を含む）、ルートテーブルの項目と `can_break`・`can_place_on`
 （1.20.4 以前の `set_nbt` の `CanDestroy`・`CanPlaceOn`）、レシピの材料と結果、ブロックタグ。改名後の版の JSON にある古い名前は、
 Java が読み込まないため直さない。作品が自分で決めた `custom_data` の値も直さない。
+コマンドの `grass` は 1.20.2 → 1.20.3 の境界（`normalize-1-20-3.ts`）で直す（#1667）。対象は、ブロック・アイテム・アイテム述語・粒子の引数と、
+`summon`・`data`・`setblock`・`fill`・`nbt=`・`if data`・`if block` の NBT のうち Java が読む位置（スタックの `id`、`BlockState` などの `Name`、
+`CanPlaceOn`・`CanDestroy`、入れ子の `BlockEntityTag`・`EntityTag`・`Passengers`）。保存されたエンティティも同じ規則で直す（`placed-entities.ts`）。
+marker の `data`、アイテムの独自のキー、storage は作品のデータなので直さない。
+頭蓋骨類の `powered` と `barrier` の `waterlogged` は 1.20.2 で増えた。1.20・1.20.1 の `blocks.json` にはないので、`false` を補う（`block-defaults.ts`）。
+
 エンティティの NBT の中のブロック名は、変換が読む落下ブロックの `BlockState` とブロック表示の `block_state` を直す。対象は
 `summon`・`data merge|modify entity` が書く値と、`nbt=`・`if data entity` の条件（`normalize1_21_9NbtChain`）、保存されたブロック表示
 （`placed-entities.ts`）（#1545）。storage に入れた値は、作品のデータなので直さない。
+
+1.20.2 までの Java は JSON テキストを寛容に読む（[実測](findings/23-Java-版別シナリオの記録-216/1667-lenient-text.md)、#1667）。知らない色・クリック・ホバーは
+なかったものにし、真偽値の欄は `true` という文字だけを真とし（`"true"` は真、`1` は偽）、数値と真偽値は書かれたままの文字にする。
+1.20.3 からはその多くを拒否する。`lenient-text.ts` が 1.20.2 の読み方の結果を、後の版も同じに読む JSON に直す。
+コマンドの引数はパーサが版を見て、NBT の中の文字列（`CustomName`・看板の `messages`・表示エンティティの `text`・アイテムの `display`・本の `pages`）は境界の正規化が、
+ルートテーブルの `set_name`・`set_lore`・`set_nbt` は `readLootTable` が直す。`{"text":null}` など 1.20.2 も読まないテキストの行は、構文エラーとして報告する。
 
 データパックの JSON の値の型は、1.20.2 より前の版だけが緩く読む（#1682、[実測](findings/23-Java-版別シナリオの記録-216/1682-loose-json-values.md)）。
 変換器はその版に限り、predicate の `state` の数値・真偽値・整数の範囲、`flags` の文字列・数値、スコアの範囲の整数の文字列、`type` のない `type_specific` と、
