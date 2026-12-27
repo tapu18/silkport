@@ -1,5 +1,5 @@
 import { ItemStack, type Container, type Entity, type EquipmentSlot, type Player, type RawMessage } from "@minecraft/server";
-import { itemComponentProblem, itemComponentsProperty, endsAtLegacyCount, settleLegacyCount, writtenLegacyCount, joinLore, splitLore, isProbedEquipmentPath, legacyEquipmentSlots, legacyInventory, probedEquipmentTypes, deserializeStorage, serializeStorage, child, nameTagComponent, nbt, equalNbt, mergeNbt, removeNbtPath, setNbtOrigin, setNbtPath, storageLists, getNbtPath, matchesNbt, type EquippedItem, type NbtPathNode, type NbtCompound, type NbtTag, type ItemNbtWrite, type ListOptions, type RuntimeState, type TextFormat } from "@je2be/core/host";
+import { bundleContents, isBundle, itemComponentProblem, itemComponentsProperty, endsAtLegacyCount, settleLegacyCount, writtenLegacyCount, joinLore, splitLore, isProbedEquipmentPath, legacyEquipmentSlots, legacyInventory, probedEquipmentTypes, deserializeStorage, serializeStorage, child, nameTagComponent, nbt, equalNbt, mergeNbt, removeNbtPath, nbtOrigin, setNbtOrigin, setNbtPath, storageLists, getNbtPath, matchesNbt, type EquippedItem, type NbtPathNode, type NbtCompound, type NbtTag, type ItemNbtWrite, type ListOptions, type RuntimeState, type TextFormat } from "@je2be/core/host";
 import { bannerId } from "./banners.ts";
 import { writeItemStack } from "./dropped-item.ts";
 import { fillFrame, frameItem, isFrame } from "./frames.ts";
@@ -135,6 +135,21 @@ function stackComponents(stack: ItemStack): NbtCompound {
   return components;
 }
 
+let listsOne = false;
+/** Whether the converted world comes from a version whose bundles list the count of a single item. */
+export const setBundlesListOne = (on: boolean): void => { listsOne = on; };
+
+const bundleContainer = (stack: ItemStack): Container | undefined =>
+  isBundle(stack.typeId) ? stack.getComponent("minecraft:inventory")?.container : undefined;
+
+/** Replace what a bundle holds (#1762). Refuses what Bedrock would not put in. */
+export function fillBundle(stack: ItemStack, contents: readonly ItemStack[]): void {
+  const inside = bundleContainer(stack) ?? unsupported("item component " + bundleContents + " cannot be represented on " + stack.typeId);
+  if (contents.length > inside.size) unsupported("a Bedrock bundle has " + inside.size + " slots");
+  inside.clearAll();
+  for (const [slot, entry] of contents.entries()) inside.setItem(slot, entry);
+}
+
 /** Java item IDs and item stack NBT for Bedrock stacks, shared by entity and block NBT. */
 export function stackCodec(toBedrock: ReadonlyMap<string, string>) {
   // The generated table has at most one Java row per Bedrock type.
@@ -145,7 +160,14 @@ export function stackCodec(toBedrock: ReadonlyMap<string, string>) {
   const javaId = (stack: ItemStack) => knownId(stack) ?? unsupported("no unambiguous Java item mapping for " + stack.typeId);
 
   function stackNbt(stack: ItemStack, slot?: number, id = javaId(stack)): NbtCompound {
-    const components = stackComponents(stack);
+    const components = stackComponents(stack), inside = bundleContainer(stack);
+    // Java leaves out the component of an empty bundle. An item without a Java row must not hide the others.
+    const contents = inside ? entries(inside).map(({stack}) => {
+      const entry = stackNbt(stack, undefined, knownId(stack) ?? stack.typeId);
+      if (stack.amount === 1 && !listsOne) entry.value.delete("count");
+      return entry;
+    }) : [];
+    if (contents.length) components.value.set(bundleContents, nbt.list("compound", contents));
     const tag = nbt.compound({id: nbt.string(id), count: nbt.int(stack.amount),
       ...(slot !== undefined && {Slot: nbt.byte(slot)}), ...(components.value.size && {components})});
     setNbtOrigin(tag, stack);
@@ -197,7 +219,13 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
     if (components && components.type !== "compound") return unsupported("expected an item components compound");
     const retained = nbt.compound({});
     const kept = previous?.typeId === type ? storedItemComponents(previous).value : undefined;
+    const contents = components?.value.get(bundleContents);
+    if (contents || bundleContainer(stack)) {
+      if (contents && contents.type !== "list") return unsupported("expected a list of bundle contents");
+      fillBundle(stack, (contents?.value ?? []).flatMap(entry => makeStack(entry, nbtOrigin(entry) as ItemStack | undefined) ?? []));
+    }
     for (const [name, tag] of components?.value ?? []) {
+      if (name === bundleContents) continue;
       const before = kept?.get(name);
       if (name === damageKey) {
         const durability = stack.getComponent("minecraft:durability"), damage = integer(tag);

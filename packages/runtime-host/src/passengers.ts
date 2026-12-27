@@ -1,5 +1,6 @@
 import { world, type Entity, type Vector3 } from "@minecraft/server";
 import { isDisplayType, javaEntityType } from "@je2be/core/host";
+import { javaLocation, settleAbovePlates } from "./above-plates.ts";
 
 // The mob that rides a display (#1426, docs/findings/04-Script-API/1426-display-passenger.md).
 
@@ -18,6 +19,7 @@ export function mountDisplay(vehicle: Entity, rider: Entity): void {
   if (!vehicle.getComponent("minecraft:rideable")?.addRider(rider)) throw Error(`Passengers: Bedrock did not seat ${rider.typeId}`);
   rider.setDynamicProperty(riderProperty, true);
   riders.add(rider.id);
+  settleAbovePlates(vehicle);
 }
 
 /** What an entity rides. Bedrock leaves the rider on a display that was killed until the next tick, Java does not. */
@@ -35,7 +37,7 @@ export function riderLocation(entity: Entity, id: string): Vector3 | undefined {
   if (!riders.size || !riders.has(id)) return;
   const vehicle = vehicleOf(entity);
   if (!vehicle || !isDisplayType(vehicle.typeId)) return;
-  const {x, y, z} = vehicle.location;
+  const {x, y, z} = javaLocation(vehicle);
   return {x, y: y + (lifts.get(javaEntityType(entity.typeId)) ?? 0), z};
 }
 

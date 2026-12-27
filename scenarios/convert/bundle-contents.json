@@ -1,0 +1,115 @@
+{
+  "description": "容器と落ちたアイテムの NBT から、バンドルの中身を読む。1 種類・空・3 種類・入れ子と、storage を通した写しと書き戻し（#1762）",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "setblock 10 -59 20 chest{Items:[{Slot:0b,id:\"minecraft:bundle\",components:{\"minecraft:bundle_contents\":[{id:\"minecraft:emerald\",count:1}]}},{Slot:1b,id:\"minecraft:bundle\",count:1},{Slot:2b,id:\"minecraft:bundle\",components:{\"minecraft:bundle_contents\":[{id:\"minecraft:red_concrete\",count:2},{id:\"minecraft:lime_concrete\",count:3},{id:\"minecraft:blue_concrete\",count:1,components:{\"minecraft:custom_data\":{key:4s}}}]}},{Slot:3b,id:\"minecraft:bundle\",components:{\"minecraft:bundle_contents\":[{id:\"minecraft:bundle\",components:{\"minecraft:bundle_contents\":[{id:\"minecraft:emerald\",count:4}]}}]}}]}",
+    "setblock 14 -59 20 chest"
+  ],
+  "datapack": {
+    "functions": {
+      "t:start": [
+        "execute store result score #single.items t run data get block 10 -59 20 Items[{Slot:0b}].components.\"minecraft:bundle_contents\"",
+        "execute store success score #single.first t if data block 10 -59 20 Items[{Slot:0b}].components.\"minecraft:bundle_contents\"[0]",
+        "execute store success score #single.some t if data block 10 -59 20 Items[{Slot:0b}].components",
+        "execute store result score #empty.items t run data get block 10 -59 20 Items[{Slot:1b}].components.\"minecraft:bundle_contents\"",
+        "execute store success score #empty.first t if data block 10 -59 20 Items[{Slot:1b}].components.\"minecraft:bundle_contents\"[0]",
+        "execute store success score #empty.some t if data block 10 -59 20 Items[{Slot:1b}].components",
+        "execute store result score #mixed.items t run data get block 10 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"",
+        "execute store success score #mixed.first t if data block 10 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"[0]",
+        "execute store success score #mixed.some t if data block 10 -59 20 Items[{Slot:2b}].components",
+        "execute store result score #nested.items t run data get block 10 -59 20 Items[{Slot:3b}].components.\"minecraft:bundle_contents\"",
+        "execute store success score #nested.first t if data block 10 -59 20 Items[{Slot:3b}].components.\"minecraft:bundle_contents\"[0]",
+        "execute store success score #nested.some t if data block 10 -59 20 Items[{Slot:3b}].components",
+        "execute store result score #single.count t run data get block 10 -59 20 Items[{Slot:0b}].components.\"minecraft:bundle_contents\"[0].count",
+        "execute store success score #single.path t if data block 10 -59 20 Items[{Slot:0b}].components.\"minecraft:bundle_contents\"[{id:\"minecraft:emerald\"}]",
+        "execute store success score #single.filter t if data block 10 -59 20 Items[{id:\"minecraft:bundle\",components:{\"minecraft:bundle_contents\":[{id:\"minecraft:emerald\"}]}}]",
+        "execute store success score #single.block t if block 10 -59 20 chest{Items:[{id:\"minecraft:bundle\",components:{\"minecraft:bundle_contents\":[{id:\"minecraft:emerald\"}]}}]}",
+        "execute store success score #single.wrong t if data block 10 -59 20 Items[{Slot:0b}].components.\"minecraft:bundle_contents\"[{id:\"minecraft:diamond\"}]",
+        "execute store success score #mixed.red t if data block 10 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"[{id:\"minecraft:red_concrete\",count:2}]",
+        "execute store success score #mixed.lime t if data block 10 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"[{id:\"minecraft:lime_concrete\",count:3}]",
+        "execute store result score #mixed.key t run data get block 10 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"[{id:\"minecraft:blue_concrete\"}].components.\"minecraft:custom_data\".key",
+        "data modify storage t:s first set from block 10 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"[0].id",
+        "execute store success score #mixed.first t if data storage t:s {first:\"minecraft:red_concrete\"}",
+        "execute store result score #nested.count t run data get block 10 -59 20 Items[{Slot:3b}].components.\"minecraft:bundle_contents\"[0].components.\"minecraft:bundle_contents\"[0].count",
+        "data modify storage t:s one set from block 10 -59 20 Items[{Slot:3b}]",
+        "execute store success score #storage.nested t if data storage t:s one.components.\"minecraft:bundle_contents\"[{id:\"minecraft:bundle\"}].components.\"minecraft:bundle_contents\"[{id:\"minecraft:emerald\",count:4}]",
+        "data modify storage t:s one set from block 10 -59 20 Items[{Slot:2b}]",
+        "execute store success score #back t run data modify block 14 -59 20 Items append from storage t:s one",
+        "execute store result score #back.items t run data get block 14 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"",
+        "execute store result score #back.key t run data get block 14 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"[2].components.\"minecraft:custom_data\".key",
+        "execute store success score #copy t run data modify block 14 -59 20 Items append from block 10 -59 20 Items[{Slot:3b}]",
+        "execute store result score #copy.count t run data get block 14 -59 20 Items[{Slot:3b}].components.\"minecraft:bundle_contents\"[0].components.\"minecraft:bundle_contents\"[0].count",
+        "execute store success score #remove t run data remove block 14 -59 20 Items[{Slot:2b}].components",
+        "execute store success score #remove.left t if data block 14 -59 20 Items[{Slot:2b}].components.\"minecraft:bundle_contents\"",
+        "summon item 4.5 -58 10.5 {Tags:[\"i\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:stone\"}}",
+        "execute store success score #entity t run data modify entity @e[type=item,tag=i,limit=1] Item set from storage t:s one",
+        "execute store result score #entity.items t run data get entity @e[type=item,tag=i,limit=1] Item.components.\"minecraft:bundle_contents\"",
+        "execute store success score #entity.lime t if data entity @e[type=item,tag=i,limit=1] Item.components.\"minecraft:bundle_contents\"[{id:\"minecraft:lime_concrete\",count:3}]"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:start"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#single.items",
+    "scores.t.#single.first",
+    "scores.t.#single.some",
+    "scores.t.#empty.items",
+    "scores.t.#empty.first",
+    "scores.t.#empty.some",
+    "scores.t.#mixed.items",
+    "scores.t.#mixed.first",
+    "scores.t.#mixed.some",
+    "scores.t.#nested.items",
+    "scores.t.#nested.first",
+    "scores.t.#nested.some",
+    "scores.t.#single.count",
+    "scores.t.#single.path",
+    "scores.t.#single.filter",
+    "scores.t.#single.block",
+    "scores.t.#single.wrong",
+    "scores.t.#mixed.red",
+    "scores.t.#mixed.lime",
+    "scores.t.#mixed.key",
+    "scores.t.#nested.count",
+    "scores.t.#storage.nested",
+    "scores.t.#back",
+    "scores.t.#back.items",
+    "scores.t.#back.key",
+    "scores.t.#copy",
+    "scores.t.#copy.count",
+    "scores.t.#remove",
+    "scores.t.#remove.left",
+    "scores.t.#entity",
+    "scores.t.#entity.items",
+    "scores.t.#entity.lime"
+  ]
+}

@@ -1,5 +1,6 @@
 import { BlockPermutation, ItemStack, StructureSaveMode, system, world, type Block, type Container, type Dimension, type Entity, type Vector3 } from "@minecraft/server";
 import { bannerData, bannerLook, deserializeStorage, equalNbt, frameAngles, frameCenter, frameStructureId, frameSupport, patternsKey, plainFrameItem, type FrameSpec, type NbtTag, type Position, type SavedFrame } from "@je2be/core/host";
+import { javaLocation, settleAbovePlates } from "./above-plates.ts";
 import { bannerId, bannerStack } from "./banners.ts";
 import { buildStack } from "./item-command.ts";
 import { storedItemComponents } from "./item-nbt.ts";
@@ -95,6 +96,7 @@ export function spawnFrame(dimension: Dimension, position: Position, type: strin
     entity.setRotation({x: 0, y: yaw});
     save(entity, frame);
     frames.set(entity.id, frame);
+    settleAbovePlates(entity);
     return entity;
   } catch (error) { entity.remove(); throw error; }
 }
@@ -111,6 +113,7 @@ export function attachFrame(dimension: Dimension, position: Vector3, type: strin
   save(entity, frame);
   frames.set(entity.id, frame);
   entity.setRotation({x: 0, y: frameAngles[facing]![0]});
+  settleAbovePlates(entity);
   if (item) attempt("Item", () => {
     const {components, ...spec} = item, stored = components === undefined ? undefined : deserializeStorage(components);
     slotOf(entity).setItem(0, buildStack({...spec, ...(stored?.type === "compound" && {compared: stored})}, id => id));
@@ -193,8 +196,9 @@ export function settleFrame(entity: Entity): void {
     Object.assign(frame, {block, dimension: dimension.id, shown});
     save(entity, frame);
   }
-  const {x, y, z} = entity.location;
+  const {x, y, z} = javaLocation(entity);
   if (x !== center.x || y !== center.y || z !== center.z) entity.teleport(center);
+  settleAbovePlates(entity);
 }
 
 /** A native `tp` with a selector does not tell which entities it moved. */

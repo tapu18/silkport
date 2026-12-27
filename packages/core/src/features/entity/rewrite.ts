@@ -5,6 +5,7 @@ import { initialEntityKeys, initialStateWarning, prepareEntityInitialState } fro
 import { isMarkerSummon, markerSummonWarnings } from "./marker.ts";
 import { interactionLimitations, interactionSummonFields } from "./interaction.ts";
 // kill・tag・teleport（tp）・summon の書き換え（#346・#449）。意味の照合は scenarios/convert/。
+import { quoteIfNeeded } from "../../command/bedrock-string.ts";
 import { bedrockEntityType } from "../../command/bedrock-command-ids.ts";
 import { irTextFormat } from "../../command/ir-codec.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
@@ -22,8 +23,11 @@ const arg = (nodes: ParsedNode[], name: string): ParsedNode | undefined => nodes
 /** kill は BE でも同じ形で書ける */
 export function rewriteKill(_nodes: ParsedNode[], _ed: EntityEditor): void {}
 
-/** tag の add・remove・list は BE でも同じ形で書ける */
-export function rewriteTag(_nodes: ParsedNode[], _ed: EntityEditor): void {}
+/** tag の add・remove・list は BE でも同じ形で書ける。名前だけ、必要なら引用符で囲む（#1764） */
+export function rewriteTag(nodes: ParsedNode[], ed: EntityEditor): void {
+  const name = arg(nodes, "name");
+  if (name?.value?.kind === "string") ed.replace(name.start, name.end, quoteIfNeeded(name.value.value));
+}
 
 /**
  * teleport・tp。BE の facing は `facing <対象>` で、Java の `facing entity <対象> [feet|eyes]` の entity と feet を除く。

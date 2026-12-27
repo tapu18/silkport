@@ -88,7 +88,9 @@ Java 26.3 / 1.21 / 1.20.6 の実サーバーでは、広い `min_format`/`max_fo
 この整数を `floats` の先頭の値に変える。精度を失う整数や、述語が別の整数にも一致する
 丸めは診断する。ブロック・エンティティの既知の
 アイテム位置からカスタムフィールドを読む NBT パスは、`tag.<field>` から
-`components."minecraft:custom_data".<field>` に変わる。コマンド storage のパスはそのまま使う。
+`components."minecraft:custom_data".<field>` に変わる。コマンド storage と `marker` の `data` のパスはそのまま使い、
+アイテムを丸ごと写す行に印を付けて、ランタイムが写す値の形を変える（#1762、
+[範囲](compatibility/items-and-text.md#旧形式のアイテムを-storage-に写す)）。
 書き込みのパスも同じ形に直し、`tag.display.Name`・`tag.display.Lore` は `components` の
 `minecraft:custom_name`・`minecraft:lore` にする（#1418、範囲は
 [アイテム](compatibility/items-and-text.md#旧アイテム-tag-への書き込み)）。

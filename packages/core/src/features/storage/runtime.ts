@@ -5,6 +5,7 @@ import type { NbtCompound, NbtTag } from "../../nbt/nbt.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { copyNbt, copyPlainNbt, ensureNbtPath, insertNbtPath, mergeNbt, removeNbtPath, setNbtPath, type ListOptions } from "../../runtime/nbt-mutation.ts";
 import { getNbtPath } from "../../runtime/nbt-path.ts";
+import { copyStacks } from "../item/legacy-stack.ts";
 
 const fail = (error: string): Extract<ExecutionResult, {success: false}> => ({success: false, error});
 const result = (count: number): ExecutionResult => count ? {success: true, result: count} : fail("nothing changed");
@@ -98,7 +99,8 @@ export function modificationValues(nodes: ParsedNode[], storage: StorageState, r
   } else tags = readSource?.(kind, source, sourcePath) ?? fail("unsupported storage value source");
   if (!Array.isArray(tags)) return tags;
   if (nodes[index]!.name === "string") return stringValues(nodes, tags);
-  return tags.map(copyNbt);
+  const target = argument(nodes, "targetPath"), copy = target?.kind === "nbtPath" ? target.copy : undefined;
+  return copy ? tags.map(tag => copyStacks(tag, copy, nodes[4]?.name === "merge")) : tags.map(copyNbt);
 }
 
 /** Apply `data merge|modify|remove` to a root. `root` is called once the arguments are known to be valid. */

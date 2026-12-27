@@ -32,6 +32,13 @@ function stateTag(v: BlockStateValue): NbtTag {
   return nbt.int(v);
 }
 
+/** 保存形式のブロックの状態（構造物のパレット、ブロックの予約） */
+export function blockStateNbt(name: string, states: Record<string, BlockStateValue>, version = DEFAULT_BLOCK_VERSION): NbtCompound {
+  return nbt.compound({
+    name: nbt.string(name), states: nbt.compound(new Map(Object.entries(states).map(([k, v]) => [k, stateTag(v)]))), version: nbt.int(version),
+  });
+}
+
 function paletteKey(name: string, states: Record<string, BlockStateValue>): string {
   return `${name}${JSON.stringify(Object.entries(states).sort(([a], [b]) => a.localeCompare(b)))}`;
 }
@@ -48,9 +55,7 @@ export function buildMcstructure(spec: StructureSpec): Uint8Array {
     if (i === undefined) {
       i = palette.length;
       paletteIndex.set(key, i);
-      const st = new Map<string, NbtTag>();
-      for (const [k, v] of Object.entries(states)) st.set(k, stateTag(v));
-      palette.push(nbt.compound({ name: nbt.string(name), states: nbt.compound(st), version: nbt.int(version) }));
+      palette.push(blockStateNbt(name, states, version));
     }
     return i;
   };

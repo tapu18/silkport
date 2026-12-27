@@ -14,6 +14,7 @@ import { rewriteBlockState, rewriteBlockCondition, rewriteBlockPredicate, rewrit
 import { rewriteClear, rewriteExperience, rewriteSpawn } from "../features/player/rewrite.ts";
 import { rewriteEffect } from "../features/effect/rewrite.ts";
 import { executeSummonWarnings } from "../features/entity/execute-summon.ts";
+import { quoteIfNeeded, quoteScoreKey } from "./bedrock-string.ts";
 import { rewriteKill, rewriteSummon, rewriteTag, rewriteTeleport } from "../features/entity/rewrite.ts";
 import { bossbarDisplayLoss } from "../features/bossbar/command.ts";
 import { damageRewriteIssue } from "../features/damage/command.ts";
@@ -92,8 +93,6 @@ function formatRange(r: Range): string {
   if (r.min !== undefined && r.min === r.max) return num(r.min);
   return `${r.min !== undefined ? num(r.min) : ""}..${r.max !== undefined ? num(r.max) : ""}`;
 }
-
-const quoteIfNeeded = (s: string): string => (/^[A-Za-z0-9_.+-]+$/.test(s) ? s : JSON.stringify(s));
 
 export type SelectorRewrite = { ok: true; value: string; warnings: string[] } | { ok: false; message: string };
 
@@ -177,13 +176,13 @@ export function rewriteSelector(sel: EntitySelector): SelectorRewrite {
         break;
       }
       case "tag":
-        if (v.kind === "string") out.push(`tag=${not}${v.value}`);
+        if (v.kind === "string") out.push(`tag=${not}${v.value && quoteIfNeeded(v.value)}`);
         break;
       case "name":
         if (v.kind === "string") out.push(`name=${not}${quoteIfNeeded(v.value)}`);
         break;
       case "scores":
-        if (v.kind === "scores") out.push(`scores={${Object.entries(v.scores).map(([k, r]) => `${k}=${formatRange(r)}`).join(",")}}`);
+        if (v.kind === "scores") out.push(`scores={${Object.entries(v.scores).map(([k, r]) => `${quoteScoreKey(k)}=${formatRange(r)}`).join(",")}}`);
         break;
       case "level":
         if (v.kind !== "range") break;
@@ -357,6 +356,11 @@ function rewriteNode(n: ParsedNode, ctx: RewriteIRContext, ed: Editor): void {
     case "name":
       // BE は `#a`（execute if score の中）や `$b`（どこでも）を引用符なしでは読めない。引用符で囲めば読める（BDS 1.26.63.1 で実測）
       if (n.parser === "minecraft:score_holder" && v.value !== "*") ed.replace(n.start, n.end, quoteIfNeeded(v.value));
+      // A player's name can be a number. One that the source quotes already stays as it is
+      else if (/^minecraft:(?:entity|game_profile)$/.test(n.parser ?? "") && ed.source.slice(n.start, n.end) === v.value) ed.replace(n.start, n.end, quoteIfNeeded(v.value));
+      return;
+    case "word":
+      if (n.parser === "minecraft:objective") ed.replace(n.start, n.end, quoteIfNeeded(v.value));
       return;
     case "string":
       if (n.parser === "minecraft:message") ed.replace(n.start, n.end, rewriteMessage(v.value, ed));
@@ -507,6 +511,8 @@ const COMMANDS: Record<string, CommandHandler> = {
     const [group, sub] = literals(nodes);
     if (group === "objectives") {
       if (sub === "add") {
+        const objective = arg(nodes, "objective");
+        if (objective?.value?.kind === "string") ed.replace(objective.start, objective.end, quoteIfNeeded(objective.value.value));
         const criteria = arg(nodes, "criteria");
         if (criteria?.value?.kind === "word" && criteria.value.value !== "dummy") {
           ed.unsupported(`評価基準 ${criteria.value.value} は BE にない（dummy だけ）`);

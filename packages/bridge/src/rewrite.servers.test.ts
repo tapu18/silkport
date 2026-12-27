@@ -73,6 +73,14 @@ const REWRITTEN: [string, string][] = [
   ["execute if score #a t matches 1.. run say yes", 'execute if score "#a" t matches 1.. run say yes'],
   ["execute if score #a t < $b t run scoreboard players set $c t 1", 'execute if score "#a" t < "$b" t run scoreboard players set "$c" t 1'],
   ["scoreboard players operation #a t += #b t", 'scoreboard players operation "#a" t += "#b" t'],
+  // BE が引用符なしでは語として読まない名前（#1764）
+  ["tag @e[tag=p_+x,tag=!1] add 1.5", 'tag @e[tag="p_+x",tag=!"1"] add "1.5"'],
+  ["say @e[name=p_+x,scores={t=1}]", 'say @e[name="p_+x",scores={t=1}]'],
+  ["scoreboard objectives add 1..2 dummy", 'scoreboard objectives add "1..2" dummy'],
+  ["execute if score 5 1..2 = p_+x 1..2 as @a[scores={1..2=1}] run scoreboard players set 5 1..2 1", 'execute if score "5" "1..2" = "p_+x" "1..2" as @a[scores={"1..2"=1}] run scoreboard players set "5" "1..2" 1'],
+  ["scoreboard objectives setdisplay sidebar 1..2", 'scoreboard objectives setdisplay sidebar "1..2"'],
+  ["kill 12345", 'kill "12345"'],
+  ['tellraw @a {selector:"@e[tag=p_+x]"}', 'tellraw @a {"rawtext":[{"selector":"@e[tag=\\"p_+x\\"]"}]}'],
 ];
 
 /** 書き換えずにそのまま BE で受理されるもの */
@@ -98,6 +106,8 @@ const UNCHANGED = [
   "scoreboard objectives add t dummy",
   "scoreboard objectives setdisplay sidebar t",
   "scoreboard players reset * t",
+  "scoreboard objectives add a- dummy",
+  "tag @e[tag=p_-x,tag=!+x,tag=1a] add a.b",
 ];
 
 /** BE のコマンド1個にできないもの（ランタイムで扱う。M2） */

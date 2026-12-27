@@ -52,6 +52,19 @@ describe("selector rewrite", () => {
   });
 });
 
+describe("names that BE reads as other tokens (#1764)", () => {
+  it.each(["plain", "a.b", "a-b", "push_-x", "_a", "1a", "-x", "+x", "a..b", "1e5"])("writes %s without quotes", name => {
+    expect(sel(`@e[tag=${name},tag=!${name},scores={${name}=1}]`)).toMatchObject({ value: `@e[tag=${name},tag=!${name},scores={${name}=1}]` });
+  });
+  it.each(["push_+x", "x+", "1", "-1", "1.5", "1..2", "1..a", "+.a", "-"])("quotes %s", name => {
+    expect(sel(`@e[tag=${name},tag=!${name},name=${name},scores={${name}=1}]`)).toMatchObject({ value: `@e[tag="${name}",tag=!"${name}",name="${name}",scores={"${name}"=1}]` });
+  });
+  it("quotes an objective before = when it ends with -, and keeps an empty tag", () => {
+    expect(sel("@e[tag=a-,tag=,scores={a-=1}]")).toMatchObject({ value: '@e[tag=a-,tag=,scores={"a-"=1}]' });
+    expect(sel("@e[tag=!]")).toMatchObject({ value: "@e[tag=!]" });
+  });
+});
+
 describe("text to rawtext", () => {
   it("flattens strings, lists, extra, score and selector with § styles", () => {
     expect(raw('"hi"').rawtext).toEqual({ rawtext: [{ text: "hi" }] });
@@ -390,6 +403,17 @@ describe("command rewrite", () => {
     for (const command of ["summon minecraft:area_effect_cloud", "summon minecraft:item", "summon minecraft:marker", "summon custom:entity", "summon armor_stand ~ ~ ~ {}", 'summon armor_stand ~ ~ ~ {Tags:["probe"]}']) {
       expect(rw(command), command).toMatchObject({ status: "unsupported" });
     }
+  });
+
+  it("quotes the names of a tag, an objective and a player that BE reads as other tokens (#1764)", () => {
+    const command = (source: string) => rewriteCommand(source, ctx);
+    expect(command("tag @e[tag=a] add push_+x")).toMatchObject({ status: "rewritten", command: 'tag @e[tag=a] add "push_+x"' });
+    expect(command("tag @e[tag=a] remove 1")).toMatchObject({ command: 'tag @e[tag=a] remove "1"' });
+    expect(command("tag @e[tag=a] add push_-x")).toMatchObject({ status: "unchanged" });
+    expect(command("scoreboard objectives add 1 dummy")).toMatchObject({ command: 'scoreboard objectives add "1" dummy' });
+    expect(command("kill 12345")).toMatchObject({ command: 'kill "12345"' });
+    expect(command('kill "12345"')).toMatchObject({ status: "unchanged" });
+    expect(command("kill Player_1")).toMatchObject({ status: "unchanged" });
   });
 
   it("keeps kill, tag and teleport, and drops entity and feet from tp facing entity (features/entity)", () => {
