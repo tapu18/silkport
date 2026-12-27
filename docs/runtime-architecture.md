@@ -227,12 +227,14 @@ BDS のホストは、tick の中では列挙したエンティティの並び�
 - `writeEntityFields` の `tags`：全員のタグを読み直す。`data`・`display`・`name`・interaction の項目だけの書き込みでは、列挙と索引を捨てない（`entityById` の結果は捨てる）
 - marker・interaction・乗客のない表示エンティティの召喚：その 1 体を足す。走査順（次元ごとに作られた順）の最後に来ないときは捨てる
 - 委譲した `tag`・`kill`・`effect`・`tp` で、BE の成功数が 0：何も変わっていない
+- 委譲した `tp`、`Pos` の書き込み、`tp` の後始末：増減も並びも変わらないので、`entityById` の結果だけを捨てる（#1771）。覚えたエンティティが `tp` の次元の外にもいるときと、BE で置き換えることのある絵画・落ちているアイテムは、今までどおり全部捨てる
+- ランタイムが倒したスタンドイン（下記）：その分だけを一覧と索引から抜く（#1771）
 
-`tag … add|remove` は、セレクタをランタイムが評価できれば BE に委譲しない（#1506、`packages/runtime-host/src/selected-targets.ts`）。この索引から対象を選び、タグが変わるエンティティだけに `addTag`・`removeTag` を呼び、変わった数を結果にする。`limit` がなければ、`add T` は T を持たないもの、`remove T` は T を持つものだけに選択を絞る（[実測](findings/08-性能/1506-runtime-tag-kill.md)）。セレクタの `tag=!…` は `EntityHint.without` としてホストに渡し、組み立てる前に落とす。`kill` は対象が 0 体のときだけ BE を呼ばずに失敗を返し、1 体以上なら今までどおり委譲する。名前の指定、`tag … list`、評価できないセレクタ、カスタムコマンドの中で保留する命令、Tier3 の実装が `runCommand` で呼ぶ命令も委譲のまま。行の静的な分類（`evaluatesInRuntime`、チェーンの振り分け）は変えていない。
+`tag … add|remove` は、セレクタをランタイムが評価できれば BE に委譲しない（#1506、`packages/runtime-host/src/selected-targets.ts`）。この索引から対象を選び、タグが変わるエンティティだけに `addTag`・`removeTag` を呼び、変わった数を結果にする。`limit` がなければ、`add T` は T を持たないもの、`remove T` は T を持つものだけに選択を絞る（[実測](findings/08-性能/1506-runtime-tag-kill.md)）。セレクタの `tag=!…` は `EntityHint.without` としてホストに渡し、組み立てる前に落とす。`kill` は、対象が 0 体なら BE を呼ばずに失敗を返す。対象がすべてスタンドイン（marker・interaction・表示エンティティ）なら `Entity.kill()` で倒し、ほかが 1 体でも混ざれば委譲する。`tp <対象> <座標>`（向きの指定なし）も、対象がすべて同じ次元の marker・interaction なら `Entity.teleport()` で動かす（#1771、[実測](findings/08-性能/1771-same-tick-recursion.md)）。名前の指定、`tag … list`、評価できないセレクタ、カスタムコマンドの中で保留する命令、Tier3 の実装が `runCommand` で呼ぶ命令も委譲のまま。行の静的な分類（`evaluatesInRuntime`、チェーンの振り分け）は変えていない。
 
 索引を作る費用はエンティティの数に比例する。そのため変更の後は、BE への問い合わせが索引を作る費用と同じくらいになるまで、今までどおりタグで絞って BE に問い合わせる。エンティティのタグを変えるコードを足すときは、tick の中では必ず `EntityRoster` を通す。
 
-marker・interaction の `data`、interaction の欄、表示エンティティの NBT は、動的プロパティの文字列を毎回読み、前と同じ間だけ復号した値を使い回す（#1508、`packages/runtime-host/src/decoded-nbt.ts`）。書き込みの後に捨てる処理は要らない。`data` の書き込みの記録（`…_nbt`）は 2 回書くと同じ文字列に戻るので、本文の文字列全体で比べる。返す値は写しではないため、呼び出し側は書き換えない。書き換えるときは `copyNbt` で写しを取る。
+marker・interaction の `data`、interaction の欄、表示エンティティの NBT は、動的プロパティの文字列を毎回読み、前と同じ間だけ復号した値を使い回す（#1508、`packages/runtime-host/src/decoded-nbt.ts`）。書き込みの後に捨てる処理は要らない。ランタイムが書いた値は、書いた文字列と共に覚え、復号し直さない（#1771）。`data` の書き込みの記録（`…_nbt`）は 2 回書くと同じ文字列に戻るので、本文の文字列全体で比べる。返す値は写しではないため、呼び出し側は書き換えない。書き換えるときは `copyNbt` で写しを取る。
 
 Java の UUID の重なりは、召喚の NBT で `UUID` を指定したときだけ確かめる（#1509、`packages/runtime-host/src/java-uuid.ts` の `summonUuid`）。乱数で作った UUID は照合しない。全エンティティの索引は持たず、最後に見つけた相手の ID だけを手がかりに覚える。使うたびに、相手がまだいて同じ UUID を持つことと、`getEntities` の列挙に出ることを確かめ、外れたら全エンティティを探す。`kill` した marker は、同じ tick の中では ID で引けるが列挙に出ず、その UUID は空いている。UUID を持つエンティティを増減・変更するコードから知らせる必要はない。
 
