@@ -1,5 +1,5 @@
 // ConvertReport の全分野からの警告の収集と重大度の判定。
-import { bossbarDisplayLoss, damageCauseLoss, isAcceptedGameRule, spectateViewLoss } from "@je2be/core";
+import { bossbarDisplayLoss, damageCauseLoss, isAcceptedGameRule, losesAdventureUse, spectateViewLoss } from "@je2be/core";
 import type { ChainHazard, HazardSite } from "../chain-hazards.ts";
 import type { ConvertReport } from "../convert.ts";
 import type { PlacedItemIssue } from "../placed-items.ts";
@@ -9,7 +9,7 @@ import {
   recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_UNSUPPORTED,
   SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
   WORLD_BORDER_UNSUPPORTED, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED,
-  WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK,
+  WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
 import { FUNCTION_DIRECTORY, reportSite, UNDECIDED } from "./text.ts";
@@ -70,7 +70,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       }
       const signRuntime = runtime && block.issues.some(entry => entry.message === "看板の文の配置にはランタイムが必要");
       for (const issue of block.issues) {
-        const severity = isAcceptedGameRule(issue.message) || runtime && ([bossbarDisplayLoss, spectateViewLoss].includes(issue.message) || ATTRIBUTE_LOSS.test(issue.message) || issue.message.startsWith(damageCauseLoss)) ? "caution" : ITEM_EFFECT_NOTE.test(issue.message) ? "action" : ITEM_APPEARANCE_NOTE.test(issue.message) || SUMMON_NBT_KEY.test(issue.message) || issue.message.startsWith("mannequin ") || DISPLAY_APPEARANCE.test(issue.message) || RECIPE_TAKE.test(issue.message) ? "caution" : runtime && !signRuntime ? "info" : issue.severity === "warning" ? "caution" : runtime ? "info" : "action";
+        const severity = isAcceptedGameRule(issue.message) || runtime && ([bossbarDisplayLoss, spectateViewLoss].includes(issue.message) || ATTRIBUTE_LOSS.test(issue.message) || issue.message.startsWith(damageCauseLoss)) ? "caution" : ITEM_EFFECT_NOTE.test(issue.message) || losesAdventureUse(issue.message) ? "action" : ITEM_APPEARANCE_NOTE.test(issue.message) || SUMMON_NBT_KEY.test(issue.message) || issue.message.startsWith("mannequin ") || DISPLAY_APPEARANCE.test(issue.message) || RECIPE_TAKE.test(issue.message) ? "caution" : runtime && !signRuntime ? "info" : issue.severity === "warning" ? "caution" : runtime ? "info" : "action";
         if (issue.severity === "warning") add("command_block", severity, where, issue.message, block.java, rewriteWarningRule(issue.message, "command_block") ?? CMD_REWRITE_CHANGED);
         else add("command_block", severity, where, issue.message, block.java);
       }
@@ -167,6 +167,8 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   for (const { file, bytes } of report.resourcePacks ?? []) {
     add("world_file", "action", file, "", `同梱リソースパック（${bytes} バイト）`, WORLD_RESOURCE_PACK);
   }
+  if (report.resourcePackError) add("world_file", "action", report.resourcePackError.file, report.resourcePackError.reason, undefined, WORLD_RESOURCE_PACK_UNREADABLE);
+  for (const { file, reason } of report.resourcePackIssues ?? []) add("world_file", "caution", file, reason, undefined, WORLD_RESOURCE_PACK_MODEL);
   if (report.generatedStructureIssues === undefined) {
     for (const { directory, files } of report.generatedStructures ?? []) {
       add("world_file", "action", `${directory}/`, "", `構造物ファイル（.nbt）${files.length} 個`, WORLD_GENERATED_STRUCTURES);

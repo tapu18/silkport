@@ -16,7 +16,7 @@ export { prepareBlockPlacement } from "./features/block_nbt/prepare-placement.ts
 export { containerId } from "./features/block_nbt/placement.ts";
 export { literalItemsRejection, blockItemValueRejection, entityItemValueRejection, blockItemWarnings, blockNbtForm, functionBlockArgumentRejection, blockNbtNeedsWritablePhase, blockStepRejection, isBlockDataStep } from "./features/block_nbt/capability.ts";
 export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
-export { vineCandidates, vineGrowth } from "./features/block/vine.ts";
+export { vineCandidates, vineGrowth, vinePart } from "./features/block/vine.ts";
 export { facings, loadedFacing, losesFacing, lostFacingFilter, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
 export { comparedMovingBlock, movingBlockStates, movingBlockStructures, prepareMovingBlocks } from "./features/block_nbt/moving-piston.ts";
 export { movingBlockKey, type MovingBlockTable } from "./features/block_nbt/moving-piston-keys.ts";
@@ -28,7 +28,7 @@ export { bedrockTemplate, structureName, templateMirror, templateRotation, type 
 export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateFrameStructures, type TemplatePainting } from "./features/block_nbt/template-contents.ts";
 export { frameAngles, frameLooks, frameSelectorWarnings, frameStructureId, isFrameType, plainFrameItem, selectsUntaggedFrames, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export { legacyParts } from "./features/loot/legacy-tag.ts";
-export { fireball, isSpecialSummon, itemStack, prepareFallingBlocks, summonStructures, summonsType } from "./features/entity/special-summon.ts";
+export { fireball, isSpecialSummon, itemStack, losesAdventureUse, prepareFallingBlocks, summonStructures, summonsType } from "./features/entity/special-summon.ts";
 export { boatWarning, summonBoat, summonShapeErrors, summonInitial as prepareSummon, type SummonInitial } from "./features/entity/summon.ts";
 export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, type PaintingFacing } from "./features/entity/painting.ts";
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
@@ -95,7 +95,9 @@ export { parseJsonText } from "./features/item/name.ts";
 export { countsFilledBlocks } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT, volumeIssue, writtenVolume } from "./features/block/volume.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
-export { macroStaticBlocks, rewriteRuntimeNative, runtimeBlockTable, type RuntimeBlockTable } from "./command/runtime-native.ts";
+export { delegatedResultKnown } from "./command/delegated-result.ts";
+export { terminalRoute } from "./runtime/command.ts";
+export { macroStaticBlocks, rewritesAtRunTime, rewriteRuntimeNative, runtimeBlockTable, type RuntimeBlockTable } from "./command/runtime-native.ts";
 
 export { interactionSizeEvent, interactionNbtFields } from "./features/entity/interaction.ts";
 
@@ -110,7 +112,8 @@ export { displayTypes, displayFields, isDisplayType, isDisplayField, legacyDispl
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
 export { executeSummonWarnings } from "./features/entity/execute-summon.ts";
 export { UNSUMMONABLE } from "./features/entity/rewrite.ts";
-export { displayModel, displayModelProperty, modelDisplayKinds, type DisplayModel } from "./features/entity/display-model.ts";
+export { selectItemModel, type ItemModelNode, type ItemModels, type ModelPlacement, type PackDisplayModel, type Vector } from "./features/entity/item-model.ts";
+export { displayModel, displayModelProperty, modelDisplayKinds, vanillaTexture, type DisplayModel } from "./features/entity/display-model.ts";
 export { legacyDisplayItem } from "./command/normalize-1-20-5.ts";
 export { legacyDisplayModelData } from "./command/normalize-1-21-4.ts";
 export { prepareDisplay, displayWarnings, displaySummonInput } from "./features/entity/display.ts";

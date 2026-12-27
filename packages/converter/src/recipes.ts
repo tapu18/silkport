@@ -1,6 +1,6 @@
 // データパックの定形・不定形レシピを、BE のビヘイビアーパックのレシピにする（#1043）。
 // 対応範囲の根拠は docs/findings/05-コマンドの意味の違い/1043-recipe-conversion.md。
-import { isEarlierJavaRelease, readItemComponents, type CraftingRecipe, type LootTable, type MappingLookup, type RecipeResult } from "@je2be/core";
+import { currentId, isEarlierJavaRelease, readItemComponents, type CraftingRecipe, type LootTable, type MappingLookup, type RecipeResult } from "@je2be/core";
 import type { VanillaRecipes } from "./vanilla-recipes.ts";
 
 /** The definition Java uses: the one of the top-most enabled pack. */
@@ -60,7 +60,7 @@ function readIngredient(raw: unknown, version: string): Choice[] {
     const id = resource(legacy ? isObject(value) && Object.keys(value).length === 1 ? value.tag ?? value.item : undefined
       : typeof value === "string" ? value.replace(/^#/, "") : undefined);
     if (!id || id === "minecraft:air") return fail("材料の書き方を読み取れない");
-    return tagged ? { tag: id } : { item: id };
+    return tagged ? { tag: id } : { item: currentId(id, version) };
   };
   const choices = Array.isArray(raw) ? raw.map(one) : [one(raw)];
   return choices.length ? choices : fail("材料の候補が空");
@@ -118,7 +118,7 @@ type Completion = { names: string[]; table: LootTable; warnings: string[] };
 
 function bedrockResult(raw: unknown, version: string, mappings: MappingLookup): { item: object; completion?: Completion } {
   const key = isEarlierJavaRelease(version, "1.20.5") ? "item" : "id";
-  const id = isObject(raw) ? resource(raw[key]) : undefined;
+  const named = isObject(raw) ? resource(raw[key]) : undefined, id = named && currentId(named, version);
   if (!isObject(raw) || !id || id === "minecraft:air") return fail("結果のアイテムを読み取れない");
   const names = isObject(raw.components) ? Object.keys(raw.components).map(name => name.replace(/^minecraft:/, "")) : [];
   const unknown = Object.keys(raw).filter(name => ![key, "count", "components"].includes(name));
@@ -254,10 +254,11 @@ function likeness(own: Extract<Accepts, { cells: unknown }>, other: Accepts, ite
   return !("cells" in other) || theirs.every(set => mine.some(cell => meets(cell, set))) ? "always" : "partly";
 }
 
-const resultOf = (raw: unknown): { id?: string; count: unknown } => {
+/** The result in the current item names, which the vanilla recipes use. */
+const resultOf = (raw: unknown, version: string): { id?: string; count: unknown } => {
   const result = isObject(raw) && isObject(raw.result) ? raw.result : {};
   const id = resource(result.id ?? result.item);
-  return { ...(id && { id }), count: result.count ?? 1 };
+  return { ...(id && { id: currentId(id, version) }), count: result.count ?? 1 };
 };
 
 /** Compile the adopted definitions. `packTags`: item tags the packs define or extend. `vanilla` loads the game's own recipes. */
@@ -284,10 +285,10 @@ export function convertRecipes(sources: ReadonlyMap<string, RecipeSource>, packT
       const result = bedrockResult(raw.result, version, mappings);
       const cells = grid.cells.map(cell => cell && bedrockIngredient(cell, mappings, changedTags));
       const own = grids.get(id)!;
-      const made = resultOf(raw);
+      const made = resultOf(raw, version);
       // A vanilla recipe that differs only in the components: whichever Bedrock picks, the player gets the pack's result.
       const twins = result.completion && game ? game.overlaps(own).filter(name => {
-        const other = resultOf(game.source.recipes.get(name.slice("minecraft:".length)));
+        const other = resultOf(game.source.recipes.get(name.slice("minecraft:".length)), "999");
         return other.id === made.id && other.count === made.count && game.makers(made.id!).some(([maker, accepts]) => maker === name && sameGrid(own, accepts));
       }) : [];
       const other = [...grids].find(([name, accepts]) => name !== id && overlaps(own, accepts))?.[0] ?? game?.overlaps(own).find(name => !twins.includes(name));
@@ -297,7 +298,10 @@ export function convertRecipes(sources: ReadonlyMap<string, RecipeSource>, packT
           const read = craftingRecipe(name, sources, { [name]: true }, mappings, vanilla);
           return typeof read === "string" ? fail(`結果 ${made.id}: 作ったことを材料から見分けられない（${name}）ため、コンポーネント（${result.completion!.names.join("、")}）を付けられない`) : read;
         };
-        const makers: [string, Accepts][] = [...[...grids].filter(([name]) => name !== id && resultOf(sources.get(name)!.raw).id === made.id), ...game?.makers(made.id!) ?? []];
+        const makers: [string, Accepts][] = [...[...grids].filter(([name]) => {
+          const source = sources.get(name)!;
+          return name !== id && resultOf(source.raw, source.version).id === made.id;
+        }), ...game?.makers(made.id!) ?? []];
         for (const [name, accepts] of makers) {
           const alike = twins.includes(name) ? "never" : likeness(own, accepts, made.id!);
           if (alike === "always") fail(`結果 ${made.id}: 同じ種類の材料から ${name} でも同じ品ができ、どちらで作ったかを BE で見分けられないため、コンポーネント（${result.completion.names.join("、")}）を付けられない`);
@@ -345,7 +349,7 @@ export function craftingRecipe(id: string, sources: ReadonlyMap<string, RecipeSo
     const cells = grid.cells.flatMap(cell => cell ? [[...new Set([...sets.set(cell)].flatMap(one => mappings.scriptItem(one) ?? []))]] : []);
     if (cells.some(cell => !cell.length)) return `recipe ${id}: an ingredient has no item ID of its own on Bedrock`;
     const { id: item, item: legacy, count } = raw.result as { id?: unknown; item?: unknown; count?: unknown };
-    const result = mappings.scriptItem(resource(item ?? legacy) ?? "");
+    const result = mappings.scriptItem(currentId(resource(item ?? legacy) ?? "", version));
     if (!result) return `recipe ${id}: the result has no item ID of its own on Bedrock`;
     return { cells, result: { id: result, count: typeof count === "number" ? count : 1 } };
   } catch (error) {

@@ -246,6 +246,14 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 
 時計だけが進んだ tick の確定（#877）：予定とほかの単位が変わらなければ、索引・marker・単位を書かず、動的プロパティ `je2be:state:clock` に `{"generation", "tick"}` だけを書く。復元では、この `generation` が確定世代と同じときだけ `tick` を論理時刻に使い、違えば schedule の単位にある時刻を使う。予定かほかの単位が変わった tick は、現在の時刻を入れた schedule の単位を含む新しい世代を従来どおり marker で確定する。そのため、途中で失敗しても前の世代とその時計が残る。schedule の単位は時刻 0 でも常に保存する。このプロパティのない以前の保存データはそのまま読める。BDS の実測は `docs/findings/08-性能/877-idle-clock-commit.md`。
 
+### 続けて書き込む行の追跡（#1692）
+
+`execute` の付かない `setblock`・`fill`・`clone` が続く間は、ほかの行が世界もスコアも読まない。中核は、最初の行の前と、ほかの行の前（または実行の終わり）に `ExecutionHost.blockWriteRun` を呼ぶ。ホストはその間だけ、次の追跡をまとめる（`written-blocks.ts`）。BE のコマンドは今までどおり 1 行ずつ呼ぶので、行ごとの成否は変わらない。
+
+- 落ちるブロック（#1423）：書いた範囲をためて、最後に 1 回で調べる。近い範囲は、合わせて 32,768 ブロックまで 1 つの問い合わせにする。読めない位置を含むか、落ちるブロックが 64 個を超えたら、範囲ごとに調べる
+- 飾り壺（#1167）：16×16×16 の区画ごとに、壺がないことを 1 回だけ確かめる。壺を置く行、壺があり得る範囲からの `clone`、構造物の配置の後は、その範囲を調べ直す。壺のある区画では行ごとに調べる
+- 向きの記憶（#1341）・鍵・看板のクリックなど、行の順番に依存する追跡はまとめない
+
 ### 使い回しの検証モード（#1517）
 
 使い回した値が古くても、失敗も警告も出ずに結果だけが変わる。そのため、使い回しが当たるたびに同じものを取り直して比べるモードを持つ。製品の既定では無効で、当たった箇所で `probeHooks.reuse` があるかを見るだけになる。
@@ -258,6 +266,7 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 | `decoded nbt` | marker・interaction・表示エンティティの復号した NBT（`DecodedNbt.read`、#1508） | 同じ文字列をもう一度復号した値 |
 | `java uuid` | Java の UUID から前に見つけたエンティティを引く手がかり（`entityByUuid`、#1509） | 全エンティティを走査して見つけた相手の ID |
 | `scores` | tick の中で BE のスコアを読み直さないこと（`syncScores`、#770） | BE から読んだスコア |
+| `no pots` | 書き込みの行が続く間、飾り壺がないと確かめた区画（`decorated-pot.ts`、#1692） | 書く範囲に壺がないこと |
 
 - 比較は `packages/runtime-host/src/probe/reuse-check.ts`（比べ方は `reuse-compare.ts`）がパックの外から足す。`BedrockServer.start` の `verifyReuse: true` で入り、停止・再起動のときに比べた回数を `JE2BE_REUSE_COUNTS` の行に出す。不一致があれば停止が失敗し、種類・対象・関数と行・直前の書き込みの操作・最初に違った場所と両方の値を示す
 - 環境変数 `JE2BE_VERIFY_REUSE=1` で、シナリオの BE の照合と代表マップの通しがこのモードになる。`bedrockRuntime: "actions"` のシナリオは、ふだんは操作を tick の外で呼ぶので使い回しを通らない。このモードでは、続けて行う操作を 1 つの tick の中（`beginTick`〜`endTick`）で呼ぶ。CI では定期の全件だけで有効にする。取り直しで tick が長くなるため、時間を測るテストでは使わない
@@ -273,10 +282,20 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 
 全件を流した結果と時間の増分は `docs/findings/08-性能/1517-reuse-check.md`。
 
+### 何も変えない行を飛ばす試作（#1593）
+
+前の実行で何も変えず、読んだ物がそのままの関数の行を、動かさずに覚えた結果で答える試作。**変換したワールドには入らない。** 製品側にあるのは空のフック（`RuntimeState.lines` と `probeHooks.skip`）だけで、中身は `packages/runtime-host/src/probe/line-skips.ts`。
+
+- `BedrockServer.start` の `skipLines` で入れる。`"skip"` は飛ばす。`"check"` は飛ばすはずの行も動かし、覚えた結果と違うか何かを変えた行があれば、停止が失敗する
+- シナリオの BE の照合と代表マップの通しは、環境変数 `JE2BE_SKIP_LINES=skip` か `check` で入る。CI では手動実行の `skip_lines` で選ぶ
+- 1 tick の費用は `npm run profile:tick` の `skip`・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
+- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md`
+
 ## 積み重なるアイテムの独自データ（#981）
 
 BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・`item_name`・`enchantment_glint_override`、旗の `banner_patterns`・`tooltip_display`）は、アイテムごとに `serializeStorage` の JSON 1 つで持つ。積み重ならないアイテムは動的プロパティ `je2be:item_components` に入れる。BE は積み重なるアイテムに動的プロパティを許さないので、説明の `{"translate":"§r","with":["<JSON>"]}` に入れる（#980 で承認、[実測](findings/04-Script-API/966-stackable-item-data.md)）。読み書きは `packages/core/src/features/item/lore-data.ts`。
 
+- 変換元が Java 1.20.5〜1.21.4 のとき（初期化パックの `itemListArrays`）は、`custom_data` の数だけのリストを配列に変えて持つ（#1619、`packages/runtime-host/src/item-lists.ts`、[実測](findings/05-コマンドの意味の違い/1619-item-number-lists.md)）。
 - 変換前から容器などに入っているアイテムには、変換器が同じ形で書き込む（#906、`packages/converter/src/item-restore.ts`）。形を変えるときは両方を変える。
 - 説明があれば最後の行の末尾につなぎ、なければ 1 行足す。データを消すと元の説明に戻る。
 - BE の上限は 1 行が JSON で 1,000 文字、全体で 100 行。BE は渡した行をもう一度 `rawtext` で包んでから数えるので、包んだ形で 1,000 文字に収める（[実測](findings/04-Script-API/1468-frame-banners.md)）。1 行に入らない分は次の行に続け、100 行を超えたら理由を付けて失敗する。読むときは、見つけた順につなぐ。

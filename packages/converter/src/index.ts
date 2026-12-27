@@ -24,6 +24,8 @@ export { classifyReason, collectWarnings, MARKDOWN_ROWS_PER_CODE, renderMarkdown
 
 export { collectInitialGameRules } from "./initial-game-rules.ts";
 export { collectDatapacks } from "./datapacks.ts";
+export { applyOverlays, type PackEntries } from "./datapack-metadata.ts";
+export { newCollection } from "./datapack-collection.ts";
 export { readFunctionLines, type FunctionLine } from "./mcfunction-lines.ts";
 export { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
 export { loadBlocksInChunk, type LoadBlockIssue } from "./load-blocks.ts";
@@ -36,3 +38,4 @@ export { executorDiagnostics, type FunctionSites } from "./executor-lines.ts";
 export { compileRuntimeChain } from "./command-chains.ts";
 export { compileBedrockRewrite, type BedrockRewrite } from "./bedrock-rewrites.ts";
 export { writeBlockCommands } from "./tier3-rewrites.ts";
+export { commandMappings } from "./chunker-block-mappings.ts";

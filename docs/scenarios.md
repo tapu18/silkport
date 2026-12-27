@@ -28,6 +28,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
 ```
 
 - `setup` と `actions` は、読み込み範囲（x・z が 0〜63）の中で行う。地面は y=-61（両エディションとも平坦ワールド）。
+- `dirt` を地面のすぐ上に置くときは、先にその下と周り1マスの草を `fill … -61 … stone` で替える。草が伝播して結果が揺れる（[#1623 の実測](findings/56-execute-条件の比較領域と草の伝播-518/02-旧-ID-のシナリオの土-1623.md)）。足したら `packages/bridge/src/scenario/dirt-fixtures.servers.test.ts` の一覧にも加える
 - `run`：コマンドを1つ実行する。Java では誤り（`Unknown or incomplete command` など）があればシナリオの失敗になる。
 - `commandBlocks`：コマンドブロックを置く。`kind` は `impulse` / `chain` / `repeat`、`facing` は Java の向きの名前。`alwaysActive` の既定は true。
 - `ticks`：tick を進める。Java は `/tick freeze` の状態から `/tick step` で決定的に進む。BE は実時間で待つ（止められない）。
@@ -80,7 +81,8 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
     - `convert/deferred-block-reads`・`datapack/execute-conditions`：未読み込みの位置に対する条件の結果を確かめる（読み取りだけ）。
 - `datapack.predicates` は名前空間付き ID から predicate JSON への対応。指定した Java 版の predicate(s) ディレクトリへ配置する。例は `datapack/predicates`。
 - `datapack.lootTables` は名前空間付き ID からルートテーブル JSON への対応。指定した Java 版の loot_table(s) ディレクトリへ配置する。例は `datapack/loot`。
-- `datapack.recipes` は名前空間付き ID からレシピ JSON への対応。指定した Java 版の recipe(s) ディレクトリへ配置する。JSON の書式は版に合わせて書く（1.20.4 の結果は `item`、1.20.5 以降は `id`）。例は `convert/macro-lines-players`。
+- `datapack.recipes` は名前空間付き ID からレシピ JSON への対応。指定した Java 版の recipe(s) ディレクトリへ配置する。JSON の書式は版に合わせて書く（1.20.4 の結果は `item`、1.20.5 以降は `id`）。例は `convert/macro-lines-players`・`datapack/empty-path-resources`。
+- データパックの ID はパスの最後の部分が空でもよい（`t:` は `function/.mcfunction`、`t:sub/` は `function/sub/.mcfunction`、#1637）。
 - `datapack.structures` は構造物 ID からルート compound の SNBT への対応。Java に渡す際に gzip 圧縮した NBT として `structure`（旧版は `structures`）に書く。例は `convert/place-template`。
 - `datapack.functions` は、名前空間付きの関数 ID から .mcfunction の行の配列への対応。先頭の `/` を省き、マクロ行は `$` で始める。
 - `datapack.functionTags` は、名前空間付きのタグ ID から Java のタグ JSON への対応。入れ子のタグは `"#example:other"` で参照する。`minecraft:load` と `minecraft:tick` も同じ形式で書く。

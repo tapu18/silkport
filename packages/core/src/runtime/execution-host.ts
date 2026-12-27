@@ -43,6 +43,8 @@ export interface RuntimeEntity {
   name?: string | undefined;
   type: string;
   tags: readonly string[];
+  /** The same as `tags.includes`, for a wrapper that follows which tags are looked at (#1593). */
+  hasTag?(tag: string): boolean;
   /** Absent for an entity without a team. */
   team?: string;
   /** Supplied for player candidates when the host knows their game mode. */
@@ -221,6 +223,11 @@ export interface ExecutionHost {
   showClickText?(ir: CommandIR, context: ExecutionContext): ExecutionResult;
   runNative?(command: NonNullable<CommandIR["command"]>, context: ExecutionContext, source: string, origin?: FunctionLine): CommandResult | undefined;
   /**
+   * `setblock`, `fill` and `clone` lines without `execute` follow each other from here on, or no longer do: called before the
+   * first of them, and before the next other line or at the end of the execution (#1692). Nothing reads the world in between.
+   */
+  blockWriteRun?(open: boolean): void;
+  /**
    * Run the Bedrock implementation of a function (#1152). Without a return value it gives `noResult()`, like a Java
    * function that ends without `return`.
    */
@@ -246,6 +253,8 @@ export interface ExecutionHost {
 
 /** A line of a loaded function: its ID and the 1-based line of the .mcfunction file, as in the conversion report (#905). */
 export type FunctionLine = { function: string; line: number };
+
+export const hasTag = (entity: RuntimeEntity, tag: string): boolean => entity.hasTag ? entity.hasTag(tag) : entity.tags.includes(tag);
 
 /** Resolve one entity by ID through the host's direct lookup, or by enumeration when the host has none (#647). */
 export function findEntity(host: ExecutionHost | undefined, id: string): RuntimeEntity | undefined {

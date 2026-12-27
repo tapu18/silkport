@@ -145,6 +145,9 @@ const BLOCK_TAG_REMEDY = "JSON レポートの error で該当するタグと理
 const BLOCK_TAG_AMBIGUOUS_MESSAGE = " execute if|unless block のブロックタグ（#…）に、BE では判定できない組み合わせがある。タグの中と外の Java ブロックが同じになる BE のブロックと、条件の状態の違いが残らない BE のブロックでは if も unless も失敗し、対応表にない Java のブロックには一致しない";
 const BLOCK_TAG_AMBIGUOUS_REMEDY = "JSON レポートの error で該当するブロックと状態を確認し、仕掛けがそのブロックを調べる場合は Java 側でタグの中身・条件の状態・使うブロックのどれかを変える";
 
+const SUMMON_ADVENTURE_MESSAGE = "召喚するアイテムの壊せる・置けるブロック（CanDestroy・CanPlaceOn、can_break・can_place_on）を再現できない。アイテムは出るが、アドベンチャーモードでは壊すことも置くこともできない";
+const SUMMON_ADVENTURE_REMEDY = "Java 側で、ブロックタグや状態の条件を使わず、ブロックの ID だけを並べる";
+
 /** 分野ごとの規則。上から順に当てはめ、日本語の理由は分野の汎用コードで受ける。 */
 export const RULES: Record<WarningArea, Rule[]> = {
   rewrite: [],
@@ -156,6 +159,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CMD_GRAMMAR_UNAVAILABLE", pattern: /^DataVersion .* の文法がない/, message: "ワールドの版のコマンド文法がなく、コマンドを書き換えていない", remedy: GRAMMAR_REMEDY },
     versionUpgrade,
     { code: "CMD_MANNEQUIN_NBT", pattern: /^mannequin /, message: "mannequin の姿勢または装備の一部を近似する" },
+    { code: "CMD_SUMMON_ITEM_ADVENTURE", pattern: /^summon の Item の壊せる・置けるブロックを再現できない:/, message: SUMMON_ADVENTURE_MESSAGE, remedy: SUMMON_ADVENTURE_REMEDY },
     { code: "CMD_SUMMON_NBT", pattern: /^summon NBT 未対応キー:/, message: "召喚の NBT の一部のキーを再現しない" },
     { code: "CMD_SUMMON_NBT_APPROXIMATED", pattern: /^summon NBT 近似キー:/, message: "召喚の NBT の一部のキー（体力など）を BE の範囲に合わせて近似する" },
     { code: "CMD_SUMMON_INVALID", pattern: new RegExp(`^(?:${Object.values(summonShapeErrors).join("|")})$`), message: "召喚の NBT の形を読み取れない（空または 256 文字以上のタグ、数値 2 個でない Rotation など）。命令は失敗し、召喚されない", remedy: "Java 側で、空のタグや長すぎるタグを消し、Rotation を数値 2 個にする" },
@@ -179,6 +183,8 @@ export const RULES: Record<WarningArea, Rule[]> = {
   chain: [
     { code: "CHAIN_SHAPE", pattern: /^チェーンの構成が未対応/, message: "チェーンのつながり方（分岐・合流・ループなど）に未対応のものがある", remedy: "Java 側でチェーンを一本道につなぎ直せるか確かめる" },
     { code: "CHAIN_DELEGATED_RESULT", pattern: /^BE に任せた命令の結果の値/, message: "BE に任せた命令の結果の値を後ろの命令が使う。BE では成否の数しか得られない", remedy: "Java 側で、命令の結果の値ではなく成否（execute store success や条件付きブロック）を使う形にする" },
+    { code: "CHAIN_MACRO_RESULT", pattern: /^マクロ命令が、BE に任せた命令の結果の値を execute store result で使う/, message: "コマンドブロックから呼ぶ関数のマクロの行が、BE に任せた命令の結果の値を execute store result で使う。BE では成否の数しか得られないため、チェーンから呼ぶとこの行は失敗し得る。ほかの行は動く", remedy: "Java 側で、結果の値ではなく成否（execute store success）を使うか、対象を 1 体に決める（limit=1 など）" },
+    { code: "CHAIN_MACRO_CALL_RESULT", pattern: /^マクロ命令が、値で決まる関数の結果を execute store result で使う/, message: "コマンドブロックから呼ぶ関数のマクロの行が、マクロの値で決まる関数の結果を execute store result で使う。その関数が BE に任せた命令の結果を return run で返すと、Java と違う値になる", remedy: "呼ぶ関数が、return run で BE に任せる命令（title など）の結果を返していないか確かめる" },
     { code: "CHAIN_RUNTIME_PACK", pattern: /^ランタイムパック/, message: "ランタイムパックを作れず、チェーンをランタイムで実行できない" },
     { code: "CHAIN_DIMENSION", pattern: /^ランタイムで未対応のディメンション/, message: "カスタムディメンションのチェーンはランタイムで実行できない" },
     { code: "CHAIN_CONDITIONAL", pattern: /^条件付きブロックが/, message: "条件付きブロックが、ランタイムで再現できない成否を参照する" },
@@ -241,6 +247,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "DP_MACRO_SHAPE", pattern: /^(macro hole can change command shape|macro values produce different command shapes|cannot determine fixed command shape)/, message: "マクロの値によってコマンドの形が変わり得るため、事前に変換できない", remedy: "Java 側でマクロの値がコマンド名やサブコマンドを変えないようにする" },
     { code: "DP_MACRO_BOUNDARY", pattern: /^(macro hole crosses an argument boundary|macro values produce different argument boundaries|macro value changes argument boundaries)/, message: "マクロの値が引数の区切りをまたぐため、事前に変換できない", remedy: "Java 側でマクロの値を引数 1 個の中に収める" },
     { code: "DP_MANNEQUIN_NBT", pattern: /^mannequin NBT approximated$/, message: "mannequin の姿勢または装備の一部を近似する" },
+    { code: "DP_SUMMON_ITEM_ADVENTURE", pattern: /^summon item adventure use lost$/, message: SUMMON_ADVENTURE_MESSAGE, remedy: SUMMON_ADVENTURE_REMEDY },
     { code: "DP_SUMMON_NBT", pattern: /^summon NBT approximated$/, message: "召喚の NBT の一部のキーを再現しない" },
     { code: "DP_SIGN_APPROXIMATED", pattern: /^sign text approximated$/, message: "看板の文の一部を近似または省略した" },
     { code: "DP_CONTAINER_APPROXIMATED", pattern: /^container NBT approximated$/, message: "容器の中身の一部を近似または省略した", remedy: "JSON レポートの error で該当する項目を確認する" },

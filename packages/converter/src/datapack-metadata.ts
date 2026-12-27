@@ -1,7 +1,12 @@
-import { comparePackVersions, readPackFormatRange, selectCommandGrammar, type CommandGrammar } from "@je2be/core";
+import { comparePackVersions, readPackFormatRange, selectCommandGrammar, type CommandGrammar, type PackVersion } from "@je2be/core";
 import type { DatapackCollection } from "./datapack-collection.ts";
 
 export type PackEntries = Map<string, Buffer>;
+
+/** DataVersion of Java 1.20.2: 1.20 and 1.20.1 ignore `overlays` in any form and read only the pack's own files (#1669). */
+const FIRST_OVERLAY_DATA_VERSION = 3578;
+/** DataVersion of Java 1.20.4, the last version measured to skip an overlay without `formats` (#1669). #1683 looks for the end. */
+const LAST_FORMATS_ONLY_DATA_VERSION = 3700;
 
 export function readPackMetadata(entries: PackEntries): unknown {
   try { return JSON.parse(entries.get("pack.mcmeta")?.toString("utf8") ?? ""); } catch { return undefined; }
@@ -32,6 +37,7 @@ function blocksResource(rule: unknown, namespace: string, path: string): boolean
 /** Lay the overlays the world's version selects over the pack's own files. */
 export function applyOverlays(name: string, metadata: unknown, entries: PackEntries, grammars: readonly CommandGrammar[], dataVersion: number | undefined, { diagnostics, omitted }: Pick<DatapackCollection, "diagnostics" | "omitted">): void {
   if (!metadata || typeof metadata !== "object" || !("overlays" in metadata)) return;
+  if (dataVersion !== undefined && dataVersion < FIRST_OVERLAY_DATA_VERSION) return;
   const reject = (reason: string) => {
     omitted.add("overlays");
     diagnostics.push({ pack: name, path: "pack.mcmeta", reason });
@@ -41,11 +47,24 @@ export function applyOverlays(name: string, metadata: unknown, entries: PackEntr
   const definitions = overlays && Array.isArray(overlays.entries) ? overlays.entries : undefined;
   if (!worldGrammar.ok || !definitions) return reject("overlay selection unavailable");
   const version: [number, number] = [worldGrammar.grammar.packFormat, worldGrammar.grammar.packMinor ?? 0];
+  const invalid = () => reject("invalid overlay");
+  const readable = dataVersion !== undefined && dataVersion <= LAST_FORMATS_ONLY_DATA_VERSION
+    ? definitions.filter(definition => {
+      const skipped = definition && typeof definition === "object" && !("formats" in definition);
+      if (skipped) invalid();
+      return !skipped;
+    })
+    : definitions;
+  layOverlays(entries, readable, version, "data", invalid);
+}
+
+/** Copy the files below `root` of the overlays that include the version over the pack's own, in order. */
+export function layOverlays(entries: PackEntries, definitions: readonly unknown[], version: PackVersion, root: "data" | "assets", invalid: () => void): void {
   for (const definition of definitions) {
     const overlay = readOverlay(definition);
-    if (!overlay) { reject("invalid overlay"); continue; }
+    if (!overlay) { invalid(); continue; }
     if (comparePackVersions(version, overlay.range.min) < 0 || comparePackVersions(version, overlay.range.max) > 0) continue;
-    for (const [key, value] of [...entries]) if (key.startsWith(`${overlay.directory}/data/`)) entries.set(key.slice(overlay.directory.length + 1), value);
+    for (const [key, value] of [...entries]) if (key.startsWith(`${overlay.directory}/${root}/`)) entries.set(key.slice(overlay.directory.length + 1), value);
   }
 }
 
