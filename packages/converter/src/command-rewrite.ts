@@ -67,6 +67,8 @@ import type { TaggedEntity } from "./stoppable-tags.ts";
 import type { Diagnostic } from "./datapacks.ts";
 import { inputGroups } from "./input-order.ts";
 import { savedRepeatOrder } from "./repeat-order.ts";
+import { savedTicksInChunk } from "./saved-ticks.ts";
+import type { PendingTick } from "./bedrock-db.ts";
 import { commandMappings } from "./chunker-block-mappings.ts";
 import { accessesConflict, chainStateAccesses, sameState, chainsReadOutside, comparatorsInChunk, detectChainHazards, type ChainHazard, type Comparator, type StateAccess } from "./chain-hazards.ts";
 
@@ -403,7 +405,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   omittedFunctions?: ReadonlySet<string>;
   /** The entities of the world and its structures, with their tags. */
   savedEntities?: () => Iterable<TaggedEntity>;
-}): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks } {
+}): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks; pendingTicks: PendingTick[] } {
   const world = new JavaWorld(javaDir);
   const dataVersion = world.dataVersion();
   const grammar = worldRewriteContext(res, dataVersion, mappings);
@@ -448,6 +450,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   const placedItems = emptyPlacedItemReport();
   const itemRestores: PlacedItemRestore[] = [];
   const savedBlocks: SavedBlocks = {issues: [], loot: []};
+  const pendingTicks: PendingTick[] = [], blockMappings = mappings ?? ctx?.mappings;
   const dimensions = world.dimensions();
   for (const dimension of dimensions) for (const chunk of world.chunks(dimension)) {
     blocks.push(...commandBlocksInChunk(chunk, dimension, ctx?.blockDefaults));
@@ -459,6 +462,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     if (BEDROCK_DIMENSIONS.has(dimension)) {
       itemRestores.push(...placedItemsInChunk(chunk, dimension, dataVersion, placedItems, mappings ?? ctx?.mappings));
       savedBlocksInChunk(chunk, dimension, savedBlocks, ctx?.blockDefaults);
+      if (blockMappings) pendingTicks.push(...savedTicksInChunk(chunk, dimension, blockMappings, ctx?.blockDefaults));
       const locks = containerLocksInChunk(chunk, dimension, ctx, dataVersion, ctx?.blockDefaults);
       containerLocks.push(...locks.table);
       lockIssues.push(...locks.issues);
@@ -639,5 +643,5 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     chains: groups.map((group, index) => ({ blocks: group.blocks, decision: chains[index]!, ...(repeatOrder.has(index) ? { order: repeatOrder.get(index)! } : {}) })),
   });
   hazards.push(...inputOrder.hazards);
-  return { report: { textFormat, counts, commandBlocks, chains, hazards, ...(signReports.length ? { signs: signReports } : {}), ...(lockIssues.length ? { containerLocks: lockIssues } : {}), ...(loadIssues.length ? { loadBlocks: loadIssues } : {}) }, executorLines, runtimeChains, signClicks, containerLocks, ...(remembered && {remembered}), loadBlocks, placedItems, itemRestores, savedBlocks };
+  return { report: { textFormat, counts, commandBlocks, chains, hazards, ...(signReports.length ? { signs: signReports } : {}), ...(lockIssues.length ? { containerLocks: lockIssues } : {}), ...(loadIssues.length ? { loadBlocks: loadIssues } : {}) }, executorLines, runtimeChains, signClicks, containerLocks, ...(remembered && {remembered}), loadBlocks, placedItems, itemRestores, savedBlocks, pendingTicks };
 }
