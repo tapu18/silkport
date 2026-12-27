@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { convertRecipes, craftingRecipe, recipeLockItem } from "./recipes.ts";
 import type { VanillaRecipes } from "./vanilla-recipes.ts";
 
-const items = ["stick", "flint", "brick", "diamond", "paper", "gunpowder", "oak_planks", "birch_planks", "gold_block", "iron_sword", "water_bucket", "potion", "red_dye", "leather_boots", "short_grass"]
+const items = ["stick", "flint", "brick", "diamond", "paper", "gunpowder", "oak_planks", "birch_planks", "gold_block", "iron_sword", "water_bucket", "potion", "red_dye", "leather_boots", "short_grass", "iron_chain"]
   .map(id => ({ javaId: `minecraft:${id}`, bedrockId: `minecraft:${id}` }));
 const mappings = new MappingLookup({ schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, blocks: [],
   items: [...items, { javaId: "minecraft:red_bed", bedrockId: "minecraft:bed", data: 14 }, { javaId: "minecraft:blue_bed", bedrockId: "minecraft:bed", data: 11 }] });
@@ -11,6 +11,7 @@ const vanilla: VanillaRecipes = {
   recipes: new Map<string, unknown>([
     ["stick", { type: "minecraft:crafting_shaped", key: { "#": "#minecraft:planks" }, pattern: ["#", "#"], result: { id: "minecraft:stick" } }],
     ["gold_ingot", { type: "minecraft:crafting_shapeless", ingredients: ["minecraft:gold_block"], result: { id: "minecraft:gold_ingot" } }],
+    ["iron_chain", { type: "minecraft:crafting_shaped", key: { D: "minecraft:diamond", P: "minecraft:paper" }, pattern: ["D", "P"], result: { id: "minecraft:iron_chain" } }],
     ["repair_item", { type: "minecraft:crafting_special_repairitem" }],
     ["boots", { type: "minecraft:crafting_dye", target: "minecraft:leather_boots", dye: "#minecraft:dyes", result: { id: "minecraft:leather_boots" } }],
     ["firework_rocket", { type: "minecraft:crafting_special_firework_rocket", shell: "minecraft:paper", fuel: "minecraft:gunpowder", star: "minecraft:firework_star", result: {} }],
@@ -50,7 +51,7 @@ it("reads the older formats only in their versions", () => {
 
 it("gives the reason for each definition it leaves out", () => {
   const { files, known, problems } = convert({
-    "a:named": loose(["flint", "brick"], { id: "minecraft:stick", components: { "minecraft:item_name": "x", "minecraft:custom_data": {} } }),
+    "a:named": loose(["flint", "brick"], { id: "minecraft:stick", components: { "minecraft:item_name": "x", "minecraft:custom_data": {}, "!minecraft:rarity": {} } }),
     "a:water": loose(["water_bucket", "flint"]), "a:potion": loose(["paper", "brick"], { id: "minecraft:potion" }),
     "a:choice": { ...loose([]), ingredients: [["minecraft:flint", "minecraft:brick"]] }, "a:tag": loose(["#dyes", "brick"]),
     "a:unknown": loose(["nothing", "brick"]), "a:cook": { type: "minecraft:smelting", ingredient: "minecraft:flint" },
@@ -58,7 +59,7 @@ it("gives the reason for each definition it leaves out", () => {
   });
   expect(files).toEqual({});
   expect(Object.values(known)).not.toContain(true);
-  for (const [id, text] of Object.entries({ "a:named": "（item_name、custom_data）", "a:water": "空の容器", "a:potion": "結果 minecraft:potion", "a:choice": "複数の候補", "a:tag": "#minecraft:dyes",
+  for (const [id, text] of Object.entries({ "a:named": "minecraft:rarity の除去", "a:water": "空の容器", "a:potion": "結果 minecraft:potion", "a:choice": "複数の候補", "a:tag": "#minecraft:dyes",
     "a:unknown": "minecraft:nothing", "a:cook": "minecraft:smelting", "a:key": "記号", "a:json": "JSON", "minecraft:stick": "上書き" })) expect(problems[id], id).toContain(text);
 });
 
@@ -118,4 +119,42 @@ it("reads the item names of the source version in ingredients and results (#1680
   expect(old.files["a:out"]!["minecraft:recipe_shaped"]).toMatchObject({ result: { item: "minecraft:short_grass", count: 2 } });
   // Java 1.20.3 does not load these.
   expect(convert(recipes, { version: "1.20.3" }).problems).toEqual({ "a:in": "a:in: 材料 minecraft:grass: BE に同じアイテムがない", "a:out": "a:out: 結果 minecraft:grass: BE に同じアイテムがない" });
+});
+
+it("leaves components of a result to the runtime when the ingredients tell the recipe (#1640)", () => {
+  const marked = (id: string, count = 1) => ({ id: `minecraft:${id}`, count, components: { "minecraft:custom_data": { mark: 1 } } });
+  const raw = { "a:mark": loose(["flint", "brick"], marked("diamond", 2)), "a:plain": loose(["flint", "brick", "paper"], { id: "minecraft:diamond" }), "a:other": loose(["paper"], { id: "minecraft:diamond" }) };
+  const { files, known, problems, results } = convert(raw);
+  expect(known).toEqual({ "a:mark": true, "a:other": true, "a:plain": true });
+  expect(files["a:mark"]!["minecraft:recipe_shapeless"]).toMatchObject({ result: { item: "minecraft:diamond", count: 2 } });
+  // The grid of a:plain also holds what a:mark takes, so the runtime has to know both.
+  expect(results).toEqual([
+    ["a:mark", { cells: [["minecraft:flint"], ["minecraft:brick"]], result: { id: "minecraft:diamond", count: 2 } }, { pools: [{ rolls: 1, entries: [{ kind: "item", id: "minecraft:diamond", functions: [expect.objectContaining({ kind: "set" })] }] }] }],
+    ["a:plain", { cells: [["minecraft:flint"], ["minecraft:brick"], ["minecraft:paper"]], result: { id: "minecraft:diamond", count: 1 } }],
+  ]);
+  expect(Object.keys(problems)).toEqual(["a:mark"]);
+  expect(problems["a:mark"]).toContain("コンポーネント（custom_data）");
+});
+
+it("takes the place of a vanilla recipe with the same grid and item, and refuses what the ingredients cannot tell (#1640)", () => {
+  const components = { "minecraft:custom_data": { mark: 1 } };
+  const sticks = (item: string, count?: number) => ({ ...grid(["P", "P"], { P: item }), result: { id: "minecraft:stick", ...(count && { count }), components } });
+  const twin = convert({ "a:x": sticks("#planks") });
+  expect(twin.known).toEqual({ "a:x": true });
+  expect(twin.problems["a:x"]).toContain("minecraft:stick と材料も品も同じ");
+  // Another count, a part of the vanilla ingredients, and another shape of the same ingredients.
+  expect(convert({ "a:x": sticks("#planks", 2) }).problems["a:x"]).toContain("どちらの結果");
+  expect(convert({ "a:x": sticks("oak_planks") }).problems["a:x"]).toContain("どちらの結果");
+  expect(convert({ "a:x": { ...grid(["PP"], { P: "oak_planks" }), result: { id: "minecraft:stick", components } } }).problems["a:x"]).toContain("見分けられない");
+  expect(convert({ "a:x": loose(["flint", "brick"], { id: "minecraft:diamond", components }), "a:y": loose(["flint", "brick", "brick"]) }).known).toEqual({ "a:x": false, "a:y": true });
+  // Dyeing returns the boots that lie in the grid.
+  expect(convert({ "a:x": loose(["leather_boots"], { id: "minecraft:leather_boots", components }) }).problems["a:x"]).toContain("minecraft:boots");
+});
+
+it("compares results in the current item names (#1640)", () => {
+  const chain = (pattern: string[]) => ({ type: "minecraft:crafting_shaped", pattern, key: { D: { item: "minecraft:diamond" }, P: { item: "minecraft:paper" } }, result: { id: "minecraft:chain", components: { "minecraft:custom_data": { mark: 1 } } } });
+  const twin = convert({ "a:x": chain(["D", "P"]) }, { version: "1.20.5" });
+  expect(twin.known).toEqual({ "a:x": true });
+  expect(twin.problems["a:x"]).toContain("minecraft:iron_chain と材料も品も同じ");
+  expect(convert({ "a:x": chain(["DP"]) }, { version: "1.20.5" }).problems["a:x"]).toContain("見分けられない");
 });
