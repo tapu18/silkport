@@ -46,7 +46,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
 - `bedrockRewrite`：Tier3 の BE 側の実装で照合する（#1152）。`play` 専用。Java は元の仕掛けのまま動かし、変換に渡すワールドだけを書き直す。`script`（シナリオのディレクトリからの相対パス）と `functions`（置き換えるか追加する関数）を書く。一緒に直す関数の Java の行は `javaFunctions`、コマンドブロック（オーバーワールド）は `commands: [{pos, command}]` に書く。正解は元の仕掛けの記録なので、足しても記録し直さない。例は `tier3/bedrock-rewrite`。
 - `java: {version, enabledPacks}`：作品の版と有効パックのサーバーで記録する（#1448）。`version` は `tools/java-grammars.json` か固定版の版、`enabledPacks` は `vanilla` のほかに有効にする組み込みのパック（1.20.4 の `bundle`・`update_1_21` など、省略可）。`play` で変換に渡すワールドも同じサーバーで作る。サーバーは実行時に取得する。値は `node packages/converter/src/cli.ts extract <ワールド> --summary` の `java` で得られる。
   - 正解は `<名前>.java.json` に、記録した版と一緒に残る。シナリオの版と違う記録は BE の照合で失敗する。`JE2BE_JAVA_VERSION` の版別の記録では飛ばす
-  - まだ変換の対象にしていない版（`testOnlyVersions` の 1.20〜1.20.2）でも、シナリオの中だけは変換して BE と照合する（#1667）。`tick` コマンドのない 1.20.2 以前では、`ticks` は実時間で進む
+  - `tick` コマンドのない 1.20.2 以前では、`ticks` は実時間で進む
   - 1.20.2 の Carpet では、偽プレイヤーをセレクタの `name=` で選べない
   - 改名されたブロック（1.20.3 の `grass` → `short_grass`、1.21.9 の `chain` → `iron_chain`）は、記録には元の名前を残し、BE と比べるときに今の名前へ直す。エンティティの種類の改名は直さない
   - `bedrockRuntime` とは併用できない。`players` は、Carpet を固定した版（1.20.2・1.20.4・1.20.5。`packages/bridge/src/scenario/legacy-carpet.json`）だけで使える（#1630）。旧版の Carpet は初回の実行時に取得する。例は `convert/macro-lines-players-1-20-4`。ボタンで操作する検証用マップにも入れない

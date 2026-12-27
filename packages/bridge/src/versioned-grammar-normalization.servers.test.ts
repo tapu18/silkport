@@ -112,5 +112,9 @@ it("accounts for argument name/type changes between adjacent Java command report
       .map(([key]) => `+ ${key}`)];
     if (remaining.length) unhandled[boundary] = remaining.sort();
   }
-  expect(unhandled).toEqual({ "26.2→26.3": Object.keys(OUT_OF_SCOPE).sort() });
+  expect(unhandled).toEqual({
+    // マクロの引数の新設（1.20.2）。1.20.1 以前の入力にはない。
+    "1.20.1→1.20.2": ["+ function <name:minecraft:function> <arguments:minecraft:nbt_compound_tag>"],
+    "26.2→26.3": Object.keys(OUT_OF_SCOPE).sort(),
+  });
 });

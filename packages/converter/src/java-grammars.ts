@@ -84,28 +84,11 @@ function assertSource(source: JavaGrammarSource): void {
 
 const catalogKeys = ["dataVersion", "packFormat", "packMinor"] as const;
 
-const readCatalog = () => JSON.parse(readFileSync(join(root, "tools", "java-grammars.json"), "utf8")) as { versions: JavaGrammarRelease[]; testOnlyVersions: JavaGrammarRelease[] };
-
 /** 変換の対象の版。 */
 export function javaGrammarSources(): JavaGrammarRelease[] {
-  const extra = readCatalog();
+  const extra = JSON.parse(readFileSync(join(root, "tools", "java-grammars.json"), "utf8")) as { versions: JavaGrammarRelease[] };
   const { version, url, sha1, dataVersion, packFormat, packMinor } = fixed.java;
-  return validated([...extra.versions, { version, url, sha1, dataVersion, packFormat, packMinor, functionDirectory: "function" }]);
-}
-
-/** テストと調査で使える版。変換の対象に、まだ公開していない版（#1670）を加える。変換の経路では使わない。 */
-export function testableJavaSources(): JavaGrammarRelease[] {
-  return validated([...readCatalog().testOnlyVersions, ...javaGrammarSources()]);
-}
-
-let testOnlyInstalled = false;
-/** Tests only: the conversion that `run` starts also takes the versions that are not published yet (#1670). */
-export function withTestOnlyJava<T>(run: () => T): T {
-  testOnlyInstalled = true;
-  try { return run(); } finally { testOnlyInstalled = false; }
-}
-
-function validated(sources: JavaGrammarRelease[]): JavaGrammarRelease[] {
+  const sources: JavaGrammarRelease[] = [...extra.versions, { version, url, sha1, dataVersion, packFormat, packMinor, functionDirectory: "function" }];
   for (const source of sources) {
     assertSource(source);
     for (const key of catalogKeys) if (!Number.isSafeInteger(source[key])) throw new Error(`invalid grammar ${key}: ${source.version}`);
@@ -218,7 +201,7 @@ export async function setupJavaGrammar(source: JavaGrammarSource & Partial<JavaG
 }
 
 export function loadJavaGrammars(directory = grammarRoot): JavaGrammarInstallation[] {
-  return (testOnlyInstalled ? testableJavaSources() : javaGrammarSources()).flatMap((source) => {
+  return javaGrammarSources().flatMap((source) => {
     const file = join(directory, source.version, "grammar.json");
     if (!existsSync(file)) return [];
     const installation = installationFromDescriptor(JSON.parse(readFileSync(file, "utf8")) as GrammarDescriptor, directory);
