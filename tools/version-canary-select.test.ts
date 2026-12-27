@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { axisConfig, canaryServerJobs, representativeTests, selectAxes, selectBedrockBeta, selectCarpet, type CanaryConfig, type CarpetRelease, type FabricMeta } from "./version-canary-select.ts";
 import { estimateSeconds, setupSeconds } from "./server-test-plan.ts";
@@ -84,13 +83,10 @@ describe("candidate axes (#1286)", () => {
   });
 
   it("splits every axis like the PR CI and leaves Java measurements out of the Chunker axis", () => {
-    const workflow = readFileSync(new URL("../.github/workflows/version-canary-axis.yml", import.meta.url), "utf8");
-    const timeoutMinutes = Number(/^  servers:\n(?: {4}.*\n)*? {4}timeout-minutes: (\d+)\n/m.exec(workflow)?.[1]);
-    expect(timeoutMinutes).toBeGreaterThan(0);
     const files = (axis: "bedrock" | "chunker" | "java") => {
       const jobs = canaryServerJobs(axis, false);
-      // 本数は version-canary-axis.yml の max-parallel で順に流すので制限しない（#1343）。1 ジョブが打ち切りに収まることを確かめる。1.21 は見積もりからのずれの実測の最大（#1226）
-      expect(jobs.filter((job) => estimateSeconds(job) * 1.21 + setupSeconds > timeoutMinutes * 60).map((job) => job.name)).toEqual([]);
+      // 本数には上限を置かない（#1343）。同時に動く数は max-parallel が抑えるので、PR の CI と同じく 1 ジョブが 20 分に収まることを見る
+      expect(jobs.filter((job) => estimateSeconds(job) * 1.21 + setupSeconds > 20 * 60).map(({ name }) => name)).toEqual([]);
       expect(jobs.flatMap((job) => job.skipJava).sort()).toEqual(jobs.flatMap((job) => job.scenarios).sort());
       return jobs.flatMap((job) => job.files);
     };
