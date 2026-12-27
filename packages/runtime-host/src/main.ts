@@ -171,5 +171,6 @@ export { probeHooks } from "./probe-hooks.ts";
 export { registerRewrite } from "./rewrites.ts";
 export { recordInteraction } from "./interaction.ts";
 export { SignClickRegistry, setSignClickRegistry, runSignClick } from "./sign-clicks.ts";
+export { isLockedFor } from "./container-locks.ts";
 export { dispatchAdvancement, dispatchEntityInteraction } from "./advancement-triggers.ts";
 export { commitState, restoreState, restoreOrInitialize } from "./persistence.ts";

@@ -140,24 +140,29 @@ export function sweepContainerLocks(count = 8): void {
   }
 }
 
-export function registerContainerLocks(itemIds: ReadonlyMap<string, string>): void {
-  const toJava = new Map(Array.from(itemIds, ([java, bedrock]) => [bedrock, java]));
+let toJava: ReadonlyMap<string, string> = new Map();
+
+/** Whether the lock keeps a player who holds `itemStack` from opening the container. It writes nothing, so a before event can ask. */
+export function isLockedFor(block: Block, itemStack: ItemStack | undefined): boolean {
+  if (!registry?.size) return false;
   const opens = (entry: Entry, stack: ItemStack | undefined) => matchesItem(entry.test, stack && {
     id: toJava.get(stack.typeId) ?? null, count: stack.amount, get components() { return predicateComponents(stack); },
   }) === true;
+  const key = keyOf(block);
+  let locked = registry.get(key);
+  // A before event cannot write the property; the sweep removes the lock of a replaced container.
+  if (locked && lockFamily(block.typeId) !== locked.id) locked = undefined;
+  const other = registry.partnerKey(key) ?? (locked?.partner && containerLockKey(dimensionId(block.dimension.id), locked.partner));
+  // The halves count together only while Bedrock still joins them.
+  const partner = other && (block.getComponent("minecraft:inventory")?.container?.size ?? 0) > 27 ? registry.get(other) : undefined;
+  return [locked, partner].some(entry => entry !== undefined && !opens(entry, itemStack));
+}
+
+export function registerContainerLocks(itemIds: ReadonlyMap<string, string>): void {
+  toJava = new Map(Array.from(itemIds, ([java, bedrock]) => [bedrock, java]));
   world.beforeEvents.playerInteractWithBlock.subscribe(event => {
-    if (!registry?.size || event.cancel) return;
-    const {block, player, itemStack} = event, key = keyOf(block);
-    let locked = registry.get(key);
-    // A before event cannot write the property; the sweep removes the lock of a replaced container.
-    if (locked && lockFamily(block.typeId) !== locked.id) locked = undefined;
-    const other = registry.partnerKey(key) ?? (locked?.partner && containerLockKey(dimensionId(block.dimension.id), locked.partner));
-    // The halves count together only while Bedrock still joins them.
-    const partner = other && (block.getComponent("minecraft:inventory")?.container?.size ?? 0) > 27 ? registry.get(other) : undefined;
-    const locks = [locked, partner].filter(entry => entry !== undefined);
-    if (!locks.length) return;
     // Java uses the item first when the player sneaks with an item in hand.
-    if (player.isSneaking && itemStack) return;
-    if (!locks.every(entry => opens(entry, itemStack))) event.cancel = true;
+    if (event.cancel || event.player.isSneaking && event.itemStack) return;
+    if (isLockedFor(event.block, event.itemStack)) event.cancel = true;
   });
 }
