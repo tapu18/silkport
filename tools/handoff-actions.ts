@@ -3,7 +3,7 @@ import type { BlockFace, PlayerAction } from "../packages/bridge/src/probe-contr
 
 const kinds = {
   move: ["to", "dimension", "land"], press: ["at"], stand: ["at", "hold"], right_click: ["at", "tag"], left_click: ["at"],
-  break: ["at"], hold: ["item"], jump: [], sneak: ["hold"], use_item: ["toward"], pack: ["item", "count"],
+  break: ["at"], hold: ["item"], jump: [], sneak: ["hold"], crawl: ["on"], use_item: ["toward"], pack: ["item", "count"],
   walk: ["to"], throw: ["count", "toward"], use: ["at", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at", "toward"],
   expect: ["storage", "key", "value", "score", "objective", "at", "block"], wait: [],
 } as const;
@@ -79,6 +79,10 @@ export function parseActions(text: string): PlayerAction[] {
       }
       case "stand": return { ...common, do: "stand", at: position("at", true), hold: whole("hold", fields.hold) };
       case "sneak": return { ...common, do: "sneak", hold: whole("hold", fields.hold) };
+      case "crawl": {
+        const on = fields.on ?? true;
+        return typeof on === "boolean" ? { ...common, do: "crawl", on } : fail("on は true か false");
+      }
       case "wait": case "jump": return { ...common, do: kind as "wait" | "jump" };
       case "right_click": if (fields.tag !== undefined) {
         return fields.at === undefined ? { ...common, do: "right_click", tag: text("tag") } : fail("right_click は at か tag のどちらか");
@@ -94,7 +98,7 @@ export const readActions = (path: string): PlayerAction[] => parseActions(readFi
 export function describeAction(action: PlayerAction): string {
   const names = {
     move: "移動", press: "ボタン・レバー", stand: "感圧板", right_click: "右クリック", left_click: "左クリック",
-    break: "壊す", hold: "持つ", jump: "跳ぶ", sneak: "しゃがむ", use_item: "使う", pack: "バンドルに入れる",
+    break: "壊す", hold: "持つ", jump: "跳ぶ", sneak: "しゃがむ", crawl: "伏せる", use_item: "使う", pack: "バンドルに入れる",
     walk: "歩く", throw: "投げる", use: "ブロックに使う", put: "容器に入れる", take: "容器から取る", hit: "殴る", expect: "判定", wait: "待つ",
   };
   const details = (): string => {
@@ -102,6 +106,7 @@ export function describeAction(action: PlayerAction): string {
       case "wait": return `${action.ticks} tick`;
       case "jump": return "";
       case "sneak": return `${action.hold} tick`;
+      case "crawl": return action.on ? "" : "（やめて立つ）";
       case "hold": return action.item;
       case "move": return action.to.join(" ") + (action.land ? "（着地を確かめる）" : "");
       case "walk": return action.to.join(" ");

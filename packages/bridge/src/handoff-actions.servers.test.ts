@@ -105,6 +105,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         `execute positioned 36.5 -59 18.5 if entity @e[type=wind_charge,distance=..3] ${flag("struck")}`,
         // The world spawn is inside a floor one block thick, which a player put there falls through (#1716).
         `execute positioned 40.5 -49 40.5 if entity @a[distance=..0.8] ${flag("on_floor")}`,
+        `execute positioned 6.5 -60 41.5 if entity @a[distance=..0.5] ${flag("crawled")}`,
         `execute positioned 28.5 -60 24.5 if entity @a[distance=..0.4] ${flag("still")}`,
         `execute positioned 29.3 -60 24.5 if entity @a[distance=..0.2] ${flag("pushed")}`,
         `execute if data entity @e[type=interaction,limit=1] interaction ${flag("box.opened")}`,
@@ -140,6 +141,8 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         'summon chicken 6.5 -60 30.5 {NoAI:1b,Health:1f}',
         "setblock 24 -59 28 dispenser[facing=west]", "item replace block 24 -59 28 container.0 with fire_charge",
         "setblock 27 -60 24 piston[facing=east]",
+        // A roof one block above the floor
+        "fill 4 -59 40 8 -59 42 stone",
         // The nearer of the two marked spots has no interaction beside it.
         "summon interaction 16.5 -60 30.5", 'summon marker 16.5 -60 30.5 {Tags:["demo_spot"]}',
         'summon marker 16.5 -60 29 {Tags:["demo_spot"]}', 'summon marker 16.5 -60 26 {Tags:["demo_bare"]}',
@@ -157,6 +160,15 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [{ do: "sneak", hold: 5 }],
       [judge("sneaking", 1)],
       [judge("stood_up", 1)],
+      // Under the low roof only while lying down
+      [{ do: "move", to: [6.5, -60, 38.5] }],
+      [{ do: "walk", to: [6.5, -60, 44.5] }, "the way is blocked"],
+      [judge("crawled", 1), "expected 1, found nothing"],
+      [{ do: "crawl" }],
+      [{ do: "walk", to: [6.5, -60, 44.5] }],
+      [judge("crawled", 1)],
+      [{ do: "crawl", on: false }],
+      [{ do: "move", to: [6.5, -60, 7.5] }],
       [{ do: "throw" }, "the hand has 0 items"],
       [{ do: "use", at: [6, -61, 9] }, "the hand is empty"],
       [{ do: "use_item" }, "the hand is empty"],

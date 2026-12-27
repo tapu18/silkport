@@ -115,6 +115,11 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   expect(parse(...items.map(({ count, ...step }) => step))()).toEqual(items);
   expect(items.map((step) => describeAction(step as PlayerAction))).toEqual(["使う", "使う 1 2 3 へ", "バンドルに入れる minecraft:dirt 1 個"]);
   expect(parse({ do: "pack" })).toThrow("item は空でない文字列");
+  // 伏せる (#1609)
+  const crawl = [{ do: "crawl", on: true, ticks: 20 }, { do: "crawl", on: false, ticks: 20 }];
+  expect(parse({ do: "crawl" }, crawl[1]!)()).toEqual(crawl);
+  expect(crawl.map((step) => describeAction(step as PlayerAction))).toEqual(["伏せる", "伏せる （やめて立つ）"]);
+  expect(parse({ do: "crawl", on: 1 })).toThrow("on は");
   expect(parse({ do: "move", to: [0, 1, 2], land: 1 })).toThrow("land は");
   expect(() => readActions(fileURLToPath(new URL("../packages/bridge/src/representative-map/handoff-actions.json", import.meta.url)))).not.toThrow();
 });

@@ -1,0 +1,2001 @@
+{
+ "1.18.2": {
+  "dimensions": [
+   "minecraft:overworld",
+   "minecraft:the_nether"
+  ],
+  "scoreboard": [
+   {
+    "objective": "kept",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 42
+     }
+    ],
+    "display": {
+     "displayName": "Kept",
+     "slots": [],
+     "playerNames": []
+    },
+    "displayLoss": [
+     "保存された表示スロット slot_1 は通常表示に投影できない (#386)"
+    ]
+   },
+   {
+    "objective": "tr",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 0
+     }
+    ],
+    "criterion": "trigger",
+    "enabled": [
+     "#a"
+    ]
+   }
+  ],
+  "teams": [
+   {
+    "name": "red",
+    "members": 1,
+    "options": {
+     "friendlyFire": "true",
+     "seeFriendlyInvisibles": "true",
+     "color": "red",
+     "collisionRule": "always",
+     "nametagVisibility": "always",
+     "deathMessageVisibility": "always",
+     "prefix": "P"
+    }
+   }
+  ],
+  "storage": {
+   "world:data": {
+    "list": [
+     1,
+     2
+    ],
+    "a": 1,
+    "nested": {
+     "text": "x"
+    }
+   }
+  },
+  "gameRules": {
+   "source": "level.dat Data.GameRules",
+   "keepInventory": "true",
+   "doDaylightCycle": "false",
+   "doMobSpawning": "false"
+  },
+  "settings": {
+   "time": 6000,
+   "rain": 1,
+   "difficulty": 3
+  },
+  "worldBorders": [
+   {
+    "source": "level.dat Data.BorderSize",
+    "size": 200,
+    "centerX": 8.5,
+    "centerZ": 8.5,
+    "lerpTarget": 200,
+    "lerpTime": 0
+   }
+  ],
+  "forced": {
+   "minecraft:overworld": [
+    {
+     "x": 0,
+     "z": 0
+    },
+    {
+     "x": 2,
+     "z": 0
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "x": 0,
+     "z": 0
+    }
+   ]
+  },
+  "blocks": [
+   {
+    "name": "minecraft:oak_log",
+    "properties": {
+     "axis": "x"
+    }
+   },
+   {
+    "name": "minecraft:oak_stairs",
+    "properties": {
+     "waterlogged": "true",
+     "half": "top",
+     "shape": "straight",
+     "facing": "west"
+    }
+   },
+   {
+    "name": "minecraft:command_block",
+    "properties": {
+     "conditional": "false",
+     "facing": "east"
+    }
+   },
+   {
+    "name": "minecraft:bedrock",
+    "properties": {}
+   },
+   {
+    "name": "minecraft:glowstone",
+    "properties": {}
+   }
+  ],
+  "commandBlocks": [
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     34,
+     40,
+     1
+    ],
+    "kind": "impulse",
+    "facing": "east",
+    "conditional": false,
+    "auto": true,
+    "command": "say one",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   },
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     35,
+     40,
+     1
+    ],
+    "kind": "chain",
+    "facing": "east",
+    "conditional": true,
+    "auto": true,
+    "command": "say two",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   }
+  ],
+  "blockEntities": [
+   {
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "Items": [
+     {
+      "Slot": 3,
+      "id": "minecraft:stick",
+      "Count": 2,
+      "tag": {
+       "key": 1
+      }
+     }
+    ],
+    "z": 4,
+    "id": "minecraft:chest",
+    "Lock": "k"
+   },
+   {
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "z": 5,
+    "id": "minecraft:barrel"
+   }
+  ],
+  "entities": {
+   "minecraft:overworld": [
+    {
+     "id": "minecraft:pig",
+     "x": 40,
+     "CustomName": "{\"text\":\"Pig\"}",
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {}
+     ]
+    },
+    {
+     "id": "minecraft:armor_stand",
+     "x": 41,
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {
+       "id": "minecraft:stone",
+       "Count": 1,
+       "tag": {
+        "a": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "minecraft:item_frame",
+     "x": 42,
+     "Item": {
+      "id": "minecraft:map",
+      "Count": 1
+     },
+     "Facing": 2
+    },
+    {
+     "id": "minecraft:marker",
+     "x": 43,
+     "data": {
+      "v": 1
+     }
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "id": "minecraft:marker",
+     "x": 2,
+     "data": {}
+    }
+   ]
+  }
+ },
+ "1.19": {
+  "dimensions": [
+   "minecraft:overworld",
+   "minecraft:the_nether"
+  ],
+  "scoreboard": [
+   {
+    "objective": "kept",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 42
+     }
+    ],
+    "display": {
+     "displayName": "Kept",
+     "slots": [],
+     "playerNames": []
+    },
+    "displayLoss": [
+     "保存された表示スロット slot_1 は通常表示に投影できない (#386)"
+    ]
+   },
+   {
+    "objective": "tr",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 0
+     }
+    ],
+    "criterion": "trigger",
+    "enabled": [
+     "#a"
+    ]
+   }
+  ],
+  "teams": [
+   {
+    "name": "red",
+    "members": 1,
+    "options": {
+     "friendlyFire": "true",
+     "seeFriendlyInvisibles": "true",
+     "color": "red",
+     "collisionRule": "always",
+     "nametagVisibility": "always",
+     "deathMessageVisibility": "always",
+     "prefix": "P"
+    }
+   }
+  ],
+  "storage": {
+   "world:data": {
+    "list": [
+     1,
+     2
+    ],
+    "a": 1,
+    "nested": {
+     "text": "x"
+    }
+   }
+  },
+  "gameRules": {
+   "source": "level.dat Data.GameRules",
+   "keepInventory": "true",
+   "doDaylightCycle": "false",
+   "doMobSpawning": "false"
+  },
+  "settings": {
+   "time": 6000,
+   "rain": 1,
+   "difficulty": 3
+  },
+  "worldBorders": [
+   {
+    "source": "level.dat Data.BorderSize",
+    "size": 200,
+    "centerX": 8.5,
+    "centerZ": 8.5,
+    "lerpTarget": 200,
+    "lerpTime": 0
+   }
+  ],
+  "forced": {
+   "minecraft:overworld": [
+    {
+     "x": 0,
+     "z": 0
+    },
+    {
+     "x": 2,
+     "z": 0
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "x": 0,
+     "z": 0
+    }
+   ]
+  },
+  "blocks": [
+   {
+    "name": "minecraft:oak_log",
+    "properties": {
+     "axis": "x"
+    }
+   },
+   {
+    "name": "minecraft:oak_stairs",
+    "properties": {
+     "waterlogged": "true",
+     "half": "top",
+     "shape": "straight",
+     "facing": "west"
+    }
+   },
+   {
+    "name": "minecraft:command_block",
+    "properties": {
+     "conditional": "false",
+     "facing": "east"
+    }
+   },
+   {
+    "name": "minecraft:bedrock",
+    "properties": {}
+   },
+   {
+    "name": "minecraft:glowstone",
+    "properties": {}
+   }
+  ],
+  "commandBlocks": [
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     34,
+     40,
+     1
+    ],
+    "kind": "impulse",
+    "facing": "east",
+    "conditional": false,
+    "auto": true,
+    "command": "say one",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   },
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     35,
+     40,
+     1
+    ],
+    "kind": "chain",
+    "facing": "east",
+    "conditional": true,
+    "auto": true,
+    "command": "say two",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   }
+  ],
+  "blockEntities": [
+   {
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "Items": [
+     {
+      "Slot": 3,
+      "id": "minecraft:stick",
+      "Count": 2,
+      "tag": {
+       "key": 1
+      }
+     }
+    ],
+    "z": 4,
+    "id": "minecraft:chest",
+    "Lock": "k"
+   },
+   {
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "z": 5,
+    "id": "minecraft:barrel"
+   }
+  ],
+  "entities": {
+   "minecraft:overworld": [
+    {
+     "id": "minecraft:pig",
+     "x": 40,
+     "CustomName": "{\"text\":\"Pig\"}",
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {}
+     ]
+    },
+    {
+     "id": "minecraft:armor_stand",
+     "x": 41,
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {
+       "id": "minecraft:stone",
+       "Count": 1,
+       "tag": {
+        "a": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "minecraft:item_frame",
+     "x": 42,
+     "Item": {
+      "id": "minecraft:map",
+      "Count": 1
+     },
+     "Facing": 2
+    },
+    {
+     "id": "minecraft:marker",
+     "x": 43,
+     "data": {
+      "v": 1
+     }
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "id": "minecraft:marker",
+     "x": 2,
+     "data": {}
+    }
+   ]
+  }
+ },
+ "1.19.1": {
+  "dimensions": [
+   "minecraft:overworld",
+   "minecraft:the_nether"
+  ],
+  "scoreboard": [
+   {
+    "objective": "kept",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 42
+     }
+    ],
+    "display": {
+     "displayName": "Kept",
+     "slots": [],
+     "playerNames": []
+    },
+    "displayLoss": [
+     "保存された表示スロット slot_1 は通常表示に投影できない (#386)"
+    ]
+   },
+   {
+    "objective": "tr",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 0
+     }
+    ],
+    "criterion": "trigger",
+    "enabled": [
+     "#a"
+    ]
+   }
+  ],
+  "teams": [
+   {
+    "name": "red",
+    "members": 1,
+    "options": {
+     "friendlyFire": "true",
+     "seeFriendlyInvisibles": "true",
+     "color": "red",
+     "collisionRule": "always",
+     "nametagVisibility": "always",
+     "deathMessageVisibility": "always",
+     "prefix": "P"
+    }
+   }
+  ],
+  "storage": {
+   "world:data": {
+    "list": [
+     1,
+     2
+    ],
+    "a": 1,
+    "nested": {
+     "text": "x"
+    }
+   }
+  },
+  "gameRules": {
+   "source": "level.dat Data.GameRules",
+   "keepInventory": "true",
+   "doDaylightCycle": "false",
+   "doMobSpawning": "false"
+  },
+  "settings": {
+   "time": 6000,
+   "rain": 1,
+   "difficulty": 3
+  },
+  "worldBorders": [
+   {
+    "source": "level.dat Data.BorderSize",
+    "size": 200,
+    "centerX": 8.5,
+    "centerZ": 8.5,
+    "lerpTarget": 200,
+    "lerpTime": 0
+   }
+  ],
+  "forced": {
+   "minecraft:overworld": [
+    {
+     "x": 0,
+     "z": 0
+    },
+    {
+     "x": 2,
+     "z": 0
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "x": 0,
+     "z": 0
+    }
+   ]
+  },
+  "blocks": [
+   {
+    "name": "minecraft:oak_log",
+    "properties": {
+     "axis": "x"
+    }
+   },
+   {
+    "name": "minecraft:oak_stairs",
+    "properties": {
+     "waterlogged": "true",
+     "half": "top",
+     "shape": "straight",
+     "facing": "west"
+    }
+   },
+   {
+    "name": "minecraft:command_block",
+    "properties": {
+     "conditional": "false",
+     "facing": "east"
+    }
+   },
+   {
+    "name": "minecraft:bedrock",
+    "properties": {}
+   },
+   {
+    "name": "minecraft:glowstone",
+    "properties": {}
+   }
+  ],
+  "commandBlocks": [
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     34,
+     40,
+     1
+    ],
+    "kind": "impulse",
+    "facing": "east",
+    "conditional": false,
+    "auto": true,
+    "command": "say one",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   },
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     35,
+     40,
+     1
+    ],
+    "kind": "chain",
+    "facing": "east",
+    "conditional": true,
+    "auto": true,
+    "command": "say two",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   }
+  ],
+  "blockEntities": [
+   {
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "Items": [
+     {
+      "Slot": 3,
+      "id": "minecraft:stick",
+      "Count": 2,
+      "tag": {
+       "key": 1
+      }
+     }
+    ],
+    "z": 4,
+    "id": "minecraft:chest",
+    "Lock": "k"
+   },
+   {
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "z": 5,
+    "id": "minecraft:barrel"
+   }
+  ],
+  "entities": {
+   "minecraft:overworld": [
+    {
+     "id": "minecraft:pig",
+     "x": 40,
+     "CustomName": "{\"text\":\"Pig\"}",
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {}
+     ]
+    },
+    {
+     "id": "minecraft:armor_stand",
+     "x": 41,
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {
+       "id": "minecraft:stone",
+       "Count": 1,
+       "tag": {
+        "a": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "minecraft:item_frame",
+     "x": 42,
+     "Item": {
+      "id": "minecraft:map",
+      "Count": 1
+     },
+     "Facing": 2
+    },
+    {
+     "id": "minecraft:marker",
+     "x": 43,
+     "data": {
+      "v": 1
+     }
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "id": "minecraft:marker",
+     "x": 2,
+     "data": {}
+    }
+   ]
+  }
+ },
+ "1.19.2": {
+  "dimensions": [
+   "minecraft:overworld",
+   "minecraft:the_nether"
+  ],
+  "scoreboard": [
+   {
+    "objective": "kept",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 42
+     }
+    ],
+    "display": {
+     "displayName": "Kept",
+     "slots": [],
+     "playerNames": []
+    },
+    "displayLoss": [
+     "保存された表示スロット slot_1 は通常表示に投影できない (#386)"
+    ]
+   },
+   {
+    "objective": "tr",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 0
+     }
+    ],
+    "criterion": "trigger",
+    "enabled": [
+     "#a"
+    ]
+   }
+  ],
+  "teams": [
+   {
+    "name": "red",
+    "members": 1,
+    "options": {
+     "friendlyFire": "true",
+     "seeFriendlyInvisibles": "true",
+     "color": "red",
+     "collisionRule": "always",
+     "nametagVisibility": "always",
+     "deathMessageVisibility": "always",
+     "prefix": "P"
+    }
+   }
+  ],
+  "storage": {
+   "world:data": {
+    "list": [
+     1,
+     2
+    ],
+    "a": 1,
+    "nested": {
+     "text": "x"
+    }
+   }
+  },
+  "gameRules": {
+   "source": "level.dat Data.GameRules",
+   "keepInventory": "true",
+   "doDaylightCycle": "false",
+   "doMobSpawning": "false"
+  },
+  "settings": {
+   "time": 6000,
+   "rain": 1,
+   "difficulty": 3
+  },
+  "worldBorders": [
+   {
+    "source": "level.dat Data.BorderSize",
+    "size": 200,
+    "centerX": 8.5,
+    "centerZ": 8.5,
+    "lerpTarget": 200,
+    "lerpTime": 0
+   }
+  ],
+  "forced": {
+   "minecraft:overworld": [
+    {
+     "x": 0,
+     "z": 0
+    },
+    {
+     "x": 2,
+     "z": 0
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "x": 0,
+     "z": 0
+    }
+   ]
+  },
+  "blocks": [
+   {
+    "name": "minecraft:oak_log",
+    "properties": {
+     "axis": "x"
+    }
+   },
+   {
+    "name": "minecraft:oak_stairs",
+    "properties": {
+     "waterlogged": "true",
+     "half": "top",
+     "shape": "straight",
+     "facing": "west"
+    }
+   },
+   {
+    "name": "minecraft:command_block",
+    "properties": {
+     "conditional": "false",
+     "facing": "east"
+    }
+   },
+   {
+    "name": "minecraft:bedrock",
+    "properties": {}
+   },
+   {
+    "name": "minecraft:glowstone",
+    "properties": {}
+   }
+  ],
+  "commandBlocks": [
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     34,
+     40,
+     1
+    ],
+    "kind": "impulse",
+    "facing": "east",
+    "conditional": false,
+    "auto": true,
+    "command": "say one",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   },
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     35,
+     40,
+     1
+    ],
+    "kind": "chain",
+    "facing": "east",
+    "conditional": true,
+    "auto": true,
+    "command": "say two",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   }
+  ],
+  "blockEntities": [
+   {
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "Items": [
+     {
+      "Slot": 3,
+      "id": "minecraft:stick",
+      "Count": 2,
+      "tag": {
+       "key": 1
+      }
+     }
+    ],
+    "z": 4,
+    "id": "minecraft:chest",
+    "Lock": "k"
+   },
+   {
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "z": 5,
+    "id": "minecraft:barrel"
+   }
+  ],
+  "entities": {
+   "minecraft:overworld": [
+    {
+     "id": "minecraft:pig",
+     "x": 40,
+     "CustomName": "{\"text\":\"Pig\"}",
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {}
+     ]
+    },
+    {
+     "id": "minecraft:armor_stand",
+     "x": 41,
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {
+       "id": "minecraft:stone",
+       "Count": 1,
+       "tag": {
+        "a": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "minecraft:item_frame",
+     "x": 42,
+     "Item": {
+      "id": "minecraft:map",
+      "Count": 1
+     },
+     "Facing": 2
+    },
+    {
+     "id": "minecraft:marker",
+     "x": 43,
+     "data": {
+      "v": 1
+     }
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "id": "minecraft:marker",
+     "x": 2,
+     "data": {}
+    }
+   ]
+  }
+ },
+ "1.19.3": {
+  "dimensions": [
+   "minecraft:overworld",
+   "minecraft:the_nether"
+  ],
+  "scoreboard": [
+   {
+    "objective": "kept",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 42
+     }
+    ],
+    "display": {
+     "displayName": "Kept",
+     "slots": [],
+     "playerNames": []
+    },
+    "displayLoss": [
+     "保存された表示スロット slot_1 は通常表示に投影できない (#386)"
+    ]
+   },
+   {
+    "objective": "tr",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 0
+     }
+    ],
+    "criterion": "trigger",
+    "enabled": [
+     "#a"
+    ]
+   }
+  ],
+  "teams": [
+   {
+    "name": "red",
+    "members": 1,
+    "options": {
+     "friendlyFire": "true",
+     "seeFriendlyInvisibles": "true",
+     "color": "red",
+     "collisionRule": "always",
+     "nametagVisibility": "always",
+     "deathMessageVisibility": "always",
+     "prefix": "P"
+    }
+   }
+  ],
+  "storage": {
+   "world:data": {
+    "list": [
+     1,
+     2
+    ],
+    "a": 1,
+    "nested": {
+     "text": "x"
+    }
+   }
+  },
+  "gameRules": {
+   "source": "level.dat Data.GameRules",
+   "keepInventory": "true",
+   "doDaylightCycle": "false",
+   "doMobSpawning": "false"
+  },
+  "settings": {
+   "time": 6000,
+   "rain": 1,
+   "difficulty": 3
+  },
+  "worldBorders": [
+   {
+    "source": "level.dat Data.BorderSize",
+    "size": 200,
+    "centerX": 8.5,
+    "centerZ": 8.5,
+    "lerpTarget": 200,
+    "lerpTime": 0
+   }
+  ],
+  "forced": {
+   "minecraft:overworld": [
+    {
+     "x": 0,
+     "z": 0
+    },
+    {
+     "x": 2,
+     "z": 0
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "x": 0,
+     "z": 0
+    }
+   ]
+  },
+  "blocks": [
+   {
+    "name": "minecraft:oak_log",
+    "properties": {
+     "axis": "x"
+    }
+   },
+   {
+    "name": "minecraft:oak_stairs",
+    "properties": {
+     "waterlogged": "true",
+     "half": "top",
+     "shape": "straight",
+     "facing": "west"
+    }
+   },
+   {
+    "name": "minecraft:command_block",
+    "properties": {
+     "conditional": "false",
+     "facing": "east"
+    }
+   },
+   {
+    "name": "minecraft:bedrock",
+    "properties": {}
+   },
+   {
+    "name": "minecraft:glowstone",
+    "properties": {}
+   }
+  ],
+  "commandBlocks": [
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     34,
+     40,
+     1
+    ],
+    "kind": "impulse",
+    "facing": "east",
+    "conditional": false,
+    "auto": true,
+    "command": "say one",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   },
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     35,
+     40,
+     1
+    ],
+    "kind": "chain",
+    "facing": "east",
+    "conditional": true,
+    "auto": true,
+    "command": "say two",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   }
+  ],
+  "blockEntities": [
+   {
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "Items": [
+     {
+      "Slot": 3,
+      "id": "minecraft:stick",
+      "Count": 2,
+      "tag": {
+       "key": 1
+      }
+     }
+    ],
+    "z": 4,
+    "id": "minecraft:chest",
+    "Lock": "k"
+   },
+   {
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "z": 5,
+    "id": "minecraft:barrel"
+   }
+  ],
+  "entities": {
+   "minecraft:overworld": [
+    {
+     "id": "minecraft:pig",
+     "x": 40,
+     "CustomName": "{\"text\":\"Pig\"}",
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {}
+     ]
+    },
+    {
+     "id": "minecraft:armor_stand",
+     "x": 41,
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {
+       "id": "minecraft:stone",
+       "Count": 1,
+       "tag": {
+        "a": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "minecraft:item_frame",
+     "x": 42,
+     "Item": {
+      "id": "minecraft:map",
+      "Count": 1
+     },
+     "Facing": 2
+    },
+    {
+     "id": "minecraft:marker",
+     "x": 43,
+     "data": {
+      "v": 1
+     }
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "id": "minecraft:marker",
+     "x": 2,
+     "data": {}
+    }
+   ]
+  }
+ },
+ "1.19.4": {
+  "dimensions": [
+   "minecraft:overworld",
+   "minecraft:the_nether"
+  ],
+  "scoreboard": [
+   {
+    "objective": "kept",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 42
+     }
+    ],
+    "display": {
+     "displayName": "Kept",
+     "slots": [],
+     "playerNames": []
+    },
+    "displayLoss": [
+     "保存された表示スロット slot_1 は通常表示に投影できない (#386)"
+    ]
+   },
+   {
+    "objective": "tr",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 0
+     }
+    ],
+    "criterion": "trigger",
+    "enabled": [
+     "#a"
+    ]
+   }
+  ],
+  "teams": [
+   {
+    "name": "red",
+    "members": 1,
+    "options": {
+     "friendlyFire": "true",
+     "seeFriendlyInvisibles": "true",
+     "color": "red",
+     "collisionRule": "always",
+     "nametagVisibility": "always",
+     "deathMessageVisibility": "always",
+     "prefix": "P"
+    }
+   }
+  ],
+  "storage": {
+   "world:data": {
+    "list": [
+     1,
+     2
+    ],
+    "a": 1,
+    "nested": {
+     "text": "x"
+    }
+   }
+  },
+  "gameRules": {
+   "source": "level.dat Data.GameRules",
+   "keepInventory": "true",
+   "doDaylightCycle": "false",
+   "doMobSpawning": "false"
+  },
+  "settings": {
+   "time": 6000,
+   "rain": 1,
+   "difficulty": 3
+  },
+  "worldBorders": [
+   {
+    "source": "level.dat Data.BorderSize",
+    "size": 200,
+    "centerX": 8.5,
+    "centerZ": 8.5,
+    "lerpTarget": 200,
+    "lerpTime": 0
+   }
+  ],
+  "forced": {
+   "minecraft:overworld": [
+    {
+     "x": 0,
+     "z": 0
+    },
+    {
+     "x": 2,
+     "z": 0
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "x": 0,
+     "z": 0
+    }
+   ]
+  },
+  "blocks": [
+   {
+    "name": "minecraft:oak_log",
+    "properties": {
+     "axis": "x"
+    }
+   },
+   {
+    "name": "minecraft:oak_stairs",
+    "properties": {
+     "waterlogged": "true",
+     "half": "top",
+     "shape": "straight",
+     "facing": "west"
+    }
+   },
+   {
+    "name": "minecraft:command_block",
+    "properties": {
+     "conditional": "false",
+     "facing": "east"
+    }
+   },
+   {
+    "name": "minecraft:bedrock",
+    "properties": {}
+   },
+   {
+    "name": "minecraft:glowstone",
+    "properties": {}
+   }
+  ],
+  "commandBlocks": [
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     34,
+     40,
+     1
+    ],
+    "kind": "impulse",
+    "facing": "east",
+    "conditional": false,
+    "auto": true,
+    "command": "say one",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   },
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     35,
+     40,
+     1
+    ],
+    "kind": "chain",
+    "facing": "east",
+    "conditional": true,
+    "auto": true,
+    "command": "say two",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   }
+  ],
+  "blockEntities": [
+   {
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "Items": [
+     {
+      "Slot": 3,
+      "id": "minecraft:stick",
+      "Count": 2,
+      "tag": {
+       "key": 1
+      }
+     }
+    ],
+    "z": 4,
+    "id": "minecraft:chest",
+    "Lock": "k"
+   },
+   {
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "z": 5,
+    "id": "minecraft:barrel"
+   }
+  ],
+  "entities": {
+   "minecraft:overworld": [
+    {
+     "id": "minecraft:pig",
+     "x": 40,
+     "CustomName": "{\"text\":\"Pig\"}",
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {}
+     ]
+    },
+    {
+     "id": "minecraft:armor_stand",
+     "x": 41,
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {
+       "id": "minecraft:stone",
+       "Count": 1,
+       "tag": {
+        "a": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "minecraft:item_frame",
+     "x": 42,
+     "Item": {
+      "id": "minecraft:map",
+      "Count": 1
+     },
+     "Facing": 2
+    },
+    {
+     "id": "minecraft:marker",
+     "x": 43,
+     "data": {
+      "v": 1
+     }
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "id": "minecraft:marker",
+     "x": 2,
+     "data": {}
+    }
+   ]
+  }
+ },
+ "1.20": {
+  "dimensions": [
+   "minecraft:overworld",
+   "minecraft:the_nether"
+  ],
+  "scoreboard": [
+   {
+    "objective": "kept",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 42
+     }
+    ],
+    "display": {
+     "displayName": "Kept",
+     "slots": [],
+     "playerNames": []
+    },
+    "displayLoss": [
+     "保存された表示スロット slot_1 は通常表示に投影できない (#386)"
+    ]
+   },
+   {
+    "objective": "tr",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 0
+     }
+    ],
+    "criterion": "trigger",
+    "enabled": [
+     "#a"
+    ]
+   }
+  ],
+  "teams": [
+   {
+    "name": "red",
+    "members": 1,
+    "options": {
+     "friendlyFire": "true",
+     "seeFriendlyInvisibles": "true",
+     "color": "red",
+     "collisionRule": "always",
+     "nametagVisibility": "always",
+     "deathMessageVisibility": "always",
+     "prefix": "P"
+    }
+   }
+  ],
+  "storage": {
+   "world:data": {
+    "list": [
+     1,
+     2
+    ],
+    "a": 1,
+    "nested": {
+     "text": "x"
+    }
+   }
+  },
+  "gameRules": {
+   "source": "level.dat Data.GameRules",
+   "keepInventory": "true",
+   "doDaylightCycle": "false",
+   "doMobSpawning": "false"
+  },
+  "settings": {
+   "time": 6000,
+   "rain": 1,
+   "difficulty": 3
+  },
+  "worldBorders": [
+   {
+    "source": "level.dat Data.BorderSize",
+    "size": 200,
+    "centerX": 8.5,
+    "centerZ": 8.5,
+    "lerpTarget": 200,
+    "lerpTime": 0
+   }
+  ],
+  "forced": {
+   "minecraft:overworld": [
+    {
+     "x": 0,
+     "z": 0
+    },
+    {
+     "x": 2,
+     "z": 0
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "x": 0,
+     "z": 0
+    }
+   ]
+  },
+  "blocks": [
+   {
+    "name": "minecraft:oak_log",
+    "properties": {
+     "axis": "x"
+    }
+   },
+   {
+    "name": "minecraft:oak_stairs",
+    "properties": {
+     "waterlogged": "true",
+     "half": "top",
+     "shape": "straight",
+     "facing": "west"
+    }
+   },
+   {
+    "name": "minecraft:command_block",
+    "properties": {
+     "conditional": "false",
+     "facing": "east"
+    }
+   },
+   {
+    "name": "minecraft:bedrock",
+    "properties": {}
+   },
+   {
+    "name": "minecraft:glowstone",
+    "properties": {}
+   }
+  ],
+  "commandBlocks": [
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     34,
+     40,
+     1
+    ],
+    "kind": "impulse",
+    "facing": "east",
+    "conditional": false,
+    "auto": true,
+    "command": "say one",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   },
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     35,
+     40,
+     1
+    ],
+    "kind": "chain",
+    "facing": "east",
+    "conditional": true,
+    "auto": true,
+    "command": "say two",
+    "customName": "{\"text\":\"@\"}",
+    "trackOutput": true
+   }
+  ],
+  "blockEntities": [
+   {
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "Items": [
+     {
+      "Slot": 3,
+      "id": "minecraft:stick",
+      "Count": 2,
+      "tag": {
+       "key": 1
+      }
+     }
+    ],
+    "z": 4,
+    "id": "minecraft:chest",
+    "Lock": "k"
+   },
+   {
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "z": 5,
+    "id": "minecraft:barrel"
+   }
+  ],
+  "entities": {
+   "minecraft:overworld": [
+    {
+     "id": "minecraft:pig",
+     "x": 40,
+     "CustomName": "{\"text\":\"Pig\"}",
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {}
+     ]
+    },
+    {
+     "id": "minecraft:armor_stand",
+     "x": 41,
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {
+       "id": "minecraft:stone",
+       "Count": 1,
+       "tag": {
+        "a": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "minecraft:item_frame",
+     "x": 42,
+     "Item": {
+      "id": "minecraft:map",
+      "Count": 1
+     },
+     "Facing": 2
+    },
+    {
+     "id": "minecraft:marker",
+     "x": 43,
+     "data": {
+      "v": 1
+     }
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "id": "minecraft:marker",
+     "x": 2,
+     "data": {}
+    }
+   ]
+  }
+ },
+ "1.20.4": {
+  "dimensions": [
+   "minecraft:overworld",
+   "minecraft:the_nether"
+  ],
+  "scoreboard": [
+   {
+    "objective": "tr",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 0
+     }
+    ],
+    "criterion": "trigger",
+    "enabled": [
+     "#a"
+    ]
+   },
+   {
+    "objective": "kept",
+    "scores": [
+     {
+      "participant": "#a",
+      "score": 42
+     }
+    ],
+    "display": {
+     "displayName": "Kept",
+     "slots": [
+      "sidebar"
+     ],
+     "playerNames": []
+    }
+   }
+  ],
+  "teams": [
+   {
+    "name": "red",
+    "members": 1,
+    "options": {
+     "friendlyFire": "true",
+     "seeFriendlyInvisibles": "true",
+     "color": "red",
+     "collisionRule": "always",
+     "nametagVisibility": "always",
+     "deathMessageVisibility": "always",
+     "prefix": "P"
+    }
+   }
+  ],
+  "storage": {
+   "world:data": {
+    "list": [
+     1,
+     2
+    ],
+    "a": 1,
+    "nested": {
+     "text": "x"
+    }
+   }
+  },
+  "gameRules": {
+   "source": "level.dat Data.GameRules",
+   "keepInventory": "true",
+   "doDaylightCycle": "false",
+   "doMobSpawning": "false"
+  },
+  "settings": {
+   "time": 6000,
+   "rain": 1,
+   "difficulty": 3
+  },
+  "worldBorders": [
+   {
+    "source": "level.dat Data.BorderSize",
+    "size": 200,
+    "centerX": 8.5,
+    "centerZ": 8.5,
+    "lerpTarget": 200,
+    "lerpTime": 0
+   }
+  ],
+  "forced": {
+   "minecraft:overworld": [
+    {
+     "x": 0,
+     "z": 0
+    },
+    {
+     "x": 2,
+     "z": 0
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "x": 0,
+     "z": 0
+    }
+   ]
+  },
+  "blocks": [
+   {
+    "name": "minecraft:oak_log",
+    "properties": {
+     "axis": "x"
+    }
+   },
+   {
+    "name": "minecraft:oak_stairs",
+    "properties": {
+     "waterlogged": "true",
+     "half": "top",
+     "shape": "straight",
+     "facing": "west"
+    }
+   },
+   {
+    "name": "minecraft:command_block",
+    "properties": {
+     "conditional": "false",
+     "facing": "east"
+    }
+   },
+   {
+    "name": "minecraft:bedrock",
+    "properties": {}
+   },
+   {
+    "name": "minecraft:glowstone",
+    "properties": {}
+   }
+  ],
+  "commandBlocks": [
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     34,
+     40,
+     1
+    ],
+    "kind": "impulse",
+    "facing": "east",
+    "conditional": false,
+    "auto": true,
+    "command": "say one",
+    "customName": "\"@\"",
+    "trackOutput": true
+   },
+   {
+    "dimension": "minecraft:overworld",
+    "pos": [
+     35,
+     40,
+     1
+    ],
+    "kind": "chain",
+    "facing": "east",
+    "conditional": true,
+    "auto": true,
+    "command": "say two",
+    "customName": "\"@\"",
+    "trackOutput": true
+   }
+  ],
+  "blockEntities": [
+   {
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "Items": [
+     {
+      "Slot": 3,
+      "id": "minecraft:stick",
+      "Count": 2,
+      "tag": {
+       "key": 1
+      }
+     }
+    ],
+    "z": 4,
+    "id": "minecraft:chest",
+    "Lock": "k"
+   },
+   {
+    "LootTable": "minecraft:chests/simple_dungeon",
+    "keepPacked": 0,
+    "x": 33,
+    "y": 40,
+    "z": 5,
+    "id": "minecraft:barrel"
+   }
+  ],
+  "entities": {
+   "minecraft:overworld": [
+    {
+     "id": "minecraft:pig",
+     "x": 40,
+     "CustomName": "\"Pig\"",
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {}
+     ]
+    },
+    {
+     "id": "minecraft:armor_stand",
+     "x": 41,
+     "ArmorItems": [
+      {},
+      {},
+      {},
+      {
+       "id": "minecraft:stone",
+       "Count": 1,
+       "tag": {
+        "a": 1
+       }
+      }
+     ]
+    },
+    {
+     "id": "minecraft:item_frame",
+     "x": 42,
+     "Item": {
+      "id": "minecraft:map",
+      "Count": 1
+     },
+     "Facing": 2
+    },
+    {
+     "id": "minecraft:marker",
+     "x": 43,
+     "data": {
+      "v": 1
+     }
+    }
+   ],
+   "minecraft:the_nether": [
+    {
+     "id": "minecraft:marker",
+     "x": 2,
+     "data": {}
+    }
+   ]
+  }
+ }
+}

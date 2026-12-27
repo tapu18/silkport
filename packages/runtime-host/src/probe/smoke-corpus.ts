@@ -303,6 +303,15 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     finally { if (player.isValid) player.isSneaking = false; }
     return;
   }
+  if (action.do === "crawl") {
+    await simulate({op: "crawl", on: action.on});
+    for (let tick = 0; tick < 20 && !halted(); tick++) {
+      if (player.isSwimming === action.on) return;
+      await system.waitTicks(1);
+    }
+    if (!halted()) throw Error(action.on ? "the player did not lie down" : "the player did not stand up");
+    return;
+  }
   if (action.do === "expect") {
     const wanted = "block" in action ? action.block : action.value;
     for (let tick = 0; tick < action.ticks && !halted(); tick++) {
