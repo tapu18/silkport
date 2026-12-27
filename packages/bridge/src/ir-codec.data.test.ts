@@ -11,6 +11,8 @@ import type { Action } from "./scenario/types.ts";
 const invalid = new Map([
   ["convert/chain-skipped-blocks", ["playsound random.orb @p ~~~ 5 1", "scoreboard players  set #b0 cb 1"]],
 ]);
+/** Scenarios of an older Java version with item arguments that 26.3 does not read (#1643). */
+const olderItems = new Set(["convert/legacy-written-items"]);
 
 it("round trips all Java scenario commands with the generated grammar", () => {
   const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});
@@ -28,7 +30,10 @@ it("round trips all Java scenario commands with the generated grammar", () => {
     for (const lines of Object.values(s.datapack?.functions ?? {})) {
       const logical = readFunctionLines(lines.join("\n"));
       if (!logical.ok) throw new Error(`${s.id}: ${logical.reason}`);
-      commands.push(...logical.lines.map(line => line.text).filter(line => line && !line.startsWith("#") && !line.startsWith("$")));
+      const texts = logical.lines.map(line => line.text).filter(line => line && !line.startsWith("#") && !line.startsWith("$"));
+      const current = olderItems.has(s.id) ? texts.filter(line => parser.parse(line).ok) : texts;
+      if (olderItems.has(s.id)) expect(current.length, s.id).toBeLessThan(texts.length);
+      commands.push(...current);
     }
   }
   let bytes = 0;
