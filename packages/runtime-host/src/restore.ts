@@ -11,7 +11,7 @@ import { applyArmorStandInvisibility, applyTransform, holdStandPitch, javaUuidPr
 import { removeRiders, spawnAged } from "./mob-age.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
 import { mountDisplay } from "./passengers.ts";
-import { loadTickingArea } from "./ticking-area.ts";
+import { loadTickingArea, releaseTickingArea } from "./ticking-area.ts";
 import { chunkCount, restoreBatch, restoreBatches, sharesChunks, type RestoreBatch } from "./restore-batches.ts";
 
 const PROGRESS = "je2be:entity_progress";
@@ -32,7 +32,7 @@ export async function restoreEntities(entities: PlacedEntity[]) {
   const releaseArea = (name: string) => {
     try {
       if (!areas.hasTickingArea(name)) return;
-      areas.removeTickingArea(name);
+      releaseTickingArea(name);
       waitBeforeArea = true;
     } catch (error) {
       console.warn(`[je2be] could not remove entity restore ticking area ${name}: ${error}`);
@@ -66,8 +66,8 @@ export async function restoreEntities(entities: PlacedEntity[]) {
       while (index < end) {
         // Normally the rest of the batch; smaller once the batch turned out not to fit in the chunk limit (#853).
         const part = restoreBatch(entities, index, end, maxChunks);
-        // A chunk loaded again right after its release sometimes comes back without its entities until the next
-        // world load (#1604), so an area that shares chunks with the next one stays until that one has loaded.
+        // Loading a released chunk again takes a wait and a check (#1662), so an area that shares chunks with the next
+        // one stays until that one has loaded (#1604).
         if (previous && !sharesChunks(previous.part, part)) releaseAll();
         // Let BDS release the previous area before reusing its identifier.
         if (waitBeforeArea) await system.waitTicks(1);
