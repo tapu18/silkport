@@ -80,12 +80,13 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   const more = [
     { do: "walk", to: [0.5, 1, 2.5], ticks: 20 }, { do: "throw", count: 2, toward: [1, 2, 3], ticks: 20 }, { do: "use", at: [0, 1, 2], face: "north", ticks: 20 },
     { do: "put", at: [0, 1, 2], item: "minecraft:dirt", count: 3, slot: 0, ticks: 20 }, { do: "take", at: [0, 1, 2], item: "minecraft:dirt", count: 1, ticks: 20 },
-    { do: "hit", type: "minecraft:fireball", ticks: 100 },
+    { do: "hit", type: "minecraft:fireball", ticks: 100 }, { do: "sneak", hold: 5, ticks: 20 },
+    { do: "hit", type: "minecraft:fireball", at: [1, 2, 3], toward: [4, 5, 6], ticks: 20 },
   ];
   expect(parse(...more)()).toEqual(more);
   expect(more.map((step) => describeAction(step as PlayerAction))).toEqual([
     "歩く 0.5 1 2.5", "投げる 2 個（1 2 3 へ）", "ブロックに使う 0 1 2（north）", "容器に入れる 0 1 2 minecraft:dirt 3 個（スロット 0）",
-    "容器から取る 0 1 2 minecraft:dirt 1 個", "殴る minecraft:fireball",
+    "容器から取る 0 1 2 minecraft:dirt 1 個", "殴る minecraft:fireball", "しゃがむ 5 tick", "殴る minecraft:fireball 1 2 3（4 5 6 へ）",
   ]);
   expect(parse({ do: "throw" }, { do: "use", at: [0, 1, 2] })()).toMatchObject([{ count: 1 }, { face: "up" }]);
   expect(parse({ do: "use", at: [0, 1, 2], face: "top" })).toThrow("face は");
@@ -93,6 +94,11 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   expect(parse({ do: "take", at: [0, 1, 2], item: "a", slot: 54 })).toThrow("slot は");
   expect(parse({ do: "hit", at: [0, 1, 2] })).toThrow("type は");
   expect(parse({ do: "hold", item: "" })).toThrow("item は空でない文字列");
+  const swap = { do: "put", at: [0, 1, 2], item: "a", count: 1, slot: 3, swap: true, ticks: 20 };
+  expect(parse(swap)()).toEqual([swap]);
+  expect(describeAction(swap as PlayerAction)).toBe("容器に入れる 0 1 2 a 1 個（スロット 3と入れ替え）");
+  expect(parse({ do: "put", at: [0, 1, 2], item: "a", swap: true })).toThrow("swap は");
+  expect(parse({ do: "sneak" })).toThrow("hold は");
   expect(parse({ do: "move", to: [0, 1, 2], land: 1 })).toThrow("land は");
   expect(() => readActions(fileURLToPath(new URL("../packages/bridge/src/representative-map/handoff-actions.json", import.meta.url)))).not.toThrow();
 });
