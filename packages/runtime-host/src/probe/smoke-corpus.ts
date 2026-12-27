@@ -259,6 +259,14 @@ function transfer(from: Container, to: Container, item: string, count: number, f
   }
 }
 
+/** Exchange the slot of a container that refills itself: between `take` and `put`, the refill would come first. */
+function swap(own: Container, container: Container, item: string, count: number, slot: number): void {
+  const there = container.getItem(slot);
+  if (there) container.setItem(slot, undefined);
+  try { transfer(own, container, item, count, undefined, slot); } catch (error) { container.setItem(slot, there); throw error; }
+  if (there && own.addItem(there)) throw Error(`no room for ${there.typeId} in the inventory`);
+}
+
 /** What the work's own state is now, to compare with an `expect`. */
 function observed(player: Player, action: Extract<PlayerAction, {do: "expect"}>): string | number {
   if ("block" in action) return blockAt(player, action.at)?.typeId ?? "unloaded";
@@ -270,6 +278,12 @@ function observed(player: Player, action: Extract<PlayerAction, {do: "expect"}>)
 async function perform(player: Player, action: PlayerAction): Promise<void> {
   if (action.do === "wait") return;
   if (action.do === "jump") return simulate({op: "jump"});
+  if (action.do === "sneak") {
+    player.isSneaking = true;
+    try { for (let tick = 0; tick < action.hold && !halted(); tick++) await system.waitTicks(1); }
+    finally { if (player.isValid) player.isSneaking = false; }
+    return;
+  }
   if (action.do === "expect") {
     const wanted = "block" in action ? action.block : action.value;
     for (let tick = 0; tick < action.ticks && !halted(); tick++) {
@@ -308,7 +322,7 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     return simulate({op: "throw", count: action.count});
   }
   if (action.do === "hit") {
-    return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), reach, ticks: action.ticks}, action.ticks + 20);
+    return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), toward: action.toward && vector(action.toward), reach, ticks: action.ticks}, action.ticks + 20);
   }
   const {at} = action;
   if (action.do === "use") return useOnBlock(player, at, action.face);
@@ -320,7 +334,8 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     if (isLockedFor(block, own.getItem(player.selectedSlotIndex))) throw Error("the container is locked");
     if (action.slot !== undefined && action.slot >= container.size) throw Error(`the container has ${container.size} slots`);
     // The simulated player cannot close a container, so it is not opened.
-    if (action.do === "put") transfer(own, container, action.item, action.count, undefined, action.slot);
+    if (action.do === "put" && action.swap && action.slot !== undefined) swap(own, container, action.item, action.count, action.slot);
+    else if (action.do === "put") transfer(own, container, action.item, action.count, undefined, action.slot);
     else transfer(container, own, action.item, action.count, action.slot);
     return;
   }
