@@ -14,6 +14,7 @@ Usage:
     advancements : 進捗JSONの数
 
 scan_command_blocks.py のNBTパーサを使う。入力ZIPは展開・変更しない。
+関数と進捗は、ワールドの版が読むものだけを数える（選び方は dump_commands.py と同じ。Node が必要）。
 26.x系のチャンク形式（パレットが id/properties）にも対応。
 """
 import io, sys, zipfile, gzip, zlib, json
@@ -91,36 +92,22 @@ def command_blocks(z, base):
     return cbs
 
 
-def function_stats(z, prefix):
-    """prefix 配下（"world/datapacks/" や ""）の .mcfunction と、その中のZIPデータパックを集計する。"""
+def function_stats(z, prefix, dv):
+    """prefix 配下（"world/datapacks/" や ""）のデータパックのうち、版 dv が読む関数と進捗を集計する。"""
+    from dump_commands import datapack_files, function_lines  # dump_commands もこのファイルを読み込む
     by_file = {}; cmds = {}; macro = 0; adv = 0
-
-    def add(path, text):
-        nonlocal macro
-        ls = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().startswith("#")]
+    for archive, _pf, source, name in datapack_files(z, prefix, dv):
+        if source == "advancement":
+            adv += 1
+        if source != "fn":
+            continue
+        path = fixname(name[len(prefix):]) if archive is z else fixname(archive.filename[len(prefix):]) + "!" + name
+        ls = function_lines(archive.read(name).decode("utf-8", "replace"))
         by_file[path] = len(ls)
         macro += sum(1 for l in ls if l.startswith("$"))
         for l in ls:
             h = l.lstrip("$").split(" ", 1)[0]
             cmds[h] = cmds.get(h, 0) + 1
-
-    for name in z.namelist():
-        if not name.startswith(prefix):
-            continue
-        if name.endswith(".mcfunction"):
-            add(fixname(name[len(prefix):]), z.read(name).decode("utf-8", "replace"))
-        elif "/advancement" in name and name.endswith(".json"):
-            adv += 1
-        elif name.lower().endswith(".zip") and prefix:
-            try:
-                with zipfile.ZipFile(io.BytesIO(z.read(name))) as p:
-                    for m in p.namelist():
-                        if m.endswith(".mcfunction"):
-                            add(fixname(name[len(prefix):]) + "!" + m, p.read(m).decode("utf-8", "replace"))
-                        elif "/advancement" in m and m.endswith(".json"):
-                            adv += 1
-            except Exception as err:
-                print(f"warn: {name}: {err}", file=sys.stderr)
     return {"fn_files": len(by_file), "fn_lines": sum(by_file.values()), "macro_lines": macro,
             "fn_lines_by_file": by_file, "fn_cmds": cmds, "advancements": adv}
 
@@ -130,16 +117,17 @@ def emit(rec):
 
 
 def scan(z, label):
+    from dump_commands import data_version
     names = z.namelist()
     levels = [n for n in names if n == "level.dat" or n.endswith("/level.dat")]
     for lv in levels:
         base = lv[:-len("level.dat")]
         emit({"world": fixname(label + "!" + base), "kind": "world", "cbs": command_blocks(z, base),
-              **function_stats(z, base + "datapacks/")})
+              **function_stats(z, base + "datapacks/", data_version(z, base))})
     if levels:
         return
     if "pack.mcmeta" in names and any(n.startswith("data/") for n in names):
-        emit({"world": fixname(label + "!"), "kind": "datapack_only", "cbs": [], **function_stats(z, "")})
+        emit({"world": fixname(label + "!"), "kind": "datapack_only", "cbs": [], **function_stats(z, "", None)})
         return
     for n in names:
         if n.lower().endswith(".zip") and "resource" not in n.lower():
