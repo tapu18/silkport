@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { defaultExecutionContext, MappingLookup, predicateProblems, readAdvancementDefinition, readLootTable, readPredicate, RuntimeState, type ExecutionHost, type MappingTables } from "@je2be/core";
+import { javaGrammarSources } from "@je2be/converter";
 import { advancements, booleans, lootTables, predicates, values } from "./loose-json/cases.ts";
+import { casesFor, values as laterValues } from "./loose-json/later.ts";
 import { paths } from "./paths.ts";
 
 // Compare the readers with versioned-grammar-loose-json.servers.test.ts's record of Java (#1682).
@@ -29,8 +31,8 @@ const host = {
 } as unknown as ExecutionHost;
 
 /** The outcome at the runtime, or `reported` when the converter names the part it cannot read. */
-function evaluate(id: string, version: string): boolean | string {
-  const predicate = readPredicate(predicates[id], mappings, version);
+function evaluate(raw: unknown, version: string): boolean | string {
+  const predicate = readPredicate(raw, mappings, version);
   if (predicateProblems(predicate).length) return "reported";
   const state = new RuntimeState();
   state.host = host;
@@ -40,27 +42,20 @@ function evaluate(id: string, version: string): boolean | string {
   return state.predicates.evaluate("probe:p", { ...defaultExecutionContext(), executor: "z", position: zombie.position }, host);
 }
 
-/** Forms that Java loads and the converter reports. */
-const reported: Record<string, string[]> = {
-  "1.20": ["type_null"], "1.20.1": ["type_null"],
-  "1.20.2": ["range_string", "range_string_other", "range_empty", "flag_one", "flag_zero", "type_null"],
-  "1.20.3": ["range_string", "range_string_other", "range_empty", "flag_one", "flag_zero", "type_null"],
-};
+/** The converter reports the files that Java does not load. */
+const outcomes = (recorded: Outcomes["predicates"]) => Object.fromEntries(Object.entries(recorded).map(([id, value]) => [id, value === "not loaded" ? "reported" : value]));
 
-describe.each(Object.keys(reported))("JSON values of another type on Java %s (#1682)", version => {
+describe.each(Object.keys(java))("JSON values of another type on Java %s (#1682)", version => {
   const recorded = java[version]!;
 
   it("evaluates predicates as Java does, or reports them", () => {
-    const expected = Object.fromEntries(Object.entries(recorded.predicates).map(([id, value]) => [id, value === "not loaded" || reported[version]!.includes(id) ? "reported" : value]));
-    expect(Object.fromEntries(Object.keys(predicates).map(id => [id, evaluate(id, version)]))).toEqual(expected);
+    expect(Object.fromEntries(Object.entries(predicates).map(([id, raw]) => [id, evaluate(raw, version)]))).toEqual(outcomes(recorded.predicates));
   });
 
   it("reads the boolean fields of loot functions as Java does", () => {
     const read = (id: string) => readLootTable(lootTables[id], undefined, version);
     for (const name of Object.keys(booleans)) for (const key of Object.keys(values)) {
       const same = ["true", "false"].find(value => JSON.stringify(recorded.lootTables[`${name}_${value}`]) === JSON.stringify(recorded.lootTables[`${name}_${key}`]));
-      // From 1.20.2 a number other than 0 is true, which the converter does not read.
-      if (key === "one" && !version.match(/^1\.20(\.1)?$/)) { expect(same).toBe("true"); continue; }
       expect(read(`${name}_${key}`), `${name}_${key}`).toEqual(read(`${name}_${same}`));
       expect(read(`${name}_${key}`).problems).toEqual([]);
     }
@@ -76,6 +71,37 @@ describe.each(Object.keys(reported))("JSON values of another type on Java %s (#1
       return [id, { start: done(), a: after(true, "a"), both: after(true, "b"), revoked: after(false, "a") }];
     }));
     expect(observed).toEqual(recorded.advancements);
+  });
+});
+
+// The record of versioned-grammar-loose-json-later.servers.test.ts, where a value is told by the boolean that gives the same item.
+const later = JSON.parse(readFileSync(new URL("./loose-json/java-later.json", import.meta.url), "utf8")) as Record<string, Omit<Outcomes, "advancements">>;
+
+it("has a record of every version from 1.20.4", () => {
+  expect(Object.keys(later)).toEqual(javaGrammarSources().map(({ version }) => version).filter(version => version !== "1.20.3"));
+});
+
+describe.each(Object.keys(later))("JSON values of another type on Java %s (#1709)", version => {
+  const recorded = later[version]!, cases = casesFor(version);
+
+  it("evaluates predicates as Java does, or reports them", () => {
+    expect(Object.fromEntries(Object.entries(cases.predicates).map(([id, raw]) => [id, evaluate(raw, version)]))).toEqual(outcomes(recorded.predicates));
+  });
+
+  it("reads the boolean fields of loot functions as Java does", () => {
+    const read = (id: string) => readLootTable(cases.lootTables[id], undefined, version);
+    for (const name of Object.keys(booleans)) {
+      // From 1.20.5 set_lore needs a mode, and `replace` alone is no longer a file that Java loads.
+      if (recorded.lootTables[`${name}_true`] === "not loaded") { expect(name).toBe("lore"); expect(read(`${name}_true`).table).toBeUndefined(); continue; }
+      expect(read(`${name}_true`)).not.toEqual(read(`${name}_false`));
+      for (const key of Object.keys(laterValues)) {
+        const id = `${name}_${key}`, same = recorded.lootTables[id];
+        if (same === "not loaded") { expect(read(id).table, id).toBeUndefined(); expect(read(id).problems, id).toHaveLength(1); continue; }
+        expect(read(id).problems, id).toEqual([]);
+        if (key === "true" || key === "false") continue;
+        expect(read(id), id).toEqual(read(`${name}_${same as string}`));
+      }
+    }
   });
 });
 

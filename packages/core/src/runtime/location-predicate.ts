@@ -47,11 +47,11 @@ function fluid(v: unknown, sourceVersion: string): NonNullable<LocationTest["flu
 }
 
 /** The integer values that a block's property has within the limits. Undefined when all of them are. */
-function valuesWithin(id: string, name: string, range: Record<string, unknown>, mappings: MappingLookup): string[] | undefined {
+function valuesWithin(id: string, name: string, range: Record<string, unknown>, mappings: MappingLookup, converts: boolean): string[] | undefined {
   keys(range, ["min", "max"], "block state range field");
   const limits = [range.min, range.max].map(limit => {
     if (limit === undefined) return;
-    if (typeof limit !== "string" && typeof limit !== "number" || !/^\d+$/.test(String(limit))) throw Error("unsupported block state range");
+    if (typeof limit !== "string" && !(converts && typeof limit === "number") || !/^\d+$/.test(String(limit))) throw Error("unsupported block state range");
     return String(limit);
   });
   const values = [...new Set(mappings.placementRows(id).flatMap(row => row.java.states[name] ?? []))];
@@ -72,22 +72,20 @@ export function readLocation(v: unknown, mappings?: MappingLookup, sourceVersion
     const b = object(o.block); keys(b, ["blocks", "state"]);
     const converts = convertsJsonValues(sourceVersion), ranges: [name: string, range: Record<string, unknown>][] = [];
     const state = b.state === undefined ? {} : Object.fromEntries(Object.entries(object(b.state)).flatMap(([name, value]) => {
-      if (!converts) return [[name, value]];
-      if (typeof value === "number" || typeof value === "boolean") return [[name, String(value)]];
-      if (typeof value === "string") return [[name, value]];
-      ranges.push([name, object(value)]);
+      if (typeof value === "string" || converts && (typeof value === "number" || typeof value === "boolean")) return [[name, String(value)]];
+      if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("unsupported block state range");
+      ranges.push([name, value as Record<string, unknown>]);
       return [];
     }));
-    if (Object.values(state).some(v => typeof v !== "string")) throw Error("unsupported block state range");
     if (ranges.length && !mappings) throw Error("unsupported block state range");
     let blocks = b.blocks === undefined ? undefined : resourceIds(b.blocks).map(id => currentId(id, sourceVersion));
     if (blocks === undefined && (ranges.length || Object.keys(state).length)) throw Error("block state without blocks");
     let bedrock: BedrockBlockState[] | undefined;
     if (mappings) {
       const conditions = (blocks ?? []).map(id => ({id, states: ranges.reduce((states, [name, range]) => {
-        const values = valuesWithin(id, name, range, mappings);
+        const values = valuesWithin(id, name, range, mappings, converts);
         return values ? states.flatMap(one => values.map(value => ({...one, [name]: value}))) : states;
-      }, [state as Record<string, string>])}));
+      }, [state])}));
       // The stem and the tip of a vine are told apart when the block is read (#1569), which compares single values only.
       if (blocks?.some(vinePart)) {
         if (conditions.some(({states}) => states.some(one => one !== state))) throw Error("unsupported block state range");
@@ -99,7 +97,7 @@ export function readLocation(v: unknown, mappings?: MappingLookup, sourceVersion
       // No block at all never matches, while no Bedrock state would.
       if (ranges.length) blocks = conditions.filter(({states}) => states.length).map(({id}) => id);
     }
-    const block: NonNullable<LocationTest["block"]> = {...(blocks === undefined ? {} : {blocks}), state: state as Record<string, string>, ...(bedrock && {bedrock})};
+    const block: NonNullable<LocationTest["block"]> = {...(blocks === undefined ? {} : {blocks}), state, ...(bedrock && {bedrock})};
     result.block = block;
   }
   if (o.fluid !== undefined) result.fluid = fluid(o.fluid, sourceVersion);
