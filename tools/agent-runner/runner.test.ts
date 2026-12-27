@@ -64,6 +64,9 @@ if (tool === 'git') {
   else if (args[0] === 'diff' && args[1] === '--quiet') { if (d.lockChanged) { save(d); process.exit(1); } }
   else if (args[0] === 'merge' && args[1] === '--ff-only') d.headCode = d.baseCode;
   else if (args[0] === 'rev-parse' && args[1].startsWith('origin/')) out(args[1] === 'origin/main' ? 'base' : 'abc');
+  // A conflicting PR does not contain the base, and its trial merge (doc-conflicts.ts) fails here, so a worker takes it.
+  else if (args[0] === 'merge-base' && args[1] === '--is-ancestor' && args[2] === 'base' && d.prs.some(pr => pr.mergeStateStatus === 'DIRTY')) { save(d); process.exit(1); }
+  else if (args[0] === 'worktree' && args[2] === '--detach') { save(d); process.exit(1); }
   else if (args[0] === 'merge-base') out(d.mergeBase ?? 'base');
   else if (args[0] === 'show') process.stdout.write(d.quarantine[args[1].split(':')[0]]);
   else if (args[0] === 'diff' && d.prDiff && args.at(-1) === 'abc') process.stdout.write(d.prDiff.map(path => path + '\0').join(''));
