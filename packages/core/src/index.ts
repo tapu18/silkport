@@ -72,6 +72,7 @@ export { macroLineRejection, macroLineWarnings, prepareMacroFallingBlocks, type 
 export { runtimeCommandRejection } from "./runtime/runtime-command.ts";
 export * from "./features/lectern/placement.ts";
 export { achievableAdvancements, runtimeTriggers } from "./features/advancement/triggers.ts";
+export type { CraftingRecipe } from "./features/advancement/crafting.ts";
 export { readAdvancementDefinition, type AdvancementDefinition } from "./features/advancement/state.ts";
 export { readAdvancementCommand } from "./features/advancement/command.ts";
 
@@ -94,7 +95,9 @@ export { parseJsonText } from "./features/item/name.ts";
 export { countsFilledBlocks } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT, volumeIssue, writtenVolume } from "./features/block/volume.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
-export { macroStaticBlocks, rewriteRuntimeNative, runtimeBlockTable, type RuntimeBlockTable } from "./command/runtime-native.ts";
+export { delegatedResultKnown } from "./command/delegated-result.ts";
+export { terminalRoute } from "./runtime/command.ts";
+export { macroStaticBlocks, rewritesAtRunTime, rewriteRuntimeNative, runtimeBlockTable, type RuntimeBlockTable } from "./command/runtime-native.ts";
 
 export { interactionSizeEvent, interactionNbtFields } from "./features/entity/interaction.ts";
 

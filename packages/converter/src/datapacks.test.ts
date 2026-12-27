@@ -231,7 +231,7 @@ it("selects 1.20.4 for a saved world and its legacy data pack", () => {
     writeFileSync(join(pack, "pack.mcmeta"), JSON.stringify({ pack: { pack_format: 26 } }));
     const dir = join(pack, "data", "demo", "functions");
     writeFileSync(join(dir, "a.mcfunction"), "give @s stick{foo:1b}\n");
-    writeFileSync(join(dir, "unsupported.mcfunction"), "  give @s stick{HideFlags:1}\n");
+    writeFileSync(join(dir, "unsupported.mcfunction"), "  give @s stick{RepairCost:1}\n");
     const result = collectDatapacks(world);
     expect(result.packs[0]!.predicates?.["demo:legacy"]).toEqual({kind: "all", terms: [{kind: "random", chance: 1}]});
     expect(result.packs[0]).toMatchObject({ grammar: "1.20.4", advancements: {"demo:legacy": {criteria: ["flag"], requirements: [["flag"]]}} });
@@ -244,7 +244,7 @@ it("selects 1.20.4 for a saved world and its legacy data pack", () => {
     expect(result.packs[0]!.functions["demo:unsupported"]).toHaveLength(1);
     expect(result.report.diagnostics).toEqual([{
       pack: "old", path: "data/demo/functions/unsupported.mcfunction:1",
-      reason: expect.stringContaining("1.20.4 → 1.20.5"), start: 10, end: 28, command: "give @s stick{HideFlags:1}",
+      reason: expect.stringContaining("1.20.4 → 1.20.5"), start: 10, end: 29, command: "give @s stick{RepairCost:1}",
     }]);
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
@@ -519,7 +519,7 @@ it("reports the hands and armor of 1.20.4 that the runtime cannot write or show 
     `data merge entity ${stand} {HandItems:[{id:"minecraft:stick",Count:1b,tag:{foo:1b}},{}]}`,
     `data merge entity @e[type=cow,limit=1] {HandItems:[${stick},{}]}`,
     `data merge entity ${stand} {HandItems:[${stick},{}],NoGravity:1b}`,
-    `data modify entity ${stand} HandItems[0] set value {id:"minecraft:stick",Count:1b,tag:{HideFlags:1}}`,
+    `data modify entity ${stand} HandItems[0] set value {id:"minecraft:stick",Count:1b,tag:{RepairCost:1}}`,
     `tellraw @a {"nbt":"HandItems[{id:\\"minecraft:stick\\"}].Count","entity":"${stand}"}`,
     `tellraw @a {"nbt":"HandItems[0].Count","entity":"${stand}"}`,
     'tellraw @a {"nbt":"Items[0].Count","entity":"@e[type=chest_minecart,limit=1]"}',
@@ -773,7 +773,7 @@ it("keeps 1.20.4 functions with particle options and runs their other lines (#11
 });
 
 it("keeps functions with lines that have no current form, and fails only those lines (#1384)", () => {
-  const old = "give @s stick{HideFlags:1}";
+  const old = "give @s stick{RepairCost:1}";
   const world = packWorld([["old", 26, "functions", {
     "a.mcfunction": `say\n${old}\nsay\nfunction demo:returns\nsay\n`,
     "returns.mcfunction": `return run ${old}\nsay\n`,

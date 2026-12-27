@@ -36,7 +36,6 @@ vi.mock("@minecraft/server", () => ({
     setDynamicProperty: (key: string, value: unknown) => fake.properties.set(key, value),
     tickingAreaManager: {
       hasTickingArea: (name: string) => fake.areas.has(name),
-      removeTickingArea: (name: string) => { fake.areas.delete(name); fake.log.push("-" + name); },
       get maxChunkCount() { return fake.max; },
       get chunkCount() { return fake.busy + used(); },
     },
@@ -61,7 +60,7 @@ vi.mock("./ticking-area.ts", () => ({loadTickingArea: async (name: string, {from
   if (fake.busy + used() + chunks > fake.max) throw new (TickingAreaError as unknown as new () => Error)();
   fake.areas.set(name, chunks);
   fake.log.push("+" + name);
-}}));
+}, releaseTickingArea: (name: string) => { fake.areas.delete(name); fake.log.push("-" + name); }}));
 import { TickingAreaError, world } from "@minecraft/server";
 import { nbt } from "@je2be/core/host";
 import { spawnInteraction } from "./interaction.ts";

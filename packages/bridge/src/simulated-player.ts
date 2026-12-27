@@ -45,6 +45,8 @@ function simulatedPlayerManifest(pack: string): { header: { uuid: string; versio
  * A pack that puts one simulated player at `spawn` in `gameMode` when a converted world loads (#1300), like a player
  * who joins at the world spawn. `scriptevent je2be:smoke_sim {"name","id"}` makes it right-click the entity `id`. With
  * `op` "press", "break" (`block`), "attack" (`id`), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
+ * So do "look" (`to`), "walk" (`to`), "stop_walking", "throw" (`count`), "use" (`block`, `face`, `at` on the block) and "hit"
+ * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732).
  * The world needs the Beta APIs experiment.
  */
 export function createSpawnedPlayerPack(dir: string, name: string, spawn: { x: number; y: number; z: number }, gameMode: "Survival" | "Creative" | "Adventure" | "Spectator"): { pack_id: string; version: number[] } {
@@ -60,7 +62,36 @@ world.afterEvents.worldLoad.subscribe(() => {
     console.log("JE2BE_SIMULATED_PLAYER_READY");
   } catch (error) { console.log("JE2BE_SIMULATED_PLAYER_FAILED " + String(error).replace(/\s+/g, " ")); }
 });
-system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
+// The whole selected stack leaves the hand, so the rest waits outside it.
+function throwItems(count) {
+  const container = player.getComponent("minecraft:inventory").container, slot = player.selectedSlotIndex, stack = container.getItem(slot);
+  if (!stack || stack.amount < count) throw Error("the hand has " + (stack?.amount ?? 0) + " items");
+  const rest = stack.amount - count;
+  if (rest) { const thrown = stack.clone(); thrown.amount = count; container.setItem(slot, thrown); }
+  const ok = player.dropSelectedItem();
+  if (rest) { if (ok) stack.amount = rest; container.setItem(slot, stack); }
+  return ok;
+}
+// Look at the target before the hit: a fireball flies back where the player looks.
+async function hit({type, near, reach, ticks}) {
+  const away = ({x, y, z}) => { const head = player.getHeadLocation(); return Math.hypot(x - head.x, y - head.y, z - head.z); };
+  let aimed, last = "no " + type;
+  for (let tick = 0; tick <= ticks; tick++) {
+    if (tick) await system.waitTicks(1);
+    const target = player.dimension.getEntities({type, ...(near ? {location: near, maxDistance: 1} : {location: player.location, maxDistance: 64})})
+      .filter(entity => entity.id !== player.id).sort((a, b) => away(a.location) - away(b.location))[0];
+    if (!target) { aimed = undefined; continue; }
+    const distance = away(target.location);
+    if (aimed === target.id && distance <= reach) {
+      if (player.attackEntity(target)) return true;
+      last = "the game refused the hit";
+    } else if (distance > reach) last = "too far: " + distance.toFixed(1) + " blocks";
+    player.lookAtEntity(target);
+    aimed = target.id;
+  }
+  throw Error(last);
+}
+system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
   if (id !== "je2be:smoke_sim") return;
   const request = JSON.parse(message);
   if (!request.op) {
@@ -75,8 +106,14 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
     else if (request.op === "break") { player.lookAtBlock(request.block); ok = player.breakBlock(request.block); }
     else if (request.op === "stop_breaking") { player.stopBreakingBlock(); ok = true; }
     else if (request.op === "jump") ok = player.jump();
+    else if (request.op === "look") { player.lookAtLocation(request.to); ok = true; }
+    else if (request.op === "walk") { player.moveToLocation(request.to); ok = true; }
+    else if (request.op === "stop_walking") { player.stopMoving(); ok = true; }
+    else if (request.op === "throw") ok = throwItems(request.count);
+    else if (request.op === "use") ok = player.useItemInSlotOnBlock(player.selectedSlotIndex, request.block, request.face, request.at);
+    else if (request.op === "hit") ok = await hit(request);
     else error = "unknown op " + request.op;
-  } catch (e) { error = String(e); }
+  } catch (e) { error = String(e).replace(/^Error: /, ""); }
   system.sendScriptEvent("je2be:smoke_sim_done", JSON.stringify({ok, error}));
 });
 `);

@@ -23,7 +23,7 @@ vi.mock("@minecraft/server", () => ({
   getPlayers: () => [],
   getEntity: () => undefined,
 } }));
-vi.mock("./ticking-area.ts", () => ({ loadTickingArea: fake.createArea }));
+vi.mock("./ticking-area.ts", () => ({ loadTickingArea: fake.createArea, forgetReleasedAreas: () => {} }));
 vi.mock("./restore.ts", () => ({ restoreEntities: fake.restore }));
 import { serializeStorage } from "../../core/src/command/ir-codec.ts";
 import { initialize, INIT_PROPERTY } from "./initialize.ts";

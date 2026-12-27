@@ -3,8 +3,10 @@
 import type { NbtPathNode } from "../../command/arguments.ts";
 import { irTextFormat } from "../../command/ir-codec.ts";
 import type { CommandIR, ExecuteStep, ParsedNode } from "../../command/parser.ts";
+import { VANILLA_ITEM_KEYS } from "../../command/legacy-item-keys.ts";
+import { legacyTagComponents } from "../../command/legacy-item-tag.ts";
 import type { MappingLookup } from "../../mappings/mappings.ts";
-import { nbt, type NbtTag } from "../../nbt/nbt.ts";
+import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { entityTarget } from "../../runtime/context.ts";
 import { invalidCapability, type CapabilityInput, type CapabilityResult } from "../capability.ts";
 import { entityNbtForm } from "../entity_nbt/capability.ts";
@@ -274,12 +276,25 @@ function literalId(tag: NbtTag | undefined, {mappings}: Check): string | undefin
   if (!mappings.scriptItem(id) && bannerData(id) === undefined) return `no unambiguous Bedrock item mapping for ${id}`;
 }
 
+/** Names the keys that the normalization could not convert. When a merge is the reason, every key would convert on its own. */
+function legacyTagReason(stack: NbtCompound): string {
+  const id = stack.value.get("id"), tag = stack.value.get("tag"), reason = "the legacy item tag needs a conversion to item components";
+  if (tag?.type !== "compound") return reason;
+  const {rest} = legacyTagComponents(id?.type === "string" ? id.value : undefined, tag);
+  const keys = [...(rest.value.size ? rest : tag).value.keys()].filter(key => VANILLA_ITEM_KEYS.has(key));
+  return keys.length ? `${reason}: ${keys.join(", ")}` : reason;
+}
+
+/** A command that writes a part of a stack has no `Count`, but the runtime cannot take its `tag` either (#1643). */
+const writtenStack = (tag: NbtTag, check: Check): string | undefined =>
+  tag.type === "compound" && tag.value.has("tag") && !tag.value.has("count") ? legacyTagReason(tag) : literalStack(tag, check);
+
 function literalStack(tag: NbtTag, check: Check): string | undefined {
   if (tag.type !== "compound") return;
   const id = tag.value.get("id");
   // The 1.20.5 normalization leaves stacks it cannot convert in the old form.
   const legacyCount = tag.value.get("Count")?.value;
-  if (legacyCount !== undefined && tag.value.has("tag")) return "the legacy item tag needs a conversion to item components";
+  if (legacyCount !== undefined && tag.value.has("tag")) return legacyTagReason(tag);
   if (typeof legacyCount === "number" && legacyCount <= 0) return "a legacy stack without items is not supported";
   const reason = literalId(id, check);
   if (reason) return reason;
@@ -339,7 +354,7 @@ const writesItem = (ir: CommandIR): boolean => {
 export function entityItemValueRejection(ir: CommandIR, mappings: MappingLookup): string | undefined {
   if (ir.command?.run) return entityItemValueRejection(ir.command.run, mappings);
   if (ir.command?.name !== "data" || !writesItem(ir)) return;
-  const reason = writtenStacks(ir.command).map(stack => literalStack(stack, {mappings, json: irTextFormat(ir) === "json"})).find(value => value);
+  const reason = writtenStacks(ir.command).map(stack => writtenStack(stack, {mappings, json: irTextFormat(ir) === "json"})).find(value => value);
   return reason && `unsupported entity NBT: ${reason}`;
 }
 
@@ -397,7 +412,7 @@ export function blockItemValueRejection(ir: CommandIR, mappings: MappingLookup):
     if (source?.kind === "block") reasons.push(pathIds(pathOf(source.path), check));
     const literal = nodes.find(node => node.value?.kind === "nbt")?.value;
     if (nodes[1]?.name === "block" && literal?.kind === "nbt") {
-      reasons.push(literalLock(pathOf(nodes[3]), literal.value, check), ...writtenStacks(command).map(stack => literalStack(stack, check)));
+      reasons.push(literalLock(pathOf(nodes[3]), literal.value, check), ...writtenStacks(command).map(stack => writtenStack(stack, check)));
     }
   }
   const reason = reasons.find(value => value);
