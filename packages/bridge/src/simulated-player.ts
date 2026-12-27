@@ -45,7 +45,7 @@ function simulatedPlayerManifest(pack: string): { header: { uuid: string; versio
  * A pack that puts one simulated player at `spawn` in `gameMode` when a converted world loads (#1300), like a player
  * who joins at the world spawn. If a solid block is there, the player stands on top of it. `scriptevent je2be:smoke_sim {"name","id"}` makes it right-click the entity `id`. With
  * `op` "press", "break" (`block`), "attack" (`id`), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
- * So do "look" (`to`), "walk" (`to`), "stop_walking", "throw" (`count`), "use" (`block`, `face`, `at` on the block) and "hit"
+ * So do "look" (`to`), "walk" (`to`), "stop_walking", "throw" (`count`), "use_item", "use" (`block`, `face`, `at` on the block) and "hit"
  * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732). With `toward`, it looks
  * there and waits until the target crosses the line of sight (#1607).
  * The world needs the Beta APIs experiment.
@@ -139,6 +139,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
     else if (request.op === "walk") { player.moveToLocation(request.to); ok = true; }
     else if (request.op === "stop_walking") { player.stopMoving(); ok = true; }
     else if (request.op === "throw") ok = throwItems(request.count);
+    else if (request.op === "use_item") ok = player.useItemInSlot(player.selectedSlotIndex);
     else if (request.op === "use") ok = player.useItemInSlotOnBlock(player.selectedSlotIndex, request.block, request.face, request.at);
     else if (request.op === "hit") ok = await hit(request);
     else error = "unknown op " + request.op;
