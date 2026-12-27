@@ -1,12 +1,15 @@
 import { serializeStorage } from "../../command/ir-codec.ts";
 import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import { normalizeModelData } from "../../command/normalize-1-21-4.ts";
+import { lenientText, readsLenientText } from "../../command/lenient-text.ts";
+import { upgrade1_20_2ItemTag } from "../../command/normalize-1-20-2.ts";
+import { upgrade1_20_3ItemTag } from "../../command/normalize-1-20-3.ts";
 import { currentId } from "../../command/renamed-ids.ts";
 import type { ItemComponent } from "../../command/arguments.ts";
 import { nbtList, parseSnbt } from "../../command/snbt.ts";
 import type { MappingLookup } from "../../mappings/mappings.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
-import { convertedBoolean, convertsJsonValues, number, object, resourceId } from "../../runtime/predicate-json.ts";
+import { convertedBoolean, number, object, resourceId } from "../../runtime/predicate-json.ts";
 import { predicateProblems, readPredicate, type Predicate } from "../../runtime/predicates.ts";
 import { componentBlocks, stackSpec } from "../item/components.ts";
 import { parseText } from "../item/name.ts";
@@ -101,7 +104,9 @@ class Reader {
   }
 
   private isTrue(value: unknown): boolean {
-    return (convertsJsonValues(this.version) ? convertedBoolean(value) : value) === true;
+    // Java does not load the table then. Before, a value that is not a boolean was left out (measured on 1.20 to 26.3, #1709).
+    if (value !== undefined && value !== null && typeof value !== "boolean" && !isEarlierJavaRelease(this.version, "26.2")) throw Error("expected boolean");
+    return convertedBoolean(value, this.version) === true;
   }
 
   private condition(raw: Record<string, unknown>): Predicate | undefined {
@@ -151,6 +156,13 @@ class Reader {
     this.problems.add(`${what}の数値の決め方 ${type} をこの値で再現できない`);
   }
 
+  /** The JSON of a text in `set_name` or `set_lore`. */
+  private rawText(raw: unknown): NbtTag {
+    if (!readsLenientText(this.version)) return jsonNbt(raw, false);
+    const text = lenientText(raw);
+    if (!text) throw Error("invalid text component");
+    return jsonNbt(text.changed ? text.value : raw, false);
+  }
   /** Text of a component as NBT text, whatever the version's own form is. */
   private text(value: NbtTag): NbtTag {
     const parsed = parseText(value, this.jsonText);
@@ -209,7 +221,8 @@ class Reader {
   private legacyTag(id: string | undefined, raw: unknown): LootFunction[] {
     const tag = typeof raw === "string" ? parseSnbt(raw) : undefined;
     if (tag?.type !== "compound") throw Error("expected compound SNBT");
-    const {data, book, components, problems} = legacyParts(tag), functions: LootFunction[] = [];
+    const effects = isEarlierJavaRelease(this.version, "1.20.2") ? upgrade1_20_2ItemTag(tag, id) : tag;
+    const {data, book, components, problems} = legacyParts(readsLenientText(this.version) ? upgrade1_20_3ItemTag(effects) : effects), functions: LootFunction[] = [];
     for (const problem of problems) this.problems.add(problem);
     if (data) functions.push({kind: "data", tag: serializeStorage(data)});
     if (book && this.accept(id, [[bookContent, bookWith(book)]])) functions.push({kind: "data", component: bookContent, tag: serializeStorage(book)});
@@ -226,7 +239,7 @@ class Reader {
   private lore(id: string | undefined, o: Record<string, unknown>): LootFunction | undefined {
     const edit = this.listEdit(o, isEarlierJavaRelease(this.version, "1.20.5") ? this.isTrue(o.replace) ? "replace_all" : "append" : o.mode);
     if (!Array.isArray(o.lore)) throw Error("invalid set_lore");
-    const lines = nbtList(o.lore.map(line => jsonNbt(line, false)));
+    const lines = nbtList(o.lore.map(line => this.rawText(line)));
     if (o.lore.length && !this.accept(id, [["minecraft:lore", lines]])) return;
     return {kind: "list", component: "minecraft:lore", lines: serializeStorage(nbt.compound({lines})), ...edit};
   }
@@ -293,7 +306,7 @@ class Reader {
         case "minecraft:set_components": return this.components(id, o.components);
         case "minecraft:set_custom_data": return [this.data(o.tag)];
         case "minecraft:set_name": return o.name === undefined ? []
-          : one(this.accept(id, [[o.target === "item_name" ? "minecraft:item_name" : "minecraft:custom_name", jsonNbt(o.name, false)]]));
+          : one(this.accept(id, [[o.target === "item_name" ? "minecraft:item_name" : "minecraft:custom_name", this.rawText(o.name)]]));
         case "minecraft:set_lore": return one(this.lore(id, o));
         case "minecraft:set_written_book_pages": return one(this.pages(id, o));
         case "minecraft:set_enchantments": return this.enchantments(id, o);

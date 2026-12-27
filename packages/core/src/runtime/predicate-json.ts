@@ -20,8 +20,14 @@ export const number = (v: unknown): number => {
 };
 /** Java before 1.20.2 converts some values of another type, and later versions reject or ignore them (measured on 1.20 to 1.20.3, #1682). */
 export const convertsJsonValues = (sourceVersion: string) => isEarlierJavaRelease(sourceVersion, "1.20.2");
-/** A boolean as those versions read it: a string can say true, and a number is always false. */
-export const convertedBoolean = (v: unknown): unknown => typeof v === "string" ? v.toLowerCase() === "true" : typeof v === "number" ? false : v;
+/**
+ * A boolean as the version reads it. Before 1.20.2 a string can say true, and a number is always false.
+ * Then a number is true until 1.20.4 unless its integer part is 0, and later versions take only booleans (measured on 1.20 to 26.3, #1709).
+ */
+export function convertedBoolean(v: unknown, sourceVersion: string): unknown {
+  if (convertsJsonValues(sourceVersion)) return typeof v === "string" ? v.toLowerCase() === "true" : typeof v === "number" ? false : v;
+  return typeof v === "number" && isEarlierJavaRelease(sourceVersion, "1.20.5") ? Math.trunc(v) !== 0 : v;
+}
 export function bounds(v: unknown): Bounds {
   if (typeof v === "number") return number(v);
   const o = object(v); keys(o, ["min", "max"]);
