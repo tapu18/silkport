@@ -3,6 +3,7 @@ import type { NbtCompound, NbtTag } from "../nbt/nbt.ts";
 import type { RuntimeState } from "./command.ts";
 import { entityTarget, selectRuntimeEntities, type ExecutionContext } from "./context.ts";
 import { getNbtPath } from "./nbt-path.ts";
+import { copyStacks } from "../features/item/legacy-stack.ts";
 import { equipmentTargetRejection, matchVirtualEntityPath, unsupportedEntityPath } from "../features/entity_nbt/virtual.ts";
 import type { ExecutionResult } from "./index.ts";
 import { irTextFormat } from "../command/ir-codec.ts";
@@ -70,5 +71,6 @@ export function readFunctionArguments(ir: CommandIR, state: RuntimeState, contex
   }
   const value = values[0];
   if (values.length !== 1 || value?.type !== "compound") return {ok: false, reason: "function argument path must select one compound"};
-  return {ok: true, value};
+  const copy = path?.value?.kind === "nbtPath" ? path.value.copy : undefined;
+  return {ok: true, value: copy ? copyStacks(value, copy) as NbtCompound : value};
 }

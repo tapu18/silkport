@@ -13,6 +13,7 @@ import { entityNbtForm } from "../entity_nbt/capability.ts";
 import { isFrameType } from "../entity/frame.ts";
 import { equipmentTargetRejection, targetEntityType, unsupportedEntityPath } from "../entity_nbt/virtual.ts";
 import { bannerData } from "../item/banner.ts";
+import { bundleContents, isBundle } from "../item/legacy-stack.ts";
 import { componentStackSpec, lossWarnings, type Losses } from "../item/components.ts";
 import { loadBlockKeys } from "./load-block.ts";
 import { lockRejection } from "./lock.ts";
@@ -47,6 +48,9 @@ function bookFilter(filter: NbtTag | undefined, title = false): string | undefin
 
 function componentReason(name: string, access: Access, filter?: NbtTag): string | undefined {
   if (name === writtenBook && access === "read") return bookFilter(filter);
+  if (name === bundleContents && access === "read") {
+    return (filter?.type === "list" ? filter.value : []).map(stack => stackFilter(stack, access)).find(reason => reason);
+  }
   if (!readable.has(name)) return `item component ${name} cannot be read from a Bedrock container`;
 }
 
@@ -90,8 +94,12 @@ function stackPathRejection(parts: readonly NbtPathNode[], access: Access): stri
   if (component?.kind === "filter") return componentsFilter(component.filter, access);
   // A whole component can be assigned without reading the old one.
   if (component?.kind !== "key" || access === "assign" && parts.length === 2) return;
+  const [, , field, child, ...rest] = parts;
+  if (component.key === bundleContents && access === "read") {
+    if (field?.kind === "key") return `${bundleContents} is a list and has no key ${field.key}`;
+    return (field?.kind === "filter" ? stackFilter(field.filter, access) : undefined) ?? stackPathRejection(child ? [child, ...rest] : [], access);
+  }
   if (component.key !== writtenBook || access !== "read") return componentReason(component.key, access);
-  const [, , field, child] = parts;
   if (field?.kind === "filter") return bookFilter(field.filter);
   if (field?.kind === "key" && field.key !== "author" && field.key !== "title") return `written book field ${field.key} is not exposed`;
   if (field?.kind === "key" && field.key === "title") {
@@ -298,6 +306,13 @@ function literalStack(tag: NbtTag, check: Check): string | undefined {
   if (typeof legacyCount === "number" && legacyCount <= 0) return "a legacy stack without items is not supported";
   const reason = literalId(id, check);
   if (reason) return reason;
+  // The host fills a bundle from the stacks themselves (#1762).
+  const components = tag.value.get("components"), contents = components?.type === "compound" ? components.value.get(bundleContents) : undefined;
+  if (components?.type === "compound" && contents) {
+    if (id?.type === "string" && !isBundle(id.value)) return `${bundleContents} needs a bundle, not ${id.value}`;
+    return literalStacks(contents, check)
+      ?? literalStack(nbt.compound({...Object.fromEntries(tag.value), components: nbt.compound(Object.fromEntries([...components.value].filter(([name]) => name !== bundleContents)))}), check);
+  }
   const spec = literalSpec(tag, check.json, block => check.mappings.placementRows(block).map(row => row.bedrock.id), check.losses);
   return typeof spec === "string" ? spec : undefined;
 }

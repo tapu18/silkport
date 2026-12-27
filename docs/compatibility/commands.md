@@ -102,9 +102,10 @@
 | 項目 | 範囲 |
 | --- | --- |
 | ブロック | チェスト、トラップチェスト、銅のチェスト、樽、シュルカーボックス、ホッパー、ディスペンサー、ドロッパー、かまど、燻製器、溶鉱炉、醸造台。**つながった大きいチェストは不可**（[#956](https://github.com/tapu18/silkport/issues/956)） |
-| 読み書きできるキー | `Slot`、`id`、`count`、`components` の `damage`・`custom_data`・`custom_model_data`・`item_name` |
+| 読み書きできるキー | `Slot`、`id`、`count`、`components` の `damage`・`custom_data`・`custom_model_data`・`item_name`、読むだけの `bundle_contents` |
 | `components."minecraft:item_name"` の読み出し | `give`・`item replace`・容器への書き込みで保存した Java の値を読める |
 | 書くだけのコンポーネント | `give` で使えるものはすべて書ける（[一覧](items-and-text.md#アイテムのコンポーネント)）。見た目と働きの差は `give` と同じ警告 `DP_ITEM_APPEARANCE`・`DP_ITEM_EFFECT` で出す（#1059）。storage などから写す値の差は変換時にわからず、警告しない。`can_break`・`can_place_on` は命令に直接書いた値だけで、storage から写すと失敗する |
+| `bundle_contents`（バンドルの中身） | 読み出しと条件に使える。入れ子のバンドルも同じ（[実測](../findings/09-コマンドの文法-Java-26-3/1762-bundle-contents-and-storage-stacks.md)）。空のバンドルにはキーがない。個数 1 の `count` は、Java と同じく 26.1 以降の作品では付かない。並びは BE のバンドルのスロット順。アイテムごとの書き込み（`setblock`・`Items append` など。storage・別の容器から写すときも）では中身も入る。中身だけを書き換えるパスは、全体の `set` だけ使える |
 | `written_book_content` | 著者 `author` と題 `title.raw` を読み出して条件に使える。空の彫刻された本棚からプレイヤーが入れた本も対象（#1077）。本棚に確認できない本がある場合は `if data block` と `unless data block` が失敗する。容器への既存の書き込みに対応する |
 | 個数 | BE の最大数まで。それより多いと失敗する |
 | 読むだけのキー | 座標 `x`・`y`・`z` |
@@ -114,7 +115,7 @@
 | 飾り壺の `item` | 読み出しと条件だけ。`id`・`count`・`components` の範囲は容器の `Items` と同じ。書き込みと `setblock decorated_pot{item:…}` は不可（[読み方と制限](#飾り壺の-item)） |
 | 動いているピストン | `blockState`・`progress`・`extending`・`facing`・`source` の条件だけ（[範囲と制限](#動いているピストン)）。書き込みは不可 |
 | ほかのキー（`Lock`・`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
-| 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件では独自のキーと `CustomModelData` だけを直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器から storage にアイテムごと写した値は新しい形（`count`・`components`）になる |
+| 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件では独自のキーと `CustomModelData` だけを直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
 
 ### 動いているピストン
 

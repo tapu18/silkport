@@ -46,6 +46,23 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     ]) expect(rejection(line), line).toBeUndefined();
   });
 
+  it("reads what a bundle holds, at any depth, and writes it with a whole stack (#1762)", () => {
+    const contents = 'components."minecraft:bundle_contents"', filter = '{id:"minecraft:bundle",components:{"minecraft:bundle_contents":[{id:"minecraft:apple"}]}}';
+    for (const line of [
+      `data get block 0 0 0 Items[0].${contents}[0].count`, `data get block 0 0 0 Items[0].${contents}[{id:"minecraft:apple"}].components."minecraft:custom_data".key`,
+      `data get block 0 0 0 Items[0].${contents}[0].${contents}[0].id`, `execute if data block 0 0 0 Items[${filter}] run say x`,
+      `execute if block 0 0 0 chest{Items:[${filter}]} run say x`, `data get entity @s SelectedItem.${contents}[0].count`,
+      `data modify block 0 0 0 Items append value ${filter}`,
+    ]) expect(rejection(line), line).toBeUndefined();
+    for (const [line, reason] of [
+      [`data get block 0 0 0 Items[0].${contents}[0].components."minecraft:lore"`, "minecraft:lore cannot be read"],
+      [`data get block 0 0 0 Items[0].${contents}.id`, "has no key id"], [`data get block 0 0 0 Items[0].${contents}[{Count:1b}]`, "item key Count"],
+      [`data modify block 0 0 0 Items[0].${contents}[0].count set value 2`, "cannot be read"],
+      ['data modify block 0 0 0 Items append value {id:"minecraft:stick",components:{"minecraft:bundle_contents":[]}}', "needs a bundle"],
+      ['data modify block 0 0 0 Items append value {id:"minecraft:bundle",components:{"minecraft:bundle_contents":[{id:"minecraft:nothing"}]}}', "minecraft:nothing"],
+    ] as const) expect(rejection(line), line).toContain(reason);
+  });
+
   it("gives no warning for item_name, which every stack keeps (#981)", () => {
     for (const line of ['give @s paper[item_name="Key"]', 'item replace block 0 0 0 container.0 with paper[item_name="Key"]']) {
       const ir = parse(line);

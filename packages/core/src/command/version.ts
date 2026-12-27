@@ -17,6 +17,9 @@ export const SNBT_TEXT_PACK_FORMAT = 71;
 export const itemListsBecomeArrays = (dataVersion: number | undefined): boolean =>
   dataVersion !== undefined && dataVersion >= ITEM_COMPONENTS_DATA_VERSION && dataVersion < SNBT_TEXT_DATA_VERSION;
 
+/** Whether a bundle lists the count of a single item: up to Java 1.21.11 (#1762, packages/bridge/src/bundle-count.servers.test.ts). */
+export const bundlesListOne = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4786;
+
 /** DataVersion、なければ単体パックの形式から選ぶ。両方不明な手動指定時は最新（SNBT）。 */
 export function textFormatFor(dataVersion: number | undefined, packFormat?: number): TextFormat {
   if (dataVersion !== undefined) return dataVersion < SNBT_TEXT_DATA_VERSION ? "json" : "snbt";

@@ -130,13 +130,15 @@ export interface InitPackData {
   maxBlockModifications?: number;
   /** Items turn number lists of `custom_data` into arrays: Java 1.20.5 to 1.21.4 (#1619). */
   itemListArrays?: true;
+  /** Bundles list the count of a single item: up to Java 1.21.11 (#1762). */
+  bundlesListOne?: true;
   /** モデルの種類と内容から、リソースパック内の選択番号を引く。 */
   displayModels?: [string, number][];
   /** Models of the world's Java resource pack for the items that displays show (#1639). */
   itemModels?: ItemModels;
 }
 
-const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "maxBlockModifications", "itemListArrays", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
+const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "maxBlockModifications", "itemListArrays", "bundlesListOne", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */
 export function initPackDataModule(data: InitPackData): string {

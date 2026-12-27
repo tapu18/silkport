@@ -88,6 +88,7 @@ export { readItemComponents, readLootTable, runtimeLootEntries, runtimeLootFunct
 export { earlyLootProblems, lootConditions, lootItems, type LootFunction, type LootTable } from "./features/loot/table.ts";
 export { bannerData, bannerLook, bannerTable, bannerTablePath, bedrockBanner, bedrockPatterns, legacyBannerTag, patternsKey } from "./features/item/banner.ts";
 export { componentBlocks, componentStackSpec, isItemLoss, losesItemEffect, nbtItemBlocks, prepareItemBlocks, stackSpec, type Losses, type StackSpec } from "./features/item/components.ts";
+export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
 export { itemComponentsProperty, joinLore, savedLoreLine, splitLore } from "./features/item/lore-data.ts";
 export { VANILLA_ITEM_KEYS } from "./command/legacy-item-keys.ts";
 export { parseJsonText } from "./features/item/name.ts";

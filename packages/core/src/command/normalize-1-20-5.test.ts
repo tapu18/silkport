@@ -184,6 +184,36 @@ it.each([
   expect(normalize1_20_5ItemsAndText(other)).toEqual({ ok: true, ir: other });
 });
 
+it("marks the copies of whole stacks between the runtime's stacks and other NBT (#1762)", () => {
+  const block = arg("minecraft:block_pos", { sourcePath: path }), id = "minecraft:resource_location", entity = arg("minecraft:entity", { sourcePath: path });
+  const from = literal({
+    block: literal({ sourcePos: block }), storage: literal({ source: arg(id, { sourcePath: path }) }), entity: literal({ source: { ...entity, executable: true } }),
+  });
+  const targetPath = arg("minecraft:nbt_path", { set: literal({ ...source, from, string: from }), append: literal({ from }) });
+  const data = new CommandParser({ type: "root", children: { data: literal({ modify: literal({
+    storage: literal({ target: arg(id, { targetPath }) }), block: literal({ targetPos: arg("minecraft:block_pos", { targetPath }) }), entity: literal({ target: arg("minecraft:entity", { targetPath }) }),
+  }) }) } }, { version: "1.20.4", textFormat: "json" });
+  const copy = (source: string) => {
+    const result = normalizeCommandIR(parse(data, source), "1.20.4");
+    if (!result.ok) throw new Error(result.reason);
+    return result.ir.command!.nodes.flatMap(({ value }) => value?.kind === "nbtPath" && value.copy ? [`${value.copy.to} ${value.copy.at}`] : [])[0];
+  };
+  const marker = "entity @e[type=marker,limit=1] data.item", item = "entity @e[type=item,limit=1] Item";
+  for (const [line, expected] of [
+    ["storage a:b x set from block 0 0 0 Items[0]", "legacy stack"], ["storage a:b x append from block 0 0 0 Items[{Slot:1b}]", "legacy stack"],
+    ["storage a:b x set from block 0 0 0 Items", "legacy stack"], ["storage a:b x set from entity @s SelectedItem", "legacy stack"],
+    ["storage a:b x set from entity @s Inventory[]", "legacy stack"], ["storage a:b x set from entity @s item", "legacy display"],
+    ["storage a:b x set from entity @s", "legacy root"], [`${marker} set from block 0 0 0 Items[0]`, "legacy stack"],
+    ["block 0 0 0 Items[0] set from storage a:b x", "modern stack"], ["block 0 0 0 Items append from storage a:b x", "modern stack"],
+    [`${item} set from storage a:b x`, "modern stack"], [`${item} set from ${marker}`, "modern stack"], ["entity @s item set from storage a:b x", "modern display"],
+    // Between stacks that the runtime holds, parts of a stack, and NBT that the author made.
+    [`${item} set from block 0 0 0 Items[0]`, undefined], ["storage a:b x set from block 0 0 0 Items[0].Count", undefined],
+    ["storage a:b x set from block 0 0 0 Items[0].tag.key", undefined], ["storage a:b x set from storage a:b Items[0]", undefined],
+    ["storage a:b x set from entity @e[type=marker,limit=1] data.item", undefined], ["storage a:b Items[0] set value {id:\"stone\",Count:1b}", undefined],
+    ["storage a:b x set string block 0 0 0 Items[0].id", undefined],
+  ] as const) expect(copy(`data modify ${line}`), line).toBe(expected);
+});
+
 it("marks the paths written with Count, which the runtime reads and writes as a byte (#1524)", () => {
   const marked = (source: string) => {
     const result = normalizeCommandIR(parse(old, source), "1.20.4");

@@ -85,6 +85,21 @@
 - 名前と説明に直接書いた値が JSON テキストの文字列でない行は直さず、同じ警告を出す。Java 1.20.4 はその値を `tag` に残すが、新しい版では残せない。
 - ほかの場所から写す値（`set from`）は変換時に分からない。ランタイムが JSON テキストとして読み、読めなければその行を失敗させる。看板の文（`front_text.messages`）から写す行は、看板の NBT を読めないため失敗する（[#1141](https://github.com/tapu18/silkport/issues/1141)）。
 
+### 旧形式のアイテムを storage に写す
+
+1.20.4 以前のワールド・パックで、容器・エンティティのアイテムを丸ごと storage や `marker` の `data` に写すと、値は Java 1.20.4 と同じ形（`Count`・`tag`）になる（[実測](../findings/09-コマンドの文法-Java-26-3/1762-bundle-contents-and-storage-stacks.md)）。storage のパスとフィルタは書かれたまま読むので、`one.tag.Items[0]`・`one.Count`・`one.tag.独自のキー` が使える。作者が storage に作った `tag`・`Items`・`Count` は変えない。
+
+| 項目 | 範囲 |
+| --- | --- |
+| 写す元 | 容器の `Items` とその要素、飾り壺の `item`、エンティティの `Item`・`SelectedItem`・`Inventory`・`EnderItems`・`HandItems`・`ArmorItems`・表示エンティティの `item`、落下アイテムの NBT 全体。読める範囲は[容器](commands.md#容器の中身)と[エンティティ](entities.md)に従う |
+| 旧い形にするもの | 個数、独自のキー、`Damage`・`CustomModelData`・バンドルの `Items`。落下アイテムの NBT 全体では名前・説明・エンチャント・`Unbreakable` も |
+| 書き戻し | storage や `marker` の `data` から容器・エンティティへ写すとき、直接書いた値と同じ規則で新しい形に直す。`Count` がないか 0 以下ならアイテムはなくなる。直せないキーがあれば、その行が実行時に失敗する |
+| `function … with block\|entity` | アイテムを選ぶパスでは、引数の名前も `Count`・`tag` になる |
+
+- 損傷 0 の道具から写した値には `tag.Damage` が付かない。
+- `id` は、名前が変わったアイテムでは今の名前になる。
+- storage を通さず、容器やエンティティのパス・フィルタに `tag.Items` を書く行は直せない（要対応、[#1427](https://github.com/tapu18/silkport/issues/1427)）。
+
 ### 数だけのリスト
 
 変換元が Java 1.20.5〜1.21.4 のときは、Java と同じく、アイテムの `custom_data` の byte・int・long だけのリストを配列として持つ。`if data` やセレクタの `nbt=` にリストで書いた条件は一致せず、`append` などは数の型を配列に合わせて変える。ほかの版ではリストのまま持つ（[実測](../findings/05-コマンドの意味の違い/1619-item-number-lists.md)）。

@@ -1,0 +1,41 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "t": {
+        "#back.items": 3,
+        "#single.block": 1,
+        "#back": 1,
+        "#mixed.red": 1,
+        "#entity": 1,
+        "#single.wrong": 0,
+        "#entity.lime": 1,
+        "#nested.count": 4,
+        "#back.key": 4,
+        "#copy": 1,
+        "#remove": 1,
+        "#single.path": 1,
+        "#storage.nested": 1,
+        "#mixed.first": 1,
+        "#single.count": 0,
+        "#mixed.items": 3,
+        "#nested.some": 1,
+        "#mixed.some": 1,
+        "#nested.first": 1,
+        "#copy.count": 4,
+        "#single.first": 1,
+        "#nested.items": 1,
+        "#empty.first": 0,
+        "#empty.items": 0,
+        "#single.items": 1,
+        "#single.filter": 1,
+        "#empty.some": 0,
+        "#single.some": 1,
+        "#mixed.lime": 1,
+        "#mixed.key": 4,
+        "#remove.left": 0,
+        "#entity.items": 3
+      }
+    }
+  }
+}
