@@ -1,5 +1,6 @@
 import { world, type Entity, type Player } from "@minecraft/server";
 import { serializeStorage, savedOnGround, nbt, interactionSizeEvent, type NbtCompound, type EntityFieldUpdate } from "@je2be/core/host";
+import { settleAbovePlates } from "./above-plates.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
 import { javaUuid, javaUuidProperty, writeCustomData } from "./entity-nbt.ts";
 import { randomUuid, summonUuid } from "./java-uuid.ts";
@@ -31,6 +32,7 @@ export function writeInteractionFields(entity: Entity, update: NonNullable<Entit
   if (width.value !== previous.value.get("width")?.value || height.value !== previous.value.get("height")?.value) {
     // Missing generated events throw rather than silently keeping a different collision box.
     entity.triggerEvent(interactionSizeEvent(width.value, height.value));
+    settleAbovePlates(entity);
   }
   entity.setDynamicProperty(property, encoded);
 }
@@ -70,6 +72,7 @@ export function placeInteraction(dimension: string, position: {x: number; y: num
     }
     const rotation = initial.value.get("Rotation");
     if (rotation?.type === "list" && rotation.value.length === 2) entity.setRotation({x: Number(rotation.value[1]!.value), y: Number(rotation.value[0]!.value)});
+    settleAbovePlates(entity);
     entity.setDynamicProperty("je2be:interaction_ready", true);
     return entity;
   } catch (error) { entity.remove(); throw error; }

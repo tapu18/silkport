@@ -15,6 +15,7 @@ import { blockWriteRun, writingBlock } from "./written-blocks.ts";
 import { forgetSavedLoot } from "./saved-loot.ts";
 import { applyEntityInitialState, applyEquipment, applyMannequinMainhand, initialSpawnOptions } from "./entity-initial-state.ts";
 import { applyEntityFields, applyTransform, entityMotion, hasVirtualInvisibility, readEntityField } from "./entity-nbt.ts";
+import { settleAbovePlates } from "./above-plates.ts";
 import { settleFrame } from "./frames.ts";
 import { settlePainting } from "./paintings.ts";
 import { currentEntity, currentId } from "./replaced-entities.ts";
@@ -398,7 +399,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       return result.ok ? {success: true, result: 1} : {success: false, error: result.error.message};
     },
     settleTeleport: (id, moved) => {
-      const result = attempt(() => { const entity = currentEntity(id); if (entity?.isValid) { settlePainting(entity); settleFrame(entity); if (moved) groundTeleported(entity); } });
+      const result = attempt(() => { const entity = currentEntity(id); if (entity?.isValid) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); if (moved) groundTeleported(entity); } });
       if (!result.ok) console.warn(`[je2be] entity after tp: ${result.error.message}`);
     },
     spectate: (player, target) => {

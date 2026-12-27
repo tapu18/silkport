@@ -1,5 +1,6 @@
 import type { Entity } from "@minecraft/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+vi.mock("./above-plates.ts", () => ({javaLocation: (entity: Entity) => entity.location}));
 import { forgetOnGround, groundTeleported, holdOnGround, keepOnGround, onGround } from "./on-ground.ts";
 
 let ids = 0;

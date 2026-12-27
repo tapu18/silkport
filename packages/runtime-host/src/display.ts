@@ -1,5 +1,6 @@
 import { TextPrimitive, system, world, type Entity } from "@minecraft/server";
 import { displayModel, displayModelProperty, deserializeStorage, serializeStorage, prepareDisplay, isDisplayType, equalNbt, nbt, toRawText, savedOnGround, type ItemModels, type TextFormat, type NbtCompound, type NbtTag } from "@je2be/core/host";
+import { raisedBy, settleAbovePlates } from "./above-plates.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
 import { displayPitchProperty, entityRotation, javaUuidProperty } from "./entity-nbt.ts";
 import { settleItemLists } from "./item-lists.ts";
@@ -35,7 +36,7 @@ function projectText(entity: Entity) {
   const transform = value.get("transformation") as NbtCompound;
   const translation = transform.value.get("translation")!;
   const xyz = translation.type === "list" ? translation.value.map(number) : [0,0,0];
-  const offset = {x:xyz[0]!, y:xyz[1]!, z:xyz[2]!};
+  const offset = {x:xyz[0]!, y:xyz[1]! - raisedBy(entity), z:xyz[2]!};
   const existing = shapes.get(entity.id);
   const shape = existing ?? new TextPrimitive(offset, text.rawtext);
   if (existing) {
@@ -57,6 +58,11 @@ function projectText(entity: Entity) {
   if (existing) return;
   world.primitiveShapesManager.addText(shape, entity.dimension);
   shapes.set(entity.id, shape);
+}
+
+/** Show the text of a display again after its entity moved up or down in its block. */
+export function placeText(entity: Entity): void {
+  if (shapes.has(entity.id)) projectText(entity);
 }
 
 const baseTransformation = prepareDisplay("minecraft:item_display", nbt.compound({})).value.get("transformation")!;
@@ -123,6 +129,7 @@ export function placeDisplay(dimension: string, position: {x:number; y:number; z
       const id = modelId(typeId, deserializeStorage(encoded));
       if (id) entity.setProperty(displayModelProperty, id);
     }
+    settleAbovePlates(entity);
     entity.setDynamicProperty(entity.typeId + "_ready", true);
   } catch (error) {entity.remove(); throw error;}
   try {projectText(entity);} catch (error) {console.warn("[je2be] display projection failed: " + error);}

@@ -1,5 +1,6 @@
 import { world, type Entity } from "@minecraft/server";
 import { nbt, savedOnGround, type EntityInitialState, type NbtCompound } from "@je2be/core/host";
+import { settleAbovePlates } from "./above-plates.ts";
 import { javaUuidProperty, setEntityName, writeCustomData } from "./entity-nbt.ts";
 import { summonUuid } from "./java-uuid.ts";
 import { holdOnGround } from "./on-ground.ts";
@@ -31,6 +32,7 @@ export function placeMarker(dimension: string, position: {x: number; y: number; 
       const [yaw, pitch] = rotation.value.map(v => Number(v.value));
       if (Number.isFinite(yaw) && Number.isFinite(pitch)) entity.setRotation({x: pitch!, y: yaw!});
     }
+    settleAbovePlates(entity);
     entity.setDynamicProperty("je2be:marker_ready", true);
     return entity;
   } catch (error) { entity.remove(); throw error; }
