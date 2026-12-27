@@ -28,7 +28,7 @@ export { bedrockTemplate, structureName, templateMirror, templateRotation, type 
 export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateFrameStructures, type TemplatePainting } from "./features/block_nbt/template-contents.ts";
 export { frameAngles, frameLooks, frameSelectorWarnings, frameStructureId, isFrameType, plainFrameItem, selectsUntaggedFrames, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export { legacyParts } from "./features/loot/legacy-tag.ts";
-export { fireball, isSpecialSummon, itemStack, prepareFallingBlocks, summonStructures, summonsType } from "./features/entity/special-summon.ts";
+export { fireball, isSpecialSummon, itemStack, losesAdventureUse, prepareFallingBlocks, summonStructures, summonsType } from "./features/entity/special-summon.ts";
 export { boatWarning, summonBoat, summonShapeErrors, summonInitial as prepareSummon, type SummonInitial } from "./features/entity/summon.ts";
 export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, type PaintingFacing } from "./features/entity/painting.ts";
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
@@ -95,7 +95,9 @@ export { parseJsonText } from "./features/item/name.ts";
 export { countsFilledBlocks } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT, volumeIssue, writtenVolume } from "./features/block/volume.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
-export { macroStaticBlocks, rewriteRuntimeNative, runtimeBlockTable, type RuntimeBlockTable } from "./command/runtime-native.ts";
+export { delegatedResultKnown } from "./command/delegated-result.ts";
+export { terminalRoute } from "./runtime/command.ts";
+export { macroStaticBlocks, rewritesAtRunTime, rewriteRuntimeNative, runtimeBlockTable, type RuntimeBlockTable } from "./command/runtime-native.ts";
 
 export { interactionSizeEvent, interactionNbtFields } from "./features/entity/interaction.ts";
 
