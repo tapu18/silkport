@@ -81,4 +81,12 @@ python3 -I scripts/extract_command_blocks.py worlds > "$scratch/cbs.jsonl"
 python3 -I scripts/analyze_chains.py "$scratch/cbs.jsonl"   # コマンドブロックとチェーンの数だけを使う
 ```
 
-`extract_command_blocks.py` の関数の行数と、コンパレーターの数に使った `survey_corpus.py` の関数・定義の数は、まだ版で選ばない（#1704）。この文書では使っていない。
+`extract_command_blocks.py` と `survey_corpus.py` の関数・定義の数は、この文書では使っていない。集計の時点では版で選んでいなかった。#1704 で `dump_commands.py` と同じ選び方にし、3 本の合計は次のように変わった（2026-12-27。関数の行は `dump_commands.py` の行と、重複も含めて一致する。選び方のテストは `tools/select-pack-files.test.ts`）。
+
+| `survey_corpus.py` の数 | 版で選ぶ前 | 後 |
+| --- | ---: | ---: |
+| 関数 | 1,221 | 969 |
+| 関数の行 | 16,139 | 12,693 |
+| 進捗 | 68 | 34 |
+| predicate | 20 | 12 |
+| ルートテーブル | 7 | 7 |

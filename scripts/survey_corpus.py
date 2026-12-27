@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Read-only #15 survey. JSON aggregates to stdout; private command JSONL to --commands.
 Never publish the scratch JSONL. Input archives are opened read-only, never extracted.
+Datapack files are those the world's version reads, as in dump_commands.py (needs Node).
 """
 import argparse, collections, gzip, io, json, re, sys, zipfile
 from contextlib import ExitStack
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract_command_blocks as ex
-from dump_commands import function_lines, pack_format
+from dump_commands import datapack_files, function_lines
 from scan_command_blocks import NBT
 from command_patterns import tokenize
 
@@ -177,35 +178,25 @@ def geometry(z, base, cbs, count):
 
 
 def packs(z, prefix, dv, emit, count, next_fn, emit_definition=None):
-    names = z.namelist()
-    for name in names:
-        if not name.startswith(prefix):
-            continue
-        rel = name[len(prefix):]
-        if name.endswith('.mcfunction'):
-            pack = prefix + rel.split('/', 1)[0] + '/' if prefix.endswith('datapacks/') else prefix
-            rows = function_lines(z.read(name).decode('utf-8-sig'))
+    # Only what the world's version reads, by the converter's rules (#1704).
+    for archive, pf, source, name in datapack_files(z, prefix, dv, strict=True):
+        if source == 'fn':
+            rows = function_lines(archive.read(name).decode('utf-8-sig'))
             fid = next_fn[0]; next_fn[0] += 1
             count['functions'] += 1
             if not rows:
                 count['empty_functions'] += 1
             for cmd in rows:
-                emit({'source':'fn', 'function':fid, 'cmd':cmd, 'dataVersion':dv, 'packFormatRange':pack_format(z, pack)})
+                emit({'source':'fn', 'function':fid, 'cmd':cmd, 'dataVersion':dv, 'packFormatRange':pf})
             count['function_lines'] += len(rows)
-        m = re.search(r'/data/[^/]+/(advancements?|predicates?|loot_tables?)/.*\.json$', '/' + name)
-        if m:
-            category = {'advancement':'advancement','advancements':'advancement', 'predicate':'predicate',
-                        'predicates':'predicate','loot_table':'loot_table','loot_tables':'loot_table'}[m[1]]
-            count[category + '.files'] += 1
-            obj = read_json(z, name, count)
-            if emit_definition is not None:
-                emit_definition(category, obj)
-            walk_json(obj, count, category)
-            if category == 'loot_table' and isinstance(obj, dict):
-                count['loot_table.pools'] += len(obj.get('pools', []))
-        if prefix and name.lower().endswith('.zip'):
-            with zipfile.ZipFile(io.BytesIO(z.read(name))) as child:
-                packs(child, '', dv, emit, count, next_fn, emit_definition)
+            continue
+        count[source + '.files'] += 1
+        obj = read_json(archive, name, count)
+        if emit_definition is not None:
+            emit_definition(source, obj)
+        walk_json(obj, count, source)
+        if source == 'loot_table' and isinstance(obj, dict):
+            count['loot_table.pools'] += len(obj.get('pools', []))
 
 
 def scan(z, emit, count, next_fn, emit_definition=None):
