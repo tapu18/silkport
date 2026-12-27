@@ -148,10 +148,11 @@ const marker = (x: number, z: number, tag: string, markerNbt?: string): PlacedEn
 function seedStartup(dir: string, seed: string, rewrite = (source: string) => source, createArea = "createArea") {
   const path = join(dir, "behavior_packs/je2be_init/scripts/main.js");
   const source = readFileSync(path, "utf8");
-  const entry = ".afterEvents.worldLoad.subscribe(() => {";
-  expect(source.split(entry)).toHaveLength(2);
+  // Only main.ts subscribes at the top level. The trackers do it inside their functions, which the bundle indents (#1775).
+  const entry = /^(\w+\.afterEvents\.worldLoad\.subscribe\()\(\) => \{$/gm;
+  expect(source.match(entry)).toHaveLength(1);
   writeFileSync(path, `import {${seed} as testSeed, ${createArea} as testCreateArea} from "./probe.js";\n` +
-    rewrite(source).replace(entry, ".afterEvents.worldLoad.subscribe(async () => {\n  await testSeed();"));
+    rewrite(source).replace(entry, "$1async () => {\n  await testSeed();"));
 }
 
 function hookCreateArea(source: string) {
