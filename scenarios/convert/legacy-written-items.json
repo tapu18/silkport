@@ -1,0 +1,109 @@
+{
+  "description": "1.20.4 で、専用コンポーネントに移ったキー（CanDestroy・display・Unbreakable など）を持つ tag を data・setblock・item replace で書き、独自のキー・個数・成否を読む。丸ごとの置き換えと merge を含む（#1643）",
+  "java": {
+    "version": "1.20.4"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "setblock 10 -59 24 stone"
+  ],
+  "datapack": {
+    "functions": {
+      "t:start": [
+        "summon item 4.5 -58 10.5 {Tags:[\"a\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:stone\",Count:1b}}",
+        "execute store success score #a.set t run data modify entity @e[tag=a,limit=1] Item set value {id:\"minecraft:iron_pickaxe\",Count:1b,tag:{key:7s,HideFlags:63,Unbreakable:1b,CanDestroy:[\"minecraft:stone\"],CanPlaceOn:[\"minecraft:dirt\"],Enchantments:[{id:\"minecraft:unbreaking\",lvl:2s}],display:{Name:'{\"text\":\"Key\",\"color\":\"red\"}',Lore:['{\"text\":\"one\"}']}}}",
+        "execute store result score #a.key t run data get entity @e[tag=a,limit=1] Item.tag.key",
+        "execute store result score #a.count t run data get entity @e[tag=a,limit=1] Item.Count",
+        "execute store success score #a.nbt t if entity @e[type=item,nbt={Item:{id:\"minecraft:iron_pickaxe\",tag:{key:7s}}}]",
+        "execute store success score #a.same t run data modify entity @e[tag=a,limit=1] Item set value {id:\"minecraft:iron_pickaxe\",Count:1b,tag:{key:7s,HideFlags:63,Unbreakable:1b,CanDestroy:[\"minecraft:stone\"],CanPlaceOn:[\"minecraft:dirt\"],Enchantments:[{id:\"minecraft:unbreaking\",lvl:2s}],display:{Name:'{\"text\":\"Key\",\"color\":\"red\"}',Lore:['{\"text\":\"one\"}']}}}",
+        "summon item 8.5 -58 10.5 {Tags:[\"b\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:iron_pickaxe\",Count:1b,tag:{key:3s,other:5s}}}",
+        "execute store success score #b.merge t run data merge entity @e[tag=b,limit=1] {Item:{tag:{key:8s,Unbreakable:1b,Damage:9,display:{Name:'\"Merged\"'}}}}",
+        "execute store result score #b.key t run data get entity @e[tag=b,limit=1] Item.tag.key",
+        "execute store result score #b.other t run data get entity @e[tag=b,limit=1] Item.tag.other",
+        "execute store success score #b.damage t run data modify entity @e[tag=b,limit=1] Item merge value {tag:{Damage:0}}",
+        "execute store success score #b.worn t run data modify entity @e[tag=b,limit=1] Item merge value {tag:{Damage:5}}",
+        "execute store success score #b.worn_same t run data modify entity @e[tag=b,limit=1] Item merge value {tag:{Damage:5,Unbreakable:1b}}",
+        "execute store result score #b.kept t run data get entity @e[tag=b,limit=1] Item.tag.key",
+        "summon item 12.5 -58 10.5 {Tags:[\"c\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:stone\",Count:1b}}",
+        "execute store success score #c.set t run data modify entity @e[tag=c,limit=1] Item set value {id:\"minecraft:written_book\",Count:1b,tag:{key:4s,title:\"Route\",author:\"Guide\",pages:['{\"text\":\"first\"}','\"second\"']}}",
+        "execute store result score #c.key t run data get entity @e[tag=c,limit=1] Item.tag.key",
+        "summon item_frame 10.5 -57.5 24.5 {Tags:[\"f\"],Facing:1b}",
+        "execute store success score #f.set t run data modify entity @e[tag=f,limit=1] Item set value {id:\"minecraft:iron_pickaxe\",Count:1b,tag:{key:7s,HideFlags:63,Unbreakable:1b,CanDestroy:[\"minecraft:stone\"],CanPlaceOn:[\"minecraft:dirt\"],Enchantments:[{id:\"minecraft:unbreaking\",lvl:2s}],display:{Name:'{\"text\":\"Key\",\"color\":\"red\"}',Lore:['{\"text\":\"one\"}']}}}",
+        "execute store result score #f.key t run data get entity @e[tag=f,limit=1] Item.tag.key",
+        "setblock 10 -59 20 chest{Items:[{Slot:0b,id:\"minecraft:iron_pickaxe\",Count:1b,tag:{key:7s,HideFlags:63,Unbreakable:1b,CanDestroy:[\"minecraft:stone\"],CanPlaceOn:[\"minecraft:dirt\"],Enchantments:[{id:\"minecraft:unbreaking\",lvl:2s}],display:{Name:'{\"text\":\"Key\",\"color\":\"red\"}',Lore:['{\"text\":\"one\"}']}}},{Slot:1b,id:\"minecraft:written_book\",Count:1b,tag:{key:4s,title:\"Route\",author:\"Guide\",pages:['{\"text\":\"first\"}','\"second\"']}}]}",
+        "execute store result score #chest.items t run data get block 10 -59 20 Items",
+        "execute store result score #chest.key t run data get block 10 -59 20 Items[0].tag.key",
+        "execute store result score #chest.book t run data get block 10 -59 20 Items[1].tag.key",
+        "execute store success score #chest.append t run data modify block 10 -59 20 Items append value {Slot:5b,id:\"minecraft:iron_pickaxe\",Count:1b,tag:{key:11s,HideFlags:63,Unbreakable:1b,CanDestroy:[\"minecraft:stone\"],CanPlaceOn:[\"minecraft:dirt\"],Enchantments:[{id:\"minecraft:unbreaking\",lvl:2s}],display:{Name:'{\"text\":\"Key\",\"color\":\"red\"}',Lore:['{\"text\":\"one\"}']}}}",
+        "execute store result score #chest.appended t run data get block 10 -59 20 Items[{Slot:5b}].tag.key",
+        "execute store success score #chest.merge t run data modify block 10 -59 20 Items[{Slot:5b}] merge value {tag:{key:12s,Unbreakable:1b,display:{Lore:['\"two\"']}}}",
+        "execute store result score #chest.merged t run data get block 10 -59 20 Items[{Slot:5b}].tag.key",
+        "execute store success score #chest.replace t run item replace block 10 -59 20 container.8 with iron_pickaxe{key:13s,HideFlags:63,Unbreakable:1b,CanDestroy:[\"minecraft:stone\"],CanPlaceOn:[\"minecraft:dirt\"],Enchantments:[{id:\"minecraft:unbreaking\",lvl:2s}],display:{Name:'{\"text\":\"Key\",\"color\":\"red\"}',Lore:['{\"text\":\"one\"}']}}",
+        "execute store result score #chest.replaced t run data get block 10 -59 20 Items[{Slot:8b}].tag.key",
+        "execute store success score #chest.whole t run data merge block 10 -59 20 {Items:[{Slot:2b,id:\"minecraft:iron_pickaxe\",Count:1b,tag:{key:14s,HideFlags:63,Unbreakable:1b,CanDestroy:[\"minecraft:stone\"],CanPlaceOn:[\"minecraft:dirt\"],Enchantments:[{id:\"minecraft:unbreaking\",lvl:2s}],display:{Name:'{\"text\":\"Key\",\"color\":\"red\"}',Lore:['{\"text\":\"one\"}']}}}]}",
+        "execute store result score #chest.left t run data get block 10 -59 20 Items",
+        "execute store result score #chest.last t run data get block 10 -59 20 Items[0].tag.key"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:start"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#a.set",
+    "scores.t.#a.key",
+    "scores.t.#a.count",
+    "scores.t.#a.nbt",
+    "scores.t.#a.same",
+    "scores.t.#b.merge",
+    "scores.t.#b.key",
+    "scores.t.#b.other",
+    "scores.t.#b.damage",
+    "scores.t.#b.worn",
+    "scores.t.#b.worn_same",
+    "scores.t.#b.kept",
+    "scores.t.#c.set",
+    "scores.t.#c.key",
+    "scores.t.#f.set",
+    "scores.t.#f.key",
+    "scores.t.#chest.items",
+    "scores.t.#chest.key",
+    "scores.t.#chest.book",
+    "scores.t.#chest.append",
+    "scores.t.#chest.appended",
+    "scores.t.#chest.merge",
+    "scores.t.#chest.merged",
+    "scores.t.#chest.replace",
+    "scores.t.#chest.replaced",
+    "scores.t.#chest.whole",
+    "scores.t.#chest.left",
+    "scores.t.#chest.last"
+  ]
+}
