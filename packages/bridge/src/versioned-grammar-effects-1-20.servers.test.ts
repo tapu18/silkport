@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { MappingLookup, nbt, writeNbt, type MappingTables } from "@je2be/core";
-import { collectDatapacks, setupJavaGrammar, testableJavaSources, withTestOnlyJava } from "@je2be/converter";
+import { collectDatapacks, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { JavaServer } from "./java.ts";
 import { rewriteResources } from "./rewrite-resources.ts";
 import { clouds, compared, edits, holders, paths, thrown, written } from "./effects-1-20/cases.ts";
@@ -19,7 +19,7 @@ const data = (answer: string): string | null => / has the following (?:entity|bl
 const both = ["ActiveEffects", "active_effects"];
 
 async function measure(version: string) {
-  const grammar = await setupJavaGrammar(testableJavaSources().find(source => source.version === version)!);
+  const grammar = await setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!);
   const java = await JavaServer.start({ runtime: { java: grammar.java, serverDirectory: grammar.serverDirectory } });
   let count = 0;
   /** A mob of its own column, so that nothing touches it. */
@@ -124,7 +124,7 @@ const CONVERTED = ["execute if entity @s[nbt={ActiveEffects:[{Id:1}]}] run say a
   'summon zombie ~ ~ ~ {active_effects:[{id:"minecraft:speed"}]}', "give @a stick{Effects:[1]}"];
 
 it("reports the effects of 1.20.1 that are not converted", async () => {
-  const grammar = await setupJavaGrammar(testableJavaSources().find(source => source.version === "1.20.1")!), rewrite = await rewriteResources();
+  const grammar = await setupJavaGrammar(javaGrammarSources().find(source => source.version === "1.20.1")!), rewrite = await rewriteResources();
   const world = mkdtempSync(join(tmpdir(), "je2be-effects-"));
   try {
     const functions = join(world, "datapacks/p/data/p/functions"), names = (...values: string[]) => nbt.list("string", values.map(nbt.string));
@@ -133,7 +133,7 @@ it("reports the effects of 1.20.1 that are not converted", async () => {
       DataVersion: nbt.int(grammar.dataVersion), DataPacks: nbt.compound({ Enabled: names("vanilla", "file/p"), Disabled: names() }) }) }) }, "java")));
     writeFileSync(join(world, "datapacks/p/pack.mcmeta"), JSON.stringify({ pack: { pack_format: grammar.packFormat, description: "" } }));
     writeFileSync(join(functions, "a.mcfunction"), [...UNCONVERTED.map(([line]) => line), ...CONVERTED].join("\n") + "\n");
-    const { packs, report } = withTestOnlyJava(() => collectDatapacks(world, { mappings: new MappingLookup(JSON.parse(readFileSync(rewrite.mappingsJson, "utf8")) as MappingTables), blocksJson: rewrite.blocksJson }));
+    const { packs, report } = collectDatapacks(world, { mappings: new MappingLookup(JSON.parse(readFileSync(rewrite.mappingsJson, "utf8")) as MappingTables), blocksJson: rewrite.blocksJson });
     expect(packs.find(({ name }) => name === "p")!.functions["p:a"]).toHaveLength(UNCONVERTED.length + CONVERTED.length);
     const reported = (index: number) => report.diagnostics.filter(({ path }) => path.endsWith(`a.mcfunction:${index + 1}`)).map(({ reason, error }) => `${reason} ${error ?? ""}`).join("\n");
     for (const [index, [line, reason]] of UNCONVERTED.entries()) expect(reported(index), line).toMatch(reason);

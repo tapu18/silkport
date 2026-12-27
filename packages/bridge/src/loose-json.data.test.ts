@@ -78,7 +78,7 @@ describe.each(Object.keys(java))("JSON values of another type on Java %s (#1682)
 const later = JSON.parse(readFileSync(new URL("./loose-json/java-later.json", import.meta.url), "utf8")) as Record<string, Omit<Outcomes, "advancements">>;
 
 it("has a record of every version from 1.20.4", () => {
-  expect(Object.keys(later)).toEqual(javaGrammarSources().map(({ version }) => version).filter(version => version !== "1.20.3"));
+  expect(Object.keys(later)).toEqual(javaGrammarSources().filter(({ dataVersion }) => dataVersion >= 3700).map(({ version }) => version));
 });
 
 describe.each(Object.keys(later))("JSON values of another type on Java %s (#1709)", version => {

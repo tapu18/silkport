@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { collectDatapacks, fixedJavaVersion, setupJavaGrammar, testableJavaSources, withTestOnlyJava } from "@je2be/converter";
+import { collectDatapacks, fixedJavaVersion, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { startScenarioJava, type ScenarioJavaVersion } from "./scenario/datapack.ts";
 import type { JavaServer } from "./java.ts";
 
@@ -95,7 +95,7 @@ describe("mcfunction line continuation (#623)", () => {
   for (const version of versions) {
     // Two servers at a time, for the memory of a small machine.
     (version === fixedJavaVersion ? it : it.concurrent)(`matches the converter's continuation joining on Java ${version}`, async ({ expect }) => {
-      const source = testableJavaSources().find((s) => s.version === version)!;
+      const source = javaGrammarSources().find((s) => s.version === version)!;
       const grammar = await setupJavaGrammar(source);
       const scenarioVersion: ScenarioJavaVersion | undefined = version === fixedJavaVersion ? undefined : {
         runtime: { java: grammar.java, serverDirectory: grammar.serverDirectory }, packFormat: grammar.packFormat,
@@ -109,7 +109,7 @@ describe("mcfunction line continuation (#623)", () => {
       try {
         observed = await measure(java, source.functionDirectory, modern);
         await java.exec("save-all flush");
-        converted = withTestOnlyJava(() => collectDatapacks(java.worldDirectory));
+        converted = collectDatapacks(java.worldDirectory);
       } finally { await java.stop(); }
 
       const all = JSON.parse((() => { try { return readFileSync(golden, "utf8"); } catch { return "{}"; } })()) as Record<string, unknown>;
