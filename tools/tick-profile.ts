@@ -28,7 +28,7 @@ export interface ProfileRun { mode: ProfileMode; player: boolean; round: number;
   overlapped: boolean;
   /** 採らなかった回も含む、測った順の CPU 時間。測れなかった回は null */
   attempts: (OtherCpu | null)[] }
-const modes: readonly ProfileMode[] = ["plain", "lines", "calls", "capacity"], knownModes: readonly ProfileMode[] = [...modes, "unchanged", "skip", "skipTimed", "skipCheck", "closures", "closuresSkip"];
+const modes: readonly ProfileMode[] = ["plain", "lines", "calls", "capacity"], knownModes: readonly ProfileMode[] = [...modes, "unchanged", "skip", "skipTimed", "skipCheck", "closures", "closuresSkip", "closuresSkipTimed"];
 /** Measured once: their numbers are counts. */
 const onceModes: ReadonlySet<ProfileMode> = new Set(["calls", "capacity", "skipCheck"]);
 
@@ -134,7 +134,7 @@ export function markdown(runs: readonly ProfileRun[]): string {
     out.push("", "| 関数 | ms | うち core |", "| --- | ---: | ---: |", ...functions.map(({ name, total, core }) => `| ${name} | ${range(total, 2)} | ${range(core, 2)} |`));
   }
   for (const player of [false, true]) out.push(...unchangedMarkdown(label(player), runs.flatMap(run => run.player === player && run.observation.profile?.unchanged || [])));
-  for (const mode of ["skip", "skipTimed", "skipCheck", "closuresSkip"] as const) for (const player of [false, true]) {
+  for (const mode of ["skip", "skipTimed", "skipCheck", "closuresSkip", "closuresSkipTimed"] as const) for (const player of [false, true]) {
     out.push(...skippedMarkdown(mode, label(player), runs.flatMap(run => run.mode === mode && run.player === player && run.observation.profile?.skipped || [])));
   }
   out.push(...closuresMarkdown(runs));
@@ -169,7 +169,7 @@ async function main() {
     runs: { type: "string", default: "3" }, ticks: { type: "string", default: "100" }, modes: { type: "string", default: modes.join(",") }, retries: { type: "string", default: "2" } } });
   const rounds = Number(values.runs), ticks = Number(values.ticks), retries = Number(values.retries), chosen = values.modes.split(",") as ProfileMode[];
   if (!values.out || !values.input === !values.converted || !(rounds >= 1) || !(ticks >= 1) || !(Number.isInteger(retries) && retries >= 0) || chosen.some(mode => !knownModes.includes(mode))) {
-    throw new Error("--out と、--input か --converted のどちらか一方が要ります。--modes は plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,closures,closuresSkip から選びます。--retries は 0 以上の整数です");
+    throw new Error("--out と、--input か --converted のどちらか一方が要ります。--modes は plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,closures,closuresSkip,closuresSkipTimed から選びます。--retries は 0 以上の整数です");
   }
   const out = resolve(values.out), temp = mkdtempSync(join(tmpdir(), "je2be-profile-"));
   let release: (() => void) | undefined, lock: DirLock | undefined;

@@ -15,7 +15,8 @@ import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 // - "unchanged": lines that read the same as one tick before (#1518, unchanged-lines.ts)
 // - "skip", "skipTimed", "skipCheck": lines that would change nothing are left out (#1593, line-skips.ts); with the time of
 //   its parts; or run anyway and compared
-// - "closures": functions run as closures (#1627); "closuresSkip": and lines that would change nothing are left out
+// - "closures": functions run as closures (#1627); "closuresSkip": and lines that would change nothing are left out;
+//   "closuresSkipTimed": with the time of its parts (#1718)
 // - "capacity": the tick rate when a script callback takes a given time, with the runtime stopped
 
 export interface TickProfiler {
@@ -352,6 +353,7 @@ export function tickProfiler(mode: ProfileMode, ticks: number): TickProfiler {
     case "skip": case "skipTimed": case "skipCheck": return skip(mode);
     case "closures": return closures();
     case "closuresSkip": return closures(skip("skip"));
+    case "closuresSkipTimed": return closures(skip("skipTimed"));
     case "capacity": return capacity();
   }
 }

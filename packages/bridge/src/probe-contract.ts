@@ -42,7 +42,7 @@ export interface SmokeConfig {
 export interface ReuseConfig { mismatch: string; counts: string; request: string }
 
 /** The measurements of `packages/runtime-host/src/probe/tick-profile.ts`. */
-export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "closures" | "closuresSkip";
+export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "closures" | "closuresSkip" | "closuresSkipTimed";
 /** Leaving out function lines that would change nothing (#1593): the counts of `probe/line-skips.ts`, and mismatches of a check. */
 export interface SkippedLines { counts: Record<string, unknown>; mismatches: string[]; /** Mean µs of single steps, measured after the window. */ steps?: Record<string, number> }
 /** `check` runs every line and compares those that would be left out. */
@@ -123,9 +123,9 @@ export interface TickProfile {
   enumerations?: { kind: string; count: number; withMarkers: number; withoutMarkers: number }[];
   /** "unchanged" */
   unchanged?: UnchangedLines;
-  /** "closures", "closuresSkip" */
+  /** "closures", "closuresSkip", "closuresSkipTimed" */
   closures?: ClosureCounts;
-  /** "skip", "skipTimed", "skipCheck", "closuresSkip" */
+  /** "skip", "skipTimed", "skipCheck", "closuresSkip", "closuresSkipTimed" */
   skipped?: SkippedLines;
   /** "capacity" */
   capacity?: CapacityLevel[];
