@@ -22,6 +22,8 @@ export interface JavaStartOptions {
   memory?: string;
   /** 省略時は空きポートを使う */
   rconPort?: number;
+  /** ワールドの種類。既定は minecraft:flat。1.18.2 は名前空間付きの名前を知らず、通常の地形を作る（#1671） */
+  levelType?: string;
   /** 起動完了（RCON の待ち受け）を待つ上限。既定は 180 秒 */
   startTimeoutMs?: number;
   /** 常時読み込む範囲（x, z の最小・最大）。既定は 0..63 */
@@ -77,12 +79,19 @@ function playerName(name: string): string {
 
 /** チャンクの実際の読み込みを待つ。forceload の成功応答は読み込み完了を示さない。 */
 export async function waitForJavaChunk(java: Pick<Rcon, "exec">, dimension: string, pos: Vec3): Promise<void> {
-  const command = `execute in ${dimension} if loaded ${pos.join(" ")}`;
+  let command = `execute in ${dimension} if loaded ${pos.join(" ")}`, loaded = ["Test passed"], waiting = "Test failed";
   const deadline = Date.now() + 60_000;
   for (;;) {
     const response = (await java.exec(command)).trim();
-    if (response === "Test passed") return;
-    if (response !== "Test failed") throw new Error(`Java chunk load check failed: ${command}: ${response}`);
+    if (loaded.includes(response)) return;
+    if (loaded.length === 1 && response.startsWith("Incorrect argument for command")) {
+      // 1.19.3 以前には if loaded がない。if block は、読み込み済みなら条件の成否、読み込み前ならエラーを返す（#1671）
+      command = `execute in ${dimension} if block ${pos.join(" ")} minecraft:air`;
+      loaded = ["Test passed", "Test failed"];
+      waiting = "That position is not loaded";
+      continue;
+    }
+    if (response !== waiting) throw new Error(`Java chunk load check failed: ${command}: ${response}`);
     if (Date.now() >= deadline) throw new Error(`Timed out waiting for Java chunk: ${command}: ${response}`);
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
@@ -163,7 +172,7 @@ export class JavaServer {
       join(dir, "server.properties"),
       [
         `level-name=${LEVEL}`,
-        "level-type=minecraft\\:flat",
+        `level-type=${(opts.levelType ?? "minecraft:flat").replace(":", "\\:")}`,
         "generate-structures=false",
         "online-mode=false",
         `server-port=${serverPort}`,
