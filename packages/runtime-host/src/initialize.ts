@@ -4,7 +4,7 @@ import { restoreOrInitialize } from "./persistence.ts";
 import { restoreEntities } from "./restore.ts";
 import { projectAllScores } from "./holders.ts";
 import { chunkCount } from "./restore-batches.ts";
-import { loadTickingArea } from "./ticking-area.ts";
+import { forgetReleasedAreas, loadTickingArea } from "./ticking-area.ts";
 import type { ObjectiveData, PlacedEntity, SavedForceloadArea } from "@je2be/core/host";
 
 export const INIT_PROPERTY = "je2be:initialized";
@@ -29,8 +29,7 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
     return state;
   }
   const count = objectives.reduce((total, [, scores]) => total + scores.length, 0);
-  // Before the entities: releasing their temporary area and loading the same chunks again right after it sometimes
-  // left the entities of a chunk out until the next world load (#1604).
+  // Before the entities, so that their chunks are not released and loaded again (#1604).
   await restoreSavedForceload(savedForceload, RESTORE_AREA_SIDE ** 2);
   const {failures, pending, missing, loaded, elapsedMs} = await restoreEntities(entities);
   if (pending === 0) {
@@ -41,6 +40,7 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
       await restoreSavedForceload(savedForceload);
     }
   }
+  forgetReleasedAreas();
   console.warn(`${INIT_LOG_MARK} ${count} named scores, ${entities.length} entity placements, ${failures} entity errors, ` +
     `${loaded} ticking areas in ${elapsedMs} ms, ${pending} batches deferred until next world load`);
   // One unloadable area must not keep the whole world from starting (#653), so the caller goes on to load and tick.
