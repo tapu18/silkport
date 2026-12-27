@@ -172,7 +172,7 @@ const entityReads = new Set(["entityPredicateFlag", "readEntityEffect", "readEnt
 const blockReads = new Set(["readFluid", "isBlockLoaded", "readBlock", "readBlockCandidates", "readBlockNbt", "matchBlock", "heightmapY"]);
 const otherReads = new Set(["worldSpawn", "isLoaded", "readBiome", "gameRule"]);
 /** Called by the session itself, or only to report. */
-const ignored = new Set(["diagnostic", "unsupportedLine", "functionFailure", "functionStarted", "executionCharged", "hasNativeBlockCondition", "takeRewards"]);
+const ignored = new Set(["blockWriteRun", "diagnostic", "unsupportedLine", "functionFailure", "functionStarted", "executionCharged", "hasNativeBlockCondition", "takeRewards"]);
 /** Entities without drops, riders or a body: nothing else changes with them. */
 const inert = /^minecraft:(?:marker|interaction|\w+_display)$/;
 const DISPLAY_FIELDS = new Set(["teleport_duration"]);

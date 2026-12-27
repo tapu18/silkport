@@ -126,6 +126,15 @@ it("compares positions, tags, entities and blocks that changed between ticks", (
   expect(["near", "c", "b", "dirt"].map(w.score)).toEqual([4, 3, 2, 1]);
 });
 
+it("does not take the bounds of a run of block writes for a change of everything", () => {
+  const w = world({"t:main": ["setblock 0 0 0 minecraft:dirt", "execute if entity @e[tag=a,x=0,y=0,z=0,distance=..5] run say near"]}, "skip");
+  add("a").location = {x: 50, y: 0, z: 0};
+  expect(quietTwice(w)).toEqual({ran: 1, skipped: 1});
+  expect(Object.keys(w.skips().counts.reasons)).toEqual(["setblock"]);
+  // Once at the start of each of the two ticks after the first: writing a block moves nobody.
+  expect(w.skips().counts.kinds.position).toBe(2);
+});
+
 it("keeps the lines that ask for other tags when one is added and removed", () => {
   add("a"); add("b");
   const w = world({"t:main": ["tag @e[tag=a] add t", "execute if entity @e[tag=b,tag=none] run say x", "execute if entity @e[tag=t,tag=b] run say y", "tag @e[tag=t] remove t", "tag @e[tag=none] add t", "kill @e[tag=none]"]}, "skip");
