@@ -16,6 +16,7 @@ export { prepareBlockPlacement } from "./features/block_nbt/prepare-placement.ts
 export { containerId } from "./features/block_nbt/placement.ts";
 export { literalItemsRejection, blockItemValueRejection, entityItemValueRejection, blockItemWarnings, blockNbtForm, functionBlockArgumentRejection, blockNbtNeedsWritablePhase, blockStepRejection, isBlockDataStep } from "./features/block_nbt/capability.ts";
 export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
+export { vineCandidates, vineGrowth, vinePart } from "./features/block/vine.ts";
 export { facings, loadedFacing, losesFacing, lostFacingFilter, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
 export { comparedMovingBlock, movingBlockStates, movingBlockStructures, prepareMovingBlocks } from "./features/block_nbt/moving-piston.ts";
 export { movingBlockKey, type MovingBlockTable } from "./features/block_nbt/moving-piston-keys.ts";
@@ -108,7 +109,8 @@ export { displayTypes, displayFields, isDisplayType, isDisplayField, legacyDispl
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
 export { executeSummonWarnings } from "./features/entity/execute-summon.ts";
 export { UNSUMMONABLE } from "./features/entity/rewrite.ts";
-export { displayModel, displayModelProperty, modelDisplayKinds, type DisplayModel } from "./features/entity/display-model.ts";
+export { selectItemModel, type ItemModelNode, type ItemModels, type ModelPlacement, type PackDisplayModel, type Vector } from "./features/entity/item-model.ts";
+export { displayModel, displayModelProperty, modelDisplayKinds, vanillaTexture, type DisplayModel } from "./features/entity/display-model.ts";
 export { legacyDisplayItem } from "./command/normalize-1-20-5.ts";
 export { legacyDisplayModelData } from "./command/normalize-1-21-4.ts";
 export { prepareDisplay, displayWarnings, displaySummonInput } from "./features/entity/display.ts";

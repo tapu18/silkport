@@ -28,6 +28,7 @@ npm run setup:grammars -- 1.20.6 1.21.4
 
 | 生成・検証するリリース | DataVersion | データパック形式 | テキスト |
 | --- | ---: | ---: | --- |
+| 1.20.3 | 3698 | 26 | JSON |
 | 1.20.4 | 3700 | 26 | JSON |
 | 1.20.5 | 3837 | 41 | JSON |
 | 1.20.6 | 3839 | 41 | JSON |
@@ -60,15 +61,19 @@ npm run setup:grammars -- 1.20.6 1.21.4
 DataVersion とパック形式の両方がある場合はワールドの DataVersion を優先する。
 古い形式を宣言したパックを新しいワールドで使うこともあるため、数値が一致しないだけでは拒否しない。
 Java 26.3 / 1.21 / 1.20.6 の実サーバーでは、広い `min_format`/`max_format` や古い `pack_format` を宣言したパックも、ワールドの版の関数ディレクトリ名と文法で読み込まれた（#629、`docs/findings/09-コマンドの文法-Java-26-3/629-pack-format-world-version.md`）。`collectDatapacks` もワールドの DataVersion で全パックの文法を選ぶ。
-1.20.4 の文法は #191 で正式カタログに登録した。調査時の生成結果は `docs/research-1204.md`。現在は 1.20.4 / 1.20.5 / 1.20.6、1.21〜1.21.11 の全安定リリース、および 26.1 / 26.2 / 26.3 を固定している。
+1.20.4 の文法は #191 で正式カタログに登録した。調査時の生成結果は `docs/research-1204.md`。現在は 1.20.3 / 1.20.4 / 1.20.5 / 1.20.6、1.21〜1.21.11 の全安定リリース、および 26.1 / 26.2 / 26.3 を固定している。
+1.20.3 は #1665 で加えた。コマンドの文法・ブロックと状態・レジストリの ID は 1.20.4 と一致する（[実測](findings/12-安定リリースの版別文法の拡充-70/1665-java-1-20-3.md)）。DataVersion のないパック形式 26 の単体パックでは、文法が同じなので 1.20.4 を代表に選ぶ。
+
+1.20・1.20.1・1.20.2 は、テストと調査だけで使う版として `tools/java-grammars.json` の `testOnlyVersions` に置く。`npm run setup:grammars -- 1.20.1` のように版を明示したときと、テストの `testableJavaSources()`・シナリオの `java.version` で使える。変換では文法の候補に入らず、「対象外の版」と案内する。関数の戻り値などの版差に対応した後で公開する（#1670）。
+
 上表以外の修正版、プレリリース、スナップショットは対象外。
 追加する場合は、公式の取得元・ハッシュ・関数ディレクトリ名を固定して同じ実機比較を行う。
-同じパック形式を共有する41・48・57・81・88では、今回生成した各版の文法のSHA-256は一致した。
+同じパック形式を共有する26・41・48・57・81・88では、今回生成した各版の文法のSHA-256は一致した。
 これは今回の固定版での結果であり、同じパック形式なら常に文法が同じという前提にはしない。
 
 ## 1.20.4 → 1.20.5 の正規化（#308）
 
-1.20.4 の文法では `id{NBT}` を読み、カスタム NBT をアイテム引数では `custom_data={...}`、
+1.20.4 以前の文法では `id{NBT}` を読み、カスタム NBT をアイテム引数では `custom_data={...}`、
 アイテム述語では部分一致の `custom_data~{...}` に変える。整数の `CustomModelData` は
 `minecraft:custom_model_data` に移し、述語は整数の一致を照合する。1.21.4 の境界では
 この整数を `floats` の先頭の値に変える。精度を失う整数や、述語が別の整数にも一致する
@@ -84,7 +89,7 @@ JSON テキストの `show_item` は、文字列と真偽値の型を保持で�
 `HideFlags` など個別の変換を要するキー、`tag` 全体の参照・書き込み、
 変換できないフィルタ、型を保持できないホバーは、元の引数位置を付けて診断する。
 
-`particle` の空白区切りのオプション（`dust 1 0 0 1` など）は 1.20.4 の文法でだけ読み、1.20.5 のオプションの形に直す（#1158、[実測](findings/09-コマンドの文法-Java-26-3/1158-particle-options-1204.md)）。
+`particle` の空白区切りのオプション（`dust 1 0 0 1` など）は 1.20.4 以前の文法でだけ読み、1.20.5 のオプションの形に直す（#1158、[実測](findings/09-コマンドの文法-Java-26-3/1158-particle-options-1204.md)）。
 `item` の旧 NBT を変換できなければそのまま残し、行や関数は落とさない。BE での粒子の描画は #135・#147・#188、旧 effect は #181 で扱う。
 
 ## ワールドのコマンド書き換え（#72）
@@ -114,7 +119,7 @@ JSON テキストの `show_item` は、文字列と真偽値の型を保持で�
 ## コーパスでの利用
 
 ```sh
-python3 -I scripts/dump_commands.py sample-map > /tmp/commands.jsonl
+python3 -I scripts/dump_commands.py worlds > /tmp/commands.jsonl
 node tools/parse-corpus.ts /tmp/commands.jsonl
 node tools/parse-corpus.ts /tmp/commands.jsonl --java
 ```
@@ -150,10 +155,20 @@ node tools/parse-corpus.ts /tmp/commands.jsonl --java
 新しい名前でも引いて補う（`block-defaults.ts`、#1499）。
 アイテムの `minecraft:chain` も同じ版で `minecraft:iron_chain` に改名された（1.20.4〜26.3 の各版でデータ生成した `registries.json` で確認）。
 アイテムの引数（`give`・`clear`・`if items` など）は同じ境界で、ブロックタグの JSON はワールドの版のレジストリで解決した後に、
-新しい名前へ直す（`block-tags.ts`、#1401）。NBT の中のアイテム ID は直していない。
+新しい名前へ直す（`block-tags.ts`、#1401）。コマンドの NBT の中のアイテム ID は直していない（#1461）。
+
+ブロックとアイテムの `minecraft:grass` は 1.20.3 で `minecraft:short_grass` に改名された（#1667、#1669）。データパックの JSON は、
+改名の表（`renamed-ids.ts` の `currentId`）で、ファイルを書いた版より後の改名だけを直して読む（#1680）。`grass` は 1.20.2 以前、`chain` は 1.21.8 以前。
+対象は predicate と進捗のアイテム・ブロック（`nbt` の中のスタックの ID を含む）、ルートテーブルの項目と `can_break`・`can_place_on`
+（1.20.4 以前の `set_nbt` の `CanDestroy`・`CanPlaceOn`）、レシピの材料と結果、ブロックタグ。改名後の版の JSON にある古い名前は、
+Java が読み込まないため直さない。作品が自分で決めた `custom_data` の値も直さない。
 エンティティの NBT の中のブロック名は、変換が読む落下ブロックの `BlockState` とブロック表示の `block_state` を直す。対象は
 `summon`・`data merge|modify entity` が書く値と、`nbt=`・`if data entity` の条件（`normalize1_21_9NbtChain`）、保存されたブロック表示
 （`placed-entities.ts`）（#1545）。storage に入れた値は、作品のデータなので直さない。
+
+データパックの JSON の値の型は、1.20.2 より前の版だけが緩く読む（#1682、[実測](findings/23-Java-版別シナリオの記録-216/1682-loose-json-values.md)）。
+変換器はその版に限り、predicate の `state` の数値・真偽値・整数の範囲、`flags` の文字列・数値、スコアの範囲の整数の文字列、`type` のない `type_specific` と、
+ルートテーブルの `add`・`replace` の文字列を旧版の意味で読む。進捗の空の `requirements` は 1.20.3 より前の版で、省いたときと同じに読む。
 
 テキスト形式の境目は安定リリース1.21.4と1.21.5で確認した。`textFormatFor` は
 DataVersion 4325、パック形式71を境にする。スナップショットでの最初の導入版は対象外。

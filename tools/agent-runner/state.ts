@@ -44,6 +44,8 @@ export interface State {
   fullRecovery?: Record<number, { rerunRequested?: true; rerunAt?: number; issues?: number[] }>;
   /** Closed recovery issues already announced to the open issues about the same tests (#1493). */
   fullClosed?: number[];
+  /** PR runs given a turn to run every server test (#1689): run ID → the attempt that may run them. Deleted when it ends. */
+  fullTurns?: Record<string, { pr: number; attempt: number; at: number }>;
   /** When this runner last requested a full run because cron was late (#1445). */
   fullStart?: { at: number };
   /**
@@ -51,6 +53,10 @@ export interface State {
    * whose started steps failed first, and the issue that reports the run.
    */
   converterRecovery?: Record<number, { requested?: { attempt: number; at: number }; failedAttempt?: number; issue?: number }>;
+  /** Quarantine PRs (#1636): reruns requested by run ID, heads without a pull_request CI by PR, and what PM has to look at. */
+  quarantineReruns?: Record<string, { attempt: number; at: number }>;
+  quarantineMissingCi?: Record<string, { headSha: string; since: number }>;
+  quarantineStuck?: string[];
   /** Last self-update decision: why it was skipped, or the code it switched to. */
   selfUpdate?: { at: number; base?: string; blocked?: string[]; from?: string[]; to?: string[] };
 }
