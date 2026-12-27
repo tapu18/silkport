@@ -21,6 +21,15 @@ export function setIrTextFormat(ir: CommandIR, format: TextFormat): void {
   if (ir.command?.run) setIrTextFormat(ir.command.run, format);
 }
 
+/** The command of a line without its `execute` steps, still from the same grammar and with the line's source. */
+export function terminalIR(ir: CommandIR): CommandIR {
+  if (!ir.context.length) return ir;
+  const terminal: CommandIR = {...ir, context: []}, format = textFormats.get(ir), version = grammarVersions.get(ir);
+  if (format !== undefined) textFormats.set(terminal, format);
+  if (version !== undefined) grammarVersions.set(terminal, version);
+  return terminal;
+}
+
 type Wire = null | boolean | number | string | Wire[];
 function encode(v: unknown): Wire {
   if (v === null || typeof v === "boolean" || typeof v === "string") return v;

@@ -38,12 +38,16 @@ export class FunctionTable {
   private readonly jumps = new Map<string, LineJumps>();
   private readonly numbers = new Map<string, readonly number[]>();
 
+  /** Changes whenever a function may have other lines than before. Decoding is not a change. */
+  version = 0;
+
   get size(): number { return this.stored.size; }
   has(id: string): boolean { return this.stored.has(id); }
   keys(): IterableIterator<string> { return this.stored.keys(); }
 
   /** Store decoded lines. */
   set(id: string, lines: CommandIR[]): this {
+    this.version++;
     this.stored.set(id, lines);
     this.encoded.delete(id);
     this.jumps.delete(id);
@@ -74,8 +78,9 @@ export class FunctionTable {
       if (!decoded.ok) return {ok: false, error: invalidLine(id, index, decoded.diagnostic)};
       lines.push(decoded.document.ir);
     }
-    const jumps = this.jumps.get(id);
+    const jumps = this.jumps.get(id), {version} = this;
     this.set(id, lines);
+    this.version = version;
     if (jumps) this.numbers.set(id, fileLines(lines.length, jumps));
     return this.read(id);
   }
@@ -104,6 +109,7 @@ export class FunctionTable {
   }
 
   clear(): void {
+    this.version++;
     this.stored.clear();
     this.encoded.clear();
     this.jumps.clear();
