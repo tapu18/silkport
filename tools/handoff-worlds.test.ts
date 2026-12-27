@@ -110,6 +110,11 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   expect(describeAction(swap as PlayerAction)).toBe("容器に入れる 0 1 2 a 1 個（スロット 3と入れ替え）");
   expect(parse({ do: "put", at: [0, 1, 2], item: "a", swap: true })).toThrow("swap は");
   expect(parse({ do: "sneak" })).toThrow("hold は");
+  // 空中で使う・バンドルに入れる (#1608)
+  const items = [{ do: "use_item", ticks: 20 }, { do: "use_item", toward: [1, 2, 3], ticks: 20 }, { do: "pack", item: "minecraft:dirt", count: 1, ticks: 20 }];
+  expect(parse(...items.map(({ count, ...step }) => step))()).toEqual(items);
+  expect(items.map((step) => describeAction(step as PlayerAction))).toEqual(["使う", "使う 1 2 3 へ", "バンドルに入れる minecraft:dirt 1 個"]);
+  expect(parse({ do: "pack" })).toThrow("item は空でない文字列");
   expect(parse({ do: "move", to: [0, 1, 2], land: 1 })).toThrow("land は");
   expect(() => readActions(fileURLToPath(new URL("../packages/bridge/src/representative-map/handoff-actions.json", import.meta.url)))).not.toThrow();
 });
