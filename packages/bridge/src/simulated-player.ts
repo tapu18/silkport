@@ -46,7 +46,8 @@ function simulatedPlayerManifest(pack: string): { header: { uuid: string; versio
  * who joins at the world spawn. `scriptevent je2be:smoke_sim {"name","id"}` makes it right-click the entity `id`. With
  * `op` "press", "break" (`block`), "attack" (`id`), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
  * So do "look" (`to`), "walk" (`to`), "stop_walking", "throw" (`count`), "use" (`block`, `face`, `at` on the block) and "hit"
- * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732).
+ * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732). With `toward`, it looks
+ * there and waits until the target crosses the line of sight (#1607).
  * The world needs the Beta APIs experiment.
  */
 export function createSpawnedPlayerPack(dir: string, name: string, spawn: { x: number; y: number; z: number }, gameMode: "Survival" | "Creative" | "Adventure" | "Spectator"): { pack_id: string; version: number[] } {
@@ -72,8 +73,14 @@ function throwItems(count) {
   if (rest) { if (ok) stack.amount = rest; container.setItem(slot, stack); }
   return ok;
 }
+// How far the middle of a small projectile (0.3 blocks) is from the line of sight.
+function offLine({x, y, z}, toward) {
+  const head = player.getHeadLocation(), line = [toward.x - head.x, toward.y - head.y, toward.z - head.z], to = [x - head.x, y + 0.15 - head.y, z - head.z];
+  const length = Math.hypot(...line), along = Math.max(0, line.reduce((sum, v, i) => sum + v * to[i], 0) / length);
+  return Math.hypot(...to.map((v, i) => v - line[i] / length * along));
+}
 // Look at the target before the hit: a fireball flies back where the player looks.
-async function hit({type, near, reach, ticks}) {
+async function hit({type, near, reach, ticks, toward}) {
   const away = ({x, y, z}) => { const head = player.getHeadLocation(); return Math.hypot(x - head.x, y - head.y, z - head.z); };
   let aimed, last = "no " + type;
   for (let tick = 0; tick <= ticks; tick++) {
@@ -82,6 +89,16 @@ async function hit({type, near, reach, ticks}) {
       .filter(entity => entity.id !== player.id).sort((a, b) => away(a.location) - away(b.location))[0];
     if (!target) { aimed = undefined; continue; }
     const distance = away(target.location);
+    if (toward) {
+      const missed = offLine(target.location, toward);
+      if (aimed && distance <= reach && missed <= 0.3) {
+        if (player.attackEntity(target)) return true;
+        last = "the game refused the hit";
+      } else last = distance > reach ? "too far: " + distance.toFixed(1) + " blocks" : "not in the line of sight: " + missed.toFixed(1) + " blocks";
+      player.lookAtLocation(toward);
+      aimed = target.id;
+      continue;
+    }
     if (aimed === target.id && distance <= reach) {
       if (player.attackEntity(target)) return true;
       last = "the game refused the hit";

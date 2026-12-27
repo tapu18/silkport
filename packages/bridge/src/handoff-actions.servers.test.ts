@@ -94,19 +94,26 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         "execute positioned 20.5 -60 4.5 as @a[distance=..0.8] run tp @s 20.5 -60 20.5",
         `execute positioned 6.5 -60 14.5 as @e[type=item,distance=..3] ${flag("landed")}`,
         `execute positioned 6.5 -60 14.5 store result storage demo: thrown int 1 run data get entity @e[type=item,distance=..3,limit=1] Item.count`,
+        // Only while the player sneaks: the flag comes on, and goes off again
+        `execute as @a if predicate demo:sneak ${flag("sneaking")}`,
+        `execute if data storage demo: {sneaking:1} as @a unless predicate demo:sneak ${flag("stood_up")}`,
         count("chest", "run data get block 4 -60 24 Items[{Slot:3b}].count"),
         count("chickens", "if entity @e[type=chicken]"),
         `execute if entity @e[type=small_fireball] ${flag("shot")}`,
+        `execute positioned 36.5 -59 18.5 if entity @e[type=wind_charge,distance=..3] ${flag("struck")}`,
         `execute positioned 28.5 -60 24.5 if entity @a[distance=..0.4] ${flag("still")}`,
         `execute positioned 29.3 -60 24.5 if entity @a[distance=..0.2] ${flag("pushed")}`,
       ],
       "demo:gear": ["give @a diamond 5", "give @a dirt 2", "give @a iron_axe", "give @a red_dye"],
       "demo:shoot": ["schedule function demo:fire 40t"],
       "demo:fire": ["setblock 24 -58 28 redstone_block"],
+      "demo:charge": ["summon wind_charge 36.5 -58.5 8.5"],
       "demo:push": ["schedule function demo:extend 40t"],
       "demo:extend": ["setblock 26 -60 24 redstone_block"],
-    }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } } };
-    const buttons: [Vec3, string][] = [[[4, -59, 4], "gear"], [[8, -59, 4], "shoot"], [[12, -59, 4], "push"]];
+    }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } }, predicates: {
+      "demo:sneak": { type: "minecraft:entity_properties", entity: "this", predicate: { "minecraft:flags": { is_sneaking: true } } },
+    } };
+    const buttons: [Vec3, string][] = [[[4, -59, 4], "gear"], [[8, -59, 4], "shoot"], [[12, -59, 4], "push"], [[15, -59, 4], "charge"]];
     const java = await startScenarioJava(datapack);
     try {
       await java.exec("tick freeze");
@@ -136,6 +143,10 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     // [operation, the error when the player cannot do it]
     const steps: [{ do: string; [key: string]: unknown }, string?][] = [
       [{ do: "move", to: [6.5, -60, 7.5] }],
+      [judge("sneaking", 1), "expected 1, found nothing"],
+      [{ do: "sneak", hold: 5 }],
+      [judge("sneaking", 1)],
+      [judge("stood_up", 1)],
       [{ do: "throw" }, "the hand has 0 items"],
       [{ do: "use", at: [6, -61, 9] }, "the hand is empty"],
       [{ do: "press", at: [4, -59, 5], label: "gear", ticks: 20 }],
@@ -157,6 +168,11 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [{ do: "put", at: chest, item: "minecraft:diamond", count: 1, slot: 0 }, "no room"],
       [{ do: "put", at: chest, item: "minecraft:diamond", count: 2, slot: 3 }],
       [judge("chest", 2)],
+      // What was in the slot comes out, and goes back in.
+      [{ do: "put", at: chest, item: "minecraft:dirt", count: 2, slot: 3, swap: true }],
+      [{ do: "take", at: chest, item: "minecraft:diamond" }, "0 of 1 minecraft:diamond there"],
+      [{ do: "put", at: chest, item: "minecraft:diamond", count: 2, slot: 3, swap: true }],
+      [{ do: "put", at: chest, item: "minecraft:emerald", count: 1, slot: 3, swap: true }, "0 of 1 minecraft:emerald there"],
       [{ do: "take", at: chest, item: "minecraft:emerald", count: 3 }],
       [{ do: "take", at: chest, item: "minecraft:emerald" }, "0 of 1 minecraft:emerald there"],
       [{ do: "hold", item: "minecraft:emerald" }],
@@ -185,6 +201,14 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [{ do: "move", to: [12.5, -60, 28.5], ticks: 1 }],
       [{ do: "hit", type: "minecraft:small_fireball", ticks: 100 }],
       [judge("shot", 1)],
+      // A hovering wind charge flies where the player looks, which misses it first.
+      [{ do: "move", to: [15.5, -60, 7.5] }],
+      [{ do: "press", at: [15, -59, 5], label: "charge" }],
+      [{ do: "move", to: [36.5, -60, 6.5] }],
+      [{ do: "hit", type: "minecraft:wind_charge_projectile", toward: [46.5, -58.4, 6.5] }, "not in the line of sight"],
+      [{ do: "expect", storage: "demo:", key: "struck", value: 1, ticks: 5 }, "expected 1, found nothing"],
+      [{ do: "hit", type: "minecraft:wind_charge_projectile", toward: [36.5, -58.3, 20.5] }],
+      [judge("struck", 1)],
       [{ do: "move", to: [12.5, -60, 7.5] }],
       [{ do: "press", at: [12, -59, 5], label: "push", ticks: 1 }],
       // The piston pushes the player who has walked in front of it.
