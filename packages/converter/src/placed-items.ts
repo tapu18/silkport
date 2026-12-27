@@ -2,7 +2,7 @@
 // (#906) and reports what does not reach BE. What Chunker 1.21.0 keeps and drops was measured with BDS
 // (poc/terrain-converter/container-items.servers.test.ts).
 import {
-  blockEntities, child, NAMED_EFFECTS_DATA_VERSION, parseJsonText, profileText, textFormatFor, upgrade1_20_2Data,
+  blockEntities, child, isBundle, NAMED_EFFECTS_DATA_VERSION, parseJsonText, profileText, textFormatFor, upgrade1_20_2Data,
   type MappingLookup, type NbtCompound, type NbtTag, type TextFormat,
 } from "@je2be/core";
 import { editBlockEntities } from "./bedrock-db.ts";
@@ -209,7 +209,7 @@ function inspect(stack: NbtCompound, textFormat: TextFormat, { covered, looks }:
     if (key === "pages") {
       // The pages of a book and quill are plain strings.
       if (plain(id) === "written_book") for (const page of list(value)) text(page, "pages", scope);
-    } else if (key === "Items" && /(^|_)bundle$/.test(plain(id))) scope.nested(value);
+    } else if (key === "Items" && isBundle(id)) scope.nested(value);
     else (TAG_KEYS.get(key) ?? customData)(value, key, scope);
   }
   return found;
@@ -254,7 +254,7 @@ const nothing: ItemPlan = { restore: {}, covered: new Set(), looks: new Set() };
 function innerStacks(stack: NbtCompound): [number, NbtCompound][] {
   const components = child(stack, "components"), tag = child(stack, "tag");
   const inner = (name: string) => child(components, "minecraft:" + name) ?? child(components, name);
-  const bundle = /(^|_)bundle$/.test(string(child(stack, "id"))!) ? child(tag, "Items") : undefined;
+  const bundle = isBundle(string(child(stack, "id"))!) ? child(tag, "Items") : undefined;
   return [inner("container"), inner("bundle_contents"), child(inner("block_entity_data"), "Items"), child(child(tag, "BlockEntityTag"), "Items"), bundle]
     .flatMap(items => list(items).flatMap((entry, index): [number, NbtCompound][] => {
       const found = stackOf(entry);

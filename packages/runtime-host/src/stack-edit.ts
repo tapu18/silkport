@@ -1,10 +1,10 @@
 import type { ItemStack } from "@minecraft/server";
 import {
-  child, componentStackSpec, copyNbt, equalNbt, javaEnchantmentId, nbt, nbtOrigin, setNbtOrigin, unwrapListElement,
+  bundleContents, child, componentStackSpec, copyNbt, equalNbt, javaEnchantmentId, nbt, nbtOrigin, setNbtOrigin, unwrapListElement,
   type ItemBlocks, type NbtCompound, type NbtTag,
 } from "@je2be/core/host";
 import { buildStack } from "./item-command.ts";
-import { itemLore, setItemLore, stackCodec, storedItemComponents, storeItemComponents } from "./item-nbt.ts";
+import { fillBundle, itemLore, setItemLore, stackCodec, storedItemComponents, storeItemComponents } from "./item-nbt.ts";
 
 // Edits of a stack through its Java NBT, for containers (#889), dropped items (#1353) and item frames (#1417).
 
@@ -49,7 +49,8 @@ export function stackEditor(itemIds: ReadonlyMap<string, string>, kind: "block" 
     const id = child(tag, "id");
     if (id?.type !== "string") return;
     const components = child(tag, "components");
-    const written = components?.type === "compound" ? components : nbt.compound({});
+    const all = components?.type === "compound" ? components : nbt.compound({});
+    const contents = child(all, bundleContents), written = nbt.compound(Object.fromEntries([...all.value].filter(([name]) => name !== bundleContents)));
     const origin = nbtOrigin(tag) as ItemStack | undefined;
     const before = origin && entry(origin, 0);
     const beforeId = before && child(before, "id")!.value;
@@ -59,12 +60,12 @@ export function stackEditor(itemIds: ReadonlyMap<string, string>, kind: "block" 
       return typeof result === "string" ? unsupported(result) : result;
     };
     let stack: ItemStack;
-    const previous = before && child(before, "components");
+    const previous = before && child(before, "components"), held = previous && child(previous, bundleContents);
     if (!origin || beforeId !== javaId || previous && !components) {
       const kept = nbt.compound({}), fresh = nbt.compound({});
-      const held = origin && beforeId !== javaId ? storedItemComponents(origin).value : undefined;
+      const original = origin && beforeId !== javaId ? storedItemComponents(origin).value : undefined;
       for (const [name, value] of written.value) {
-        const known = held?.get(name);
+        const known = original?.get(name);
         (known && equalNbt(known, value) ? kept : fresh).value.set(name, value);
       }
       stack = buildStack(spec(fresh), bedrockId);
@@ -81,7 +82,8 @@ export function stackEditor(itemIds: ReadonlyMap<string, string>, kind: "block" 
       }
     } else {
       stack = origin.clone();
-      const old = previous?.type === "compound" ? previous.value : new Map<string, NbtTag>();
+      const old = new Map(previous?.type === "compound" ? previous.value : []);
+      old.delete(bundleContents);
       const changed = nbt.compound({});
       for (const [name, value] of written.value) {
         const known = old.get(name);
@@ -98,6 +100,12 @@ export function stackEditor(itemIds: ReadonlyMap<string, string>, kind: "block" 
       }
       const stored = storedItemComponents(stack);
       if (removed.filter(name => stored.value.delete(name)).length) storeItemComponents(stack, stored);
+    }
+    // A clone already has the contents, with the names that the projection leaves out.
+    const cloned = !!origin && beforeId === javaId && !(previous && !components);
+    if (cloned ? !(contents && held ? equalNbt(contents, held) : contents === held) : contents) {
+      if (contents && contents.type !== "list") return unsupported("expected a list of bundle contents");
+      fillBundle(stack, (contents?.value ?? []).flatMap(entry => entry.type === "compound" && stackFor(entry, json, blocks) || []));
     }
     // Java's codec reads a missing or out-of-range count as one.
     const count = numeric(child(tag, "count")) ?? 1;

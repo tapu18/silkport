@@ -83,6 +83,13 @@ export type NbtPathNode =
   /** `[{…}]` filters list elements; `compound` marks `{…}`, which tests the compound itself. */
   | { kind: "filter"; filter: NbtTag; compound?: true; looseLists?: LooseLists };
 
+/**
+ * A copy of item stacks in a line of Java 1.20.4 or earlier: to storage or other NBT that holds them as that version does
+ * (`legacy`), or from there to a container or an entity (`modern`). `at` is the place of the stacks that the runtime holds: a
+ * stack or a list of them, the `item` of an item display, or the root of the block or the entity.
+ */
+export interface StackCopy { to: "legacy" | "modern"; at: "stack" | "display" | "root" }
+
 export type ArgumentValue =
   | { kind: "bool"; value: boolean }
   | { kind: "number"; value: number }
@@ -98,7 +105,8 @@ export type ArgumentValue =
   /** `bedrockBlocks` is set by conversion only: the blocks that `can_break` and `can_place_on` in a block's items name (#1059). */
   /** `fallingBlock` and `fallingJava`, also set by conversion: the Bedrock state of a summoned falling block (#1212) and what Java saves for it (#1423). */
   | { kind: "nbt"; value: NbtTag; bedrockBlocks?: ItemBlocks; fallingBlock?: BedrockBlockState; fallingJava?: { id: string; properties?: Record<string, string> } }
-  | { kind: "nbtPath"; path: NbtPathNode[] }
+  /** `copy` is set on the target path of a `data modify … from` and on the source path of `function … with` (#1762). */
+  | { kind: "nbtPath"; path: NbtPathNode[]; copy?: StackCopy }
   | { kind: "text"; format: TextFormat; value: NbtTag; clicks?: import("../features/text/click.ts").ClickText;
       /** How Java shows values without `interpret`: compact SNBT before 26.1. Absent for the colored text since then (#840). */
       nbtText?: "compact" }

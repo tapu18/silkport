@@ -4,6 +4,7 @@ import { VANILLA_ITEM_KEYS } from "../../command/legacy-item-keys.ts";
 import { upgrade1_20_2Pattern } from "../../command/normalize-1-20-2.ts";
 import { currentId } from "../../command/renamed-ids.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
+import { bundleContents } from "../item/legacy-stack.ts";
 import { bedrockItemName } from "../item/name.ts";
 import { legacySelectorNbt } from "./equipment.ts";
 
@@ -17,11 +18,11 @@ export const nameTagComponent = "je2be:name_tag";
 const customData = "minecraft:custom_data", customModelData = "minecraft:custom_model_data";
 
 /**
- * Item components the runtime reads from a Bedrock stack (#1190): damage and the glint from the stack, the name, and the
+ * Item components the runtime reads from a Bedrock stack (#1190): damage and the glint from the stack, the name, the contents of a bundle (#1762), and the
  * components kept beside the stack. Other components have no Bedrock counterpart to read.
  */
 export const readableItemComponents: ReadonlySet<string> = new Set([
-  "minecraft:damage", "minecraft:enchantment_glint_override", nameTagComponent, "minecraft:item_name", customData, customModelData,
+  "minecraft:damage", "minecraft:enchantment_glint_override", nameTagComponent, "minecraft:item_name", customData, customModelData, bundleContents,
 ]);
 
 /** Why an item path or its filters cannot be read, when they refer to a component outside {@link readableItemComponents}. */

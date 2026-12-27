@@ -1,5 +1,5 @@
 import type { NbtCompound, NbtTag } from "../nbt/nbt.ts";
-import { readJsonText, readNbtPath, type ArgumentValue, type ItemComponent, type NbtPathNode } from "./arguments.ts";
+import { readJsonText, readNbtPath, type ArgumentValue, type ItemComponent, type NbtPathNode, type StackCopy } from "./arguments.ts";
 import { settleLegacyCount } from "../features/item/legacy-count.ts";
 import { VANILLA_ITEM_KEYS } from "./legacy-item-keys.ts";
 import { legacyTagComponents, legacyTagProblem } from "./legacy-item-tag.ts";
@@ -156,8 +156,9 @@ function normalizePath(path: NbtPathNode[], source: string | undefined, write: P
   if (source === "entity") path = normalizeStackPath(normalizeRootFilter(path));
   const display = source === "entity" ? normalizeDisplayItemPath(path) : undefined;
   if (display) return display;
-  if (source === "storage" || !hasTagPath(path)) return path;
   const root = keyOf(path[0]);
+  // Storage and the `data` of a marker hold what the author wrote, and copied stacks in the author's form (#1762).
+  if (source === "storage" || source === "entity" && root === "data" || !hasTagPath(path)) return path;
   let tagIndex: number | undefined;
   if (root && source === "entity" && ENTITY_ITEMS.has(root)) tagIndex = 1;
   if (root && (source === "entity" && ENTITY_ITEM_LISTS.has(root) || source === "block" && root === "Items")) {
@@ -176,6 +177,34 @@ function normalizePath(path: NbtPathNode[], source: string | undefined, write: P
   if (write && key !== undefined && VANILLA_ITEM_KEYS.has(key)) return `旧アイテム tag の '${key}' への書き込み・削除はコンポーネントの検証や生成を伴う`;
   if (key === undefined || VANILLA_ITEM_KEYS.has(key)) return "旧アイテム tag 全体または専用フィールドを参照する NBT パスを変換できない";
   return [...components, keyNode(CUSTOM_DATA), ...path.slice(tagIndex + 1)];
+}
+
+/** Where the runtime holds stacks that a path selects whole. Undefined for the parts of a stack and for other NBT. */
+function stackPlace(kind: string | undefined, path: readonly NbtPathNode[]): StackCopy["at"] | undefined {
+  if (kind !== "block" && kind !== "entity") return;
+  const isTest = (node: NbtPathNode | undefined) => node?.kind === "filter" && node.compound === true;
+  const rest = path.slice(Number(isTest(path[0])));
+  if (!rest.length) return "root";
+  if (isTest(rest.at(-1))) rest.pop();
+  const [root, entry, ...parts] = rest, key = keyOf(root) ?? "";
+  if (kind === "block" ? key === "Items" : ENTITY_ITEM_LISTS.has(key)) return !parts.length && entry?.kind !== "key" ? "stack" : undefined;
+  if (entry || !(kind === "block" ? key === "item" : ENTITY_ITEMS.has(key))) return;
+  return kind === "entity" && key === "item" ? "display" : "stack";
+}
+
+/** Storage and other NBT keep stacks in the form of the author's version, so whole stacks change it on the way (#1762). */
+function stackCopy(nodes: readonly ParsedNode[], index: number, owner: string): StackCopy | undefined {
+  const pathOf = (node: ParsedNode | undefined) => node?.value?.kind === "nbtPath" ? node.value.path : [];
+  if (owner === "function" && nodes[1]?.name === "with") {
+    const at = stackPlace(nodes[2]?.name, pathOf(nodes[index]));
+    return at && { to: "legacy", at };
+  }
+  if (owner !== "data" || nodes[0]?.name !== "modify" || nodes[index]!.name !== "targetPath") return;
+  const from = nodes.findIndex((node, i) => i > index && node.kind === "literal" && node.name === "from");
+  if (from < 0) return;
+  const source = stackPlace(nodes[from + 1]?.name, pathOf(nodes[from + 3])), target = stackPlace(nodes[1]?.name, pathOf(nodes[index]));
+  if (source && !target) return { to: "legacy", at: source };
+  return target && !source ? { to: "modern", at: target } : undefined;
 }
 
 /** `Count` became an int `count`. Filters compare tag types, so the number changes type too. */
@@ -405,7 +434,9 @@ function normalizeValue(nodes: ParsedNode[], index: number, owner: string): Argu
     // The source literal precedes the single block position, entity or storage ID argument.
     const source = nodes[index - 2]?.name;
     const path = normalizePath(value.path, source, pathWrite(nodes, index, owner));
-    return typeof path === "string" ? path : { ...value, path: source === "block" ? normalizeBlockPath(path) : path };
+    if (typeof path === "string") return path;
+    const copy = stackCopy(nodes, index, owner);
+    return { ...value, path: source === "block" ? normalizeBlockPath(path) : path, ...(copy && { copy }) };
   }
   const summoned = owner === "summon" && nodes[0]?.value?.kind === "resource" ? nodes[0].value.id : undefined;
   if (value?.kind === "nbt" && summoned === "minecraft:area_effect_cloud") return { ...value, value: cloudContents(value.value) };

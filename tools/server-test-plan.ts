@@ -176,6 +176,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/features/item/components.ts",
   "packages/core/src/features/item/enchantments.ts",
   "packages/core/src/features/item/legacy-count.ts",
+  "packages/core/src/features/item/legacy-stack.ts",
   "packages/core/src/features/item/lore-data.ts",
   "packages/core/src/features/item/name.ts",
   "packages/core/src/features/loot/legacy-tag.ts",
