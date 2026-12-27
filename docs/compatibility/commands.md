@@ -114,7 +114,7 @@
 | 飾り壺の `item` | 読み出しと条件だけ。`id`・`count`・`components` の範囲は容器の `Items` と同じ。書き込みと `setblock decorated_pot{item:…}` は不可（[読み方と制限](#飾り壺の-item)） |
 | 動いているピストン | `blockState`・`progress`・`extending`・`facing`・`source` の条件だけ（[範囲と制限](#動いているピストン)）。書き込みは不可 |
 | ほかのキー（`Lock`・`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
-| 1.20.4 以前の書き方 | `Count` と、`tag` の独自のキーと `CustomModelData` は新しい形に直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器から storage に写した値は新しい形（`count`・`components`）になる |
+| 1.20.4 以前の書き方 | `Count` と、`tag` の独自のキーと `CustomModelData` は新しい形に直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器から storage にアイテムごと写した値は新しい形（`count`・`components`）になる |
 
 ### 動いているピストン
 
@@ -178,6 +178,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `if\|unless block`・`fill … replace`・`clone … filtered`（そのほかの、BE に残らない状態） | 状態が違うブロックを見分けられず、条件は `if` も `unless` も失敗する。[対象の一覧](#be-のブロックに残らない状態) | 同上 |
 | `if\|unless block`（`stone`・`sand`・`dirt` など 12 種類） | BE の条件は、昔 ID を共有していた別の種類（`stone` と花崗岩など）にも一致する。ランタイムは種類の ID も比べる。コマンドブロックに残す `if` には別の種類を除く条件を足し、`unless` を含むチェーンはランタイムで動かす | [実測](../findings/35-execute-if-unless-の条件-377/09-旧-ID-を引き継ぐ種類の条件-1500.md) |
 | `clone … filtered`（同じ 12 種類） | BE の `clone` は別の種類も写す。コマンドブロックの `clone` はチェーンごとランタイムで動かし、範囲に別の種類があれば、ランタイムがブロックを選んで 1 個ずつ写す | [実測](../findings/05-コマンドの意味の違い/1547-clone-filter-shared-ids.md) |
+| `if\|unless block`・`fill … replace`・`clone … filtered`（`water_cauldron`・`wall_torch`・壁の頭など） | BE では空の大釜・床の松明・床の頭と同じ ID の状態違いになる。条件は状態で区別する。コマンドブロックに残す `if` には別のブロックを除く条件を足し、`unless`・`fill`・`clone` を含むチェーンはランタイムで動かす。範囲が重なる `clone … filtered … force` は変換しない | [実測](../findings/35-execute-if-unless-の条件-377/10-同じ-ID-の別のブロックの条件-1568.md) |
 | `clone … filtered`・`masked`（範囲の重なり） | `force`・`move` がなければ Java は失敗するが、BE の `clone` は写す。ランタイムが座標を調べて失敗させる。コマンドブロックの `clone` は、重なるとわかればチェーンごとランタイムで動かし、変換時にわからなければ警告を出して BE のコマンドのまま残す | [実測](../findings/05-コマンドの意味の違い/1587-clone-overlap.md) |
 | `execute if block`・`blocks`（空気） | BE の空気は1種類なので、`air`・`cave_air`・`void_air` を同じ空気とみなす | [実測](../findings/35-execute-if-unless-の条件-377/04-空気の条件-1223.md) |
 | `execute if biome`・`loaded` | 読み込み範囲の境界は Java と比べていない | [実測](../findings/35-execute-if-unless-の条件-377/02-ランタイムのワールド読み取り-470.md) |

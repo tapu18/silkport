@@ -4,10 +4,11 @@ import type { RuntimeState } from "../../runtime/command.ts";
 import { entityTarget, selectRuntimeEntities, type ExecutionContext, type RuntimeEntity } from "../../runtime/context.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { dataGetResult, editNbt, executeStorageCommand, modificationValues, type SourceReader } from "../storage/runtime.ts";
+import { readBlockPath } from "../item/legacy-count.ts";
 import { isDisplayField } from "../entity/display-schema.ts";
 import { displayTextSource } from "../text/resolve.ts";
 import { mergeNbt } from "../../runtime/nbt-mutation.ts";
-import { getNbtPath } from "../../runtime/nbt-path.ts";
+import { getNbtPath, isNbtArray } from "../../runtime/nbt-path.ts";
 import { blockPosition } from "../../runtime/world.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { assessEntityNbt, entityNbtForm, entityNbtProblem, rootMergeRejection } from "./capability.ts";
@@ -37,7 +38,7 @@ function sourceReader(state: RuntimeState, ir: CommandIR, context: ExecutionCont
     }
     const root = kind === "block" ? state.host?.readBlockNbt?.(context.dimension, blockPosition(node, ir.source, context, state.host)) : undefined;
     if (!root) return fail("unsupported block NBT source: no block entity data exposed by the host");
-    return "success" in root ? root : getNbtPath(root, path ?? []);
+    return "success" in root ? root : readBlockPath(root, path ?? []);
   };
 }
 
@@ -45,11 +46,11 @@ function sourceReader(state: RuntimeState, ir: CommandIR, context: ExecutionCont
 function targetProblem(nodes: ParsedNode[], targets: readonly NbtTag[]): string | undefined {
   const operation = nodes[4]!.name;
   if (operation === "merge") return targets.every(tag => tag.type === "compound") ? undefined : "expected a compound at the target path";
-  if (targets.some(tag => ["byteArray", "intArray", "longArray"].includes(tag.type))) return "unsupported entity NBT: inserting into typed arrays is not supported";
-  if (targets.some(tag => tag.type !== "list")) return "expected a list at the target path";
+  const lists = targets.filter(tag => tag.type === "list" || isNbtArray(tag));
+  if (lists.length < targets.length) return "expected a list at the target path";
   const index = operation === "insert" && nodes[5]?.value?.kind === "number" ? nodes[5].value.value : 0;
   // A negative index counts from the end, where -1 appends.
-  if (targets.some(tag => tag.type === "list" && (index < 0 ? -index - 1 : index) > tag.value.length)) return `invalid list index: ${index}`;
+  if (lists.some(tag => (index < 0 ? -index - 1 : index) > tag.value.length)) return `invalid list index: ${index}`;
 }
 
 function executeWrite(state: RuntimeState, ir: CommandIR, context: ExecutionContext, entity: RuntimeEntity, write: "modify" | "merge" | "remove"): ExecutionResult {
@@ -69,8 +70,8 @@ function executeWrite(state: RuntimeState, ir: CommandIR, context: ExecutionCont
   if (nodes[4]!.name === "set") return apply([{path: target.path, value: last, blocks}]);
   if (target.path[0]?.kind !== "filter") {
     const first = target.path[0];
-    // Lists of mixed types came with the SNBT text format in 1.21.5. Display NBT is normalized afterwards.
-    const mixed = textFormat !== "json" || first?.kind === "key" && isDisplayField(first.key);
+    // Lists of mixed types came with the SNBT text format in 1.21.5. Display NBT is normalized afterwards, but for the data of an item.
+    const mixed = textFormat !== "json" || first?.kind === "key" && first.key !== "item" && isDisplayField(first.key);
     return apply([{path: target.path, value: last, blocks, edit: root => {
       const problem = targetProblem(nodes, getNbtPath(root, target.path));
       if (problem) return problem;
