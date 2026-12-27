@@ -174,13 +174,25 @@ export interface SmokeClick {
  * clicks are on the interaction entity nearest to `at`. `break` hits a block with the held item until it is gone, `hold`
  * takes an item of the hotbar in hand. With `land`, a move fails unless the player stands there afterwards. `expect` does
  * nothing in the world: it fails unless the work's own state says so within `ticks` (#1595).
+ *
+ * `walk` goes to `to` in a straight line. `throw` drops `count` of the held item, `use` right-clicks a block with it, and
+ * `put` and `take` move items between the inventory and a container. `hit` strikes the nearest entity of a Bedrock type,
+ * waiting up to `ticks` for it to come within reach (#1732).
  */
+export type BlockFace = "up" | "down" | "north" | "south" | "west" | "east";
 export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "move"; to: [x: number, y: number, z: number]; dimension?: "overworld" | "nether" | "the_end"; land?: boolean }
   | { do: "press" | "break"; at: [x: number, y: number, z: number] }
   | { do: "stand"; at: [x: number, y: number, z: number]; hold: number }
   | { do: "right_click" | "left_click"; at: [x: number, y: number, z: number] }
   | { do: "hold"; item: string }
+  | { do: "walk"; to: [x: number, y: number, z: number] }
+  | { do: "throw"; count: number; toward?: [x: number, y: number, z: number] }
+  | { do: "use"; at: [x: number, y: number, z: number]; face: BlockFace }
+  /** `slot` is the container's. */
+  | { do: "put" | "take"; at: [x: number, y: number, z: number]; item: string; count: number; slot?: number }
+  /** With `at`, only an entity within 1 block of it. */
+  | { do: "hit"; type: string; at?: [x: number, y: number, z: number] }
   /** `key` is an entry at the root of the storage. `block` is a Bedrock block type. */
   | { do: "expect"; storage: string; key: string; value: number | string }
   | { do: "expect"; at: [x: number, y: number, z: number]; block: string }
