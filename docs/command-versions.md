@@ -119,7 +119,7 @@ JSON テキストの `show_item` は、文字列と真偽値の型を保持で�
 ## コーパスでの利用
 
 ```sh
-python3 -I scripts/dump_commands.py sample-map > /tmp/commands.jsonl
+python3 -I scripts/dump_commands.py worlds > /tmp/commands.jsonl
 node tools/parse-corpus.ts /tmp/commands.jsonl
 node tools/parse-corpus.ts /tmp/commands.jsonl --java
 ```
@@ -177,6 +177,10 @@ marker の `data`、アイテムの独自のキー、storage は作品のデー�
 1.20.3 からはその多くを拒否する。`lenient-text.ts` が 1.20.2 の読み方の結果を、後の版も同じに読む JSON に直す。
 コマンドの引数はパーサが版を見て、NBT の中の文字列（`CustomName`・看板の `messages`・表示エンティティの `text`・アイテムの `display`・本の `pages`）は境界の正規化が、
 ルートテーブルの `set_name`・`set_lore`・`set_nbt` は `readLootTable` が直す。`{"text":null}` など 1.20.2 も読まないテキストの行は、構文エラーとして報告する。
+
+データパックの JSON の値の型は、1.20.2 より前の版だけが緩く読む（#1682、[実測](findings/23-Java-版別シナリオの記録-216/1682-loose-json-values.md)）。
+変換器はその版に限り、predicate の `state` の数値・真偽値・整数の範囲、`flags` の文字列・数値、スコアの範囲の整数の文字列、`type` のない `type_specific` と、
+ルートテーブルの `add`・`replace` の文字列を旧版の意味で読む。進捗の空の `requirements` は 1.20.3 より前の版で、省いたときと同じに読む。
 
 テキスト形式の境目は安定リリース1.21.4と1.21.5で確認した。`textFormatFor` は
 DataVersion 4325、パック形式71を境にする。スナップショットでの最初の導入版は対象外。
