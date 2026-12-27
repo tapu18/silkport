@@ -1,7 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { BedrockServer, jsonLines } from "@je2be/bridge";
+import { BedrockServer, jsonLines, waitForLog } from "@je2be/bridge";
 import { loadScenarioDatapack, startScenarioJava } from "../../bridge/src/scenario/datapack.ts";
 import { buildConvertedWorld } from "../../bridge/src/scenario/run.ts";
 
@@ -122,7 +122,7 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
       await bds!.waitForLog(line => line.includes("[je2be] datapacks loaded:"), 30_000, "datapacks");
       const from = bds!.log.length;
       bds!.console(`scriptevent probe:plates ${message}`);
-      await bds!.waitForLog(line => line.includes("PLATES {"), 60_000, "plates");
+      await waitForLog(bds!.log, line => line.includes("PLATES {"), 60_000, from);
       const actual = jsonLines<{error?: string; pressed: Pressed; placed: number; pushed: string[]}>(bds!.log, "PLATES", from).at(-1)!;
       expect(actual.error, bds!.log.join("\n")).toBeUndefined();
       return actual;
