@@ -80,3 +80,130 @@ it("handoff:worlds finds the button that stops the runtime only with the world's
     expect(summary("without")).toMatch(/\| 操作は未確認 \| 通過 \|$/);
   } finally { rmSync(work, { recursive: true, force: true }); }
 }, 600_000);
+
+/** Every other operation in a made-up world: once where the player can do it, judged by the world's own state, and once where not (#1732). */
+it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it could not", async () => {
+  await setupJavaGrammar(javaGrammarSources().find((source) => source.version === fixedJavaVersion)!);
+  const work = mkdtempSync(join(tmpdir(), "je2be-handoff-inputs-"));
+  try {
+    const flag = (key: string) => `run data modify storage demo: ${key} set value 1`;
+    const count = (key: string, condition: string) => `execute store result storage demo: ${key} int 1 ${condition}`;
+    const datapack: ScenarioDatapack = { functions: {
+      "demo:tick": [
+        `execute positioned 14.5 -60 8.5 if entity @a[distance=..1] ${flag("walked")}`,
+        "execute positioned 20.5 -60 4.5 as @a[distance=..0.8] run tp @s 20.5 -60 20.5",
+        `execute positioned 6.5 -60 14.5 as @e[type=item,distance=..3] ${flag("landed")}`,
+        `execute positioned 6.5 -60 14.5 store result storage demo: thrown int 1 run data get entity @e[type=item,distance=..3,limit=1] Item.count`,
+        count("chest", "run data get block 4 -60 24 Items[{Slot:3b}].count"),
+        count("chickens", "if entity @e[type=chicken]"),
+        `execute if entity @e[type=small_fireball] ${flag("shot")}`,
+        `execute positioned 28.5 -60 24.5 if entity @a[distance=..0.4] ${flag("still")}`,
+        `execute positioned 29.3 -60 24.5 if entity @a[distance=..0.2] ${flag("pushed")}`,
+      ],
+      "demo:gear": ["give @a diamond 5", "give @a dirt 2", "give @a iron_axe", "give @a red_dye"],
+      "demo:shoot": ["schedule function demo:fire 40t"],
+      "demo:fire": ["setblock 24 -58 28 redstone_block"],
+      "demo:push": ["schedule function demo:extend 40t"],
+      "demo:extend": ["setblock 26 -60 24 redstone_block"],
+    }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } } };
+    const buttons: [Vec3, string][] = [[[4, -59, 4], "gear"], [[8, -59, 4], "shoot"], [[12, -59, 4], "push"]];
+    const java = await startScenarioJava(datapack);
+    try {
+      await java.exec("tick freeze");
+      const log: string[] = [];
+      for (const run of ["forceload add 0 0 47 47", "gamerule spawn_mobs false", "setworldspawn 6 -60 8"]) await javaAction(java, { run }, log);
+      await loadScenarioDatapack(java, datapack, log);
+      await javaAction(java, { commandBlocks: buttons.map(([pos, name]) => ({
+        pos, kind: "impulse" as const, facing: "south" as const, alwaysActive: false, command: `function demo:${name}`,
+      })) }, log);
+      for (const [[x, y, z]] of buttons) {
+        await javaAction(java, { run: `setblock ${x} ${y} ${z + 1} ${javaButton({ label: "", pos: [x, y, z + 1], facing: "south" }, false)}` }, log);
+      }
+      for (const run of [
+        // A step on the way, and a wall
+        "setblock 11 -60 8 stone", "fill 17 -60 6 17 -58 10 stone",
+        "setblock 4 -60 24 chest", "item replace block 4 -60 24 container.0 with emerald 3", 'setblock 6 -60 24 barrel{lock:{items:"minecraft:barrier"}}',
+        "setblock 8 -60 24 oak_log", 'setblock 10 -60 24 oak_sign[rotation=8]{front_text:{messages:["a","","",""]}}', "setblock 12 -60 24 glass",
+        'summon chicken 6.5 -60 30.5 {NoAI:1b,Health:1f}',
+        "setblock 24 -59 28 dispenser[facing=west]", "item replace block 24 -59 28 container.0 with fire_charge",
+        "setblock 27 -60 24 piston[facing=east]",
+      ]) await javaAction(java, { run }, log);
+      await java.dump({});
+      cpSync(java.worldDirectory, join(work, "world"), { recursive: true });
+    } finally { await java.stop(); }
+
+    const chest: Vec3 = [4, -60, 24], judge = (key: string, value: number) => ({ do: "expect", storage: "demo:", key, value });
+    // [operation, the error when the player cannot do it]
+    const steps: [{ do: string; [key: string]: unknown }, string?][] = [
+      [{ do: "move", to: [6.5, -60, 7.5] }],
+      [{ do: "throw" }, "the hand has 0 items"],
+      [{ do: "use", at: [6, -61, 9] }, "the hand is empty"],
+      [{ do: "press", at: [4, -59, 5], label: "gear", ticks: 20 }],
+      // Over the step, into the wall, and onto a spot that moves the player away
+      [{ do: "move", to: [8.5, -60, 8.5] }],
+      [{ do: "walk", to: [14.5, -60, 8.5] }],
+      [judge("walked", 1)],
+      [{ do: "walk", to: [19.5, -60, 8.5] }, "the way is blocked"],
+      [{ do: "move", to: [20.5, -60, 8.5] }],
+      [{ do: "walk", to: [20.5, -60, 1.5] }],
+      [{ do: "move", to: [6.5, -60, 11.5] }],
+      [{ do: "hold", item: "minecraft:diamond" }],
+      [{ do: "throw", count: 6 }, "the hand has 5 items"],
+      [{ do: "throw", count: 2, toward: [6.5, -60, 15.5] }],
+      [judge("landed", 1)],
+      [judge("thrown", 2)],
+      [{ do: "move", to: [6.5, -60, 22.5] }],
+      [{ do: "put", at: chest, item: "minecraft:diamond", count: 4 }, "3 of 4 minecraft:diamond there"],
+      [{ do: "put", at: chest, item: "minecraft:diamond", count: 1, slot: 0 }, "no room"],
+      [{ do: "put", at: chest, item: "minecraft:diamond", count: 2, slot: 3 }],
+      [judge("chest", 2)],
+      [{ do: "take", at: chest, item: "minecraft:emerald", count: 3 }],
+      [{ do: "take", at: chest, item: "minecraft:emerald" }, "0 of 1 minecraft:emerald there"],
+      [{ do: "hold", item: "minecraft:emerald" }],
+      [{ do: "put", at: [6, -60, 24], item: "minecraft:emerald" }, "the container is locked"],
+      [{ do: "put", at: [8, -60, 24], item: "minecraft:emerald" }, "not a container: minecraft:oak_log"],
+      [{ do: "use", at: [8, -60, 24] }, "minecraft:emerald does nothing there"],
+      [{ do: "hold", item: "minecraft:iron_axe" }],
+      [{ do: "use", at: [8, -60, 24], face: "north" }],
+      [{ do: "expect", at: [8, -60, 24], block: "minecraft:stripped_oak_log" }],
+      [{ do: "hold", item: "minecraft:red_dye" }],
+      [{ do: "use", at: [10, -60, 24], face: "north" }],
+      [{ do: "throw" }, "the hand has 0 items"],
+      [{ do: "hold", item: "minecraft:dirt" }],
+      [{ do: "use", at: [12, -61, 24] }, "minecraft:dirt does nothing there"],
+      [{ do: "use", at: [12, -60, 24], face: "north" }],
+      [{ do: "expect", at: [12, -60, 23], block: "minecraft:dirt" }],
+      [{ do: "use", at: [20, -61, 24] }, "too far"],
+      [{ do: "move", to: [6.5, -60, 28.5] }],
+      [judge("chickens", 1)],
+      [{ do: "hit", type: "minecraft:cow" }, "no minecraft:cow"],
+      [{ do: "hit", type: "minecraft:chicken", at: [6.5, -60, 40.5] }, "no minecraft:chicken"],
+      [{ do: "hit", type: "minecraft:chicken" }],
+      [judge("chickens", 0)],
+      [{ do: "move", to: [8.5, -60, 7.5] }],
+      [{ do: "press", at: [8, -59, 5], label: "shoot", ticks: 1 }],
+      [{ do: "move", to: [12.5, -60, 28.5], ticks: 1 }],
+      [{ do: "hit", type: "minecraft:small_fireball", ticks: 100 }],
+      [judge("shot", 1)],
+      [{ do: "move", to: [12.5, -60, 7.5] }],
+      [{ do: "press", at: [12, -59, 5], label: "push", ticks: 1 }],
+      // The piston pushes the player who has walked in front of it.
+      [{ do: "move", to: [28.5, -60, 22.5], ticks: 1 }],
+      [{ do: "walk", to: [28.5, -60, 24.5] }],
+      [judge("still", 1)],
+      [{ do: "expect", storage: "demo:", key: "pushed", value: 1, ticks: 60 }],
+    ];
+    const file = join(work, "actions.json"), out = join(work, "out");
+    writeFileSync(file, JSON.stringify({ actions: steps.map(([step]) => ({ ticks: step.do === "expect" ? 20 : 5, ...step })) }));
+    spawnSync(process.execPath, [join(repoRoot, "tools/handoff-worlds.ts"), "--maps-only", "--out", out, "--ticks", "60",
+      "--map", `inputs=${join(work, "world")}`, "--actions", `inputs=${file}`], { cwd: repoRoot, stdio: "inherit", timeout: 500_000 });
+    const { worlds } = JSON.parse(readFileSync(join(out, "handoff.json"), "utf8")) as { worlds: World[] };
+    const actions = worlds[0]!.bedrockActions!.player.actions;
+    console.log(actions.map((action, i) => `${i} ${JSON.stringify(steps[i]![0])} ${action.error ?? "ok"} ${action.position}`).join("\n"));
+    expect(actions.map(({ done, stopped }) => [done, stopped])).toEqual(steps.map(([, error]) => [error === undefined, false]));
+    for (const [i, [, error]] of steps.entries()) if (error) expect(actions[i]!.error).toContain(error);
+    const at = (step: object) => actions[steps.findIndex(([other]) => JSON.stringify(other) === JSON.stringify(step))]!.position!;
+    // Moved away by the world, which ends the walk
+    expect(at({ do: "walk", to: [20.5, -60, 1.5] })[2]).toBeCloseTo(20.5, 0);
+  } finally { rmSync(work, { recursive: true, force: true }); }
+}, 600_000);

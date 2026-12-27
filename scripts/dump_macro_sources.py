@@ -3,36 +3,28 @@
 
 Usage: python3 -I scripts/dump_macro_sources.py <worlds directory> > /tmp/macro-sources.jsonl
 Each world/standalone pack is isolated; function IDs and commands are private.
-This mirrors dump_commands.py's archive traversal and does not resolve enabled packs,
-pack priority, overlays or function tags.
+Functions are those the world's version reads, overlays included, as in dump_commands.py (needs Node).
+Enabled packs, pack priority and function tags are not resolved.
 """
 import io, json, re, sys, zipfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from dump_commands import function_lines
+from dump_commands import data_version, datapack_files, function_lines
 import extract_command_blocks as ex
 
 
 def scan(z, scope, emit):
     names = z.namelist()
     levels = [n for n in names if n == 'level.dat' or n.endswith('/level.dat')]
-    def functions(archive, prefix, world):
-        for name in archive.namelist():
-            if not name.startswith(prefix):
+    def functions(prefix, dv, world):
+        for archive, _pf, source, name in datapack_files(z, prefix, dv):
+            if source != 'fn':
                 continue
-            rel = name[len(prefix):]
-            if name.endswith('.mcfunction'):
-                match = re.search(r'(?:^|/)data/([^/]+)/(?:functions|function)/(.+)\.mcfunction$', rel)
-                if match:
-                    ident = match.group(1) + ':' + match.group(2)
-                    for line in function_lines(archive.read(name).decode('utf-8', 'replace')):
-                        emit({'scope': world, 'function': ident, 'cmd': line})
-            elif prefix and name.lower().endswith('.zip'):
-                try:
-                    with zipfile.ZipFile(io.BytesIO(archive.read(name))) as pack:
-                        functions(pack, '', world)
-                except (zipfile.BadZipFile, OSError):
-                    pass
+            path = name[len(prefix):] if archive is z else name
+            match = re.search(r'(?:^|/)data/([^/]+)/functions?/(.*)\.mcfunction$', path)
+            ident = match.group(1) + ':' + match.group(2)
+            for line in function_lines(archive.read(name).decode('utf-8', 'replace')):
+                emit({'scope': world, 'function': ident, 'cmd': line})
     if levels:
         for i, level in enumerate(levels):
             base = level[:-len('level.dat')]
@@ -40,9 +32,9 @@ def scan(z, scope, emit):
             for c in ex.command_blocks(z, base):
                 if c['cmd'].strip():
                     emit({'scope': world, 'function': None, 'cmd': c['cmd']})
-            functions(z, base + 'datapacks/', world)
+            functions(base + 'datapacks/', data_version(z, base), world)
     elif 'pack.mcmeta' in names and any(n.startswith('data/') for n in names):
-        functions(z, '', scope)
+        functions('', None, scope)
     else:
         for i, name in enumerate(names):
             if name.lower().endswith('.zip') and 'resource' not in name.lower():
