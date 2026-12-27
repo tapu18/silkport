@@ -3,8 +3,8 @@ import type { BlockFace, PlayerAction } from "../packages/bridge/src/probe-contr
 
 const kinds = {
   move: ["to", "dimension", "land"], press: ["at"], stand: ["at", "hold"], right_click: ["at", "tag"], left_click: ["at"],
-  break: ["at"], hold: ["item"], jump: [],
-  walk: ["to"], throw: ["count", "toward"], use: ["at", "face"], put: ["at", "item", "count", "slot"], take: ["at", "item", "count", "slot"], hit: ["type", "at"],
+  break: ["at"], hold: ["item"], jump: [], sneak: ["hold"],
+  walk: ["to"], throw: ["count", "toward"], use: ["at", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at", "toward"],
   expect: ["storage", "key", "value", "score", "objective", "at", "block"], wait: [],
 } as const;
 const maxSteps = 1000;
@@ -55,11 +55,12 @@ export function parseActions(text: string): PlayerAction[] {
         return { ...common, do: "use", at: position("at", true), face: face as BlockFace };
       }
       case "put": case "take": {
-        const { slot } = fields;
+        const { slot, swap } = fields;
+        if (swap !== undefined && (typeof swap !== "boolean" || slot === undefined)) return fail("swap は true か false で、slot が要ります");
         if (slot !== undefined && (!Number.isInteger(slot) || Number(slot) < 0 || Number(slot) > 53)) return fail("slot は 0〜53 の整数");
-        return { ...common, do: kind as "put" | "take", at: position("at", true), item: text("item"), count: count(), ...(slot !== undefined && { slot: Number(slot) }) };
+        return { ...common, do: kind as "put" | "take", at: position("at", true), item: text("item"), count: count(), ...(slot !== undefined && { slot: Number(slot) }), ...(swap === true && { swap }) };
       }
-      case "hit": return { ...common, do: "hit", type: text("type"), ...(fields.at !== undefined && { at: position("at", false) }) };
+      case "hit": return { ...common, do: "hit", type: text("type"), ...(fields.at !== undefined && { at: position("at", false) }), ...(fields.toward !== undefined && { toward: position("toward", false) }) };
       case "hold": return { ...common, do: "hold", item: text("item") };
       case "expect": {
         const given = kinds.expect.filter((key) => fields[key] !== undefined).join("・");
@@ -75,6 +76,7 @@ export function parseActions(text: string): PlayerAction[] {
         return { ...common, do: "expect", storage: text("storage"), key: text("key"), value };
       }
       case "stand": return { ...common, do: "stand", at: position("at", true), hold: whole("hold", fields.hold) };
+      case "sneak": return { ...common, do: "sneak", hold: whole("hold", fields.hold) };
       case "wait": case "jump": return { ...common, do: kind as "wait" | "jump" };
       case "right_click": if (fields.tag !== undefined) {
         return fields.at === undefined ? { ...common, do: "right_click", tag: text("tag") } : fail("right_click は at か tag のどちらか");
@@ -90,20 +92,21 @@ export const readActions = (path: string): PlayerAction[] => parseActions(readFi
 export function describeAction(action: PlayerAction): string {
   const names = {
     move: "移動", press: "ボタン・レバー", stand: "感圧板", right_click: "右クリック", left_click: "左クリック",
-    break: "壊す", hold: "持つ", jump: "跳ぶ",
+    break: "壊す", hold: "持つ", jump: "跳ぶ", sneak: "しゃがむ",
     walk: "歩く", throw: "投げる", use: "ブロックに使う", put: "容器に入れる", take: "容器から取る", hit: "殴る", expect: "判定", wait: "待つ",
   };
   const details = (): string => {
     switch (action.do) {
       case "wait": return `${action.ticks} tick`;
       case "jump": return "";
+      case "sneak": return `${action.hold} tick`;
       case "hold": return action.item;
       case "move": return action.to.join(" ") + (action.land ? "（着地を確かめる）" : "");
       case "walk": return action.to.join(" ");
       case "throw": return `${action.count} 個${action.toward ? `（${action.toward.join(" ")} へ）` : ""}`;
       case "use": return `${action.at.join(" ")}（${action.face}）`;
-      case "put": case "take": return `${action.at.join(" ")} ${action.item} ${action.count} 個${action.slot === undefined ? "" : `（スロット ${action.slot}）`}`;
-      case "hit": return action.type + (action.at ? ` ${action.at.join(" ")}` : "");
+      case "put": case "take": return `${action.at.join(" ")} ${action.item} ${action.count} 個${action.slot === undefined ? "" : `（スロット ${action.slot}${action.swap ? "と入れ替え" : ""}）`}`;
+      case "hit": return action.type + (action.at ? ` ${action.at.join(" ")}` : "") + (action.toward ? `（${action.toward.join(" ")} へ）` : "");
       case "stand": return `${action.at.join(" ")}（${action.hold} tick）`;
       case "right_click": return "tag" in action ? `タグ ${action.tag}` : action.at.join(" ");
       case "expect": return "score" in action ? `${action.objective} ${action.score} = ${action.value}` : "block" in action ? `${action.at.join(" ")} = ${action.block}` : `${action.storage} ${action.key} = ${action.value}`;

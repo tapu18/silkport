@@ -356,7 +356,7 @@ Actions の `version-canary` artifact に全部の軸の結果をまとめる。
 
 定期実行が失敗するか打ち切られると、`report` ジョブが候補の版と各軸の結果を載せた Issue（題は `Version canary: 候補の検証が失敗（<候補の組>）`）を 1 件作る。同じ候補の組では、閉じた後も作り直さない。検出そのものの失敗は、同じ題の Issue が開いていないときに作る。手動実行と PR では Issue を作らず、同じ内容を summary に出す。
 
-canary 関連の変更を含む PR では、候補のある軸ごとに API の導入と `npm run check`、サーバーと対応表の準備、代表実機テストを行い、候補版による失敗では PR を止めない。代表テストは `bridge.servers.test.ts`（Java と BDS、beta API）と `bundle.servers.test.ts`（安定版 API でのランタイムバンドルの読み込みとスコア命令）を実行する。`outcomes.txt` では再記録と台帳生成が `skipped` になる。同じ PR への追送は古い canary を取り消す。定期・手動実行はそれぞれ別のグループでフル検証を行う。
+canary 関連の変更を含む PR（単体テスト `tools/version-*.test.ts` だけの変更は除く。#1720）では、候補のある軸ごとに API の導入と `npm run check`、サーバーと対応表の準備、代表実機テストを行い、候補版による失敗では PR を止めない。検出が外部のサービスの一時的な障害（429・5xx・通信エラー・API の回数制限）で失敗したときも、警告を出して候補の比較を飛ばす。管理プログラムは PR のチェックがすべて成功するまでマージせず、変更と無関係な障害で PR が止まるため。定期・手動実行では失敗させる。代表テストは `bridge.servers.test.ts`（Java と BDS、beta API）と `bundle.servers.test.ts`（安定版 API でのランタイムバンドルの読み込みとスコア命令）を実行する。`outcomes.txt` では再記録と台帳生成が `skipped` になる。同じ PR への追送は古い canary を取り消す。定期・手動実行はそれぞれ別のグループでフル検証を行う。
 
 版を正式に上げる際は別の作業ブランチで次を行う。
 

@@ -100,6 +100,9 @@ export class RuntimeState {
   /** Sees the borders of every function line, and may answer for one (#1593). Absent in converted worlds. */
   lines: LineObserver | undefined;
 
+  /** Runs functions as closures instead of interpreting them (#1627, `closures.ts`). Absent unless switched on. */
+  closures: FunctionClosures | undefined;
+
   constructor(host?: ExecutionHost) {
     this.host = host;
   }
@@ -113,6 +116,12 @@ export interface LineObserver {
    */
   enter(ir: CommandIR, context: ExecutionContext, kept: boolean, name: string, number: number): Outcome | undefined;
   leave(outcome: Outcome): void;
+}
+
+/** Runs a function whose lines were assembled into closures (#1627). */
+export interface FunctionClosures {
+  /** Run the function with its lines at `depth`, or give undefined when the interpreter has to. Throws `ExecutionStop`. */
+  run(id: string, execution: Execution, context: ExecutionContext, depth: number): Outcome | undefined;
 }
 
 /** Advance one tick and yield its callbacks in registration order. */
@@ -177,94 +186,137 @@ export type Outcome = ExecutionResult & {
   stored?: boolean;
 };
 type NativeRequest = {kind: "native"; command: NonNullable<CommandIR["command"]>; context: ExecutionContext; source: string};
-type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller that also take this line's results (#1666). */ stores?: readonly Store[] | undefined} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext};
+type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller that also take this line's results (#1666). */ stores?: readonly Store[] | undefined} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
+  | {kind: "closures"; id: string; depth: number; context: ExecutionContext};
 export type Frame<T = Outcome> = Generator<Request, T, Outcome>;
 /** Called before each delegated command or click display, with the request, so a host can project state the command may read. */
 type BeforeNative = (request: NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}) => Extract<ExecutionResult, {success: false}> | undefined;
 
 const blockWrites: ReadonlySet<string> = new Set(["setblock", "fill", "clone"]);
 /** A line that only writes blocks: it tests, stores and calls nothing (#1692). */
-const writesBlocksOnly = ({macro, context, command}: CommandIR): boolean => !!command && blockWrites.has(command.name) && !context.length && !macro;
+export const writesBlocksOnly = ({macro, context, command}: CommandIR): boolean => !!command && blockWrites.has(command.name) && !context.length && !macro;
+
+/** One `executeCommand` and what it has used so far. The interpreter and the closures count on the same one (#1627). */
+export interface Execution {
+  readonly budget: ExecutionBudget;
+  readonly beforeNative: BeforeNative | undefined;
+  readonly continueAfterUnknownNative: boolean;
+  readonly timeExpired: (() => boolean) | undefined;
+  instructions: number;
+  branches: number;
+  /** Inside a run of lines that only write blocks (#1692). */
+  writing: boolean;
+}
+type Stopped = BudgetExceeded | Extract<ExecutionResult, {success: false}> | {status: "unknown"; success?: never; error?: never};
+/** Unwinds closures, which have no frames, to the command that called them. */
+export class ExecutionStop extends Error {
+  readonly result: Stopped;
+  /** Whether what the execution used is reported, as at a budget. */
+  readonly charged: boolean;
+  constructor(result: Stopped, charged: boolean) { super("execution stopped"); this.result = result; this.charged = charged; }
+}
+/** Where a budget stopped the execution. It reports the failure of the line. */
+export function budgetStop(state: RuntimeState, {instructions, branches}: Execution, limit: BudgetLimit, origin: FunctionLine | undefined, source: string, depth: number): ExecutionStop {
+  if (origin) state.host?.functionFailure?.(origin.function, origin.line, budgetErrors[limit], source);
+  return new ExecutionStop({success: false, error: budgetErrors[limit], budget: {limit, ...origin && {origin: {...origin}}, source, instructions, branches, depth}}, true);
+}
+/** The answer to a `closures` request for a function that the interpreter has to run. */
+const INTERPRET: Outcome = {success: false, error: "interpret"};
 
 /** Execute supported commands using an explicit stack of suspended frames. The host may supply a shared tick deadline. */
 export function executeCommand(state: RuntimeState, ir: CommandIR, budget: ExecutionBudget = defaultExecutionBudget, context: ExecutionContext = defaultExecutionContext(state.host), beforeNative?: BeforeNative, continueAfterUnknownNative = false, timeExpired?: () => boolean): CommandResult {
   if (Object.values(budget).some(limit => !Number.isSafeInteger(limit) || limit < 0)) return {success: false, error: "invalid execution budget"};
+  const execution: Execution = {budget, beforeNative, continueAfterUnknownNative, timeExpired, instructions: 0, branches: 0, writing: false};
+  try {
+    const outcome = runCommand(state, ir, execution, {...context, dimension: dimensionId(context.dimension)});
+    state.host?.executionCharged?.(execution.instructions, execution.branches);
+    return "status" in outcome ? outcome : outcome.success ? {success: true, result: outcome.result} : {success: false, error: outcome.error};
+  } catch (error) {
+    if (!(error instanceof ExecutionStop)) throw error;
+    if (error.charged) state.host?.executionCharged?.(execution.instructions, execution.branches);
+    return error.result;
+  } finally { if (execution.writing) state.host?.blockWriteRun?.(false); }
+}
+
+/**
+ * Interpret one command within an execution. Closures call it for what they do not run themselves, with the `depth` and
+ * `origin` of their line; `counted` when they have already charged the command. Throws `ExecutionStop`.
+ */
+export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execution, context: ExecutionContext, depth = 0, initial?: FunctionLine, counted = false): Outcome | {status: "unknown"} {
+  const {budget, beforeNative, continueAfterUnknownNative, timeExpired} = execution;
   const frames: Frame[] = [];
   // The function line each frame belongs to, so delegated commands can name where they came from.
   const origins: (FunctionLine | undefined)[] = [];
   // The source and depth of each frame, for budget diagnostics.
   const lines: {source: string; depth: number}[] = [];
-  let instructions = 0, branches = 0;
-  let request: Request = {kind: "command", ir, depth: 0, context: {...context, dimension: dimensionId(context.dimension)}};
+  let request: Request = {kind: "command", ir, depth, context, ...(initial && {origin: initial})};
   let value: Outcome = {success: true, result: 0};
   let unknown = false;
-  const exceeded = (limit: BudgetLimit, origin: FunctionLine | undefined, line: {source: string; depth: number}): BudgetExceeded => {
-    if (origin) state.host?.functionFailure?.(origin.function, origin.line, budgetErrors[limit], line.source);
-    state.host?.executionCharged?.(instructions, branches);
-    return {success: false, error: budgetErrors[limit], budget: {limit, ...origin && {origin: {...origin}}, source: line.source, instructions, branches, depth: line.depth}};
-  };
-  let writing = false;
-  try {
-    while (true) {
-      if (timeExpired?.()) {
-        const origin = origins[origins.length - 1];
-        return request.kind === "command"
-          ? exceeded("time", request.origin ?? origin, {source: request.ir.source, depth: request.depth})
-          : exceeded("time", origin, lines[lines.length - 1]!);
+  const exceeded = (limit: BudgetLimit, origin: FunctionLine | undefined, line: {source: string; depth: number}): ExecutionStop =>
+    budgetStop(state, execution, limit, origin, line.source, line.depth);
+  while (true) {
+    // The first line of a closure checks the time itself.
+    if (!counted && request.kind !== "closures" && timeExpired?.()) {
+      const origin = origins[origins.length - 1];
+      throw request.kind === "command"
+        ? exceeded("time", request.origin ?? origin, {source: request.ir.source, depth: request.depth})
+        : exceeded("time", origin, lines[lines.length - 1]!);
+    }
+    if (request.kind === "command") {
+      const origin = request.origin ?? origins[origins.length - 1];
+      const line = {source: request.ir.source, depth: request.depth};
+      if (counted) counted = false;
+      else {
+        if (++execution.instructions > budget.instructions) throw exceeded("instructions", origin, line);
+        if (request.depth > budget.depth) throw exceeded("depth", origin, line);
+        if ((!request.stores && writesBlocksOnly(request.ir)) !== execution.writing) state.host?.blockWriteRun?.(execution.writing = !execution.writing);
       }
-      if (request.kind === "command") {
-        const origin = request.origin ?? origins[origins.length - 1];
-        const line = {source: request.ir.source, depth: request.depth};
-        if (++instructions > budget.instructions) return exceeded("instructions", origin, line);
-        if (request.depth > budget.depth) return exceeded("depth", origin, line);
-        if ((!request.stores && writesBlocksOnly(request.ir)) !== writing) state.host?.blockWriteRun?.(writing = !writing);
-        const family = directFamily(state, request.ir);
-        // Same outcome as the frame below for a plain line whose terminal a synchronous family evaluates, without a generator.
-        if (family) {
-          value = family.execute(state, request.ir, request.context);
-          if (request.stores) applyStores({stores: request.stores}, value);
-          const rewards = state.host?.takeRewards?.();
-          if (rewards?.length) {
-            origins.push(origin);
-            lines.push(line);
-            frames.push(runRewards(rewards, request.depth, value));
-          }
-        } else {
+      const family = directFamily(state, request.ir);
+      // Same outcome as the frame below for a plain line whose terminal a synchronous family evaluates, without a generator.
+      if (family) {
+        value = family.execute(state, request.ir, request.context);
+        if (request.stores) applyStores({stores: request.stores}, value);
+        const rewards = state.host?.takeRewards?.();
+        if (rewards?.length) {
           origins.push(origin);
           lines.push(line);
-          frames.push(execute(state, request.ir, request.depth, request.context, request.stores));
+          frames.push(runRewards(rewards, request.depth, value));
         }
-      } else if (request.kind === "native" || request.kind === "click") {
-        const failure = beforeNative?.(request);
-        if (failure) return failure;
-        const native = request.kind === "click" ? state.host?.showClickText?.(request.ir, request.context)
-          : state.host?.runNative?.(request.command, request.context, request.source, origins[origins.length - 1]);
-        if (native && "status" in native) {
-          if (!continueAfterUnknownNative) return native;
-          // The converter has ruled out consumers of this result. Keep evaluating independent branches and lines.
-          unknown = true;
-          value = fail("native command queued");
-        } else value = native ?? fail("unsupported command");
-        // A native `tp` runs as the entity it moves. Settling an entity that did not move changes nothing.
-        if (request.kind === "native" && value.success && ["tp", "teleport"].includes(request.command.name) && request.context.executor !== undefined) {
-          state.host?.settleTeleport?.(request.context.executor, movesExecutor(request.command));
-        }
-      } else if (request.kind === "branch" && ++branches > budget.branches) return exceeded("branches", origins[origins.length - 1], lines[lines.length - 1]!);
-      while (frames.length) {
-        state.executing = origins[origins.length - 1];
-        const next = frames[frames.length - 1]!.next(value);
-        if (!next.done) { request = next.value; break; }
-        value = next.value;
-        frames.pop();
-        origins.pop();
-        lines.pop();
+      } else {
+        origins.push(origin);
+        lines.push(line);
+        frames.push(execute(state, request.ir, request.depth, request.context, request.stores));
       }
-      if (frames.length) continue;
-      state.host?.executionCharged?.(instructions, branches);
-      return unknown ? {status: "unknown"}
-        : value.success ? {success: true, result: value.result} : {success: false, error: value.error};
+    } else if (request.kind === "closures") {
+      // A chain whose delegated commands run later evaluates branches that a closure would stop at.
+      value = !continueAfterUnknownNative && state.closures!.run(request.id, execution, request.context, request.depth) || INTERPRET;
+    } else if (request.kind === "native" || request.kind === "click") {
+      const failure = beforeNative?.(request);
+      if (failure) throw new ExecutionStop(failure, false);
+      const native = request.kind === "click" ? state.host?.showClickText?.(request.ir, request.context)
+        : state.host?.runNative?.(request.command, request.context, request.source, origins[origins.length - 1]);
+      if (native && "status" in native) {
+        if (!continueAfterUnknownNative) throw new ExecutionStop(native, false);
+        // The converter has ruled out consumers of this result. Keep evaluating independent branches and lines.
+        unknown = true;
+        value = fail("native command queued");
+      } else value = native ?? fail("unsupported command");
+      // A native `tp` runs as the entity it moves. Settling an entity that did not move changes nothing.
+      if (request.kind === "native" && value.success && ["tp", "teleport"].includes(request.command.name) && request.context.executor !== undefined) {
+        state.host?.settleTeleport?.(request.context.executor, movesExecutor(request.command));
+      }
+    } else if (request.kind === "branch" && ++execution.branches > budget.branches) throw exceeded("branches", origins[origins.length - 1], lines[lines.length - 1]!);
+    while (frames.length) {
+      state.executing = origins[origins.length - 1];
+      const next = frames[frames.length - 1]!.next(value);
+      if (!next.done) { request = next.value; break; }
+      value = next.value;
+      frames.pop();
+      origins.pop();
+      lines.pop();
     }
-  } finally { if (writing) state.host?.blockWriteRun?.(false); }
+    if (!frames.length) return unknown ? {status: "unknown"} : value;
+  }
 }
 
 /** Whether a `tp` moves its executor: `tp @s …`, or `tp …` without targets. */
@@ -376,7 +428,7 @@ export function prepareExecute(state: RuntimeState, ir: CommandIR): Prepared {
   return prepared;
 }
 
-function compileExecute(host: ExecutionHost | undefined, ir: CommandIR): Prepared {
+export function compileExecute(host: ExecutionHost | undefined, ir: CommandIR): Prepared {
   const rejection = staticExecuteRejection(ir);
   if (rejection) return rejection.error;
   const modifiers = ir.context.map(step => compileModifier(step, host, irTextFormat(ir)));
@@ -455,6 +507,15 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
             if (nested) applyStores({stores}, single);
             if (!isNoResult(single)) { results++; if (single.success) total += single.result; }
             continue;
+          }
+          // Closures neither count their commands nor give each result to the stores of a caller, as a legacy call needs.
+          if (state.closures && !input.value && !legacy) {
+            const ran = yield {kind: "closures", id: name, depth: depth + 1, context};
+            if (ran !== INTERPRET) {
+              single = ran;
+              if (!isNoResult(ran)) { results++; if (ran.success) total += ran.result; }
+              continue;
+            }
           }
           // Lines are decoded on the first call (#774); a pack the converter did not write could still fail here.
           const stored = state.functions.read(name)!;
