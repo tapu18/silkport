@@ -32,6 +32,17 @@ it("reports the dimension and coordinates when the chunk does not load", async (
   await failure;
 });
 
+it("asks for a block on servers before 1.19.4, which have no `if loaded`", async () => {
+  vi.useFakeTimers();
+  const exec = vi.fn().mockResolvedValueOnce("Incorrect argument for command at position 35").mockResolvedValueOnce("That position is not loaded").mockResolvedValue("Test failed");
+  const ready = waitForJavaChunk({ exec }, dimension, pos);
+
+  await vi.runAllTimersAsync();
+  await ready;
+  const block = "execute in minecraft:the_nether if block 10 80 10 minecraft:air";
+  expect(exec.mock.calls).toEqual([[command], [block], [block]]);
+});
+
 it("waits for every chunk in the forceload area, not only the corner chunk", async () => {
   const exec = vi.fn().mockResolvedValue("Test passed");
   await waitForJavaChunks({ exec }, "minecraft:overworld", [0, 0, 31, 20]);

@@ -3,6 +3,7 @@ import { canMerge, checksFailed, failures, hasLabel, headRun, missingCiMaxRestar
 import type { Issue, JobDetails, PullRequest } from './policy.ts';
 import type { BaseCi } from './base-ci.ts';
 import type { Context } from './context.ts';
+import { resolveDocConflicts } from './doc-conflicts.ts';
 import type { GitHub } from './github.ts';
 import type { Store, Task } from './state.ts';
 import type { Worker } from './worker.ts';
@@ -11,7 +12,8 @@ import type { Worker } from './worker.ts';
  * Returns a function that moves a task's PR forward: waits for CI or approval, merges, or holds the task.
  * `launch` is true when the task still needs a worker, with the open PR to hand over if there is one.
  */
-export function createReview({ config, log }: Pick<Context, 'config' | 'log'>, github: GitHub, { save }: Pick<Store, 'save'>, baseCi: BaseCi, { stopTask }: Pick<Worker, 'stopTask'>) {
+export function createReview(context: Pick<Context, 'config' | 'log' | 'root' | 'signal'>, github: GitHub, { save }: Pick<Store, 'save'>, baseCi: BaseCi, { stopTask }: Pick<Worker, 'stopTask'>) {
+  const { config, log } = context;
   const { api, ciRuns, comment, gh, hasMarker, issue, manualRuns, prs, status } = github;
   /**
    * When every failed check is a job GitHub never assigned a runner (#1245), rerun those jobs instead of
@@ -93,6 +95,23 @@ export function createReview({ config, log }: Pick<Context, 'config' | 'log'>, g
     const marker = `<!-- agent-runner-pr-ci-restart:${pr.number}:${pr.headRefOid} -->`;
     if (!await hasMarker(item, marker)) await comment(task.issue, `${marker}\n${reason}`);
   };
+  /**
+   * Resolves conflicts that need no judgement without spending a launch (#1731). Returns false to hand the PR to a
+   * worker: other conflicts, a draft or failed checks (a worker is needed anyway), or a failed attempt.
+   */
+  const resolvedConflict = async (task: Task, pr: PullRequest): Promise<boolean> => {
+    if (pr.mergeStateStatus !== 'DIRTY' || pr.reviewDecision === 'CHANGES_REQUESTED' || pr.isDraft || pr.baseRefName !== config.base || checksFailed(pr)) return false;
+    try {
+      const result = await resolveDocConflicts(pr, config.base, context);
+      if (result.how === 'worker') { log(`#${task.issue} PR #${pr.number} の競合は worker に渡します（${result.reason}）`); return false; }
+      log(result.how === 'current' ? `#${task.issue} PR #${pr.number} は ${config.base} を取り込み済み。GitHub の競合の再計算を待ちます`
+        : `#${task.issue} PR #${pr.number} の競合を worker なしで解消しました（${result.files.join('、') || '自動マージ'}）。CI を待ちます`);
+      return true;
+    } catch (error) {
+      log(`#${task.issue} PR #${pr.number} の競合を自動で解消できません。worker に渡します: ${String(error)}`);
+      return false;
+    }
+  };
   return async (task: Task, item: Issue): Promise<{ launch: boolean; pr?: PullRequest | undefined }> => {
     const pulls = await prs(task);
     if (pulls.some(pr => pr.state === 'MERGED')) {
@@ -143,6 +162,7 @@ export function createReview({ config, log }: Pick<Context, 'config' | 'log'>, g
         }
         return { launch: false };
       }
+      if (await resolvedConflict(task, pr)) return { launch: false };
       const ciRunning = waitsForCi(pr, runs);
       // A draft has work left, but its worker may have exited to wait for CI. Launch it again only once
       // the result is there, or when CI never registers (a run takes a moment to appear after a push).
