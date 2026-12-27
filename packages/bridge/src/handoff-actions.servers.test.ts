@@ -98,7 +98,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         `execute as @a if predicate demo:sneak ${flag("sneaking")}`,
         `execute if data storage demo: {sneaking:1} as @a unless predicate demo:sneak ${flag("stood_up")}`,
         count("chest", "run data get block 4 -60 24 Items[{Slot:3b}].count"),
-        count("packed", 'run data get block 4 -60 24 Items[{Slot:5b}].components."minecraft:bundle_contents"[0].count'),
+        count("packed", 'if data block 4 -60 24 Items[{Slot:5b,id:"minecraft:bundle"}]'),
         `execute if entity @e[type=splash_potion] ${flag("splashed")}`,
         count("chickens", "if entity @e[type=chicken]"),
         `execute if entity @e[type=small_fireball] ${flag("shot")}`,
@@ -106,7 +106,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         `execute positioned 28.5 -60 24.5 if entity @a[distance=..0.4] ${flag("still")}`,
         `execute positioned 29.3 -60 24.5 if entity @a[distance=..0.2] ${flag("pushed")}`,
       ],
-      "demo:gear": ["give @a diamond 5", "give @a dirt 2", "give @a iron_axe", "give @a red_dye", "give @a bundle", "give @a splash_potion"],
+      "demo:gear": ["give @a diamond 5", "give @a dirt 2", "give @a cobblestone 64", "give @a iron_axe", "give @a red_dye", "give @a bundle", "give @a splash_potion"],
       "demo:shoot": ["schedule function demo:fire 40t"],
       "demo:fire": ["setblock 24 -58 28 redstone_block"],
       "demo:charge": ["summon wind_charge 36.5 -58.5 8.5"],
@@ -182,6 +182,9 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       // Into the bundle, which goes into the chest with what it holds
       [{ do: "pack", item: "minecraft:emerald", count: 5 }, "of 5 minecraft:emerald there"],
       [{ do: "pack", item: "minecraft:emerald", count: 1 }],
+      // The emerald is in there: a stack of 64 would fit into an empty bundle only.
+      [{ do: "pack", item: "minecraft:cobblestone", count: 64 }, "weight limit"],
+      [{ do: "put", at: chest, item: "minecraft:emerald", count: 3, slot: 6 }, "2 of 3 minecraft:emerald there"],
       [{ do: "put", at: chest, item: "minecraft:bundle", slot: 5 }],
       [judge("packed", 1)],
       [{ do: "hold", item: "minecraft:splash_potion" }],
