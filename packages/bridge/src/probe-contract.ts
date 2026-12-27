@@ -190,6 +190,8 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "press" | "break"; at: [x: number, y: number, z: number] }
   | { do: "stand"; at: [x: number, y: number, z: number]; hold: number }
   | { do: "right_click" | "left_click"; at: [x: number, y: number, z: number] }
+  /** The interaction beside the nearest entity with the tag, for a work whose own choice, such as an opponent's, decides where. */
+  | { do: "right_click"; tag: string }
   | { do: "hold"; item: string }
   | { do: "sneak"; hold: number }
   | { do: "walk"; to: [x: number, y: number, z: number] }
@@ -199,8 +201,10 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "put" | "take"; at: [x: number, y: number, z: number]; item: string; count: number; slot?: number; swap?: boolean }
   /** With `at`, only an entity within 1 block of it. With `toward`, the player looks there, and hits when the entity crosses the line of sight. */
   | { do: "hit"; type: string; at?: [x: number, y: number, z: number]; toward?: [x: number, y: number, z: number] }
-  /** `key` is an entry at the root of the storage. `block` is a Bedrock block type. */
+  /** `key` is an entry at the root of the storage, or the names on the way to a deeper one joined with dots. `block` is a Bedrock block type. */
   | { do: "expect"; storage: string; key: string; value: number | string }
+  /** `score` is the holder's name, such as a fake player's. */
+  | { do: "expect"; score: string; objective: string; value: number }
   | { do: "expect"; at: [x: number, y: number, z: number]; block: string }
   | { do: "wait" }
   | { do: "jump" });
