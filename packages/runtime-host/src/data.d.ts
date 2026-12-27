@@ -24,3 +24,4 @@ export const itemListArrays: InitPackData["itemListArrays"];
 export const displayModels: InitPackData["displayModels"];
 export const itemModels: InitPackData["itemModels"];
 export const recipes: InitPackData["recipes"];
+export const recipeResults: InitPackData["recipeResults"];

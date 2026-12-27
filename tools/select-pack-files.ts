@@ -1,4 +1,4 @@
-// scripts/dump_commands.py から起動し、データパックのうち対象の版が読む関数・predicate・進捗を選ぶ（#1641）。
+// scripts/dump_commands.py から起動し、データパックのうち対象の版が読む関数・predicate・進捗・ルートテーブルを選ぶ（#1641、#1704）。
 // 規則は変換器の読み込み（applyOverlays、corpusSource）をそのまま使う。
 // 標準入力の1行（JSON）が1パック、標準出力の1行がその結果。name は overlays の中も含む元のパス。
 import { createInterface } from "node:readline";
@@ -6,10 +6,10 @@ import { pathToFileURL } from "node:url";
 import { commandGrammarCandidates, readPackFormatRange, textFormatFor } from "@je2be/core";
 import { javaGrammarSources } from "@je2be/converter";
 import { applyOverlays, readPackMetadata, type PackEntries } from "../packages/converter/src/datapack-metadata.ts";
-import { corpusSource } from "../packages/converter/src/datapack-resources.ts";
+import { corpusSource, type CorpusSource } from "../packages/converter/src/datapack-resources.ts";
 
 export type PackListing = { dataVersion: number | null; mcmeta: string | null; names: string[] };
-export type SelectedFile = { source: "fn" | "predicate" | "advancement"; name: string };
+export type SelectedFile = { source: CorpusSource; name: string };
 
 // The catalog, not the installed grammars: the counts must not depend on what this checkout has generated.
 const releases = javaGrammarSources().map(release => ({ ...release, textFormat: textFormatFor(release.dataVersion) }));

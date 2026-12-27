@@ -219,6 +219,23 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     return false;
   };
 
+  // Finished runs do not change, so each attempt is read once.
+  const tested = new Map<string, boolean>();
+  /**
+   * Whether the run started any server test. A periodic run leaves them all out when only Markdown changed since the
+   * last green one (selectChanges in tools/server-test-plan.ts); its matrix job is then listed once, as skipped.
+   */
+  const ranServerTests = async (run: FullRun): Promise<boolean> => {
+    const key = `${run.databaseId}:${run.attempt}`;
+    let ran = tested.get(key);
+    if (ran === undefined) {
+      ran = (await jobsOf(run)).some(({ name, conclusion }) => name.startsWith('servers / ') && name !== 'servers / result' && conclusion !== 'skipped');
+      tested.set(key, ran);
+    }
+    return ran;
+  };
+
+  let loggedNext: number | undefined;
   /** Dispatch a full run when cron has not started one for the interval and the base has changed since. */
   const startIfLate = async (runs: FullRun[]): Promise<void> => {
     if (runs.some(run => run.status !== 'completed')) return;
@@ -228,11 +245,23 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     const started = runs.filter(run => run.conclusion !== 'cancelled');
     const last = started[0];
     if (last && now - Date.parse(last.createdAt) < fullIntervalMs) return;
-    // Late cron runs can bunch up. Never add to a day that already has the planned number of runs.
-    if (started.filter(run => now - Date.parse(run.createdAt) < 24 * hour).length >= fullRunsPerDay) return;
     if (last) {
       const changed = (await git(['diff', '--no-renames', '--name-only', '-z', last.headSha, `origin/${config.base}`])).split('\0').filter(Boolean);
       if (changed.every(inertBaseChange)) return;
+    }
+    // Late cron runs can bunch up. Never add to a day that already has the planned number of runs, not counting
+    // those that left out the server tests (#1743).
+    const today = started.filter(run => now - Date.parse(run.createdAt) < 24 * hour);
+    if (today.length >= fullRunsPerDay) {
+      const ran = await Promise.all(today.map(ranServerTests));
+      const oldest = today.filter((_, index) => ran[index])[fullRunsPerDay - 1];
+      if (oldest) {
+        const next = Date.parse(oldest.createdAt) + 24 * hour;
+        // Every patrol comes here until then.
+        if (loggedNext !== next) log(`${config.base} の全件 CI の起動を見送ります: 直近 24 時間に実機テストを流した全件が上限の ${fullRunsPerDay} 回以上あります（次に起動できる時刻: ${new Date(next).toISOString()}）`);
+        loggedNext = next;
+        return;
+      }
     }
     // Persist first: a lost response can still mean the request was accepted.
     state.fullStart = { at: now };
