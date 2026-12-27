@@ -497,6 +497,20 @@ it("reports the 1.20.4 item counts that the runtime cannot read or write (#1524)
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
+it("reports a summoned tool of Java 1.20.4 as an action only when its blocks are lost (#1606)", () => {
+  const summon = (tag: string, type = "item") => `summon ${type} ~ ~ ~ {Item:{id:"minecraft:stick",Count:1b,tag:{${tag}}}}`;
+  const lines = [summon("key:1b,display:{Name:'\"Key\"'}"), summon('CanDestroy:["#minecraft:logs"]'), summon('CanPlaceOn:["chest{Lock:\'a\'}"]', "item_frame"), summon("RepairCost:1")];
+  const withStick = new MappingLookup({schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [],
+    items: [{javaId: "minecraft:stick", bedrockId: "minecraft:stick"}]});
+  const world = packWorld([["one", 26, "functions", { "a.mcfunction": `${lines.join("\n")}\n` }]], 3700);
+  try {
+    const { report } = collectDatapacks(world, { mappings: withStick, blocksJson: "" });
+    const warnings = collectWarnings({ datapacks: report, entities: { skipped: [], fields: [] }, scores: { skipped: [] }, storage: { errors: [] } } as unknown as ConvertReport);
+    expect(warnings.map(w => [w.what, w.code, w.severity])).toEqual([[lines[1], "DP_SUMMON_ITEM_ADVENTURE", "action"], [lines[2], "DP_SUMMON_ITEM_ADVENTURE", "action"], [lines[3], "DP_SUMMON_NBT", "caution"]]);
+    expect(warnings.map(w => /Item\.\S+/.exec(w.detail!)?.[0])).toEqual(["Item.components.minecraft:can_break", "Item.tag.CanPlaceOn", "Item.tag.RepairCost"]);
+  } finally { rmSync(world, { recursive: true, force: true }); }
+});
+
 it("reports the hands and armor of 1.20.4 that the runtime cannot write or show (#1571)", () => {
   const stand = "@e[type=armor_stand,limit=1]", stick = '{id:"minecraft:stick",Count:1b}';
   const lines = [
@@ -1216,6 +1230,34 @@ it("tells calls of functions the packs never had from calls of functions the con
     expect([...result.omittedFunctions]).toEqual(["demo:bad"]);
     expect(classifyReason("datapack", "called function missing")).toMatchObject({ code: "DP_FUNCTION_MISSING" });
     expect(classifyReason("datapack", "called function omitted")).toMatchObject({ code: "DP_FUNCTION_OMITTED" });
+  } finally { rmSync(world, { recursive: true, force: true }); }
+});
+
+it.each([1, null])("reads files named only by their extension as <namespace>: (#1637, DataVersion %s)", dataVersion => {
+  const world = packWorld([["one", dataVersion === null ? 999 : 42, "function", { ".mcfunction": "say\n" }], ["one", dataVersion === null ? 999 : 42, "function/sub", { ".mcfunction": "say\n" }]], dataVersion);
+  const write = (path: string, value: unknown) => {
+    mkdirSync(join(world, "datapacks/one/data", path, ".."), { recursive: true });
+    writeFileSync(join(world, "datapacks/one/data", path), JSON.stringify(value));
+  };
+  try {
+    write("minecraft/tags/function/tick.json", { values: ["demo:"] });
+    write("demo/tags/function/.json", { values: ["demo:sub/"] });
+    write("demo/predicate/.json", { type: "minecraft:random_chance", chance: 1 });
+    write("demo/loot_table/.json", { type: "minecraft:generic", pools: [] });
+    write("demo/advancement/.json", { criteria: { c: { trigger: "minecraft:impossible" } }, rewards: { function: "demo:" } });
+    const result = collectDatapacks(world);
+    if (dataVersion === null) {
+      expect([...result.omittedFunctions].sort()).toEqual(["#demo:", "#minecraft:tick", "demo:", "demo:sub/"]);
+      return;
+    }
+    expect(result.report).toMatchObject({ functions: 2, omitted: [], diagnostics: [] });
+    const [pack] = result.packs;
+    expect(Object.keys(pack!.functions).sort()).toEqual(["demo:", "demo:sub/"]);
+    expect([pack!.predicates, pack!.lootTables].map(resources => Object.keys(resources ?? {}))).toEqual([["demo:"], ["demo:"]]);
+    expect(pack!.advancements).toMatchObject({ "demo:": { reward: "demo:" } });
+    const state = new RuntimeState();
+    expect(loadDatapacks(state, JSON.parse(JSON.stringify({ schemaVersion: 1, packs: result.packs }))).skippedTags).toEqual([]);
+    expect(Object.fromEntries(state.functionTags)).toEqual({ "minecraft:tick": ["demo:"], "demo:": ["demo:sub/"] });
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
 
