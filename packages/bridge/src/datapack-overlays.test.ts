@@ -6,7 +6,7 @@ import { overlayPacks } from "./datapack-json-1-20/packs.ts";
 /** What Java ran for each form, recorded by `versioned-grammar-datapack-json.servers.test.ts` (#1669). */
 const recorded = JSON.parse(readFileSync(new URL("./datapack-json-1-20/java.json", import.meta.url), "utf8")) as Record<string, { overlays: Record<string, number> }>;
 
-// 1.20 to 1.20.2 are not in the catalog yet (#1670), so only what the selection reads is given.
+// Only what the selection reads, so that no grammar has to be installed.
 const versions = [["1.20", 3463, 15], ["1.20.1", 3465, 15], ["1.20.2", 3578, 18], ["1.20.4", 3700, 26]] as const;
 const grammars = versions.map(([version, dataVersion, packFormat]) => ({ version, dataVersion, packFormat, packMinor: 0 }) as JavaGrammarInstallation);
 

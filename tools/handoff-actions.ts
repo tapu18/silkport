@@ -2,10 +2,10 @@ import { readFileSync } from "node:fs";
 import type { BlockFace, PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 
 const kinds = {
-  move: ["to", "dimension", "land"], press: ["at"], stand: ["at", "hold"], right_click: ["at"], left_click: ["at"],
+  move: ["to", "dimension", "land"], press: ["at"], stand: ["at", "hold"], right_click: ["at", "tag"], left_click: ["at"],
   break: ["at"], hold: ["item"], jump: [], sneak: ["hold"], use_item: ["toward"], pack: ["item", "count"],
   walk: ["to"], throw: ["count", "toward"], use: ["at", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at", "toward"],
-  expect: ["storage", "key", "value", "at", "block"], wait: [],
+  expect: ["storage", "key", "value", "score", "objective", "at", "block"], wait: [],
 } as const;
 const maxSteps = 1000;
 const faces: readonly BlockFace[] = ["up", "down", "north", "south", "west", "east"];
@@ -65,18 +65,24 @@ export function parseActions(text: string): PlayerAction[] {
       case "hit": return { ...common, do: "hit", type: text("type"), ...(fields.at !== undefined && { at: position("at", false) }), ...(fields.toward !== undefined && { toward: position("toward", false) }) };
       case "hold": return { ...common, do: "hold", item: text("item") };
       case "expect": {
-        const block = fields.block !== undefined;
-        if (["storage", "key", "value"].some((key) => (fields[key] !== undefined) === block) || (fields.at !== undefined) !== block) {
-          return fail("expect は storage・key・value か、at・block の組");
+        const given = kinds.expect.filter((key) => fields[key] !== undefined).join("・");
+        if (!["storage・key・value", "value・score・objective", "at・block"].includes(given)) {
+          return fail("expect は storage・key・value か、score・objective・value か、at・block の組");
         }
-        if (block) return { ...common, do: "expect", at: position("at", true), block: text("block") };
+        if (given === "at・block") return { ...common, do: "expect", at: position("at", true), block: text("block") };
         const { value } = fields;
+        if (given !== "storage・key・value") {
+          return Number.isInteger(value) ? { ...common, do: "expect", score: text("score"), objective: text("objective"), value: Number(value) } : fail("スコアの value は整数");
+        }
         if (typeof value !== "number" && typeof value !== "string") return fail("value は数値か文字列");
         return { ...common, do: "expect", storage: text("storage"), key: text("key"), value };
       }
       case "stand": return { ...common, do: "stand", at: position("at", true), hold: whole("hold", fields.hold) };
       case "sneak": return { ...common, do: "sneak", hold: whole("hold", fields.hold) };
       case "wait": case "jump": return { ...common, do: kind as "wait" | "jump" };
+      case "right_click": if (fields.tag !== undefined) {
+        return fields.at === undefined ? { ...common, do: "right_click", tag: text("tag") } : fail("right_click は at か tag のどちらか");
+      } // falls through
       default: return { ...common, do: kind as "right_click" | "left_click", at: position("at", false) };
     }
   });
@@ -106,7 +112,8 @@ export function describeAction(action: PlayerAction): string {
       case "put": case "take": return `${action.at.join(" ")} ${action.item} ${action.count} 個${action.slot === undefined ? "" : `（スロット ${action.slot}${action.swap ? "と入れ替え" : ""}）`}`;
       case "hit": return action.type + (action.at ? ` ${action.at.join(" ")}` : "") + (action.toward ? `（${action.toward.join(" ")} へ）` : "");
       case "stand": return `${action.at.join(" ")}（${action.hold} tick）`;
-      case "expect": return "block" in action ? `${action.at.join(" ")} = ${action.block}` : `${action.storage} ${action.key} = ${action.value}`;
+      case "right_click": return "tag" in action ? `タグ ${action.tag}` : action.at.join(" ");
+      case "expect": return "score" in action ? `${action.objective} ${action.score} = ${action.value}` : "block" in action ? `${action.at.join(" ")} = ${action.block}` : `${action.storage} ${action.key} = ${action.value}`;
       default: return action.at.join(" ");
     }
   };

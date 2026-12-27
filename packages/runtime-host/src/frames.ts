@@ -221,6 +221,19 @@ function frameAt(block: Block): [Entity, Tracked] | undefined {
   }
 }
 
+function dropFrame({dimension, location}: Entity, {glow}: Frame, item: ItemStack | undefined): void {
+  for (const stack of [new ItemStack(blockType(glow)), ...item ? [item] : []]) dimension.spawnItem(stack, location);
+}
+
+/** Java's explosions break every frame they damage, farther away than Bedrock's break the block (#1742). */
+function explodeFrame(entity: Entity): void {
+  const frame = entity.isValid ? stateOf(entity) : undefined;
+  if (!frame) return;
+  // Bedrock has dropped the block that the explosion broke, and its item.
+  if (!frame.shown || ownBlock(frame)) dropFrame(entity, frame, frameItem(entity));
+  removeFrame(entity);
+}
+
 /** Java looks at what holds a frame every 100 ticks. */
 const checkInterval = 20, looseChecks = 5;
 
@@ -247,8 +260,7 @@ function checkFrame(id: string, frame: Tracked): void {
   if (!frame.shown) {
     frame.loose = (frame.loose ?? 0) + 1;
     if (frame.loose < looseChecks) return;
-    const item = slotOf(entity).getItem(0);
-    for (const stack of [new ItemStack(blockType(frame.glow)), ...item ? [item] : []]) dimension.spawnItem(stack, entity.location);
+    dropFrame(entity, frame, slotOf(entity).getItem(0));
   }
   frames.delete(id);
   entity.remove();
@@ -257,6 +269,12 @@ function checkFrame(id: string, frame: Tracked): void {
 export function trackFrames(): void {
   world.afterEvents.entityLoad.subscribe(({entity}) => { if (entity.isValid) stateOf(entity); });
   world.beforeEvents.entityRemove.subscribe(({removedEntity}) => { frames.delete(removedEntity.id); });
+  world.beforeEvents.entityHurt.subscribe(event => {
+    const {hurtEntity, damageSource: {cause}} = event;
+    if (!isFrame(hurtEntity) || cause !== "entityExplosion" && cause !== "blockExplosion") return;
+    event.cancel = true;
+    system.run(() => explodeFrame(hurtEntity));
+  });
   world.beforeEvents.playerInteractWithBlock.subscribe(({block, itemStack, cancel}) => {
     const found = cancel || !itemStack ? undefined : frameAt(block);
     if (found && !visibleItem(block)) found[1].offered = itemStack!.clone();

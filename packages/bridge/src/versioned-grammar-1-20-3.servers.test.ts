@@ -1,9 +1,10 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { ARGUMENT_PARSERS, CommandParser, selectCommandGrammar, type CommandTreeNode } from "@je2be/core";
-import { collectDatapacks, javaGrammarSources, loadGrammarTree, loadJavaGrammars, setupJavaGrammar, testableJavaSources } from "@je2be/converter";
+import { CommandParser, nbt, selectCommandGrammar, writeNbt } from "@je2be/core";
+import { collectDatapacks, javaGrammarSources, loadGrammarTree, loadJavaGrammars, setupJavaGrammar } from "@je2be/converter";
 import { JavaServer } from "./java.ts";
 import { checkJavaSyntax } from "./java-syntax.ts";
 
@@ -25,7 +26,7 @@ const REJECTED = [
   at("dust"), at("dust{color:[1f,0f,0f],scale:1f}"), at("block{block_state:\"minecraft:stone\"}"), at("item{item:\"minecraft:stick\"}"), at("shriek 1.5"),
 ];
 
-const release = (version: string) => setupJavaGrammar(testableJavaSources().find(source => source.version === version)!);
+const release = (version: string) => setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!);
 
 describe("Java 1.20.3 (#1665)", () => {
   it("accepts and rejects the forms before 1.20.5 as Java does", async () => {
@@ -72,20 +73,38 @@ describe("Java 1.20.3 (#1665)", () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  it("generates the grammars of 1.20 to 1.20.2 without offering them for conversion", async () => {
-    for (const [version, dataVersion, packFormat] of [["1.20", 3463, 15], ["1.20.1", 3465, 15], ["1.20.2", 3578, 18]] as const) {
-      const grammar = await release(version);
-      expect(grammar).toMatchObject({ version, dataVersion, packFormat, textFormat: "json" });
-      const unread = new Set<string>();
-      const visit = (node: CommandTreeNode): void => {
-        if (node.parser && !ARGUMENT_PARSERS[node.parser]) unread.add(node.parser);
-        for (const child of Object.values(node.children ?? {})) visit(child);
-      };
-      visit(loadGrammarTree(grammar));
-      expect([...unread], version).toEqual([]);
-      expect(javaGrammarSources().some(source => source.version === version)).toBe(false);
-      expect(selectCommandGrammar(loadJavaGrammars(), { dataVersion })).toMatchObject({ ok: false, reason: "unavailable" });
-      expect(selectCommandGrammar(loadJavaGrammars(), { packFormat })).toMatchObject({ ok: false, reason: "unavailable" });
+  it("selects the grammars of 1.20 to 1.20.2, where 1.20 and 1.20.1 share pack format 15 (#1670)", async () => {
+    for (const version of ["1.20", "1.20.1", "1.20.2", "1.20.3"]) await release(version);
+    const installed = loadJavaGrammars();
+    for (const [version, dataVersion, packFormat, representative] of [["1.20", 3463, 15, "1.20.1"], ["1.20.1", 3465, 15, "1.20.1"], ["1.20.2", 3578, 18, "1.20.2"]] as const) {
+      expect(selectCommandGrammar(installed, { dataVersion })).toMatchObject({ ok: true, grammar: { version, packFormat, textFormat: "json" }, matchedBy: "data-version" });
+      expect(selectCommandGrammar(installed, { packFormat })).toMatchObject({ ok: true, grammar: { version: representative }, matchedBy: "pack-format" });
     }
+    const [first, second, third, fourth] = ["1.20", "1.20.1", "1.20.2", "1.20.3"].map(version => installed.find(grammar => grammar.version === version)!);
+    // The pack format alone is enough only because the two grammars, blocks and IDs are the same.
+    expect(first!.commandsSha256).toBe(second!.commandsSha256);
+    for (const report of ["blocks.json", "registries.json"]) {
+      const [a, b] = [first!, second!].map(({ commandsPath }) => readFileSync(join(dirname(commandsPath), report)));
+      expect(a!.equals(b!), report).toBe(true);
+    }
+    expect(new Set([second, third, fourth].map(grammar => grammar!.commandsSha256)).size).toBe(3);
+  });
+
+  it("selects the grammar of a pack in a world without a DataVersion by its format", () => {
+    const dir = mkdtempSync(join(tmpdir(), "je2be-pack-120-"));
+    try {
+      for (const [format, version] of [[15, "1.20.1"], [18, "1.20.2"]] as const) {
+        const world = join(dir, String(format)), pack = join(world, "datapacks", "alone");
+        mkdirSync(join(pack, "data", "p", "functions"), { recursive: true });
+        const names = (...values: string[]) => nbt.list("string", values.map(nbt.string));
+        writeFileSync(join(world, "level.dat"), gzipSync(writeNbt({ name: "", tag: nbt.compound({ Data: nbt.compound({
+          DataPacks: nbt.compound({ Enabled: names("file/alone"), Disabled: names() }) }) }) }, "java")));
+        writeFileSync(join(pack, "pack.mcmeta"), JSON.stringify({ pack: { description: "", pack_format: format } }));
+        writeFileSync(join(pack, "data", "p", "functions", "main.mcfunction"), "setblock ~ ~ ~ grass\n");
+        const { packs, report } = collectDatapacks(world);
+        expect(packs).toMatchObject([{ name: "alone", grammar: version }]);
+        expect(report.diagnostics).toEqual([]);
+      }
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

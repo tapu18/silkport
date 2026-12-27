@@ -42,11 +42,14 @@ export interface SmokeConfig {
 export interface ReuseConfig { mismatch: string; counts: string; request: string }
 
 /** The measurements of `packages/runtime-host/src/probe/tick-profile.ts`. */
-export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck";
+export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "closures" | "closuresSkip";
 /** Leaving out function lines that would change nothing (#1593): the counts of `probe/line-skips.ts`, and mismatches of a check. */
 export interface SkippedLines { counts: Record<string, unknown>; mismatches: string[]; /** Mean µs of single steps, measured after the window. */ steps?: Record<string, number> }
 /** `check` runs every line and compares those that would be left out. */
 export interface SkipConfig { mode: "skip" | "check"; mismatch: string; counts: string; request: string }
+/** Functions run as closures (#1627): `kinds` and `reasons` count lines, `refused` the functions that stay interpreted. */
+export interface ClosureCounts { on: boolean; /** Calls from the interpreter. */ entered: number; assembled: number; kinds: Record<string, number>; reasons: Record<string, number>; refused: Record<string, number> }
+export interface ClosuresConfig { counts: string; request: string }
 /** One kind of host operation, summed over the window. `repeated`: the same arguments earlier in the tick; `unchanged`: and no changing operation in between. */
 export interface HostCalls { ms: number; calls: number; repeated: number; repeatedMs: number; unchanged: number; unchangedMs: number; changing: boolean }
 /** One member of a Script API class. `repeated`: the same object and arguments earlier in the tick; `marker`: on a marker entity; `core`: outside every host operation, such as an entity's position. */
@@ -120,7 +123,9 @@ export interface TickProfile {
   enumerations?: { kind: string; count: number; withMarkers: number; withoutMarkers: number }[];
   /** "unchanged" */
   unchanged?: UnchangedLines;
-  /** "skip", "skipTimed", "skipCheck" */
+  /** "closures", "closuresSkip" */
+  closures?: ClosureCounts;
+  /** "skip", "skipTimed", "skipCheck", "closuresSkip" */
   skipped?: SkippedLines;
   /** "capacity" */
   capacity?: CapacityLevel[];
@@ -186,6 +191,8 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "press" | "break"; at: [x: number, y: number, z: number] }
   | { do: "stand"; at: [x: number, y: number, z: number]; hold: number }
   | { do: "right_click" | "left_click"; at: [x: number, y: number, z: number] }
+  /** The interaction beside the nearest entity with the tag, for a work whose own choice, such as an opponent's, decides where. */
+  | { do: "right_click"; tag: string }
   | { do: "hold"; item: string }
   | { do: "sneak"; hold: number }
   | { do: "use_item"; toward?: [x: number, y: number, z: number] }
@@ -197,8 +204,10 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "put" | "take"; at: [x: number, y: number, z: number]; item: string; count: number; slot?: number; swap?: boolean }
   /** With `at`, only an entity within 1 block of it. With `toward`, the player looks there, and hits when the entity crosses the line of sight. */
   | { do: "hit"; type: string; at?: [x: number, y: number, z: number]; toward?: [x: number, y: number, z: number] }
-  /** `key` is an entry at the root of the storage. `block` is a Bedrock block type. */
+  /** `key` is an entry at the root of the storage, or the names on the way to a deeper one joined with dots. `block` is a Bedrock block type. */
   | { do: "expect"; storage: string; key: string; value: number | string }
+  /** `score` is the holder's name, such as a fake player's. */
+  | { do: "expect"; score: string; objective: string; value: number }
   | { do: "expect"; at: [x: number, y: number, z: number]; block: string }
   | { do: "wait" }
   | { do: "jump" });
@@ -231,6 +240,7 @@ export interface ProbeConfigs {
   "runtime-actions": ActionsConfig;
   "reuse-check": ReuseConfig;
   "skip-lines": SkipConfig;
+  "closures": ClosuresConfig;
 }
 
 /** Requests of `runtime-probe`, sent as the message of `scriptevent je2be:probe`. */

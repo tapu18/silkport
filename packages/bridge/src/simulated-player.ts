@@ -43,7 +43,7 @@ function simulatedPlayerManifest(pack: string): { header: { uuid: string; versio
 
 /**
  * A pack that puts one simulated player at `spawn` in `gameMode` when a converted world loads (#1300), like a player
- * who joins at the world spawn. `scriptevent je2be:smoke_sim {"name","id"}` makes it right-click the entity `id`. With
+ * who joins at the world spawn. If a solid block is there, the player stands on top of it. `scriptevent je2be:smoke_sim {"name","id"}` makes it right-click the entity `id`. With
  * `op` "press", "break" (`block`), "attack" (`id`), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
  * So do "look" (`to`), "walk" (`to`), "stop_walking", "throw" (`count`), "use_item", "use" (`block`, `face`, `at` on the block) and "hit"
  * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732). With `toward`, it looks
@@ -57,9 +57,21 @@ export function createSpawnedPlayerPack(dir: string, name: string, spawn: { x: n
 import { system, world, GameMode } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 let player;
-world.afterEvents.worldLoad.subscribe(() => {
+// A world spawn can be inside the floor. A player put there falls through it, so stand on top instead (#1716).
+async function leaveFloor({x, y, z}) {
+  const dimension = player.dimension;
+  // The API has no test for collision. A player lifted out of grass falls back into it.
+  const filled = (up) => { const block = dimension.getBlock({x, y: y + up, z}); return block && !block.isAir && !block.isLiquid; };
+  for (let tick = 0; tick < 100 && !dimension.getBlock({x, y, z}); tick++) await system.waitTicks(1);
+  let up = 0;
+  while (filled(up) || filled(up + 1)) up++;
+  if (up) player.teleport({x, y: Math.floor(y) + up, z});
+}
+world.afterEvents.worldLoad.subscribe(async () => {
+  const spawn = ${JSON.stringify(spawn)};
   try {
-    player = spawnSimulatedPlayer({...${JSON.stringify(spawn)}, dimension: world.getDimension("overworld")}, ${JSON.stringify(name)}, GameMode.${gameMode});
+    player = spawnSimulatedPlayer({...spawn, dimension: world.getDimension("overworld")}, ${JSON.stringify(name)}, GameMode.${gameMode});
+    await leaveFloor(spawn);
     console.log("JE2BE_SIMULATED_PLAYER_READY");
   } catch (error) { console.log("JE2BE_SIMULATED_PLAYER_FAILED " + String(error).replace(/\s+/g, " ")); }
 });

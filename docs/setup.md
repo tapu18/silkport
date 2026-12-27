@@ -41,7 +41,7 @@ npm run setup:converter -- --accept-mojang-eula 1.20.4    # 旧版のワール�
 node --input-type=module -e "import { javaGrammarSources } from './packages/converter/src/java-grammars.ts'; for (const v of javaGrammarSources()) console.log(v.version, v.dataVersion)"
 ```
 
-ワールドの版（`level.dat` の `DataVersion`）の文法が `servers/grammars/` になければ、`convert:world` はその版の `setup:converter` の指定方法を示して止まる。一覧にない版のワールドは、まだ変換できない。
+ワールドの版（`level.dat` の `DataVersion`）の文法が `servers/grammars/` になければ、`convert:world` はその版の `setup:converter` の指定方法を示して止まる。一覧にない版のワールドは、まだ変換できない。最も古い版は 1.20。1.20.1 のワールドなら `npm run setup:converter -- --accept-mojang-eula 1.20.1` のように、ワールドと同じ版を指定する（1.20 と 1.20.1 も別の版として扱う）。
 
 ## 入力と出力
 

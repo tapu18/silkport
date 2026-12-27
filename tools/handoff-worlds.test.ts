@@ -74,8 +74,19 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   expect(steps.map((step) => describeAction(step as PlayerAction))).toEqual([
     "移動 0.5 1 2.5（着地を確かめる）", "持つ minecraft:iron_pickaxe", "壊す 0 1 2", "跳ぶ", "判定 demo: solved = 2", "判定 0 1 2 = minecraft:air",
   ]);
-  expect(parse({ do: "expect", storage: "demo:", key: "solved" })).toThrow("storage・key・value か、at・block の組");
+  expect(parse({ do: "expect", storage: "demo:", key: "solved" })).toThrow("storage・key・value か、score・objective・value か、at・block の組");
   expect(parse({ do: "expect", storage: "demo:", key: "a", value: 1, at: [0, 1, 2], block: "minecraft:air" })).toThrow("の組");
+  // スコアの判定と、タグで探す右クリック (#1716)
+  const judged = [
+    { do: "expect", score: "#left", objective: "demo", value: -3, ticks: 20 }, { do: "right_click", tag: "demo_open", ticks: 20 }, { do: "right_click", at: [0.5, 1, 2], ticks: 20 },
+  ];
+  expect(parse(...judged)()).toEqual(judged);
+  expect(judged.map((step) => describeAction(step as PlayerAction))).toEqual(["判定 demo #left = -3", "右クリック タグ demo_open", "右クリック 0.5 1 2"]);
+  expect(parse({ do: "expect", score: "a", value: 1 })).toThrow("の組");
+  expect(parse({ do: "expect", score: "a", objective: "demo", value: "1" })).toThrow("スコアの value は整数");
+  expect(parse({ do: "right_click", tag: "a", at: [0, 1, 2] })).toThrow("at か tag のどちらか");
+  expect(parse({ do: "right_click" })).toThrow("at は [x, y, z]");
+  expect(parse({ do: "left_click", tag: "a" })).toThrow("使えない項目があります: tag");
   // 歩く・投げる・使う・出し入れ・殴る (#1732)
   const more = [
     { do: "walk", to: [0.5, 1, 2.5], ticks: 20 }, { do: "throw", count: 2, toward: [1, 2, 3], ticks: 20 }, { do: "use", at: [0, 1, 2], face: "north", ticks: 20 },

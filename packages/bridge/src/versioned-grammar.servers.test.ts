@@ -55,7 +55,7 @@ describe("versioned command grammars", () => {
         packMinor: grammar.packMinor, functionDirectory: grammar.source.functionDirectory,
       } });
       // 各版の実サーバーとの比較で確認した、安定リリースでの変更境界。
-      const snbt = !["1.20.3", "1.20.4", "1.20.5", "1.20.6", "1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4"].includes(source.version);
+      const snbt = !["1.20", "1.20.1", "1.20.2", "1.20.3", "1.20.4", "1.20.5", "1.20.6", "1.21", "1.21.1", "1.21.2", "1.21.3", "1.21.4"].includes(source.version);
       const modernRule = ["1.21.11", "26.1", "26.2", "26.3"].includes(source.version);
       const rotation = modernRule || ["1.21.9", "1.21.10"].includes(source.version);
       const expected = [true, true, snbt, snbt, snbt, snbt, !modernRule, modernRule, true, true, false, !rotation, rotation, !snbt];

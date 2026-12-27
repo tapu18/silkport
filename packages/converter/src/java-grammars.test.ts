@@ -4,14 +4,14 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { javaGrammarSources, testableJavaSources, loadGrammarTree, loadJavaGrammars, mojangEulaAccepted, readServerVersionJson, setupJavaGrammar, type JavaGrammarSource } from "./java-grammars.ts";
+import { javaGrammarSources, loadGrammarTree, loadJavaGrammars, mojangEulaAccepted, readServerVersionJson, setupJavaGrammar, type JavaGrammarSource } from "./java-grammars.ts";
 import { bundledJava } from "./java-runtime.ts";
 
 describe("grammar server source validation", () => {
-  it("keeps the versions before 1.20.3 out of the conversion targets (#1665)", () => {
-    const targets = javaGrammarSources().map(({ version }) => version);
-    expect(targets[0]).toBe("1.20.3");
-    expect(testableJavaSources().map(({ version }) => version)).toEqual(["1.20", "1.20.1", "1.20.2", ...targets]);
+  it("converts worlds from Java 1.20 on (#1670)", () => {
+    expect(javaGrammarSources().slice(0, 4).map(({ version, dataVersion, packFormat }) => [version, dataVersion, packFormat])).toEqual([
+      ["1.20", 3463, 15], ["1.20.1", 3465, 15], ["1.20.2", 3578, 18], ["1.20.3", 3698, 26],
+    ]);
   });
   const valid: JavaGrammarSource = { version: "1.20.6", url: "https://example.invalid/server.jar", sha1: "0".repeat(40), functionDirectory: "functions" };
   it("rejects paths and invalid hashes before fetching or writing anything", async () => {

@@ -103,8 +103,12 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         count("chickens", "if entity @e[type=chicken]"),
         `execute if entity @e[type=small_fireball] ${flag("shot")}`,
         `execute positioned 36.5 -59 18.5 if entity @e[type=wind_charge,distance=..3] ${flag("struck")}`,
+        // The world spawn is inside a floor one block thick, which a player put there falls through (#1716).
+        `execute positioned 40.5 -49 40.5 if entity @a[distance=..0.8] ${flag("on_floor")}`,
         `execute positioned 28.5 -60 24.5 if entity @a[distance=..0.4] ${flag("still")}`,
         `execute positioned 29.3 -60 24.5 if entity @a[distance=..0.2] ${flag("pushed")}`,
+        `execute if data entity @e[type=interaction,limit=1] interaction ${flag("box.opened")}`,
+        "execute if data entity @e[type=interaction,limit=1] interaction run scoreboard players set #opened demo 7",
       ],
       "demo:gear": ["give @a diamond 5", "give @a dirt 2", "give @a cobblestone 64", "give @a iron_axe", "give @a red_dye", "give @a bundle", "give @a splash_potion"],
       "demo:shoot": ["schedule function demo:fire 40t"],
@@ -120,7 +124,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     try {
       await java.exec("tick freeze");
       const log: string[] = [];
-      for (const run of ["forceload add 0 0 47 47", "gamerule spawn_mobs false", "setworldspawn 6 -60 8"]) await javaAction(java, { run }, log);
+      for (const run of ["forceload add 0 0 47 47", "gamerule spawn_mobs false", "scoreboard objectives add demo dummy", "setblock 40 -50 40 stone", "setworldspawn 40 -50 40"]) await javaAction(java, { run }, log);
       await loadScenarioDatapack(java, datapack, log);
       await javaAction(java, { commandBlocks: buttons.map(([pos, name]) => ({
         pos, kind: "impulse" as const, facing: "south" as const, alwaysActive: false, command: `function demo:${name}`,
@@ -136,6 +140,9 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         'summon chicken 6.5 -60 30.5 {NoAI:1b,Health:1f}',
         "setblock 24 -59 28 dispenser[facing=west]", "item replace block 24 -59 28 container.0 with fire_charge",
         "setblock 27 -60 24 piston[facing=east]",
+        // The nearer of the two marked spots has no interaction beside it.
+        "summon interaction 16.5 -60 30.5", 'summon marker 16.5 -60 30.5 {Tags:["demo_spot"]}',
+        'summon marker 16.5 -60 29 {Tags:["demo_spot"]}', 'summon marker 16.5 -60 26 {Tags:["demo_bare"]}',
       ]) await javaAction(java, { run }, log);
       await java.dump({});
       cpSync(java.worldDirectory, join(work, "world"), { recursive: true });
@@ -144,6 +151,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     const chest: Vec3 = [4, -60, 24], judge = (key: string, value: number) => ({ do: "expect", storage: "demo:", key, value });
     // [operation, the error when the player cannot do it]
     const steps: [{ do: string; [key: string]: unknown }, string?][] = [
+      [judge("on_floor", 1)],
       [{ do: "move", to: [6.5, -60, 7.5] }],
       [judge("sneaking", 1), "expected 1, found nothing"],
       [{ do: "sneak", hold: 5 }],
@@ -231,6 +239,15 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [{ do: "walk", to: [28.5, -60, 24.5] }],
       [judge("still", 1)],
       [{ do: "expect", storage: "demo:", key: "pushed", value: 1, ticks: 60 }],
+      [{ do: "move", to: [16.5, -60, 28.5] }],
+      [{ do: "right_click", tag: "demo_nowhere" }, "no entity has the tag"],
+      [{ do: "right_click", tag: "demo_bare" }, "no interaction entity within 1 block of an entity with the tag"],
+      [{ do: "expect", score: "#opened", objective: "demo", value: 7 }, "expected 7, found nothing"],
+      [{ do: "right_click", tag: "demo_spot" }],
+      [{ do: "expect", score: "#opened", objective: "demo", value: 7 }],
+      [{ do: "expect", score: "#opened", objective: "demo", value: 8 }, "expected 8, found 7"],
+      [judge("box.opened", 1)],
+      [judge("box.closed", 1), "expected 1, found nothing"],
     ];
     const file = join(work, "actions.json"), out = join(work, "out");
     writeFileSync(file, JSON.stringify({ actions: steps.map(([step]) => ({ ticks: step.do === "expect" ? 20 : 5, ...step })) }));

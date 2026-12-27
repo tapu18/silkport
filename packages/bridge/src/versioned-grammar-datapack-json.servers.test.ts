@@ -3,23 +3,15 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import AdmZip from "adm-zip";
 import { describe, expect, it } from "vitest";
-import { javaGrammarSources, setupJavaGrammar, type JavaGrammarInstallation, type JavaGrammarSource } from "@je2be/converter";
+import { javaGrammarSources, setupJavaGrammar, type JavaGrammarInstallation } from "@je2be/converter";
 import { advancements, blockTags, entityTypeTags, functionTags, itemModifiers, itemTags, lootTables, predicates, recipes, reloadFiles, type Files } from "./datapack-json-1-20/cases.ts";
 import { overlayPacks } from "./datapack-json-1-20/packs.ts";
 import { JavaServer } from "./java.ts";
 
 /**
- * How Java 1.20 to 1.20.4 read the JSON of data packs (#1669). The versions before 1.20.4 are not in the
- * catalog yet (#1665, #1670), so their servers are named here. Values from the official manifest, read 2026-12-26.
+ * How Java 1.20 to 1.20.4 read the JSON of data packs (#1669).
  */
-const release = (version: string, sha1: string): JavaGrammarSource => ({ version, sha1, functionDirectory: "functions", url: `https://piston-data.mojang.com/v1/objects/${sha1}/server.jar` });
-const sources = [
-  release("1.20", "15c777e2cfe0556eef19aab534b186c0c6f277e1"),
-  release("1.20.1", "84194a2f286ef7c14ed7ce0090dba59902951553"),
-  release("1.20.2", "5b868151bd02b41319f54c8d4061b8cae84e665c"),
-  release("1.20.3", "4fb536bfd4a83d61cdbaf684b8d311e66e7d4c49"),
-  javaGrammarSources().find(source => source.version === "1.20.4")!,
-];
+const sources = ["1.20", "1.20.1", "1.20.2", "1.20.3", "1.20.4"].map(version => javaGrammarSources().find(source => source.version === version)!);
 
 const directories: [directory: string, files: Files][] = [
   ["predicates", predicates], ["loot_tables", lootTables], ["item_modifiers", itemModifiers], ["recipes", recipes], ["advancements", advancements],
@@ -156,7 +148,7 @@ function check(key: string, observed: unknown): void {
   expect(observed).toEqual(all[key]);
 }
 
-async function withServer<T>(source: JavaGrammarSource, packs: (root: string) => string[] | Promise<string[]>, read: (java: JavaServer) => Promise<T> | T): Promise<T> {
+async function withServer<T>(source: (typeof sources)[number], packs: (root: string) => string[] | Promise<string[]>, read: (java: JavaServer) => Promise<T> | T): Promise<T> {
   const { java: runtime, serverDirectory } = await setupJavaGrammar(source);
   const root = mkdtempSync(join(tmpdir(), "je2be-datapack-json-"));
   let java: JavaServer | undefined;

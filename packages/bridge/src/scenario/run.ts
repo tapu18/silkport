@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { createSimulatedPlayerPack, simulatedInput, spawnSimulatedPlayers } from "../simulated-player.ts";
 import { bedrockTriggerInput, buildMcstructure, commandBlock, type Facing as BeFacing } from "@je2be/core";
-import { compileBedrockRewrite, convertWorld, INIT_LOG_MARK, writeBlockCommands, javaGrammarSources, setupJavaGrammar, withTestOnlyJava, type BedrockRewrite, type ConvertReport } from "@je2be/converter";
-import { BedrockServer, skipLines, verifyReuse } from "../bedrock.ts";
+import { compileBedrockRewrite, convertWorld, INIT_LOG_MARK, writeBlockCommands, javaGrammarSources, setupJavaGrammar, type BedrockRewrite, type ConvertReport } from "@je2be/converter";
+import { BedrockServer, closures, skipLines, verifyReuse } from "../bedrock.ts";
 import { paths, repoRoot } from "../paths.ts";
 import { rewriteResources } from "../rewrite-resources.ts";
 import { createDataPack, waitBedrockTicks } from "../poc-kit.ts";
@@ -75,8 +75,7 @@ export async function buildConvertedWorld(s: Scenario, log: string[]): Promise<{
     const bedrockRewrites = applyBedrockRewrite(s, join(work, "java"), version);
     const world = join(work, "bedrock");
     const rewrite = await rewriteResources();
-    // A scenario can name a version before its conversion is published (#1670).
-    const report = withTestOnlyJava(() => convertWorld(join(work, "java"), world, { java: paths.java, chunkerJar: chunkerJar(), rewrite, bedrockRewrites }));
+    const report = convertWorld(join(work, "java"), world, { java: paths.java, chunkerJar: chunkerJar(), rewrite, bedrockRewrites });
     log.push(`convert: ${JSON.stringify(report)}`);
     return { work, world, report };
   } catch (e) {
@@ -133,7 +132,7 @@ export async function runBedrock(s: Scenario, mapBlock?: BedrockBlockMapper): Pr
   const playerPack = s.players?.length ? createSimulatedPlayerPack(s.players, true) : undefined;
   let bds: BedrockServer;
   try {
-    bds = await BedrockServer.start({ behaviorPacks: [pack.dir, ...(playerPack ? [playerPack] : [])], ...(playerPack ? { betaApis: true } : {}), ...(converted ? { world: converted.world, worldSettings: "preserve" as const, verifyReuse: verifyReuse(), skipLines: skipLines() } : {}) });
+    bds = await BedrockServer.start({ behaviorPacks: [pack.dir, ...(playerPack ? [playerPack] : [])], ...(playerPack ? { betaApis: true } : {}), ...(converted ? { world: converted.world, worldSettings: "preserve" as const, verifyReuse: verifyReuse(), skipLines: skipLines(), closures: closures() } : {}) });
   } catch (e) {
     rmSync(pack.dir, { recursive: true, force: true });
     if (playerPack) rmSync(playerPack, { recursive: true, force: true });
