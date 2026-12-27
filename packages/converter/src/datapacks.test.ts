@@ -160,7 +160,7 @@ it("collects enabled folder and zip functions and tags in saved order and report
   try {
     const strings = (values: string[]): NbtTag => ({ type: "list", elementType: "string", value: values.map(value => ({ type: "string", value })) });
     const compound = (entries: [string, NbtTag][]): NbtTag & { type: "compound" } => ({ type: "compound", value: new Map(entries) });
-    writeFileSync(join(world, "level.dat"), gzipSync(writeNbt({ name: "", tag: compound([["Data", compound([["DataVersion", { type: "int", value: 1 }], ["DataPacks", compound([["Enabled", strings(["vanilla", "file/one", "file/two.zip"])], ["Disabled", strings(["file/off"])]] )]])]]) }, "java")));
+    writeFileSync(join(world, "level.dat"), gzipSync(writeNbt({ name: "", tag: compound([["Data", compound([["DataVersion", { type: "int", value: 4189 }], ["DataPacks", compound([["Enabled", strings(["vanilla", "file/one", "file/two.zip"])], ["Disabled", strings(["file/off"])]] )]])]]) }, "java")));
     const folder = join(world, "datapacks", "one");
     mkdirSync(join(folder, "data", "demo", "function"), { recursive: true });
     mkdirSync(join(folder, "data", "minecraft", "tags", "function"), { recursive: true });
@@ -176,7 +176,7 @@ it("collects enabled folder and zip functions and tags in saved order and report
     const zip = new AdmZip();
     zip.addFile("pack.mcmeta", Buffer.from(JSON.stringify({
       pack: { pack_format: 42 },
-      overlays: { entries: [{ directory: "extra", formats: 42 }] },
+      overlays: { entries: [{ directory: "extra", formats: 61 }] },
       filter: { block: [{ namespace: "minecraft", path: "recipe/.*" }] },
     })));
     zip.addFile("data/demo/function/b.mcfunction", Buffer.from("invalid\n"));
@@ -202,7 +202,7 @@ it("collects enabled folder and zip functions and tags in saved order and report
     expect(predicateState.predicates.evaluate("demo:bad", defaultExecutionContext())).toContain("unsupported condition");
     expect(result.packs[0]!.tags["minecraft:load"]).toEqual({ values: ["demo:a"] });
     expect(result.packs[1]!.tags["minecraft:tick"]).toEqual({ replace: true, values: ["demo:b"] });
-    expect(deserializeCommandIR(result.packs[0]!.functions["demo:a"]![0]!)).toMatchObject({ ok: true, document: { grammarVersion: "test", ir: { source: "say" } } });
+    expect(deserializeCommandIR(result.packs[0]!.functions["demo:a"]![0]!)).toMatchObject({ ok: true, document: { grammarVersion: "1.21.4", ir: { source: "say" } } });
     const blocksJson = join(world, "blocks.json");
     writeFileSync(blocksJson, "{}");
     const mappings = new MappingLookup({schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [], items: []});
@@ -210,7 +210,7 @@ it("collects enabled folder and zip functions and tags in saved order and report
     // Java reads the pack with the world's version whatever pack.mcmeta declares (#629).
     writeFileSync(join(folder, "pack.mcmeta"), JSON.stringify({ pack: { pack_format: 999 } }));
     const unknown = collectDatapacks(world);
-    expect(unknown.packs[0]).toMatchObject({ grammar: "test", functions: { "demo:a": [expect.any(String)] } });
+    expect(unknown.packs[0]).toMatchObject({ grammar: "1.21.4", functions: { "demo:a": [expect.any(String)] } });
     expect(unknown.report.diagnostics.filter(d => d.pack === "one" && d.path === "pack.mcmeta")).toEqual([]);
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
@@ -1230,6 +1230,34 @@ it("tells calls of functions the packs never had from calls of functions the con
     expect([...result.omittedFunctions]).toEqual(["demo:bad"]);
     expect(classifyReason("datapack", "called function missing")).toMatchObject({ code: "DP_FUNCTION_MISSING" });
     expect(classifyReason("datapack", "called function omitted")).toMatchObject({ code: "DP_FUNCTION_OMITTED" });
+  } finally { rmSync(world, { recursive: true, force: true }); }
+});
+
+it.each([1, null])("reads files named only by their extension as <namespace>: (#1637, DataVersion %s)", dataVersion => {
+  const world = packWorld([["one", dataVersion === null ? 999 : 42, "function", { ".mcfunction": "say\n" }], ["one", dataVersion === null ? 999 : 42, "function/sub", { ".mcfunction": "say\n" }]], dataVersion);
+  const write = (path: string, value: unknown) => {
+    mkdirSync(join(world, "datapacks/one/data", path, ".."), { recursive: true });
+    writeFileSync(join(world, "datapacks/one/data", path), JSON.stringify(value));
+  };
+  try {
+    write("minecraft/tags/function/tick.json", { values: ["demo:"] });
+    write("demo/tags/function/.json", { values: ["demo:sub/"] });
+    write("demo/predicate/.json", { type: "minecraft:random_chance", chance: 1 });
+    write("demo/loot_table/.json", { type: "minecraft:generic", pools: [] });
+    write("demo/advancement/.json", { criteria: { c: { trigger: "minecraft:impossible" } }, rewards: { function: "demo:" } });
+    const result = collectDatapacks(world);
+    if (dataVersion === null) {
+      expect([...result.omittedFunctions].sort()).toEqual(["#demo:", "#minecraft:tick", "demo:", "demo:sub/"]);
+      return;
+    }
+    expect(result.report).toMatchObject({ functions: 2, omitted: [], diagnostics: [] });
+    const [pack] = result.packs;
+    expect(Object.keys(pack!.functions).sort()).toEqual(["demo:", "demo:sub/"]);
+    expect([pack!.predicates, pack!.lootTables].map(resources => Object.keys(resources ?? {}))).toEqual([["demo:"], ["demo:"]]);
+    expect(pack!.advancements).toMatchObject({ "demo:": { reward: "demo:" } });
+    const state = new RuntimeState();
+    expect(loadDatapacks(state, JSON.parse(JSON.stringify({ schemaVersion: 1, packs: result.packs }))).skippedTags).toEqual([]);
+    expect(Object.fromEntries(state.functionTags)).toEqual({ "minecraft:tick": ["demo:"], "demo:": ["demo:sub/"] });
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
 
