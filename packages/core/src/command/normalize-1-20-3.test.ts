@@ -108,3 +108,18 @@ it("reads the texts of commands by their release", () => {
   // Java 1.20.2 does not load a function with this line.
   expect(new CommandParser(tree, { version: "1.20.2", textFormat: "json" }).parse('tellraw @a {"text":null}').ok).toBe(false);
 });
+
+it("gives the components of an item tag the current names and texts (#1643)", () => {
+  const upgradedFrom = (source: string, version: string) => {
+    const result = normalizeCommandIR(parse(source, version), version);
+    if (!result.ok) throw new Error(result.reason);
+    return values(result.ir);
+  };
+  const item = (block: string, name: string) => `{CanDestroy:["${block}"],display:{Name:'${name}'}}`;
+  const old = item("grass", '{"text":"a","color":"nocolor","bold":"true"}'), current = item("minecraft:short_grass", '{"text":"a","bold":true}');
+  for (const line of [(tag: string) => `give @a stone${tag}`, (tag: string) => `data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:${tag}}`]) {
+    const converted = upgradedFrom(line(old), "1.20.2");
+    expect(converted).toEqual(upgradedFrom(line(current), "1.20.4"));
+    expect(JSON.stringify(converted, (_, value) => value instanceof Map ? [...value] : value)).toContain("minecraft:can_break");
+  }
+});
