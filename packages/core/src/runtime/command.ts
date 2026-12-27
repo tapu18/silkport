@@ -97,9 +97,22 @@ export class RuntimeState {
   /** The function line whose frame is running, so a host report without an origin can name it (#905). Not saved. */
   executing: FunctionLine | undefined;
 
+  /** Sees the borders of every function line, and may answer for one (#1593). Absent in converted worlds. */
+  lines: LineObserver | undefined;
+
   constructor(host?: ExecutionHost) {
     this.host = host;
   }
+}
+
+/** For each function line, `enter` and, unless it gave an outcome, `leave` after the line and everything it called. */
+export interface LineObserver {
+  /**
+   * An outcome replaces running the line: it would have the same one and change nothing. `kept` tells that later calls of
+   * the function use the same `ir` object, which lines expanded from a macro do not.
+   */
+  enter(ir: CommandIR, context: ExecutionContext, kept: boolean, name: string, number: number): Outcome | undefined;
+  leave(outcome: Outcome): void;
 }
 
 /** Advance one tick and yield its callbacks in registration order. */
@@ -165,6 +178,10 @@ export type Frame<T = Outcome> = Generator<Request, T, Outcome>;
 /** Called before each delegated command or click display, with the request, so a host can project state the command may read. */
 type BeforeNative = (request: NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}) => Extract<ExecutionResult, {success: false}> | undefined;
 
+const blockWrites: ReadonlySet<string> = new Set(["setblock", "fill", "clone"]);
+/** A line that only writes blocks: it tests, stores and calls nothing (#1692). */
+const writesBlocksOnly = ({macro, context, command}: CommandIR): boolean => !!command && blockWrites.has(command.name) && !context.length && !macro;
+
 /** Execute supported commands using an explicit stack of suspended frames. The host may supply a shared tick deadline. */
 export function executeCommand(state: RuntimeState, ir: CommandIR, budget: ExecutionBudget = defaultExecutionBudget, context: ExecutionContext = defaultExecutionContext(state.host), beforeNative?: BeforeNative, continueAfterUnknownNative = false, timeExpired?: () => boolean): CommandResult {
   if (Object.values(budget).some(limit => !Number.isSafeInteger(limit) || limit < 0)) return {success: false, error: "invalid execution budget"};
@@ -182,63 +199,67 @@ export function executeCommand(state: RuntimeState, ir: CommandIR, budget: Execu
     state.host?.executionCharged?.(instructions, branches);
     return {success: false, error: budgetErrors[limit], budget: {limit, ...origin && {origin: {...origin}}, source: line.source, instructions, branches, depth: line.depth}};
   };
-  while (true) {
-    if (timeExpired?.()) {
-      const origin = origins[origins.length - 1];
-      return request.kind === "command"
-        ? exceeded("time", request.origin ?? origin, {source: request.ir.source, depth: request.depth})
-        : exceeded("time", origin, lines[lines.length - 1]!);
-    }
-    if (request.kind === "command") {
-      const origin = request.origin ?? origins[origins.length - 1];
-      const line = {source: request.ir.source, depth: request.depth};
-      if (++instructions > budget.instructions) return exceeded("instructions", origin, line);
-      if (request.depth > budget.depth) return exceeded("depth", origin, line);
-      const family = directFamily(state, request.ir);
-      // Same outcome as the frame below for a plain line whose terminal a synchronous family evaluates, without a generator.
-      if (family) {
-        value = family.execute(state, request.ir, request.context);
-        const rewards = state.host?.takeRewards?.();
-        if (rewards?.length) {
+  let writing = false;
+  try {
+    while (true) {
+      if (timeExpired?.()) {
+        const origin = origins[origins.length - 1];
+        return request.kind === "command"
+          ? exceeded("time", request.origin ?? origin, {source: request.ir.source, depth: request.depth})
+          : exceeded("time", origin, lines[lines.length - 1]!);
+      }
+      if (request.kind === "command") {
+        const origin = request.origin ?? origins[origins.length - 1];
+        const line = {source: request.ir.source, depth: request.depth};
+        if (++instructions > budget.instructions) return exceeded("instructions", origin, line);
+        if (request.depth > budget.depth) return exceeded("depth", origin, line);
+        if (writesBlocksOnly(request.ir) !== writing) state.host?.blockWriteRun?.(writing = !writing);
+        const family = directFamily(state, request.ir);
+        // Same outcome as the frame below for a plain line whose terminal a synchronous family evaluates, without a generator.
+        if (family) {
+          value = family.execute(state, request.ir, request.context);
+          const rewards = state.host?.takeRewards?.();
+          if (rewards?.length) {
+            origins.push(origin);
+            lines.push(line);
+            frames.push(runRewards(rewards, request.depth, value));
+          }
+        } else {
           origins.push(origin);
           lines.push(line);
-          frames.push(runRewards(rewards, request.depth, value));
+          frames.push(execute(state, request.ir, request.depth, request.context));
         }
-      } else {
-        origins.push(origin);
-        lines.push(line);
-        frames.push(execute(state, request.ir, request.depth, request.context));
+      } else if (request.kind === "native" || request.kind === "click") {
+        const failure = beforeNative?.(request);
+        if (failure) return failure;
+        const native = request.kind === "click" ? state.host?.showClickText?.(request.ir, request.context)
+          : state.host?.runNative?.(request.command, request.context, request.source, origins[origins.length - 1]);
+        if (native && "status" in native) {
+          if (!continueAfterUnknownNative) return native;
+          // The converter has ruled out consumers of this result. Keep evaluating independent branches and lines.
+          unknown = true;
+          value = fail("native command queued");
+        } else value = native ?? fail("unsupported command");
+        // A native `tp` runs as the entity it moves. Settling an entity that did not move changes nothing.
+        if (request.kind === "native" && value.success && ["tp", "teleport"].includes(request.command.name) && request.context.executor !== undefined) {
+          state.host?.settleTeleport?.(request.context.executor, movesExecutor(request.command));
+        }
+      } else if (request.kind === "branch" && ++branches > budget.branches) return exceeded("branches", origins[origins.length - 1], lines[lines.length - 1]!);
+      while (frames.length) {
+        state.executing = origins[origins.length - 1];
+        const next = frames[frames.length - 1]!.next(value);
+        if (!next.done) { request = next.value; break; }
+        value = next.value;
+        frames.pop();
+        origins.pop();
+        lines.pop();
       }
-    } else if (request.kind === "native" || request.kind === "click") {
-      const failure = beforeNative?.(request);
-      if (failure) return failure;
-      const native = request.kind === "click" ? state.host?.showClickText?.(request.ir, request.context)
-        : state.host?.runNative?.(request.command, request.context, request.source, origins[origins.length - 1]);
-      if (native && "status" in native) {
-        if (!continueAfterUnknownNative) return native;
-        // The converter has ruled out consumers of this result. Keep evaluating independent branches and lines.
-        unknown = true;
-        value = fail("native command queued");
-      } else value = native ?? fail("unsupported command");
-      // A native `tp` runs as the entity it moves. Settling an entity that did not move changes nothing.
-      if (request.kind === "native" && value.success && ["tp", "teleport"].includes(request.command.name) && request.context.executor !== undefined) {
-        state.host?.settleTeleport?.(request.context.executor, movesExecutor(request.command));
-      }
-    } else if (request.kind === "branch" && ++branches > budget.branches) return exceeded("branches", origins[origins.length - 1], lines[lines.length - 1]!);
-    while (frames.length) {
-      state.executing = origins[origins.length - 1];
-      const next = frames[frames.length - 1]!.next(value);
-      if (!next.done) { request = next.value; break; }
-      value = next.value;
-      frames.pop();
-      origins.pop();
-      lines.pop();
+      if (frames.length) continue;
+      state.host?.executionCharged?.(instructions, branches);
+      return unknown ? {status: "unknown"}
+        : value.success ? {success: true, result: value.result} : {success: false, error: value.error};
     }
-    if (frames.length) continue;
-    state.host?.executionCharged?.(instructions, branches);
-    return unknown ? {status: "unknown"}
-      : value.success ? {success: true, result: value.result} : {success: false, error: value.error};
-  }
+  } finally { if (writing) state.host?.blockWriteRun?.(false); }
 }
 
 /** Whether a `tp` moves its executor: `tp @s …`, or `tp …` without targets. */
@@ -432,7 +453,13 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, con
           let returned: Outcome | undefined;
           for (const [index, line] of expanded.entries()) {
             const number = numbers?.[index] ?? index + 1;
-            const result = yield {kind: "command", ir: line, depth: depth + 1, context, origin: {function: name, line: number}};
+            const {lines} = state;
+            let result = lines?.enter(line, context, stored.ok && stored.lines[index] === line, name, number);
+            if (!result) {
+              const ran = yield {kind: "command", ir: line, depth: depth + 1, context, origin: {function: name, line: number}};
+              lines?.leave(ran);
+              result = ran;
+            }
             if (!result.success && !result.explicitReturn && !isNoResult(result)
                 && result.error !== "condition failed" && result.error !== "no execution targets" && result.error !== "return fail") {
               state.host?.functionFailure?.(name, number, result.error, line.source);

@@ -120,6 +120,9 @@
     "packages/bridge/src/lever-power.servers.test.ts": {
       "seconds": 7
     },
+    "packages/bridge/src/line-skips.servers.test.ts": {
+      "seconds": 40
+    },
     "packages/bridge/src/macro-command-block.servers.test.ts": {
       "seconds": 10
     },
@@ -272,6 +275,9 @@
     },
     "packages/bridge/src/versioned-grammar-item-writes.servers.test.ts": {
       "seconds": 55
+    },
+    "packages/bridge/src/versioned-grammar-loose-json.servers.test.ts": {
+      "seconds": 100
     },
     "packages/bridge/src/versioned-grammar-normalization.servers.test.ts": {
       "seconds": 84
