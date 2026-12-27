@@ -4,6 +4,7 @@ import { dimensionOf } from "./dimension.ts";
 import { countHeld, heldTotal } from "./clear-count.ts";
 import { countFill } from "./fill-count.ts";
 import { blockBox, fillBox, splitBox, volume, writable } from "./fill-split.ts";
+import { settleTeleported } from "./above-plates.ts";
 import { hasFrames, settleFrames } from "./frames.ts";
 import { attempt } from "./host-result.ts";
 import { mayHaveWritten, runNative } from "./host-api.ts";
@@ -118,7 +119,10 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   settleBlocks?.(applied);
   // Bedrock changes nothing, and fails, where only the facing that it does not have differs.
   const turned = settleRemembered?.(applied) ?? 0;
-  if (applied && hasFrames() && /(?:^|\brun )(?:tp|teleport) /.test(native.command)) settleFrames();
+  if (applied && /(?:^|\brun )(?:tp|teleport) /.test(native.command)) {
+    if (hasFrames()) settleFrames();
+    settleTeleported(dimension, context.position, native.command);
+  }
   yieldActionBar(native.command);
   if (!result.ok) return {success: false, error: result.error.message};
   if (result.value.status === "unknown") return result.value;
