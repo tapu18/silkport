@@ -99,6 +99,8 @@
 - この 2 件を手元で、再試行なし、切り替えの有無を交互に 3 巡流すと、飛ばす側も、なしの側も 6 / 6 で通った。拾えるかどうかは切り替えの前から揺れると記録がある（[#1182](../04-Script-API/1182-copper-golem-held-item-rewrite.md)）が、CI の 2 件が同じ揺れだったかは確定していない
 - 上の CI より後に main に入ったシナリオ 4 件（`convert/clone-overlap-chain`、`datapack/clone-overlap`・`storage-mixed-lists`・`storage-mixed-literals`）と、変わった `convert/player-clear` は、main を取り込んだ c0b65df6 で手元で流した。なし・飛ばす・比べるのどれも通った。ただしこの 5 件で飛ばした行・比べた行は 0 で、確かめたのは切り替えを入れても結果が変わらないことまで
 - その後に main に入ったか変わったシナリオ 13 件（`convert/macro-lines` と `macro-lines-players` の版違いを含む 6 件、`convert/nbt-mixed-lists-1-21-4`・`legacy-loaded-counts`・`block-values`・`renamed-block-nbt-1-20-4`、`datapack/macro-falling-block`・`nbt-mixed-lists`・`nbt-mixed-lore`）も、main を取り込んだ faae7cd0 で手元で流した。飛ばす・比べるのどちらも 13 / 13 で通り、飛ばした行は 6、比べた行は 6、違った行は 0
+- さらに main に入ったか変わったシナリオ 7 件（`convert/block-shared-id-chain`・`clone-shared-id-chain`・`terrain-states`、`datapack/block-shared-id`・`clone-shared-id`・`decorated-pot`・`entity-nbt-read`）も、bb1a0127 で手元で流した。飛ばす・比べるのどちらも 7 / 7 で通った。飛ばした行・比べた行は 0 で、確かめたのは切り替えを入れても結果が変わらないことまで
+- この取り込みで、`setblock`・`fill`・`clone` が続く範囲の知らせ（`blockWriteRun`、#1692）が加わった。表にない操作だったので、試作は知らせのたびに全部が変わったとみなし、続きのすぐ後の行を飛ばせなくなっていた（結果は変わらない）。知らせは世界を変えないので無視するようにし、単体テストを足した（`line-skips.data.test.ts`）。上の `runTick` の数字と CI の全件は、この取り込みより前のもの
 
 ## 除外した回
 
