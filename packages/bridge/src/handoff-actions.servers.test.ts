@@ -111,7 +111,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       "demo:push": ["schedule function demo:extend 40t"],
       "demo:extend": ["setblock 26 -60 24 redstone_block"],
     }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } }, predicates: {
-      "demo:sneak": { condition: "minecraft:entity_properties", entity: "this", predicate: { flags: { is_sneaking: true } } },
+      "demo:sneak": { type: "minecraft:entity_properties", entity: "this", predicate: { "minecraft:flags": { is_sneaking: true } } },
     } };
     const buttons: [Vec3, string][] = [[[4, -59, 4], "gear"], [[8, -59, 4], "shoot"], [[12, -59, 4], "push"], [[15, -59, 4], "charge"]];
     const java = await startScenarioJava(datapack);
