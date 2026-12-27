@@ -36,8 +36,8 @@ function changedTag(command: string): string | undefined {
 /** Commands that change nothing but their targets, so one for which BE counted no target changed nothing. */
 const changesTargets = (command: string): boolean => !/["\n]/.test(command) && /^(?:execute .* run )?(?:kill|effect|tp|teleport)(?: |$)/.test(command);
 
-/** One `tp` that leaves its targets in the dimension of the command. */
-const teleports = (command: string): boolean => /^(?:execute .* run )?(?:tp|teleport) /.test(command);
+/** A `tp` to coordinates in the dimension that the command is run in: a target entity, or an `in`, can lead to another. */
+const teleports = (command: string): boolean => /^(?:execute .* run )?(?:tp|teleport)(?: \S+)?(?: [~^\-.\d]\S*){3}(?: |$)/.test(command) && !/ in \S+ .*\brun /.test(command);
 /** Host operations that only move the entity that their first argument names, unless it is a kind that Bedrock has to replace. */
 const movesOne: ReadonlySet<string> = new Set(["writeEntityTransform", "settleTeleport"]);
 const replaceable: ReadonlySet<string> = new Set(["minecraft:painting", "minecraft:item"]);

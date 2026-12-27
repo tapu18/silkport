@@ -182,6 +182,20 @@ it("enumerates again after a tp that can bring an entity from another dimension,
   }
 });
 
+it.each([
+  "tp @s @e[tag=a]", "tp @s 1a", "tp @s Steve true", "execute as @a in nether run tp @s 0 0 0", "execute in nether run tp @s 0 0 0", "execute as @a run execute in nether run tp @s 0 0 0",
+])("enumerates again after %s, whose destination may be in another dimension", command => {
+  roster.begin(); indexed();
+  roster.native(command, () => done, "overworld");
+  expect(enumerations(() => roster.select())).toBe(1);
+});
+
+it("keeps listings over a tp to coordinates that turns its targets", () => {
+  roster.begin(); indexed();
+  roster.native("execute as @a positioned 1.0 2.0 3.0 run tp @s ~ ~ ~ facing 1 2 3", () => done, "overworld");
+  expect(enumerations(() => roster.select())).toBe(0);
+});
+
 it("takes killed stand-ins out of every listing, and forgets all when a kill throws", () => {
   roster.begin(); indexed(); roster.select(tagged("a")); roster.select(tagged("b"));
   const gone = (fake.entities as Fake[])[1]!;
