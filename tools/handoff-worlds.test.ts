@@ -81,11 +81,12 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
     { do: "walk", to: [0.5, 1, 2.5], ticks: 20 }, { do: "throw", count: 2, toward: [1, 2, 3], ticks: 20 }, { do: "use", at: [0, 1, 2], face: "north", ticks: 20 },
     { do: "put", at: [0, 1, 2], item: "minecraft:dirt", count: 3, slot: 0, ticks: 20 }, { do: "take", at: [0, 1, 2], item: "minecraft:dirt", count: 1, ticks: 20 },
     { do: "hit", type: "minecraft:fireball", ticks: 100 }, { do: "sneak", hold: 5, ticks: 20 },
+    { do: "hit", type: "minecraft:fireball", at: [1, 2, 3], toward: [4, 5, 6], ticks: 20 },
   ];
   expect(parse(...more)()).toEqual(more);
   expect(more.map((step) => describeAction(step as PlayerAction))).toEqual([
     "歩く 0.5 1 2.5", "投げる 2 個（1 2 3 へ）", "ブロックに使う 0 1 2（north）", "容器に入れる 0 1 2 minecraft:dirt 3 個（スロット 0）",
-    "容器から取る 0 1 2 minecraft:dirt 1 個", "殴る minecraft:fireball", "しゃがむ 5 tick",
+    "容器から取る 0 1 2 minecraft:dirt 1 個", "殴る minecraft:fireball", "しゃがむ 5 tick", "殴る minecraft:fireball 1 2 3（4 5 6 へ）",
   ]);
   expect(parse({ do: "throw" }, { do: "use", at: [0, 1, 2] })()).toMatchObject([{ count: 1 }, { face: "up" }]);
   expect(parse({ do: "use", at: [0, 1, 2], face: "top" })).toThrow("face は");

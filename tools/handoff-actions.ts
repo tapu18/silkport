@@ -4,7 +4,7 @@ import type { BlockFace, PlayerAction } from "../packages/bridge/src/probe-contr
 const kinds = {
   move: ["to", "dimension", "land"], press: ["at"], stand: ["at", "hold"], right_click: ["at"], left_click: ["at"],
   break: ["at"], hold: ["item"], jump: [], sneak: ["hold"],
-  walk: ["to"], throw: ["count", "toward"], use: ["at", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at"],
+  walk: ["to"], throw: ["count", "toward"], use: ["at", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at", "toward"],
   expect: ["storage", "key", "value", "at", "block"], wait: [],
 } as const;
 const maxSteps = 1000;
@@ -60,7 +60,7 @@ export function parseActions(text: string): PlayerAction[] {
         if (slot !== undefined && (!Number.isInteger(slot) || Number(slot) < 0 || Number(slot) > 53)) return fail("slot は 0〜53 の整数");
         return { ...common, do: kind as "put" | "take", at: position("at", true), item: text("item"), count: count(), ...(slot !== undefined && { slot: Number(slot) }), ...(swap === true && { swap }) };
       }
-      case "hit": return { ...common, do: "hit", type: text("type"), ...(fields.at !== undefined && { at: position("at", false) }) };
+      case "hit": return { ...common, do: "hit", type: text("type"), ...(fields.at !== undefined && { at: position("at", false) }), ...(fields.toward !== undefined && { toward: position("toward", false) }) };
       case "hold": return { ...common, do: "hold", item: text("item") };
       case "expect": {
         const block = fields.block !== undefined;
@@ -100,7 +100,7 @@ export function describeAction(action: PlayerAction): string {
       case "throw": return `${action.count} 個${action.toward ? `（${action.toward.join(" ")} へ）` : ""}`;
       case "use": return `${action.at.join(" ")}（${action.face}）`;
       case "put": case "take": return `${action.at.join(" ")} ${action.item} ${action.count} 個${action.slot === undefined ? "" : `（スロット ${action.slot}${action.swap ? "と入れ替え" : ""}）`}`;
-      case "hit": return action.type + (action.at ? ` ${action.at.join(" ")}` : "");
+      case "hit": return action.type + (action.at ? ` ${action.at.join(" ")}` : "") + (action.toward ? `（${action.toward.join(" ")} へ）` : "");
       case "stand": return `${action.at.join(" ")}（${action.hold} tick）`;
       case "expect": return "block" in action ? `${action.at.join(" ")} = ${action.block}` : `${action.storage} ${action.key} = ${action.value}`;
       default: return action.at.join(" ");

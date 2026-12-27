@@ -322,7 +322,7 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     return simulate({op: "throw", count: action.count});
   }
   if (action.do === "hit") {
-    return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), reach, ticks: action.ticks}, action.ticks + 20);
+    return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), toward: action.toward && vector(action.toward), reach, ticks: action.ticks}, action.ticks + 20);
   }
   const {at} = action;
   if (action.do === "use") return useOnBlock(player, at, action.face);

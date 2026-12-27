@@ -192,8 +192,8 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "use"; at: [x: number, y: number, z: number]; face: BlockFace }
   /** `slot` is the container's. With `swap`, what `put` finds in the slot comes to the inventory in the same tick, as a click with the item on the cursor does. */
   | { do: "put" | "take"; at: [x: number, y: number, z: number]; item: string; count: number; slot?: number; swap?: boolean }
-  /** With `at`, only an entity within 1 block of it. */
-  | { do: "hit"; type: string; at?: [x: number, y: number, z: number] }
+  /** With `at`, only an entity within 1 block of it. With `toward`, the player looks there, and hits when the entity crosses the line of sight. */
+  | { do: "hit"; type: string; at?: [x: number, y: number, z: number]; toward?: [x: number, y: number, z: number] }
   /** `key` is an entry at the root of the storage. `block` is a Bedrock block type. */
   | { do: "expect"; storage: string; key: string; value: number | string }
   | { do: "expect"; at: [x: number, y: number, z: number]; block: string }
