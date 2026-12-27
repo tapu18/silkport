@@ -1,4 +1,4 @@
-import { comparePackVersions, readPackFormatRange, selectCommandGrammar, type CommandGrammar } from "@je2be/core";
+import { comparePackVersions, readPackFormatRange, selectCommandGrammar, type CommandGrammar, type PackVersion } from "@je2be/core";
 import type { DatapackCollection } from "./datapack-collection.ts";
 
 export type PackEntries = Map<string, Buffer>;
@@ -47,19 +47,31 @@ export function applyOverlays(name: string, metadata: unknown, entries: PackEntr
   const definitions = overlays && Array.isArray(overlays.entries) ? overlays.entries : undefined;
   if (!worldGrammar.ok || !definitions) return reject("overlay selection unavailable");
   const version: [number, number] = [worldGrammar.grammar.packFormat, worldGrammar.grammar.packMinor ?? 0];
+  const invalid = () => reject("invalid overlay");
+  const readable = dataVersion !== undefined && dataVersion <= LAST_FORMATS_ONLY_DATA_VERSION
+    ? definitions.filter(definition => {
+      const skipped = definition && typeof definition === "object" && !("formats" in definition);
+      if (skipped) invalid();
+      return !skipped;
+    })
+    : definitions;
+  layOverlays(entries, readable, version, "data", invalid);
+}
+
+/** Copy the files below `root` of the overlays that include the version over the pack's own, in order. */
+export function layOverlays(entries: PackEntries, definitions: readonly unknown[], version: PackVersion, root: "data" | "assets", invalid: () => void): void {
   for (const definition of definitions) {
-    const overlay = readOverlay(definition, dataVersion);
-    if (!overlay) { reject("invalid overlay"); continue; }
+    const overlay = readOverlay(definition);
+    if (!overlay) { invalid(); continue; }
     if (comparePackVersions(version, overlay.range.min) < 0 || comparePackVersions(version, overlay.range.max) > 0) continue;
-    for (const [key, value] of [...entries]) if (key.startsWith(`${overlay.directory}/data/`)) entries.set(key.slice(overlay.directory.length + 1), value);
+    for (const [key, value] of [...entries]) if (key.startsWith(`${overlay.directory}/${root}/`)) entries.set(key.slice(overlay.directory.length + 1), value);
   }
 }
 
-function readOverlay(definition: unknown, dataVersion: number | undefined) {
+function readOverlay(definition: unknown) {
   if (!definition || typeof definition !== "object") return;
   const overlay = definition as Record<string, unknown>;
   const { directory } = overlay;
-  if (overlay.formats === undefined && dataVersion !== undefined && dataVersion <= LAST_FORMATS_ONLY_DATA_VERSION) return;
   const range = readPackFormatRange({ pack: { ...overlay, ...(overlay.formats === undefined ? {} : { supported_formats: overlay.formats }) } });
   if (typeof directory !== "string" || !/^[a-z0-9_.-]+$/.test(directory) || directory === "." || directory === ".." || !range) return;
   return { directory, range };

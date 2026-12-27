@@ -38,3 +38,4 @@ export { executorDiagnostics, type FunctionSites } from "./executor-lines.ts";
 export { compileRuntimeChain } from "./command-chains.ts";
 export { compileBedrockRewrite, type BedrockRewrite } from "./bedrock-rewrites.ts";
 export { writeBlockCommands } from "./tier3-rewrites.ts";
+export { commandMappings } from "./chunker-block-mappings.ts";
