@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { nbtToPlain } from "../java/world.ts";
 import type { ArgumentValue } from "./arguments.ts";
+import { deserializeCommandIR, serializeCommandIR } from "./ir-codec.ts";
 import { normalizeCommandIR } from "./normalize-command.ts";
 import { normalize1_20_3Names, upgrade1_20_3Data } from "./normalize-1-20-3.ts";
 import { CommandParser, toCommandIR, type CommandIR, type CommandTreeNode } from "./parser.ts";
@@ -107,4 +108,37 @@ it("reads the texts of commands by their release", () => {
   expect(text(line, "1.20.4")).not.toEqual(text(line, "1.20.2"));
   // Java 1.20.2 does not load a function with this line.
   expect(new CommandParser(tree, { version: "1.20.2", textFormat: "json" }).parse('tellraw @a {"text":null}').ok).toBe(false);
+});
+
+it("gives the components of an item tag the current names and texts (#1643)", () => {
+  const upgradedFrom = (source: string, version: string) => {
+    const result = normalizeCommandIR(parse(source, version), version);
+    if (!result.ok) throw new Error(result.reason);
+    return values(result.ir);
+  };
+  const item = (block: string, name: string) => `{CanDestroy:["${block}"],display:{Name:'${name}'}}`;
+  const old = item("grass", '{"text":"a","color":"nocolor","bold":"true"}'), current = item("minecraft:short_grass", '{"text":"a","bold":true}');
+  for (const line of [(tag: string) => `give @a stone${tag}`, (tag: string) => `data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:${tag}}`]) {
+    const converted = upgradedFrom(line(old), "1.20.2");
+    expect(converted).toEqual(upgradedFrom(line(current), "1.20.4"));
+    expect(JSON.stringify(converted, (_, value) => value instanceof Map ? [...value] : value)).toContain("minecraft:can_break");
+  }
+});
+
+const call = (name: string): CommandIR => ({ source: `${name} t:f`, context: [], command: { name, nodes: [
+  { kind: "argument", name: "name", parser: "minecraft:function", start: 9, end: 12, value: { kind: "resource", id: "t:f", tag: false } },
+] } });
+const normalized = (ir: CommandIR, version: string) => {
+  const result = normalizeCommandIR(ir, version);
+  if (!result.ok) throw new Error(result.reason);
+  return result.ir;
+};
+
+it("marks only function calls written before 1.20.3, and keeps the mark in the pack (#1666)", () => {
+  const ir = normalized(call("function"), "1.20.2");
+  expect(ir.command?.legacyResult).toBe(true);
+  const document = { grammarVersion: "1.20.2", textFormat: "json" as const, ir };
+  expect(deserializeCommandIR(serializeCommandIR(document))).toEqual({ ok: true, document });
+  expect(normalized(call("function"), "1.20.3").command).not.toHaveProperty("legacyResult");
+  expect(normalized(call("say"), "1.20.2").command).not.toHaveProperty("legacyResult");
 });

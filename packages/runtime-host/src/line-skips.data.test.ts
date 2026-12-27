@@ -148,6 +148,19 @@ it("runs the lines of a macro every time but leaves out a call of it that change
   expect(quietTwice(w)).toEqual({ran: 0, skipped: 1});
 });
 
+it("does not answer for a line whose result goes to the stores of the caller with one kept from a call without stores (#1666)", () => {
+  const w = world({"t:main": ["function t:a", "execute store result score r o run function t:a"], "t:a": ["scoreboard players get x o"]}, "skip");
+  const main = w.state.functions.read("t:main")!;
+  if (!main.ok) throw new Error(main.error);
+  // As the converter marks the calls of a pack from before Java 1.20.3.
+  for (const line of main.lines) line.command!.legacyResult = true;
+  w.state.scores.set("x", "o", 5);
+  for (let i = 0; i < 3; i++) {
+    w.tick();
+    expect(w.score("r")).toBe(5);
+  }
+});
+
 it("reports a line whose kept outcome is old when checking, and changes nothing else", () => {
   const w = world({"t:main": ["execute if score x o matches 1 run scoreboard players add hit o 1"]}, "check");
   expect(quietTwice(w)).toEqual({ran: 1, skipped: 1});

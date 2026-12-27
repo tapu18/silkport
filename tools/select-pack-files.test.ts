@@ -25,6 +25,9 @@ const pack: Record<string, string> = {
   "old/data/demo/predicates/p.json": '"old predicate"',
   "old/data/demo/advancement/a.json": '"unread name"',
   "new/data/demo/advancement/a.json": '"new"',
+  "data/demo/loot_tables/l.json": '"replaced"',
+  "old/data/demo/loot_tables/l.json": '"old loot"',
+  "new/data/demo/loot_table/l.json": '"new loot"',
 };
 
 /** Uncompressed NBT of `{Data: {DataVersion}}`. */
@@ -87,5 +90,31 @@ it("counts the same lines in the other usage surveys", () => {
     const lines = legacy.commands.length * 2;
     expect(JSON.parse(run("scripts/command_patterns.py", "--reports", dir, archive))).toMatchObject({ maps: 1, functionLines: lines });
     expect(run("scripts/datapack_features.py", archive)).toContain(`実行行=${lines} `);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+it.each([[3700, legacy, "old loot"], [3955, current, "new loot"]])("counts the same in the surveys of definitions, macros and command blocks at data version %i", (dataVersion, expected, loot) => {
+  const dir = mkdtempSync(join(tmpdir(), "select-pack-files-"));
+  try {
+    const archive = join(dir, "map.zip"), commands = join(dir, "commands.jsonl"), definitions = join(dir, "definitions.jsonl");
+    new AdmZip(zipOf({ "level.dat": levelDat(dataVersion), ...inFolder("datapacks/one/"), "datapacks/two.zip": zipOf(pack) })).writeZip(archive);
+    const run = (...args: string[]) => execFileSync("python3", ["-I", ...args], { encoding: "utf8" });
+    const rows = (text: string) => text.split("\n").filter(Boolean).map(line => JSON.parse(line) as Record<string, unknown>);
+    const twice = (values: string[]) => [...values, ...values].sort();
+    const lines = twice(expected.commands);
+
+    const counts = JSON.parse(run("scripts/survey_corpus.py", archive, "--commands", commands, "--definitions", definitions)) as Record<string, number>;
+    expect(counts).toMatchObject({ function_lines: lines.length, "advancement.files": 2, "loot_table.files": 2 });
+    expect(rows(readFileSync(commands, "utf8")).map(row => row.cmd).sort()).toEqual(lines);
+    expect(rows(readFileSync(definitions, "utf8")).map(row => `${String(row.category)}: ${String(row.definition)}`).sort())
+      .toEqual(twice([...expected.definitions, `loot_table: ${loot}`]));
+
+    const macros = rows(run("scripts/dump_macro_sources.py", archive));
+    expect(macros.map(row => row.cmd).sort()).toEqual(lines);
+    expect(new Set(macros.map(row => row.function))).toEqual(new Set(dataVersion === 3700 ? ["demo:base", "demo:shared", "demo:only", "demo:"] : ["demo:base", "demo:shared"]));
+
+    const [world] = rows(run("scripts/extract_command_blocks.py", archive));
+    expect(world).toMatchObject({ fn_lines: lines.length, macro_lines: lines.filter(line => line.startsWith("$")).length, advancements: 2 });
+    expect(Object.keys(world!.fn_lines_by_file as object)).toContain(dataVersion === 3700 ? "two.zip!data/demo/functions/base.mcfunction" : "two.zip!data/demo/function/base.mcfunction");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

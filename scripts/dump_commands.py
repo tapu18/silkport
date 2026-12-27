@@ -94,8 +94,11 @@ def pack_files(z, pack, names, dv):
         yield z, pf, file["source"], pack + file["name"]
 
 
-def datapack_files(z, prefix, dv):
-    """prefix 配下のデータパック（ZIP のデータパックの中も）を順に読む。prefix が空なら z 全体が1つのパック"""
+def datapack_files(z, prefix, dv, strict=False):
+    """prefix 配下のデータパック（ZIP のデータパックの中も）を順に読む。prefix が空なら z 全体が1つのパック。
+
+    ZIP のデータパックから返す ZipFile の filename は、z の中の名前。strict なら、読めない ZIP を飛ばさず例外にする
+    """
     if not prefix:
         yield from pack_files(z, "", z.namelist(), dv)
         return
@@ -112,8 +115,12 @@ def datapack_files(z, prefix, dv):
         yield from pack_files(z, pack, names, dv)
     for name in archives:
         try:
-            nested = zipfile.ZipFile(io.BytesIO(z.read(name)))
+            data = io.BytesIO(z.read(name))
+            data.name = name
+            nested = zipfile.ZipFile(data)
         except Exception as err:
+            if strict:
+                raise
             print(f"warn: {err}", file=sys.stderr)
             continue
         with nested:
@@ -125,7 +132,7 @@ def scan_datapacks(z, prefix, dv, emit, emit_definition):
         if source == "fn":
             for line in function_lines(archive.read(name).decode("utf-8", "replace")):
                 emit({"dataVersion": dv, "packFormatRange": pf, "source": "fn", "cmd": line})
-        elif emit_definition:
+        elif emit_definition and source in ("predicate", "advancement"):
             try:
                 raw = json.loads(archive.read(name).decode("utf-8-sig"))
             except (ValueError, UnicodeError):
