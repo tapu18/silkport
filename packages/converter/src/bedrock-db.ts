@@ -4,11 +4,12 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { inflateRawSync, inflateSync } from "node:zlib";
-import { child, readNbtSequence, writeNbt, type NbtCompound } from "@je2be/core";
+import { blockStateNbt, child, nbt, readNbtSequence, writeNbt, type BedrockBlockState, type NbtCompound } from "@je2be/core";
 import { NBT_MAX_BYTES } from "./java-world.ts";
 
 const LOG_BLOCK = 32768;
 const BLOCK_ENTITIES = 0x31;
+const PENDING_TICKS = 0x33;
 const dimensionIds = new Map([["minecraft:overworld", 0], ["minecraft:the_nether", 1], ["minecraft:the_end", 2]]);
 
 export interface BlockEntityEdit {
@@ -175,10 +176,10 @@ function readValues(db: string, keys: ReadonlyMap<string, Buffer>, {tables, logN
   return found;
 }
 
-function chunkKey({dimension, pos: [x, , z]}: BlockEntityEdit): Buffer {
+function chunkKey({dimension, pos: [x, , z]}: Pick<BlockEntityEdit, "dimension" | "pos">, record = BLOCK_ENTITIES): Buffer {
   const id = dimensionIds.get(dimension);
   if (id === undefined) throw new Error(`no Bedrock dimension for ${dimension}`);
-  const key = Buffer.alloc(id ? 13 : 9, BLOCK_ENTITIES);
+  const key = Buffer.alloc(id ? 13 : 9, record);
   key.writeInt32LE(x >> 4, 0);
   key.writeInt32LE(z >> 4, 4);
   if (id) key.writeInt32LE(id, 8);
@@ -235,6 +236,30 @@ export function editBlockEntities<T extends BlockEntityEdit>(db: string, edits: 
   const left = edits.filter(edit => missing.has(edit));
   if (puts.length) writeRecords(db, sequence, puts);
   return left;
+}
+
+export interface PendingTick {
+  dimension: string;
+  pos: [number, number, number];
+  block: BedrockBlockState;
+  /** Ticks from when the chunk loads */
+  delay: number;
+}
+
+/** Schedule block ticks in a converted world that no server has open. Chunker writes none, so there are none to keep. */
+export function writePendingTicks(db: string, ticks: readonly PendingTick[]): void {
+  if (!ticks.length) return;
+  const chunks = new Map<string, {key: Buffer; ticks: PendingTick[]}>();
+  for (const tick of ticks) {
+    const key = chunkKey(tick, PENDING_TICKS), hex = key.toString("hex"), chunk = chunks.get(hex);
+    if (chunk) chunk.ticks.push(tick); else chunks.set(hex, {key, ticks: [tick]});
+  }
+  writeRecords(db, readManifest(db).lastSequence, [...chunks.values()].map(chunk => putRecord(chunk.key, Buffer.from(writeNbt({name: "", tag: nbt.compound({
+    currentTick: nbt.int(0),
+    tickList: nbt.list("compound", chunk.ticks.map(({pos: [x, y, z], block, delay}) => nbt.compound({
+      blockState: blockStateNbt(block.id, block.states), time: nbt.long(BigInt(delay)), x: nbt.int(x), y: nbt.int(y), z: nbt.int(z),
+    }))),
+  })}, "bedrock")))));
 }
 
 export interface ActorEdit {
