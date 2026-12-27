@@ -28,7 +28,7 @@ const parse = (source: string) => {
   if (!parsed.ok) throw new Error(`${source}: ${parsed.error.message}`);
   return toCommandIR(source, parsed.nodes);
 };
-const give = "give @s stick{HideFlags:1}", filter = "execute if data entity @s {Item:{tag:{a:1b}}} run";
+const give = "give @s stick{RepairCost:1}", filter = "execute if data entity @s {Item:{tag:{a:1b}}} run";
 
 it.each([
   [give, []],

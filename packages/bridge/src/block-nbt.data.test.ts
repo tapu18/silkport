@@ -272,8 +272,14 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     expect(convert("data merge block 0 0 0 {Items:[{Slot:0b,id:\"minecraft:bow\",Count:1b,tag:{key:1b}}]}").at(-1)!.value)
       .toEqual(parse("data merge block 0 0 0 {Items:[{Slot:0b,id:\"minecraft:bow\",count:1,components:{\"minecraft:custom_data\":{key:1b}}}]}").command!.nodes.at(-1)!.value);
     // A tag that needs its own component conversion is reported instead of dropped.
-    const enchanted = normalizeCommandIR(parse("data merge block 0 0 0 {Items:[{Slot:0b,id:\"minecraft:bow\",Count:1b,tag:{Enchantments:[]}}]}"), "1.20.4");
-    expect(enchanted.ok && blockItemValueRejection(enchanted.ir, mappings)).toBe("unsupported block NBT: the legacy item tag needs a conversion to item components");
+    const reason = (line: string) => {
+      const normalized = normalizeCommandIR(parse(line), "1.20.4");
+      return normalized.ok && blockItemValueRejection(normalized.ir, mappings);
+    };
+    const lost = "unsupported block NBT: the legacy item tag needs a conversion to item components: ";
+    expect(reason("data merge block 0 0 0 {Items:[{Slot:0b,id:\"minecraft:bow\",Count:1b,tag:{RepairCost:1,HideFlags:1,foo:1b}}]}")).toBe(lost + "RepairCost");
+    expect(reason("data modify block 0 0 0 Items[0] merge value {tag:{Unbreakable:0b,foo:1b}}")).toBe(lost + "Unbreakable");
+    expect(reason("data merge block 0 0 0 {Items:[{Slot:0b,id:\"minecraft:bow\",Count:1b,tag:{Enchantments:[],Unbreakable:1b}}]}")).toBeUndefined();
   });
 
   it("fails for blocks without a container and leaves the container alone when an edit fails", () => {
