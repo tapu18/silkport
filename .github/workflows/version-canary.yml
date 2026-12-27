@@ -17,6 +17,8 @@ on:
       - "tools/version-series*.ts"
       - "packages/converter/src/download.ts"
       - "packages/converter/src/geyser-source.ts"
+      # 単体テストは CI の check が流す。後の行が優先なので、最後に置く（#1720）
+      - "!tools/version-*.test.ts"
 
 concurrency:
   group: version-canary-${{ github.event_name }}-${{ github.ref }}
