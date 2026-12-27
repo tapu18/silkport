@@ -123,7 +123,7 @@ JSON テキストの `show_item` は、文字列と真偽値の型を保持で�
 ## コーパスでの利用
 
 ```sh
-python3 -I scripts/dump_commands.py sample-map > /tmp/commands.jsonl
+python3 -I scripts/dump_commands.py worlds > /tmp/commands.jsonl
 node tools/parse-corpus.ts /tmp/commands.jsonl
 node tools/parse-corpus.ts /tmp/commands.jsonl --java
 ```
@@ -159,10 +159,20 @@ node tools/parse-corpus.ts /tmp/commands.jsonl --java
 新しい名前でも引いて補う（`block-defaults.ts`、#1499）。
 アイテムの `minecraft:chain` も同じ版で `minecraft:iron_chain` に改名された（1.20.4〜26.3 の各版でデータ生成した `registries.json` で確認）。
 アイテムの引数（`give`・`clear`・`if items` など）は同じ境界で、ブロックタグの JSON はワールドの版のレジストリで解決した後に、
-新しい名前へ直す（`block-tags.ts`、#1401）。NBT の中のアイテム ID は直していない。
+新しい名前へ直す（`block-tags.ts`、#1401）。コマンドの NBT の中のアイテム ID は直していない（#1461）。
+
+ブロックとアイテムの `minecraft:grass` は 1.20.3 で `minecraft:short_grass` に改名された（#1667、#1669）。データパックの JSON は、
+改名の表（`renamed-ids.ts` の `currentId`）で、ファイルを書いた版より後の改名だけを直して読む（#1680）。`grass` は 1.20.2 以前、`chain` は 1.21.8 以前。
+対象は predicate と進捗のアイテム・ブロック（`nbt` の中のスタックの ID を含む）、ルートテーブルの項目と `can_break`・`can_place_on`
+（1.20.4 以前の `set_nbt` の `CanDestroy`・`CanPlaceOn`）、レシピの材料と結果、ブロックタグ。改名後の版の JSON にある古い名前は、
+Java が読み込まないため直さない。作品が自分で決めた `custom_data` の値も直さない。
 エンティティの NBT の中のブロック名は、変換が読む落下ブロックの `BlockState` とブロック表示の `block_state` を直す。対象は
 `summon`・`data merge|modify entity` が書く値と、`nbt=`・`if data entity` の条件（`normalize1_21_9NbtChain`）、保存されたブロック表示
 （`placed-entities.ts`）（#1545）。storage に入れた値は、作品のデータなので直さない。
+
+データパックの JSON の値の型は、1.20.2 より前の版だけが緩く読む（#1682、[実測](findings/23-Java-版別シナリオの記録-216/1682-loose-json-values.md)）。
+変換器はその版に限り、predicate の `state` の数値・真偽値・整数の範囲、`flags` の文字列・数値、スコアの範囲の整数の文字列、`type` のない `type_specific` と、
+ルートテーブルの `add`・`replace` の文字列を旧版の意味で読む。進捗の空の `requirements` は 1.20.3 より前の版で、省いたときと同じに読む。
 
 テキスト形式の境目は安定リリース1.21.4と1.21.5で確認した。`textFormatFor` は
 DataVersion 4325、パック形式71を境にする。スナップショットでの最初の導入版は対象外。

@@ -13,6 +13,14 @@ const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "
 const scenarios = loadScenarios();
 const scenario = (id: string): Scenario => scenarios.find(s => s.id === id)!;
 
+function parseLine(line: string, version: string) {
+  const parsed = parser.parse(line);
+  if (!parsed.ok) throw new Error(`${line}: ${parsed.error.message}`);
+  const normalized = normalizeCommandIR(toCommandIR(line, parsed.nodes), version);
+  if (!normalized.ok) throw new Error(`${line}: ${normalized.reason}`);
+  return normalized.ir;
+}
+
 /** The scenario's runtime. The lines read the same in every version here, so only the version's boundaries differ. */
 function load(s: Scenario, version: string) {
   const entities: RuntimeEntity[] = [];
@@ -22,18 +30,14 @@ function load(s: Scenario, version: string) {
   const context = defaultExecutionContext();
   const parse = (line: string) => {
     const macro = line.startsWith("$");
-    const source = macro ? line.slice(1).replace("$(n)", "3") : line;
+    if (!macro) return parseLine(line, version);
+    const source = line.slice(1).replace("$(n)", "3");
     const parsed = parser.parse(source);
     if (!parsed.ok) throw new Error(`${line}: ${parsed.error.message}`);
     const ir = toCommandIR(source, parsed.nodes);
-    if (macro) {
-      const amount = ir.command!.nodes.at(-1)!;
-      ir.macro = { version, textFormat: "json", arguments: [{ start: amount.start, end: amount.end, parser: "brigadier:integer", parts: [{ key: "n" }] }] };
-      return ir;
-    }
-    const normalized = normalizeCommandIR(ir, version);
-    if (!normalized.ok) throw new Error(`${line}: ${normalized.reason}`);
-    return normalized.ir;
+    const amount = ir.command!.nodes.at(-1)!;
+    ir.macro = { version, textFormat: "json", arguments: [{ start: amount.start, end: amount.end, parser: "brigadier:integer", parts: [{ key: "n" }] }] };
+    return ir;
   };
   const run = (line: string) => executeCommand(state, parse(line), undefined, context);
   for (const line of s.setup) {
@@ -62,4 +66,14 @@ describe.each([["1.20.2", "1.20.2"], ["1.20.3", "1.20.3"], ["26.3", undefined]])
     for (const [index, block] of placed.entries()) if (block.kind === "impulse" && run(block.command).success === true) run(placed[index + 1]!.command);
     expect(Object.fromEntries(state.scores.objectives.get("cb")!)).toEqual(golden(s).scores!.cb);
   });
+});
+
+it.each([["1.20.2", []], ["1.20.3", [true, false]]])("keeps lines that report to the caller's stores out of block write runs in Java %s (#1692)", (version, expected) => {
+  const runs: boolean[] = [];
+  const state = new RuntimeState({ entities: () => [], blockWriteRun: open => { runs.push(open); } } as Partial<ExecutionHost> as ExecutionHost);
+  const run = (line: string) => executeCommand(state, parseLine(line, version));
+  state.functions.set("t:write", ["setblock 0 0 0 stone", "setblock 0 1 0 stone"].map(line => parseLine(line, version)));
+  run("scoreboard objectives add r dummy");
+  run("execute store success score x r run function t:write");
+  expect(runs).toEqual(expected);
 });
