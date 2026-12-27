@@ -147,6 +147,50 @@ it("keeps listings over writes of fields that only the entity has, and reads tag
   expect(enumerations(() => roster.select())).toBe(1);
 });
 
+it.each([
+  ["tp @s 0 0 0", (run: () => typeof done) => roster.native("tp @s 0 0 0", run, "overworld")],
+  ["execute … run teleport", (run: () => typeof done) => roster.native("execute as @a at @s run teleport @e[tag=a] ~ ~ ~", run, "overworld")],
+  ["a write of the position", (run: () => typeof done) => roster.operation("writeEntityTransform", [String(-(2 ** 32) + 2), {}], run)],
+  ["what follows a tp", (run: () => typeof done) => roster.operation("settleTeleport", [String(-(2 ** 32) + 2), true], run)],
+] as const)("keeps listings but no positions over %s within the dimension", (_, move) => {
+  const found = vi.fn(() => roster.select()[0]);
+  roster.begin(); indexed(); roster.byId("x", found);
+  expect(enumerations(() => {
+    move(() => { expect(roster.select()).toHaveLength(3); return done; });
+    // One in each dimension for the selection inside.
+    expect([ids(), ids(tagged("a"))]).toEqual([[1, 2, 3], [1, 2]]);
+  })).toBe(1);
+  roster.byId("x", found);
+  expect(found).toHaveBeenCalledTimes(2);
+});
+
+it("enumerates again after a tp that can bring an entity from another dimension, or that moves one Bedrock replaces", () => {
+  add(4, "minecraft:pig", "a").dimension = {id: "minecraft:nether"};
+  roster.begin(); indexed();
+  roster.native("tp @e[tag=a] 0 0 0", () => done, "overworld");
+  expect(enumerations(() => roster.select())).toBe(1);
+  roster.end();
+  // The same when only a listing by tag has it.
+  roster.begin(); roster.select(tagged("a"));
+  roster.native("tp @e[tag=a] 0 0 0", () => done, "overworld");
+  expect(enumerations(() => roster.select(tagged("a")))).toBe(1);
+  const painting = add(5, "minecraft:painting");
+  roster.select();
+  for (const id of [painting.id, "unknown"]) {
+    roster.operation("settleTeleport", [id, true], () => undefined);
+    expect(enumerations(() => roster.select())).toBe(1);
+  }
+});
+
+it("takes killed stand-ins out of every listing, and forgets all when a kill throws", () => {
+  roster.begin(); indexed(); roster.select(tagged("a")); roster.select(tagged("b"));
+  const gone = (fake.entities as Fake[])[1]!;
+  roster.removing(new Set([gone.id]), () => { fake.entities.splice(1, 1); });
+  expect(enumerations(() => expect([ids(), ids(tagged("a")), ids(tagged("b"))]).toEqual([[2, 3], [2], []]))).toBe(0);
+  expect(() => roster.removing(new Set(["x"]), () => { throw Error("x"); })).toThrow("x");
+  expect(enumerations(() => roster.select())).toBe(1);
+});
+
 it.each(["kill @e[tag=x]", "execute as @a at @s run kill @e[type=pig]", "tp @s 0 0 0", "teleport @e[tag=x] 0 0 0", "effect @a levitation"])("forgets everything after %s unless BE counted no target", command => {
   roster.begin(); indexed();
   roster.native(command, () => failed);

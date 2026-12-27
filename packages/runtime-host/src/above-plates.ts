@@ -90,8 +90,11 @@ export function settleWrittenPlates(dimension: string, origin: Position | undefi
 /** After a delegated `tp` that names its targets. It does not tell which entities it moved, but it moves them all to one place. */
 export function settleTeleported(dimension: string, origin: Position, command: string): void {
   const to = position(/(?:^|\brun )(?:tp|teleport) (?!@s ).*? ([~\-.\d]\S* [~\-.\d]\S* [~\-.\d]\S*)/.exec(command)?.[1]!.split(" ") ?? [], origin);
-  if (!to) return;
-  const target = world.getDimension(dimension), at = {x: to[0], y: to[1], z: to[2]};
+  if (to) settleMoved(dimension, {x: to[0], y: to[1], z: to[2]});
+}
+/** After entities moved to one place without a command that Bedrock ran. */
+export function settleMoved(dimension: string, at: Vector3): void {
+  const target = world.getDimension(dimension);
   if (liftOf(typeAt(target, at))) settleIn(target, at, {x: 1, y: 1, z: 1});
 }
 

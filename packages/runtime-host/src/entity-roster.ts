@@ -5,13 +5,13 @@ import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
 import { isDying } from "./entity-state.ts";
 import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
-import { orderId } from "./replaced-entities.ts";
+import { currentEntity, orderId } from "./replaced-entities.ts";
 import { dimensions, keptAttributes, runtimeEntity } from "./runtime-entity.ts";
 import { sortBySpawnOrder } from "./spawn-order.ts";
 
 // `@e` の列挙（#736、#1281）と `@s` などの ID での解決の、同じ tick の中での使い回し（#1321、#1507）、種類とタグの索引（#1505）。
 
-type Listing = {readonly tags: readonly string[]; readonly playersOnly: boolean; readonly entities: readonly Listed[]};
+type Listing = {readonly tags: readonly string[]; readonly playersOnly: boolean; readonly entities: Listed[]};
 
 /**
  * Host operations that cannot add, remove, move, turn or tag an entity, nor change the game mode or level of a player.
@@ -36,6 +36,12 @@ function changedTag(command: string): string | undefined {
 /** Commands that change nothing but their targets, so one for which BE counted no target changed nothing. */
 const changesTargets = (command: string): boolean => !/["\n]/.test(command) && /^(?:execute .* run )?(?:kill|effect|tp|teleport)(?: |$)/.test(command);
 
+/** One `tp` that leaves its targets in the dimension of the command. */
+const teleports = (command: string): boolean => /^(?:execute .* run )?(?:tp|teleport) /.test(command);
+/** Host operations that only move the entity that their first argument names, unless it is a kind that Bedrock has to replace. */
+const movesOne: ReadonlySet<string> = new Set(["writeEntityTransform", "settleTeleport"]);
+const replaceable: ReadonlySet<string> = new Set(["minecraft:painting", "minecraft:item"]);
+
 /** Fields that `writeEntityFields` can write without adding, removing, moving or replacing an entity. */
 const passiveFields: ReadonlySet<string> = new Set(["tags", "name", "data", "display", "interactionFields"]);
 /** Whether a host operation summons one entity and touches no other. A mob can bring riders or llamas, or replace one. */
@@ -57,6 +63,8 @@ class Listed {
     this.id = id;
     this.dimension = dimension;
   }
+  /** The tags as last read. Those that changed since are in `Index.changed`. */
+  get lastTags(): readonly string[] { return this.knownTags ?? []; }
   /** The tags that `tags` would answer without reading them. */
   get keptTags(): string[] | undefined { return this.roster.version !== undefined && this.readAt === this.roster.version ? this.knownTags : undefined; }
   get type(): string { return this.knownType ??= javaEntityType(this.entity.typeId); }
@@ -157,6 +165,11 @@ export class EntityRoster {
         if (fields.includes("tags")) this.forgetTags();
       }
     }
+    if (movesOne.has(name)) {
+      const entity = currentEntity(String(args[0]));
+      if (!entity?.isValid || replaceable.has(entity.typeId)) return this.changing(run);
+      return this.moving(run);
+    }
     if (!summonsOne(name, args)) return this.changing(run);
     let added = false;
     try {
@@ -177,8 +190,45 @@ export class EntityRoster {
       index.all.push(listed);
       if (index.tags) for (const tag of tags) addTo(index.tags, tag, listed);
     }
-    for (const [key, listing] of this.kept!) if (!listing.playersOnly && listing.tags.every(tag => tags.includes(tag))) this.kept!.delete(key);
+    for (const [key, listing] of this.kept!) if (!listing.playersOnly && listing.tags.every(tag => tags.includes(tag))) {
+      const last = listing.entities.at(-1);
+      if (last && !follows(listed, last)) this.kept!.delete(key); else listing.entities.push(listed);
+    }
     return true;
+  }
+
+  /** Run something that moves entities within their dimensions and changes nothing else. */
+  moving<T>(run: () => T): T {
+    if (!this.kept || this.changes) return this.changing(run);
+    probeHooks.reuse?.ran("move of stand-ins");
+    try { return this.during(run); } finally { this.found.clear(); }
+  }
+
+  /** Run something that removes these entities and changes nothing else (#1771). */
+  removing(ids: ReadonlySet<string>, run: () => void): void {
+    if (!this.kept || this.changes) { this.changing(run); return; }
+    probeHooks.reuse?.ran("kill of stand-ins");
+    let done = false;
+    try { this.during(run); done = true; } finally {
+      if (!done) this.forget();
+      else {
+        this.found.clear();
+        const {index} = this;
+        for (const {entities} of this.kept.values()) removeFrom(entities, ids);
+        if (index) {
+          for (const {lastTags} of removeFrom(index.all, ids)) for (const tag of lastTags) {
+            const list = index.tags?.get(tag);
+            if (list) removeFrom(list, ids);
+          }
+        }
+      }
+    }
+  }
+
+  /** Whether everything kept is in this dimension, so that a move to it changes neither the listings nor their order. */
+  private allIn(dimension: string): boolean {
+    const inside = (entities: readonly Listed[]) => entities.every(listed => listed.dimension === dimension);
+    return this.index ? inside(this.index.all) : [...this.kept!.values()].every(({entities}) => inside(entities));
   }
 
   /** Run something that adds or removes one tag and changes nothing else. */
@@ -187,19 +237,21 @@ export class EntityRoster {
     try { this.during(run); } finally { this.forgetTag(tag); }
   }
 
-  /** Run a delegated command and forget what it may have changed. */
-  native<T extends {success?: boolean; error?: string}>(command: string, run: () => T): T {
+  /** Run a delegated command and forget what it may have changed. `dimension` is the one that the command runs in. */
+  native<T extends {success?: boolean; error?: string}>(command: string, run: () => T, dimension?: string): T {
     if (!this.kept || rosterBlindNative(command)) return run();
     const tag = changedTag(command);
     if (this.changes || tag === undefined && !changesTargets(command)) return this.changing(run);
-    let unchanged = false;
+    let unchanged = false, moved = false;
     try {
       const result = this.during(run);
       // BE counted no target.
       unchanged = result.success === false && result.error === NATIVE_FAILED;
+      moved = result.success === true && dimension !== undefined && teleports(command) && this.allIn(dimension);
       return result;
     } finally {
-      if (!unchanged) { if (tag === undefined) this.forget(); else this.forgetTag(tag); }
+      if (moved) this.found.clear();
+      else if (!unchanged) { if (tag === undefined) this.forget(); else this.forgetTag(tag); }
     }
   }
 
@@ -264,7 +316,7 @@ export class EntityRoster {
     return this.index;
   }
 
-  private tagged(tags: readonly string[], playersOnly: boolean): readonly Listed[] {
+  private tagged(tags: readonly string[], playersOnly: boolean): Listed[] {
     let {index} = this;
     if (!index?.tags || tags.some(tag => index!.changed.has(tag))) {
       if (this.queries * QUERY_COST < this.size) {
@@ -307,6 +359,15 @@ export class EntityRoster {
 function follows(next: Listed, last: Listed): boolean {
   const order = dimensions.indexOf(next.dimension) - dimensions.indexOf(last.dimension);
   return order ? order > 0 : sortBySpawnOrder([last, next], one => orderId(one.id))[1] === next;
+}
+
+/** Take the entities with these IDs out of a list, which stays the same array, and return them. */
+function removeFrom(list: Listed[], ids: ReadonlySet<string>): Listed[] {
+  const removed: Listed[] = [];
+  let kept = 0;
+  for (const listed of list) if (ids.has(listed.id)) removed.push(listed); else list[kept++] = listed;
+  list.length = kept;
+  return removed;
 }
 
 function addTo(lists: Map<string, Listed[]>, tag: string, listed: Listed): void {

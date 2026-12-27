@@ -1,5 +1,5 @@
 import { world, type Entity } from "@minecraft/server";
-import { nbt, savedOnGround, type EntityInitialState, type NbtCompound } from "@je2be/core/host";
+import { savedOnGround, type EntityInitialState, type NbtCompound } from "@je2be/core/host";
 import { settleAbovePlates } from "./above-plates.ts";
 import { javaUuidProperty, setEntityName, writeCustomData } from "./entity-nbt.ts";
 import { summonUuid } from "./java-uuid.ts";
@@ -22,7 +22,8 @@ export function placeMarker(dimension: string, position: {x: number; y: number; 
   const entity = world.getDimension(dimension).spawnEntity("je2be:marker", position);
   try {
     entity.setDynamicProperty(javaUuidProperty, uuid);
-    writeCustomData(entity, data?.type === "compound" ? data : nbt.compound({}));
+    // Without a record, `data` reads as an empty compound.
+    if (data?.type === "compound" && data.value.size) writeCustomData(entity, data);
     holdOnGround(entity, savedOnGround(initial));
     if (name) setEntityName(entity, name.display, name.stored);
     if (tags?.type === "list") for (const tag of tags.value) {
