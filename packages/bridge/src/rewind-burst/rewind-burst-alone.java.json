@@ -1,0 +1,133 @@
+[
+  {
+    "id": "rewind-burst",
+    "checkpoints": [
+      {
+        "id": "before",
+        "state": {
+          "scores": {
+            "rw": {
+              "#press": 0,
+              "#32": 32
+            }
+          },
+          "storage": {},
+          "blocks": {
+            "30,-58,30": "minecraft:gold_block",
+            "30,-57,30": "minecraft:air"
+          },
+          "entities": {
+            "minecraft:interaction rw_side,rw_up": 1,
+            "minecraft:interaction rw_down,rw_side": 1,
+            "minecraft:interaction rw_east,rw_side": 1,
+            "minecraft:interaction rw_side,rw_west": 1,
+            "minecraft:interaction rw_side,rw_south": 1,
+            "minecraft:interaction rw_north,rw_side": 1
+          }
+        }
+      },
+      {
+        "id": "press-1",
+        "state": {
+          "scores": {
+            "rw": {
+              "#left": 0,
+              "#log": 110,
+              "#press": 0,
+              "#moved": 12,
+              "#done": 1,
+              "#32": 32
+            }
+          },
+          "storage": {
+            "rw:s": {
+              "face": "up",
+              "left": 110
+            }
+          },
+          "blocks": {
+            "30,-58,30": "minecraft:air",
+            "30,-46,30": "minecraft:gold_block",
+            "30,-45,30": "minecraft:air"
+          },
+          "entities": {
+            "minecraft:interaction rw_side,rw_up": 1,
+            "minecraft:interaction rw_east,rw_side": 1,
+            "minecraft:interaction rw_side,rw_west": 1,
+            "minecraft:interaction rw_side,rw_south": 1,
+            "minecraft:interaction rw_north,rw_side": 1,
+            "minecraft:interaction rw_down,rw_side": 1
+          }
+        }
+      },
+      {
+        "id": "press-2",
+        "state": {
+          "scores": {
+            "rw": {
+              "#left": 0,
+              "#log": 64,
+              "#press": 0,
+              "#moved": 58,
+              "#done": 2,
+              "#32": 32
+            }
+          },
+          "storage": {
+            "rw:s": {
+              "face": "up",
+              "left": 64
+            }
+          },
+          "blocks": {
+            "30,-58,30": "minecraft:air",
+            "30,0,30": "minecraft:gold_block",
+            "30,1,30": "minecraft:air"
+          },
+          "entities": {
+            "minecraft:interaction rw_side,rw_up": 1,
+            "minecraft:interaction rw_east,rw_side": 1,
+            "minecraft:interaction rw_side,rw_west": 1,
+            "minecraft:interaction rw_side,rw_south": 1,
+            "minecraft:interaction rw_north,rw_side": 1,
+            "minecraft:interaction rw_down,rw_side": 1
+          }
+        }
+      },
+      {
+        "id": "after",
+        "state": {
+          "scores": {
+            "rw": {
+              "#left": 0,
+              "#log": 0,
+              "#press": 0,
+              "#moved": 122,
+              "#done": 3,
+              "#32": 32
+            }
+          },
+          "storage": {
+            "rw:s": {
+              "face": "up",
+              "left": 0
+            }
+          },
+          "blocks": {
+            "30,-58,30": "minecraft:air",
+            "30,64,30": "minecraft:gold_block",
+            "30,65,30": "minecraft:air"
+          },
+          "entities": {
+            "minecraft:interaction rw_down,rw_side": 1,
+            "minecraft:interaction rw_side,rw_up": 1,
+            "minecraft:interaction rw_east,rw_side": 1,
+            "minecraft:interaction rw_side,rw_west": 1,
+            "minecraft:interaction rw_side,rw_south": 1,
+            "minecraft:interaction rw_north,rw_side": 1
+          }
+        }
+      }
+    ]
+  }
+]
