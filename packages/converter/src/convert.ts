@@ -12,6 +12,8 @@ import { join, relative } from "node:path";
 import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, minedBlockTable, movingBlockStates, RuntimeState, serializeStorage, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type LoadBlockTable, type SignClickTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
+import { writePendingTicks, type PendingTick } from "./bedrock-db.ts";
+import { holdUnderEntities } from "./saved-ticks.ts";
 import { runChunker } from "./chunker-process.ts";
 import { terrainCommandMappings, writeChunkerBlockMappings } from "./chunker-block-mappings.ts";
 import { prepareWorldCommands, type CommandRewriteReport, type RewriteResources } from "./command-rewrite.ts";
@@ -262,6 +264,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     const itemRestores: PlacedItemRestore[] = [...placed.frameRestores];
     let savedBlocks: SavedBlocks | undefined;
     let savedLoot: SavedLoot | undefined;
+    let pendingTicks: PendingTick[] = [];
     if (work || opts.ownedInput) {
       if (work) {
         input = join(work, "java");
@@ -280,6 +283,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         placedItems = prepared.placedItems;
         itemRestores.push(...prepared.itemRestores);
         savedBlocks = prepared.savedBlocks;
+        pendingTicks = prepared.pendingTicks;
         savedLoot = resolveSavedLoot(savedBlocks.loot, {
           tables: new Map(datapackData.packs.flatMap(pack => Object.entries(pack.lootTables ?? {}))),
           predicates: new Map(datapackData.packs.flatMap(pack => Object.entries(pack.predicates ?? {}))),
@@ -320,6 +324,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       runChunker(opts.java, chunkerArgs);
       if (!existsSync(join(outDir, "level.dat"))) throw new Error(`Chunker の出力に level.dat がない: ${outDir}`);
       if (savedLoot) writeSavedLoot(join(outDir, "db"), savedLoot);
+      writePendingTicks(join(outDir, "db"), holdUnderEntities(pendingTicks, placed.entities));
       const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signClicks.length > 0;
       const runtimeData = [datapackData, runtimeChains, signClicks];
       const blockTags = Object.fromEntries([...namedBlockTags(runtimeData)].sort().flatMap((id): [string, string[]][] => {

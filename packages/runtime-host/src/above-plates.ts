@@ -1,4 +1,4 @@
-import { world, type Dimension, type Entity, type Vector3 } from "@minecraft/server";
+import { system, world, type Dimension, type Entity, type Vector3 } from "@minecraft/server";
 import { isDisplayType, type Position } from "@je2be/core/host";
 import { position, writtenBounds } from "./block-writes.ts";
 import { placeText } from "./display.ts";
@@ -13,6 +13,14 @@ const property = "je2be:above_plate";
 const lifts = {plate: 0.3125, wire: 0.5};
 /** The heights of the raised entities: Java's one, and where Bedrock has them. A native `tp` may have moved one since. */
 const raised = new Map<string, {y: number; at: Vector3}>();
+
+/**
+ * The displays that stay in a plate or a wire because a mob rides them: Java's rider presses it, and Bedrock's would rise with the
+ * display (#1765). With the tick from which an empty seat counts, because Bedrock seats a rider again some ticks after it loads both.
+ */
+const carrying = new Map<string, number>();
+const SEATING_TICKS = 40;
+const hasRider = (entity: Entity): boolean => isDisplayType(entity.typeId) && !!entity.getComponent("minecraft:rideable")?.getRiders().length;
 
 const isStandIn = (type: string) => type === "je2be:marker" || type === "je2be:interaction" || type === "je2be:item_frame" || type === "je2be:glow_item_frame" || isDisplayType(type);
 const liftOf = (type: string | undefined): number => type === undefined ? 0 : type.endsWith("pressure_plate") ? lifts.plate : /^minecraft:trip_?wire$/i.test(type) ? lifts.wire : 0;
@@ -48,14 +56,20 @@ function liftAt(entity: Entity, {x, y, z}: Vector3): number {
 export function settleAbovePlates(entity: Entity): void {
   if (!isStandIn(entity.typeId)) return;
   const at = javaLocation(entity), floor = Math.floor(at.y);
-  const y = at.y - floor < lifts.wire ? Math.max(at.y, floor + liftAt(entity, at)) : at.y;
+  const above = at.y - floor < lifts.wire ? Math.max(at.y, floor + liftAt(entity, at)) : at.y;
+  const carries = above !== at.y && hasRider(entity), y = carries ? at.y : above;
   const before = entity.location.y;
   if (before !== y) entity.teleport({...at, y});
   if (y !== at.y) {
     raised.set(entity.id, {y: at.y, at: entity.location});
     entity.setDynamicProperty(property, at.y);
-  } else if (raised.delete(entity.id)) entity.setDynamicProperty(property, undefined);
-  else return;
+    carrying.delete(entity.id);
+  } else {
+    const wasRaised = raised.delete(entity.id), wasCarrying = carrying.delete(entity.id);
+    if (carries) carrying.set(entity.id, 0);
+    if (carries !== wasCarrying || wasRaised) entity.setDynamicProperty(property, carries ? at.y : undefined);
+    if (!wasRaised) return;
+  }
   placeText(entity);
 }
 
@@ -85,7 +99,17 @@ function restore(entity: Entity): void {
   const y = isStandIn(entity.typeId) ? entity.getDynamicProperty(property) : undefined;
   if (typeof y !== "number") return;
   const at = entity.location, lift = at.y - Math.floor(at.y);
-  if (Math.floor(y) === Math.floor(at.y) && (lift === lifts.plate || lift === lifts.wire)) raised.set(entity.id, {y, at});
+  if (y === at.y) carrying.set(entity.id, system.currentTick + SEATING_TICKS);
+  else if (Math.floor(y) === Math.floor(at.y) && (lift === lifts.plate || lift === lifts.wire)) raised.set(entity.id, {y, at});
+}
+
+/** Riders leave in many ways, and Bedrock reports none of them. */
+function raiseLeft(): void {
+  for (const [id, from] of carrying) {
+    if (system.currentTick < from) continue;
+    const entity = world.getEntity(id);
+    if (entity?.isValid && !hasRider(entity)) settleAbovePlates(entity);
+  }
 }
 
 export function trackAbovePlates(): void {
@@ -96,5 +120,6 @@ export function trackAbovePlates(): void {
   world.afterEvents.tripWireTrip.subscribe(({sources, dimension, block}) => pressed(sources, dimension, block.location));
   world.afterEvents.entityLoad.subscribe(({entity}) => { if (entity.isValid) restore(entity); });
   world.afterEvents.worldLoad.subscribe(() => { for (const id of ["overworld", "nether", "the_end"]) world.getDimension(id).getEntities().forEach(restore); });
-  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { raised.delete(removedEntityId); });
+  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { raised.delete(removedEntityId); carrying.delete(removedEntityId); });
+  system.runInterval(raiseLeft);
 }
