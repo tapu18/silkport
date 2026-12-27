@@ -64,6 +64,8 @@ export function interactionDefinition(input: {placed: (string | undefined)[]; co
       "minecraft:collision_box": {width: 1, height: 1},
       "minecraft:physics": {has_gravity: false, has_collision: false},
       "minecraft:persistent": {}, "minecraft:health": {value: 20, max: 20},
+      // Explosions neither move nor remove one in Java (#1742).
+      "minecraft:knockback_resistance": {value: 1}, "minecraft:damage_sensor": {triggers: [{cause: "all", deals_damage: false}]},
       "minecraft:interact": {interactions: [{on_interact: {event: "je2be:clicked"}, swing: false}]},
     }, component_groups, events,
   }};
