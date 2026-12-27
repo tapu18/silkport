@@ -8,7 +8,7 @@ import type { ItemComponent } from "../../command/arguments.ts";
 import { nbtList, parseSnbt } from "../../command/snbt.ts";
 import type { MappingLookup } from "../../mappings/mappings.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
-import { convertedBoolean, convertsJsonValues, number, object, resourceId } from "../../runtime/predicate-json.ts";
+import { convertedBoolean, number, object, resourceId } from "../../runtime/predicate-json.ts";
 import { predicateProblems, readPredicate, type Predicate } from "../../runtime/predicates.ts";
 import { componentBlocks, stackSpec } from "../item/components.ts";
 import { parseText } from "../item/name.ts";
@@ -103,7 +103,9 @@ class Reader {
   }
 
   private isTrue(value: unknown): boolean {
-    return (convertsJsonValues(this.version) ? convertedBoolean(value) : value) === true;
+    // Java does not load the table then. Before, a value that is not a boolean was left out (measured on 1.20 to 26.3, #1709).
+    if (value !== undefined && value !== null && typeof value !== "boolean" && !isEarlierJavaRelease(this.version, "26.2")) throw Error("expected boolean");
+    return convertedBoolean(value, this.version) === true;
   }
 
   private condition(raw: Record<string, unknown>): Predicate | undefined {
