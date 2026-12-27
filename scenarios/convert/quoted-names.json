@@ -1,0 +1,1353 @@
+{
+  "description": "BE が引用符なしでは語として読まない名前（途中の +、数、範囲、末尾の -）を、タグ・スコアの目的・保持者に使う。変換したコマンドブロックの tag・tp・kill・scoreboard・execute as／if の結果が Java と一致することを確かめる（#1764）",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add ok dummy",
+    "scoreboard objectives add a_b dummy",
+    "scoreboard objectives add a.b dummy",
+    "scoreboard objectives add a-b dummy",
+    "scoreboard objectives add 1a dummy",
+    "scoreboard objectives add p_-x dummy",
+    "scoreboard objectives add +a dummy",
+    "scoreboard objectives add p_+x dummy",
+    "scoreboard objectives add 1 dummy",
+    "scoreboard objectives add -1 dummy",
+    "scoreboard objectives add 1.5 dummy",
+    "scoreboard objectives add 1..2 dummy",
+    "scoreboard objectives add a- dummy",
+    "summon minecraft:armor_stand 4.5 -60 50.5 {Tags:[\"probe\",\"n0\"]}",
+    "summon minecraft:armor_stand 8.5 -60 50.5 {Tags:[\"probe\",\"n1\"]}",
+    "summon minecraft:armor_stand 12.5 -60 50.5 {Tags:[\"probe\",\"n2\"]}",
+    "summon minecraft:armor_stand 16.5 -60 50.5 {Tags:[\"probe\",\"n3\"]}",
+    "summon minecraft:armor_stand 20.5 -60 50.5 {Tags:[\"probe\",\"n4\"]}",
+    "summon minecraft:armor_stand 24.5 -60 50.5 {Tags:[\"probe\",\"n5\"]}",
+    "summon minecraft:armor_stand 28.5 -60 50.5 {Tags:[\"probe\",\"n6\"]}",
+    "summon minecraft:armor_stand 32.5 -60 50.5 {Tags:[\"probe\",\"n7\"]}",
+    "summon minecraft:armor_stand 36.5 -60 50.5 {Tags:[\"probe\",\"n8\"]}",
+    "summon minecraft:armor_stand 40.5 -60 50.5 {Tags:[\"probe\",\"n9\"]}",
+    "summon minecraft:armor_stand 44.5 -60 50.5 {Tags:[\"probe\",\"n10\"]}",
+    "summon minecraft:armor_stand 48.5 -60 50.5 {Tags:[\"probe\",\"n11\"]}",
+    "summon minecraft:armor_stand 4.5 -60 56.5 {Tags:[\"probe\",\"k_b\"]}",
+    "summon minecraft:armor_stand 8.5 -60 56.5 {Tags:[\"probe\",\"k_+x\"]}",
+    "summon minecraft:armor_stand 12.5 -60 56.5 {Tags:[\"probe\",\"2\"]}",
+    "summon minecraft:armor_stand 16.5 -60 56.5 {Tags:[\"probe\",\"-2\"]}",
+    "summon minecraft:armor_stand 20.5 -60 56.5 {Tags:[\"probe\",\"k-\"]}",
+    "summon minecraft:armor_stand 24.5 -60 56.5 {Tags:[\"probe\",\"k.b\"]}",
+    "summon minecraft:armor_stand 28.5 -60 56.5 {Tags:[\"probe\",\"2b\"]}"
+  ],
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n0] add a_b",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=a_b] 4.25 -60 40.75"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=a_b] a_b 3"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=a_b,scores={a_b=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n0,tag=!a_b] add wrong"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set a_b ok 1"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score a_b ok matches 1 if entity @e[tag=a_b] run scoreboard players add a_b ok 10"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n0] add xa_b"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=a_b] remove n0"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n1] add a.b",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=a.b] 8.25 -60 40.75"
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=a.b] a.b 3"
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=a.b,scores={a.b=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n1,tag=!a.b] add wrong"
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set a.b ok 1"
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score a.b ok matches 1 if entity @e[tag=a.b] run scoreboard players add a.b ok 10"
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n1] add xa.b"
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=a.b] remove n1"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            10,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n2] add a-b",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            10,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=a-b] 12.25 -60 40.75"
+        },
+        {
+          "pos": [
+            10,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=a-b] a-b 3"
+        },
+        {
+          "pos": [
+            10,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=a-b,scores={a-b=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            10,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n2,tag=!a-b] add wrong"
+        },
+        {
+          "pos": [
+            10,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set a-b ok 1"
+        },
+        {
+          "pos": [
+            10,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score a-b ok matches 1 if entity @e[tag=a-b] run scoreboard players add a-b ok 10"
+        },
+        {
+          "pos": [
+            10,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n2] add xa-b"
+        },
+        {
+          "pos": [
+            10,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=a-b] remove n2"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            14,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n3] add 1a",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            14,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=1a] 16.25 -60 40.75"
+        },
+        {
+          "pos": [
+            14,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=1a] 1a 3"
+        },
+        {
+          "pos": [
+            14,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=1a,scores={1a=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            14,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n3,tag=!1a] add wrong"
+        },
+        {
+          "pos": [
+            14,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set 1a ok 1"
+        },
+        {
+          "pos": [
+            14,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score 1a ok matches 1 if entity @e[tag=1a] run scoreboard players add 1a ok 10"
+        },
+        {
+          "pos": [
+            14,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n3] add x1a"
+        },
+        {
+          "pos": [
+            14,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=1a] remove n3"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            18,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n4] add p_-x",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            18,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=p_-x] 20.25 -60 40.75"
+        },
+        {
+          "pos": [
+            18,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=p_-x] p_-x 3"
+        },
+        {
+          "pos": [
+            18,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=p_-x,scores={p_-x=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            18,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n4,tag=!p_-x] add wrong"
+        },
+        {
+          "pos": [
+            18,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set p_-x ok 1"
+        },
+        {
+          "pos": [
+            18,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score p_-x ok matches 1 if entity @e[tag=p_-x] run scoreboard players add p_-x ok 10"
+        },
+        {
+          "pos": [
+            18,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n4] add xp_-x"
+        },
+        {
+          "pos": [
+            18,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=p_-x] remove n4"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            22,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n5] add +a",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            22,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=+a] 24.25 -60 40.75"
+        },
+        {
+          "pos": [
+            22,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=+a] +a 3"
+        },
+        {
+          "pos": [
+            22,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=+a,scores={+a=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            22,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n5,tag=!+a] add wrong"
+        },
+        {
+          "pos": [
+            22,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set +a ok 1"
+        },
+        {
+          "pos": [
+            22,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score +a ok matches 1 if entity @e[tag=+a] run scoreboard players add +a ok 10"
+        },
+        {
+          "pos": [
+            22,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n5] add +x"
+        },
+        {
+          "pos": [
+            22,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=+a] remove n5"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            26,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n6] add p_+x",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            26,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=p_+x] 28.25 -60 40.75"
+        },
+        {
+          "pos": [
+            26,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=p_+x] p_+x 3"
+        },
+        {
+          "pos": [
+            26,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=p_+x,scores={p_+x=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            26,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n6,tag=!p_+x] add wrong"
+        },
+        {
+          "pos": [
+            26,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set p_+x ok 1"
+        },
+        {
+          "pos": [
+            26,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score p_+x ok matches 1 if entity @e[tag=p_+x] run scoreboard players add p_+x ok 10"
+        },
+        {
+          "pos": [
+            26,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n6] add xp_+x"
+        },
+        {
+          "pos": [
+            26,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=p_+x] remove n6"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            30,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n7] add 1",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            30,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=1] 32.25 -60 40.75"
+        },
+        {
+          "pos": [
+            30,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=1] 1 3"
+        },
+        {
+          "pos": [
+            30,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=1,scores={1=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            30,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n7,tag=!1] add wrong"
+        },
+        {
+          "pos": [
+            30,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set 1 ok 1"
+        },
+        {
+          "pos": [
+            30,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score 1 ok matches 1 if entity @e[tag=1] run scoreboard players add 1 ok 10"
+        },
+        {
+          "pos": [
+            30,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n7] add x1"
+        },
+        {
+          "pos": [
+            30,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=1] remove n7"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            34,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n8] add -1",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            34,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=-1] 36.25 -60 40.75"
+        },
+        {
+          "pos": [
+            34,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=-1] -1 3"
+        },
+        {
+          "pos": [
+            34,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=-1,scores={-1=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            34,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n8,tag=!-1] add wrong"
+        },
+        {
+          "pos": [
+            34,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set -1 ok 1"
+        },
+        {
+          "pos": [
+            34,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score -1 ok matches 1 if entity @e[tag=-1] run scoreboard players add -1 ok 10"
+        },
+        {
+          "pos": [
+            34,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n8] add x-1"
+        },
+        {
+          "pos": [
+            34,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=-1] remove n8"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            38,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n9] add 1.5",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            38,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=1.5] 40.25 -60 40.75"
+        },
+        {
+          "pos": [
+            38,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=1.5] 1.5 3"
+        },
+        {
+          "pos": [
+            38,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=1.5,scores={1.5=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            38,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n9,tag=!1.5] add wrong"
+        },
+        {
+          "pos": [
+            38,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set 1.5 ok 1"
+        },
+        {
+          "pos": [
+            38,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score 1.5 ok matches 1 if entity @e[tag=1.5] run scoreboard players add 1.5 ok 10"
+        },
+        {
+          "pos": [
+            38,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n9] add x1.5"
+        },
+        {
+          "pos": [
+            38,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=1.5] remove n9"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            42,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n10] add 1..2",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            42,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=1..2] 44.25 -60 40.75"
+        },
+        {
+          "pos": [
+            42,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=1..2] 1..2 3"
+        },
+        {
+          "pos": [
+            42,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=1..2,scores={1..2=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            42,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n10,tag=!1..2] add wrong"
+        },
+        {
+          "pos": [
+            42,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set 1..2 ok 1"
+        },
+        {
+          "pos": [
+            42,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score 1..2 ok matches 1 if entity @e[tag=1..2] run scoreboard players add 1..2 ok 10"
+        },
+        {
+          "pos": [
+            42,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n10] add x1..2"
+        },
+        {
+          "pos": [
+            42,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=1..2] remove n10"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            46,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "tag @e[tag=n11] add a-",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            46,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tp @e[tag=a-] 48.25 -60 40.75"
+        },
+        {
+          "pos": [
+            46,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set @e[tag=a-] a- 3"
+        },
+        {
+          "pos": [
+            46,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=a-,scores={a-=3}] run tag @s add scored"
+        },
+        {
+          "pos": [
+            46,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n11,tag=!a-] add wrong"
+        },
+        {
+          "pos": [
+            46,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set a- ok 1"
+        },
+        {
+          "pos": [
+            46,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score a- ok matches 1 if entity @e[tag=a-] run scoreboard players add a- ok 10"
+        },
+        {
+          "pos": [
+            46,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=n11] add xa-"
+        },
+        {
+          "pos": [
+            46,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[tag=a-] remove n11"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            50,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "kill @e[tag=k_b]",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            50,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "kill @e[tag=k_+x]"
+        },
+        {
+          "pos": [
+            50,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "kill @e[tag=2]"
+        },
+        {
+          "pos": [
+            50,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "kill @e[tag=-2]"
+        },
+        {
+          "pos": [
+            50,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "kill @e[tag=k-]"
+        },
+        {
+          "pos": [
+            50,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "kill @e[tag=k.b]"
+        },
+        {
+          "pos": [
+            50,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "kill @e[tag=2b]"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 2 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 6 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 10 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 14 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 18 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 22 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 26 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 30 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 34 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 38 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 42 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 46 -60 1 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 50 -60 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    }
+  ],
+  "chainRoute": "native",
+  "observe": {
+    "scores": [
+      "ok"
+    ],
+    "entityTags": [
+      "probe"
+    ],
+    "entityDetails": true,
+    "entityScores": [
+      "a_b",
+      "a.b",
+      "a-b",
+      "1a",
+      "p_-x",
+      "+a",
+      "p_+x",
+      "1",
+      "-1",
+      "1.5",
+      "1..2",
+      "a-"
+    ],
+    "entityPoses": [
+      "a_b",
+      "a.b",
+      "a-b",
+      "1a",
+      "p_-x",
+      "+a",
+      "p_+x",
+      "1",
+      "-1",
+      "1.5",
+      "1..2",
+      "a-"
+    ]
+  },
+  "requiredObservations": [
+    "scores.ok",
+    "entities",
+    "entityPoses.a_b",
+    "entityPoses.a.b",
+    "entityPoses.a-b",
+    "entityPoses.1a",
+    "entityPoses.p_-x",
+    "entityPoses.+a",
+    "entityPoses.p_+x",
+    "entityPoses.1",
+    "entityPoses.-1",
+    "entityPoses.1.5",
+    "entityPoses.1..2",
+    "entityPoses.a-"
+  ]
+}
