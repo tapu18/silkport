@@ -23,6 +23,7 @@ export { convertOutput } from "./convert-output.ts";
 export { classifyReason, collectWarnings, MARKDOWN_ROWS_PER_CODE, renderMarkdownReport, reportCodes, WARNING_AREAS, type ReportCode, type ReportWarning, type WarningArea } from "./convert-report.ts";
 
 export { collectInitialGameRules } from "./initial-game-rules.ts";
+export { collectInitialWorldSettings } from "./initial-world-settings.ts";
 export { collectDatapacks } from "./datapacks.ts";
 export { applyOverlays, type PackEntries } from "./datapack-metadata.ts";
 export { newCollection } from "./datapack-collection.ts";

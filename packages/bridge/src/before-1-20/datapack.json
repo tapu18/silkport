@@ -1,0 +1,1147 @@
+{
+ "1.18.2": {
+  "changed": {
+   "predicates": {
+    "alternative": "true",
+    "any_of": "not loaded",
+    "any_of_empty": "not loaded",
+    "reference_missing": "error",
+    "effects_nbt_old": "false",
+    "type_specific_unknown": "true",
+    "type_specific_player": "true",
+    "type_specific_player_mode": "true",
+    "type_specific_cat": "true",
+    "type_specific_slime": "true",
+    "item_tag": "false",
+    "location_structure_old": "false",
+    "location_structure_unknown": "true"
+   },
+   "loot_tables": {
+    "random_sequence_invalid": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "function_reference": "not loaded",
+    "function_reference_missing": "not loaded",
+    "set_stew_effect": "[{Slot: 0b, id: \"minecraft:suspicious_stew\", Count: 1b, tag: {Effects: [{EffectId: 1b, EffectDuration: 100}]}}]",
+    "set_banner_pattern": "not loaded",
+    "set_instrument": "not loaded"
+   },
+   "item_modifiers": {
+    "reference": "not loaded"
+   },
+   "recipes": {
+    "smithing_transform": "not loaded",
+    "smithing_transform_empty": "not loaded",
+    "smithing_old": "loaded",
+    "decorated_pot": "not loaded"
+   },
+   "advancements": {
+    "trigger_item_used_on_block": "not loaded",
+    "trigger_item_used_on_block_old": "loaded",
+    "trigger_placed_block_old": "loaded",
+    "trigger_recipe_crafted": "not loaded"
+   },
+   "tags/blocks": {
+    "required_string": "true",
+    "replace_null": "not loaded",
+    "comment": "not loaded"
+   },
+   "tags/entity_types": {},
+   "tags/functions": {
+    "comment": "not loaded",
+    "after_end": "runs 1",
+    "required_string": "runs 1"
+   },
+   "reload": {},
+   "overlays": {}
+  },
+  "added": {
+   "predicates": {
+    "all_of": "not loaded",
+    "any_of_first": "not loaded",
+    "alternative_false": "false",
+    "alternative_empty": "false",
+    "alternative_object": "not loaded",
+    "old_player": "false",
+    "old_lightning_bolt": "false",
+    "old_fishing_hook": "false",
+    "old_cat": "false",
+    "type_specific_lightning": "true",
+    "type_specific_frog": "true",
+    "type_specific_boat": "true",
+    "type_specific_fox": "true",
+    "location_feature": "false",
+    "location_feature_unknown": "false",
+    "location_structure": "true",
+    "location_tag_carpets": "false",
+    "location_tag_wool_carpets": "false",
+    "location_tag_replaceable_plants": "false",
+    "location_tag_replaceable": "false"
+   },
+   "loot_tables": {
+    "type_archaeology": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "pottery_shard": "not loaded",
+    "pottery_sherd": "not loaded",
+    "alternative_condition": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "set_count_conditions_alternative": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "tag_carpets": "[{Slot: 0b, id: \"minecraft:white_carpet\", Count: 1b}]"
+   },
+   "recipes": {
+    "smithing_old_result_string": "not loaded",
+    "smithing_old_choices": "not loaded",
+    "smithing_transform_no_template": "not loaded",
+    "smithing_trim": "not loaded",
+    "special_book": "loaded",
+    "smelting_category": "loaded",
+    "smelting_category_unknown": "loaded",
+    "pottery_shard": "not loaded",
+    "tag_carpets": "loaded"
+   },
+   "advancements": {
+    "placed_block_old": "loaded",
+    "placed_block_old_state": "loaded",
+    "placed_block_old_state_unknown": "not loaded",
+    "placed_block_old_block_unknown": "not loaded",
+    "placed_block_new": "not loaded",
+    "used_on_block_old": "loaded",
+    "used_on_block_old_location": "loaded",
+    "used_on_block_old_item": "loaded",
+    "used_on_block_new": "not loaded",
+    "allay_old": "not loaded",
+    "allay_new": "not loaded",
+    "location_position": "loaded",
+    "location_position_invalid": "not loaded",
+    "slept_location": "loaded",
+    "hurt_projectile": "loaded",
+    "hurt_projectile_invalid": "loaded",
+    "hurt_tags": "loaded",
+    "killed_blow": "loaded",
+    "cat_old": "loaded",
+    "cat_new": "loaded",
+    "item_delivered": "not loaded",
+    "avoid_vibration": "not loaded",
+    "sculk_catalyst": "not loaded",
+    "recipe_crafted": "not loaded",
+    "icon_pottery": "not loaded"
+   },
+   "tags/blocks": {
+    "carpets": "true",
+    "wool_carpets": "error",
+    "replaceable_plants": "true",
+    "replaceable": "error",
+    "overworld_natural_logs": "error"
+   },
+   "damage": {
+    "control": "met",
+    "is_projectile": "not met",
+    "is_projectile_false": "met",
+    "is_explosion": "not met",
+    "is_fire": "not met",
+    "is_lightning": "not met",
+    "is_magic": "met",
+    "is_magic_false": "not met",
+    "bypasses_armor": "met",
+    "bypasses_armor_false": "not met",
+    "bypasses_invulnerability": "not met",
+    "bypasses_magic": "not met",
+    "tag_true": "met",
+    "tag_false": "met",
+    "tag_missing": "met",
+    "tag_no_expected": "met",
+    "unknown_field": "met"
+   },
+   "overlays": {
+    "filtered": 1,
+    "zz_filter": 1
+   }
+  }
+ },
+ "1.19": {
+  "changed": {
+   "predicates": {
+    "alternative": "true",
+    "any_of": "not loaded",
+    "any_of_empty": "not loaded",
+    "reference_missing": "error",
+    "item_tag": "false"
+   },
+   "loot_tables": {
+    "random_sequence_invalid": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "function_reference": "not loaded",
+    "function_reference_missing": "not loaded"
+   },
+   "item_modifiers": {
+    "reference": "not loaded"
+   },
+   "recipes": {
+    "smithing_transform": "not loaded",
+    "smithing_transform_empty": "not loaded",
+    "smithing_old": "loaded",
+    "decorated_pot": "not loaded"
+   },
+   "advancements": {
+    "trigger_item_used_on_block": "not loaded",
+    "trigger_item_used_on_block_old": "loaded",
+    "trigger_placed_block_old": "loaded",
+    "trigger_recipe_crafted": "not loaded"
+   },
+   "tags/blocks": {},
+   "tags/entity_types": {},
+   "tags/functions": {},
+   "reload": {},
+   "overlays": {}
+  },
+  "added": {
+   "predicates": {
+    "all_of": "not loaded",
+    "any_of_first": "not loaded",
+    "alternative_false": "false",
+    "alternative_empty": "false",
+    "alternative_object": "not loaded",
+    "old_player": "true",
+    "old_lightning_bolt": "true",
+    "old_fishing_hook": "true",
+    "old_cat": "true",
+    "type_specific_lightning": "false",
+    "type_specific_frog": "false",
+    "type_specific_boat": "not loaded",
+    "type_specific_fox": "not loaded",
+    "location_feature": "true",
+    "location_feature_unknown": "true",
+    "location_structure": "false",
+    "location_tag_carpets": "false",
+    "location_tag_wool_carpets": "false",
+    "location_tag_replaceable_plants": "false",
+    "location_tag_replaceable": "false"
+   },
+   "loot_tables": {
+    "type_archaeology": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "pottery_shard": "not loaded",
+    "pottery_sherd": "not loaded",
+    "alternative_condition": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "set_count_conditions_alternative": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "tag_carpets": "[]"
+   },
+   "recipes": {
+    "smithing_old_result_string": "not loaded",
+    "smithing_old_choices": "not loaded",
+    "smithing_transform_no_template": "not loaded",
+    "smithing_trim": "not loaded",
+    "special_book": "loaded",
+    "smelting_category": "loaded",
+    "smelting_category_unknown": "loaded",
+    "pottery_shard": "not loaded",
+    "tag_carpets": "loaded"
+   },
+   "advancements": {
+    "placed_block_old": "loaded",
+    "placed_block_old_state": "loaded",
+    "placed_block_old_state_unknown": "not loaded",
+    "placed_block_old_block_unknown": "not loaded",
+    "placed_block_new": "not loaded",
+    "used_on_block_old": "loaded",
+    "used_on_block_old_location": "loaded",
+    "used_on_block_old_item": "loaded",
+    "used_on_block_new": "not loaded",
+    "allay_old": "loaded",
+    "allay_new": "not loaded",
+    "location_position": "loaded",
+    "location_position_invalid": "loaded",
+    "slept_location": "loaded",
+    "hurt_projectile": "loaded",
+    "hurt_projectile_invalid": "loaded",
+    "hurt_tags": "loaded",
+    "killed_blow": "loaded",
+    "cat_old": "loaded",
+    "cat_new": "loaded",
+    "item_delivered": "loaded",
+    "avoid_vibration": "loaded",
+    "sculk_catalyst": "loaded",
+    "recipe_crafted": "not loaded",
+    "icon_pottery": "not loaded"
+   },
+   "tags/blocks": {
+    "carpets": "error",
+    "wool_carpets": "true",
+    "replaceable_plants": "true",
+    "replaceable": "error",
+    "overworld_natural_logs": "true"
+   },
+   "damage": {
+    "control": "met",
+    "is_projectile": "not met",
+    "is_projectile_false": "met",
+    "is_explosion": "not met",
+    "is_fire": "not met",
+    "is_lightning": "not met",
+    "is_magic": "met",
+    "is_magic_false": "not met",
+    "bypasses_armor": "met",
+    "bypasses_armor_false": "not met",
+    "bypasses_invulnerability": "not met",
+    "bypasses_magic": "not met",
+    "tag_true": "met",
+    "tag_false": "met",
+    "tag_missing": "met",
+    "tag_no_expected": "met",
+    "unknown_field": "met"
+   },
+   "overlays": {
+    "filtered": 0,
+    "zz_filter": 1
+   }
+  }
+ },
+ "1.19.1": {
+  "changed": {
+   "predicates": {
+    "alternative": "true",
+    "any_of": "not loaded",
+    "any_of_empty": "not loaded",
+    "item_tag": "false"
+   },
+   "loot_tables": {
+    "random_sequence_invalid": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "function_reference": "not loaded",
+    "function_reference_missing": "not loaded"
+   },
+   "item_modifiers": {
+    "reference": "not loaded"
+   },
+   "recipes": {
+    "smithing_transform": "not loaded",
+    "smithing_transform_empty": "not loaded",
+    "smithing_old": "loaded",
+    "decorated_pot": "not loaded"
+   },
+   "advancements": {
+    "trigger_item_used_on_block": "not loaded",
+    "trigger_item_used_on_block_old": "loaded",
+    "trigger_placed_block_old": "loaded",
+    "trigger_recipe_crafted": "not loaded"
+   },
+   "tags/blocks": {},
+   "tags/entity_types": {},
+   "tags/functions": {},
+   "reload": {},
+   "overlays": {}
+  },
+  "added": {
+   "predicates": {
+    "all_of": "not loaded",
+    "any_of_first": "not loaded",
+    "alternative_false": "false",
+    "alternative_empty": "false",
+    "alternative_object": "not loaded",
+    "old_player": "true",
+    "old_lightning_bolt": "true",
+    "old_fishing_hook": "true",
+    "old_cat": "true",
+    "type_specific_lightning": "false",
+    "type_specific_frog": "false",
+    "type_specific_boat": "not loaded",
+    "type_specific_fox": "not loaded",
+    "location_feature": "true",
+    "location_feature_unknown": "true",
+    "location_structure": "false",
+    "location_tag_carpets": "false",
+    "location_tag_wool_carpets": "false",
+    "location_tag_replaceable_plants": "false",
+    "location_tag_replaceable": "false"
+   },
+   "loot_tables": {
+    "type_archaeology": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "pottery_shard": "not loaded",
+    "pottery_sherd": "not loaded",
+    "alternative_condition": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "set_count_conditions_alternative": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "tag_carpets": "[]"
+   },
+   "recipes": {
+    "smithing_old_result_string": "not loaded",
+    "smithing_old_choices": "not loaded",
+    "smithing_transform_no_template": "not loaded",
+    "smithing_trim": "not loaded",
+    "special_book": "loaded",
+    "smelting_category": "loaded",
+    "smelting_category_unknown": "loaded",
+    "pottery_shard": "not loaded",
+    "tag_carpets": "loaded"
+   },
+   "advancements": {
+    "placed_block_old": "loaded",
+    "placed_block_old_state": "loaded",
+    "placed_block_old_state_unknown": "not loaded",
+    "placed_block_old_block_unknown": "not loaded",
+    "placed_block_new": "not loaded",
+    "used_on_block_old": "loaded",
+    "used_on_block_old_location": "loaded",
+    "used_on_block_old_item": "loaded",
+    "used_on_block_new": "not loaded",
+    "allay_old": "loaded",
+    "allay_new": "not loaded",
+    "location_position": "loaded",
+    "location_position_invalid": "loaded",
+    "slept_location": "loaded",
+    "hurt_projectile": "loaded",
+    "hurt_projectile_invalid": "loaded",
+    "hurt_tags": "loaded",
+    "killed_blow": "loaded",
+    "cat_old": "loaded",
+    "cat_new": "loaded",
+    "item_delivered": "loaded",
+    "avoid_vibration": "loaded",
+    "sculk_catalyst": "loaded",
+    "recipe_crafted": "not loaded",
+    "icon_pottery": "not loaded"
+   },
+   "tags/blocks": {
+    "carpets": "error",
+    "wool_carpets": "true",
+    "replaceable_plants": "true",
+    "replaceable": "error",
+    "overworld_natural_logs": "true"
+   },
+   "damage": {
+    "control": "met",
+    "is_projectile": "not met",
+    "is_projectile_false": "met",
+    "is_explosion": "not met",
+    "is_fire": "not met",
+    "is_lightning": "not met",
+    "is_magic": "met",
+    "is_magic_false": "not met",
+    "bypasses_armor": "met",
+    "bypasses_armor_false": "not met",
+    "bypasses_invulnerability": "not met",
+    "bypasses_magic": "not met",
+    "tag_true": "met",
+    "tag_false": "met",
+    "tag_missing": "met",
+    "tag_no_expected": "met",
+    "unknown_field": "met"
+   },
+   "overlays": {
+    "filtered": 0,
+    "zz_filter": 1
+   }
+  }
+ },
+ "1.19.2": {
+  "changed": {
+   "predicates": {
+    "alternative": "true",
+    "any_of": "not loaded",
+    "any_of_empty": "not loaded",
+    "item_tag": "false"
+   },
+   "loot_tables": {
+    "random_sequence_invalid": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "function_reference": "not loaded",
+    "function_reference_missing": "not loaded"
+   },
+   "item_modifiers": {
+    "reference": "not loaded"
+   },
+   "recipes": {
+    "smithing_transform": "not loaded",
+    "smithing_transform_empty": "not loaded",
+    "smithing_old": "loaded",
+    "decorated_pot": "not loaded"
+   },
+   "advancements": {
+    "trigger_item_used_on_block": "not loaded",
+    "trigger_item_used_on_block_old": "loaded",
+    "trigger_placed_block_old": "loaded",
+    "trigger_recipe_crafted": "not loaded"
+   },
+   "tags/blocks": {},
+   "tags/entity_types": {},
+   "tags/functions": {},
+   "reload": {},
+   "overlays": {}
+  },
+  "added": {
+   "predicates": {
+    "all_of": "not loaded",
+    "any_of_first": "not loaded",
+    "alternative_false": "false",
+    "alternative_empty": "false",
+    "alternative_object": "not loaded",
+    "old_player": "true",
+    "old_lightning_bolt": "true",
+    "old_fishing_hook": "true",
+    "old_cat": "true",
+    "type_specific_lightning": "false",
+    "type_specific_frog": "false",
+    "type_specific_boat": "not loaded",
+    "type_specific_fox": "not loaded",
+    "location_feature": "true",
+    "location_feature_unknown": "true",
+    "location_structure": "false",
+    "location_tag_carpets": "false",
+    "location_tag_wool_carpets": "false",
+    "location_tag_replaceable_plants": "false",
+    "location_tag_replaceable": "false"
+   },
+   "loot_tables": {
+    "type_archaeology": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "pottery_shard": "not loaded",
+    "pottery_sherd": "not loaded",
+    "alternative_condition": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "set_count_conditions_alternative": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "tag_carpets": "[]"
+   },
+   "recipes": {
+    "smithing_old_result_string": "not loaded",
+    "smithing_old_choices": "not loaded",
+    "smithing_transform_no_template": "not loaded",
+    "smithing_trim": "not loaded",
+    "special_book": "loaded",
+    "smelting_category": "loaded",
+    "smelting_category_unknown": "loaded",
+    "pottery_shard": "not loaded",
+    "tag_carpets": "loaded"
+   },
+   "advancements": {
+    "placed_block_old": "loaded",
+    "placed_block_old_state": "loaded",
+    "placed_block_old_state_unknown": "not loaded",
+    "placed_block_old_block_unknown": "not loaded",
+    "placed_block_new": "not loaded",
+    "used_on_block_old": "loaded",
+    "used_on_block_old_location": "loaded",
+    "used_on_block_old_item": "loaded",
+    "used_on_block_new": "not loaded",
+    "allay_old": "loaded",
+    "allay_new": "not loaded",
+    "location_position": "loaded",
+    "location_position_invalid": "loaded",
+    "slept_location": "loaded",
+    "hurt_projectile": "loaded",
+    "hurt_projectile_invalid": "loaded",
+    "hurt_tags": "loaded",
+    "killed_blow": "loaded",
+    "cat_old": "loaded",
+    "cat_new": "loaded",
+    "item_delivered": "loaded",
+    "avoid_vibration": "loaded",
+    "sculk_catalyst": "loaded",
+    "recipe_crafted": "not loaded",
+    "icon_pottery": "not loaded"
+   },
+   "tags/blocks": {
+    "carpets": "error",
+    "wool_carpets": "true",
+    "replaceable_plants": "true",
+    "replaceable": "error",
+    "overworld_natural_logs": "true"
+   },
+   "damage": {
+    "control": "met",
+    "is_projectile": "not met",
+    "is_projectile_false": "met",
+    "is_explosion": "not met",
+    "is_fire": "not met",
+    "is_lightning": "not met",
+    "is_magic": "met",
+    "is_magic_false": "not met",
+    "bypasses_armor": "met",
+    "bypasses_armor_false": "not met",
+    "bypasses_invulnerability": "not met",
+    "bypasses_magic": "not met",
+    "tag_true": "met",
+    "tag_false": "met",
+    "tag_missing": "met",
+    "tag_no_expected": "met",
+    "unknown_field": "met"
+   },
+   "overlays": {
+    "filtered": 0,
+    "zz_filter": 1
+   }
+  }
+ },
+ "1.19.3": {
+  "changed": {
+   "predicates": {
+    "alternative": "true",
+    "any_of": "not loaded",
+    "any_of_empty": "not loaded",
+    "item_tag": "false"
+   },
+   "loot_tables": {
+    "random_sequence_invalid": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "function_reference": "not loaded",
+    "function_reference_missing": "not loaded"
+   },
+   "item_modifiers": {
+    "reference": "not loaded"
+   },
+   "recipes": {
+    "smithing_transform": "not loaded",
+    "smithing_transform_empty": "not loaded",
+    "smithing_old": "loaded",
+    "decorated_pot": "not loaded"
+   },
+   "advancements": {
+    "trigger_item_used_on_block": "not loaded",
+    "trigger_item_used_on_block_old": "loaded",
+    "trigger_placed_block_old": "loaded",
+    "trigger_recipe_crafted": "not loaded"
+   },
+   "tags/blocks": {},
+   "tags/entity_types": {},
+   "tags/functions": {},
+   "reload": {},
+   "overlays": {}
+  },
+  "added": {
+   "predicates": {
+    "all_of": "not loaded",
+    "any_of_first": "not loaded",
+    "alternative_false": "false",
+    "alternative_empty": "false",
+    "alternative_object": "not loaded",
+    "old_player": "true",
+    "old_lightning_bolt": "true",
+    "old_fishing_hook": "true",
+    "old_cat": "true",
+    "type_specific_lightning": "false",
+    "type_specific_frog": "false",
+    "type_specific_boat": "false",
+    "type_specific_fox": "false",
+    "location_feature": "true",
+    "location_feature_unknown": "true",
+    "location_structure": "false",
+    "location_tag_carpets": "false",
+    "location_tag_wool_carpets": "false",
+    "location_tag_replaceable_plants": "false",
+    "location_tag_replaceable": "false"
+   },
+   "loot_tables": {
+    "type_archaeology": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "pottery_shard": "not loaded",
+    "pottery_sherd": "not loaded",
+    "alternative_condition": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "set_count_conditions_alternative": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "tag_carpets": "[]"
+   },
+   "recipes": {
+    "smithing_old_result_string": "not loaded",
+    "smithing_old_choices": "not loaded",
+    "smithing_transform_no_template": "not loaded",
+    "smithing_trim": "not loaded",
+    "special_book": "loaded",
+    "smelting_category": "loaded",
+    "smelting_category_unknown": "loaded",
+    "pottery_shard": "not loaded",
+    "tag_carpets": "loaded"
+   },
+   "advancements": {
+    "placed_block_old": "loaded",
+    "placed_block_old_state": "loaded",
+    "placed_block_old_state_unknown": "not loaded",
+    "placed_block_old_block_unknown": "not loaded",
+    "placed_block_new": "not loaded",
+    "used_on_block_old": "loaded",
+    "used_on_block_old_location": "loaded",
+    "used_on_block_old_item": "loaded",
+    "used_on_block_new": "not loaded",
+    "allay_old": "loaded",
+    "allay_new": "not loaded",
+    "location_position": "loaded",
+    "location_position_invalid": "loaded",
+    "slept_location": "loaded",
+    "hurt_projectile": "loaded",
+    "hurt_projectile_invalid": "loaded",
+    "hurt_tags": "loaded",
+    "killed_blow": "loaded",
+    "cat_old": "loaded",
+    "cat_new": "loaded",
+    "item_delivered": "loaded",
+    "avoid_vibration": "loaded",
+    "sculk_catalyst": "loaded",
+    "recipe_crafted": "not loaded",
+    "icon_pottery": "not loaded"
+   },
+   "tags/blocks": {
+    "carpets": "error",
+    "wool_carpets": "true",
+    "replaceable_plants": "true",
+    "replaceable": "error",
+    "overworld_natural_logs": "true"
+   },
+   "damage": {
+    "control": "met",
+    "is_projectile": "not met",
+    "is_projectile_false": "met",
+    "is_explosion": "not met",
+    "is_fire": "not met",
+    "is_lightning": "not met",
+    "is_magic": "met",
+    "is_magic_false": "not met",
+    "bypasses_armor": "met",
+    "bypasses_armor_false": "not met",
+    "bypasses_invulnerability": "not met",
+    "bypasses_magic": "not met",
+    "tag_true": "met",
+    "tag_false": "met",
+    "tag_missing": "met",
+    "tag_no_expected": "met",
+    "unknown_field": "met"
+   },
+   "overlays": {
+    "filtered": 0,
+    "zz_filter": 1
+   }
+  }
+ },
+ "1.19.4": {
+  "changed": {
+   "predicates": {
+    "alternative": "true",
+    "any_of": "not loaded",
+    "any_of_empty": "not loaded"
+   },
+   "loot_tables": {
+    "random_sequence_invalid": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "function_reference": "not loaded",
+    "function_reference_missing": "not loaded"
+   },
+   "item_modifiers": {
+    "reference": "not loaded"
+   },
+   "recipes": {
+    "smithing_transform_empty": "not loaded",
+    "smithing_old": "loaded"
+   },
+   "advancements": {
+    "trigger_item_used_on_block": "not loaded",
+    "trigger_item_used_on_block_old": "loaded",
+    "trigger_placed_block_old": "loaded",
+    "trigger_recipe_crafted": "not loaded"
+   },
+   "tags/blocks": {},
+   "tags/entity_types": {},
+   "tags/functions": {},
+   "reload": {},
+   "overlays": {}
+  },
+  "added": {
+   "predicates": {
+    "all_of": "not loaded",
+    "any_of_first": "not loaded",
+    "alternative_false": "false",
+    "alternative_empty": "false",
+    "alternative_object": "not loaded",
+    "old_player": "true",
+    "old_lightning_bolt": "true",
+    "old_fishing_hook": "true",
+    "old_cat": "true",
+    "type_specific_lightning": "false",
+    "type_specific_frog": "false",
+    "type_specific_boat": "false",
+    "type_specific_fox": "false",
+    "location_feature": "true",
+    "location_feature_unknown": "true",
+    "location_structure": "false",
+    "location_tag_carpets": "false",
+    "location_tag_wool_carpets": "false",
+    "location_tag_replaceable_plants": "false",
+    "location_tag_replaceable": "false"
+   },
+   "loot_tables": {
+    "type_archaeology": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "pottery_shard": "[]",
+    "pottery_sherd": "not loaded",
+    "alternative_condition": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "set_count_conditions_alternative": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "tag_carpets": "[]"
+   },
+   "recipes": {
+    "smithing_old_result_string": "not loaded",
+    "smithing_old_choices": "not loaded",
+    "smithing_transform_no_template": "not loaded",
+    "smithing_trim": "loaded",
+    "special_book": "loaded",
+    "smelting_category": "loaded",
+    "smelting_category_unknown": "loaded",
+    "pottery_shard": "loaded",
+    "tag_carpets": "loaded"
+   },
+   "advancements": {
+    "placed_block_old": "loaded",
+    "placed_block_old_state": "loaded",
+    "placed_block_old_state_unknown": "not loaded",
+    "placed_block_old_block_unknown": "not loaded",
+    "placed_block_new": "not loaded",
+    "used_on_block_old": "loaded",
+    "used_on_block_old_location": "loaded",
+    "used_on_block_old_item": "loaded",
+    "used_on_block_new": "not loaded",
+    "allay_old": "loaded",
+    "allay_new": "not loaded",
+    "location_position": "loaded",
+    "location_position_invalid": "loaded",
+    "slept_location": "loaded",
+    "hurt_projectile": "loaded",
+    "hurt_projectile_invalid": "loaded",
+    "hurt_tags": "loaded",
+    "killed_blow": "loaded",
+    "cat_old": "loaded",
+    "cat_new": "loaded",
+    "item_delivered": "loaded",
+    "avoid_vibration": "loaded",
+    "sculk_catalyst": "loaded",
+    "recipe_crafted": "not loaded",
+    "icon_pottery": "loaded"
+   },
+   "tags/blocks": {
+    "carpets": "error",
+    "wool_carpets": "true",
+    "replaceable_plants": "true",
+    "replaceable": "error",
+    "overworld_natural_logs": "true"
+   },
+   "damage": {
+    "control": "met",
+    "is_projectile": "met",
+    "is_projectile_false": "met",
+    "is_explosion": "met",
+    "is_fire": "met",
+    "is_lightning": "met",
+    "is_magic": "met",
+    "is_magic_false": "met",
+    "bypasses_armor": "met",
+    "bypasses_armor_false": "met",
+    "bypasses_invulnerability": "met",
+    "bypasses_magic": "met",
+    "tag_true": "not met",
+    "tag_false": "met",
+    "tag_missing": "not met",
+    "tag_no_expected": "not loaded",
+    "unknown_field": "met"
+   },
+   "overlays": {
+    "filtered": 0,
+    "zz_filter": 1
+   }
+  }
+ },
+ "1.20": {
+  "changed": {
+   "predicates": {},
+   "loot_tables": {},
+   "item_modifiers": {},
+   "recipes": {},
+   "advancements": {},
+   "tags/blocks": {},
+   "tags/entity_types": {},
+   "tags/functions": {},
+   "reload": {},
+   "overlays": {}
+  },
+  "added": {
+   "predicates": {
+    "all_of": "false",
+    "any_of_first": "true",
+    "alternative_false": "not loaded",
+    "alternative_empty": "not loaded",
+    "alternative_object": "not loaded",
+    "old_player": "true",
+    "old_lightning_bolt": "true",
+    "old_fishing_hook": "true",
+    "old_cat": "true",
+    "type_specific_lightning": "false",
+    "type_specific_frog": "false",
+    "type_specific_boat": "false",
+    "type_specific_fox": "false",
+    "location_feature": "true",
+    "location_feature_unknown": "true",
+    "location_structure": "false",
+    "location_tag_carpets": "false",
+    "location_tag_wool_carpets": "false",
+    "location_tag_replaceable_plants": "false",
+    "location_tag_replaceable": "true"
+   },
+   "loot_tables": {
+    "type_archaeology": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "pottery_shard": "not loaded",
+    "pottery_sherd": "[{Slot: 0b, id: \"minecraft:archer_pottery_sherd\", Count: 1b}]",
+    "alternative_condition": "not loaded",
+    "set_count_conditions_alternative": "not loaded",
+    "tag_carpets": "[]"
+   },
+   "recipes": {
+    "smithing_old_result_string": "not loaded",
+    "smithing_old_choices": "not loaded",
+    "smithing_transform_no_template": "not loaded",
+    "smithing_trim": "loaded",
+    "special_book": "loaded",
+    "smelting_category": "loaded",
+    "smelting_category_unknown": "loaded",
+    "pottery_shard": "not loaded",
+    "tag_carpets": "loaded"
+   },
+   "advancements": {
+    "placed_block_old": "not loaded",
+    "placed_block_old_state": "not loaded",
+    "placed_block_old_state_unknown": "not loaded",
+    "placed_block_old_block_unknown": "not loaded",
+    "placed_block_new": "loaded",
+    "used_on_block_old": "not loaded",
+    "used_on_block_old_location": "not loaded",
+    "used_on_block_old_item": "not loaded",
+    "used_on_block_new": "loaded",
+    "allay_old": "not loaded",
+    "allay_new": "loaded",
+    "location_position": "loaded",
+    "location_position_invalid": "loaded",
+    "slept_location": "loaded",
+    "hurt_projectile": "loaded",
+    "hurt_projectile_invalid": "loaded",
+    "hurt_tags": "loaded",
+    "killed_blow": "loaded",
+    "cat_old": "loaded",
+    "cat_new": "loaded",
+    "item_delivered": "loaded",
+    "avoid_vibration": "loaded",
+    "sculk_catalyst": "loaded",
+    "recipe_crafted": "loaded",
+    "icon_pottery": "not loaded"
+   },
+   "tags/blocks": {
+    "carpets": "error",
+    "wool_carpets": "true",
+    "replaceable_plants": "error",
+    "replaceable": "true",
+    "overworld_natural_logs": "true"
+   },
+   "damage": {
+    "control": "met",
+    "is_projectile": "met",
+    "is_projectile_false": "met",
+    "is_explosion": "met",
+    "is_fire": "met",
+    "is_lightning": "met",
+    "is_magic": "met",
+    "is_magic_false": "met",
+    "bypasses_armor": "met",
+    "bypasses_armor_false": "met",
+    "bypasses_invulnerability": "met",
+    "bypasses_magic": "met",
+    "tag_true": "not met",
+    "tag_false": "met",
+    "tag_missing": "not met",
+    "tag_no_expected": "not loaded",
+    "unknown_field": "met"
+   },
+   "overlays": {
+    "filtered": 0,
+    "zz_filter": 1
+   }
+  }
+ },
+ "1.20.4": {
+  "changed": {
+   "predicates": {
+    "array_nested": "true",
+    "inverted_array": "true",
+    "flags_string": "not loaded",
+    "flags_number": "false",
+    "team_number": "not loaded",
+    "effects_nbt_old": "false",
+    "effects_nbt_new": "true",
+    "type_specific_missing": "not loaded",
+    "item_grass": "not loaded",
+    "item_short_grass": "false",
+    "location_block_grass": "not loaded",
+    "location_block_short_grass": "false",
+    "location_block_state_number": "not loaded",
+    "location_block_state_range_number": "not loaded",
+    "location_block_state_boolean": "not loaded",
+    "location_fluid_unknown": "not loaded",
+    "location_dimension_invalid": "not loaded",
+    "location_smokey_string": "not loaded",
+    "block_state_property": "not loaded",
+    "block_state_property_grass": "not loaded",
+    "scores_string": "not loaded",
+    "weather_check_string": "not loaded"
+   },
+   "loot_tables": {
+    "bonus_rolls_string": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "grass": "not loaded",
+    "short_grass": "[{Slot: 0b, id: \"minecraft:short_grass\", Count: 1b}]",
+    "conditions_null": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "function_nested_array": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "function_sequence": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "set_count_add_string": "[{Slot: 0b, id: \"minecraft:stone\", Count: 5b}]",
+    "set_name": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b, tag: {display: {Name: '{\"text\":\"x\",\"color\":\"red\"}'}}}]",
+    "set_name_string": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b, tag: {display: {Name: '\"x\"'}}}]",
+    "set_name_color": "not loaded",
+    "set_name_bold": "not loaded",
+    "set_name_array": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b, tag: {display: {Name: '{\"text\":\"x\",\"extra\":[\"y\"]}'}}}]",
+    "set_name_number": "not loaded",
+    "set_name_type_field": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b, tag: {display: {Name: '\"x\"'}}}]",
+    "set_lore": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b, tag: {display: {Lore: ['\"x\"']}}}]",
+    "set_lore_string": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b, tag: {display: {Lore: ['\"x\"']}}}]",
+    "set_lore_color": "not loaded",
+    "set_stew_effect": "[{Slot: 0b, id: \"minecraft:suspicious_stew\", Count: 1b, tag: {effects: [{duration: 100, id: \"minecraft:speed\"}]}}]"
+   },
+   "item_modifiers": {
+    "array_nested": "[{Slot: 0b, id: \"minecraft:apple\", Count: 5b}]",
+    "sequence": "[{Slot: 0b, id: \"minecraft:apple\", Count: 5b}]",
+    "name_color": "not loaded"
+   },
+   "recipes": {
+    "group_number": "not loaded",
+    "show_notification_string": "not loaded",
+    "ingredient_grass": "not loaded",
+    "result_grass": "not loaded",
+    "result_data": "loaded",
+    "smelting_time_string": "loaded"
+   },
+   "advancements": {
+    "trigger_placed_block_old": "loaded",
+    "conditions_null": "loaded",
+    "player_flag_string": "not loaded",
+    "inventory_items_grass": "not loaded",
+    "damage_blocked_string": "not loaded",
+    "requirements_empty": "not loaded",
+    "telemetry_string": "not loaded",
+    "display_null": "loaded",
+    "display_icon_grass": "not loaded",
+    "display_icon_data": "loaded",
+    "display_hidden_string": "not loaded",
+    "display_title_color": "not loaded",
+    "display_title_bold": "not loaded",
+    "display_title_number": "not loaded"
+   },
+   "tags/blocks": {
+    "grass": "error",
+    "short_grass": "true"
+   },
+   "tags/entity_types": {},
+   "tags/functions": {},
+   "reload": {
+    "loot_tables/copy_nbt_path_invalid": "reload fails",
+    "loot_tables/bonus_rolls_null": "loaded",
+    "loot_tables/copy_nbt_context_unknown": "reload fails",
+    "loot_tables/set_enchantments_same": "reload fails",
+    "loot_tables/set_stew_effect_same": "not loaded",
+    "recipes/ingredient_tag_hash": "not loaded",
+    "loot_tables/set_name_empty_array": "not loaded"
+   },
+   "overlays": {
+    "range_array": 2,
+    "range_object": 2,
+    "range_number": 2,
+    "no_supported": 2,
+    "since_1_20": 2,
+    "supported_invalid": 2,
+    "supported_reversed": 2,
+    "format_outside": 2,
+    "two_overlays": 3
+   }
+  },
+  "added": {
+   "predicates": {
+    "all_of": "false",
+    "any_of_first": "true",
+    "alternative_false": "not loaded",
+    "alternative_empty": "not loaded",
+    "alternative_object": "not loaded",
+    "old_player": "true",
+    "old_lightning_bolt": "true",
+    "old_fishing_hook": "true",
+    "old_cat": "true",
+    "type_specific_lightning": "false",
+    "type_specific_frog": "false",
+    "type_specific_boat": "false",
+    "type_specific_fox": "false",
+    "location_feature": "true",
+    "location_feature_unknown": "true",
+    "location_structure": "false",
+    "location_tag_carpets": "false",
+    "location_tag_wool_carpets": "false",
+    "location_tag_replaceable_plants": "false",
+    "location_tag_replaceable": "true"
+   },
+   "loot_tables": {
+    "type_archaeology": "[{Slot: 0b, id: \"minecraft:stone\", Count: 1b}]",
+    "pottery_shard": "not loaded",
+    "pottery_sherd": "[{Slot: 0b, id: \"minecraft:archer_pottery_sherd\", Count: 1b}]",
+    "alternative_condition": "not loaded",
+    "set_count_conditions_alternative": "not loaded",
+    "tag_carpets": "[]"
+   },
+   "recipes": {
+    "smithing_old_result_string": "not loaded",
+    "smithing_old_choices": "not loaded",
+    "smithing_transform_no_template": "not loaded",
+    "smithing_trim": "loaded",
+    "special_book": "loaded",
+    "smelting_category": "loaded",
+    "smelting_category_unknown": "loaded",
+    "pottery_shard": "not loaded",
+    "tag_carpets": "loaded"
+   },
+   "advancements": {
+    "placed_block_old": "not loaded",
+    "placed_block_old_state": "loaded",
+    "placed_block_old_state_unknown": "loaded",
+    "placed_block_old_block_unknown": "loaded",
+    "placed_block_new": "loaded",
+    "used_on_block_old": "not loaded",
+    "used_on_block_old_location": "not loaded",
+    "used_on_block_old_item": "loaded",
+    "used_on_block_new": "loaded",
+    "allay_old": "not loaded",
+    "allay_new": "loaded",
+    "location_position": "loaded",
+    "location_position_invalid": "loaded",
+    "slept_location": "loaded",
+    "hurt_projectile": "loaded",
+    "hurt_projectile_invalid": "loaded",
+    "hurt_tags": "loaded",
+    "killed_blow": "loaded",
+    "cat_old": "loaded",
+    "cat_new": "loaded",
+    "item_delivered": "loaded",
+    "avoid_vibration": "loaded",
+    "sculk_catalyst": "loaded",
+    "recipe_crafted": "loaded",
+    "icon_pottery": "not loaded"
+   },
+   "tags/blocks": {
+    "carpets": "error",
+    "wool_carpets": "true",
+    "replaceable_plants": "error",
+    "replaceable": "true",
+    "overworld_natural_logs": "true"
+   },
+   "damage": {
+    "control": "met",
+    "is_projectile": "met",
+    "is_projectile_false": "met",
+    "is_explosion": "met",
+    "is_fire": "met",
+    "is_lightning": "met",
+    "is_magic": "met",
+    "is_magic_false": "met",
+    "bypasses_armor": "met",
+    "bypasses_armor_false": "met",
+    "bypasses_invulnerability": "met",
+    "bypasses_magic": "met",
+    "tag_true": "not met",
+    "tag_false": "met",
+    "tag_missing": "not met",
+    "tag_no_expected": "not loaded",
+    "unknown_field": "met"
+   },
+   "overlays": {
+    "filtered": 0,
+    "zz_filter": 1
+   }
+  }
+ }
+}
