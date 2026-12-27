@@ -81,6 +81,8 @@ class ClosureRuntime {
   passed = false;
   /** The failure that the line reported, as it was. */
   failure: string | undefined;
+  /** `Outcome.calledCommands` of the interpreted line, for the observer. */
+  private called: number | undefined;
   /** A step failed the whole line and not only its branch. */
   aborted = false;
   /** The last step of a selecting line that left out a branch, and why. The line fails with it when no branch is left. */
@@ -185,6 +187,7 @@ class ClosureRuntime {
     this.failure = undefined;
     this.passed = !!outcome.explicitReturn;
     this.ended = !!outcome.returned;
+    this.called = outcome.calledCommands;
     return outcome.abandoned ? null : toR(outcome);
   }
   /** Interpret a line that is already counted, with its steps. */
@@ -222,8 +225,10 @@ class ClosureRuntime {
 
   outcome(result: R): Outcome {
     const outcome: Outcome = this.failure !== undefined ? {success: false, error: this.failure} : toOutcome(result, this.passed);
-    return this.returned ? {...outcome, returned: true} : outcome;
+    return {...outcome, ...(this.returned && {returned: true}), ...(this.called && {calledCommands: this.called})};
   }
+  /** Before a line, or after a function whose lines set these: they tell nothing about the line that called it. */
+  forget(): void { this.failure = this.called = undefined; }
   /** Take the outcome that the observer gave instead of running the line. */
   replay(line: Site, outcome: Outcome): R {
     this.returned = !!outcome.returned;
@@ -308,7 +313,7 @@ class Assembler {
         const site = sites[i]!, observer = state.lines!, kept = observer.enter(site.ir, c, true, id, site.origin.line);
         let result: R;
         rt.passed = rt.returned = false;
-        rt.failure = undefined;
+        rt.forget();
         if (kept) result = rt.replay(site, kept);
         else {
           if (!interpreted[i]) rt.charge(site, d);
@@ -618,6 +623,8 @@ class Assembler {
   private command(ir: CommandIR): Terminal {
     const command = ir.command!, {nodes} = command, {rt, site} = this, {origin} = site;
     if (command.name === "function") {
+      // Its lines write the stores of this one, and their number is its result (#1666).
+      if (command.legacyResult) no("function before 1.20.3");
       const target = nodes[0]?.value;
       if (target?.kind === "resource" && !target.tag && nodes.length === 1 && rt.state.functions.has(target.id)) return {kind: "full", run: this.call(target.id, ir)};
       const terminal = terminalIR(ir);
@@ -648,7 +655,7 @@ class Assembler {
       if (!body) return rt.interpret(terminal, c, d, site.origin, true);
       host.functionStarted?.(id);
       const result = body(c, d + 1);
-      rt.failure = undefined;
+      rt.forget();
       rt.passed = result !== undefined && result !== null;
       return result;
     };

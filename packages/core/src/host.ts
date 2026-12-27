@@ -38,6 +38,8 @@ export { delegatedResultKnown, DELEGATED_RESULT, storesResult } from "./command/
 export type { RuntimeBlockTable } from "./command/runtime-native.ts";
 export { achieveAdvancements } from "./features/advancement/command.ts";
 export { advancementGrants, isConsumableItem, isUsableBlock } from "./features/advancement/triggers.ts";
+export { CraftingGrid } from "./features/advancement/crafting.ts";
+export type { CarriedChange, Craft, CraftingRecipe } from "./features/advancement/crafting.ts";
 export type { AdvancementEvent, TriggerItem } from "./features/advancement/triggers.ts";
 export { isDisplayField, isDisplayType } from "./features/entity/display-schema.ts";
 export type { ItemModels } from "./features/entity/item-model.ts";

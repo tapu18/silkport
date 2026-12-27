@@ -1,7 +1,7 @@
-import { GameMode, system, world, type Entity, type Player } from "@minecraft/server";
-import type { ActionResult, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages } from "../../../bridge/src/probe-contract.ts";
+import { GameMode, system, world, type Container, type Entity, type Player } from "@minecraft/server";
+import type { ActionResult, BlockFace, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages } from "../../../bridge/src/probe-contract.ts";
 import { entities } from "../data.js";
-import { dispatchEntityInteraction, probeHooks, RuntimeSession, session } from "../main.js";
+import { dispatchEntityInteraction, isLockedFor, probeHooks, RuntimeSession, session } from "../main.js";
 import { failureReason } from "./failure-reasons.ts";
 import { entitiesShape, tickProfiler } from "./tick-profile.ts";
 
@@ -133,14 +133,14 @@ function blockAt(player: Player, at: Position) {
 }
 
 /** Ask the simulated player's pack for an input. */
-async function simulate(request: object): Promise<void> {
+async function simulate(request: object, ticks = 20): Promise<void> {
   let answer: {ok: boolean; error?: string} | undefined;
   const handler = system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
     if (id === "je2be:smoke_sim_done") answer = JSON.parse(message) as typeof answer;
   });
   try {
     system.sendScriptEvent("je2be:smoke_sim", JSON.stringify(request));
-    for (let wait = 0; wait < 20 && !answer; wait++) await system.waitTicks(1);
+    for (let wait = 0; wait < ticks && !answer; wait++) await system.waitTicks(1);
   } finally { system.afterEvents.scriptEventReceive.unsubscribe(handler); }
   if (!answer?.ok) throw Error(answer ? answer.error ?? "the game refused the input" : "the simulated player did not answer");
 }
@@ -150,6 +150,113 @@ const reach = 7;
 function checkReach(player: Player, at: Position): void {
   const head = player.getHeadLocation(), distance = Math.hypot(at[0] - head.x, at[1] - head.y, at[2] - head.z);
   if (distance > reach) throw Error(`too far: ${distance.toFixed(1)} blocks`);
+}
+
+const center = ([x, y, z]: Position): Position => [x + 0.5, y + 0.5, z + 0.5];
+const inventoryOf = (player: Player) => player.getComponent("minecraft:inventory")!.container!;
+
+/**
+ * Walk in a straight line, and jump where a block stops the player, as a person does. Being moved elsewhere by the work
+ * ends the walk, as it does for a pressure plate.
+ */
+async function walk(player: Player, to: Position): Promise<void> {
+  const dimension = player.dimension.id, left = () => Math.hypot(player.location.x - to[0], player.location.z - to[2]);
+  await simulate({op: "walk", to: vector(to)});
+  try {
+    let last = player.location, best = left(), stuck = 0;
+    for (let tick = 0; tick < walkTicks && !halted(); tick++) {
+      if (left() < 0.3) {
+        // It may be in the air above a step or a hole.
+        for (let wait = 0; wait < 20 && !player.isOnGround; wait++) await system.waitTicks(1);
+        if (Math.abs(player.location.y - to[1]) > 1) throw Error("the player arrived at another height");
+        return;
+      }
+      await system.waitTicks(1);
+      const {x, y, z} = player.location, moved = Math.hypot(x - last.x, z - last.z);
+      if (moved > 1.5 || player.dimension.id !== dimension) return;
+      last = {x, y, z};
+      if (left() < best - 0.02) { best = left(); stuck = 0; continue; }
+      if (++stuck > 40) throw Error(`the way is blocked ${left().toFixed(1)} blocks before the end`);
+      if (stuck % 10 === 3 && player.isOnGround) await simulate({op: "jump"}).catch(() => {});
+    }
+    if (!halted()) throw Error("the walk took too long");
+  } finally { await simulate({op: "stop_walking"}); }
+}
+/** `tools/smoke-corpus.ts` waits as long. */
+const walkTicks = 1200;
+
+/** GameTest's Direction and the middle of the face. */
+const faces: Record<BlockFace, [direction: string, spot: Position]> = {
+  up: ["Up", [0.5, 1, 0.5]], down: ["Down", [0.5, 0, 0.5]], north: ["North", [0.5, 0.5, 0]],
+  south: ["South", [0.5, 0.5, 1]], west: ["West", [0, 0.5, 0.5]], east: ["East", [1, 0.5, 0.5]],
+};
+/** GameTest accepts a use that changes nothing, so the block's own event decides. */
+async function useOnBlock(player: Player, at: Position, face: BlockFace): Promise<void> {
+  const held = inventoryOf(player).getItem(player.selectedSlotIndex);
+  // GameTest has no use of an empty hand on a block.
+  if (!held) throw Error("the hand is empty");
+  if (!blockAt(player, at)) throw Error("the block is not loaded");
+  const [direction, spot] = faces[face];
+  checkReach(player, [at[0] + spot[0], at[1] + spot[1], at[2] + spot[2]]);
+  const here = (event: {player: Player; block: {x: number; y: number; z: number}}) =>
+    event.player.id === player.id && event.block.x === at[0] && event.block.y === at[1] && event.block.z === at[2];
+  let acted = false, taken = false;
+  const after = world.afterEvents.playerInteractWithBlock.subscribe(event => { acted ||= here(event); });
+  // Subscribed after the runtime, which cancels the clicks that it answers itself, such as on a sign.
+  const before = world.beforeEvents.playerInteractWithBlock.subscribe(event => { taken ||= event.cancel && here(event); });
+  try {
+    await simulate({op: "look", to: vector([at[0] + spot[0], at[1] + spot[1], at[2] + spot[2]])});
+    // An earlier use refuses the next one for 10 ticks (#1287).
+    for (let tick = 0; ; tick++) {
+      try { await simulate({op: "use", block: vector(at), face: direction, at: vector(spot)}); break; }
+      catch (error) { if (tick >= 15 || halted()) throw error; }
+    }
+    await system.waitTicks(2);
+  } finally {
+    world.afterEvents.playerInteractWithBlock.unsubscribe(after);
+    world.beforeEvents.playerInteractWithBlock.unsubscribe(before);
+  }
+  const block = blockAt(player, at);
+  if (taken && block && isLockedFor(block, held)) throw Error("the container is locked");
+  if (!acted && !taken && !halted()) throw Error(`${held.typeId} does nothing there`);
+}
+
+/** Move `count` of one item type, all or nothing. `fromSlot` and `toSlot` narrow the slots. */
+function transfer(from: Container, to: Container, item: string, count: number, fromSlot?: number, toSlot?: number): void {
+  const sources = Array.from({length: from.size}, (_, slot) => slot)
+    .filter(slot => (fromSlot === undefined || slot === fromSlot) && from.getItem(slot)?.typeId === item);
+  const found = sources.reduce((sum, slot) => sum + from.getItem(slot)!.amount, 0);
+  if (found < count) throw Error(`${found} of ${count} ${item} there`);
+  // Plan on copies, so that a full container changes nothing.
+  const planned = Array.from({length: to.size}, (_, slot) => to.getItem(slot)), changed = new Set<number>();
+  const taken: [slot: number, rest: number][] = [];
+  let left = count;
+  for (const slot of sources) {
+    if (!left) break;
+    const stack = from.getItem(slot)!, moving = Math.min(left, stack.amount);
+    let rest = moving;
+    for (const fill of [true, false]) for (let target = 0; target < planned.length && rest; target++) {
+      if (toSlot !== undefined && target !== toSlot) continue;
+      const there = planned[target];
+      if (fill ? !there?.isStackableWith(stack) : there) continue;
+      const amount = Math.min(rest, stack.maxAmount - (there?.amount ?? 0));
+      if (amount <= 0) continue;
+      const next = stack.clone();
+      next.amount = amount + (there?.amount ?? 0);
+      planned[target] = next;
+      changed.add(target);
+      rest -= amount;
+    }
+    if (rest) throw Error(`no room for ${count} ${item}`);
+    taken.push([slot, stack.amount - moving]);
+    left -= moving;
+  }
+  for (const target of changed) to.setItem(target, planned[target]);
+  for (const [slot, rest] of taken) {
+    const stack = from.getItem(slot)!;
+    if (rest) stack.amount = rest;
+    from.setItem(slot, rest ? stack : undefined);
+  }
 }
 
 /** What the work's own state is now, to compare with an `expect`. */
@@ -192,17 +299,41 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     }
     throw Error("the destination did not load");
   }
+  if (action.do === "walk") return walk(player, action.to);
+  if (action.do === "throw") {
+    if (action.toward) {
+      await simulate({op: "look", to: vector(action.toward)});
+      await system.waitTicks(2);
+    }
+    return simulate({op: "throw", count: action.count});
+  }
+  if (action.do === "hit") {
+    return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), reach, ticks: action.ticks}, action.ticks + 20);
+  }
   const {at} = action;
+  if (action.do === "use") return useOnBlock(player, at, action.face);
+  if (action.do === "put" || action.do === "take") {
+    const block = blockAt(player, at), container = block?.getComponent("minecraft:inventory")?.container;
+    if (!block || !container) throw Error(`not a container: ${block?.typeId ?? "unloaded"}`);
+    checkReach(player, center(at));
+    const own = inventoryOf(player);
+    if (isLockedFor(block, own.getItem(player.selectedSlotIndex))) throw Error("the container is locked");
+    if (action.slot !== undefined && action.slot >= container.size) throw Error(`the container has ${container.size} slots`);
+    // The simulated player cannot close a container, so it is not opened.
+    if (action.do === "put") transfer(own, container, action.item, action.count, undefined, action.slot);
+    else transfer(container, own, action.item, action.count, action.slot);
+    return;
+  }
   if (action.do === "press") {
     const type = blockAt(player, at)?.typeId;
     if (!type || !/_button$|:lever$/.test(type)) throw Error(`not a button or a lever: ${type ?? "unloaded"}`);
-    checkReach(player, [at[0] + 0.5, at[1] + 0.5, at[2] + 0.5]);
+    checkReach(player, center(at));
     return simulate({op: "press", block: vector(at)});
   }
   if (action.do === "break") {
     const type = blockAt(player, at)?.typeId;
     if (!type || type === "minecraft:air") throw Error(`nothing to break: ${type ?? "unloaded"}`);
-    checkReach(player, [at[0] + 0.5, at[1] + 0.5, at[2] + 0.5]);
+    checkReach(player, center(at));
     const held = player.getComponent("minecraft:inventory")?.container?.getItem(player.selectedSlotIndex);
     if (player.getGameMode() === GameMode.Adventure && !held?.getCanDestroy().some(id => bare(id) === bare(type))) {
       throw Error(`${held?.typeId ?? "an empty hand"} cannot break ${type} in Adventure`);

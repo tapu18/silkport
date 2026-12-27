@@ -19,7 +19,7 @@ import { ScheduleState } from "../features/schedule/runtime.ts";
 import { entityNbtRejection, entityNbtRuntime } from "../features/entity_nbt/registration.ts";
 
 import { defaultExecutionContext, dimensionId, type ExecutionContext, type ExecutionHost, type FunctionLine, type RewardCall } from "./context.ts";
-import { applyStores, compileModifier, type ExecuteBranch } from "./execute-steps.ts";
+import { applyStores, compileModifier, type ExecuteBranch, type Store } from "./execute-steps.ts";
 import { staticExecuteRejection } from "./line-capability.ts";
 import { runtimeCommandRejection } from "./runtime-command.ts";
 import { executeWorldCommand, isRuntimeSetblock } from "./world.ts";
@@ -180,9 +180,13 @@ export type Outcome = ExecutionResult & {
   returned?: boolean; explicitReturn?: boolean; rewards?: RewardCall[];
   /** `return run` of a missing function: the function ends, but nothing that waits for its result hears of it (#1379). */
   abandoned?: boolean;
+  /** What the functions a line called count as run commands: one for each call, and each of its lines (#1666). */
+  calledCommands?: number;
+  /** The stores already have every result of the line: a function called from a function before Java 1.20.3 (#1666). */
+  stored?: boolean;
 };
 type NativeRequest = {kind: "native"; command: NonNullable<CommandIR["command"]>; context: ExecutionContext; source: string};
-type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
+type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller that also take this line's results (#1666). */ stores?: readonly Store[] | undefined} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
   | {kind: "closures"; id: string; depth: number; context: ExecutionContext};
 export type Frame<T = Outcome> = Generator<Request, T, Outcome>;
 /** Called before each delegated command or click display, with the request, so a host can project state the command may read. */
@@ -265,12 +269,13 @@ export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execut
       else {
         if (++execution.instructions > budget.instructions) throw exceeded("instructions", origin, line);
         if (request.depth > budget.depth) throw exceeded("depth", origin, line);
-        if (writesBlocksOnly(request.ir) !== execution.writing) state.host?.blockWriteRun?.(execution.writing = !execution.writing);
+        if ((!request.stores && writesBlocksOnly(request.ir)) !== execution.writing) state.host?.blockWriteRun?.(execution.writing = !execution.writing);
       }
       const family = directFamily(state, request.ir);
       // Same outcome as the frame below for a plain line whose terminal a synchronous family evaluates, without a generator.
       if (family) {
         value = family.execute(state, request.ir, request.context);
+        if (request.stores) applyStores({stores: request.stores}, value);
         const rewards = state.host?.takeRewards?.();
         if (rewards?.length) {
           origins.push(origin);
@@ -280,7 +285,7 @@ export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execut
       } else {
         origins.push(origin);
         lines.push(line);
-        frames.push(execute(state, request.ir, request.depth, request.context));
+        frames.push(execute(state, request.ir, request.depth, request.context, request.stores));
       }
     } else if (request.kind === "closures") {
       // A chain whose delegated commands run later evaluates branches that a closure would stop at.
@@ -335,12 +340,12 @@ function directFamily(state: RuntimeState, ir: CommandIR): typeof synchronousFam
   return route.kind === "family" ? route.family : undefined;
 }
 
-function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: ExecutionContext): Frame {
+function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: ExecutionContext, stores: readonly Store[] = []): Frame {
   if (ir.macro) return fail("macro requires function arguments");
   const prepared = prepareExecute(state, ir);
   if (typeof prepared === "string") return fail(prepared);
   const modifiers = prepared;
-  let branches: ExecuteBranch[] = [{context, stores: []}];
+  let branches: ExecuteBranch[] = [{context, stores}];
   let failure: Outcome = fail("no execution targets");
   for (const [index, modifier] of modifiers.entries()) {
     const next: ExecuteBranch[] = [];
@@ -366,16 +371,18 @@ function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: Ex
   }
   let total = 0;
   let succeeded = false;
+  let calledCommands = 0;
   let last: Outcome = failure;
   for (const branch of branches) {
     if (branches.length > 1) yield {kind: "checkTime"};
-    let outcome: Outcome = branch.conditionOutcome ?? (yield* executeTerminal(state, ir, depth, branch.context));
+    let outcome: Outcome = branch.conditionOutcome ?? (yield* executeTerminal(state, ir, depth, branch));
     if (!outcome.success && outcome.error.startsWith("unsupported")) {
       if (!state.host?.unsupportedLine) return outcome;
       // The line fails like a Java command, so its stores see the failure (#679).
       outcome = {...outcome, error: SKIPPED + outcome.error};
     }
-    applyStores(branch, outcome);
+    if (!outcome.stored) applyStores(branch, outcome);
+    calledCommands += outcome.calledCommands ?? 0;
     const achieved = state.host?.takeRewards?.();
     if (outcome.rewards || achieved?.length) {
       const {rewards = [], ...result} = outcome;
@@ -386,7 +393,7 @@ function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: Ex
     last = outcome;
     if (outcome.success) { total += outcome.result; succeeded = true; }
   }
-  return branches.length <= 1 ? last : succeeded ? {success: true, result: total} : last;
+  return branches.length <= 1 ? last : {...succeeded ? {success: true, result: total} : last, calledCommands};
 }
 
 const fail = (error: string): ExecutionResult => ({success: false, error});
@@ -456,7 +463,7 @@ function routeTerminal(ir: CommandIR): TerminalRoute {
   return rejection ? {kind: "rejected", error: rejection.startsWith("unsupported") ? rejection : "unsupported: " + rejection} : {kind: "world"};
 }
 
-function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, context: ExecutionContext): Frame {
+function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {context, stores}: ExecuteBranch): Frame {
   let outcome: Outcome;
   const command = ir.command;
   if (!command) outcome = fail("missing command");
@@ -480,6 +487,12 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, con
       else {
         const input = readFunctionArguments(ir, state, context);
         if (!input.ok) return fail(input.reason);
+        // Before Java 1.20.3 a function called from a function reports 0 before it runs, and nothing after it. The
+        // caller's stores take the result of each line instead, also when the function is called from outside (#1666).
+        const legacy = command.legacyResult === true, nested = legacy && depth > 0;
+        if (nested) applyStores({stores}, {success: true, result: 0});
+        const lineStores = legacy && stores.length ? stores : undefined;
+        let commands = 0;
         let total = 0;
         let results = 0;
         let single: Outcome | undefined;
@@ -491,10 +504,12 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, con
             single = state.host?.bedrockFunction?.(name, context, input.value) ?? fail("no Bedrock implementation");
             if (single.success) single = {...single, explicitReturn: true};
             else if (!isNoResult(single)) state.host?.functionFailure?.(name, 0, single.error);
+            if (nested) applyStores({stores}, single);
             if (!isNoResult(single)) { results++; if (single.success) total += single.result; }
             continue;
           }
-          if (state.closures && !input.value) {
+          // Closures neither count their commands nor give each result to the stores of a caller, as a legacy call needs.
+          if (state.closures && !input.value && !legacy) {
             const ran = yield {kind: "closures", id: name, depth: depth + 1, context};
             if (ran !== INTERPRET) {
               single = ran;
@@ -511,15 +526,19 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, con
           }
           const numbers = stored.ok ? stored.numbers : undefined;
           let returned: Outcome | undefined;
+          let ran = 0;
           for (const [index, line] of expanded.entries()) {
             const number = numbers?.[index] ?? index + 1;
             const {lines} = state;
-            let result = lines?.enter(line, context, stored.ok && stored.lines[index] === line, name, number);
+            // A line whose result the caller's stores take writes to them, unlike in a call without stores (#1666).
+            const kept = stored.ok && !lineStores && stored.lines[index] === line;
+            let result = lines?.enter(line, context, kept, name, number);
             if (!result) {
-              const ran = yield {kind: "command", ir: line, depth: depth + 1, context, origin: {function: name, line: number}};
-              lines?.leave(ran);
-              result = ran;
+              const finished = yield {kind: "command", ir: line, depth: depth + 1, context, origin: {function: name, line: number}, stores: lineStores};
+              lines?.leave(finished);
+              result = finished;
             }
+            ran += 1 + (result.calledCommands ?? 0);
             if (!result.success && !result.explicitReturn && !isNoResult(result)
                 && result.error !== "condition failed" && result.error !== "no execution targets" && result.error !== "return fail") {
               state.host?.functionFailure?.(name, number, result.error, line.source);
@@ -540,10 +559,16 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, con
           // A function that ends without `return` reports no result to its caller (#468).
           const result: Outcome = returned?.abandoned ? {...noResult(), abandoned: true} : returned ? (returned.success ? {success: true, result: returned.result, explicitReturn: true} : {success: false, error: returned.error, explicitReturn: true}) : noResult();
           single = result;
+          commands += 1 + ran;
           if (returned && !returned.abandoned) { results++; if (result.success) total += result.result; }
+          else if (legacy) total += ran;
         }
         // A tag of several functions succeeds with the sum when any returned, even by `return fail`; one function reports its own result.
-        outcome = !target.tag || names.length === 1 || (single && !single.success && single.error.startsWith("unsupported")) ? single ?? noResult()
+        if (legacy && !(single && !single.success && single.error.startsWith("unsupported"))) {
+          return nested ? {success: true, result: 0, stored: true, calledCommands: commands} : {success: true, result: total};
+        }
+        // Java 1.20.3 and later fail the call of a tag without functions, so the stores take 0 (#1666).
+        outcome = !names.length ? fail("the function tag is empty") : !target.tag || names.length === 1 || (single && !single.success && single.error.startsWith("unsupported")) ? single ?? noResult()
           : results ? {success: true, result: total} : noResult();
       }
     }

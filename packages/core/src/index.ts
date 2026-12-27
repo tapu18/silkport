@@ -72,6 +72,7 @@ export { macroLineRejection, macroLineWarnings, prepareMacroFallingBlocks, type 
 export { runtimeCommandRejection } from "./runtime/runtime-command.ts";
 export * from "./features/lectern/placement.ts";
 export { achievableAdvancements, runtimeTriggers } from "./features/advancement/triggers.ts";
+export type { CraftingRecipe } from "./features/advancement/crafting.ts";
 export { readAdvancementDefinition, type AdvancementDefinition } from "./features/advancement/state.ts";
 export { readAdvancementCommand } from "./features/advancement/command.ts";
 
@@ -118,3 +119,4 @@ export { legacyDisplayModelData } from "./command/normalize-1-21-4.ts";
 export { prepareDisplay, displayWarnings, displaySummonInput } from "./features/entity/display.ts";
 export { macroRecipes, type RecipeTable } from "./features/recipe/rewrite.ts";
 export { isEarlierJavaRelease } from "./command/java-release.ts";
+export { matchesNbt } from "./runtime/nbt-path.ts";

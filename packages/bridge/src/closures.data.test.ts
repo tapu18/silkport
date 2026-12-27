@@ -24,7 +24,19 @@ interface Setup {
   /** 観測が、2 回目以降の同じ行に覚えた結果で答える。 */
   replay?: boolean;
   depth?: number;
+  /** 関数の呼び出しを、Java 1.20.3 より前のパックのものにする（#1666）。 */
+  legacy?: boolean;
   prepare?: (state: RuntimeState, host: ExecutionHost) => void;
+}
+
+/** 変換が Java 1.20.3 より前のパックに付ける印。同じ行には同じ IR を返す。 */
+const marked = new Map<CommandIR, CommandIR>();
+function legacyLine(ir: CommandIR): CommandIR {
+  const {command} = ir;
+  if (!command || command.name !== "function" && !command.run) return ir;
+  let made = marked.get(ir);
+  if (!made) marked.set(ir, made = {...ir, command: {...command, ...(command.name === "function" && {legacyResult: true as const}), ...(command.run && {run: legacyLine(command.run)})}});
+  return made;
 }
 
 /** 実行の文脈。項目の順は問わない。 */
@@ -32,7 +44,7 @@ const place = ({executor, position, rotation, anchor, dimension}: ExecutionConte
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value ?? null, (_, part: unknown) => part instanceof Map ? [...part] : typeof part === "bigint" ? `${part}` : part));
 
 function run(setup: Setup, mode: "interpreted" | "closures") {
-  const {functions, id = "t:main", times = 2, budget, chain, slowAfter = Infinity, slowReads, observe, replay, depth, prepare} = setup;
+  const {functions, id = "t:main", times = 2, budget, chain, slowAfter = Infinity, slowReads, observe, replay, depth, legacy, prepare} = setup;
   const changes: string[] = [], reads: string[] = [], lines: string[] = [], used: number[][] = [];
   let clock = 0;
   const own = Array.from({length: 6}, (_, i): string[] => ["bench", ...(i < 3 ? ["few"] : []), ...(i === 0 ? ["one"] : []), ...(i % 2 ? ["odd"] : [])]);
@@ -68,7 +80,7 @@ function run(setup: Setup, mode: "interpreted" | "closures") {
   for (const name of ["o", "p"]) state.scores.addObjective(name);
   for (const [holder, value] of [["#zero", 0], ["#one", 1], ["#three", 3]] as const) state.scores.set(holder, "o", value);
   state.storage.values.set("s:s", nbt.compound({value: nbt.int(0), phase: nbt.int(1)}));
-  for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(line));
+  for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(source => legacy ? legacyLine(line(source)) : line(source)));
   prepare?.(state, host);
   const closures = mode === "closures" ? state.closures = new LineClosures(state, depth) : undefined;
   if (observe) {
@@ -80,7 +92,7 @@ function run(setup: Setup, mode: "interpreted" | "closures") {
         if (!outcome) stack.push(key);
         return outcome;
       },
-      leave(outcome) { const key = stack.pop()!; kept.set(key, outcome); lines.push(`leave ${key} ${JSON.stringify(outcome, ["success", "result", "error", "returned", "explicitReturn", "abandoned"])}`); },
+      leave(outcome) { const key = stack.pop()!; kept.set(key, outcome); lines.push(`leave ${key} ${JSON.stringify({...outcome, calledCommands: outcome.calledCommands || undefined}, ["success", "result", "error", "returned", "explicitReturn", "abandoned", "calledCommands"])}`); },
     };
   }
   const results: CommandResult[] = [];
@@ -207,6 +219,18 @@ it("has the results, reports, changes and budget use of the interpreter", () => 
 
 it("answers with the outcome that a line observer kept, and reports it like the interpreter", () => {
   for (const id of Object.keys(workload)) same({functions: workload, id, observe: true, replay: true, times: 3, prepare: macros}, id !== "t:abandoned");
+});
+
+it("gives the results that functions had before Java 1.20.3 (#1666)", () => {
+  for (const id of Object.keys(workload)) for (const observe of [false, true]) for (const replay of [false, true]) {
+    same({functions: workload, id, observe, replay, legacy: true, times: 3, prepare: macros}, false);
+  }
+  const {closures, seen} = same({functions: {
+    "t:main": ["execute store result score #got o run function t:a", "function t:a"],
+    "t:a": ["scoreboard players set #n o 4", "function t:b", "scoreboard players get #n o"], "t:b": ["scoreboard players set #n o 6"],
+  }, legacy: true, observe: true});
+  expect(closures!.reasons).toEqual({"function before 1.20.3": 2});
+  expect(Object.fromEntries(seen.scores as [string, unknown][]).o).toContainEqual(["#got", 6]);
 });
 
 it("assembles these lines, and leaves the others to the interpreter", () => {
@@ -336,7 +360,7 @@ it("does what the interpreter does for random functions, also when a budget stop
   const first = Number(process.env.JE2BE_CLOSURE_FIRST_SEED ?? 1);
   for (let seed = first; seed < first + Number(process.env.JE2BE_CLOSURE_SEEDS ?? 300); seed++) {
     const random = seeded(seed), functions = randomFunctions(random), budget = {instructions: 3_000, branches: 2_000, depth: 12};
-    const {closures, seen} = same({functions, budget, chain: seed % 5 === 0, observe: seed % 2 === 0, depth: seed % 3 ? 32 : 4}, false);
+    const {closures, seen} = same({functions, budget, chain: seed % 5 === 0, observe: seed % 2 === 0, depth: seed % 3 ? 32 : 4, legacy: seed % 7 === 0}, false);
     for (const [kind, count] of Object.entries(closures!.kinds)) kinds[kind] = (kinds[kind] ?? 0) + count;
     // 途中の、どこか 1 か所で止める。
     same({functions, times: 1, budget: {...budget, instructions: Math.floor(random() * seen.used[0]![0]!)}}, false);

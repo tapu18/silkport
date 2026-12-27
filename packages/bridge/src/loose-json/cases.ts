@@ -3,11 +3,11 @@
  * The test entity is a zombie that is not on fire, with the score 3, on farmland of moisture 7 and next to a closed fence gate.
  */
 const entity = (predicate: unknown) => ({condition: "minecraft:entity_properties", entity: "this", predicate});
-const below = (state: unknown) => ({condition: "minecraft:location_check", offsetY: -1, predicate: {block: {blocks: ["minecraft:farmland"], state}}});
+export const below = (state: unknown) => ({condition: "minecraft:location_check", offsetY: -1, predicate: {block: {blocks: ["minecraft:farmland"], state}}});
 const beside = (state: unknown) => ({condition: "minecraft:location_check", offsetX: 1, predicate: {block: {blocks: ["minecraft:oak_fence_gate"], state}}});
 const scores = (range: unknown) => ({condition: "minecraft:entity_scores", entity: "this", scores: {probe: range}});
 const check = (range: unknown) => ({condition: "minecraft:value_check", value: 3, range});
-const flag = (value: unknown) => entity({flags: {is_on_fire: value}});
+export const flag = (value: unknown) => entity({flags: {is_on_fire: value}});
 
 /** The forms that every version reads alike come first in each group. */
 export const predicates: Record<string, unknown> = {
@@ -44,9 +44,10 @@ const lore = (replace: unknown) => [{function: "minecraft:set_lore", lore: [{tex
 /** Functions on an iron sword (stone for the count), by the value of their boolean field. */
 export const booleans = {count, enchant, damage, lore};
 export const values: Record<string, unknown> = {true: true, false: false, string_true: "true", string_upper: "TRUE", string_false: "false", string_other: "yes", one: 1, zero: 0};
-export const lootTables: Record<string, unknown> = Object.fromEntries(Object.entries(booleans).flatMap(([name, functions]) =>
+export const lootTablesFor = (values: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(booleans).flatMap(([name, functions]) =>
   Object.entries(values).map(([key, value]) => [`${name}_${key}`,
     {pools: [{rolls: 1, entries: [{type: "minecraft:item", name: name === "count" ? "minecraft:stone" : "minecraft:iron_sword", functions: functions(value)}]}]}])));
+export const lootTables = lootTablesFor(values);
 
 const impossible = {trigger: "minecraft:impossible"};
 export const advancements: Record<string, unknown> = {
