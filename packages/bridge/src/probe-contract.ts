@@ -177,7 +177,7 @@ export interface SmokeClick {
  *
  * `walk` goes to `to` in a straight line. `throw` drops `count` of the held item, `use` right-clicks a block with it, and
  * `put` and `take` move items between the inventory and a container. `hit` strikes the nearest entity of a Bedrock type,
- * waiting up to `ticks` for it to come within reach (#1732).
+ * waiting up to `ticks` for it to come within reach (#1732). `sneak` sneaks on the spot for `hold` ticks and stands up (#1607).
  */
 export type BlockFace = "up" | "down" | "north" | "south" | "west" | "east";
 export type PlayerAction = { label?: string; ticks: number } & (
@@ -186,11 +186,12 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "stand"; at: [x: number, y: number, z: number]; hold: number }
   | { do: "right_click" | "left_click"; at: [x: number, y: number, z: number] }
   | { do: "hold"; item: string }
+  | { do: "sneak"; hold: number }
   | { do: "walk"; to: [x: number, y: number, z: number] }
   | { do: "throw"; count: number; toward?: [x: number, y: number, z: number] }
   | { do: "use"; at: [x: number, y: number, z: number]; face: BlockFace }
-  /** `slot` is the container's. */
-  | { do: "put" | "take"; at: [x: number, y: number, z: number]; item: string; count: number; slot?: number }
+  /** `slot` is the container's. With `swap`, what `put` finds in the slot comes to the inventory in the same tick, as a click with the item on the cursor does. */
+  | { do: "put" | "take"; at: [x: number, y: number, z: number]; item: string; count: number; slot?: number; swap?: boolean }
   /** With `at`, only an entity within 1 block of it. */
   | { do: "hit"; type: string; at?: [x: number, y: number, z: number] }
   /** `key` is an entry at the root of the storage. `block` is a Bedrock block type. */

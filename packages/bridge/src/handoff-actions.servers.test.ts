@@ -94,6 +94,9 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         "execute positioned 20.5 -60 4.5 as @a[distance=..0.8] run tp @s 20.5 -60 20.5",
         `execute positioned 6.5 -60 14.5 as @e[type=item,distance=..3] ${flag("landed")}`,
         `execute positioned 6.5 -60 14.5 store result storage demo: thrown int 1 run data get entity @e[type=item,distance=..3,limit=1] Item.count`,
+        // Only while the player sneaks: the flag comes on, and goes off again
+        `execute as @a if predicate demo:sneak ${flag("sneaking")}`,
+        `execute if data storage demo: {sneaking:1} as @a unless predicate demo:sneak ${flag("stood_up")}`,
         count("chest", "run data get block 4 -60 24 Items[{Slot:3b}].count"),
         count("chickens", "if entity @e[type=chicken]"),
         `execute if entity @e[type=small_fireball] ${flag("shot")}`,
@@ -105,7 +108,9 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       "demo:fire": ["setblock 24 -58 28 redstone_block"],
       "demo:push": ["schedule function demo:extend 40t"],
       "demo:extend": ["setblock 26 -60 24 redstone_block"],
-    }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } } };
+    }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } }, predicates: {
+      "demo:sneak": { condition: "minecraft:entity_properties", entity: "this", predicate: { flags: { is_sneaking: true } } },
+    } };
     const buttons: [Vec3, string][] = [[[4, -59, 4], "gear"], [[8, -59, 4], "shoot"], [[12, -59, 4], "push"]];
     const java = await startScenarioJava(datapack);
     try {
@@ -136,6 +141,10 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     // [operation, the error when the player cannot do it]
     const steps: [{ do: string; [key: string]: unknown }, string?][] = [
       [{ do: "move", to: [6.5, -60, 7.5] }],
+      [judge("sneaking", 1), "expected 1, found nothing"],
+      [{ do: "sneak", hold: 5 }],
+      [judge("sneaking", 1)],
+      [judge("stood_up", 1)],
       [{ do: "throw" }, "the hand has 0 items"],
       [{ do: "use", at: [6, -61, 9] }, "the hand is empty"],
       [{ do: "press", at: [4, -59, 5], label: "gear", ticks: 20 }],
@@ -157,6 +166,11 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [{ do: "put", at: chest, item: "minecraft:diamond", count: 1, slot: 0 }, "no room"],
       [{ do: "put", at: chest, item: "minecraft:diamond", count: 2, slot: 3 }],
       [judge("chest", 2)],
+      // What was in the slot comes out, and goes back in.
+      [{ do: "put", at: chest, item: "minecraft:dirt", count: 2, slot: 3, swap: true }],
+      [{ do: "take", at: chest, item: "minecraft:diamond" }, "0 of 1 minecraft:diamond there"],
+      [{ do: "put", at: chest, item: "minecraft:diamond", count: 2, slot: 3, swap: true }],
+      [{ do: "put", at: chest, item: "minecraft:emerald", count: 1, slot: 3, swap: true }, "0 of 1 minecraft:emerald there"],
       [{ do: "take", at: chest, item: "minecraft:emerald", count: 3 }],
       [{ do: "take", at: chest, item: "minecraft:emerald" }, "0 of 1 minecraft:emerald there"],
       [{ do: "hold", item: "minecraft:emerald" }],
