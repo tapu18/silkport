@@ -140,6 +140,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/command/legacy-item-tag.ts",
   "packages/core/src/command/lenient-text.ts",
   "packages/core/src/command/macro-arguments.ts",
+  "packages/core/src/command/normalize-1-20-2.ts",
   "packages/core/src/command/normalize-1-20-3.ts",
   "packages/core/src/command/normalize-1-20-5-summon.ts",
   "packages/core/src/command/normalize-1-20-5.ts",
