@@ -232,6 +232,8 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | 旧形式の `Item.Count` | 読み書きできる（[旧形式の個数](#旧形式の個数-count)） |
 | 対象にできない額縁 | プレイヤーが置いた額縁（警告 `CHAIN_FRAME_SELECTOR`・`DP_FRAME_SELECTOR`） |
 
+選べる額縁は、Java と同じく TNT などの爆発で額縁と中身がアイテムになって落ち、ウィンドチャージでは残る（[実測](../findings/04-Script-API/1742-explosions.md)）。選択用のエンティティがない額縁は、爆発から遠いと BE では壊れずに残る。
+
 ## 旧形式の個数 `Count`
 
 1.20.4 以前のワールド・パックの `data … entity`・`execute if|unless data entity`・`execute store … entity` にある `Count` のパスは、`count` に直す（[実測](../findings/09-コマンドの文法-Java-26-3/1524-legacy-item-counts.md)）。アイテムを絞るフィルタ（`Inventory[{id:…,Count:3b}]`）の `Count` と、`Inventory`・`HandItems`・`ArmorItems` に直接書く値の `Count` も同じ。
@@ -267,6 +269,8 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `interaction` | 当たり判定の大きさ、クリックの記録（`interaction`・`attack`）、保存個体と召喚のカスタム `data` | 変換時にわからない大きさへの変更は失敗する。実クライアントの右クリックと反応音は未確認 | [当たり判定とクリック](../findings/04-Script-API/491-interaction-runtime.md)、[カスタム data](../findings/02-Java版の保存形式-26-3-DataVersion-5023/1036-entity-custom-data.md) |
 | `text_display` | 固定の文字、背景、均一な拡大 | 不透明度、文字揃え、折り返し、四元数の回転、不均一な拡大、向きを固定する表示、補間。表示数の上限で出ないことがある。見た目は未確認 | [実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/461-summon-initial-nbt.md) |
 | `item_display`・`block_display` | 位置・タグ・NBT。石・丸石・土・オークの板材・オークのハーフブロック・オークの原木・金ブロック・エメラルドブロック・ダイヤ・ダイヤの剣・リンゴ・棒・鉄インゴットは形も描く。`item_display` は、ワールドに同梱されたリソースパックがモデルを決めるアイテムも描き、`custom_model_data` の書き換えで切り替わる | ほかのモデルは描かない（警告 `CMD_DISPLAY_MODEL`）。回転・補間・明るさ・影は反映しない。同梱パックのモデルの近似・省略は警告 `WORLD_RESOURCE_PACK_MODEL` に出る。見た目は未確認 | [実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/658-display-models.md) |
+
+この表の 5 種類は、Java と同じく、近くの爆発（ウィンドチャージ・TNT）で動かず、消えない。石や溶岩の中、奈落でも残り、`kill` では消える（[実測](../findings/04-Script-API/1742-explosions.md)）。
 
 表示エンティティの NBT は、召喚・再配置の後も `data` と `execute store` で変えられる（[実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md)）。値は Java と同じ形で保存し、次の点は画面に反映しない、または変換できない。
 

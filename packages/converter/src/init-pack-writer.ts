@@ -125,6 +125,8 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     const definition = JSON.parse(readFileSync(new URL("../../runtime-host/pack/entities/marker.json", import.meta.url), "utf8"));
     definition["minecraft:entity"].description.identifier = `je2be:${kind}`;
     definition["minecraft:entity"].components["minecraft:inventory"] = {inventory_size: 1, private: true};
+    // Unlike the others, a frame breaks in an explosion. The runtime learns of it from the damage (#1742).
+    delete definition["minecraft:entity"].components["minecraft:damage_sensor"];
     writeFileSync(join(dir, "entities", kind + ".json"), JSON.stringify(definition));
   }
   const version = [0, 1, 0];

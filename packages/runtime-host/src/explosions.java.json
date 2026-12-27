@@ -1,0 +1,174 @@
+{
+  "positions": {
+    "wind_marker": [
+      14,
+      -60,
+      20.5
+    ],
+    "wind_block_display": [
+      13.25,
+      -60,
+      21.8
+    ],
+    "wind_text_display": [
+      11.75,
+      -60,
+      21.8
+    ],
+    "wind_item_display": [
+      11,
+      -60,
+      20.5
+    ],
+    "wind_interaction": [
+      11.75,
+      -60,
+      19.2
+    ],
+    "wind_frame_near": [
+      15.5,
+      -59.97,
+      20.5
+    ],
+    "wind_frame_near_empty": [
+      12.5,
+      -59.97,
+      24.5
+    ],
+    "wind_frame_far": [
+      6.5,
+      -59.97,
+      20.5
+    ],
+    "wind_frame_out_of_reach": [
+      12.5,
+      -59.97,
+      29.5
+    ],
+    "wind_frame_behind_wall": [
+      12.5,
+      -59.97,
+      15.5
+    ],
+    "wind_frame_shared": [
+      9.5,
+      -59.97,
+      23.5
+    ],
+    "tnt_marker": [
+      50,
+      -60,
+      20.5
+    ],
+    "tnt_block_display": [
+      49.25,
+      -60,
+      21.8
+    ],
+    "tnt_text_display": [
+      47.75,
+      -60,
+      21.8
+    ],
+    "tnt_item_display": [
+      47,
+      -60,
+      20.5
+    ],
+    "tnt_interaction": [
+      47.75,
+      -60,
+      19.2
+    ],
+    "tnt_frame_near": null,
+    "tnt_frame_near_empty": null,
+    "tnt_frame_far": null,
+    "tnt_frame_out_of_reach": [
+      48.5,
+      -59.97,
+      29.5
+    ],
+    "tnt_frame_behind_wall": null,
+    "tnt_frame_shared": null,
+    "stone_marker": [
+      6.5,
+      -58.5,
+      45.5
+    ],
+    "lava_marker": [
+      6.5,
+      -58.7,
+      53.5
+    ],
+    "void_marker": [
+      6.5,
+      -100,
+      58.5
+    ],
+    "stone_block_display": [
+      14.5,
+      -58.5,
+      45.5
+    ],
+    "lava_block_display": [
+      14.5,
+      -58.7,
+      53.5
+    ],
+    "void_block_display": [
+      14.5,
+      -100,
+      58.5
+    ],
+    "stone_text_display": [
+      22.5,
+      -58.5,
+      45.5
+    ],
+    "lava_text_display": [
+      22.5,
+      -58.7,
+      53.5
+    ],
+    "void_text_display": [
+      22.5,
+      -100,
+      58.5
+    ],
+    "stone_item_display": [
+      30.5,
+      -58.5,
+      45.5
+    ],
+    "lava_item_display": [
+      30.5,
+      -58.7,
+      53.5
+    ],
+    "void_item_display": [
+      30.5,
+      -100,
+      58.5
+    ],
+    "stone_interaction": [
+      38.5,
+      -58.5,
+      45.5
+    ],
+    "lava_interaction": [
+      38.5,
+      -58.7,
+      53.5
+    ],
+    "void_interaction": [
+      38.5,
+      -100,
+      58.5
+    ]
+  },
+  "dropped": {
+    "item_frame": 4,
+    "glow_item_frame": 1,
+    "diamond": 4
+  }
+}
