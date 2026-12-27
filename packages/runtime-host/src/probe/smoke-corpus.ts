@@ -259,11 +259,16 @@ function transfer(from: Container, to: Container, item: string, count: number, f
   }
 }
 
+const interactionAt = (player: Player, location: {x: number; y: number; z: number}): Entity | undefined =>
+  player.dimension.getEntities({type: "je2be:interaction", location, maxDistance: 1, closest: 1})[0];
+
 /** What the work's own state is now, to compare with an `expect`. */
 function observed(player: Player, action: Extract<PlayerAction, {do: "expect"}>): string | number {
   if ("block" in action) return blockAt(player, action.at)?.typeId ?? "unloaded";
+  if ("score" in action) return session?.state.scores.get(action.score, action.objective) ?? "nothing";
+  const entry = (from: unknown, key: string) => from instanceof Map ? (from as ReadonlyMap<string, {value: unknown}>).get(key)?.value : undefined;
   const root = session?.state.storage.get(action.storage)?.value;
-  const value = root instanceof Map ? (root as ReadonlyMap<string, {value: unknown}>).get(action.key)?.value : undefined;
+  const value = entry(root, action.key) ?? action.key.split(".").reduce(entry, root);
   return typeof value === "number" || typeof value === "string" ? value : value === undefined ? "nothing" : "not a number or a string";
 }
 
@@ -309,6 +314,18 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
   }
   if (action.do === "hit") {
     return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), reach, ticks: action.ticks}, action.ticks + 20);
+  }
+  if ("tag" in action) {
+    const marked = player.dimension.getEntities({tags: [action.tag], location: player.location, closest: 100});
+    if (!marked.length) throw Error("no entity has the tag");
+    for (const {location} of marked) {
+      const target = interactionAt(player, location);
+      if (!target) continue;
+      checkReach(player, [location.x, location.y, location.z]);
+      await rightClick(player, target);
+      return;
+    }
+    throw Error("no interaction entity within 1 block of an entity with the tag");
   }
   const {at} = action;
   if (action.do === "use") return useOnBlock(player, at, action.face);
@@ -364,7 +381,7 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     if (!pressed && !halted()) throw Error("the pressure plate was not pressed");
     return;
   }
-  const target = player.dimension.getEntities({type: "je2be:interaction", location: vector(at), maxDistance: 1, closest: 1})[0];
+  const target = interactionAt(player, vector(at));
   if (!target) throw Error("no interaction entity within 1 block");
   checkReach(player, at);
   if (action.do === "left_click") return simulate({op: "attack", id: target.id});
