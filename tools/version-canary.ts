@@ -8,8 +8,8 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readd
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AXES, axisConfig, canaryServerJobs, isAxis, selectAxes, selectBedrockBeta, selectCarpet, type Axis, type CarpetRelease, type Detected, type FabricVersion } from "./version-canary-select.ts";
-import { compareGeyserFiles, get } from "./version-canary-fetch.ts";
-import { formatOutcomes, skippedOutcomes } from "./version-canary-report.ts";
+import { compareGeyserFiles, get, skipsDetection } from "./version-canary-fetch.ts";
+import { detectSkippedPath, formatOutcomes, skippedOutcomes } from "./version-canary-report.ts";
 import { carpetVersionMismatches, geyserSeriesMismatches } from "./version-series.ts";
 import { GEYSER_SOURCE } from "../packages/converter/src/geyser-source.ts";
 
@@ -158,7 +158,16 @@ function apply(axis: Axis): void {
 }
 
 const [mode, axis] = process.argv.slice(2);
-if (mode === "detect" && axis === undefined) await detect();
+if (mode === "detect" && axis === undefined) {
+  try {
+    await detect();
+  } catch (error) {
+    if (!skipsDetection(process.env.GITHUB_EVENT_NAME, error)) throw error;
+    console.log(`::warning title=Version canary::外部の取得に失敗したため、候補の比較を飛ばした: ${error.message}`);
+    writeFileSync(detectSkippedPath, `${error.message}\n`);
+    output("axes", "[]");
+  }
+}
 else if (mode === "apply" && isAxis(axis)) apply(axis);
 else if (mode === "plan" && isAxis(axis)) {
   const jobs = canaryServerJobs(axis, process.env.GITHUB_EVENT_NAME === "pull_request");

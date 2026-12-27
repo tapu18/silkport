@@ -63,6 +63,8 @@ export const alreadyReported = (title: string, issues: readonly { title: string;
   issues.some((issue) => issue.title === title && (title !== detectFailedTitle || issue.state === "OPEN"));
 
 const out = "servers/version-canary";
+/** PR で外部の取得に失敗し、候補の比較を飛ばした印。中身は失敗の理由（#1720） */
+export const detectSkippedPath = `${out}/detect-skipped.txt`;
 const read = (path: string) => existsSync(path) ? readFileSync(path, "utf8") : "";
 const output = (name: string, value: string) => { if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${name}=${value}\n`); };
 const summary = (text: string) => { console.log(text); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`); };
@@ -95,6 +97,8 @@ function collect(axis: Axis): void {
 
 function report(): void {
   mkdirSync(out, { recursive: true });
+  const skipped = read(detectSkippedPath).trim();
+  if (skipped) return summary(`外部の取得に失敗したため、候補の比較を飛ばした（PR だけの扱い）: ${skipped}`);
   const detected = existsSync(`${out}/detected.json`) ? JSON.parse(read(`${out}/detected.json`)) as Detected : undefined;
   const axes = detected && Object.fromEntries(AXES.map((axis) => {
     const directory = `${out}/axes/${axis}`;

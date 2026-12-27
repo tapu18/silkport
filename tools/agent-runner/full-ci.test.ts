@@ -19,7 +19,7 @@ function setup(runs: Run[], logs: Record<number, string>) {
   const issues: Item[] = [];
   const calls: string[][] = [], messages: string[] = [];
   const state: State = { version: 1, repo: 'owner/repo', day: '', runs: 0, tasks: [] };
-  const world = { runs, logs, issues, calls, messages, state, offline: false, changed: ['packages/core/src/index.ts'] };
+  const world = { runs, logs, issues, calls, messages, state, offline: false, changed: ['packages/core/src/index.ts'], skipped: new Set<number>(), jobReads: 0 };
   const value = (args: string[], name: string) => args[args.indexOf(name) + 1]!;
   const github = {
     json: async (args: string[]) => {
@@ -28,6 +28,10 @@ function setup(runs: Run[], logs: Record<number, string>) {
         expect(value(args, '--branch')).toBe('main');
         return world.runs.filter(({ event }) => event === value(args, '--event'));
       }
+      if (args[0] === 'run') world.jobReads++;
+      // As listed by GitHub when the plan selects no server test.
+      if (args[0] === 'run' && world.skipped.has(Number(args[2]))) return { jobs: [{ databaseId: 1, name: 'check', conclusion: 'success', url: '' },
+        { databaseId: 2, name: 'servers / result', conclusion: 'success', url: '' }, { databaseId: 3, name: 'servers / ${{ matrix.name }}', conclusion: 'skipped', url: '' }] };
       // One failed job per run; its log is keyed by the run ID.
       if (args[0] === 'run') return { jobs: [{ databaseId: 1, name: 'check', conclusion: 'success', url: '' },
         { databaseId: Number(args[2]), name: 'servers / mixed-1', conclusion: 'failure', url: `https://github.com/owner/repo/actions/runs/${args[2]}/job/9` },
@@ -279,7 +283,6 @@ describe('full runs that cron does not start (#1445)', () => {
     ['a dispatched run began under 3 hours ago', [green(51, 3600_000, { event: 'workflow_dispatch' }), green(50, 9 * 3600_000)], ['tools/a.ts']],
     ['a run is in progress', [green(50, 9 * 3600_000, { status: 'in_progress', conclusion: null })], ['tools/a.ts']],
     ['a run is queued', [green(51, 9 * 3600_000, { event: 'workflow_dispatch', status: 'queued', conclusion: null }), green(50, 10 * 3600_000)], ['tools/a.ts']],
-    ['the day already has the planned runs', Array.from({ length: fullRunsPerDay }, (_, i) => green(60 - i, fullIntervalMs + i * 3600_000)), ['tools/a.ts']],
   ])('does not start one when %s', async (_, runs, changed) => {
     const w = setup(runs, {});
     w.changed = changed;
@@ -287,6 +290,38 @@ describe('full runs that cron does not start (#1445)', () => {
     expect(starts(w)).toEqual([]);
     expect(w.state.fullStart).toBeUndefined();
     expect(w.messages).toEqual([]);
+  });
+
+  it('does not start one when the day already has the planned runs, and logs once when it can', async () => {
+    const w = setup(Array.from({ length: fullRunsPerDay }, (_, i) => green(60 - i, fullIntervalMs + i * 3600_000)), {});
+    w.changed = ['tools/a.ts'];
+    await w.fullCi.refresh();
+    await w.fullCi.refresh();
+    expect(starts(w)).toEqual([]);
+    expect(w.state.fullStart).toBeUndefined();
+    expect(w.jobReads).toBe(fullRunsPerDay);
+    // All 8 tested the same commit, as the nightly run may. The oldest began 10 hours ago.
+    expect(w.messages).toEqual([expect.stringMatching(/見送ります.*上限の 8 回.*2026-12-25T02:00:00\.000Z/)]);
+    vi.setSystemTime(Date.parse('2026-12-25T02:00:00Z') - 1);
+    await w.fullCi.refresh();
+    expect(starts(w)).toEqual([]);
+    vi.setSystemTime(Date.parse('2026-12-25T02:00:00Z'));
+    await w.fullCi.refresh();
+    expect(starts(w)).toEqual([dispatch]);
+  });
+
+  it('does not count a run that left out the server tests toward the day (#1743)', async () => {
+    // The runs on main before 2026-12-27T03:54Z. The last cron run had the commit of the one before.
+    const began = ['27T00:53:52', '26T22:03:38', '26T20:45:39', '26T17:42:56', '26T15:35:30', '26T12:33:02', '26T10:11:31', '26T07:16:19'];
+    const w = setup(began.map((at, i) => green(60 - i, 0, { createdAt: `2026-12-${at}Z`, headSha: i < 2 ? good : String(i).repeat(40) })), {});
+    expect(began).toHaveLength(fullRunsPerDay);
+    vi.setSystemTime(Date.parse('2026-12-27T03:53:51Z'));
+    w.skipped.add(60);
+    await w.fullCi.refresh();
+    expect(starts(w)).toEqual([]); // Still under 3 hours after the last run.
+    vi.setSystemTime(Date.parse('2026-12-27T03:53:52Z'));
+    await w.fullCi.refresh();
+    expect(starts(w)).toEqual([dispatch]);
   });
 
   it('does not count a cancelled run as started', async () => {

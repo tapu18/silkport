@@ -1,6 +1,6 @@
 // Version canary の detect が使う取得。一時的な失敗は downloadWithRetry がやり直す（#1678）。
 import { createHash } from "node:crypto";
-import { downloadWithRetry } from "../packages/converter/src/download.ts";
+import { downloadWithRetry, ServiceUnavailableError } from "../packages/converter/src/download.ts";
 import { GEYSER_SOURCE } from "../packages/converter/src/geyser-source.ts";
 
 export async function get(url: string): Promise<Buffer> {
@@ -9,6 +9,13 @@ export async function get(url: string): Promise<Buffer> {
   if (token && new URL(url).origin === "https://api.github.com") headers.set("Authorization", `Bearer ${token}`);
   return Buffer.from(await downloadWithRetry(url, headers));
 }
+
+/**
+ * detect の失敗のうち、失敗にせず候補の比較を飛ばすもの。PR だけで、外部のサービスの一時的な障害に限る（#1720）。
+ * PR のチェックはすべてマージの条件になり、変更と関係のない障害で止まるため。定期・手動の実行では失敗させる。
+ */
+export const skipsDetection = (event: string | undefined, error: unknown): error is ServiceUnavailableError =>
+  event === "pull_request" && error instanceof ServiceUnavailableError;
 
 /**
  * 使っている Geyser の対応表が、固定版から変わったかを調べる。
