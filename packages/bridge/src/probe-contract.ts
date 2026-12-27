@@ -178,6 +178,7 @@ export interface SmokeClick {
  * `walk` goes to `to` in a straight line. `throw` drops `count` of the held item, `use` right-clicks a block with it, and
  * `put` and `take` move items between the inventory and a container. `hit` strikes the nearest entity of a Bedrock type,
  * waiting up to `ticks` for it to come within reach (#1732). `sneak` sneaks on the spot for `hold` ticks and stands up (#1607).
+ * `use_item` right-clicks the air with the held item, and `pack` puts items of the inventory into a bundle there (#1608).
  */
 export type BlockFace = "up" | "down" | "north" | "south" | "west" | "east";
 export type PlayerAction = { label?: string; ticks: number } & (
@@ -187,6 +188,8 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "right_click" | "left_click"; at: [x: number, y: number, z: number] }
   | { do: "hold"; item: string }
   | { do: "sneak"; hold: number }
+  | { do: "use_item"; toward?: [x: number, y: number, z: number] }
+  | { do: "pack"; item: string; count: number }
   | { do: "walk"; to: [x: number, y: number, z: number] }
   | { do: "throw"; count: number; toward?: [x: number, y: number, z: number] }
   | { do: "use"; at: [x: number, y: number, z: number]; face: BlockFace }

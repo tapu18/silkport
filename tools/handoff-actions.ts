@@ -3,7 +3,7 @@ import type { BlockFace, PlayerAction } from "../packages/bridge/src/probe-contr
 
 const kinds = {
   move: ["to", "dimension", "land"], press: ["at"], stand: ["at", "hold"], right_click: ["at"], left_click: ["at"],
-  break: ["at"], hold: ["item"], jump: [], sneak: ["hold"],
+  break: ["at"], hold: ["item"], jump: [], sneak: ["hold"], use_item: ["toward"], pack: ["item", "count"],
   walk: ["to"], throw: ["count", "toward"], use: ["at", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at", "toward"],
   expect: ["storage", "key", "value", "at", "block"], wait: [],
 } as const;
@@ -49,6 +49,8 @@ export function parseActions(text: string): PlayerAction[] {
       case "press": case "break": return { ...common, do: kind as "press" | "break", at: position("at", true) };
       case "walk": return { ...common, do: "walk", to: position("to", false) };
       case "throw": return { ...common, do: "throw", count: count(), ...(fields.toward !== undefined && { toward: position("toward", false) }) };
+      case "use_item": return { ...common, do: "use_item", ...(fields.toward !== undefined && { toward: position("toward", false) }) };
+      case "pack": return { ...common, do: "pack", item: text("item"), count: count() };
       case "use": {
         const face = fields.face ?? "up";
         if (!faces.includes(face as BlockFace)) return fail(`face は ${faces.join("・")} のどれか`);
@@ -86,7 +88,7 @@ export const readActions = (path: string): PlayerAction[] => parseActions(readFi
 export function describeAction(action: PlayerAction): string {
   const names = {
     move: "移動", press: "ボタン・レバー", stand: "感圧板", right_click: "右クリック", left_click: "左クリック",
-    break: "壊す", hold: "持つ", jump: "跳ぶ", sneak: "しゃがむ",
+    break: "壊す", hold: "持つ", jump: "跳ぶ", sneak: "しゃがむ", use_item: "使う", pack: "バンドルに入れる",
     walk: "歩く", throw: "投げる", use: "ブロックに使う", put: "容器に入れる", take: "容器から取る", hit: "殴る", expect: "判定", wait: "待つ",
   };
   const details = (): string => {
@@ -98,6 +100,8 @@ export function describeAction(action: PlayerAction): string {
       case "move": return action.to.join(" ") + (action.land ? "（着地を確かめる）" : "");
       case "walk": return action.to.join(" ");
       case "throw": return `${action.count} 個${action.toward ? `（${action.toward.join(" ")} へ）` : ""}`;
+      case "use_item": return action.toward ? `${action.toward.join(" ")} へ` : "";
+      case "pack": return `${action.item} ${action.count} 個`;
       case "use": return `${action.at.join(" ")}（${action.face}）`;
       case "put": case "take": return `${action.at.join(" ")} ${action.item} ${action.count} 個${action.slot === undefined ? "" : `（スロット ${action.slot}${action.swap ? "と入れ替え" : ""}）`}`;
       case "hit": return action.type + (action.at ? ` ${action.at.join(" ")}` : "") + (action.toward ? `（${action.toward.join(" ")} へ）` : "");

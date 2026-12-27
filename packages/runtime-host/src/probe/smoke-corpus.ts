@@ -267,6 +267,20 @@ function swap(own: Container, container: Container, item: string, count: number,
   if (there && own.addItem(there)) throw Error(`no room for ${there.typeId} in the inventory`);
 }
 
+/** Put items into the first bundle of the inventory that takes them all. The game's own limits decide. */
+function pack(own: Container, item: string, count: number): void {
+  let refused = "no bundle in the inventory";
+  for (let slot = 0; slot < own.size; slot++) {
+    // A copy: the bundle in the inventory changes only when it is put back.
+    const bundle = own.getItem(slot), inside = bundle?.getComponent("minecraft:inventory")?.container;
+    if (!bundle || !inside) continue;
+    try { transfer(own, inside, item, count); } catch (error) { refused = String(error).replace(/^Error: /, ""); continue; }
+    own.setItem(slot, bundle);
+    return;
+  }
+  throw Error(refused);
+}
+
 /** What the work's own state is now, to compare with an `expect`. */
 function observed(player: Player, action: Extract<PlayerAction, {do: "expect"}>): string | number {
   if ("block" in action) return blockAt(player, action.at)?.typeId ?? "unloaded";
@@ -314,12 +328,14 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     throw Error("the destination did not load");
   }
   if (action.do === "walk") return walk(player, action.to);
-  if (action.do === "throw") {
+  if (action.do === "pack") return pack(inventoryOf(player), action.item, action.count);
+  if (action.do === "throw" || action.do === "use_item") {
+    if (action.do === "use_item" && !inventoryOf(player).getItem(player.selectedSlotIndex)) throw Error("the hand is empty");
     if (action.toward) {
       await simulate({op: "look", to: vector(action.toward)});
       await system.waitTicks(2);
     }
-    return simulate({op: "throw", count: action.count});
+    return simulate(action.do === "throw" ? {op: "throw", count: action.count} : {op: "use_item"});
   }
   if (action.do === "hit") {
     return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), toward: action.toward && vector(action.toward), reach, ticks: action.ticks}, action.ticks + 20);
