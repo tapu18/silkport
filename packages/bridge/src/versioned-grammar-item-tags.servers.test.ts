@@ -30,6 +30,14 @@ const CASES: Record<string, string> = {
 /** Java 1.20.4 has no such stack. */
 const EMPTY = { "no count": '{id:"minecraft:stick"}', "count 0": '{id:"minecraft:stick",Count:0b}', "newer count": '{id:"minecraft:stick",count:2}' };
 
+/** The same items as an argument of `give` and `item replace`, put into a chest (#1643). */
+const chest = "8 -59 8";
+const slotLine = (slot: number, item: string) => `item replace block ${chest} container.${slot} with ${item}`;
+function itemArgument(item: string): string {
+  const stack = parseSnbt(item), id = stack.type === "compound" && stack.value.get("id")?.value, tag = stack.type === "compound" && stack.value.get("tag");
+  return `${String(id)}${tag ? snbt(tag) : ""}`;
+}
+
 const line = (tag: string, item: string) => `summon item 3 -59 3 {Tags:["${tag}"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:${item}}`;
 type Json = null | string | number | boolean | Json[] | { [key: string]: Json };
 const plain = (tag: NbtTag): Json => tag.type === "compound" ? Object.fromEntries([...tag.value].map(([key, value]) => [key, plain(value)]))
@@ -39,7 +47,7 @@ const suffixes: Record<string, string> = { byte: "b", short: "s", int: "" };
 const snbt = (tag: NbtTag): string => tag.type === "compound" ? `{${[...tag.value].map(([key, value]) => `${JSON.stringify(key)}:${snbt(value)}`).join(",")}}`
   : tag.type === "list" ? `[${tag.value.map(snbt).join(",")}]` : typeof tag.value === "string" ? JSON.stringify(tag.value) : `${String(tag.value)}${suffixes[tag.type]!}`;
 
-it("gives a summoned item the components that Java 1.20.5 gives it when it opens the world (#1606)", async () => {
+it("gives a summoned item the components that Java 1.20.5 gives it when it opens the world, and the same as an item argument (#1606, #1643)", async () => {
   const [old, next] = await Promise.all(["1.20.4", "1.20.5"].map(version => setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!)));
   const parser = new CommandParser(loadGrammarTree(old!), old!);
   const work = mkdtempSync(join(tmpdir(), "je2be-item-tags-"));
@@ -52,6 +60,8 @@ it("gives a summoned item the components that Java 1.20.5 gives it when it opens
       await server.exec(line(`none${index}`, item));
       expect(await server.exec(`data get entity @e[tag=none${index},limit=1] Item`), item).toMatch(/No entity was found/);
     }
+    await server.exec(`setblock ${chest} chest`);
+    for (const [index, item] of Object.values(CASES).entries()) expect(await server.exec(slotLine(index, itemArgument(item))), item).toMatch(/Replaced/);
     const world = server.worldDirectory;
     await server.stop(); server = undefined;
     cpSync(world, join(work, "world"), { recursive: true });
@@ -61,7 +71,11 @@ it("gives a summoned item the components that Java 1.20.5 gives it when it opens
       const reply = await server!.exec(`data get entity @e[tag=${tag},limit=1] Item`), value = /entity data: ([\s\S]*)$/.exec(reply.trim())?.[1];
       return value === undefined ? reply : plain(parseSnbt(value));
     };
-    const upgraded: Record<string, Json> = {}, converted: Record<string, Json> = {};
+    const readSlot = async (slot: number): Promise<Json> => {
+      const reply = await server!.exec(`data get block ${chest} Items[{Slot:${slot}b}]`), value = /block data: ([\s\S]*)$/.exec(reply.trim())?.[1];
+      return value === undefined ? reply : plain(parseSnbt(value));
+    };
+    const upgraded: Record<string, Json> = {}, converted: Record<string, Json> = {}, oldSlots: Record<string, Json> = {}, newSlots: Record<string, Json> = {};
     for (const [index, name] of names.entries()) {
       const command = line(`new${index}`, CASES[name]!), parsed = parser.parse(command);
       if (!parsed.ok) throw new Error(parsed.error.message);
@@ -71,17 +85,30 @@ it("gives a summoned item the components that Java 1.20.5 gives it when it opens
       const reply = await server.exec(line(`new${index}`, item));
       upgraded[name] = await read(`old${index}`);
       converted[name] = /Summoned/.test(reply) ? await read(`new${index}`) : `${item}: ${reply}`;
+
+      const source = slotLine(index, itemArgument(CASES[name]!)), read4 = parser.parse(source);
+      if (!read4.ok) throw new Error(read4.error.message);
+      const slot = normalize1_20_5ItemsAndText(toCommandIR(source, read4.nodes)), stack = slot.ok && slot.ir.command!.nodes.find(node => node.value?.kind === "item")?.value;
+      if (!stack || stack.kind !== "item") throw new Error(`${name}: ${slot.ok ? "no item" : slot.reason}`);
+      oldSlots[name] = await readSlot(index);
+      const argument = `${stack.id}[${stack.components.map(({ key, value }) => `${key}=${snbt(value!)}`).join(",")}]`;
+      const placed = await server.exec(`item replace block ${chest} container.${index} with air`) && await server.exec(slotLine(index, argument));
+      newSlots[name] = /Replaced/.test(placed) ? await readSlot(index) : `${argument}: ${placed}`;
     }
-    // The upgrade reads empty lists as any block and as a glint, though 1.20.4 breaks, places and shows nothing with them.
-    const any = { predicates: [{}] };
-    expect(upgraded["empty lists"]).toEqual({ id: "minecraft:iron_pickaxe", count: "int:1", components: {
-      "minecraft:can_break": any, "minecraft:can_place_on": any, "minecraft:enchantment_glint_override": "byte:1" } });
-    upgraded["empty lists"] = { id: "minecraft:iron_pickaxe", count: "int:1" };
-    // Hiding the attributes only changes the tooltip.
-    const { components } = upgraded["hidden breakable blocks"] as { components: { [key: string]: Json } };
-    expect(components["minecraft:attribute_modifiers"]).toEqual({ show_in_tooltip: "byte:0", modifiers: [] });
-    delete components["minecraft:attribute_modifiers"];
+    const slotOf = (name: string) => `byte:${names.indexOf(name)}`;
+    for (const [stacks, slot] of [[upgraded, () => ({})], [oldSlots, (name: string) => ({ Slot: slotOf(name) })]] as const) {
+      // The upgrade reads empty lists as any block and as a glint, though 1.20.4 breaks, places and shows nothing with them.
+      const any = { predicates: [{}] };
+      expect(stacks["empty lists"]).toEqual({ id: "minecraft:iron_pickaxe", count: "int:1", ...slot("empty lists"), components: {
+        "minecraft:can_break": any, "minecraft:can_place_on": any, "minecraft:enchantment_glint_override": "byte:1" } });
+      stacks["empty lists"] = { id: "minecraft:iron_pickaxe", count: "int:1", ...slot("empty lists") };
+      // Hiding the attributes only changes the tooltip.
+      const { components } = stacks["hidden breakable blocks"] as { components: { [key: string]: Json } };
+      expect(components["minecraft:attribute_modifiers"]).toEqual({ show_in_tooltip: "byte:0", modifiers: [] });
+      delete components["minecraft:attribute_modifiers"];
+    }
     expect(converted).toEqual(upgraded);
+    expect(newSlots).toEqual(oldSlots);
   } finally {
     await server?.stop();
     rmSync(work, { recursive: true, force: true });

@@ -136,9 +136,20 @@ it.each([
   // The patterns of a banner (#1468).
   ['data modify entity @s Item set value {id:"minecraft:white_banner",Count:1b,tag:{HideFlags:32,BlockEntityTag:{Patterns:[{Color:5,Pattern:"mr"}]}}}',
     'data modify entity @s Item set value {id:"minecraft:white_banner",count:1,components:{"minecraft:banner_patterns":[{color:"lime",pattern:"minecraft:rhombus"}],"minecraft:hide_additional_tooltip":{}}}'],
-  // A tag without a conversion stays, and the line reports it.
-  ['data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:{HideFlags:32}}',
-    'data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:{HideFlags:32}}'],
+  // Keys with a component of their own (#1643).
+  ['give @s stone{HideFlags:1}', 'give @s stone'],
+  ['give @s stone{}', 'give @s stone'],
+  [`give @s iron_pickaxe{CanDestroy:["stone"],Unbreakable:1b,HideFlags:8,Damage:3,display:{Name:'"Key"'},key:7s}`,
+    `give @s iron_pickaxe[can_break={predicates:[{blocks:"minecraft:stone"}],show_in_tooltip:0b},unbreakable={},damage=3,custom_name='"Key"',custom_data={key:7s}]`],
+  ['data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:{HideFlags:32,Unbreakable:0b,Enchantments:[{id:"mending",lvl:1s}]}}',
+    'data modify entity @s Item set value {id:"minecraft:stone",count:1,components:{"minecraft:hide_additional_tooltip":{},"minecraft:enchantments":{levels:{"minecraft:mending":1}}}}'],
+  // A merge goes into the components that the stack has.
+  [`data merge entity @s {Item:{tag:{foo:1b,Unbreakable:1b,Damage:0,display:{Lore:[]}}}}`,
+    'data merge entity @s {Item:{components:{"minecraft:custom_data":{foo:1b},"minecraft:unbreakable":{},"minecraft:damage":0,"minecraft:lore":[]}}}'],
+  // A tag without a conversion stays, and the line reports it. A merge cannot remove a component or replace the enchantments.
+  ...['data modify entity @s Item set value {id:"minecraft:stone",Count:1b,tag:{RepairCost:1,foo:1b}}',
+    'data modify entity @s Item merge value {tag:{Unbreakable:0b}}', 'data modify entity @s Item merge value {tag:{Enchantments:[{id:"mending",lvl:1s}]}}',
+    'data modify entity @s Item merge value {id:"minecraft:written_book",tag:{title:"a"}}'].map((line): [string, string] => [line, line]),
 ])("normalizes %s to the 1.20.5 IR", (before, after) => {
   const original = parse(old, before);
   const result = normalize1_20_5ItemsAndText(original);
@@ -185,7 +196,9 @@ it("marks the paths written with Count, which the runtime reads and writes as a 
 });
 
 it.each([
-  ["return run give @s stone{HideFlags:1}", "stone{HideFlags:1}", "専用コンポーネント"],
+  ["return run give @s stone{HideFlags:1,RepairCost:1,Trim:{},foo:1b}", "stone{HideFlags:1,RepairCost:1,Trim:{},foo:1b}", "'RepairCost'・'Trim' は"],
+  ["give @s stone{CanDestroy:[\"chest{Lock:'a'}\"]}", "stone{CanDestroy:[\"chest{Lock:'a'}\"]}", "'CanDestroy' は"],
+  ["clear @s stone{HideFlags:1}", "stone{HideFlags:1}", "専用コンポーネント"],
   ["clear @s stone{}", "stone{}", "空の旧アイテム tag"],
   ["data get entity @s SelectedItem.tag", "SelectedItem.tag", "tag 全体"],
   ["data get entity @s Inventory[{tag:{foo:1b}}].id", "Inventory[{tag:{foo:1b}}].id", "フィルタ"],
