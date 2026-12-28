@@ -2,6 +2,7 @@ import { dimensionId, javaEntityType, type EntityRelation, type Position, type R
 import { GameMode, type Entity, type Player, type Vector3 } from "@minecraft/server";
 import { entityRotation } from "./entity-nbt.ts";
 import { heldRelation } from "./entity-state.ts";
+import { isHeldKill } from "./held-kills.ts";
 import { clickedPlayer, interactionEyeHeight } from "./interaction.ts";
 import { raisedLocation } from "./above-plates.ts";
 import { riderLocation, vehicleOf } from "./passengers.ts";
@@ -30,7 +31,7 @@ function clickRelation(entity: Entity, relation: "target" | "attacker"): readonl
 export function relatedEntities(entity: Entity, relation: EntityRelation): readonly (Entity | undefined)[] | undefined {
   switch (relation) {
     case "target": case "attacker": return clickRelation(entity, relation);
-    case "passengers": return entity.getComponent("minecraft:rideable")?.getRiders() ?? [];
+    case "passengers": return isHeldKill(entity.id) ? [] : entity.getComponent("minecraft:rideable")?.getRiders().filter(rider => !isHeldKill(rider?.id)) ?? [];
     case "vehicle": return [vehicleOf(entity)];
     case "leasher": return [entity.getComponent("minecraft:leashable")?.leashHolder];
     case "origin": return [entity.getComponent("minecraft:projectile")?.owner ?? heldRelation(entity, "origin")];

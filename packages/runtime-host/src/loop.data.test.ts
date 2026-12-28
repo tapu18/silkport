@@ -36,7 +36,7 @@ vi.mock("@minecraft/server", () => ({
     },
     getPlayers: () => [],
     getEntity: () => undefined,
-    getDimension: () => ({runCommand: (command: string) => { fake.commands.push(command); return {successCount: 1}; }}),
+    getDimension: () => ({heightRange: {min: -64, max: 320}, runCommand: (command: string) => { fake.commands.push(command); return {successCount: 1}; }}),
   },
 }));
 import { defaultExecutionBudget, RuntimeState } from "../../core/src/runtime/command.ts";

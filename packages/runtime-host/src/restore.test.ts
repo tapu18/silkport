@@ -41,6 +41,7 @@ vi.mock("@minecraft/server", () => ({
       get chunkCount() { return fake.busy + used(); },
     },
     getDimension: () => ({
+      heightRange: {min: -64, max: 320},
       getEntities: (query?: Query) => {
         fake.queries.push(query);
         return fake.entities.filter(entity => (!query?.type || entity.typeId === query.type) && (!query?.location || query.maxDistance === undefined

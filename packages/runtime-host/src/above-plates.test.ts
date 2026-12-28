@@ -1,18 +1,20 @@
 import type { Entity, Vector3 } from "@minecraft/server";
 import { expect, it, vi } from "vitest";
 
-const spots = vi.hoisted(() => ({blocks: new Map<string, string>()}));
-vi.mock("@minecraft/server", () => ({system: {currentTick: 0}, world: {}}));
+const spots = vi.hoisted(() => ({blocks: new Map<string, string>(), events: {} as Record<string, (event: any) => void>}));
+vi.mock("@minecraft/server", () => ({system: {currentTick: 0, runInterval: () => {}}, world: {
+  afterEvents: new Proxy({}, {get: (_, name: string) => ({subscribe: (listener: (event: any) => void) => { spots.events[name] = listener; }})}),
+}}));
 vi.mock("./display.ts", () => ({placeText: () => {}}));
 vi.mock("./block-writes.ts", () => ({position: () => undefined, writtenBounds: () => undefined}));
-const { javaLocation, raisedBy, settleAbovePlates } = await import("./above-plates.ts");
+const { javaLocation, raisedBy, settleAbovePlates, trackAbovePlates } = await import("./above-plates.ts");
 
 let ids = 0;
 function fake(typeId: string, location: Vector3, width = 0) {
   const properties = new Map<string, unknown>();
   const entity = {
     id: String(++ids), typeId, location, getAABB: () => ({extent: {x: width / 2, y: 0.5, z: width / 2}}),
-    dimension: {getBlock: ({x, y, z}: Vector3) => ({typeId: spots.blocks.get([x, y, z].join(" ")) ?? "minecraft:air"})},
+    dimension: {heightRange: {min: -64, max: 320}, getBlock: ({x, y, z}: Vector3) => ({typeId: spots.blocks.get([x, y, z].join(" ")) ?? "minecraft:air"})},
     teleport: (to: Vector3) => { entity.location = {...to}; },
     riders: 0, getComponent: () => ({getRiders: () => Array(entity.riders)}),
     getDynamicProperty: (key: string) => properties.get(key), setDynamicProperty: (key: string, value: unknown) => { properties.set(key, value); },
@@ -70,4 +72,24 @@ it("leaves a display in the plate while a mob rides it (#1765)", () => {
   settleAbovePlates(display);
   expect(display.location.y).toBe(70);
   expect(display.getDynamicProperty("je2be:above_plate")).toBeUndefined();
+});
+
+it("keeps a stand-in that Java has below the world where Bedrock does not remove it (#1816)", () => {
+  const marker = fake("je2be:marker", {x: 0.5, y: -100, z: 0.5});
+  settleAbovePlates(marker);
+  expect(marker.location.y).toBe(-80);
+  expect(javaLocation(marker).y).toBe(-100);
+  // The world is loaded again.
+  trackAbovePlates();
+  spots.events.entityRemove!({removedEntityId: marker.id});
+  expect(javaLocation(marker).y).toBe(-80);
+  spots.events.entityLoad!({entity: Object.assign(marker, {isValid: true})});
+  expect(javaLocation(marker).y).toBe(-100);
+  marker.location = {x: 0.5, y: 64, z: 0.5};
+  settleAbovePlates(marker);
+  expect(marker.location.y).toBe(64);
+  // Bedrock keeps this one, which it runs as a mob.
+  const frame = fake("je2be:item_frame", {x: 0.5, y: -100, z: 0.5});
+  settleAbovePlates(frame);
+  expect(frame.location.y).toBe(-100);
 });

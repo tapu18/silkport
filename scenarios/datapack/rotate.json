@@ -453,7 +453,6 @@
   ],
   "knownDiffs": {
     "scores.r.#cow_kept_pitch": "BE の mob は書かれたピッチを数 tick で 0 に戻す（#604）",
-    "scores.r.#marker_kept_pitch": "BE の marker 代替は書かれたピッチを数 tick で 0 に戻す（#603）",
     "scores.r.#tp_after_rotate_pitch": "BE に委譲した tp は、防具立てに保持したピッチを更新しない（#603）",
     "scores.r.#tp_after_rotate_kept_pitch": "BE に委譲した tp は、防具立てに保持したピッチを更新しない（#603）"
   }

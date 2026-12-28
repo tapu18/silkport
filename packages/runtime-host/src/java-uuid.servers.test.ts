@@ -18,7 +18,7 @@ beforeAll(async () => {
   writeFileSync(main, `
 import { system, world } from "@minecraft/server";
 import { RuntimeSession } from "./runtime.js";
-const host = new RuntimeSession().state.host;
+const session = new RuntimeSession(), host = session.state.host;
 const uuids = {marker: 1, interaction: 2, display: 3, cow: 4};
 const text = n => "000005e5-0000-0000-0000-00000000000" + n;
 const nbt = n => ({type: "compound", value: new Map(n === undefined ? [] : [["UUID", {type: "intArray", value: Int32Array.of(1509, 0, 0, n)}]])});
@@ -28,8 +28,10 @@ const summons = {
   interaction: (dimension, n) => host.summonInteraction(dimension, at, nbt(n)),
   display: (dimension, n) => host.summonDisplay(dimension, at, "minecraft:item_display", nbt(n)),
 };
+// The runtime removes what it killed when its tick ends (#1816). Its UUID is free before that.
+const killed = new Set();
 const holders = n => ["overworld", "nether", "the_end"].flatMap(id => world.getDimension(id).getEntities())
-  .filter(entity => entity.getDynamicProperty("je2be:java_uuid") === text(n));
+  .filter(entity => entity.getDynamicProperty("je2be:java_uuid") === text(n) && !killed.has(entity.id));
 let steps;
 const step = (name, kind, n, dimension = "minecraft:the_nether") => {
   const used = holders(n).length > 0, {success, entity, error} = summons[kind](dimension, n);
@@ -43,6 +45,7 @@ const runs = {
       for (const other of Object.keys(summons)) step("in use, " + kind, other, n);
       step("in use elsewhere", kind, n, "minecraft:overworld");
       host.killEntity(first);
+      killed.add(first);
       step("after killEntity", kind, n);
       step("in use again", kind, n);
       world.getEntity(holders(n)[0].id).remove();
@@ -64,7 +67,9 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
   const [run, name] = message.split(" ");
   let report;
   steps = [];
+  session.beginTick();
   try { runs[run](); report = {steps}; } catch (error) { report = {error: String(error), stack: error.stack, steps}; }
+  finally { session.endTick(); killed.clear(); }
   console.warn("JAVA_UUID_" + name + " " + JSON.stringify(report));
 });
 `);

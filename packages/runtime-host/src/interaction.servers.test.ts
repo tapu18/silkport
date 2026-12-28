@@ -94,7 +94,7 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
           await system.waitTicks(3);
           const attack = run("attack_"+tag);
           result.push({tag,count:world.scoreboard.getObjective("ok").getScore(tag),rewarded,accepted,realRightEvents,first,remove,second,outside,wrong,attacked,attack,
-            health:e.getComponent("minecraft:health").currentValue,rays:rays(e),state:inspect(e)});
+            rays:rays(e),state:inspect(e)});
         }
       } finally {bot.disconnect();}
     } else if (op === "rays") result = rays(target("summoned"));
@@ -134,7 +134,7 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
     expect(await probe("rays")).toEqual([true,false,false]);
     expect(await probe("unknownSize")).toMatchObject({success:false});
     const clicks = await probe("clicks");
-    for (const click of clicks) expect(click).toMatchObject({accepted:true,realRightEvents:0,first:{success:true},remove:{success:true},second:{success:false},outside:{success:false},wrong:{success:false},attacked:true,attack:{success:true},health:20});
+    for (const click of clicks) expect(click).toMatchObject({accepted:true,realRightEvents:0,first:{success:true},remove:{success:true},second:{success:false},outside:{success:false},wrong:{success:false},attacked:true,attack:{success:true}});
     expect(clicks.map((c: any) => c.rewarded)).toEqual([1,2]);
     const golden = JSON.parse(readFileSync(new URL("./interaction-clicks.java.json", import.meta.url), "utf8"));
     expect(clicks.map((c: any) => ({tag:c.tag,count:c.count,first:c.first.success,second:c.second.success,outside:c.outside.success,wrong:c.wrong.success,attack:c.attack.success}))).toEqual(golden.observations);

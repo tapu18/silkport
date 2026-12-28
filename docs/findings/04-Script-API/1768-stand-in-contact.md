@@ -2,6 +2,8 @@
 
 Java 26.3、BDS 1.26.71.1 で 2026-12-28 に測った。
 
+**BE の値は、代わりのエンティティの定義を変える前のもの**（コミット 1187953d の `results.bedrock.json`）。`marker`・表示・`interaction` の多くの差は [#1816](1816-press-and-place.md) でなくなった。下の「BE の記録」は変えた後の結果。
+
 - 根拠は [stand-in-contact.servers.test.ts](../../../poc/stand-in-contact/stand-in-contact.servers.test.ts)、[Java の記録](../../../poc/stand-in-contact/results.java.json)、[BE の記録](../../../poc/stand-in-contact/results.bedrock.json)。「使い捨て」と書いたものはリポジトリにない。
 - 同じ関数で、種類ごとに同じ配置を作った。BE は変換したワールドで動かした。
 - 各エディション 3 回。3 回で違った組み合わせは「揺れる」と書く。
