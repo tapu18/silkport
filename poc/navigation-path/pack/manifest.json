@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc navigation path",
+    "description": "擬似プレイヤーの経路の探索が何を「届く」とするかを調べる PoC（#1787）",
+    "uuid": "5b161113-0737-4744-93e3-1b771f89ffe7",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "ce827868-7987-478d-a0e4-f39f96daa70d",
+      "version": [0, 1, 0],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    },
+    {
+      "module_name": "@minecraft/server-gametest",
+      "version": "1.0.0-beta"
+    }
+  ]
+}

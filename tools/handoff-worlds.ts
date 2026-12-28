@@ -19,6 +19,7 @@ import { DirLock } from "../packages/bridge/src/resources.ts";
 import { acquireServerTestLock } from "../packages/bridge/src/server-test-lock.ts";
 import type { PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 import { describeAction, readActions } from "./handoff-actions.ts";
+import { routeMarkdown } from "./handoff-routes.ts";
 import { observe, prepareBedrockDir, UNCLASSIFIED, type Observation } from "./smoke-corpus.ts";
 
 type Run = Observation & { failedLineCount: { load: number; tick: number } };
@@ -277,6 +278,7 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
         + (one ? `${one.stopped ? "止まった" : "なし"} | ${ms(one.runTick.max)} / ${one.runTick.ticks} | ${one.runTick.over50} | ${one.slowTicks} | ${one.started} | ${failed} |` : "— | — | — | — | — | — |"));
     }
   }
+  rows.push(...routeMarkdown(operated.map((w) => ({ file: w.file, actions: w.actions!, results: w.bedrockActions?.player?.actions ?? [] }))));
   rows.push("", "SHA-256 は `SHA256SUMS`、警告コード別の件数、関数ごとの失敗行、持ち物の一覧、右クリックの各回は `handoff.json`、変換の詳細は各 `<ワールド>.mcworld.report.md`。", "");
   return rows.join("\n");
 }

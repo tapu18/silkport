@@ -48,6 +48,8 @@ function simulatedPlayerManifest(pack: string): { header: { uuid: string; versio
  * So do "look" (`to`), "walk" (`to`), "stop_walking", "crawl" (`on`), "throw" (`count`), "use_item", "use" (`block`, `face`, `at` on the block) and "hit"
  * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732). With `toward`, it looks
  * there and waits until the target crosses the line of sight (#1607). "respawn" puts a dead player where a real one would return (#1745).
+ * `scriptevent je2be:smoke_route [{"index","to"}]` searches the ways to `to` without a step, and answers with
+ * `je2be:smoke_route_done [{"index","from","ground","full","end"}]` (#1787).
  * The world needs the Beta APIs experiment.
  */
 export function createSpawnedPlayerPack(dir: string, name: string, spawn: { x: number; y: number; z: number }, gameMode: "Survival" | "Creative" | "Adventure" | "Spectator"): { pack_id: string; version: number[] } {
@@ -131,6 +133,27 @@ async function hit({type, near, reach, ticks, toward}) {
   }
   throw Error(last);
 }
+// The search also starts the walk. Stopped in the same tick, it moves and turns nothing (poc/navigation-path).
+function searchRoute({index, to}) {
+  const from = player.location, ground = player.isOnGround;
+  if (!ground) return {index, from, ground};
+  // On some floors, such as one at y 1, the 32-bit height ends up just under the floor, and the search would start inside it.
+  const sunk = Math.ceil(from.y) - from.y, lifted = sunk > 0 && sunk < 0.001;
+  if (lifted) player.teleport({...from, y: Math.ceil(from.y) + 0.01});
+  try {
+    const found = player.navigateToLocation(to);
+    return {index, from, ground, full: found.isFullPath, end: found.getPath().at(-1)};
+  } finally {
+    player.stopMoving();
+    if (lifted) player.teleport(from);
+  }
+}
+system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
+  if (id !== "je2be:smoke_route" || !player?.isValid) return;
+  const found = [];
+  for (const one of JSON.parse(message)) try { found.push(searchRoute(one)); } catch (error) { console.warn("je2be:smoke_route " + error); }
+  system.sendScriptEvent("je2be:smoke_route_done", JSON.stringify(found));
+});
 system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
   if (id !== "je2be:smoke_sim") return;
   const request = JSON.parse(message);

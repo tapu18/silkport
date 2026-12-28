@@ -185,6 +185,8 @@ export interface SmokeClick {
  * `put` and `take` move items between the inventory and a container. `hit` strikes the nearest entity of a Bedrock type,
  * waiting up to `ticks` for it to come within reach (#1732). `sneak` sneaks on the spot for `hold` ticks and stands up (#1607).
  * `use_item` right-clicks the air with the held item, and `pack` puts items of the inventory into a bundle there (#1608).
+ * A `move` also tells whether the player could have walked there (`MoveRoute`), unless `route` is false: for a place where the
+ * work itself takes the player (#1787).
  * `crawl` lies down, and stands up again with `on: false`: a simulated player does not lie down by itself under a low ceiling (#1609).
  */
 export type BlockFace = "up" | "down" | "north" | "south" | "west" | "east";
@@ -202,7 +204,7 @@ export type WorkState =
 
 /** With `when`, the step is passed over, without a tick, unless all of it is so at that moment: for a work that draws its answers at random (#1717). */
 export type PlayerAction = { label?: string; ticks: number; when?: WorkState[] } & (
-  | { do: "move"; to: [x: number, y: number, z: number]; dimension?: "overworld" | "nether" | "the_end"; land?: boolean }
+  | { do: "move"; to: [x: number, y: number, z: number]; dimension?: "overworld" | "nether" | "the_end"; land?: boolean; route?: false }
   | { do: "press" } & BlockSpot
   | { do: "break"; at: [x: number, y: number, z: number] }
   /** `entity` is a Bedrock selector. The player looks at the middle of the nearest match. */
@@ -235,6 +237,19 @@ export type PlayerAction = { label?: string; ticks: number; when?: WorkState[] }
   | { do: "wait" }
   | { do: "jump" });
 
+/**
+ * Whether GameTest's path search leads from where the player was just before a `move` to its destination (#1787). It walks,
+ * steps up 1 block, drops 3 and swims, and never jumps a gap, climbs, crawls or opens a door (poc/navigation-path), so
+ * `none` is a place for a person to look at, not a fault.
+ */
+export interface MoveRoute {
+  from: [x: number, y: number, z: number];
+  /** `far`: more than 16 blocks, where the search does not go. `air`: the player was not on the ground. `dimension`: another one. */
+  way: "found" | "none" | "far" | "air" | "dimension";
+  /** Of `none`: the last block of the way that leads nearest. Absent when the search gave no way at all. */
+  end?: [x: number, y: number, z: number];
+}
+
 /** What happened from the start of one action to the end of its `ticks`. */
 export interface ActionResult {
   index: number;
@@ -253,6 +268,8 @@ export interface ActionResult {
   failedLines: Record<string, number>;
   /** The player's position afterwards. */
   position?: [x: number, y: number, z: number];
+  /** Of a `move`. */
+  route?: MoveRoute;
 }
 
 /** Each probe module and the constant `PROBE_CONFIG` it is built with. */
