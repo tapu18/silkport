@@ -8,7 +8,7 @@ import {
   GENERATED_STRUCTURE_RULES, HAZARD_RULES, ITEM_CONTAINER_LOCK, ITEM_RULES, LOAD_BLOCK_RULES, omittedRule,
   recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_UNSUPPORTED,
   SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
-  WORLD_BORDER_UNSUPPORTED, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED,
+  WORLD_BORDER_UNSUPPORTED, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_RAISED,
   WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
@@ -155,6 +155,10 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   }
   if (report.difficultyLock) {
     add("world_setting", "caution", report.difficultyLock.source, "", "難易度ロック", WORLD_DIFFICULTY_LOCK_UNSUPPORTED);
+  }
+  if (report.raisedSpawn) {
+    const { source, pos, y } = report.raisedSpawn;
+    add("world_setting", "info", source, "", `初期スポーン (${pos.join(", ")}) の y を ${y} に変更`, WORLD_SPAWN_RAISED);
   }
   for (const { dimension, source, size, centerX, centerZ, lerpTarget, lerpTime } of report.worldBorders ?? []) {
     const moving = lerpTime > 0 && lerpTarget !== size ? `、直径 ${lerpTarget} へ変化中` : "";
