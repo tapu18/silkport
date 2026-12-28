@@ -128,7 +128,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     try {
       await java.exec("tick freeze");
       const log: string[] = [];
-      for (const run of ["forceload add 0 0 47 47", "gamerule spawn_mobs false", "scoreboard objectives add demo dummy", "setblock 40 -50 40 stone", "setworldspawn 40 -50 40"]) await javaAction(java, { run }, log);
+      for (const run of ["forceload add 0 0 47 47", "gamerule spawn_mobs false", "scoreboard objectives add demo dummy", "setblock 40 -50 40 stone", "fill 43 0 45 46 0 45 stone", "setworldspawn 40 -50 40"]) await javaAction(java, { run }, log);
       await loadScenarioDatapack(java, datapack, log);
       await javaAction(java, { commandBlocks: buttons.map(([pos, name]) => ({
         pos, kind: "impulse" as const, facing: "south" as const, alwaysActive: false, command: `function demo:${name}`,
@@ -159,6 +159,9 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     // [operation, the error when the player cannot do it]
     const steps: [{ do: string; [key: string]: unknown }, string?][] = [
       [judge("on_floor", 1)],
+      // On a floor at y 1, where the player's height is rounded to just under it (#1787)
+      [{ do: "move", to: [43.5, 1, 45.5] }],
+      [{ do: "move", to: [46.5, 1, 45.5] }],
       [{ do: "move", to: [6.5, -60, 7.5] }],
       [judge("sneaking", 1), "expected 1, found nothing"],
       [{ do: "sneak", hold: 5 }],
@@ -278,6 +281,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     // Around the wall, over open ground, and farther than the search goes. The move without a search is marked (#1787).
     const way = (...to: Vec3) => actions[steps.findIndex(([step]) => step.do === "move" && String(step.to) === String(to))]!.route;
     expect(way(20.5, -60, 8.5)?.way).toBe("found");
+    expect(way(46.5, 1, 45.5)?.way).toBe("found");
     expect(way(6.5, -60, 22.5)).toEqual({ from: [6.5, -60, 11.5], way: "found" });
     expect(way(6.5, -60, 38.5)).toEqual({ from: [6.5, -60, 7.5], way: "far" });
     expect(steps.flatMap(([step], i) => step.do === "move" && !actions[i]!.route ? [step.route] : [])).toEqual([false]);

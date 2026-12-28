@@ -137,10 +137,16 @@ async function hit({type, near, reach, ticks, toward}) {
 function searchRoute({index, to}) {
   const from = player.location, ground = player.isOnGround;
   if (!ground) return {index, from, ground};
+  // On some floors, such as one at y 1, the 32-bit height ends up just under the floor, and the search would start inside it.
+  const sunk = Math.ceil(from.y) - from.y, lifted = sunk > 0 && sunk < 0.001;
+  if (lifted) player.teleport({...from, y: Math.ceil(from.y) + 0.01});
   try {
     const found = player.navigateToLocation(to);
     return {index, from, ground, full: found.isFullPath, end: found.getPath().at(-1)};
-  } finally { player.stopMoving(); }
+  } finally {
+    player.stopMoving();
+    if (lifted) player.teleport(from);
+  }
 }
 system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
   if (id !== "je2be:smoke_route" || !player?.isValid) return;

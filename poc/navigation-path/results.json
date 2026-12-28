@@ -89,6 +89,19 @@
  {"kind":"corridor","around":20,"full":false,"points":0},
  {"kind":"corridor","around":30,"full":false,"points":0}
 ],
+"heights": [
+ {"y":-40,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":-3,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":1,"under":true,"full":false,"points":0,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":5,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":6,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":9,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":17,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":33,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":48,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":65,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}},
+ {"y":100,"under":false,"full":true,"points":9,"lifted":{"full":true,"points":9},"after":{"ground":true,"sneaking":true,"moved":false}}
+],
 "states": [
  {"state":"in the tick of a teleport","full":true,"points":9,"end":{"z":40,"y":-60,"x":36}},
  {"state":"1 ticks after a teleport","ground":true,"full":true,"points":9,"end":{"z":40,"y":-60,"x":36}},

@@ -160,6 +160,29 @@ async function plain() {
   say("NAV_POSE", {pose: "sneak", ...low, after: player.isSneaking, moved: round(player.location).join() !== before.at.join()});
   player.isSneaking = false;
 
+  // Floors at several heights: the player's height is a 32-bit number, which can end up just under the floor's.
+  for (const y of [-40, -3, 1, 5, 6, 9, 17, 33, 48, 65, 100]) {
+    dim().runCommand(`fill 8 ${y - 1} 30 24 ${y - 1} 32 stone`);
+    player.teleport({x: 9.5, y, z: 31.5});
+    await system.waitTicks(20);
+    const goal = {x: 17.5, y, z: 31.5}, stood = player.location;
+    const plain = navigate(player, goal);
+    player.stopMoving();
+    await system.waitTicks(5);
+    // Lifted for the search alone
+    player.isSneaking = true;
+    await system.waitTicks(5);
+    player.teleport({...stood, y: stood.y + 0.01});
+    const lifted = navigate(player, goal);
+    player.stopMoving();
+    player.teleport(stood);
+    const ground = [player.isOnGround], places = new Set<string>();
+    for (let tick = 0; tick < 5; tick++) { await system.waitTicks(1); ground.push(player.isOnGround); places.add(Object.values(player.location).join()); }
+    say("NAV_HEIGHT", {y, under: stood.y < y, full: plain.full, points: plain.points, lifted: {full: lifted.full, points: lifted.points},
+      after: {ground: ground.every(Boolean), sneaking: player.isSneaking, moved: places.size > 1 || !places.has(Object.values(stood).join())}});
+    player.isSneaking = false;
+  }
+
   player.teleport({...at, x: at.x + 20});
   say("NAV_STATE", {state: "in the tick of a teleport", ...navigate(player, {...at, x: at.x + 28})});
   player.stopMoving();

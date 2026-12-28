@@ -22,7 +22,7 @@ it("records which ways a simulated player's path search calls complete, and whic
     if (process.env.JE2BE_NAVIGATION_LOG) writeFileSync(process.env.JE2BE_NAVIGATION_LOG, bds.log.join("\n"));
     expect(jsonLines(bds.log, "NAV_BUILD")).toEqual([]);
     const lines = (tag: string) => jsonLines<Record<string, unknown>>(bds.log, tag).map(({ms: _, ...one}) => one);
-    const result = {lanes: lines("NAV_LANE"), far: lines("NAV_FAR"), detours: lines("NAV_DETOUR"), states: lines("NAV_STATE"), stop: lines("NAV_STOP"), poses: lines("NAV_POSE")};
+    const result = {lanes: lines("NAV_LANE"), far: lines("NAV_FAR"), detours: lines("NAV_DETOUR"), heights: lines("NAV_HEIGHT"), states: lines("NAV_STATE"), stop: lines("NAV_STOP"), poses: lines("NAV_POSE")};
     if (process.env.JE2BE_NAVIGATION_RECORD) writeFileSync(file, `{\n${Object.entries(result).map(([key, rows]) => `"${key}": [\n${rows.map(row => ` ${JSON.stringify(row)}`).join(",\n")}\n]`).join(",\n")}\n}\n`);
     expect(result).toEqual(JSON.parse(readFileSync(file, "utf8")));
   } finally { rmSync(pack, {recursive: true, force: true}); }
