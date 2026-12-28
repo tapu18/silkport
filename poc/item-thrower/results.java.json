@@ -1,0 +1,65 @@
+{
+  "drop key, the stack": {
+    "thrower": "player",
+    "origin": "player",
+    "owner": null,
+    "delay": "40s",
+    "age": "0s"
+  },
+  "drop key, one item": {
+    "thrower": "player",
+    "origin": "player",
+    "owner": null,
+    "delay": "40s",
+    "age": "0s"
+  },
+  "cursor out of the screen": {
+    "thrower": "player",
+    "origin": "player",
+    "owner": null,
+    "delay": "40s",
+    "age": "0s"
+  },
+  "throw a slot of the screen": {
+    "thrower": "player",
+    "origin": "player",
+    "owner": null,
+    "delay": "40s",
+    "age": "0s"
+  },
+  "close with a full inventory": {
+    "thrower": null,
+    "origin": null,
+    "owner": null,
+    "delay": "40s",
+    "age": "0s"
+  },
+  "give with a full inventory": {
+    "thrower": null,
+    "origin": null,
+    "owner": "player",
+    "delay": "0s",
+    "age": "0s"
+  },
+  "summon": {
+    "thrower": null,
+    "origin": null,
+    "owner": null,
+    "delay": "0s",
+    "age": "0s"
+  },
+  "a block broken by a command": {
+    "thrower": null,
+    "origin": null,
+    "owner": null,
+    "delay": "10s",
+    "age": "0s"
+  },
+  "death": {
+    "thrower": null,
+    "origin": null,
+    "owner": null,
+    "delay": "40s",
+    "age": "0s"
+  }
+}
