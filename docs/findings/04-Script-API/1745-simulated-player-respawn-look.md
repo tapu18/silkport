@@ -40,4 +40,4 @@ BDS 1.26.71.1、`@minecraft/server-gametest` 1.0.0-beta で 2026-12-28 に測っ
 | ネザー、エンド、オーバーワールドの約 500 ブロック先 | 300 tick 待っても読み込まれない。プレイヤーは移り、その場に浮いたまま |
 | `tickingarea` を置いたネザー | 9 tick で読み込まれる |
 
-操作の `move` でネザーへ移ると「行えなかった」（`the destination did not load`）になる（変換したワールドで 2 回）。生成済みのチャンクでどうなるかは測っていない。
+このとき操作の `move` でネザーへ移ると「行えなかった」（`the destination did not load`）になった（変換したワールドで 2 回）。今は移れる。生成済みのチャンクを含む条件は [1809 の実測](1809-teleport-destination-chunks.md)。

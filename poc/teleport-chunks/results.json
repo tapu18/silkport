@@ -1,0 +1,14 @@
+[
+ {"dimension":"overworld","generated":true,"area":false,"before":false,"loaded":false,"mark":false,"there":true,"floats":true},
+ {"dimension":"overworld","generated":true,"area":true,"before":false,"loaded":true,"mark":true,"there":true},
+ {"dimension":"overworld","generated":false,"area":false,"before":false,"loaded":false,"mark":false,"there":true,"floats":true},
+ {"dimension":"overworld","generated":false,"area":true,"before":false,"loaded":true,"mark":false,"there":true},
+ {"dimension":"nether","generated":true,"area":false,"before":false,"loaded":false,"mark":false,"there":true,"floats":true},
+ {"dimension":"nether","generated":true,"area":true,"before":false,"loaded":true,"mark":true,"there":true},
+ {"dimension":"nether","generated":false,"area":false,"before":false,"loaded":false,"mark":false,"there":true,"floats":true},
+ {"dimension":"nether","generated":false,"area":true,"before":false,"loaded":true,"mark":false,"there":true},
+ {"dimension":"the_end","generated":true,"area":false,"before":false,"loaded":false,"mark":false,"there":true,"floats":true},
+ {"dimension":"the_end","generated":true,"area":true,"before":false,"loaded":true,"mark":true,"there":true},
+ {"dimension":"the_end","generated":false,"area":false,"before":false,"loaded":false,"mark":false,"there":true,"floats":true},
+ {"dimension":"the_end","generated":false,"area":true,"before":false,"loaded":true,"mark":false,"there":true}
+]

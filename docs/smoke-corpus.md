@@ -42,7 +42,7 @@ npm run smoke:corpus -- --input worlds --player --out /tmp/smoke-2 --previous /t
 1 本のワールドが 1 tick に何へ時間を使うかは、`npm run profile:tick` で測る。性能の変更の前後を比べるときも、これを使う。
 
 ```sh
-npm run profile:tick -- --input <配布ZIP> --out <新しいディレクトリ> [--runs 3] [--ticks 100] [--modes plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,interpreted] [--retries 2]
+npm run profile:tick -- --input <配布ZIP> --out <新しいディレクトリ> [--runs 3] [--ticks 100] [--modes plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,interpreted,heavy] [--retries 2]
 npm run profile:tick -- --converted <変換済みワールドのディレクトリ> --out <新しいディレクトリ>
 ```
 
@@ -57,6 +57,7 @@ npm run profile:tick -- --converted <変換済みワールドのディレクト�
 | `unchanged` | 前の tick と同じ状態を読んだ行の数と時間（#1518）。`--modes` に書いたときだけ流す。前半の tick で行ごとに読んだ値・結果・書き込みを記録し、後半は行の時間だけを測って、前半の区分で分ける。区分の意味は [`poc/unchanged-lines`](../poc/unchanged-lines/README.md) | `--runs` |
 | `skip`・`skipTimed`・`skipCheck` | 何も変えない行を飛ばす試作（#1593）。`skip` は飛ばした数と `runTick`、`skipTimed` はさらに比べ直しなどの部分の時間と、走らせた行の時間を理由ごとに、`skipCheck` は飛ばすはずの行も動かして結果の違いを出す。`--modes` に書いたときだけ流す。`plain` と比べるのは `skip` | `--runs`（`skipCheck` は 1） |
 | `interpreted` | 関数を、既定のクロージャ（#1627・#1718）でなく解釈で動かしたときの `runTick`。`plain` と比べる。`--modes` に書いたときだけ流す | `--runs` |
+| `heavy` | `runTick` が 50 ms を超えた tick だけの排他時間（#1833）。部分（解釈は、直前に終わったホスト操作でさらに分ける）、名前を除いた行の形、関数ごとに、重い tick 1 回の平均で出す。中央値が小さく、一部の tick だけが重い作品に使う。`report.json` には全 tick の `runTick` も残る。`--modes` に書いたときだけ流す | `--runs` |
 
 `unchanged` と `interpreted` のほかは、製品と同じくクロージャで動かす。`unchanged` は、行の境界を解釈の側に差し込むので解釈で動かす。組み立てた関数と行の数は、どの種類でも `report.md` に出る。#1718 より前の `plain`・`skip`・`skipTimed` は解釈の値で、当時の `closures`・`closuresSkip`・`closuresSkipTimed` が今のこの 3 つに当たる。
 
