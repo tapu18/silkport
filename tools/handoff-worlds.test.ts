@@ -123,6 +123,12 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   expect(crawl.map((step) => describeAction(step as PlayerAction))).toEqual(["伏せる", "伏せる （やめて立つ）"]);
   expect(parse({ do: "crawl", on: 1 })).toThrow("on は");
   expect(parse({ do: "move", to: [0, 1, 2], land: 1 })).toThrow("land は");
+  // 仕掛けで移る所の印 (#1787)
+  expect(parse({ do: "move", to: [0, 1, 2], route: false }, { do: "move", to: [0, 1, 2], route: true })()).toEqual([
+    { do: "move", to: [0, 1, 2], route: false, ticks: 20 }, { do: "move", to: [0, 1, 2], ticks: 20 },
+  ]);
+  expect(describeAction({ do: "move", to: [0, 1, 2], route: false, ticks: 20 })).toBe("移動 0 1 2（仕掛けで移る）");
+  expect(parse({ do: "move", to: [0, 1, 2], route: "no" })).toThrow("route は");
   // 見る・範囲の中のブロック・復活 (#1745)
   const range = { block: "minecraft:stone_button", from: [0, 1, 2], to: [3, 1, 5] };
   const found = [

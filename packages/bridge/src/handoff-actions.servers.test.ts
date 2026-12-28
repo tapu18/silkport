@@ -73,6 +73,9 @@ it("handoff:worlds finds the button that stops the runtime only with the world's
     expect(actions[7]!.error).toContain("expected 3, found 2");
     expect(actions[8]!.error).toContain("does not stand there");
     expect(actions[9]!.stopReason).toContain("time budget exceeded");
+    // Not the floor under the destination (#1787)
+    expect(actions[8]!.route).toEqual({ from: [6.5, -60, 7.5], way: "none", end: [6, -60, 7] });
+    expect(markdown).toContain("| with.mcworld | 9 | 経路なし | 6.5 -60 7.5 | 6.5 -55 7.5 |");
     expect(actions[1]!.started).toBe(1);
     expect(actions[9]!.started).toBe(2);
     const summary = (name: string) => markdown.split("\n").find((line) => line.startsWith(`| ${name}.mcworld |`));
@@ -238,7 +241,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [{ do: "hit", type: "minecraft:small_fireball", ticks: 100 }],
       [judge("shot", 1)],
       // A hovering wind charge flies where the player looks, which misses it first.
-      [{ do: "move", to: [15.5, -60, 7.5] }],
+      [{ do: "move", to: [15.5, -60, 7.5], route: false }],
       [{ do: "press", at: [15, -59, 5], label: "charge" }],
       [{ do: "move", to: [36.5, -60, 6.5] }],
       [{ do: "hit", type: "minecraft:wind_charge_projectile", toward: [46.5, -58.4, 6.5] }, "not in the line of sight"],
@@ -268,10 +271,16 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       "--map", `inputs=${join(work, "world")}`, "--actions", `inputs=${file}`], { cwd: repoRoot, stdio: "inherit", timeout: 500_000 });
     const { worlds } = JSON.parse(readFileSync(join(out, "handoff.json"), "utf8")) as { worlds: World[] };
     const actions = worlds[0]!.bedrockActions!.player.actions;
-    console.log(actions.map((action, i) => `${i} ${JSON.stringify(steps[i]![0])} ${action.error ?? "ok"} ${action.position}`).join("\n"));
+    console.log(actions.map((action, i) => `${i} ${JSON.stringify(steps[i]![0])} ${action.error ?? "ok"} ${action.position} ${JSON.stringify(action.route)}`).join("\n"));
     expect(actions.map(({ done, stopped }) => [done, stopped])).toEqual(steps.map(([, error]) => [error === undefined, false]));
     for (const [i, [, error]] of steps.entries()) if (error) expect(actions[i]!.error).toContain(error);
     const at = (step: object) => actions[steps.findIndex(([other]) => JSON.stringify(other) === JSON.stringify(step))]!.position!;
+    // Around the wall, over open ground, and farther than the search goes. The move without a search is marked (#1787).
+    const way = (...to: Vec3) => actions[steps.findIndex(([step]) => step.do === "move" && String(step.to) === String(to))]!.route;
+    expect(way(20.5, -60, 8.5)?.way).toBe("found");
+    expect(way(6.5, -60, 22.5)).toEqual({ from: [6.5, -60, 11.5], way: "found" });
+    expect(way(6.5, -60, 38.5)).toEqual({ from: [6.5, -60, 7.5], way: "far" });
+    expect(steps.flatMap(([step], i) => step.do === "move" && !actions[i]!.route ? [step.route] : [])).toEqual([false]);
     // Moved away by the world, which ends the walk
     expect(at({ do: "walk", to: [20.5, -60, 1.5] })[2]).toBeCloseTo(20.5, 0);
   } finally { rmSync(work, { recursive: true, force: true }); }

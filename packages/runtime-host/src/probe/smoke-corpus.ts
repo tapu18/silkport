@@ -1,5 +1,5 @@
-import { BlockVolume, GameMode, ItemStack, system, world, type Container, type Entity, type Player } from "@minecraft/server";
-import type { ActionResult, BlockFace, BlockSpot, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages, WorkState } from "../../../bridge/src/probe-contract.ts";
+import { BlockVolume, GameMode, ItemStack, system, world, type Container, type Entity, type Player, type Vector3 } from "@minecraft/server";
+import type { ActionResult, BlockFace, BlockSpot, MoveRoute, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages, WorkState } from "../../../bridge/src/probe-contract.ts";
 import { entities } from "../data.js";
 import { dispatchEntityInteraction, isLockedFor, probeHooks, RuntimeSession, session } from "../main.js";
 import { failureReason } from "./failure-reasons.ts";
@@ -125,6 +125,8 @@ async function rightClick(player: Player, target: Entity): Promise<{via: SmokeCl
 
 type Position = readonly [number, number, number];
 const vector = ([x, y, z]: Position) => ({x, y, z});
+const hundredths = (value: number) => Math.round(value * 100) / 100;
+const rounded = ({x, y, z}: Vector3): [x: number, y: number, z: number] => [hundredths(x), hundredths(y), hundredths(z)];
 const halted = () => stopped || session?.isConsistent === false;
 
 /** The block, or undefined while its chunk is not loaded. */
@@ -544,14 +546,53 @@ function runChunksAround(player: Player): () => void {
   return () => { system.clearRun(run); if (at) remove(at); };
 }
 
+/** Whether the player could have walked to the destinations of the moves (#1787), by the number of the step. */
+const routes = new Map<number, MoveRoute>();
+/** The search goes no farther (poc/navigation-path). */
+const routeReach = 16;
+const isMove = (action: PlayerAction | undefined): action is Extract<PlayerAction, {do: "move"}> => action?.do === "move";
+function watchRoutes(): void {
+  system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
+    if (id !== "je2be:smoke_route_done") return;
+    for (const {index, from, ground, full, end} of JSON.parse(message) as {index: number; from: Vector3; ground: boolean; full?: boolean; end?: Vector3}[]) {
+      const action = actions[index];
+      if (!isMove(action)) continue;
+      const [x, y, z] = action.to;
+      const way = !ground ? "air" : Math.hypot(x - from.x, y - from.y, z - from.z) > routeReach ? "far"
+        // A destination in the air counts as the floor under it.
+        : full && end && Math.abs(y - end.y) < 1 ? "found" : "none";
+      routes.set(index, {from: rounded(from), way, ...(way === "none" && end && {end: rounded(end)})});
+    }
+  });
+}
+/**
+ * Search the ways to the moves that can come next after step `index`: those up to the first step without a condition.
+ * Asked before the last tick of the step, so that the answer costs the operations no tick. Tells whether there is a move.
+ */
+function askRoutes(player: Player, index: number): boolean {
+  const asked: {index: number; to: Vector3}[] = [];
+  for (let next = index + 1; next < actions.length; next++) {
+    const action = actions[next]!;
+    if (isMove(action) && action.route !== false) {
+      if (action.dimension && bare(action.dimension) !== bare(player.dimension.id)) routes.set(next, {from: rounded(player.location), way: "dimension"});
+      else asked.push({index: next, to: vector(action.to)});
+    }
+    if (!action.when) break;
+  }
+  if (asked.length) system.sendScriptEvent("je2be:smoke_route", JSON.stringify(asked));
+  return asked.length > 0;
+}
+
 /** Do the work's operations in order and report each one, until the runtime stops (#1520). */
 async function runActions(player: Player | undefined): Promise<void> {
   watchTables();
+  watchRoutes();
   const end = player && runChunksAround(player);
   try { await runSteps(player); } finally { end?.(); }
 }
 
 async function runSteps(player: Player | undefined): Promise<void> {
+  if (player && askRoutes(player, -1)) await system.waitTicks(1);
   for (const [index, action] of actions.entries()) {
     if (halted()) return;
     const watch = watching = {times: [] as number[], started: new Set<string>(), lines: new Map<string, Set<string>>()};
@@ -562,14 +603,17 @@ async function runSteps(player: Player | undefined): Promise<void> {
       skipped = !!action.when && !action.when.every(state => holds(player, state));
       if (!skipped) await perform(player, action);
     } catch (e) { error = String(e); }
-    for (let tick = 0; tick < action.ticks && !skipped && !halted(); tick++) await system.waitTicks(1);
+    for (let tick = 0; tick < action.ticks && !skipped && !halted(); tick++) {
+      if (tick === action.ticks - 1 && player?.isValid && !isDead(player)) askRoutes(player, index);
+      await system.waitTicks(1);
+    }
     // A launch outside a tick only halts the session; the next tick reports the stop.
     if (halted()) await system.waitTicks(2);
     const times = tickTimes(watch.times), at = player?.isValid ? player.location : undefined;
     const result: ActionResult = {index, done: error === undefined, ...(error !== undefined && {error}), ...(skipped && {skipped}), stopped: halted(),
       runTick: {ticks: times.ticks, max: times.max, over50: times.over50}, started: watch.started.size,
       failedLines: Object.fromEntries([...watch.lines].map(([code, lines]) => [code, lines.size])),
-      ...(at && {position: [at.x, at.y, at.z].map(v => Math.round(v * 100) / 100) as [number, number, number]})};
+      ...(at && {position: rounded(at)}), ...(!skipped && routes.has(index) && {route: routes.get(index)!})};
     send("action", JSON.stringify(result));
   }
 }
