@@ -335,10 +335,12 @@ const holds = (player: Player, state: WorkState) => observed(player, state) === 
 
 /** Where the player has a crafting table open. The simulated player cannot close it, and a click on an open one opens nothing. */
 let openTable: string | undefined;
-world.afterEvents.blockContainerOpened.subscribe(({block, openSource}) => {
-  if (block.typeId === "minecraft:crafting_table" && openSource.entity?.typeId === "minecraft:player") openTable = [block.x, block.y, block.z].join(" ");
-});
-world.afterEvents.blockContainerClosed.subscribe(({block}) => { if (block.typeId === "minecraft:crafting_table") openTable = undefined; });
+function watchTables(): void {
+  world.afterEvents.blockContainerOpened.subscribe(({block, openSource}) => {
+    if (block.typeId === "minecraft:crafting_table" && openSource.entity?.typeId === "minecraft:player") openTable = [block.x, block.y, block.z].join(" ");
+  });
+  world.afterEvents.blockContainerClosed.subscribe(({block}) => { if (block.typeId === "minecraft:crafting_table") openTable = undefined; });
+}
 
 /** The changes that a craft at a table was seen to make to the inventory (poc/recipe-crafted, #1633): the ingredients leave it, then the result comes. */
 async function craft(player: Player, at: Position, {uses, item, count}: Extract<PlayerAction, {do: "craft"}>): Promise<void> {
@@ -519,8 +521,37 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
 
 const isDead = (player: Player) => player.getComponent("minecraft:health")?.currentValue === 0;
 
+/**
+ * A simulated player neither loads nor runs the chunks around it, as a real one does: circuits stand still there (#1717).
+ * A ticking area of the smallest simulation distance, 4 chunks, goes with the player instead. Returns what ends it.
+ */
+function runChunksAround(player: Player): () => void {
+  const names = ["je2be_smoke_a", "je2be_smoke_b"] as const;
+  let at: {dimension: string; x: number; z: number; name: string} | undefined;
+  const remove = ({dimension, name}: NonNullable<typeof at>) => { world.getDimension(dimension).runCommand(`tickingarea remove ${name}`); };
+  const follow = () => {
+    if (!player.isValid) return;
+    const {x, y, z} = player.location, dimension = player.dimension.id;
+    if (at && at.dimension === dimension && Math.max(Math.abs(x - at.x), Math.abs(z - at.z)) < 16) return;
+    const last = at, name = last?.name === names[0] ? names[1] : names[0];
+    player.dimension.runCommand(`tickingarea add circle ${Math.floor(x)} ${Math.floor(y)} ${Math.floor(z)} 4 ${name}`);
+    at = {dimension, x, z, name};
+    // The new one is there first, so that the chunks of both stay loaded.
+    if (last) remove(last);
+  };
+  follow();
+  const run = system.runInterval(follow, 1);
+  return () => { system.clearRun(run); if (at) remove(at); };
+}
+
 /** Do the work's operations in order and report each one, until the runtime stops (#1520). */
 async function runActions(player: Player | undefined): Promise<void> {
+  watchTables();
+  const end = player && runChunksAround(player);
+  try { await runSteps(player); } finally { end?.(); }
+}
+
+async function runSteps(player: Player | undefined): Promise<void> {
   for (const [index, action] of actions.entries()) {
     if (halted()) return;
     const watch = watching = {times: [] as number[], started: new Set<string>(), lines: new Map<string, Set<string>>()};

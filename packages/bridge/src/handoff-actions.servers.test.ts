@@ -375,8 +375,8 @@ it("handoff:worlds looks, presses a button at a random place and respawns", asyn
   } finally { rmSync(work, { recursive: true, force: true }); }
 }, 600_000);
 
-/** A drawn answer and crafts, judged by the world's own state (#1717). */
-it("handoff:worlds does what a drawn answer asks for, and crafts at a table", async () => {
+/** A drawn answer, crafts and a circuit far from where the player came in, judged by the world's own state (#1717). */
+it("handoff:worlds does what a drawn answer asks for, crafts at a table, and runs circuits around the player", async () => {
   await setupJavaGrammar(javaGrammarSources().find((source) => source.version === fixedJavaVersion)!);
   const work = mkdtempSync(join(tmpdir(), "je2be-handoff-drawn-"));
   try {
@@ -402,16 +402,19 @@ it("handoff:worlds does what a drawn answer asks for, and crafts at a table", as
     try {
       await java.exec("tick freeze");
       const log: string[] = [];
-      for (const run of ["forceload add 0 0 31 31", "gamerule spawn_mobs false", "scoreboard objectives add demo dummy", "scoreboard players set #crafted demo 0", "setworldspawn 6 -60 8"]) await javaAction(java, { run }, log);
+      for (const run of ["forceload add 0 0 31 31", "gamerule spawn_mobs false", "scoreboard objectives add demo dummy", "scoreboard players set #crafted demo 0", "setworldspawn 6 -60 8", "forceload add 0 192 15 207"]) await javaAction(java, { run }, log);
       await loadScenarioDatapack(java, datapack, log);
-      await javaAction(java, { commandBlocks: [{ pos: [4, -59, 4], kind: "impulse", facing: "south", alwaysActive: false, command: "function demo:draw" }] }, log);
-      for (const run of [`setblock 4 -59 5 ${javaButton({ label: "", pos: [4, -59, 5], facing: "south" }, false)}`, "setblock 12 -60 12 crafting_table"]) {
+      await javaAction(java, { commandBlocks: [{ pos: [4, -59, 4], kind: "impulse", facing: "south", alwaysActive: false, command: "function demo:draw" }, { pos: [6, -59, 197], kind: "impulse", facing: "south", alwaysActive: false, command: "setblock 4 -61 200 redstone_torch" }] }, log);
+      for (const run of [`setblock 4 -59 5 ${javaButton({ label: "", pos: [4, -59, 5], facing: "south" }, false)}`, "setblock 12 -60 12 crafting_table",
+        // The torch that the button brings opens the door.
+        `setblock 6 -59 198 ${javaButton({ label: "", pos: [6, -59, 198], facing: "south" }, false)}`, "fill 4 -60 198 4 -60 203 stone", "setblock 4 -59 200 iron_door[half=lower,facing=south]", "setblock 4 -58 200 iron_door[half=upper,facing=south]", "forceload remove all"]) {
         await javaAction(java, { run }, log);
       }
       await java.dump({});
       cpSync(java.worldDirectory, join(work, "world"), { recursive: true });
     } finally { await java.stop(); }
 
+    const far = [{ do: "move", to: [4.5, -60, 197.5] }, { do: "press", at: [6, -59, 198] }] as const;
     const answer = (value: number) => ({ storage: "demo:", key: "answers.0", value });
     const crafted = (value: number) => ({ do: "expect", score: "#crafted", objective: "demo", value });
     const sword = { do: "craft", at: [12, -60, 12], uses: { "minecraft:gold_ingot": 2, "minecraft:stick": 1 }, item: "minecraft:golden_sword" };
@@ -441,6 +444,9 @@ it("handoff:worlds does what a drawn answer asks for, and crafts at a table", as
       [sword],
       [crafted(2)],
       [sword, "0 of 2 minecraft:gold_ingot in the inventory"],
+      ...far.map((step): typeof steps[number] => [step]),
+      [{ do: "move", to: [4.5, -59, 198.7] }],
+      [{ do: "walk", to: [4.5, -59, 202.5] }],
     ];
     const file = join(work, "actions.json"), out = join(work, "out");
     writeFileSync(file, JSON.stringify({ actions: steps.map(([step]) => ({ ticks: step.do === "expect" ? 20 : 5, ...step })) }));
