@@ -3,6 +3,7 @@ import { settleMoved } from "./above-plates.ts";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import type { EntityRoster } from "./entity-roster.ts";
 import { attempt } from "./host-result.ts";
+import { killEntity } from "./kill.ts";
 import { bedrockDimension } from "./native.ts";
 import { currentEntity } from "./replaced-entities.ts";
 
@@ -112,7 +113,7 @@ export function runSelected(state: RuntimeState, roster: EntityRoster, command: 
     if (!entities.every(({type}) => standIns.has(type))) return;
     changing();
     let killed = 0;
-    const result = attempt(() => roster.removing(new Set(entities.map(({id}) => id)), () => { for (const {id} of entities) if (currentEntity(id)?.kill()) killed++; }));
+    const result = attempt(() => roster.removing(new Set(entities.map(({id}) => id)), () => { for (const {id} of entities) { const entity = currentEntity(id); if (entity && killEntity(entity)) killed++; } }));
     if (!result.ok) return {success: false, error: result.error.message};
     return killed ? {success: true, result: killed} : none;
   }
