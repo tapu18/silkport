@@ -307,7 +307,7 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 - `BedrockServer.start` の `skipLines` で入れる。`"skip"` は飛ばす。`"check"` は飛ばすはずの行も動かし、覚えた結果と違うか何かを変えた行があれば、停止が失敗する
 - シナリオの BE の照合と代表マップの通しは、環境変数 `JE2BE_SKIP_LINES=skip` か `check` で入る。CI では手動実行の `skip_lines` で選ぶ
 - 1 tick の費用は `npm run profile:tick` の `skip`・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
-- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md`
+- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` と `1832-line-skips-pay.md`
 
 ### 関数の行をクロージャに組み立てる切り替え（#1627）
 
