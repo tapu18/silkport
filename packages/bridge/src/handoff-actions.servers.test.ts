@@ -159,9 +159,6 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     // [operation, the error when the player cannot do it]
     const steps: [{ do: string; [key: string]: unknown }, string?][] = [
       [judge("on_floor", 1)],
-      // On a floor at y 1, where the player's height is rounded to just under it (#1787)
-      [{ do: "move", to: [43.5, 1, 45.5] }],
-      [{ do: "move", to: [46.5, 1, 45.5] }],
       [{ do: "move", to: [6.5, -60, 7.5] }],
       [judge("sneaking", 1), "expected 1, found nothing"],
       [{ do: "sneak", hold: 5 }],
@@ -267,6 +264,10 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [{ do: "expect", score: "#opened", objective: "demo", value: 8 }, "expected 8, found 7"],
       [judge("box.opened", 1)],
       [judge("box.closed", 1), "expected 1, found nothing"],
+      // On a floor at y 1, where the player's height is rounded to just under it (#1787).
+      // Last: the chicken is gone once the player has been this far from it.
+      [{ do: "move", to: [43.5, 1, 45.5] }],
+      [{ do: "move", to: [46.5, 1, 45.5] }],
     ];
     const file = join(work, "actions.json"), out = join(work, "out");
     writeFileSync(file, JSON.stringify({ actions: steps.map(([step]) => ({ ticks: step.do === "expect" ? 20 : 5, ...step })) }));
