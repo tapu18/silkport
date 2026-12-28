@@ -42,7 +42,7 @@ export interface SmokeConfig {
 export interface ReuseConfig { mismatch: string; counts: string; request: string }
 
 /** The measurements of `packages/runtime-host/src/probe/tick-profile.ts`. */
-export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "interpreted";
+export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "interpreted" | "heavy";
 /** Leaving out function lines that would change nothing (#1593): the counts of `probe/line-skips.ts`, and mismatches of a check. */
 export interface SkippedLines { counts: Record<string, unknown>; mismatches: string[]; /** Mean µs of single steps, measured after the window. */ steps?: Record<string, number> }
 /** `check` runs every line and compares those that would be left out. */
@@ -102,7 +102,21 @@ export interface UnchangedLines {
   /** Mean µs of asking Bedrock whether something changed, after the window. */
   checks?: Record<string, number>;
 }
+/** The ticks whose runTick took more than `limit` ms, apart from the others (#1833). */
+export interface HeavyTicks {
+  limit: number;
+  /** runTick of every tick of the window, in ms. */
+  series: number[];
+  /** Exclusive ms and calls by "<function>:<line> <part>", summed over the heavy ticks. */
+  lines: TickLines;
+  /** The form of each of those lines without names (`probe/line-shape.ts`). */
+  shapes: Record<string, string>;
+  /** Commands the core ran in the heavy ticks, and in the others. */
+  instructions: [heavy: number, others: number];
+}
 export interface TickProfile {
+  /** "heavy" */
+  heavy?: HeavyTicks;
   /** "lines": exclusive ms and calls by "<function> <part>", summed over the window. */
   lines?: TickLines;
   /** "calls" */

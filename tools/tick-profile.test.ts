@@ -59,3 +59,21 @@ it("shows the CPU time of other processes and marks the runs that overlapped (#1
   expect(text).toContain("**1 回は、測り直しても");
   expect(markdown([again])).not.toContain("測り直しても");
 });
+
+it("breaks down only the ticks over the limit, by part, form and function (#1833)", () => {
+  const text = markdown([run("heavy", 1, { heavy: {
+    limit: 50, series: [2, 100, 2, 300], instructions: [800, 4], shapes: { "a:b:1": "as @e → data modify entity", "a:c:7": "as @e → data modify entity" },
+    lines: { "a:b:1 core": [100, 4], "a:b:1 core after host:entities[tags]": [60, 0], "a:c:7 host:writeEntityFields": [200, 20], "- session": [40, 0] },
+  } })]);
+  expect(text).toContain("- tick：2 / 4。runTick の合計に占める割合：99.0 %");
+  expect(text).toContain("- 平均 200.0 ms。コアが実行したコマンド：400（ほかの tick は 2）");
+  expect(text).toContain("| core after host:entities[tags] | 30.0 | 15.0 | 0.0 |");
+  expect(text).toContain("| as @e → data modify entity | 180.0 | 90.0 | 2.0 | 80.0 | 0.0 | 100.0 |");
+  expect(text).toContain("| a:b | 80.0 | 40.0 | 2.0 | 80.0 | 0.0 | 0.0 |");
+  expect(text).toContain("| （行の外） | 20.0 | 10.0 | 0.0 | 0.0 | 20.0 | 0.0 |");
+});
+
+it("says so when no tick was over the limit (#1833)", () => {
+  const text = markdown([run("heavy", 1, { heavy: { limit: 50, series: [2, 3], instructions: [0, 8], shapes: {}, lines: {} } })]);
+  expect(text).toContain("プレイヤーなし：50 ms を超えた tick はなかった（1 回）。");
+});
