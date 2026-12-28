@@ -113,7 +113,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       ],
       "demo:gear": ["give @a diamond 5", "give @a dirt 2", "give @a cobblestone 64", "give @a iron_axe", "give @a red_dye", "give @a bundle", "give @a splash_potion"],
       "demo:shoot": ["schedule function demo:fire 40t"],
-      "demo:fire": ["setblock 24 -58 28 redstone_block"],
+      "demo:fire": ["setblock 24 -55 28 redstone_block"],
       "demo:charge": ["summon wind_charge 36.5 -58.5 8.5"],
       "demo:push": ["schedule function demo:extend 40t"],
       "demo:extend": ["setblock 26 -60 24 redstone_block"],
@@ -139,7 +139,8 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         "setblock 4 -60 24 chest", "item replace block 4 -60 24 container.0 with emerald 3", 'setblock 6 -60 24 barrel{lock:{items:"minecraft:barrier"}}',
         "setblock 8 -60 24 oak_log", 'setblock 10 -60 24 oak_sign[rotation=8]{front_text:{messages:["a","","",""]}}', "setblock 12 -60 24 glass",
         'summon chicken 6.5 -60 30.5 {NoAI:1b,Health:1f}',
-        "setblock 24 -59 28 dispenser[facing=west]", "item replace block 24 -59 28 container.0 with fire_charge",
+        // High enough that a fireball shot downwards does not end on the floor before it comes within reach (#1772)
+        "setblock 24 -56 28 dispenser[facing=west]", "item replace block 24 -56 28 container.0 with fire_charge", "setblock 12 -58 28 stone",
         "setblock 27 -60 24 piston[facing=east]",
         // A roof one block above the floor
         "fill 4 -59 40 8 -59 42 stone",
@@ -233,7 +234,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [judge("chickens", 0)],
       [{ do: "move", to: [8.5, -60, 7.5] }],
       [{ do: "press", at: [8, -59, 5], label: "shoot", ticks: 1 }],
-      [{ do: "move", to: [12.5, -60, 28.5], ticks: 1 }],
+      [{ do: "move", to: [12.5, -57, 28.5], ticks: 1 }],
       [{ do: "hit", type: "minecraft:small_fireball", ticks: 100 }],
       [judge("shot", 1)],
       // A hovering wind charge flies where the player looks, which misses it first.
