@@ -121,5 +121,21 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   expect(crawl.map((step) => describeAction(step as PlayerAction))).toEqual(["伏せる", "伏せる （やめて立つ）"]);
   expect(parse({ do: "crawl", on: 1 })).toThrow("on は");
   expect(parse({ do: "move", to: [0, 1, 2], land: 1 })).toThrow("land は");
+  // 見る・範囲の中のブロック・復活 (#1745)
+  const range = { block: "minecraft:stone_button", from: [0, 1, 2], to: [3, 1, 5] };
+  const found = [
+    { do: "look", at: [0.5, 1, 2], ticks: 20 }, { do: "look", entity: "@e[tag=demo,c=1]", ticks: 20 }, { do: "press", ...range, ticks: 20 },
+    { do: "use", ...range, face: "north", ticks: 20 }, { do: "respawn", ticks: 200 },
+  ];
+  expect(parse(...found)()).toEqual(found);
+  expect(found.map((step) => describeAction(step as PlayerAction))).toEqual([
+    "見る 0.5 1 2", "見る @e[tag=demo,c=1]", "ボタン・レバー 0 1 2 から 3 1 5 の minecraft:stone_button",
+    "ブロックに使う 0 1 2 から 3 1 5 の minecraft:stone_button（north）", "復活",
+  ]);
+  expect(parse({ do: "look", at: [0, 1, 2], entity: "@e" })).toThrow("at か entity のどちらか");
+  expect(parse({ do: "look", entity: "demo" })).toThrow("統合版のセレクタ");
+  expect(parse({ do: "press", at: [0, 1, 2], ...range })).toThrow("at か、block・from・to の組");
+  expect(parse({ do: "press", block: "a", from: [0, 1, 2] })).toThrow("at か、block・from・to の組");
+  expect(parse({ do: "press", ...range, to: [100, 100, 100] })).toThrow("32768 ブロックまで");
   expect(() => readActions(fileURLToPath(new URL("../packages/bridge/src/representative-map/handoff-actions.json", import.meta.url)))).not.toThrow();
 });
