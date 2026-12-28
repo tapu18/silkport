@@ -45,6 +45,7 @@ export const MEASUREMENT_TESTS = [
   "poc/repeat-performance/performance.servers.test.ts",
   "poc/structure-block/java.servers.test.ts",
   "poc/summon-nbt/summon-nbt.servers.test.ts",
+  "poc/teleport-chunks/teleport-chunks.servers.test.ts",
   "poc/tellraw-click/bedrock.servers.test.ts",
   "poc/terrain-states/terrain-states.servers.test.ts",
   "poc/watchdog-hang/watchdog-hang.servers.test.ts",
