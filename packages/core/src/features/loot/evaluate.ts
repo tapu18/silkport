@@ -3,11 +3,13 @@ import { deserializeStorage } from "../../command/ir-codec.ts";
 import { nbtList } from "../../command/snbt.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
-import type { ExecutionContext } from "../../runtime/context.ts";
+import { findEntity, type ExecutionContext } from "../../runtime/context.ts";
 import { copyNbt, mergeNbt } from "../../runtime/nbt-mutation.ts";
 import type { Predicate } from "../../runtime/predicates.ts";
 import { stackSpec, type StackSpec } from "../item/components.ts";
-import type { LootEntry, LootFraction, LootFunction, LootNumber, LootPool, LootTable } from "./table.ts";
+import { styledText } from "../item/name.ts";
+import { commandText } from "../text/nbt-text.ts";
+import type { LootEntry, LootFraction, LootFunction, LootNumber, LootPool, LootTable, LootText } from "./table.ts";
 
 interface Drop {id: string; count: number; components: Map<string, ItemComponent>; durabilityEdits?: StackSpec["durabilityEdits"]}
 type Choice = Exclude<LootEntry, {children: LootEntry[]}>;
@@ -39,10 +41,9 @@ function compoundOf(drop: Drop, key: string): NbtCompound {
   return tag;
 }
 
-function editList(fn: Extract<LootFunction, {kind: "list" | "lore"}>, drop: Drop): void {
+function editList(fn: Extract<LootFunction, {kind: "list" | "lore"}>, drop: Drop, lines = entries(value(fn, fn.lines).value.get("lines"))): void {
   const key = fn.kind === "lore" ? "minecraft:lore" : fn.component, field = fn.kind === "list" ? fn.field : undefined;
   const current = drop.components.get(key)?.value;
-  const lines = entries(value(fn, fn.lines).value.get("lines"));
   const old = entries(field === undefined ? current : current?.type === "compound" ? current.value.get(field) : undefined);
   const at = fn.offset ?? 0;
   if ((fn.mode === "insert" || fn.mode === "replace_section") && (at < 0 || at > old.length)) return;
@@ -88,23 +89,53 @@ export function rollLoot(state: RuntimeState, source: string | LootTable, contex
     if (typeof result === "string") throw new Unsupported(`ルートテーブルの条件を評価できない: ${result}`);
     return result;
   };
+  /**
+   * What the texts show for the executor at its own position. Undefined where Java leaves them unresolved, without an
+   * executor or for a score of several entities, and where Bedrock has no such text, such as the name of a mob's type.
+   */
+  const resolved = (texts: LootText, tags: readonly NbtTag[]): NbtTag[] | undefined => {
+    const entity = context.executor === undefined ? undefined : findEntity(state.host, context.executor);
+    if (!entity) return;
+    const {position, rotation, dimension} = entity, shown: NbtTag[] = [];
+    for (const tag of tags) {
+      const result = commandText(state, {kind: "text", ...texts, value: tag}, {...context, position, rotation, dimension, anchor: "feet"});
+      if ("error" in result) {
+        if (result.kept) return;
+        throw new Unsupported(`ルートテーブルの名前・説明文を読めない: ${result.error}`);
+      }
+      if (!styledText(result.text, false)) return;
+      shown.push(result.text);
+    }
+    return shown;
+  };
   const apply = (functions: LootFunction[] | undefined, drops: Drop[]): Drop[] => {
     for (const drop of drops) for (const fn of functions ?? []) {
       if (!passes(fn.when)) continue;
       switch (fn.kind) {
         case "count": drop.count = Math.max(0, number(fn.count) + (fn.add ? drop.count : 0)); break;
-        case "set":
+        case "set": {
+          let {value: components} = value(fn, fn.components);
+          if (fn.texts) {
+            const shown = resolved(fn.texts, [...components.values()]);
+            if (!shown) break;
+            components = new Map([...components.keys()].map((key, index) => [key, shown[index]!]));
+          }
           for (const key of fn.remove ?? []) {
             drop.components.delete(key);
             if (key === damageKey) delete drop.durabilityEdits;
           }
-          for (const [key, tag] of value(fn, fn.components).value) {
+          for (const [key, tag] of components) {
             if (key === damageKey) delete drop.durabilityEdits;
             drop.components.set(key, {key, removed: false, value: tag, ...(fn.blocks?.[key] && {bedrockBlocks: fn.blocks[key]})});
           }
           break;
+        }
         case "data": mergeNbt(compoundOf(drop, fn.component ?? customData), value(fn, fn.tag)); break;
-        case "list": case "lore": editList(fn, drop); break;
+        case "list": case "lore": {
+          const shown = fn.kind === "list" && fn.texts ? resolved(fn.texts, entries(value(fn, fn.lines).value.get("lines"))) : [];
+          if (shown) editList(fn, drop, fn.kind === "list" && fn.texts ? shown : undefined);
+          break;
+        }
         case "enchant": enchant(fn, drop, number); break;
         case "durability":
           if (!fn.add) {

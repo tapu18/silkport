@@ -1,6 +1,8 @@
 // 正解データのシナリオの形式（#38）。scenarios/<分類>/<名前>.json に置く。
 // Java 版サーバーで実行した結果を正解として <名前>.java.json に保存し、BE で実行した結果と比べる。
 
+import type { ShownRun } from "./runtime-host/text-nbt.ts";
+
 export type Vec3 = [number, number, number];
 
 export type CommandBlockKind = "impulse" | "chain" | "repeat";
@@ -54,6 +56,8 @@ export interface Observe {
   scores?: string[];
   /** 試験プレイヤーの所持品・経験値・保存リスポーン位置 */
   players?: string[];
+  /** 試験プレイヤーが持つアイテムの名前と説明文を、スロットごとに、書式の付いた文字の並びで比べる（#1846） */
+  itemTexts?: string[];
   worldSpawn?: boolean;
   /** Java の command storage の ID（名前空間:パス） */
   storage?: string[];
@@ -175,7 +179,11 @@ export interface PlayerState {
   gameMode?: string;
 }
 
+/** スロット → アイテムの名前と説明文（説明文は行ごと）。文字は [文字, 色と書式] の並び */
+export type ItemTexts = Record<string, { id: string; name: ShownRun[]; lore: ShownRun[][] }>;
+
 export interface NormalizedState {
+  itemTexts?: Record<string, ItemTexts>;
   players?: Record<string, PlayerState>;
   worldSpawn?: Vec3;
   /** 目的変数 → 参加者 → 値 */

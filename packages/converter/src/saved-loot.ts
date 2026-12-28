@@ -43,6 +43,7 @@ export function bedrockPotTable(id: string, {tables, mappings}: LootSources): {t
       if (fn.when) throw new Unsupported("飾り壺では条件付きの修飾子を再現できない");
       if (fn.kind === "count" && !fn.add && (typeof fn.count === "number" || "min" in fn.count)) count = fn.count;
       else if (fn.kind === "count") throw new Unsupported("飾り壺ではこの個数の決め方を再現できない");
+      else if (fn.kind === "set" && fn.texts) lost.add(`${java} の名前の nbt・score・selector 成分`);
       else if (fn.kind === "set" && !fn.remove) for (const [key, value] of deserializeStorage(fn.components).value) components.value.set(key, value);
       else lost.add(`${java} の修飾子 ${fn.kind}`);
     }

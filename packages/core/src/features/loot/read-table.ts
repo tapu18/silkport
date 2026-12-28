@@ -5,6 +5,7 @@ import { normalizeModelData } from "../../command/normalize-1-21-4.ts";
 import { lenientText, readsLenientText } from "../../command/lenient-text.ts";
 import { upgrade1_20_2ItemTag } from "../../command/normalize-1-20-2.ts";
 import { upgrade1_20_3ItemTag } from "../../command/normalize-1-20-3.ts";
+import { normalizeCommandIR } from "../../command/normalize-command.ts";
 import { currentId } from "../../command/renamed-ids.ts";
 import type { ItemComponent } from "../../command/arguments.ts";
 import { nbtList, parseSnbt } from "../../command/snbt.ts";
@@ -14,8 +15,9 @@ import { convertedBoolean, number, object, resourceId } from "../../runtime/pred
 import { predicateProblems, readPredicate, type Predicate } from "../../runtime/predicates.ts";
 import { componentBlocks, stackSpec } from "../item/components.ts";
 import { parseText } from "../item/name.ts";
+import { isDynamicText, sampleText } from "../text/nbt-text.ts";
 import { legacyParts } from "./legacy-tag.ts";
-import type { ListMode, LootEntry, LootFraction, LootFunction, LootNumber, LootPool, LootTable } from "./table.ts";
+import type { ListMode, LootEntry, LootFraction, LootFunction, LootNumber, LootPool, LootTable, LootText } from "./table.ts";
 
 /** Entry types and functions the runtime evaluates. */
 export const runtimeLootEntries = ["item", "empty", "loot_table", "alternatives", "group", "sequence"] as const;
@@ -170,6 +172,39 @@ class Reader {
     if (!parsed) throw Error("invalid text component");
     return parsed;
   }
+  /**
+   * The texts of `set_name` or `set_lore` when Java resolves one of them for the executor (#1846), and what they look like
+   * with some values. Undefined for texts that stay as they are.
+   */
+  private dynamicTexts(type: string, entity: unknown, sources: readonly NbtTag[]): {source: NbtTag[]; sample: NbtTag[]; texts: LootText} | "unsupported" | undefined {
+    if (!sources.some(isDynamicText)) return;
+    const unsupported = (reason: string) => { this.problems.add(`${type} の nbt・score・selector 成分${reason}`); return "unsupported" as const; };
+    // `loot … loot` has no other entity. Java then keeps the components as they are (measured on 1.20.4, 1.20.5 and 26.3).
+    if (entity !== "this") return unsupported("は、entity が this でないため Java でも値にならない。付けずに渡す");
+    const source: NbtTag[] = [], sample: NbtTag[] = [], texts: LootText = {format: this.jsonText ? "json" : "snbt"};
+    for (const value of sources) {
+      // The same steps as for the text of a command.
+      const line = {source: "", context: [], command: {name: "tellraw", nodes: [
+        {kind: "argument" as const, name: "message", parser: "minecraft:component", start: 0, end: 0, value: {kind: "text" as const, format: texts.format, value}}]}};
+      const normalized = normalizeCommandIR(line, this.version);
+      if (!normalized.ok) return unsupported(`を読めない: ${normalized.reason}`);
+      const text = normalized.ir.command!.nodes[0]!.value!;
+      if (text.kind !== "text") throw Error("expected a text");
+      const shown = sampleText(text);
+      if ("error" in shown) return unsupported(`を読めない: ${shown.error}`);
+      if (text.nbtText) texts.nbtText = text.nbtText;
+      source.push(text.value);
+      sample.push(shown.text);
+    }
+    return {source, sample, texts};
+  }
+  private name(id: string | undefined, o: Record<string, unknown>): LootFunction | undefined {
+    const key = o.target === "item_name" ? "minecraft:item_name" : "minecraft:custom_name", text = this.rawText(o.name);
+    const dynamic = this.dynamicTexts("set_name", o.entity, [text]);
+    if (dynamic === "unsupported") return;
+    const fn = this.accept(id, [[key, dynamic?.sample[0] ?? text]]);
+    return fn && dynamic ? {...fn, components: serializeStorage(nbt.compound({[key]: dynamic.source[0]!})), texts: dynamic.texts} : fn;
+  }
   private component(key: string, raw: unknown): NbtTag {
     const value = jsonNbt(raw, key === customData);
     if (texts.has(key)) return this.text(value);
@@ -240,9 +275,9 @@ class Reader {
   private lore(id: string | undefined, o: Record<string, unknown>): LootFunction | undefined {
     const edit = this.listEdit(o, isEarlierJavaRelease(this.version, "1.20.5") ? this.isTrue(o.replace) ? "replace_all" : "append" : o.mode);
     if (!Array.isArray(o.lore)) throw Error("invalid set_lore");
-    const lines = nbtList(o.lore.map(line => this.rawText(line)));
-    if (o.lore.length && !this.accept(id, [["minecraft:lore", lines]])) return;
-    return {kind: "list", component: "minecraft:lore", lines: serializeStorage(nbt.compound({lines})), ...edit};
+    const texts = o.lore.map(line => this.rawText(line)), dynamic = this.dynamicTexts("set_lore", o.entity, texts);
+    if (dynamic === "unsupported" || texts.length && !this.accept(id, [["minecraft:lore", nbtList(dynamic?.sample ?? texts)]])) return;
+    return {kind: "list", component: "minecraft:lore", lines: serializeStorage(nbt.compound({lines: nbtList(dynamic?.source ?? texts)})), ...edit, ...(dynamic && {texts: dynamic.texts})};
   }
   private pages(id: string | undefined, o: Record<string, unknown>): LootFunction | undefined {
     const edit = this.listEdit(o), content = this.component(bookContent, {pages: o.pages}) as NbtCompound, pages = content.value.get("pages");
@@ -306,8 +341,7 @@ class Reader {
         }
         case "minecraft:set_components": return this.components(id, o.components);
         case "minecraft:set_custom_data": return [this.data(o.tag)];
-        case "minecraft:set_name": return o.name === undefined ? []
-          : one(this.accept(id, [[o.target === "item_name" ? "minecraft:item_name" : "minecraft:custom_name", this.rawText(o.name)]]));
+        case "minecraft:set_name": return o.name === undefined ? [] : one(this.name(id, o));
         case "minecraft:set_lore": return one(this.lore(id, o));
         case "minecraft:set_written_book_pages": return one(this.pages(id, o));
         case "minecraft:set_enchantments": return this.enchantments(id, o);

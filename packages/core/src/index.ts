@@ -85,7 +85,7 @@ export { itemCommandRejection, itemCommandWarnings, itemConditionRejection, item
 export { lootCommandRejection, lootCommandTable, lootRuntime } from "./features/loot/command.ts";
 export { missingLootTable, rollLoot } from "./features/loot/evaluate.ts";
 export { readItemComponents, readLootTable, runtimeLootEntries, runtimeLootFunctions } from "./features/loot/read-table.ts";
-export { earlyLootProblems, lootConditions, lootItems, type LootFunction, type LootTable } from "./features/loot/table.ts";
+export { earlyLootProblems, lootConditions, lootItems, lootTexts, type LootFunction, type LootTable } from "./features/loot/table.ts";
 export { bannerData, bannerLook, bannerTable, bannerTablePath, bedrockBanner, bedrockPatterns, legacyBannerTag, patternsKey } from "./features/item/banner.ts";
 export { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey, potionEffects, readPotion, type PotionRules } from "./features/item/potion.ts";
 export { componentBlocks, componentStackSpec, isItemLoss, losesItemEffect, nbtItemBlocks, prepareItemBlocks, stackSpec, type Losses, type StackSpec } from "./features/item/components.ts";

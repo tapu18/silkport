@@ -7,6 +7,7 @@ import { JavaServer, waitForJavaChunk } from "../java.ts";
 import { loadScenarioDatapack, startScenarioJava, type ScenarioJavaVersion } from "./datapack.ts";
 import { observeJavaEffects } from "./effects.ts";
 import { normalizeJava } from "./normalize.ts";
+import { observeJavaItemTexts } from "./item-texts.ts";
 import { observeJavaPlayers, observeJavaWorldSpawn } from "./players.ts";
 import type { Action, Face, NormalizedState, Observe, Scenario, Vec3 } from "./types.ts";
 
@@ -115,7 +116,7 @@ export async function runJava(s: Scenario, version?: ScenarioJavaVersion, start 
     }
     const inputs: boolean[] = [];
     for (const a of s.play ?? []) await javaAction(java, a, log, inputs);
-    const state = await observeJava(java, s.observe, log);
+    const state = await observeJava(java, s.observe, log, version !== undefined && version.packFormat < SNBT_TEXT_FORMAT);
     if (s.observe.inputs) state.inputs = inputs;
     return { state, log };
   } finally {
@@ -123,7 +124,10 @@ export async function runJava(s: Scenario, version?: ScenarioJavaVersion, start 
   }
 }
 
-export async function observeJava(java: JavaServer, observe: Observe, log: string[]): Promise<NormalizedState> {
+/** Java 1.21.5 の pack_format。これより前は、アイテムのテキストを JSON の文字列で持つ */
+const SNBT_TEXT_FORMAT = 71;
+
+export async function observeJava(java: JavaServer, observe: Observe, log: string[], jsonText = false): Promise<NormalizedState> {
   const entityEffects = observe.entityEffects && await observeJavaEffects(java, observe.entityEffects, log);
   const dump = await java.dump({
     scores: !!(observe.scores || observe.entityScores),
@@ -151,6 +155,7 @@ export async function observeJava(java: JavaServer, observe: Observe, log: strin
   });
   if (entityEffects) state.entityEffects = entityEffects;
   if (observe.players) state.players = await observeJavaPlayers(java, observe.players);
+  if (observe.itemTexts) state.itemTexts = await observeJavaItemTexts(java, observe.itemTexts, jsonText);
   if (observe.worldSpawn) state.worldSpawn = await observeJavaWorldSpawn(java);
   return state;
 }
