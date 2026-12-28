@@ -108,6 +108,7 @@ export function toPlaytest(s: Scenario): Playtest {
       if ("input" in a) throw new Error(`${s.id}: play のプレイヤーの入力は作り替えられない`);
       // 手持ちで右クリックする操作もボタンにならない（#1222）。
       if ("useOn" in a) throw new Error(`${s.id}: play の右クリックは作り替えられない`);
+      if ("drop" in a) throw new Error(`${s.id}: play のアイテムを投げる操作は作り替えられない`);
       if ("ticks" in a && waits.length) waits[waits.length - 1]! += a.ticks;
       continue;
     }

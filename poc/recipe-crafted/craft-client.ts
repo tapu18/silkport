@@ -16,14 +16,16 @@ export class CraftClient extends ProtocolClient {
   readonly #slots: Map<string, Held>;
   readonly #recipes: Map<string, number>;
   readonly #answers: Map<number, any>;
+  readonly #items: Map<number, any>;
   #request = -1;
   readonly #window: {open?: {window_id: unknown; window_type: unknown}};
   readonly #runtime: {id: bigint; block?: number};
 
   constructor(name: string) {
-    const slots = new Map<string, Held>(), recipes = new Map<string, number>(), answers = new Map<number, any>();
+    const items = new Map<number, any>(), slots = new Map<string, Held>(), recipes = new Map<string, number>(), answers = new Map<number, any>();
     const window: {open?: any} = {}, runtime: {id: bigint; block?: number} = {id: 0n};
     const set = (slot: number, item: any) => {
+      if (item.network_id) items.set(slot, item); else items.delete(slot);
       if (item.network_id) slots.set(key(inventory(slot)), {stack: item.stack_id ?? 0, count: item.count});
       else slots.delete(key(inventory(slot)));
     };
@@ -46,7 +48,7 @@ export class CraftClient extends ProtocolClient {
         answers.set(response.request_id, response);
       }
     });
-    this.#slots = slots; this.#recipes = recipes; this.#answers = answers; this.#window = window; this.#runtime = runtime;
+    this.#slots = slots; this.#items = items; this.#recipes = recipes; this.#answers = answers; this.#window = window; this.#runtime = runtime;
   }
 
   #info(at: Slot, stack = this.#slots.get(key(at))?.stack ?? 0) {
@@ -79,6 +81,20 @@ export class CraftClient extends ProtocolClient {
       ...cells.map(slot => ({type_id: "consume", count: 1, source: this.#info(cell(slot))})),
       {type_id: "drop", count: result, source: this.#info({container: "creative_output", slot: 50}, id), randomly: false},
     ]);
+  }
+  /** Throw items of the open screen, such as those on the cursor. */
+  dropFrom(from: Slot, count: number): Promise<string> {
+    return this.#send(() => [{type_id: "drop", count, source: this.#info(from), randomly: false}]);
+  }
+  /** The drop key without a screen. It still uses the old transaction. */
+  dropKey(slot: number, count: number): void {
+    const held = this.#items.get(slot);
+    if (!held) throw Error(`slot ${slot} is empty`);
+    const rest = held.count - count, empty = {network_id: 0, count: 0, metadata: 0, has_stack_id: false, block_runtime_id: 0, extra: held.extra};
+    this.queue("inventory_transaction", {transaction: {legacy: {legacy_request_id: 0}, transaction_type: "normal", transaction_data: {}, actions: [
+      {source_type: "world_interaction", flags: 0, slot: 0, old_item: empty, new_item: {...held, count}},
+      {source_type: "container", window_id: 0, slot, old_item: held, new_item: rest ? {...held, count: rest} : empty},
+    ]}});
   }
   takeFromContainer(from: number, to: number, count: number, container = "container"): Promise<string> {
     const held = this.#slots.get(key({container: "container", slot: from}));

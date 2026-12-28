@@ -75,6 +75,8 @@ npm run fuzz:functions -- --programs /tmp/minimal.json              # 手で書�
 gh workflow run version-canary.yml --ref main -f only_fuzz=true
 ```
 
+seed が実行ごとに変わり、変更と関係のない差でも落ちるので、PR では `version-canary.yml` を変えてもこのジョブを飛ばす（#1756）。ジョブの定義を変えた PR では、上の `--ref` をそのブランチにして流し、結果を PR に書く。
+
 ## 見つけた差の起票
 
 照合や版差の調査など、機械的に見つけた Java との差は、許諾作品に出る形かどうかで優先を決める（#1698）。[起票の共通の規則](workflow.md#別の作業を起票する)（重複の確認、状態ラベルを付けないこと）にも従う。

@@ -1,0 +1,26 @@
+{
+  "java": "1.20.4",
+  "state": {
+    "scores": {
+      "t": {
+        "#thrown_delay": 40,
+        "#thrown_same": 1,
+        "#same": 0,
+        "#returned": 1,
+        "#thrown_has": 1,
+        "#summoned_has": 0,
+        "#died_origin": 0,
+        "#has": 0,
+        "#died_same": 0,
+        "#differs": 0,
+        "#summoned_same": 0,
+        "#died_has": 0,
+        "#summoned_delay": 0,
+        "#origin": 0,
+        "#summoned_origin": 0,
+        "#thrown_origin": 1,
+        "#thrown_delay_10": 30
+      }
+    }
+  }
+}

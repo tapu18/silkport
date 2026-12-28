@@ -1,5 +1,6 @@
 import { tickAttributes, trackAttributes } from "./attributes.ts";
 import { tickStopped, trackStopped } from "./no-ai.ts";
+import { setPotionRules, tickPotions, trackPotions } from "./potions.ts";
 import { trackPassengers } from "./passengers.ts";
 import { trackDecodedNbt } from "./decoded-nbt.ts";
 import { trackDisplays } from "./display.ts";
@@ -69,6 +70,7 @@ trackAttributes();
 trackStopped();
 trackPassengers();
 trackDamage();
+trackPotions();
 trackDecodedNbt();
 trackDisplays(data.displayModels, data.itemModels);
 registerScoreCriteria(() => session, startup, data.minedBlocks);
@@ -97,6 +99,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setItemListArrays(data.itemListArrays === true);
   setBundlesListOne(data.bundlesListOne === true);
   setLowInteractionEyes(data.lowInteractionEyes === true);
+  setPotionRules(data.potionRules);
   setSavedLoot(data.savedLoot ?? [], storedSavedLoot(), properties.set);
   setRecipeResults(data.recipeResults ?? [], new Map(data.itemIds));
   setLoadBlockRegistry(new LoadBlockRegistry(data.loadBlocks ?? [], data.structureTemplates ?? [], storedLoadBlocks(), properties.set));
@@ -156,6 +159,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       tickSpectators();
       tickAttributes();
       tickStopped();
+      tickPotions();
     }, () => {
       fillSavedLoot(state);
       forgetReplaced();

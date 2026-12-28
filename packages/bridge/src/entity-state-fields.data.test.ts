@@ -57,5 +57,6 @@ it("validates and converts entity state fields as Java loads them", () => {
 it("defers chains that read a UUID, which may assign one", () => {
   expect(entityNbtNeedsWritablePhase(parse("data modify storage a:b c set from entity @e[limit=1] UUID"))).toBe(true);
   expect(entityNbtNeedsWritablePhase(parse("execute if data entity @e[limit=1] Owner run say hi"))).toBe(true);
+  expect(entityNbtNeedsWritablePhase(parse("data modify storage a:b c set from entity @e[limit=1] Thrower"))).toBe(true);
   expect(entityNbtNeedsWritablePhase(parse("data get entity @e[limit=1] Health"))).toBe(false);
 });
