@@ -1,5 +1,5 @@
-import { GameMode, system, world, type Container, type Entity, type Player } from "@minecraft/server";
-import type { ActionResult, BlockFace, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages } from "../../../bridge/src/probe-contract.ts";
+import { BlockVolume, GameMode, system, world, type Container, type Entity, type Player } from "@minecraft/server";
+import type { ActionResult, BlockFace, BlockSpot, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages } from "../../../bridge/src/probe-contract.ts";
 import { entities } from "../data.js";
 import { dispatchEntityInteraction, isLockedFor, probeHooks, RuntimeSession, session } from "../main.js";
 import { failureReason } from "./failure-reasons.ts";
@@ -148,11 +148,48 @@ async function simulate(request: object, ticks = 20): Promise<void> {
 /** A real player cannot reach farther, and GameTest does not check it. */
 const reach = 7;
 function checkReach(player: Player, at: Position): void {
-  const head = player.getHeadLocation(), distance = Math.hypot(at[0] - head.x, at[1] - head.y, at[2] - head.z);
+  const distance = headDistance(player, vector(at));
   if (distance > reach) throw Error(`too far: ${distance.toFixed(1)} blocks`);
 }
 
 const center = ([x, y, z]: Position): Position => [x + 0.5, y + 0.5, z + 0.5];
+const headDistance = (player: Player, {x, y, z}: {x: number; y: number; z: number}): number => {
+  const head = player.getHeadLocation();
+  return Math.hypot(x - head.x, y - head.y, z - head.z);
+};
+
+/** The nearest block of the type between two corners. A button that is still pressed is passed over: nobody can press it. */
+function findBlock(player: Player, {block, from, to}: Extract<BlockSpot, {block: string}>): Position {
+  const found = [...player.dimension.getBlocks(new BlockVolume(vector(from), vector(to)), {includeTypes: [block]}).getBlockLocationIterator()]
+    .map(({x, y, z}): Position => [x, y, z]);
+  const free = found.filter(at => blockAt(player, at)?.permutation.getAllStates().button_pressed_bit !== true);
+  if (!free.length) throw Error(found.length ? `every ${block} in the range is still pressed` : `no ${block} in the range`);
+  const away = (at: Position) => headDistance(player, vector(center(at)));
+  return free.reduce((best, at) => away(at) < away(best) ? at : best);
+}
+
+/** The middle of the nearest entity that a Bedrock selector finds from the player. */
+async function findEntity(player: Player, selector: string): Promise<Position> {
+  const id = "je2be:smoke_selected", found: Entity[] = [];
+  const handler = system.afterEvents.scriptEventReceive.subscribe(event => { if (event.id === id && event.sourceEntity) found.push(event.sourceEntity); });
+  try {
+    player.runCommand(`execute as ${selector} run scriptevent ${id}`);
+    await system.waitTicks(1);
+  } finally { system.afterEvents.scriptEventReceive.unsubscribe(handler); }
+  const middles = found.filter(entity => entity.isValid && entity.id !== player.id && entity.dimension.id === player.dimension.id)
+    .map(entity => entity.getAABB().center).sort((a, b) => headDistance(player, a) - headDistance(player, b));
+  if (!middles[0]) throw Error("no entity matches the selector");
+  return [middles[0].x, middles[0].y, middles[0].z];
+}
+
+async function look(player: Player, at: Position): Promise<void> {
+  await simulate({op: "look", to: vector(at)});
+  await system.waitTicks(2);
+  const head = player.getHeadLocation(), view = player.getViewDirection(), distance = headDistance(player, vector(at));
+  // Within 2.5 degrees; 0.4 were measured (#1745).
+  if (!halted() && ((at[0] - head.x) * view.x + (at[1] - head.y) * view.y + (at[2] - head.z) * view.z) / distance < 0.999) throw Error("the player does not look there");
+}
+
 const inventoryOf = (player: Player) => player.getComponent("minecraft:inventory")!.container!;
 
 /**
@@ -351,6 +388,16 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     }
     return simulate(action.do === "throw" ? {op: "throw", count: action.count} : {op: "use_item"});
   }
+  if (action.do === "look") return look(player, "entity" in action ? await findEntity(player, action.entity) : action.at);
+  if (action.do === "respawn") {
+    for (let tick = 0; !isDead(player); tick++) {
+      if (tick >= action.ticks) throw Error("the player did not die");
+      if (halted()) return;
+      await system.waitTicks(1);
+    }
+    // The world spawn's chunks may have to load.
+    return simulate({op: "respawn"}, 200);
+  }
   if (action.do === "hit") {
     return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), toward: action.toward && vector(action.toward), reach, ticks: action.ticks}, action.ticks + 20);
   }
@@ -366,7 +413,7 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     }
     throw Error("no interaction entity within 1 block of an entity with the tag");
   }
-  const {at} = action;
+  const at = "from" in action ? findBlock(player, action) : action.at;
   if (action.do === "use") return useOnBlock(player, at, action.face);
   if (action.do === "put" || action.do === "take") {
     const block = blockAt(player, at), container = block?.getComponent("minecraft:inventory")?.container;
@@ -428,6 +475,8 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
   await rightClick(player, target);
 }
 
+const isDead = (player: Player) => player.getComponent("minecraft:health")?.currentValue === 0;
+
 /** Do the work's operations in order and report each one, until the runtime stops (#1520). */
 async function runActions(player: Player | undefined): Promise<void> {
   for (const [index, action] of actions.entries()) {
@@ -436,7 +485,7 @@ async function runActions(player: Player | undefined): Promise<void> {
     let error: string | undefined;
     try {
       if (!player?.isValid) throw Error("the simulated player is not in the world");
-      if (player.getComponent("minecraft:health")?.currentValue === 0) throw Error("the simulated player is dead");
+      if (action.do !== "respawn" && isDead(player)) throw Error("the simulated player is dead");
       await perform(player, action);
     } catch (e) { error = String(e); }
     for (let tick = 0; tick < action.ticks && !halted(); tick++) await system.waitTicks(1);

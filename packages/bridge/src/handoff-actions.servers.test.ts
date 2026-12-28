@@ -275,3 +275,102 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
     expect(at({ do: "walk", to: [20.5, -60, 1.5] })[2]).toBeCloseTo(20.5, 0);
   } finally { rmSync(work, { recursive: true, force: true }); }
 }, 600_000);
+
+/** Looking, blocks at a random place and the respawn, judged by the world's own state (#1745). */
+it("handoff:worlds looks, presses a button at a random place and respawns", async () => {
+  await setupJavaGrammar(javaGrammarSources().find((source) => source.version === fixedJavaVersion)!);
+  const work = mkdtempSync(join(tmpdir(), "je2be-handoff-look-"));
+  try {
+    const flag = (key: string) => `run data modify storage demo: ${key} set value 1`;
+    const lookingAt = (tag: string) => ({ type: "minecraft:entity_properties", entity: "this", predicate: {
+      "minecraft:type_specific/player": { looking_at: { "minecraft:nbt": `{Tags:["${tag}"]}` } },
+    } });
+    // Floor buttons on command blocks, which stand apart: a button also powers the command blocks beside its own.
+    const board: Vec3[] = Array.from({ length: 9 }, (_, i) => [18 + i % 3 * 2, -60, 6 + Math.floor(i / 3) * 2]);
+    const datapack: ScenarioDatapack = { functions: {
+      "demo:tick": [
+        `execute as @a if predicate demo:above ${flag("above")}`,
+        `execute as @a if predicate demo:beside ${flag("beside")}`,
+        `execute if data storage demo: {died:1} positioned 34.5 -60 34.5 if entity @a[distance=..0.8] ${flag("at_world_spawn")}`,
+        `execute if data storage demo: {died:2} positioned 40.5 -60 8.5 if entity @a[distance=..0.8] ${flag("at_own_spawn")}`,
+      ],
+      "demo:place": ["execute store result score #spot demo run random value 0..8",
+        ...board.map(([x, y, z], i) => `execute if score #spot demo matches ${i} run setblock ${x} ${y + 1} ${z} stone_button[face=floor]`)],
+      "demo:found": ["scoreboard players add #found demo 1", "fill 18 -59 6 22 -59 10 air", "execute if score #found demo matches ..2 run schedule function demo:place 10t"],
+      "demo:gear": ["give @a iron_axe"],
+      // The world spawn moves after the player has come.
+      "demo:die": ["setworldspawn 34 -60 34", "data modify storage demo: died set value 1", "kill @a"],
+      "demo:later": ["spawnpoint @a 40 -60 8", "execute in the_nether run tp @a 6.5 120 6.5", "schedule function demo:die_again 40t"],
+      "demo:die_again": ["data modify storage demo: died set value 2", "kill @a"],
+    }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } }, predicates: { "demo:above": lookingAt("demo_above"), "demo:beside": lookingAt("demo_beside") } };
+    const buttons: [Vec3, string][] = [[[4, -59, 4], "gear"], [[8, -59, 4], "place"], [[12, -59, 4], "die"], [[15, -59, 4], "later"]];
+    const java = await startScenarioJava(datapack);
+    try {
+      await java.exec("tick freeze");
+      const log: string[] = [];
+      for (const run of ["forceload add 0 0 47 47", "gamerule spawn_mobs false", "scoreboard objectives add demo dummy", "setworldspawn 6 -60 8"]) await javaAction(java, { run }, log);
+      await loadScenarioDatapack(java, datapack, log);
+      await javaAction(java, { commandBlocks: [...buttons, ...board.map((pos): [Vec3, string] => [pos, "found"])].map(([pos, name]) => ({
+        pos, kind: "impulse" as const, facing: "south" as const, alwaysActive: false, command: `function demo:${name}`,
+      })) }, log);
+      for (const [[x, y, z]] of buttons) {
+        await javaAction(java, { run: `setblock ${x} ${y} ${z + 1} ${javaButton({ label: "", pos: [x, y, z + 1], facing: "south" }, false)}` }, log);
+      }
+      for (const run of ["setblock 7 -60 24 oak_log", 'summon interaction 6.5 -54 20.5 {Tags:["demo_above"]}', 'summon interaction 12.5 -59 20.5 {Tags:["demo_beside"]}']) {
+        await javaAction(java, { run }, log);
+      }
+      await java.dump({});
+      cpSync(java.worldDirectory, join(work, "world"), { recursive: true });
+    } finally { await java.stop(); }
+
+    const judge = (key: string, value: number) => ({ do: "expect", storage: "demo:", key, value });
+    const found = (value: number) => ({ do: "expect", score: "#found", objective: "demo", value });
+    const range = { do: "press", block: "minecraft:stone_button", from: [18, -59, 6], to: [22, -59, 10] };
+    const gear = { do: "press", block: "minecraft:stone_button", from: [6, -60, 8], to: [2, -58, 3] };
+    // [operation, the error when the player cannot do it]
+    const steps: [{ do: string; [key: string]: unknown }, string?][] = [
+      [{ do: "move", to: [6.5, -60, 16.5] }],
+      [judge("above", 1), "expected 1, found nothing"],
+      [{ do: "look", at: [6.5, -53.5, 20.5] }],
+      [judge("above", 1)],
+      [judge("beside", 1), "expected 1, found nothing"],
+      [{ do: "look", entity: "@e[tag=demo_nowhere]" }, "no entity matches the selector"],
+      [{ do: "look", entity: "@e[type=je2be:interaction,tag=demo_beside]" }],
+      [judge("beside", 1)],
+      [{ do: "move", to: [6.5, -60, 7.5] }],
+      [{ ...gear, ticks: 1 }],
+      [{ ...gear, ticks: 30 }, "is still pressed"],
+      [{ do: "press", at: [8, -59, 5], label: "place" }],
+      [range, "too far"],
+      [{ do: "move", to: [20.5, -60, 12.5] }],
+      ...[1, 2, 3].flatMap((n): typeof steps => [[{ ...range, ticks: 20 }], [found(n)]]),
+      [range, "no minecraft:stone_button in the range"],
+      [{ do: "move", to: [7.5, -60, 22.5] }],
+      [{ do: "hold", item: "minecraft:iron_axe" }],
+      [{ do: "use", block: "minecraft:oak_log", from: [4, -60, 23], to: [10, -58, 26], face: "north" }],
+      [{ do: "expect", at: [7, -60, 24], block: "minecraft:stripped_oak_log" }],
+      [{ do: "respawn" }, "the player did not die"],
+      [{ do: "move", to: [12.5, -60, 7.5] }],
+      [{ do: "press", at: [12, -59, 5], label: "die" }],
+      [{ do: "jump" }, "the simulated player is dead"],
+      [{ do: "respawn" }],
+      [judge("at_world_spawn", 1)],
+      // The player can act again, and comes back from the Nether, where the work sends it, to its own spawn point.
+      [{ do: "move", to: [15.5, -60, 7.5] }],
+      [{ do: "press", at: [15, -59, 5], label: "later" }],
+      [{ do: "respawn", ticks: 100 }],
+      [judge("at_own_spawn", 1)],
+    ];
+    const file = join(work, "actions.json"), out = join(work, "out");
+    writeFileSync(file, JSON.stringify({ actions: steps.map(([step]) => ({ ticks: step.do === "expect" ? 20 : 5, ...step })) }));
+    spawnSync(process.execPath, [join(repoRoot, "tools/handoff-worlds.ts"), "--maps-only", "--out", out, "--ticks", "60",
+      "--map", `look=${join(work, "world")}`, "--actions", `look=${file}`], { cwd: repoRoot, stdio: "inherit", timeout: 500_000 });
+    const { worlds } = JSON.parse(readFileSync(join(out, "handoff.json"), "utf8")) as { worlds: World[] };
+    const actions = worlds[0]!.bedrockActions!.player.actions;
+    console.log(actions.map((action, i) => `${i} ${JSON.stringify(steps[i]![0])} ${action.error ?? "ok"} ${action.position}`).join("\n"));
+    expect(actions.map(({ done, stopped }) => [done, stopped])).toEqual(steps.map(([, error]) => [error === undefined, false]));
+    for (const [i, [, error]] of steps.entries()) if (error) expect(actions[i]!.error).toContain(error);
+    // It did leave for the Nether.
+    expect(actions[steps.findIndex(([step]) => step.label === "later")]!.position![1]).toBeGreaterThan(0);
+  } finally { rmSync(work, { recursive: true, force: true }); }
+}, 600_000);
