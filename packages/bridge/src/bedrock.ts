@@ -32,8 +32,11 @@ export interface BedrockStartOptions {
    * "check" で違いがあれば stop と restart が失敗する
    */
   skipLines?: "skip" | "check" | undefined;
-  /** 変換したワールドのランタイムで、関数の行をクロージャに組み立てて動かす（#1627）。skipLines と同時に使える */
-  closures?: boolean;
+  /**
+   * 変換したワールドのランタイムは、関数の行をクロージャに組み立てて動かす（#1627、既定で有効 #1718）。false は解釈に戻す。
+   * true は既定のまま、停止時に組み立てた行の数を出し、クロージャが入っていなければ stop と restart が失敗する
+   */
+  closures?: boolean | undefined;
 }
 
 /** 使い回しの検証モードで流す指定か（定期の全件。docs/runtime-architecture.md「使い回しの検証モード」） */
@@ -44,8 +47,12 @@ export const skipLines = (): "skip" | "check" | undefined => {
   if (value && value !== "skip" && value !== "check") throw new Error("JE2BE_SKIP_LINES は skip か check");
   return value ? value as "skip" | "check" : undefined;
 };
-/** #1627 の切り替えを入れて流す指定。JE2BE_CLOSURES=1 */
-export const closures = (): boolean => process.env.JE2BE_CLOSURES === "1";
+/** 関数を解釈に戻すか（JE2BE_CLOSURES=0）、クロージャの件数を出すか（1）の指定。なければ製品の既定のまま */
+export const closures = (): boolean | undefined => {
+  const value = process.env.JE2BE_CLOSURES;
+  if (value && value !== "0" && value !== "1") throw new Error("JE2BE_CLOSURES は 0 か 1");
+  return value ? value === "1" : undefined;
+};
 /** 使い回しの検証か行を飛ばす切り替えのために、続けて行う操作を 1 つの tick の中で呼ぶか */
 export const reusesInTick = (): boolean => verifyReuse() || skipLines() !== undefined;
 const SKIPS = { mismatch: "JE2BE_SKIP_MISMATCH ", counts: "JE2BE_SKIP_COUNTS ", request: "je2be:skips" };
@@ -212,8 +219,8 @@ export class BedrockServer {
     else opts.verifyReuse = false;
     if (opts.skipLines && existsSync(join(initPack, "scripts", "main.js"))) installPackProbe(initPack, "skip-lines", { mode: opts.skipLines, ...SKIPS });
     else opts.skipLines = undefined;
-    if (opts.closures && existsSync(join(initPack, "scripts", "main.js"))) installPackProbe(initPack, "closures", CLOSURES);
-    else opts.closures = false;
+    if (opts.closures !== undefined && existsSync(join(initPack, "scripts", "main.js"))) installPackProbe(initPack, "closures", { on: opts.closures, ...CLOSURES });
+    else opts.closures = undefined;
   }
 
   /** 準備済みのワールドでサーバーを起動し、検証パックと読み込み範囲が使えるまで待つ。 */
@@ -374,11 +381,12 @@ export class BedrockServer {
     return found.length ? `${message}\n${found.join("\n")}` : undefined;
   }
 
-  /** クロージャの切り替え（#1627）が、起動したランタイムに入っていたか。 */
+  /** クロージャ（#1627）の有無が、起動したランタイムで指定どおりだったか。 */
   private async closureProblem(): Promise<string | undefined> {
-    if (!this.opts.closures) return undefined;
+    const { closures } = this.opts;
+    if (closures === undefined) return undefined;
     try {
-      return (JSON.parse(await this.probeCounts(CLOSURES)) as ClosureCounts).on ? undefined : "クロージャの切り替えが入っていない（#1627）";
+      return (JSON.parse(await this.probeCounts(CLOSURES)) as ClosureCounts).on === closures ? undefined : `関数の動かし方が指定（${closures ? "クロージャ" : "解釈"}）と違う（#1627）`;
     } catch (error) { return `クロージャの件数を読めない: ${error}`; }
   }
   private async probeCounts(marks: { counts: string; request: string }): Promise<string> {

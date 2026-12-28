@@ -10,6 +10,7 @@ import type { CommandResult, ExecutionResult } from "../../packages/core/src/run
 import { copyPlainNbt, setNbtPath } from "../../packages/core/src/runtime/nbt-mutation.ts";
 import { getNbtPath } from "../../packages/core/src/runtime/nbt-path.ts";
 import { ambiguousBlock, blockCandidates, namesBlock } from "../../packages/core/src/runtime/world.ts";
+import { probeHooks } from "../../packages/runtime-host/src/probe-hooks.ts";
 import { generatedHook } from "./hook.ts";
 
 /** コマンドか関数の結果。number は成功、string は失敗の理由、undefined は結果なし（`return` のない関数）。 */
@@ -260,6 +261,8 @@ export function useMode(mode: Mode): void {
 
 /** 生成したモジュールを、差し込み口につなぐ。複数渡すと `generated.use` で切り替える。 */
 export function installGenerated(...modules: readonly GeneratedModule[]): void {
+  // 比べる相手は解釈なので、製品が既定で使うクロージャ（#1718）は入れない。
+  probeHooks.closures = false;
   const sessions = new WeakMap<RuntimeState, {writing?: Writing}>();
   type Entry = {rt: GeneratedRuntime; lookup: (id: string) => GeneratedFunction | undefined};
   const runtimes = new WeakMap<RuntimeState, (Entry | undefined)[]>();
