@@ -886,7 +886,6 @@
     "scores.ok"
   ],
   "knownDiffs": {
-    "scores.r.#eye_c": "牛の目の高さが BDS の頭の位置と違う（#801）",
-    "scores.r.#eye_i": "Java の interaction は大きさが既定（1×1）のときだけ目の高さが 0 になる（#801）"
+    "scores.r.#eye_c": "牛の目の高さが BDS の頭の位置と違う（#801）"
   }
 }
