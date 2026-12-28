@@ -37,6 +37,9 @@
         "height": 1.8
       },
       "minecraft:persistent": {},
+      "minecraft:knockback_resistance": {
+        "value": 1
+      },
       "minecraft:health": {
         "value": 20,
         "max": 20

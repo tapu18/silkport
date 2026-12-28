@@ -273,6 +273,11 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 
 この表の 5 種類は、Java と同じく、近くの爆発（ウィンドチャージ・TNT）で動かず、消えない。石や溶岩の中、奈落でも残り、`kill` では消える（[実測](../findings/04-Script-API/1742-explosions.md)）。
 
+`mannequin` の代替エンティティは、`immovable` と `Invulnerable` を指定した固定の NPC を基準にし、近くの爆発（ウィンドチャージ・TNT）で動かず、体力も減らない。両方を指定した個体は Java と一致する（[実測](../findings/04-Script-API/1752-mannequin-explosions.md)）。指定のない個体には次の差が残り、変換時に近似の警告を出す。
+
+- `immovable` のない個体は、Java では爆発で飛ばされるが、BE ではその場に残る。
+- `Invulnerable` のない個体は、Java では近くの TNT で死ぬが、BE では残る。
+
 この表の 5 種類と、選べる額縁は、Java と同じく感圧板を押さず、トリップワイヤーにも反応しない（[実測](../findings/04-Script-API/1763-pressure-plates.md)）。BE では重なるだけで反応するため、同じマスの中で 0.3〜0.5 ブロックまで上げて置き、コマンドには Java の座標で答える。次の差が残る。
 
 - 感圧板・トリップワイヤーのマスにある `block_display`・`item_display` は、上げた分だけ高く見える。`interaction` のクリックできる範囲も同じだけ上がる。

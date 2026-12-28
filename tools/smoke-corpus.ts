@@ -12,7 +12,7 @@ import { installPackProbe } from "../packages/bridge/src/pack-probe.ts";
 import { createSpawnedPlayerPack } from "../packages/bridge/src/simulated-player.ts";
 import { paths, repoRoot } from "../packages/bridge/src/paths.ts";
 import { ServerProcess } from "../packages/bridge/src/process.ts";
-import { DirLock, freeUdpPort } from "../packages/bridge/src/resources.ts";
+import { DirLock, freeBedrockPorts } from "../packages/bridge/src/resources.ts";
 import { acquireServerTestLock } from "../packages/bridge/src/server-test-lock.ts";
 import { isFailureReason, reasonOrigins, type FailureReason, type ReasonOrigin } from "../packages/runtime-host/src/probe/failure-reasons.ts";
 import type { ReuseCounts } from "../packages/runtime-host/src/probe/reuse-compare.ts";
@@ -146,6 +146,7 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
   const allowCheats = dat.root.tag.value.get("cheatsEnabled")?.value === 1;
   if (player) addSpawnedPlayer(world, dat);
   const defaults = readFileSync(join(paths.bedrockServer, "server.properties"), "utf8");
+  const ports = await freeBedrockPorts();
   const options = {
     "level-name": "smoke",
     "allow-cheats": String(allowCheats),
@@ -155,8 +156,8 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
     "content-log-console-output-enabled": "true",
     "content-log-file-enabled": "false",
     "content-log-level": "info",
-    "server-port": await freeUdpPort("udp4"),
-    "server-portv6": await freeUdpPort("udp6"),
+    "server-port": ports.v4,
+    "server-portv6": ports.v6,
     "transport": "raknet",
   };
   writeFileSync(join(bdsDir, "server.properties"), defaults.split(/\r?\n/).filter(line => !Object.hasOwn(options, line.split("=")[0]!))
@@ -247,7 +248,7 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
     }
     if (started && end !== undefined && player?.actions?.length) {
       // A tick can take half a second, and an action waits up to 200 ticks for chunks besides its own ticks.
-      const own = (action: PlayerAction) => action.do === "stand" ? action.hold : action.do === "walk" ? 1200 : action.do === "hit" ? action.ticks : 0;
+      const own = (action: PlayerAction) => action.do === "stand" ? action.hold : action.do === "walk" ? 1200 : action.do === "hit" || action.do === "respawn" ? action.ticks : 0;
       const ticks = player.actions.reduce((sum, action) => sum + action.ticks + own(action) + 200, 0);
       await proc.waitFor(line => line.includes(marker + "action_done"), 60_000 + ticks * 500, "player actions").catch(() => {});
     }

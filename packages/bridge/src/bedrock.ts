@@ -7,7 +7,7 @@ import { installPackProbe } from "./pack-probe.ts";
 import { paths } from "./paths.ts";
 import type { ClosureCounts } from "./probe-contract.ts";
 import { ServerProcess } from "./process.ts";
-import { DirLock, freeUdpPort } from "./resources.ts";
+import { DirLock, freeBedrockPorts } from "./resources.ts";
 
 export interface BedrockStartOptions {
   /** 追加で読み込むビヘイビアーパックのディレクトリ（manifest.json を含む） */
@@ -94,8 +94,9 @@ async function writeProperties(dir: string, level: string, allowCheats = true): 
   set("content-log-console-output-enabled", "true");
   set("content-log-level", "info");
   // 同じマシンで複数のBDSを動かせるよう、毎回空きポートを使う
-  set("server-port", String(await freeUdpPort("udp4")));
-  set("server-portv6", String(await freeUdpPort("udp6").catch(() => freeUdpPort("udp4"))));
+  const ports = await freeBedrockPorts();
+  set("server-port", String(ports.v4));
+  set("server-portv6", String(ports.v6));
   writeFileSync(file, text);
 }
 

@@ -187,9 +187,18 @@ export interface SmokeClick {
  * `crawl` lies down, and stands up again with `on: false`: a simulated player does not lie down by itself under a low ceiling (#1609).
  */
 export type BlockFace = "up" | "down" | "north" | "south" | "west" | "east";
+/** One block, or the block of a Bedrock type that is nearest to the player between two corners, for a work that puts it at a random place (#1745). */
+export type BlockSpot = { at: [x: number, y: number, z: number] } | { block: string; from: [x: number, y: number, z: number]; to: [x: number, y: number, z: number] };
+
 export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "move"; to: [x: number, y: number, z: number]; dimension?: "overworld" | "nether" | "the_end"; land?: boolean }
-  | { do: "press" | "break"; at: [x: number, y: number, z: number] }
+  | { do: "press" } & BlockSpot
+  | { do: "break"; at: [x: number, y: number, z: number] }
+  /** `entity` is a Bedrock selector. The player looks at the middle of the nearest match. */
+  | { do: "look"; at: [x: number, y: number, z: number] }
+  | { do: "look"; entity: string }
+  /** Waits up to `ticks` for the player's death first. */
+  | { do: "respawn" }
   | { do: "stand"; at: [x: number, y: number, z: number]; hold: number }
   | { do: "right_click" | "left_click"; at: [x: number, y: number, z: number] }
   /** The interaction beside the nearest entity with the tag, for a work whose own choice, such as an opponent's, decides where. */
@@ -201,7 +210,7 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "pack"; item: string; count: number }
   | { do: "walk"; to: [x: number, y: number, z: number] }
   | { do: "throw"; count: number; toward?: [x: number, y: number, z: number] }
-  | { do: "use"; at: [x: number, y: number, z: number]; face: BlockFace }
+  | { do: "use"; face: BlockFace } & BlockSpot
   /** `slot` is the container's. With `swap`, what `put` finds in the slot comes to the inventory in the same tick, as a click with the item on the cursor does. */
   | { do: "put" | "take"; at: [x: number, y: number, z: number]; item: string; count: number; slot?: number; swap?: boolean }
   /** With `at`, only an entity within 1 block of it. With `toward`, the player looks there, and hits when the entity crosses the line of sight. */
