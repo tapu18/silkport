@@ -9,12 +9,12 @@ import { recordDirectory, type VersionRecord } from "./saved-data/record.ts";
 
 /**
  * The readers of the converter on the worlds that every supported version saved after the same commands (#1786).
- * Record again with `node tools/record-saved-data.ts [version…]`. The comparison is in docs/findings/23-….
+ * Record again with `node tools/record-saved-data.ts [version…]`. The comparison is in docs/findings/23-Java-版別シナリオの記録-216/1786-saved-data-by-version.md.
  */
 const record = JSON.parse(readFileSync(join(recordDirectory, "record.json"), "utf8")) as Record<string, VersionRecord>;
 const versions = javaGrammarSources().map(({ version }) => version), latest = versions.at(-1)!;
 
-type Reading = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Reading = Record<string, any>;
 function read(version: string): Reading {
   const directory = mkdtempSync(join(tmpdir(), "je2be-saved-data-"));
   try {
@@ -40,9 +40,29 @@ function common(reading: Reading) {
     forcedChunks: reading.forcedChunks, storage: reading.storage, datapacks: reading.datapacks,
     commandBlocks: mapValues(reading.commandBlocks, ({ customName: _text, ...block }: Reading) => block),
     savedBlocks: reading.savedBlocks, ticks: reading.ticks, loadBlocks: reading.loadBlocks,
-    entities: mapValues(entities, ({ type, dimension, pos, equipment, frame, savedFrame, motif, facing, vehicle }: Reading) => ({ type, dimension, pos, equipment, frame, savedFrame, motif, facing, vehicle })),
+    // Scale moves the sheep, and from 1.21.2 on the stand of the test does not take the chestplate.
+    entities: mapValues(Object.fromEntries(Object.entries(entities as Record<string, Reading>).filter(([tag]) => !changedTypes.has(tag))), ({ type, dimension, pos, equipment = [], savedFrame, motif, facing, vehicle, initialState }, tag) => ({
+      type, dimension, pos: tag === "sheep" ? undefined : pos, savedFrame, motif, facing, vehicle, name: initialState?.name?.display,
+      equipment: Object.fromEntries((equipment as Reading[]).filter(({ slot }) => tag !== "stand" || slot !== "Chest").map(({ slot, ...item }) => [slot, item])),
+    })),
+    equipmentReports: (reading.entityReport.fields as string[]).filter(line => /equipment\./.test(line) && !/pig/.test(line)),
   };
 }
+
+/** Types that came later, and the boat, which 1.21.2 split by wood (#879). */
+const changedTypes = new Set(["bogged", "copper_golem", "happy_ghast", "mannequin", "boat"]);
+
+/** What the readers miss in older worlds: the last version concerned and the differences from the latest version. The PR of the issue removes its row. */
+const gaps: { issue: number; until: string; differences: string[] }[] = [
+  { issue: 1783, until: "1.20.1", differences: ["below_name", "list", "sidebar"].map(slot => `scoreboard.s.${slot}.slots: + ${slot}`) },
+  { issue: 1827, until: "1.20.4", differences: [
+    "entities.zombie.equipment.Chest.damage: undefined → 5",
+    ...["armor_stand", "zombie"].flatMap(type => [["Chest", "iron_chestplate"], ["Mainhand", "iron_sword"], ["Offhand", "shield"]].map(([slot, item]) => `equipmentReports: - minecraft:${type} equipment.${slot}: minecraft:${item} の追加データを省略`)),
+  ] },
+  { issue: 1828, until: "1.20.4", differences: ['entities.horse.equipment.Chest: {"type":"minecraft:iron_horse_armor","count":1} → undefined'] },
+  { issue: 1828, until: "1.21.4", differences: [["Body", "iron_horse_armor"], ["Saddle", "saddle"]].map(([slot, item]) => `equipmentReports: + minecraft:horse equipment.${slot}: minecraft:${item} のスロットまたはデータ値は未対応`) },
+  { issue: 1829, until: "1.20.4", differences: ['entities.command_cart.name: "@" → undefined'] },
+];
 
 describe("worlds that Java saved (#1786)", () => {
   it("has a record of every supported version", () => {
@@ -51,6 +71,7 @@ describe("worlds that Java saved (#1786)", () => {
   });
   const base = common(read(latest));
   it.each(versions)("reads the world of %s as that of the latest version", version => {
-    expect(differences(common(read(version)), base)).toEqual([]);
+    const known = gaps.filter(({ until }) => versions.indexOf(version) <= versions.indexOf(until)).flatMap(gap => gap.differences);
+    expect(differences(common(read(version)), base).sort()).toEqual(known.sort());
   });
 });

@@ -89,7 +89,7 @@ export function readings(directory: string): Record<string, unknown> {
     loadBlocks: () => inChunks(chunk => loadBlocksInChunk(chunk, "minecraft:overworld", known).table),
     entities: () => { const { entities, frames, paintingTags } = placed(); return Object.fromEntries([...entities, ...frames.map(({ entity }) => entity)].filter(({ tags }) => tags.includes("w")).map(entity => [entity.tags.filter(tag => tag !== "w").join() || entity.type, {
       ...entity, ...Object.fromEntries((["displayNbt", "markerNbt", "interactionNbt"] as const).filter(key => entity[key]).map(key => [key, nbtToPlain(parseSnbt(entity[key]!))])),
-    }] as const).concat(paintingTags.map(({ tags, motif, facing, pos }) => [tags.join(), { motif, facing, pos }] as never)).sort(([a], [b]) => a < b ? -1 : 1)); },
+    }] as const).concat(paintingTags.map(({ tags, motif, facing, pos }) => [tags.filter(tag => tag !== "w").join(), { motif, facing, pos }] as never)).sort(([a], [b]) => a < b ? -1 : 1)); },
     entityReport: () => { const { report } = placed(); const natural = "minecraft:strider"; const line = ({ type, field, reason }: { type: string; field: string; reason: string }) => `${type} ${field}: ${reason}`; return { skipped: report.skipped.filter(({ type }) => type !== natural).map(line).sort(), fields: report.fields.filter(({ type }) => type !== natural).map(line).sort(), frameItems: report.frameItems }; },
   };
   return Object.fromEntries(Object.entries(all).map(([id, read]) => {

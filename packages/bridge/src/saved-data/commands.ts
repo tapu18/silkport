@@ -102,7 +102,7 @@ export function worldSteps(dataVersion: number): Step[] {
   const name = (value: string) => `CustomName:${text(`{"text":"${value}"}`)}`;
   summon("pig", 32, 9, "pig", `${name("Pig")},CustomNameVisible:1b,Glowing:1b`); summon("zombie", 33, 9, "zombie", "IsBaby:1b,CanPickUpLoot:0b"); summon("stand", 34, 9, "armor_stand", "ShowArms:1b,Small:1b,Marker:1b,Invisible:1b,Pose:{Head:[10f,0f,0f]},DisabledSlots:4144959");
   summon("marker", 35, 9, "marker", 'data:{v:1,s:"x"}'); summon("interaction", 36, 9, "interaction", "width:2f,height:3f,response:1b");
-  summon("block display", 37, 9, "block_display", 'block_state:{Name:"minecraft:oak_log",Properties:{axis:"x"}},brightness:{sky:15,block:10},billboard:"center",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[1f,0f,0f],scale:[2f,1f,1f]}');
+  summon("block display", 37, 9, "block_display", `block_state:${dataVersion >= 5023 ? '{id:"minecraft:oak_log",properties:{axis:"x"}}' : '{Name:"minecraft:oak_log",Properties:{axis:"x"}}'},brightness:{sky:15,block:10},billboard:"center",transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[1f,0f,0f],scale:[2f,1f,1f]}`);
   summon("item display", 38, 9, "item_display", `item_display:"head",item:{id:"minecraft:diamond_sword",${components ? `count:1,components:{"minecraft:custom_model_data":${dataVersion >= 4189 ? "{floats:[3.0f]}" : "3"}}` : "Count:1b,tag:{CustomModelData:3}"}}`);
   summon("text display", 39, 9, "text_display", `text:${text('{"text":"Hello","color":"gold"}')},alignment:"left",background:1073741824,line_width:100,see_through:1b,shadow:1b`);
   add("wall", "fill 40 -57 12 47 -54 12 minecraft:stone");
@@ -121,7 +121,7 @@ export function worldSteps(dataVersion: number): Step[] {
   add("entity chest minecart", 'summon minecraft:chest_minecart 35.5 -57 11.5 {Tags:["w","cart"],NoGravity:1b,LootTable:"minecraft:chests/simple_dungeon"}');
   add("entity command minecart", 'summon minecraft:command_block_minecart 37.5 -57 11.5 {Tags:["w","command_cart"],NoGravity:1b,Command:"say cart"}');
   add("entity item", `summon minecraft:item 38.5 -57 11.5 {Tags:["w","item"],NoGravity:1b,Age:-32768s,PickupDelay:32767s,${held}}`);
-  add("entity falling block", 'summon minecraft:falling_block 33.5 -57 14.5 {Tags:["w","falling"],NoGravity:1b,Time:-100000,BlockState:{Name:"minecraft:sand"},DropItem:0b}');
+  add("entity falling block", `summon minecraft:falling_block 33.5 -57 14.5 {Tags:["w","falling"],NoGravity:1b,Time:-100000,BlockState:${dataVersion >= 5023 ? '"minecraft:sand"' : '{Name:"minecraft:sand"}'},DropItem:0b}`);
   add("entity cloud", `summon minecraft:area_effect_cloud 38.5 -50 14.5 {Tags:["w","cloud"],Duration:1000000,Radius:2f}`);
   add("entity rider", `summon minecraft:block_display 45.5 -57 4.5 {Tags:["w","carrier"],Passengers:[{id:"minecraft:villager",Tags:["w","rider"],NoAI:1b,Silent:1b}]}`);
   const equip = (tag: string, slot: string, ...items: string[]) => add(`equipment ${tag} ${slot}`, ...items.map(one => `item replace entity @e[tag=${tag},limit=1] ${slot} with minecraft:${one}`));
