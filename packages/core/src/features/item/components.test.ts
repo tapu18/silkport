@@ -43,6 +43,18 @@ it("delivers items whose look or use differs, with one warning of each kind", ()
   expect(spec("stone[entity_data={id:'pig'}]")).toBe("アイテムのコンポーネント minecraft:entity_data をこの値で再現できない");
 });
 
+it("gives potions their type and keeps their own effects for the runtime (#1790)", () => {
+  const contents = "{potion:'long_night_vision',custom_effects:[{id:'instant_damage',amplifier:28b,duration:-1}]}";
+  expect(spec(`splash_potion[potion_contents=${contents}]`)).toMatchObject({warnings: [], stack: {potion: "minecraft:long_nightvision", compared: parseSnbt(`{'minecraft:potion_contents':${contents}}`)}});
+  expect(spec("potion[potion_contents='swiftness']")).toMatchObject({warnings: [], stack: {potion: "minecraft:swiftness"}});
+  const lost = spec("lingering_potion[potion_contents={potion:'luck',custom_color:3,custom_effects:[{id:'glowing'},{id:'speed'}]}]");
+  if (typeof lost === "string") throw Error(lost);
+  expect(lost.stack.potion).toBeUndefined();
+  expect(lost.warnings.map(losesItemEffect)).toEqual([false, true]);
+  expect(lost.warnings[1]).toContain("minecraft:potion_contents（minecraft:luck、minecraft:glowing）");
+  for (const source of ["tipped_arrow[potion_contents='swiftness']", "stone[potion_contents={}]", "potion[potion_contents={custom_effects:[{}]}]"]) expect(spec(source)).toEqual(expect.any(String));
+});
+
 it("keeps text within the Bedrock limits and reports what changes", () => {
   const long = spec(`stone[custom_name='${"あ".repeat(86)}']`);
   expect(long).toMatchObject({stack: {name: "あ".repeat(85)}, warnings: [expect.stringContaining("255 バイト")]});
