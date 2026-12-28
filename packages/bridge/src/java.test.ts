@@ -89,6 +89,13 @@ it("keeps a separate log for each failed start (#860)", async () => {
   }
 });
 
+it("fails without waiting for the timeout when only RCON cannot open its port (#1746)", async () => {
+  const line = "[Server thread/WARN]: Unable to initialise RCON on 0.0.0.0:44835";
+  const error = await failStart(`echo '${line}'; exec sleep 60`, 60_000);
+  rmSync(error.logFile, { force: true });
+  expect(error.reason).toBe(`java server could not open RCON: ${line}`);
+}, 30_000);
+
 it("reports a missing java executable as a failed start", async () => {
   const dir = mkdtempSync(join(tmpdir(), "je2be-java-start-"));
   const error = await JavaServer.start({ runtime: { java: join(dir, "missing"), serverDirectory: dir } }).catch((e: unknown) => e);
