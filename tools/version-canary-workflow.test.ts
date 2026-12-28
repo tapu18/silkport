@@ -30,3 +30,21 @@ describe("paths of Version canary in a PR (#1720)", () => {
     expect(sources.filter((path) => !existsSync(new URL(path, root)) || !runs(path))).toEqual([]);
   });
 });
+
+describe("command-fuzz of Version canary (#1756)", () => {
+  const job = (name: string) => new RegExp(`^  ${name}:\\n((?:(?:    .*)?\\n)+)`, "m").exec(workflow)?.[1] ?? "";
+  const condition = (name: string) => /^    if: (.+)$/m.exec(job(name))?.[1];
+
+  it("is skipped only in a PR, because its seed changes with every run", () => {
+    expect(condition("command-fuzz")).toBe("${{ github.event_name != 'pull_request' }}");
+  });
+
+  it("does not stop the other jobs when it is skipped", () => {
+    expect(job("detect")).not.toMatch(/^    needs:/m);
+    expect(job("axis")).toMatch(/^    needs: detect$/m);
+    // always() がないと、needs のジョブが飛ばされたときに report も飛ばされる
+    expect(job("report")).toMatch(/^    needs: \[detect, axis, command-fuzz\]$/m);
+    expect(condition("report")).toBe("${{ always() && !inputs.only_fuzz }}");
+    expect(job("report")).toContain("github.event_name == 'schedule' && needs.command-fuzz.result != 'success'");
+  });
+});
