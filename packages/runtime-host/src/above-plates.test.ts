@@ -1,11 +1,13 @@
 import type { Entity, Vector3 } from "@minecraft/server";
 import { expect, it, vi } from "vitest";
 
-const spots = vi.hoisted(() => ({blocks: new Map<string, string>()}));
-vi.mock("@minecraft/server", () => ({system: {currentTick: 0}, world: {}}));
+const spots = vi.hoisted(() => ({blocks: new Map<string, string>(), events: {} as Record<string, (event: any) => void>}));
+vi.mock("@minecraft/server", () => ({system: {currentTick: 0, runInterval: () => {}}, world: {
+  afterEvents: new Proxy({}, {get: (_, name: string) => ({subscribe: (listener: (event: any) => void) => { spots.events[name] = listener; }})}),
+}}));
 vi.mock("./display.ts", () => ({placeText: () => {}}));
 vi.mock("./block-writes.ts", () => ({position: () => undefined, writtenBounds: () => undefined}));
-const { javaLocation, raisedBy, settleAbovePlates } = await import("./above-plates.ts");
+const { javaLocation, raisedBy, settleAbovePlates, trackAbovePlates } = await import("./above-plates.ts");
 
 let ids = 0;
 function fake(typeId: string, location: Vector3, width = 0) {
@@ -76,6 +78,12 @@ it("keeps a stand-in that Java has below the world where Bedrock does not remove
   const marker = fake("je2be:marker", {x: 0.5, y: -100, z: 0.5});
   settleAbovePlates(marker);
   expect(marker.location.y).toBe(-80);
+  expect(javaLocation(marker).y).toBe(-100);
+  // The world is loaded again.
+  trackAbovePlates();
+  spots.events.entityRemove!({removedEntityId: marker.id});
+  expect(javaLocation(marker).y).toBe(-80);
+  spots.events.entityLoad!({entity: Object.assign(marker, {isValid: true})});
   expect(javaLocation(marker).y).toBe(-100);
   marker.location = {x: 0.5, y: 64, z: 0.5};
   settleAbovePlates(marker);

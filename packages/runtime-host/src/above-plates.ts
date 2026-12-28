@@ -29,9 +29,11 @@ const isStandIn = (type: string) => type === "je2be:marker" || type === "je2be:i
 const liftOf = (type: string | undefined): number => type === undefined ? 0 : type.endsWith("pressure_plate") ? lifts.plate : /^minecraft:trip_?wire$/i.test(type) ? lifts.wire : 0;
 
 const isFrame = (type: string) => type === "je2be:item_frame" || type === "je2be:glow_item_frame";
-/** Bedrock removes them from somewhere between 16 and 21 blocks below the world. */
+/** Bedrock removes them from somewhere between 16 and 19 blocks below the world. */
 const VOID_DEPTH = 16;
 const lowest = (dimension: Dimension): number => dimension.heightRange.min - VOID_DEPTH;
+/** No dimension starts above 0, so most places need no look at its range. */
+const inVoid = (dimension: Dimension, y: number): boolean => y < 0 && y < lowest(dimension);
 
 /** Undefined outside the world and the loaded chunks, where there is no block to press. */
 function typeAt(dimension: Dimension, at: Vector3): string | undefined {
@@ -64,8 +66,8 @@ function liftAt(entity: Entity, {x, y, z}: Vector3): number {
 export function settleAbovePlates(entity: Entity): void {
   if (!isStandIn(entity.typeId)) return;
   const at = javaLocation(entity), floor = Math.floor(at.y);
-  const deepest = lowest(entity.dimension), sunk = at.y < deepest && !isFrame(entity.typeId);
-  const above = sunk ? deepest : at.y - floor < lifts.wire ? Math.max(at.y, floor + liftAt(entity, at)) : at.y;
+  const sunk = inVoid(entity.dimension, at.y) && !isFrame(entity.typeId);
+  const above = sunk ? lowest(entity.dimension) : at.y - floor < lifts.wire ? Math.max(at.y, floor + liftAt(entity, at)) : at.y;
   const carries = !sunk && above !== at.y && hasRider(entity), y = carries ? at.y : above;
   const before = entity.location.y;
   if (before !== y) entity.teleport({...at, y});
@@ -104,7 +106,7 @@ export function settleTeleported(dimension: string, origin: Position, command: s
 /** After entities moved to one place without a command that Bedrock ran. */
 export function settleMoved(dimension: string, at: Vector3): void {
   const target = world.getDimension(dimension);
-  if (at.y < lowest(target) || liftOf(typeAt(target, at))) settleIn(target, at, {x: 1, y: 1, z: 1});
+  if (inVoid(target, at.y) || liftOf(typeAt(target, at))) settleIn(target, at, {x: 1, y: 1, z: 1});
 }
 
 function restore(entity: Entity): void {
@@ -112,7 +114,7 @@ function restore(entity: Entity): void {
   if (typeof y !== "number") return;
   const at = entity.location, lift = at.y - Math.floor(at.y);
   if (y === at.y) carrying.set(entity.id, system.currentTick + SEATING_TICKS);
-  else if (at.y === lowest(entity.dimension) || Math.floor(y) === Math.floor(at.y) && (lift === lifts.plate || lift === lifts.wire)) raised.set(entity.id, {y, at});
+  else if (y < at.y && at.y === lowest(entity.dimension) || Math.floor(y) === Math.floor(at.y) && (lift === lifts.plate || lift === lifts.wire)) raised.set(entity.id, {y, at});
 }
 
 /** Riders leave in many ways, and Bedrock reports none of them. */
