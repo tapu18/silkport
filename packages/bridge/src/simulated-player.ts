@@ -211,6 +211,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
     // GameTest's interactWithBlock does not raise playerInteractWithBlock for a sign; using an item does (#589).
     else if (request.op === "useOnBlock") result = player.useItemOnBlock(new ItemStack(request.item), request.block, request.face, request.faceLocation);
     else if (request.op === "useHeldOnBlock") result = player.useItemInSlotOnBlock(player.selectedSlotIndex, request.block, request.face, request.faceLocation);
+    else if (request.op === "drop") result = player.dropSelectedItem();
     else if (request.op === "chat") result = player.chat(request.message) ?? null;
     else if (request.op === "command") result = player.runCommand(request.command).successCount;
     else if (request.op === "disconnect") player.disconnect();
@@ -224,8 +225,8 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
 `;
 
 export type SimulatedInput =
-  /** `disconnect` leaves the game. */
-  | { op: "use" | "stop" | "disconnect"; name: string }
+  /** `drop` throws the held stack. `disconnect` leaves the game. */
+  | { op: "use" | "stop" | "drop" | "disconnect"; name: string }
   | { op: "select"; name: string; slot: number }
   | { op: "interact" | "attack"; name: string; tag: string }
   /**

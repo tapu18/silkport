@@ -83,6 +83,12 @@ export class JavaClient {
     this.#send("container_close", varint(this.#window));
     this.#window = 0;
   }
+  /** The drop key without a screen: the whole held stack, or one item. */
+  drop(stack = true): void {
+    this.#send("player_action", varint(stack ? 4 : 5), blockPosition([0, 0, 0]), Buffer.from([0]), varint(0));
+  }
+  /** Throw what the cursor holds out of the screen. */
+  dropCursor(): void { this.click(-999); }
   /** Click a slot of the open screen, or of the player's own inventory screen. The server resends what a client would predict. */
   click(slot: number, button: "left" | "right" | "shift" | "throw" = "left"): void {
     this.#send("container_click", varint(this.#window), varint(0), short(slot), Buffer.from([button === "right" || button === "throw" ? 1 : 0]), varint(button === "shift" ? 1 : button === "throw" ? 4 : 0), varint(0), Buffer.from([0]));

@@ -65,6 +65,9 @@ export async function javaAction(java: JavaServer, a: Action, log: string[], inp
     const { player, block, face } = a.useOn, inFace = facePoint(face);
     const res = await java.rightClickFakePlayer(player, [block[0] + inFace.x, block[1] + inFace.y, block[2] + inFace.z]);
     log.push(`> ${player} use once on ${block.join(" ")} ${face}\n${res}`);
+  } else if ("drop" in a) {
+    if (!inputs) throw new ScenarioError("drop is only supported in play");
+    log.push(`> ${a.drop.player} dropStack once\n${await java.dropFakePlayer(a.drop.player)}`);
   } else if ("run" in a) {
     const res = await java.exec(a.run);
     log.push(`> ${a.run}\n${res}`);
