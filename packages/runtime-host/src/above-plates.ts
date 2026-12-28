@@ -8,6 +8,9 @@ import { attempt } from "./host-result.ts";
 // does, whatever its definition says (#1763, docs/findings/04-Script-API/1763-pressure-plates.md). So a stand-in whose place is in
 // such a block stays higher in the same block, and the runtime keeps answering with Java's place.
 
+// Below the world, Bedrock removes the stand-ins that it does not run as mobs, and Java keeps them (#1816). Those stay at a
+// height that it allows, in the same way. No block is there that could tell the difference.
+
 /** Java's height of an entity that is higher in Bedrock. */
 const property = "je2be:above_plate";
 const lifts = {plate: 0.3125, wire: 0.5};
@@ -22,8 +25,13 @@ const carrying = new Map<string, number>();
 const SEATING_TICKS = 40;
 const hasRider = (entity: Entity): boolean => isDisplayType(entity.typeId) && !!entity.getComponent("minecraft:rideable")?.getRiders().length;
 
-const isStandIn = (type: string) => type === "je2be:marker" || type === "je2be:interaction" || type === "je2be:item_frame" || type === "je2be:glow_item_frame" || isDisplayType(type);
+const isStandIn = (type: string) => type === "je2be:marker" || type === "je2be:interaction" || isFrame(type) || isDisplayType(type);
 const liftOf = (type: string | undefined): number => type === undefined ? 0 : type.endsWith("pressure_plate") ? lifts.plate : /^minecraft:trip_?wire$/i.test(type) ? lifts.wire : 0;
+
+const isFrame = (type: string) => type === "je2be:item_frame" || type === "je2be:glow_item_frame";
+/** Bedrock removes them from somewhere between 16 and 21 blocks below the world. */
+const VOID_DEPTH = 16;
+const lowest = (dimension: Dimension): number => dimension.heightRange.min - VOID_DEPTH;
 
 /** Undefined outside the world and the loaded chunks, where there is no block to press. */
 function typeAt(dimension: Dimension, at: Vector3): string | undefined {
@@ -56,8 +64,9 @@ function liftAt(entity: Entity, {x, y, z}: Vector3): number {
 export function settleAbovePlates(entity: Entity): void {
   if (!isStandIn(entity.typeId)) return;
   const at = javaLocation(entity), floor = Math.floor(at.y);
-  const above = at.y - floor < lifts.wire ? Math.max(at.y, floor + liftAt(entity, at)) : at.y;
-  const carries = above !== at.y && hasRider(entity), y = carries ? at.y : above;
+  const deepest = lowest(entity.dimension), sunk = at.y < deepest && !isFrame(entity.typeId);
+  const above = sunk ? deepest : at.y - floor < lifts.wire ? Math.max(at.y, floor + liftAt(entity, at)) : at.y;
+  const carries = !sunk && above !== at.y && hasRider(entity), y = carries ? at.y : above;
   const before = entity.location.y;
   if (before !== y) entity.teleport({...at, y});
   if (y !== at.y) {
@@ -95,7 +104,7 @@ export function settleTeleported(dimension: string, origin: Position, command: s
 /** After entities moved to one place without a command that Bedrock ran. */
 export function settleMoved(dimension: string, at: Vector3): void {
   const target = world.getDimension(dimension);
-  if (liftOf(typeAt(target, at))) settleIn(target, at, {x: 1, y: 1, z: 1});
+  if (at.y < lowest(target) || liftOf(typeAt(target, at))) settleIn(target, at, {x: 1, y: 1, z: 1});
 }
 
 function restore(entity: Entity): void {
@@ -103,7 +112,7 @@ function restore(entity: Entity): void {
   if (typeof y !== "number") return;
   const at = entity.location, lift = at.y - Math.floor(at.y);
   if (y === at.y) carrying.set(entity.id, system.currentTick + SEATING_TICKS);
-  else if (Math.floor(y) === Math.floor(at.y) && (lift === lifts.plate || lift === lifts.wire)) raised.set(entity.id, {y, at});
+  else if (at.y === lowest(entity.dimension) || Math.floor(y) === Math.floor(at.y) && (lift === lifts.plate || lift === lifts.wire)) raised.set(entity.id, {y, at});
 }
 
 /** Riders leave in many ways, and Bedrock reports none of them. */

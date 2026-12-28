@@ -116,6 +116,8 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   writeFileSync(join(dir, "entities", "interaction.json"), JSON.stringify(interactionDefinition({placed: [...entities, ...templateEntities].map(e => e.interactionNbt), commands: [chains, datapacks]})));
   // Replaces the vanilla definition, which `summon` refuses, with the same one but summonable (#1212).
   if (summonsType(commands)(fireball)) cpSync(new URL("../../runtime-host/pack/entities/fireball.json", import.meta.url), join(dir, "entities", "fireball.json"));
+  // Players can press what is behind a marker or a display, and place blocks where it is, as in Java. In Bedrock the vanilla type
+  // that it runs as decides that. The hit box far below the world only covers the first (#1816).
   for (const kind of displayTypes) {
     const definition = JSON.parse(readFileSync(new URL("../../runtime-host/pack/entities/marker.json", import.meta.url), "utf8"));
     const description = definition["minecraft:entity"].description;
@@ -130,6 +132,8 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   for (const kind of ["item_frame", "glow_item_frame"]) {
     const definition = JSON.parse(readFileSync(new URL("../../runtime-host/pack/entities/marker.json", import.meta.url), "utf8"));
     definition["minecraft:entity"].description.identifier = `je2be:${kind}`;
+    delete definition["minecraft:entity"].description.runtime_identifier;
+    delete definition["minecraft:entity"].components["minecraft:custom_hit_test"];
     definition["minecraft:entity"].components["minecraft:inventory"] = {inventory_size: 1, private: true};
     // Unlike the others, a frame breaks in an explosion. The runtime learns of it from the damage (#1742).
     delete definition["minecraft:entity"].components["minecraft:damage_sensor"];
