@@ -190,7 +190,17 @@ export type BlockFace = "up" | "down" | "north" | "south" | "west" | "east";
 /** One block, or the block of a Bedrock type that is nearest to the player between two corners, for a work that puts it at a random place (#1745). */
 export type BlockSpot = { at: [x: number, y: number, z: number] } | { block: string; from: [x: number, y: number, z: number]; to: [x: number, y: number, z: number] };
 
-export type PlayerAction = { label?: string; ticks: number } & (
+/** What the work's own state is at one moment. */
+export type WorkState =
+  /** `key` is an entry at the root of the storage, or the names (in a list, the numbers from 0) on the way to a deeper one joined with dots. */
+  | { storage: string; key: string; value: number | string }
+  /** `score` is the holder's name, such as a fake player's. */
+  | { score: string; objective: string; value: number }
+  /** `block` is a Bedrock block type. */
+  | { at: [x: number, y: number, z: number]; block: string };
+
+/** With `when`, the step is passed over, without a tick, unless all of it is so at that moment: for a work that draws its answers at random (#1717). */
+export type PlayerAction = { label?: string; ticks: number; when?: WorkState[] } & (
   | { do: "move"; to: [x: number, y: number, z: number]; dimension?: "overworld" | "nether" | "the_end"; land?: boolean }
   | { do: "press" } & BlockSpot
   | { do: "break"; at: [x: number, y: number, z: number] }
@@ -215,11 +225,12 @@ export type PlayerAction = { label?: string; ticks: number } & (
   | { do: "put" | "take"; at: [x: number, y: number, z: number]; item: string; count: number; slot?: number; swap?: boolean }
   /** With `at`, only an entity within 1 block of it. With `toward`, the player looks there, and hits when the entity crosses the line of sight. */
   | { do: "hit"; type: string; at?: [x: number, y: number, z: number]; toward?: [x: number, y: number, z: number] }
-  /** `key` is an entry at the root of the storage, or the names on the way to a deeper one joined with dots. `block` is a Bedrock block type. */
-  | { do: "expect"; storage: string; key: string; value: number | string }
-  /** `score` is the holder's name, such as a fake player's. */
-  | { do: "expect"; score: string; objective: string; value: number }
-  | { do: "expect"; at: [x: number, y: number, z: number]; block: string }
+  /**
+   * Opens a crafting table, takes `uses` out of the inventory and puts `count` of `item` there, as a client's craft changes
+   * it. No API reaches the grid, so nobody checks that a recipe allows it (#1717).
+   */
+  | { do: "craft"; uses: Record<string, number>; item: string; count: number } & BlockSpot
+  | { do: "expect" } & WorkState
   | { do: "wait" }
   | { do: "jump" });
 
@@ -229,6 +240,8 @@ export interface ActionResult {
   /** The player could do it. `error` says why not. */
   done: boolean;
   error?: string;
+  /** Its `when` did not hold, so nothing was done. `done` is true. */
+  skipped?: true;
   /** The runtime stopped. No later action runs. */
   stopped: boolean;
   /** runTick of the ticks in between, in ms. */
