@@ -191,6 +191,8 @@ const LIMITS = {
   trial: 500,
   /** Ticks before a line is judged, and over which all lines are judged together. */
   tried: 4, round: 20,
+  /** What all lines may cost more than they saved before they are paused without waiting for the end of the round. */
+  debt: 50_000,
   /** Ticks of the first pause. */
   pause: 200,
 };
@@ -373,14 +375,15 @@ export class LineSkips implements LineSkipper {
   /** While all lines are paused nothing is kept, so that nobody needs the reads or the writes. */
   #detach(): void {
     this.#state.lines = undefined;
-    for (const {target, name, plain} of this.#hooks) target[name] = plain;
+    // One that another probe has wrapped since stays, and finds no line to note for.
+    for (const {target, name, plain, following} of this.#hooks) if (target[name] === following) target[name] = plain;
     // What changes now is not told: begin with nothing known, as at first.
     for (const kept of [...this.#all]) { kept.line.since = this.#restUntil; this.#forget(kept); }
     for (const known of [this.#known, this.#entities, this.#queries, this.#blocks, this.#others, this.#scores, this.#storage, this.#advancements, this.#byExecutor, this.#doubtful]) known.clear();
   }
   #attach(): void {
     this.#state.lines = this;
-    for (const {target, name, following} of this.#hooks) target[name] = following;
+    for (const {target, name, plain, following} of this.#hooks) if (target[name] === plain) target[name] = following;
   }
 
   // The tick
@@ -392,7 +395,7 @@ export class LineSkips implements LineSkipper {
     this.#dirty = ALL;
     this.#soiled = 0;
     this.counts.ticks++;
-    if (this.counts.ticks - this.#roundStart >= this.#limits.round) this.#judgeAll();
+    if (this.counts.ticks - this.#roundStart >= this.#limits.round || this.counts.ticks - this.#roundStart > this.#limits.tried && this.#balance < -this.#limits.debt) this.#judgeAll();
     if (this.counts.ticks < this.#restUntil) { this.counts.rested++; return; }
     if (!this.#state.lines) this.#attach();
     for (const line of this.#suspects) if (this.counts.ticks - line.since > this.#limits.tried) { this.#suspects.delete(line); this.#judge(line); }

@@ -205,6 +205,16 @@ it("stops keeping any line when all together do not pay for listing the entities
   expect([counts.listings - listings, w.score("a")]).toEqual([1, 11]);
 });
 
+it("does not wait for the end of the round when all together cost far more than they save", () => {
+  for (let i = 0; i < 30; i++) add("other");
+  const w = world({"t:main": ["execute if entity @e[tag=a] run scoreboard players add a o 1"]}, "skip", false, {round: 1000, debt: 1000, pause: 10});
+  for (let i = 0; i < 5; i++) w.tick();
+  const {counts} = w.skips();
+  expect(counts.rests).toBe(0);
+  w.tick();
+  expect([counts.rests, counts.rested]).toEqual([1, 1]);
+});
+
 /** Functions out of lines that read and write a few shared things. */
 function randomFunctions(random: () => number): Record<string, string[]> {
   const pick = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)]!;
