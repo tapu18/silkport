@@ -46,6 +46,11 @@ Java 26.3・1.20.4 と BDS 1.26.71.1 での実測。
 - 関数がその tick に書いた `Thrower` と `PickupDelay` は、後から来る通知で上書きしない。
 - ランタイムが `give` を実行した tick の通知は数えない。
 
+## 照合
+
+- シナリオ 2 本は、Java 1.20.4・26.3 の記録と差分なしで一致した（3 回とも）。
+- 変換後のワールドで、[接続クライアント](../../../poc/item-thrower/client.ts)が 5 つの向きに捨てるキーで投げた。通知より先に見る最初の tick でも、`Thrower`・`execute on origin`・`PickupDelay` が Java の記録と一致した。
+
 ## 限界
 
 - `give` を BE のコマンドのまま動かすコマンドブロックで、渡す相手の持ち物が満杯のときは、あふれた物に `Thrower` が付く（推定）。ランタイムの `give` と同じ tick に投げた物は、最初の tick に関数が読まなければ `Thrower` が付かない（推定）。
@@ -58,4 +63,5 @@ npx vitest run --config vitest.servers.config.ts poc/item-thrower
 probe_dir=$(mktemp -d)
 npm install --prefix "$probe_dir" --ignore-scripts bedrock-protocol@3.62.0
 NODE_PATH="$probe_dir/node_modules" node poc/item-thrower/observe-client.ts
+NODE_PATH="$probe_dir/node_modules" node poc/item-thrower/client.ts # 変換したワールドでの照合
 ```
