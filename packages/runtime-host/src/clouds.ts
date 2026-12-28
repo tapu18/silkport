@@ -1,14 +1,13 @@
 import { world, type Entity, type Player } from "@minecraft/server";
 import type { CloudState } from "@je2be/core/host";
 import { attempt } from "./host-result.ts";
+import { givePotionEffects } from "./potion-effects.ts";
 import { savedProperty, saveLeaving } from "./leaving.ts";
 
 // Summoned area effect clouds (#964). Bedrock ends its own clouds by data that scripts cannot write, so the structure file has
 // one that stays, and the runtime counts its age, gives the effects and removes it as Java does (poc/summon-types).
 
 const property = "je2be:cloud";
-/** Bedrock's longest effect stands for Java's infinite duration. */
-const infinite = 20_000_000;
 /** A crash loses at most this much of the age. */
 const saveInterval = 200;
 /** `victims` maps an entity to the age at which the cloud can affect it again. */
@@ -30,7 +29,7 @@ function restore(entity: Entity): void {
 }
 
 /** Java's living entities that potions affect. Armor stands and the pack's own types are not. */
-const affected = (entity: Entity) => entity.isValid && entity.typeId !== "minecraft:armor_stand" && !entity.typeId.startsWith("je2be:")
+export const affectedByPotions = (entity: Entity) => entity.isValid && entity.typeId !== "minecraft:armor_stand" && !entity.typeId.startsWith("je2be:")
   && (entity.getComponent("minecraft:health")?.currentValue ?? 0) > 0
   && !(entity.typeId === "minecraft:player" && String((entity as Player).getGameMode()).toLowerCase() === "spectator");
 
@@ -39,11 +38,11 @@ function affect(entity: Entity, cloud: Cloud): boolean {
   for (const [id, until] of victims) if (cloud.age >= until) victims.delete(id);
   // The search is by distance from the feet, which can be far below a tall mob's top.
   for (const victim of entity.dimension.getEntities({location: {x, y, z}, maxDistance: cloud.radius + 16})) {
-    if (victims.has(victim.id) || !affected(victim)) continue;
+    if (victims.has(victim.id) || !affectedByPotions(victim)) continue;
     const at = victim.location, {center, extent} = victim.getAABB();
     if ((at.x - x) ** 2 + (at.z - z) ** 2 > cloud.radius ** 2 || center.y - extent.y >= y + 0.5 || center.y + extent.y <= y) continue;
     victims.set(victim.id, cloud.age + cloud.reapply);
-    for (const {type, amplifier, duration, showParticles} of cloud.effects) if (duration) victim.addEffect(type, duration < 0 ? infinite : duration, {amplifier, showParticles});
+    givePotionEffects(victim, cloud.effects, 0.5, ticks => ticks);
     if (cloud.radiusOnUse) {
       cloud.radius += cloud.radiusOnUse;
       if (cloud.radius < 0.5) return false;

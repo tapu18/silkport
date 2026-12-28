@@ -1,0 +1,240 @@
+{
+ "1.20.4": {
+  "trials": {
+   "kills on a plate": {
+    "gone": true,
+    "powered": false
+   },
+   "kills beside the hit": {
+    "gone": true
+   },
+   "lasting effects": {
+    "gone": false,
+    "health": 14,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ],
+     [
+      "weakness",
+      0,
+      -1
+     ]
+    ]
+   },
+   "a rider of a display": {
+    "gone": false,
+    "health": 20,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "heals the undead": {
+    "gone": false,
+    "health": 14,
+    "effects": []
+   },
+   "no effect on an armor stand": {
+    "gone": false,
+    "effects": []
+   },
+   "a cloud": {
+    "gone": false,
+    "health": 17,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "a drink": {
+    "gone": false,
+    "health": 14,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "from give": {
+    "gone": false,
+    "health": 20,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "from item replace": {
+    "gone": false,
+    "health": 20,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "from a loot table": {
+    "gone": false,
+    "health": 20,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   }
+  },
+  "spread": {
+   "pig 1 0 0": 74999,
+   "pig 3.9 0 0": 2500,
+   "pig 4.3 0 0": 0,
+   "villager 0.3 0 0": 92496,
+   "villager 1 0 0": 74999,
+   "villager 3 0 0": 25000,
+   "villager 3.9 0 0": 2500,
+   "villager 4.6 0 0": 0,
+   "villager 2 0 2": 29289,
+   "villager 2.7 0 2.7": 4540,
+   "villager 1 1.5 0": 55138,
+   "villager 1 2.1 0": 42077,
+   "villager 1 2.3 0": 0,
+   "iron_golem 2.6 0 0": 35000,
+   "iron_golem 4.6 0 0": 0
+  }
+ },
+ "26.3": {
+  "trials": {
+   "kills on a plate": {
+    "gone": true,
+    "powered": false
+   },
+   "kills beside the hit": {
+    "gone": true
+   },
+   "lasting effects": {
+    "gone": false,
+    "health": 14,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ],
+     [
+      "weakness",
+      0,
+      -1
+     ]
+    ]
+   },
+   "a rider of a display": {
+    "gone": false,
+    "health": 20,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "heals the undead": {
+    "gone": false,
+    "health": 14,
+    "effects": []
+   },
+   "no effect on an armor stand": {
+    "gone": false,
+    "effects": []
+   },
+   "a cloud": {
+    "gone": false,
+    "health": 17,
+    "effects": [
+     [
+      "slowness",
+      1,
+      250
+     ]
+    ]
+   },
+   "a drink": {
+    "gone": false,
+    "health": 14,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "from give": {
+    "gone": false,
+    "health": 20,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "from item replace": {
+    "gone": false,
+    "health": 20,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   },
+   "from a loot table": {
+    "gone": false,
+    "health": 20,
+    "effects": [
+     [
+      "slowness",
+      1,
+      1000
+     ]
+    ]
+   }
+  },
+  "spread": {
+   "pig 1 0 0": 89375,
+   "pig 3.9 0 0": 16875,
+   "pig 4.3 0 0": 6875,
+   "villager 0.3 0 0": 100000,
+   "villager 1 0 0": 85625,
+   "villager 3 0 0": 35625,
+   "villager 3.9 0 0": 13125,
+   "villager 4.6 0 0": 0,
+   "villager 2 0 2": 44315,
+   "villager 2.7 0 2.7": 19567,
+   "villager 1 1.5 0": 65602,
+   "villager 1 2.1 0": 51568,
+   "villager 1 2.3 0": 0,
+   "iron_golem 2.6 0 0": 55625,
+   "iron_golem 4.6 0 0": 5625
+  }
+ }
+}

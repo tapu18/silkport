@@ -1,4 +1,4 @@
-import { EnchantmentTypes, ItemStack, type Container, type Dimension, type Entity, type EquipmentSlot, type Player } from "@minecraft/server";
+import { EnchantmentTypes, ItemStack, Potions, type Container, type Dimension, type Entity, type EquipmentSlot, type Player } from "@minecraft/server";
 import { bannerData, nbt, equalNbt, matchesNbt, matchesStoredComponent, scatterStacks, type ItemOperation, type ItemPredicate, type ItemTarget, type LootStacks, type Position, type StackSpec, type ExecutionResult, type RuntimeState } from "@je2be/core/host";
 import { bannerStack } from "./banners.ts";
 import { writeItemStack } from "./dropped-item.ts";
@@ -96,6 +96,11 @@ export function clearSlots(player: Entity): Slot[] {
 /** A new stack for a spec, or `base` with the spec's components applied over its own. */
 export function buildStack(spec: StackSpec, mapped: (id: string) => string, base?: ItemStack): ItemStack {
   const stack = base && !spec.book ? base : bannerData(spec.id) !== undefined ? bannerStack(spec.id) : new ItemStack(mapped(spec.book ? "minecraft:writable_book" : spec.id));
+  if (spec.potion !== undefined && stack.getComponent("minecraft:potion")?.potionEffectType.id !== spec.potion) {
+    // The type of a stack never changes.
+    if (base) return unsupported("a Bedrock stack cannot change its potion type");
+    return buildStack(spec, mapped, Potions.resolve(spec.potion, stack.getComponent("minecraft:potion")!.potionDeliveryType));
+  }
   if (spec.enchantments?.length) {
     const component = stack.getComponent("minecraft:enchantable");
     if (!component) return unsupported("item is not enchantable in Bedrock");

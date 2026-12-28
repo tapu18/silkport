@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { bannerTable, bannerTablePath, displayModelProperty, displayTypes, fireball, paintingStructures, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtTag, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable } from "@je2be/core";
+import { bannerTable, bannerTablePath, displayModelProperty, displayTypes, fireball, paintingStructures, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtTag, type ObjectiveScores, type PlacedEntity, type PotionRules, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable } from "@je2be/core";
 import { MIN_ENGINE_VERSION, SCRIPT_API_VERSION, SCRIPT_UI_VERSION } from "./bedrock-target.ts";
 import type { BedrockRewrite } from "./bedrock-rewrites.ts";
 import { collectDisplayModels, writeDisplayPack, type DisplayCommandWarning } from "./display-pack.ts";
@@ -60,6 +60,7 @@ export interface WriteInitPackOptions {
   itemListArrays?: boolean;
   bundlesListOne?: boolean;
   lowInteractionEyes?: boolean;
+  potionRules?: PotionRules | undefined;
   loot?: Pick<SavedLoot, "runtime" | "files">;
   /** ワールドに同梱されたリソースパックのモデル（#1639） */
   resources?: ResourcePackModels;
@@ -81,7 +82,7 @@ function fallingBlocks(commands: unknown): BedrockBlockState[] {
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], savedForceload = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, loot, resources,
+    signClicks = [], savedForceload = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, potionRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -98,6 +99,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     ...(itemListArrays && {itemListArrays: true as const}),
     ...(bundlesListOne && {bundlesListOne: true as const}),
     ...(lowInteractionEyes && {lowInteractionEyes: true as const}),
+    ...(potionRules && {potionRules}),
     ...(modelIds.length && {displayModels: modelIds}),
     ...(modelIds.length && itemModels && {itemModels}),
   });
