@@ -1,0 +1,96 @@
+{
+  "description": "Java が数として読む `.5` と `1.` を書いたコマンドブロックの playsound・particle・tp・summon・setblock・execute の成否と位置が Java と一致することを確かめる（#1758）",
+  "players": [
+    "P"
+  ],
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add ok dummy",
+    "summon minecraft:armor_stand 4.5 -60 20.5 {Tags:[\"probe\",\"a\"]}",
+    "summon minecraft:armor_stand 8.5 -60 20.5 {Tags:[\"probe\",\"b\"]}",
+    "summon minecraft:armor_stand 12.5 -60 20.5 {Tags:[\"probe\",\"c\"]}",
+    "summon minecraft:armor_stand 16.5 -60 20.5 {Tags:[\"probe\",\"d\"]}",
+    "summon minecraft:armor_stand 20.5 -60 20.5 {Tags:[\"probe\",\"e\"]}"
+  ],
+  "actions": [{ "commandBlocks": [
+    {"pos": [2, -60, 50], "kind": "impulse", "facing": "east", "command": "playsound minecraft:block.note_block.bit master @a 8 -59 8 1 .5", "alwaysActive": false},
+    {"pos": [3, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #vol ok 1"},
+    {"pos": [4, -60, 50], "kind": "chain", "facing": "east", "command": "playsound minecraft:block.note_block.bit master @a 8 -59 8 .5 1"},
+    {"pos": [5, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #volume ok 1"},
+    {"pos": [6, -60, 50], "kind": "chain", "facing": "east", "command": "playsound minecraft:block.note_block.bit master @a 8 -59 8 1 1."},
+    {"pos": [7, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #last ok 1"},
+    {"pos": [8, -60, 50], "kind": "chain", "facing": "east", "command": "playsound minecraft:block.note_block.bit master @a 8. -59 8. 1. 1. .5"},
+    {"pos": [9, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #minimum ok 1"},
+    {"pos": [10, -60, 50], "kind": "chain", "facing": "east", "command": "playsound minecraft:block.note_block.bit master @a .5 -59 8."},
+    {"pos": [11, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #sound_pos ok 1"},
+    {"pos": [12, -60, 50], "kind": "chain", "facing": "east", "command": "particle minecraft:flame 8. -59 .5 0. 0. 0. 0. 1 normal"},
+    {"pos": [13, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #particle ok 1"},
+    {"pos": [14, -60, 50], "kind": "chain", "facing": "east", "command": "tp @e[tag=a] 12. -60 .5"},
+    {"pos": [15, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #tp ok 1"},
+    {"pos": [16, -60, 50], "kind": "chain", "facing": "east", "command": "tp @e[tag=b] .5 -60 12."},
+    {"pos": [17, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #tp_last ok 1"},
+    {"pos": [18, -60, 50], "kind": "chain", "facing": "east", "command": "tp @e[tag=c] 16 -60 12."},
+    {"pos": [19, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #tp_center ok 1"},
+    {"pos": [20, -60, 50], "kind": "chain", "facing": "east", "command": "tp @e[tag=d] ~.5 ~ ~1."},
+    {"pos": [21, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #tp_relative ok 1"},
+    {"pos": [22, -60, 50], "kind": "chain", "facing": "east", "command": "tp @e[tag=e] 20. -60 .5 .5 0."},
+    {"pos": [23, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #tp_rotation ok 1"},
+    {"pos": [24, -60, 50], "kind": "chain", "facing": "east", "command": "summon minecraft:armor_stand 28. -60 .5"},
+    {"pos": [25, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #summon ok 1"},
+    {"pos": [26, -60, 50], "kind": "chain", "facing": "east", "command": "tag @e[type=minecraft:armor_stand,x=28.,y=-60.,z=.5,distance=...5] add probe"},
+    {"pos": [27, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #summoned ok 1"},
+    {"pos": [28, -60, 50], "kind": "chain", "facing": "east", "command": "tag @e[type=minecraft:armor_stand,x=28.,y=-60.,z=.5,distance=...5] add f"},
+    {"pos": [29, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #summoned_tag ok 1"},
+    {"pos": [30, -60, 50], "kind": "chain", "facing": "east", "command": "execute positioned 30.5 -60. 30.5 run setblock ~.5 ~ ~1. minecraft:iron_block"},
+    {"pos": [31, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #set_relative ok 1"},
+    {"pos": [32, -60, 50], "kind": "chain", "facing": "east", "command": "execute positioned 36.5 -60 36.5 rotated 0. 0. run setblock ^.25 ^ ^1. minecraft:gold_block"},
+    {"pos": [33, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #set_local ok 1"},
+    {"pos": [34, -60, 50], "kind": "chain", "facing": "east", "command": "execute positioned .5 -60 1. if block ~.25 ~-1. ~1. minecraft:grass_block run setblock 40 -60 36 minecraft:diamond_block"},
+    {"pos": [35, -60, 50], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #if_block ok 1"}
+  ] }],
+  "play": [
+    {"run": "setblock 1 -60 50 minecraft:redstone_block"},
+    {"ticks": 10}
+  ],
+  "chainRoute": "native",
+  "observe": {
+    "scores": [
+      "ok"
+    ],
+    "blocks": [
+      {
+        "from": [
+          30,
+          -60,
+          30
+        ],
+        "to": [
+          41,
+          -60,
+          38
+        ]
+      }
+    ],
+    "entityTags": [
+      "probe"
+    ],
+    "entityPoses": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f"
+    ]
+  },
+  "requiredObservations": [
+    "scores.ok",
+    "blocks",
+    "entityPoses.a",
+    "entityPoses.b",
+    "entityPoses.c",
+    "entityPoses.d",
+    "entityPoses.e",
+    "entityPoses.f"
+  ]
+}
