@@ -6,7 +6,7 @@ import { put, withServer } from "../datapack-json-1-20/probe.ts";
 import { waitForJavaChunk } from "../java.ts";
 import { worldSteps } from "./commands.ts";
 
-export const recordDirectory = new URL("./worlds/", import.meta.url).pathname;
+export const recordDirectory = new URL("./java/", import.meta.url).pathname;
 export interface VersionRecord {
   dataVersion: number;
   /** Steps that no form made on this version, with the answer of Java. */

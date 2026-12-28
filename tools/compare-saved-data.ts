@@ -1,4 +1,4 @@
-// 記録済みのワールド（packages/bridge/src/saved-data/worlds/）を隣り合う版で比べる（#1786）。サーバーは起動しない。
+// 記録済みのワールド（packages/bridge/src/saved-data/java/）を隣り合う版で比べる（#1786）。サーバーは起動しない。
 // 使い方: node tools/compare-saved-data.ts shapes|readings|reports [前の版 後の版]
 //   shapes: 保存された NBT のキーと型。readings: 変換器の読み取りの結果。reports: 変換レポートの警告（npm run setup:grammars が要る）
 import { mkdtempSync, rmSync } from "node:fs";

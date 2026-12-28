@@ -2,7 +2,7 @@
 
 2026-12-28、対象の 21 版（1.20〜26.2）と固定版 26.3 の公式サーバーで、同じ命令の列を実行してワールドを保存し、変換器が読むファイルを版の間で比べた。
 
-- 記録: [`packages/bridge/src/saved-data/worlds/`](../../../packages/bridge/src/saved-data/worlds/) の `<版>.zip`（Java が書いたファイルのまま。地形は命令を実行した 2 チャンクだけ）と `record.json`（その版にない命令と、書き方を変えた命令）。命令の列は [`commands.ts`](../../../packages/bridge/src/saved-data/commands.ts)
+- 記録: [`packages/bridge/src/saved-data/java/`](../../../packages/bridge/src/saved-data/java/) の `<版>.zip`（Java が書いたファイルのまま。地形は命令を実行した 2 チャンクだけ）と `record.json`（その版にない命令と、書き方を変えた命令）。命令の列は [`commands.ts`](../../../packages/bridge/src/saved-data/commands.ts)
 - 読み取りの確認: [`saved-data.data.test.ts`](../../../packages/bridge/src/saved-data.data.test.ts)（CI で流す。サーバーは起動しない）
 - 記録し直す: `node tools/record-saved-data.ts [版…]`（1 版 30 秒弱）。比べる: `node tools/compare-saved-data.ts shapes|readings|reports`
 
