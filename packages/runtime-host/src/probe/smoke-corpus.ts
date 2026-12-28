@@ -567,9 +567,9 @@ function watchRoutes(): void {
 }
 /**
  * Search the ways to the moves that can come next after step `index`: those up to the first step without a condition.
- * Asked before the last tick of the step, so that the answer costs the operations no tick. Tells whether there is a move.
+ * Asked before the last tick of the step, so that the answer costs the operations no tick: a work's timing can depend on it.
  */
-function askRoutes(player: Player, index: number): boolean {
+function askRoutes(player: Player, index: number): void {
   const asked: {index: number; to: Vector3}[] = [];
   for (let next = index + 1; next < actions.length; next++) {
     const action = actions[next]!;
@@ -580,19 +580,22 @@ function askRoutes(player: Player, index: number): boolean {
     if (!action.when) break;
   }
   if (asked.length) system.sendScriptEvent("je2be:smoke_route", JSON.stringify(asked));
-  return asked.length > 0;
+}
+/** The same in the last tick before the operations, for the way from where the player came in. */
+function askFirstRoutes(): void {
+  watchRoutes();
+  const player = world.getPlayers({name: playerName!})[0];
+  if (player && !isDead(player)) askRoutes(player, -1);
 }
 
 /** Do the work's operations in order and report each one, until the runtime stops (#1520). */
 async function runActions(player: Player | undefined): Promise<void> {
   watchTables();
-  watchRoutes();
   const end = player && runChunksAround(player);
   try { await runSteps(player); } finally { end?.(); }
 }
 
 async function runSteps(player: Player | undefined): Promise<void> {
-  if (player && askRoutes(player, -1)) await system.waitTicks(1);
   for (const [index, action] of actions.entries()) {
     if (halted()) return;
     const watch = watching = {times: [] as number[], started: new Set<string>(), lines: new Map<string, Set<string>>()};
@@ -680,6 +683,7 @@ probeHooks.smoke = {
       // The runtime starts its interval first.
       interval = system.runInterval(() => {
         if (--remaining === 0) close();
+        else if (remaining === 1 && actions.length) askFirstRoutes();
         else if (remaining % 20 === 0) flush();
       }, 1);
     }
