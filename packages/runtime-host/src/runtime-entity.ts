@@ -3,7 +3,7 @@ import { GameMode, type Entity, type Player, type Vector3 } from "@minecraft/ser
 import { entityRotation } from "./entity-nbt.ts";
 import { heldRelation } from "./entity-state.ts";
 import { isHeldKill } from "./held-kills.ts";
-import { clickedPlayer, interactionEyeHeight } from "./interaction.ts";
+import { clickedPlayer, entityBox, interactionEyeHeight } from "./interaction.ts";
 import { raisedLocation } from "./above-plates.ts";
 import { riderLocation, vehicleOf } from "./passengers.ts";
 
@@ -113,7 +113,7 @@ class LazyEntity implements RuntimeEntity {
   }
   get boundingBox() {
     if (!this.#boundingBox) {
-      const {center, extent} = this.#entity.getAABB();
+      const {center, extent} = entityBox(this.#entity);
       const java = shownElsewhere(this.#entity, this.id);
       if (java) {
         const {x, y, z} = this.#entity.location;

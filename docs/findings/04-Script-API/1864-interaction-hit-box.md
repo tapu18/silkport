@@ -48,20 +48,66 @@
 
 `interaction` を `llama_spit` として動かすと、`interact()` の光線は箱の外 1 ブロック近くでも当たる。隣のボタンの判定が、狙ったボタンの判定に重なる。
 
-幅 0.8、高さ 0.3 の箱を 2.6 ブロック先に置き、縁から離れた所を狙った。
+幅 0.8、高さ 0.3 の箱を 2.6 ブロック先に置き、縁から離れた所を狙った。「残る」は、溶岩に 40 tick 入れ、矢を真上から当てた後。
 
-| `runtime_identifier` | 横に外れ始める | 上に外れ始める | 下に外れ始める | 同じマスにブロックを置ける |
-| --- | --- | --- | --- | --- |
-| なし | 0.11〜0.13 | 0.25〜0.30 | 0.20〜0.25 | 置けない |
-| `balloon` | 0.11〜0.13 | 0.25〜0.30 | 0.20〜0.25 | 置ける |
-| `llama_spit` | 1.1 でも当たる | 1.15 でも当たる | 測っていない | 置ける |
+| `runtime_identifier` | 横に外れ始める | 上に外れ始める | 下に外れ始める | 同じマスにブロックを置ける | 溶岩と矢で残る |
+| --- | --- | --- | --- | --- | --- |
+| なし | 0.11〜0.13 | 0.25〜0.30 | 0.20〜0.25 | 置けない | 残る |
+| `llama_spit` | 1.1 でも当たる | 1.05 でも当たる | 0.65〜1.05 | 置ける | 残る |
+| `balloon` | 0.11〜0.13 | 0.25〜0.30 | 0.20〜0.25 | 置ける | **消える** |
+| `shulker_bullet` と、箱と同じ大きさの `custom_hit_test` | 0.05〜0.20 | 0.20〜0.35 | 0.20〜0.35 | 置ける | 残る |
 
-- `fireball`・`wither_skull`・`wither_skull_dangerous`・`wind_charge_projectile`・`breeze_wind_charge_projectile` も、`llama_spit` と同じく 0.9 ブロック手前から当たる
-- `shulker_bullet` は定義の箱を使わない。`small_fireball`・`dragon_fireball`・`ice_bomb` はクリックを受けない
-- `balloon` は 400 tick たっても動かず、再起動しても残った
-- なしと `balloon` に残る 0.1〜0.3 ブロックの広がりは Java にない。上下 0.3 ブロックあけて並べた箱の間を狙うと、Java は何にも当たらず、BE は下の箱に当たる
+- `fireball`・`wither_skull`・`wither_skull_dangerous`・`wind_charge_projectile`・`breeze_wind_charge_projectile` は、`llama_spit` と同じく 0.9 ブロック手前から当たる
+- `llama_spit` の `custom_hit_test` を小さく（大きさ 0 や負に）しても、横に 0.7 ブロック外まで当たる
+- `shulker_bullet` は、`custom_hit_test` がないと定義の箱の大きさを使わない
+- `balloon` は、`beforeEvents.entityHurt` を取り消しても割れる。火、雪玉、ウィンドチャージ、釣り竿でも消えた
+- `small_fireball`・`dragon_fireball`・`ice_bomb`・`thrown_trident`・`ender_pearl` はクリックを受けない。`tnt_minecart`・`ender_crystal` は同じマスに置けない
+- なしと `shulker_bullet` にも残る 0.1〜0.3 ブロックの広がりは Java にない。上下 0.3 ブロックあけて並べた箱の間を狙うと、Java は何にも当たらず、BE は下の箱に当たる
 
-このため `interaction` は `balloon` として動かす。
+このため `interaction` は `shulker_bullet` として動かし、大きさごとの `custom_hit_test` を付ける。
+
+### 大きさを後から変えると、クリックがまったく当たらなくなる
+
+`custom_hit_test` を持つ `component_groups` をイベントで足すと、`shulker_bullet` の個体はどこを狙っても当たらなくなる（`runtime_identifier` なしなら当たる）。戻す方法を比べた。
+
+| したこと | 当たるか |
+| --- | --- |
+| 何もしない、`setRotation`、タグ・名前・効果を付ける | 当たらない |
+| 同じ tick に、同じ位置へ `teleport` | 当たらない |
+| 次の tick 以降に、同じ位置へ `teleport` | 新しい大きさで当たる |
+| 召喚時に `spawnEntity` の `spawnEvent` で足す | 新しい大きさで当たる |
+| サーバーを再起動する | 新しい大きさで当たる |
+
+- `spawnEvent` に定義のないイベントを渡しても、失敗せずに召喚される。`triggerEvent` は失敗する。生成していない大きさを黙って通さないよう、ランタイムは `triggerEvent` の次の tick に `teleport` する
+- `system.run` は、初期化の復元の中から呼ぶと同じ tick に実行された（呼んだ tick も実行の tick も 4）。次の tick にするには `system.runTimeout(…, 1)` を使う
+
+### `getAABB` と BE の `dx` は、定義の箱を見ない
+
+幅 2、高さ 2 の箱で、中心から横に離れた所を調べた。
+
+| `runtime_identifier` | `getAABB().extent` | `getEntitiesFromRay` が当たる | BE の `testfor @e[…,dx=…]` が選ぶ |
+| --- | --- | --- | --- |
+| なし、`llama_spit` | 1 | 0.95 まで | 0.95 まで |
+| `shulker_bullet` と `custom_hit_test` | **0.156** | 0.95 まで | 中心でも選ばない（高さ 1.2〜） |
+
+`shulker_bullet` の AABB は、定義に関わらず 0.3125 ブロックの立方体になる。作品は視線の先を `dx=0` で探して下線を付けるので、クリックは当たっても下線が付かなくなった。ランタイムは `interaction` の箱を NBT の大きさから求める（範囲セレクタ、感圧板の上への退避、リーチの判定）。BE のコマンドのまま動く `dx` のセレクタだけは、小さい箱で選ぶ。
+
+### `llama_spit` は、斜めの `getEntitiesFromRay` でも箱の外に当たる
+
+幅 1、高さ 1 の箱の 1.48 下、手前 1.2 から見上げた光線が当たるまでの距離。箱の下の縁を通る角度は約 36°。
+
+| `runtime_identifier` | 25° | 35° | 40° | 55° |
+| --- | ---: | ---: | ---: | ---: |
+| なし、`balloon`、`shulker_bullet` と `custom_hit_test` | 当たらない | 当たらない | 2.15 | 1.68 |
+| `llama_spit` | 1.14 | 0.84 | 0.75 | 0.59 |
+
+`looking_at` もこの光線を使うので、`llama_spit` の間は見ていない `interaction` でも成立した。`shulker_bullet` に替えて直った。
+
+### 擬似プレイヤーの縦の向きは、`tp` の後に毎 tick 10° ずつ 0 へ戻る
+
+`tp` で -55° にすると、同じ tick は -55°、1 tick 後は -45°、2 tick 後は -35°、10 tick 後は 0° になった。`getViewDirection`・`getRotation`・`headRotation` は同じ値で、±30〜80° でも同じ速さで戻る。
+
+`datapack/looking-at-touching-eyes` は見上げる判定を 2 tick 後に行っていたので、BE だけ -35° で見ていた。`llama_spit` の広い判定で偶然通り、直した後に落ちた。`tp` と同じ tick に見るように直した（Java の正解は変わらない）。
 
 ## 原因 3：引用符のない語を含む JSON の文を拒んでいた
 
@@ -71,6 +117,7 @@ Java 1.21.4 までの文は、標準の JSON として読めないときに、`i
 
 ## 根拠
 
-- [`interaction-aim.servers.test.ts`](../../../packages/runtime-host/src/interaction-aim.servers.test.ts)：並べた 3 つの `interaction` に文字を重ね、12 か所を狙う。Java 26.3 の記録と BDS で、当たった個体が 11 か所で一致する。残る 1 か所は上の広がりの差
+- [`interaction-aim.servers.test.ts`](../../../packages/runtime-host/src/interaction-aim.servers.test.ts)：並べた 3 つの `interaction` に文字を重ね、12 か所を狙い、1 つの高さを `data modify` で変えて 3 か所を狙う。Java 26.3 の記録と BDS で、当たった個体が 14 か所で一致する。残る 1 か所は上の広がりの差
+- [`convert/interaction-volume`](../../../scenarios/convert/interaction-volume.json)：中心から離れた範囲で `interaction` を選ぶ、タグを付ける、動かす、消す。関数とコマンドブロックの両方と、大きさを変えた後
 - [`convert/lenient-display-text-1-20-4`](../../../scenarios/convert/lenient-display-text-1-20-4.json)：緩い JSON の 7 とおりと、下線の付け外し
 - 作品での測定と、`runtime_identifier` の比較は使い捨て。このホストの `~/.local/share/silkport/h1864/`（`tools/`、`java2.json`、`be2-*.json`、`ray*.json`、`pad*.json`）だけに置く

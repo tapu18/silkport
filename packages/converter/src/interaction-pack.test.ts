@@ -39,7 +39,7 @@ it("generates both dimensions together and removes old groups when returning to 
   const groups = definition.component_groups;
   const event = definition.events[interactionSizeEvent(2.5, 1.5)] as {sequence: unknown[]};
   const group = interactionSizeEvent(2.5, 1.5).slice(6);
-  expect(groups[group]).toEqual({"minecraft:collision_box": {width: 2.5, height: 1.5}});
+  expect(groups[group]).toEqual({"minecraft:collision_box": {width: 2.5, height: 1.5}, "minecraft:custom_hit_test": {hitboxes: [{width: 2.5, height: 1.5, pivot: [0, 0.75, 0]}]}});
   expect(event.sequence).toEqual([{remove: {component_groups: Object.keys(groups)}}, {add: {component_groups: [group]}}]);
   expect(definition.events[interactionSizeEvent(1, 1)]).toBeDefined();
 });
@@ -93,5 +93,7 @@ it("decodes only the lines that can size an interaction, in data packs and in ne
 });
 
 it("runs as a type that takes clicks only on its own box and leaves its block free (#1816, #1864)", () => {
-  expect(interactionDefinition({placed: [], commands: []})["minecraft:entity"].description.runtime_identifier).toBe("minecraft:balloon");
+  const {description, components} = interactionDefinition({placed: [], commands: []})["minecraft:entity"];
+  expect(description.runtime_identifier).toBe("minecraft:shulker_bullet");
+  expect(components["minecraft:custom_hit_test"]).toEqual({hitboxes: [{width: 1, height: 1, pivot: [0, 0.5, 0]}]});
 });

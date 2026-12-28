@@ -7,6 +7,12 @@ const maySizeInteraction = (serialized: string): boolean =>
   serialized.includes("summon") && serialized.includes("interaction")
   || serialized.includes("data") && serialized.includes("entity") && (serialized.includes("width") || serialized.includes("height"));
 
+/** The type that an interaction runs as is clicked where vanilla's own box is, unless its hit box is given (#1864). */
+const box = (width: number, height: number) => ({
+  "minecraft:collision_box": {width, height},
+  "minecraft:custom_hit_test": {hitboxes: [{width, height, pivot: [0, height / 2, 0]}]},
+});
+
 /**
  * Collect the (width, height) pairs interactions can take: placed interaction NBT and literal `summon interaction`
  * give exact pairs (missing axis = Java default 1). Literal `data` writes to an entity's width or height alone
@@ -55,15 +61,15 @@ export function interactionDefinition(input: {placed: (string | undefined)[]; co
   const groups = [...pairs.keys()].map(event => event.slice(6));
   for (const [event, [width, height]] of pairs) {
     const group = event.slice(6);
-    component_groups[group] = {"minecraft:collision_box": {width, height}};
+    component_groups[group] = box(width, height);
     events[event] = {sequence: [{remove: {component_groups: groups}}, {add: {component_groups: [group]}}]};
   }
   return {format_version: "1.21.0", "minecraft:entity": {
-    // Players can place blocks where this vanilla type is, and still click it (#1816). Others such as `llama_spit` take clicks
-    // a block around the box, and so those meant for the interaction beside it (#1864).
-    description: {identifier: "je2be:interaction", runtime_identifier: "minecraft:balloon", is_spawnable: false, is_summonable: true},
+    // Players can place blocks where this vanilla type is, and still click it (#1816). `llama_spit` takes the clicks up to a
+    // block around its box, and so those meant for the interaction beside it, and `balloon` pops when something hits it (#1864).
+    description: {identifier: "je2be:interaction", runtime_identifier: "minecraft:shulker_bullet", is_spawnable: false, is_summonable: true},
     components: {
-      "minecraft:collision_box": {width: 1, height: 1},
+      ...box(1, 1),
       "minecraft:physics": {has_gravity: false, has_collision: false},
       "minecraft:persistent": {}, "minecraft:health": {value: 20, max: 20},
       // Explosions neither move nor remove one in Java (#1742).

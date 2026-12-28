@@ -26,5 +26,12 @@
   "between": [],
   "above": [],
   "below": [],
-  "beside": []
+  "beside": [],
+  "grown": [
+    "white"
+  ],
+  "grown_white": [
+    "white"
+  ],
+  "grown_black": []
 }

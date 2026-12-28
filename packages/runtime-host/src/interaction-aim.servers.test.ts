@@ -15,8 +15,12 @@ const aims: Record<string, [x: number, y: number]> = {
   start_top: [8.5, 1.57], black_bottom: [9.4, 1.93],
   between: [9.1, 1.75], above: [9.4, 2.5], below: [8.5, 1], beside: [8.5, 2.05],
 };
+/** Looked at again after the command block made "white" taller. */
+const grownAims: typeof aims = { grown: [7.6, 2.6], grown_white: [7.6, 2.05], grown_black: [9.4, 2.6] };
+const grow = "setblock 2 -60 3 redstone_block";
 const floor = -60, stand = [8.5, floor, 10.5] as const;
 const menu = [
+  `setblock 2 -60 2 command_block{Command:"data modify entity @e[type=interaction,tag=white,limit=1] height set value 0.8f"}`,
   `fill 6 ${floor} 13 10 ${floor + 3} 13 barrier`,
   ...boxes.flatMap(([tag, x, y, width]) => [
     `summon text_display ${x} ${floor + y} ${front} {Tags:["label"],Rotation:[180f,0f],text:"${tag}"}`,
@@ -31,7 +35,8 @@ it("records which interaction of a menu a Java player clicks", async () => {
   try {
     for (const command of menu) await java.exec(command);
     await java.spawnFakePlayer("AimBot", [...stand]);
-    for (const [name, [x, y]] of Object.entries(aims)) {
+    for (const [name, [x, y]] of Object.entries({...aims, ...grownAims})) {
+      if (name === "grown") { await java.exec(grow); await javaTicks(java, 5); }
       await java.rightClickFakePlayer("AimBot", [x, floor + y, front]);
       await javaTicks(java, 3);
       clicked[name] = [];
@@ -64,7 +69,8 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
     const bot = spawnSimulatedPlayer({x, y, z, dimension}, "AimBot", GameMode.Survival);
     await system.waitTicks(20);
     bot.teleport({x, y, z});
-    for (const [name, [x, y]] of Object.entries(${JSON.stringify(aims)})) {
+    for (const [name, [x, y]] of Object.entries(${JSON.stringify({...aims, ...grownAims})})) {
+      if (name === "grown") { dimension.runCommand("${grow}"); await system.waitTicks(10); }
       bot.lookAtLocation({x, y: ${floor} + y, z: ${front}});
       await system.waitTicks(10);
       clicked = [];
