@@ -51,3 +51,10 @@ it("writes a pot's table for Bedrock with the same chances", () => {
   ]}]}});
   for (const id of ["p:swords", "p:unmapped", "p:loop"]) expect(bedrockPotTable(id, all), id).toBeTypeOf("string");
 });
+
+it("leaves the texts of a name that need a player out of a pot's table (#1846)", () => {
+  const name = {type: "set_name", entity: "this", name: {nbt: "code", storage: "p:s"}};
+  expect(bedrockPotTable("p:pot", sources({"p:pot": one(item("brick", {modifier: name}))}))).toEqual({
+    lost: ["minecraft:brick の名前の nbt・score・selector 成分"], table: {pools: [{rolls: 1, entries: [{type: "item", name: "minecraft:brick", weight: 1}]}]},
+  });
+});
