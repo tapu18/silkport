@@ -41,7 +41,12 @@ export type Action =
    * 試験プレイヤーが、ブロックの位置にある薄いもの（額縁など）を今の手持ちで右クリックする（play 専用、#1222）。face はその表の向き。
    * Java は支えの面のすぐ手前を見て use once、BE は SimulatedPlayer.useItemInSlotOnBlock。届く距離へは先に play の run で動かしておく
    */
-  | { useOn: { player: string; block: Vec3; face: Face } };
+  | { useOn: { player: string; block: Vec3; face: Face } }
+  /**
+   * 試験プレイヤーが、手に持ったアイテムを捨てるキーで 1 スタック投げる（play 専用、#1796）。
+   * Java は Carpet の偽プレイヤーの dropStack once（次の tick に投げる）、BE は SimulatedPlayer.dropSelectedItem
+   */
+  | { drop: { player: string } };
 export type Face = "down" | "up" | "north" | "south" | "west" | "east";
 
 export interface Observe {

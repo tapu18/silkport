@@ -50,6 +50,9 @@ export function loadScenarios(dir = scenariosDir): (Scenario & { id: string })[]
       if ([...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "useOn" in a) || s.play?.some((a) => "useOn" in a && !s.players?.includes(a.useOn.player))) {
         throw new Error(`${s.id}: useOn は play 専用で、players に書いたプレイヤーがブロックの位置を右クリックする`);
       }
+      if ([...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "drop" in a) || s.play?.some((a) => "drop" in a && !s.players?.includes(a.drop.player))) {
+        throw new Error(`${s.id}: drop は play 専用で、players に書いたプレイヤーが手に持ったアイテムを投げる`);
+      }
       if (s.bedrockRewrite && (!s.play || typeof s.bedrockRewrite.script !== "string" || !Array.isArray(s.bedrockRewrite.functions))) {
         throw new Error(`${s.id}: bedrockRewrite は play と一緒に、script と functions を書く`);
       }
@@ -89,7 +92,7 @@ export function loadScenarios(dir = scenariosDir): (Scenario & { id: string })[]
  * プレイヤーが入力するコマンド（input）はボタンにできないので、そのシナリオ自体の照合だけで確かめる（#724）。
  */
 export function loadPlaytestScenarios(dir = scenariosDir): (Scenario & { id: string })[] {
-  return loadScenarios(dir).filter((s) => s.play?.length && !s.bedrockRewrite && !s.java && !s.play.some((a) => "input" in a || "interact" in a || "useOn" in a));
+  return loadScenarios(dir).filter((s) => s.play?.length && !s.bedrockRewrite && !s.java && !s.play.some((a) => "input" in a || "interact" in a || "useOn" in a || "drop" in a));
 }
 
 export function goldenPath(s: Scenario, dir = scenariosDir, version?: string): string {

@@ -1,0 +1,175 @@
+{
+  "description": "プレイヤーが投げたアイテムの Thrower・execute on origin・PickupDelay を、最初に見た tick 関数で読み、summon したアイテムと死亡で落としたアイテムと比べる。投げた物を、毎 tick 投げた人の所へ戻す（#1796）。死亡で落としたアイテムの PickupDelay は Carpet と実際のクライアントで違うため、poc/item-thrower で記録する",
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "scoreboard objectives add age dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "t:tick": [
+        "execute as @e[type=item,tag=seen] run scoreboard players add @s age 1",
+        "execute as @e[type=item,tag=!seen] run function t:new",
+        "execute as @e[type=item,tag=thrown,scores={age=10}] store result score #thrown_delay_10 t run data get entity @s PickupDelay",
+        "execute as @e[type=item,tag=back] at @s run function t:back"
+      ],
+      "t:new": [
+        "tag @s add seen",
+        "scoreboard players set @s age 0",
+        "execute if entity @s[nbt={Item:{id:\"minecraft:stick\"}}] run tag @s add thrown",
+        "execute if entity @s[nbt={Item:{id:\"minecraft:emerald\"}}] run tag @s add summoned",
+        "execute if entity @s[nbt={Item:{id:\"minecraft:diamond\"}}] run tag @s add died",
+        "function t:look"
+      ],
+      "t:look": [
+        "scoreboard players set #has t 0",
+        "scoreboard players set #same t 0",
+        "scoreboard players set #origin t 0",
+        "data remove storage t: thrower",
+        "execute if data entity @s Thrower run scoreboard players set #has t 1",
+        "data modify storage t: thrower set from entity @s Thrower",
+        "execute if score #has t matches 1 store success score #differs t run data modify storage t: thrower set from entity @a[name=Probe,limit=1] UUID",
+        "execute if score #has t matches 1 if score #differs t matches 0 run scoreboard players set #same t 1",
+        "execute on origin if entity @s[type=player,name=Probe] run scoreboard players set #origin t 1",
+        "execute if entity @s[tag=thrown] run function t:save_thrown",
+        "execute if entity @s[tag=summoned] run function t:save_summoned",
+        "execute if entity @s[tag=died] run function t:save_died"
+      ],
+      "t:save_thrown": [
+        "scoreboard players operation #thrown_has t = #has t",
+        "scoreboard players operation #thrown_same t = #same t",
+        "scoreboard players operation #thrown_origin t = #origin t",
+        "execute store result score #thrown_delay t run data get entity @s PickupDelay"
+      ],
+      "t:save_summoned": [
+        "scoreboard players operation #summoned_has t = #has t",
+        "scoreboard players operation #summoned_same t = #same t",
+        "scoreboard players operation #summoned_origin t = #origin t",
+        "execute store result score #summoned_delay t run data get entity @s PickupDelay"
+      ],
+      "t:save_died": [
+        "scoreboard players operation #died_has t = #has t",
+        "scoreboard players operation #died_same t = #same t",
+        "scoreboard players operation #died_origin t = #origin t"
+      ],
+      "t:back": [
+        "execute on origin run tag @s add thrower",
+        "tp @s @a[tag=thrower,limit=1]",
+        "tag @a remove thrower"
+      ],
+      "t:summon": [
+        "summon item 40.5 -60 40.5 {Item:{id:\"minecraft:emerald\",count:1}}"
+      ],
+      "t:far": [
+        "data modify entity @e[type=item,tag=thrown,limit=1] PickupDelay set value 32767s",
+        "tag @e[type=item,tag=thrown] add back",
+        "tp @a[name=Probe] 30.5 -60 30.5"
+      ],
+      "t:check": [
+        "execute at @a[name=Probe] store result score #returned t if entity @e[type=item,tag=back,distance=..2]"
+      ]
+    },
+    "functionTags": {
+      "minecraft:tick": {
+        "values": [
+          "t:tick"
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            4,
+            -60,
+            50
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:summon"
+        },
+        {
+          "pos": [
+            8,
+            -60,
+            50
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:far"
+        },
+        {
+          "pos": [
+            12,
+            -60,
+            50
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:check"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "give Probe stick 3"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "drop": {
+        "player": "Probe"
+      }
+    },
+    {
+      "ticks": 20
+    },
+    {
+      "run": "setblock 4 -60 49 minecraft:redstone_block"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "run": "setblock 8 -60 49 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 12 -60 49 minecraft:redstone_block"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "run": "give Probe diamond 2"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "run": "kill Probe"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t"
+  ]
+}
