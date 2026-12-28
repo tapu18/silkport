@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
-import { commandCases, resetCommands } from "./before-1-20/commands.ts";
+import { commandCases, resetCommands, still } from "./before-1-20/commands.ts";
 import { damageTables, probe1_19 } from "./before-1-20/datapack.ts";
 import { savedFields, writeSummons } from "./before-1-20/nbt.ts";
 import { oldSources } from "./before-1-20/sources.ts";
@@ -23,8 +23,21 @@ const probe: Probe = {
   files: Object.fromEntries(Object.entries(probe1_20.files).map(([directory, files]) => [directory, { ...files, ...probe1_19.files[directory] }])),
 };
 
+/** Load the chunk of `still`. Its blocks may be there before its entities, and `if loaded` never passes for a chunk that does not tick. */
+async function enterStill(java: JavaServer): Promise<void> {
+  await java.exec(`forceload add ${still.forced.join(" ")}`);
+  await java.exec(`summon minecraft:marker ${still.block.join(" ")} {Tags:["still"]}`);
+  const deadline = Date.now() + 60_000;
+  while (!(await java.exec("execute if entity @e[tag=still]")).startsWith("Test passed")) {
+    if (Date.now() > deadline) throw new Error(`entities at ${still.block.join(" ")} did not load`);
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  await java.exec("kill @e[tag=still]");
+}
+
 async function runCommands(java: JavaServer): Promise<Record<string, string[]>> {
   const result: Record<string, string[]> = {};
+  await enterStill(java);
   for (const [id, commands] of Object.entries(commandCases)) {
     result[id] = [];
     for (const command of commands) {
@@ -34,6 +47,8 @@ async function runCommands(java: JavaServer): Promise<Record<string, string[]>> 
     }
     for (const command of resetCommands) await java.exec(command);
   }
+  // The saved world lists the forced chunks.
+  await java.exec(`forceload remove ${still.forced.join(" ")}`);
   return result;
 }
 
