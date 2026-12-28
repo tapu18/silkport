@@ -1,4 +1,5 @@
 // 版による書き方の違い。
+import type { PotionRules } from "../features/item/potion.ts";
 import type { TextFormat } from "./arguments.ts";
 
 /**
@@ -19,6 +20,21 @@ export const itemListsBecomeArrays = (dataVersion: number | undefined): boolean 
 
 /** Whether a bundle lists the count of a single item: up to Java 1.21.11 (#1762, packages/bridge/src/bundle-count.servers.test.ts). */
 export const bundlesListOne = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4786;
+
+/**
+ * Whether the eyes of an interaction stay at its feet whatever its size: up to Java 1.21.1 (#1738,
+ * docs/findings/55-interaction-のクリックと当たり判定-490/1738-eye-height.md).
+ */
+export const lowInteractionEyes = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
+
+/**
+ * How a version spreads thrown potions, or undefined for the newest rules (#1790, docs/findings/04-Script-API/1790-custom-potions.md):
+ * measured from the point of the hit since 1.21.2, from box to box since 1.21.6, and clouds shorten custom effects since 1.21.5.
+ */
+export function potionRules(dataVersion: number | undefined): PotionRules | undefined {
+  if (dataVersion === undefined || dataVersion >= 4435) return;
+  return {impact: dataVersion < 4080 ? "start" : "hit", distance: "feet", cloudScale: dataVersion < 4325 ? 1 : 0.25};
+}
 
 /** DataVersion、なければ単体パックの形式から選ぶ。両方不明な手動指定時は最新（SNBT）。 */
 export function textFormatFor(dataVersion: number | undefined, packFormat?: number): TextFormat {

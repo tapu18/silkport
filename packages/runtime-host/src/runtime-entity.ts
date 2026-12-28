@@ -2,7 +2,7 @@ import { dimensionId, javaEntityType, type EntityRelation, type Position, type R
 import { GameMode, type Entity, type Player, type Vector3 } from "@minecraft/server";
 import { entityRotation } from "./entity-nbt.ts";
 import { heldRelation } from "./entity-state.ts";
-import { clickedPlayer } from "./interaction.ts";
+import { clickedPlayer, interactionEyeHeight } from "./interaction.ts";
 import { raisedLocation } from "./above-plates.ts";
 import { riderLocation, vehicleOf } from "./passengers.ts";
 
@@ -106,7 +106,10 @@ class LazyEntity implements RuntimeEntity {
     }
     return this.#rotation;
   }
-  get eyeHeight() { return this.#eyeHeight ??= javaEyeHeights[this.type] ?? this.#entity.getHeadLocation().y - this.position[1]; }
+  get eyeHeight() {
+    return this.#eyeHeight ??= this.type === "minecraft:interaction" ? interactionEyeHeight(this.#entity)
+      : javaEyeHeights[this.type] ?? this.#entity.getHeadLocation().y - this.position[1];
+  }
   get boundingBox() {
     if (!this.#boundingBox) {
       const {center, extent} = this.#entity.getAABB();

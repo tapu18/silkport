@@ -51,9 +51,10 @@
 | `Unbreakable`・`Damage`・`CustomModelData` | `unbreakable`・`damage`・`custom_model_data` |
 | `Enchantments`・`StoredEnchantments` | `enchantments`・`stored_enchantments`。`[{}]` は光るだけ |
 | `written_book` の `title`・`author`・`pages` など | `written_book_content`。`title` か `author` のない本は、Java と同じくページを出さない |
+| ポーション 3 種と効果の矢の `Potion`・`CustomPotionColor`・`custom_potion_effects`（1.20.1 以前は `CustomPotionEffects`） | `potion_contents`。[使える範囲](items-and-text.md#独自の効果を付けたポーション) |
 | `display.color`・`HideFlags` | 色と、ツールチップの非表示。BE では見た目が変わらない |
 | 独自のキー | `custom_data` |
-| ほかのバニラのキー（`AttributeModifiers`・`SkullOwner`・`Potion` など） | 省く（注意） |
+| ほかのバニラのキー（`AttributeModifiers`・`SkullOwner`・`Fireworks` など） | 省く（注意） |
 
 - `Count` がないか 0 以下なら、Java と同じく落下アイテムは現れず、額縁は空になる。
 
@@ -142,8 +143,8 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `Marker` | × | × | × | × |  |
 | `Offers` | × | × | × | × |  |
 | `Owner` | ○ | ○ | ○ | × | 投射物・落下アイテム・オオカミ・ネコ・オウムだけ。飼い慣らした後の変更と解除は不可 |
-| `Thrower` | ○ | ○ | ○ | × | 落下アイテムだけ。`execute on origin` に反映する |
-| `PickupDelay` | ○ | ○ | ○ | ○ | 落下アイテムだけ。読めるのは書いた後。BE 固有の拾得遅延が残っている間は、短くしても拾えない |
+| `Thrower` | ○ | ○ | ○ | × | 落下アイテムだけ。`execute on origin` に反映する。プレイヤーが捨てるキーや画面の外へ投げたアイテムは、投げた人の UUID を最初の tick から読める。死亡で落とした物には Java と同じく付かない |
+| `PickupDelay` | ○ | ○ | ○ | ○ | 落下アイテムだけ。読めるのは、書いた後と、プレイヤーが投げたとき（40 から数える）。BE 固有の拾得遅延が残っている間は、短くしても拾えない |
 | `variant` | ○ | ○ | × | × | LOAD ストラクチャーブロックが置いた絵画だけ。書くと同じ基準のブロックに新しい絵画を置き直し、タグ・名前・スコアを引き継ぐ。壁か空きが足りない絵柄は、次の tick に元の絵柄へ戻る（Java は最大 100 tick ほど残ってから落ちる）。ほかの種類の `variant` は実行時に失敗する |
 | `facing` | ○ | × | × | × | LOAD ストラクチャーブロックが置いた絵画だけ。書き込みは不可 |
 | 表示エンティティのキー（`transformation`、`billboard`、`interpolation_duration`、`teleport_duration`、`start_interpolation`、`brightness`、`view_range`、`shadow_radius`、`shadow_strength`、`glow_color_override`、`text`、`background`、`shadow`、`line_width`、`text_opacity`、`alignment`、`see_through`、`default_background`、`item`、`item_display`、`block_state`） | ○ | ○ | ○ | × | `data`・`execute store` で読み書きできる。`text` のスコアとセレクタは書いた時点の値に固定する（Java と同じ）。回転・せん断・不均一な拡大を含む 16 成分の行列、`keybind`・`nbt`・`object` の文字は書けない |
@@ -272,6 +273,11 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 
 この表の 5 種類は、Java と同じく、近くの爆発（ウィンドチャージ・TNT）で動かず、消えない。石や溶岩の中、奈落でも残り、`kill` では消える（[実測](../findings/04-Script-API/1742-explosions.md)）。
 
+`mannequin` の代替エンティティは、`immovable` と `Invulnerable` を指定した固定の NPC を基準にし、近くの爆発（ウィンドチャージ・TNT）で動かず、体力も減らない。両方を指定した個体は Java と一致する（[実測](../findings/04-Script-API/1752-mannequin-explosions.md)）。指定のない個体には次の差が残り、変換時に近似の警告を出す。
+
+- `immovable` のない個体は、Java では爆発で飛ばされるが、BE ではその場に残る。
+- `Invulnerable` のない個体は、Java では近くの TNT で死ぬが、BE では残る。
+
 この表の 5 種類と、選べる額縁は、Java と同じく感圧板を押さず、トリップワイヤーにも反応しない（[実測](../findings/04-Script-API/1763-pressure-plates.md)）。BE では重なるだけで反応するため、同じマスの中で 0.3〜0.5 ブロックまで上げて置き、コマンドには Java の座標で答える。次の差が残る。
 
 - 感圧板・トリップワイヤーのマスにある `block_display`・`item_display` は、上げた分だけ高く見える。`interaction` のクリックできる範囲も同じだけ上がる。
@@ -279,6 +285,22 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 - BE のコマンドのまま動く `tp` で重なったときと、`clone`・構造物・プレイヤーが重なる位置に置いたときは、一度押されてから戻る。
 - 下のマスから感圧板まで届く高さの `interaction` は、感圧板を押す。
 - Java では、ほかのエンティティが押した木・加重の感圧板とトリップワイヤーは、額縁が重なっていると押されたままになる。BE では戻る。
+
+次の場面では、Java なら何も起きないが、BE では代わりのエンティティが世界に関わる（[実測](../findings/04-Script-API/1768-stand-in-contact.md)）。警告は出ない。
+
+| 場面 | BE で起きること | 直す Issue |
+| --- | --- | --- |
+| 向こうのボタンを押す、同じマスにブロックを置く | `marker`・表示の向こうのボタンを押せず、この表の 5 種類のマスにブロックを置けない。擬似プレイヤーでの結果で、実クライアントは未確認 | [#1816](https://github.com/tapu18/silkport/issues/1816) |
+| 雪玉・投げたポーション・ウィンドチャージが通る | 5 種類に当たって止まる | [#1817](https://github.com/tapu18/silkport/issues/1817) |
+| モブが重なる | 豚が 0.4〜0.9 ブロック押される（額縁でも） | [#1817](https://github.com/tapu18/silkport/issues/1817) |
+| 水流、気泡、ピストンが押すスライムブロック、釣り竿 | 5 種類が動く。気泡と釣り竿では上がり続ける。額縁は、スライムブロックと釣り竿で動き、気泡で消える | [#1818](https://github.com/tapu18/silkport/issues/1818) |
+| エンドポータル | 5 種類と額縁がジ・エンドへ移る | [#1818](https://github.com/tapu18/silkport/issues/1818) |
+| 火・溶岩の中 | 5 種類は残るが、燃えた状態になる（見た目は未確認） | [#1818](https://github.com/tapu18/silkport/issues/1818) |
+| スカルクセンサーの近くで `tp`、大きなドリップリーフ、レッドストーン鉱石の上 | ブロックが反応する。ドリップリーフは額縁では傾かない | [#1819](https://github.com/tapu18/silkport/issues/1819) |
+
+選べる額縁は、矢・雪玉・ピストン・落ちてくる砂や金床で Java なら壊れるが、BE ではエンティティが残る。火・溶岩・ウィザーローズのマスでは Java なら残るが、BE では消える。ワールドの下への `tp` では関数が止まる（[#1820](https://github.com/tapu18/silkport/issues/1820)）。
+
+mannequin は、BE では `immovable`・`Invulnerable` の有無によらず、ダメージを受けず、ピストン・トロッコ・ボートに動かされず、水流・気泡・釣り竿で動く。防具立ては、BE ではウィザーローズとウィンドチャージで消え、動くトロッコに乗り、火では Java より長く残る（[#1821](https://github.com/tapu18/silkport/issues/1821)）。
 
 表示エンティティの NBT は、召喚・再配置の後も `data` と `execute store` で変えられる（[実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md)）。値は Java と同じ形で保存し、次の点は画面に反映しない、または変換できない。
 

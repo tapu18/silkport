@@ -1,7 +1,7 @@
 // Puts the data that Chunker 1.21.0 drops from placed items back into its output (#906), in the form that the runtime's `give`
 // leaves on a stack. Measured with BDS in poc/terrain-converter/container-items.servers.test.ts.
 import {
-  child, componentBlocks, itemComponentsProperty, joinLore, legacyDisplayModelData, nbt, savedLoreLine, serializeStorage, stackSpec, VANILLA_ITEM_KEYS,
+  child, componentBlocks, itemComponentsProperty, isPotion, joinLore, legacyDisplayModelData, legacyPotionContents, legacyPotionKeys, nbt, potionContentsKey, readPotion, savedLoreLine, serializeStorage, stackSpec, VANILLA_ITEM_KEYS,
   type MappingLookup, type NbtCompound, type NbtTag,
 } from "@je2be/core";
 
@@ -24,13 +24,13 @@ export interface ItemPlan { restore: ItemRestore; covered: ReadonlySet<string>; 
 const list = (tag: NbtTag | undefined): NbtTag[] => tag?.type === "list" ? tag.value : [];
 const customData = "minecraft:custom_data", customModelData = "minecraft:custom_model_data", customName = "minecraft:custom_name";
 const unseen = new Set([customModelData, "minecraft:enchantment_glint_override"]);
-const restored = new Set([...unseen, customData, customName, "minecraft:item_name", "minecraft:lore", "minecraft:unbreakable", "minecraft:can_break", "minecraft:can_place_on"]);
+const restored = new Set([...unseen, customData, customName, "minecraft:item_name", "minecraft:lore", "minecraft:unbreakable", potionContentsKey, "minecraft:can_break", "minecraft:can_place_on"]);
 
 /** A component with the names it has in the saved stack. */
 interface Saved { key: string; value: NbtTag; fields: string[] }
 
 /** An item `tag` up to Java 1.20.4 as the components of later versions. */
-function legacyComponents(tag: NbtCompound): Saved[] {
+function legacyComponents(tag: NbtCompound, id: string): Saved[] {
   const saved: Saved[] = [], own = [...tag.value].filter(([key]) => !VANILLA_ITEM_KEYS.has(key));
   if (own.length) saved.push({key: customData, value: nbt.compound(new Map(own)), fields: own.map(([key]) => key)});
   const add = (key: string, value: NbtTag | undefined, field: string) => { if (value) saved.push({key, value, fields: [field]}); };
@@ -38,14 +38,16 @@ function legacyComponents(tag: NbtCompound): Saved[] {
   add(customModelData, child(tag, "CustomModelData"), "CustomModelData");
   add(customName, child(display, "Name"), "display.Name");
   add("minecraft:lore", child(display, "Lore"), "display.Lore");
+  const potion = isPotion(id) ? legacyPotionContents(tag) : undefined;
+  if (potion) saved.push({key: potionContentsKey, value: potion, fields: legacyPotionKeys.filter(key => tag.value.has(key))});
   if (unbreakable) add("minecraft:unbreakable", nbt.compound({}), "Unbreakable");
   return saved;
 }
 
-function savedComponents(stack: NbtCompound): Saved[] {
+function savedComponents(stack: NbtCompound, id: string): Saved[] {
   const tag = child(stack, "tag"), components = child(stack, "components");
   const saved = [
-    ...(tag?.type === "compound" ? legacyComponents(tag) : []),
+    ...(tag?.type === "compound" ? legacyComponents(tag, id) : []),
     ...(components?.type === "compound" ? [...components.value].map(([key, value]): Saved => ({key: key.includes(":") ? key : "minecraft:" + key, value, fields: [key]})) : []),
   ];
   // Before 1.21.4 the model data was one number.
@@ -59,9 +61,11 @@ function savedComponents(stack: NbtCompound): Saved[] {
 /** What can be put back on a saved stack, without the stacks inside it. A value that `give` could not reproduce is left out. */
 export function planItem(stack: NbtCompound, id: string, json: boolean, mappings: MappingLookup | undefined): ItemPlan {
   const restore: ItemRestore = {}, covered = new Set<string>(), looks = new Set<string>(), kept = nbt.compound({});
-  const saved = savedComponents(stack), named = saved.some(({key}) => key === customName);
+  const saved = savedComponents(stack, id), named = saved.some(({key}) => key === customName);
   for (const {key, value, fields} of saved) {
     if (!restored.has(key) || key === customData && value.type === "compound" && !value.value.size) continue;
+    // Chunker keeps the type of a potion.
+    if (key === potionContentsKey && !readPotion(value)?.custom) continue;
     const blocks = mappings && componentBlocks({key, value}, mappings);
     const read = stackSpec({kind: "item", id, tag: false, components: [{key, value, removed: false, ...(blocks && {bedrockBlocks: blocks})}]}, 1, json);
     if (typeof read === "string") continue;

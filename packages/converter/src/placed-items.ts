@@ -2,7 +2,7 @@
 // (#906) and reports what does not reach BE. What Chunker 1.21.0 keeps and drops was measured with BDS
 // (poc/terrain-converter/container-items.servers.test.ts).
 import {
-  blockEntities, child, isBundle, NAMED_EFFECTS_DATA_VERSION, parseJsonText, profileText, textFormatFor, upgrade1_20_2Data,
+  blockEntities, child, isBundle, isPotion, legacyPotionKeys, NAMED_EFFECTS_DATA_VERSION, parseJsonText, potionContentsKey, potionEffects, profileText, textFormatFor, upgrade1_20_2Data,
   type MappingLookup, type NbtCompound, type NbtTag, type TextFormat,
 } from "@je2be/core";
 import { editBlockEntities } from "./bedrock-db.ts";
@@ -52,7 +52,7 @@ export interface PlacedItemRestore {
 
 type Found = Map<PlacedItemIssueKind, Set<string>>;
 type Visit = (item: NbtTag, within: string[]) => void;
-interface Scope { text: TextFormat; restored: (field: string) => boolean; add: (kind: PlacedItemIssueKind, field: string) => void; nested: (items: NbtTag | undefined) => void }
+interface Scope { text: TextFormat; /** The runtime cannot tell which potion a dispenser shoots (#1790). */ shot: boolean; restored: (field: string) => boolean; add: (kind: PlacedItemIssueKind, field: string) => void; nested: (items: NbtTag | undefined) => void }
 
 const list = (tag: NbtTag | undefined): NbtTag[] => tag?.type === "list" ? tag.value : [];
 const string = (tag: NbtTag | undefined): string | undefined => tag?.type === "string" ? tag.value : undefined;
@@ -108,6 +108,15 @@ function blockEntityData(tag: NbtTag, field: string, scope: Scope): void {
   }
 }
 
+const EFFECTS = "custom_effects";
+/** Effects of a potion that the runtime does not give. */
+function customEffects(tag: NbtTag, field: string, part: string, { restored, shot, add }: Scope): void {
+  const { missing } = potionEffects(tag);
+  if (!restored(field)) add("dropped", part);
+  else if (shot) add("dropped", `${part}（発射装置が撃つとき）`);
+  else if (missing.length) add("dropped", `${part}（${missing.map(plain).join("、")}）`);
+}
+
 type Check = (tag: NbtTag, field: string, scope: Scope) => void;
 const kept: Check = () => {};
 const dropped: Check = (_tag, field, { add }) => add("dropped", field);
@@ -132,10 +141,12 @@ const COMPONENTS = new Map<string, Check>([
     if (levels.type === "compound") enchantments([...levels.value.keys()].filter(key => key !== "show_in_tooltip"), field, scope);
   }) satisfies Check] as const),
   ["potion_contents", (tag, field, scope) => {
+    if (tag.type === "string" && plain(tag.value) === "luck") scope.add("dropped", `${field}（luck）`);
     if (tag.type !== "compound") return;
     for (const [key, value] of tag.value) {
-      if (key === "potion") { if (plain(string(value) ?? "") === "luck") scope.add("dropped", `${field}（luck）`); }
-      else scope.add(key === "custom_color" || key === "custom_effects" ? "dropped" : "unverified", `${field}（${key}）`);
+      if (key === EFFECTS) customEffects(value, field, `${field}（${key}）`, scope);
+      else if (key === "potion") { if (plain(string(value) ?? "") === "luck") scope.add("dropped", `${field}（luck）`); }
+      else scope.add(key === "custom_color" ? "dropped" : "unverified", `${field}（${key}）`);
     }
   }],
   ["written_book_content", (tag, field, scope) => {
@@ -151,13 +162,14 @@ const COMPONENTS = new Map<string, Check>([
 const TAG_KEYS = new Map<string, Check>([
   ...["Damage", "RepairCost", "title", "author", "resolved", "filtered_title", "filtered_pages", "Trim", "Fireworks", "Explosion",
     "map", "instrument"].map(name => [name, kept] as const),
-  ...["SkullOwner", "AttributeModifiers", "CustomPotionColor", "custom_potion_effects", "CustomPotionEffects", "effects",
+  ...["SkullOwner", "AttributeModifiers", "CustomPotionColor", "CustomPotionEffects", "effects",
     "EntityTag", "BlockStateTag", "ChargedProjectiles"].map(name => [name, dropped] as const),
   ...["Unbreakable", "HideFlags", "generation", "Charged"].map(name => [name, ((tag, field, { add }) => {
     if (truthy(tag)) add("dropped", field);
   }) satisfies Check] as const),
   ...["LodestonePos", "LodestoneDimension", "LodestoneTracked", "Decorations", "Recipes", "BucketVariantTag", "Effects",
     "map_scale_direction", "map_to_lock", "DebugProperty"].map(name => [name, ((_tag, field, { add }) => add("unverified", field)) satisfies Check] as const),
+  ["custom_potion_effects", (tag, field, scope) => customEffects(tag, field, field, scope)],
   ["CustomModelData", customData],
   ["display", (tag, field, scope) => {
     if (tag.type !== "compound") return;
@@ -185,12 +197,15 @@ function stackOf(tag: NbtTag): NbtCompound | undefined {
 
 /** Texts are restored with the differences that `text` names. */
 const texts = new Set(["custom_name", "item_name", "lore"]);
+/** The runtime gives the effects. What is left of the potion is still reported. */
+const potionKeys: ReadonlySet<string> = new Set([potionContentsKey, plain(potionContentsKey), ...legacyPotionKeys]);
 
-function inspect(stack: NbtCompound, textFormat: TextFormat, { covered, looks }: ItemPlan, visit: Visit, within: string[]): Found {
+function inspect(stack: NbtCompound, textFormat: TextFormat, { covered, looks }: ItemPlan, visit: Visit, within: string[], container: string): Found {
   const found: Found = new Map();
   const id = string(child(stack, "id"))!;
   const scope: Scope = {
     text: textFormat,
+    shot: container === "minecraft:dispenser" && !within.length && isPotion(id) && plain(id) !== "potion",
     restored: field => covered.has(field),
     add: (kind, field) => { const fields = found.get(kind); if (fields) fields.add(field); else found.set(kind, new Set([field])); },
     nested: items => { for (const item of list(items)) visit(item, [...within, id]); },
@@ -199,13 +214,13 @@ function inspect(stack: NbtCompound, textFormat: TextFormat, { covered, looks }:
   if (components?.type === "compound") for (const [key, value] of components.value) {
     const name = key.replace(/^(!?)minecraft:/, "$1");
     if (looks.has(key)) scope.add("appearance", key);
-    if (covered.has(key)) { if (texts.has(name)) for (const part of name === "lore" ? list(value) : [value]) text(part, key, scope); }
+    if (covered.has(key) && !potionKeys.has(key)) { if (texts.has(name)) for (const part of name === "lore" ? list(value) : [value]) text(part, key, scope); }
     else (COMPONENTS.get(name) ?? ((_tag, field) => scope.add("unverified", field)))(value, key, scope);
   }
   const tag = child(stack, "tag");
   if (tag?.type === "compound") for (const [key, value] of tag.value) {
     if (looks.has(key)) scope.add("appearance", key);
-    if (covered.has(key)) continue;
+    if (covered.has(key) && !potionKeys.has(key)) continue;
     if (key === "pages") {
       // The pages of a book and quill are plain strings.
       if (plain(id) === "written_book") for (const page of list(value)) text(page, "pages", scope);
@@ -282,7 +297,7 @@ function stackIssues(stacks: readonly NbtCompound[], textFormat: TextFormat, at:
       const current = stackOf(tag);
       if (!current) return;
       const item = string(child(current, "id"))!;
-      for (const [kind, names] of inspect(current, textFormat, plans.get(current) ?? nothing, visit, within)) {
+      for (const [kind, names] of inspect(current, textFormat, plans.get(current) ?? nothing, visit, within, at.container)) {
         const fields = [...names];
         const key = JSON.stringify([kind, item, within, fields]);
         const known = issues.get(key);

@@ -132,6 +132,11 @@ export const WORLD_DIFFICULTY_LOCK_UNSUPPORTED: FixedRule = {
   code: "WORLD_DIFFICULTY_LOCK_UNSUPPORTED",
   message: "Java の難易度ロックを BE で再現できないため、変換後は難易度を変更できる",
 };
+export const WORLD_SPAWN_RAISED: FixedRule = {
+  code: "WORLD_SPAWN_RAISED",
+  message: "初期スポーンが固体ブロックの中にあり、BE ではプレイヤーが床を抜けて落ちるおそれがあるため、Java でプレイヤーが立つ高さに上げた",
+  remedy: "不要",
+};
 export const WORLD_BORDER_UNSUPPORTED: FixedRule = {
   code: "WORLD_BORDER_UNSUPPORTED",
   message: "Java のワールドボーダーを BE で再現できないため、行動範囲の制限と、境界の外で受けるダメージがなくなる",

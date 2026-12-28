@@ -1,0 +1,36 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "r": {
+        "#facing_default": -5900,
+        "#eyes_shrunk": -5645,
+        "#look_h3_clear": 1,
+        "#look_h15_clear": 1,
+        "#look_h1_clear": 1,
+        "#eyes_grown_after": -5645,
+        "#facing_grown": -5900,
+        "#look_wide_feet": 1,
+        "#eyes_half": -5858,
+        "#facing_shrunk_after": -5733,
+        "#look_thin_feet": 1,
+        "#look_h15_feet": 1,
+        "#facing_tall": -5446,
+        "#eyes_default": -5900,
+        "#eyes_shrunk_after": -5815,
+        "#look_thin_eyes": 0,
+        "#facing_grown_after": -5446,
+        "#look_h1_eyes": 1,
+        "#eyes_tall": -5645,
+        "#look_h1_top": 1,
+        "#eyes_grown": -5900,
+        "#facing_thin": -5733,
+        "#look_h1_feet": 0,
+        "#look_h3_eyes": 0,
+        "#facing_shrunk": -5446,
+        "#eyes_thin": -5815,
+        "#facing_half": -5816
+      }
+    }
+  }
+}

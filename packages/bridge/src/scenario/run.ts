@@ -173,6 +173,10 @@ export async function runBedrock(s: Scenario, mapBlock?: BedrockBlockMapper): Pr
         const { player, block: [x, y, z], face } = a.useOn;
         const used = await simulatedInput(bds, { op: "useHeldOnBlock", name: player, block: { x, y, z }, face: `${face[0]!.toUpperCase()}${face.slice(1)}` as Capitalize<Face>, faceLocation: facePoint(face) });
         log.push(`> ${player} use on ${x} ${y} ${z} ${face}\n${JSON.stringify(used)}`);
+      } else if ("drop" in a) {
+        const dropped = await simulatedInput(bds, { op: "drop", name: a.drop.player });
+        log.push(`> ${a.drop.player} drop\n${JSON.stringify(dropped)}`);
+        if (dropped !== true) throw new ScenarioError(`bedrock: ${a.drop.player} could not drop the held item`);
       } else if ("run" in a) await run(a.run);
       else if ("ticks" in a) await waitBedrockTicks(bds, a.ticks);
       else if ("restart" in a) throw new ScenarioError("bedrock: restart is not supported");

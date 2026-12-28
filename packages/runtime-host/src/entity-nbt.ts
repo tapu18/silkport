@@ -363,12 +363,21 @@ export function writeCustomData(entity: Entity, data: NbtCompound): void {
   const previous = entity.getDynamicProperty(commitKey);
   const old = typeof previous === "string" ? JSON.parse(previous) : undefined;
   const generation = old?.generation === 1 ? 0 : 1;
-  const encoded = serializeStorage(nbt.compound({data}));
-  // At most 4 UTF-8 bytes per code point; avoid splitting surrogate pairs.
-  const points = Array.from(encoded);
-  const chunks = [];
-  for (let i = 0; i < points.length; i += 7000) chunks.push(points.slice(i, i + 7000).join(""));
+  const value = nbt.compound({data}), encoded = serializeStorage(value), chunks = dataChunks(encoded);
   chunks.forEach((chunk, i) => entity.setDynamicProperty(`${prefix}:${generation}:${i}`, chunk));
   entity.setDynamicProperty(commitKey, JSON.stringify({version: 1, generation, chunks: chunks.length}));
   if (old) for (let i = 0; i < old.chunks; i++) entity.setDynamicProperty(`${prefix}:${old.generation}:${i}`, undefined);
+  decodedData.keep(entity.id, encoded, value);
+}
+/** Parts of at most 7,000 UTF-16 units, each up to 3 bytes in UTF-8, without splitting a surrogate pair. */
+export function dataChunks(text: string): string[] {
+  const chunks: string[] = [];
+  for (let from = 0; from < text.length;) {
+    let to = Math.min(from + 7000, text.length);
+    const last = text.charCodeAt(to - 1);
+    if (to < text.length && last >= 0xd800 && last < 0xdc00) to--;
+    chunks.push(text.slice(from, to));
+    from = to;
+  }
+  return chunks;
 }

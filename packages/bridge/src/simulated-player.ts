@@ -47,7 +47,7 @@ function simulatedPlayerManifest(pack: string): { header: { uuid: string; versio
  * `op` "press", "break" (`block`), "attack" (`id`), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
  * So do "look" (`to`), "walk" (`to`), "stop_walking", "crawl" (`on`), "throw" (`count`), "use_item", "use" (`block`, `face`, `at` on the block) and "hit"
  * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732). With `toward`, it looks
- * there and waits until the target crosses the line of sight (#1607).
+ * there and waits until the target crosses the line of sight (#1607). "respawn" puts a dead player where a real one would return (#1745).
  * The world needs the Beta APIs experiment.
  */
 export function createSpawnedPlayerPack(dir: string, name: string, spawn: { x: number; y: number; z: number }, gameMode: "Survival" | "Creative" | "Adventure" | "Spectator"): { pack_id: string; version: number[] } {
@@ -71,10 +71,21 @@ world.afterEvents.worldLoad.subscribe(async () => {
   const spawn = ${JSON.stringify(spawn)};
   try {
     player = spawnSimulatedPlayer({...spawn, dimension: world.getDimension("overworld")}, ${JSON.stringify(name)}, GameMode.${gameMode});
+    // GameTest gives the player a spawn point here. A real one has none, and follows the world spawn (#1745).
+    player.setSpawnPoint();
     await leaveFloor(spawn);
     console.log("JE2BE_SIMULATED_PLAYER_READY");
   } catch (error) { console.log("JE2BE_SIMULATED_PLAYER_FAILED " + String(error).replace(/\s+/g, " ")); }
 });
+// GameTest respawns a player without a spawn point on the spot, and never changes the dimension (#1745).
+async function respawn() {
+  if (!player.respawn()) return false;
+  const own = player.getSpawnPoint(), {x, y, z} = own ?? world.getDefaultSpawnLocation();
+  const to = {x: Math.floor(x) + 0.5, y, z: Math.floor(z) + 0.5};
+  player.teleport(to, {dimension: own?.dimension ?? world.getDimension("overworld")});
+  await leaveFloor(to);
+  return true;
+}
 // The whole selected stack leaves the hand, so the rest waits outside it.
 function throwItems(count) {
   const container = player.getComponent("minecraft:inventory").container, slot = player.selectedSlotIndex, stack = container.getItem(slot);
@@ -143,6 +154,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
     else if (request.op === "use_item") ok = player.useItemInSlot(player.selectedSlotIndex);
     else if (request.op === "use") ok = player.useItemInSlotOnBlock(player.selectedSlotIndex, request.block, request.face, request.at);
     else if (request.op === "hit") ok = await hit(request);
+    else if (request.op === "respawn") ok = await respawn();
     else error = "unknown op " + request.op;
   } catch (e) { error = String(e).replace(/^Error: /, ""); }
   system.sendScriptEvent("je2be:smoke_sim_done", JSON.stringify({ok, error}));
@@ -199,6 +211,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
     // GameTest's interactWithBlock does not raise playerInteractWithBlock for a sign; using an item does (#589).
     else if (request.op === "useOnBlock") result = player.useItemOnBlock(new ItemStack(request.item), request.block, request.face, request.faceLocation);
     else if (request.op === "useHeldOnBlock") result = player.useItemInSlotOnBlock(player.selectedSlotIndex, request.block, request.face, request.faceLocation);
+    else if (request.op === "drop") result = player.dropSelectedItem();
     else if (request.op === "chat") result = player.chat(request.message) ?? null;
     else if (request.op === "command") result = player.runCommand(request.command).successCount;
     else if (request.op === "disconnect") player.disconnect();
@@ -212,8 +225,8 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
 `;
 
 export type SimulatedInput =
-  /** `disconnect` leaves the game. */
-  | { op: "use" | "stop" | "disconnect"; name: string }
+  /** `drop` throws the held stack. `disconnect` leaves the game. */
+  | { op: "use" | "stop" | "drop" | "disconnect"; name: string }
   | { op: "select"; name: string; slot: number }
   | { op: "interact" | "attack"; name: string; tag: string }
   /**

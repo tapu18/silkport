@@ -47,6 +47,8 @@ it("手順があれば、どの操作の後にも止まらないことを条件�
   expect(cells(operated([one(0), one(1)]))).toBe("2 件とも停止なし 通過 |");
   expect(cells(operated([one(0, { stopped: true })]))).toBe("1 / 2 件目で停止 要確認 |");
   expect(cells(operated([one(0), one(1, { done: false, error: "too far" })]))).toBe("1 / 2 件を行えなかった 要確認 |");
+  // 条件に合わずに省いた操作は、行えなかったことにしない (#1717)
+  expect(cells(operated([one(0), one(1, { skipped: true })]))).toBe("2 件とも停止なし（うち 1 件は条件に合わず省いた） 通過 |");
   // BDS が途中で落ちると、結果が足りないまま終わる
   expect(cells(operated([one(0)], false))).toBe("1 / 2 件で中断 要確認 |");
   expect(passes({ ...world({}), actions })).toBe(false);
@@ -121,5 +123,39 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   expect(crawl.map((step) => describeAction(step as PlayerAction))).toEqual(["伏せる", "伏せる （やめて立つ）"]);
   expect(parse({ do: "crawl", on: 1 })).toThrow("on は");
   expect(parse({ do: "move", to: [0, 1, 2], land: 1 })).toThrow("land は");
+  // 見る・範囲の中のブロック・復活 (#1745)
+  const range = { block: "minecraft:stone_button", from: [0, 1, 2], to: [3, 1, 5] };
+  const found = [
+    { do: "look", at: [0.5, 1, 2], ticks: 20 }, { do: "look", entity: "@e[tag=demo,c=1]", ticks: 20 }, { do: "press", ...range, ticks: 20 },
+    { do: "use", ...range, face: "north", ticks: 20 }, { do: "respawn", ticks: 200 },
+  ];
+  expect(parse(...found)()).toEqual(found);
+  expect(found.map((step) => describeAction(step as PlayerAction))).toEqual([
+    "見る 0.5 1 2", "見る @e[tag=demo,c=1]", "ボタン・レバー 0 1 2 から 3 1 5 の minecraft:stone_button",
+    "ブロックに使う 0 1 2 から 3 1 5 の minecraft:stone_button（north）", "復活",
+  ]);
+  expect(parse({ do: "look", at: [0, 1, 2], entity: "@e" })).toThrow("at か entity のどちらか");
+  expect(parse({ do: "look", entity: "demo" })).toThrow("統合版のセレクタ");
+  expect(parse({ do: "press", at: [0, 1, 2], ...range })).toThrow("at か、block・from・to の組");
+  expect(parse({ do: "press", block: "a", from: [0, 1, 2] })).toThrow("at か、block・from・to の組");
+  expect(parse({ do: "press", ...range, to: [100, 100, 100] })).toThrow("32768 ブロックまで");
+  // 条件に合うときだけ行う・作業台で作る (#1717)
+  const drawn = [
+    { do: "hold", item: "minecraft:dirt", when: [{ storage: "demo:", key: "answers.0", value: 3 }, { at: [0, 1, 2], block: "minecraft:air" }], ticks: 20 },
+    { do: "expect", score: "#left", objective: "demo", value: 1, when: [{ score: "#round", objective: "demo", value: 2 }], ticks: 20 },
+    { do: "craft", at: [0, 1, 2], uses: { "minecraft:diamond": 2, "minecraft:stick": 1 }, item: "minecraft:diamond_sword", count: 1, ticks: 20 },
+  ];
+  expect(parse(...drawn)()).toEqual(drawn);
+  expect(parse({ do: "wait", ticks: 1, when: { at: [0, 1, 2], block: "a" } })()).toEqual([{ do: "wait", ticks: 1, when: [{ at: [0, 1, 2], block: "a" }] }]);
+  expect(drawn.map((step) => describeAction(step as unknown as PlayerAction))).toEqual([
+    "［demo: answers.0 = 3、0 1 2 = minecraft:air のとき］持つ minecraft:dirt", "［demo #round = 2 のとき］判定 demo #left = 1",
+    "作業台で作る 0 1 2 で minecraft:diamond_sword 1 個（minecraft:diamond 2、minecraft:stick 1）",
+  ]);
+  expect(parse({ do: "wait", ticks: 1, when: [] })).toThrow("when が空です");
+  expect(parse({ do: "wait", ticks: 1, when: "a" })).toThrow("when は条件のオブジェクト");
+  expect(parse({ do: "wait", ticks: 1, when: { score: "a", value: 1 } })).toThrow("when は storage・key・value か");
+  expect(parse({ do: "wait", ticks: 1, when: { at: [0, 1, 2], block: "a", not: true } })).toThrow("when に使えない項目があります: not");
+  expect(parse({ do: "craft", at: [0, 1, 2], item: "a", uses: {} })).toThrow("uses は");
+  expect(parse({ do: "craft", at: [0, 1, 2], item: "a", uses: { b: 0 } })).toThrow("uses の b は");
   expect(() => readActions(fileURLToPath(new URL("../packages/bridge/src/representative-map/handoff-actions.json", import.meta.url)))).not.toThrow();
 });

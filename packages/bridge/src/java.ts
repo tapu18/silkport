@@ -5,7 +5,7 @@ import { entityUuid, nbt, parseSnbt } from "@je2be/core";
 import { paths } from "./paths.ts";
 import { ServerProcess } from "./process.ts";
 import { Rcon } from "./rcon.ts";
-import { DirLock, freeTcpPort } from "./resources.ts";
+import { DirLock, freeTcpPorts } from "./resources.ts";
 import { dumpJavaWorld, type JavaDump, type JavaDumpRequest, type Vec3 } from "./java-dump.ts";
 
 export interface JavaStartOptions {
@@ -70,6 +70,7 @@ async function stopFailedStart(proc: ServerProcess, cause: unknown): Promise<Jav
 
 const PASSWORD = "je2be-local";
 const LEVEL = "je2be-test";
+const RCON_FAILED = "Unable to initialise RCON";
 type LaunchOptions = JavaStartOptions & { carpet?: true };
 
 function playerName(name: string): string {
@@ -166,8 +167,8 @@ export class JavaServer {
   private static async launch(opts: LaunchOptions, lock: DirLock): Promise<{ proc: ServerProcess; rcon: Rcon; port: number }> {
     lock.assertHeld();
     const dir = JavaServer.directory(opts);
-    const rconPort = opts.rconPort ?? (await freeTcpPort());
-    const serverPort = await freeTcpPort();
+    const [serverPort, freeRconPort] = (await freeTcpPorts(2, opts.rconPort === undefined ? [] : [opts.rconPort])) as [number, number];
+    const rconPort = opts.rconPort ?? freeRconPort;
     writeFileSync(
       join(dir, "server.properties"),
       [
@@ -198,7 +199,9 @@ export class JavaServer {
     });
     lock.track(proc);
     try {
-      await proc.waitFor((l) => l.includes("RCON running on"), opts.startTimeoutMs ?? 180_000, "java server start");
+      const started = await proc.waitFor((l) => l.includes("RCON running on") || l.includes(RCON_FAILED), opts.startTimeoutMs ?? 180_000, "java server start");
+      // RCON だけが開けなくてもサーバーは動き続け、待ち受けの行は出ない。時間切れを待たずに失敗させる（#1746）
+      if (started.includes(RCON_FAILED)) throw new Error(`java server could not open RCON: ${started}`);
       const rcon = new Rcon();
       await rcon.connect("127.0.0.1", rconPort, PASSWORD);
 
@@ -270,6 +273,12 @@ export class JavaServer {
     const target = playerName(name);
     if (lookAt) await this.exec(`player ${target} look at ${lookAt.join(" ")}`);
     return this.exec(`player ${target} use once`);
+  }
+
+  /** 偽プレイヤーが、手に持った 1 スタックを捨てるキーで投げる。次の tick に投げる。 */
+  dropFakePlayer(name: string): Promise<string> {
+    if (!this.opts.carpet) throw new Error("startCarpet() is required for fake players");
+    return this.exec(`player ${playerName(name)} dropStack once`);
   }
 
   get log(): readonly string[] {

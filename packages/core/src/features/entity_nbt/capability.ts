@@ -180,15 +180,17 @@ export function assessEntityNbt(input: CapabilityInput): CapabilityResult {
   return {status: "unsupported", reason: problem ?? "not an entity NBT command", warnings: [], requiredContext: []};
 }
 
+/** These name a UUID, which is assigned when it is first read. */
+const uuidKeys = ["UUID", "Owner", "Thrower"];
 /** Equipment reads can use native slot probes, and a UUID is assigned when it is first read. Both need the writable phase of NBT writes. */
 export function entityNbtNeedsWritablePhase(ir: CommandIR): boolean {
   if (ir.command?.name === "summon" && ir.command.nodes[0]?.value?.kind === "resource" && (["minecraft:marker", "minecraft:interaction"].includes(ir.command.nodes[0].value.id) || isDisplayType(ir.command.nodes[0].value.id))) return true;
   const writingRead = (path: ParsedNode | undefined) => {
     const parts = path?.value?.kind === "nbtPath" ? path.value.path : [];
     const root = parts[0]?.kind === "filter" ? parts[0].filter : undefined;
-    if (root?.type === "compound" && (root.value.has("UUID") || root.value.has("Owner"))) return true;
+    if (root?.type === "compound" && uuidKeys.some(key => root.value.has(key))) return true;
     const rest = root ? parts.slice(1) : parts, first = rest[0];
-    if (first?.kind === "key" && ["UUID", "Owner"].includes(first.key)) return true;
+    if (first?.kind === "key" && uuidKeys.includes(first.key)) return true;
     const key = itemPathKey(rest);
     return key === "equipment" || (key !== undefined && legacyEquipmentSlots.has(key));
   };

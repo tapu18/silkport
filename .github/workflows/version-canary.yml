@@ -28,6 +28,8 @@ permissions:
   contents: read
 jobs:
   command-fuzz:
+    # seed が実行ごとに変わり、変更と関係のない差で落ちるので、PR では流さない（#1756）
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

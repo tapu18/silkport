@@ -1,5 +1,6 @@
 import { legacyBannerTag, patternsKey } from "../features/item/banner.ts";
 import { legacyEnchantments } from "../features/loot/legacy-tag.ts";
+import { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey } from "../features/item/potion.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../nbt/nbt.ts";
 import { VANILLA_ITEM_KEYS } from "./legacy-item-keys.ts";
 
@@ -62,6 +63,12 @@ function keyComponents(id: string | undefined, tag: NbtCompound, key: string, va
       }
       return parts;
     }
+    case "Potion": case "CustomPotionColor": case "custom_potion_effects": {
+      if (id === undefined || !isPotion(id) && id !== "minecraft:tipped_arrow") return;
+      // The first key makes the whole component.
+      const contents = legacyPotionContents(tag), first = [...tag.value.keys()].find(name => (legacyPotionKeys as readonly string[]).includes(name));
+      return contents && (key === first ? [[potionContentsKey, contents]] : []);
+    }
     case "pages": case "title": case "author": case "generation": case "resolved": {
       const raw = (text: string) => nbt.compound({raw: nbt.string(text)}), pages = tag.value.get("pages"), lines = strings(pages);
       if (pages && !lines || tag.value.has("filtered_pages") || tag.value.has("filtered_title")) return;
@@ -81,10 +88,10 @@ function keyComponents(id: string | undefined, tag: NbtCompound, key: string, va
 }
 
 const isEmpty = (tag: NbtTag) => Array.isArray(tag.value) ? !tag.value.length : !tag.value;
-/** Keys whose components do not replace the old ones when they are merged: levels add up, and a book needs all its parts. */
+/** Keys whose components do not replace the old ones when they are merged: levels add up, and a book or a potion needs all its parts. */
 function mergesDifferently(key: string, value: NbtTag, tag: NbtCompound): boolean {
   switch (key) {
-    case "Enchantments": case "StoredEnchantments": return true;
+    case "Enchantments": case "StoredEnchantments": case "Potion": case "CustomPotionColor": case "custom_potion_effects": return true;
     case "Unbreakable": case "CanDestroy": case "CanPlaceOn": return isEmpty(value);
     case "pages": case "title": case "author": case "generation": case "resolved": return !["pages", "title", "author"].every(part => tag.value.has(part));
     default: return false;

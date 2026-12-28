@@ -17,7 +17,7 @@ import { writeVirtualEntity } from "../../core/src/features/entity_nbt/virtual.t
 import type { ExecutionHost } from "../../core/src/runtime/execution-host.ts";
 import type { RuntimeEntity } from "../../core/src/runtime/context.ts";
 import { trackDecodedNbt } from "./decoded-nbt.ts";
-import { applyEntityFields, readEntityField, writeCustomData } from "./entity-nbt.ts";
+import { applyEntityFields, dataChunks, readEntityField, writeCustomData } from "./entity-nbt.ts";
 
 let next = 0;
 const compound = (source: string) => parseSnbt(source) as NbtCompound;
@@ -52,7 +52,10 @@ beforeEach(() => { trackDecodedNbt(); });
 
 it.each(["je2be:marker", "je2be:interaction"] as const)("decodes the data of a %s once until its text changes", type => {
   const entity = spawn(type, compound("{a:1}"));
-  expect(decodesOf(() => { read(entity, "data"); read(entity, "data"); })).toBe(1);
+  // What the runtime wrote needs no decoding, unlike the same text from an earlier start.
+  expect(decodesOf(() => { expect(read(entity, "data")).toEqual(compound("{a:1}")); })).toBe(0);
+  for (const [key, text] of entity.properties) if (typeof text === "string" && text.includes("\"a\"")) entity.properties.set(key, serializeStorage(compound("{data:{a:7}}")));
+  expect(decodesOf(() => { read(entity, "data"); expect(read(entity, "data")).toEqual(compound("{a:7}")); })).toBe(1);
   // The commit is the same again after two writes, and the text is not.
   const commit = () => entity.getDynamicProperty(type === "je2be:marker" ? "je2be:marker_nbt" : "je2be:interaction_data_nbt");
   const first = commit();
@@ -62,6 +65,17 @@ it.each(["je2be:marker", "je2be:interaction"] as const)("decodes the data of a %
   for (const a of [4, 5, 6]) {
     writeCustomData(entity, nbt.compound({a: nbt.int(a)}));
     expect(read(entity, "data")).toEqual(nbt.compound({a: nbt.int(a)}));
+  }
+});
+
+it("splits a long text into chunks that join again, and never inside a surrogate pair", () => {
+  for (const text of ["", "x", "x".repeat(7000), "x".repeat(7001), "x".repeat(6999) + "😀" + "y".repeat(8000), "😀".repeat(9000)]) {
+    const chunks = dataChunks(text);
+    expect(chunks.join("")).toBe(text);
+    for (const chunk of chunks) {
+      expect(chunk.length).toBeLessThanOrEqual(7000);
+      expect(chunk).not.toMatch(/^[\udc00-\udfff]|[\ud800-\udbff]$/);
+    }
   }
 });
 

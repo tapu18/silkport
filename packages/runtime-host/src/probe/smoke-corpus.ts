@@ -1,5 +1,5 @@
-import { GameMode, system, world, type Container, type Entity, type Player } from "@minecraft/server";
-import type { ActionResult, BlockFace, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages } from "../../../bridge/src/probe-contract.ts";
+import { BlockVolume, GameMode, ItemStack, system, world, type Container, type Entity, type Player } from "@minecraft/server";
+import type { ActionResult, BlockFace, BlockSpot, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages, WorkState } from "../../../bridge/src/probe-contract.ts";
 import { entities } from "../data.js";
 import { dispatchEntityInteraction, isLockedFor, probeHooks, RuntimeSession, session } from "../main.js";
 import { failureReason } from "./failure-reasons.ts";
@@ -148,11 +148,48 @@ async function simulate(request: object, ticks = 20): Promise<void> {
 /** A real player cannot reach farther, and GameTest does not check it. */
 const reach = 7;
 function checkReach(player: Player, at: Position): void {
-  const head = player.getHeadLocation(), distance = Math.hypot(at[0] - head.x, at[1] - head.y, at[2] - head.z);
+  const distance = headDistance(player, vector(at));
   if (distance > reach) throw Error(`too far: ${distance.toFixed(1)} blocks`);
 }
 
 const center = ([x, y, z]: Position): Position => [x + 0.5, y + 0.5, z + 0.5];
+const headDistance = (player: Player, {x, y, z}: {x: number; y: number; z: number}): number => {
+  const head = player.getHeadLocation();
+  return Math.hypot(x - head.x, y - head.y, z - head.z);
+};
+
+/** The nearest block of the type between two corners. A button that is still pressed is passed over: nobody can press it. */
+function findBlock(player: Player, {block, from, to}: Extract<BlockSpot, {block: string}>): Position {
+  const found = [...player.dimension.getBlocks(new BlockVolume(vector(from), vector(to)), {includeTypes: [block]}).getBlockLocationIterator()]
+    .map(({x, y, z}): Position => [x, y, z]);
+  const free = found.filter(at => blockAt(player, at)?.permutation.getAllStates().button_pressed_bit !== true);
+  if (!free.length) throw Error(found.length ? `every ${block} in the range is still pressed` : `no ${block} in the range`);
+  const away = (at: Position) => headDistance(player, vector(center(at)));
+  return free.reduce((best, at) => away(at) < away(best) ? at : best);
+}
+
+/** The middle of the nearest entity that a Bedrock selector finds from the player. */
+async function findEntity(player: Player, selector: string): Promise<Position> {
+  const id = "je2be:smoke_selected", found: Entity[] = [];
+  const handler = system.afterEvents.scriptEventReceive.subscribe(event => { if (event.id === id && event.sourceEntity) found.push(event.sourceEntity); });
+  try {
+    player.runCommand(`execute as ${selector} run scriptevent ${id}`);
+    await system.waitTicks(1);
+  } finally { system.afterEvents.scriptEventReceive.unsubscribe(handler); }
+  const middles = found.filter(entity => entity.isValid && entity.id !== player.id && entity.dimension.id === player.dimension.id)
+    .map(entity => entity.getAABB().center).sort((a, b) => headDistance(player, a) - headDistance(player, b));
+  if (!middles[0]) throw Error("no entity matches the selector");
+  return [middles[0].x, middles[0].y, middles[0].z];
+}
+
+async function look(player: Player, at: Position): Promise<void> {
+  await simulate({op: "look", to: vector(at)});
+  await system.waitTicks(2);
+  const head = player.getHeadLocation(), view = player.getViewDirection(), distance = headDistance(player, vector(at));
+  // Within 2.5 degrees; 0.4 were measured (#1745).
+  if (!halted() && ((at[0] - head.x) * view.x + (at[1] - head.y) * view.y + (at[2] - head.z) * view.z) / distance < 0.999) throw Error("the player does not look there");
+}
+
 const inventoryOf = (player: Player) => player.getComponent("minecraft:inventory")!.container!;
 
 /**
@@ -284,14 +321,59 @@ function pack(own: Container, item: string, count: number): void {
   throw Error(refused);
 }
 
-/** What the work's own state is now, to compare with an `expect`. */
-function observed(player: Player, action: Extract<PlayerAction, {do: "expect"}>): string | number {
-  if ("block" in action) return blockAt(player, action.at)?.typeId ?? "unloaded";
-  if ("score" in action) return session?.state.scores.get(action.score, action.objective) ?? "nothing";
-  const entry = (from: unknown, key: string) => from instanceof Map ? (from as ReadonlyMap<string, {value: unknown}>).get(key)?.value : undefined;
-  const root = session?.state.storage.get(action.storage)?.value;
-  const value = entry(root, action.key) ?? action.key.split(".").reduce(entry, root);
+/** What the work's own state is now, to compare with an `expect` or a `when`. */
+function observed(player: Player, state: WorkState): string | number {
+  if ("block" in state) return blockAt(player, state.at)?.typeId ?? "unloaded";
+  if ("score" in state) return session?.state.scores.get(state.score, state.objective) ?? "nothing";
+  const entry = (from: unknown, key: string) => from instanceof Map ? (from as ReadonlyMap<string, {value: unknown}>).get(key)?.value
+    : Array.isArray(from) && /^\d+$/.test(key) ? (from as {value: unknown}[])[Number(key)]?.value : undefined;
+  const root = session?.state.storage.get(state.storage)?.value;
+  const value = entry(root, state.key) ?? state.key.split(".").reduce(entry, root);
   return typeof value === "number" || typeof value === "string" ? value : value === undefined ? "nothing" : "not a number or a string";
+}
+const holds = (player: Player, state: WorkState) => observed(player, state) === ("block" in state ? state.block : state.value);
+
+/** Where the player has a crafting table open. The simulated player cannot close it, and a click on an open one opens nothing. */
+let openTable: string | undefined;
+function watchTables(): void {
+  world.afterEvents.blockContainerOpened.subscribe(({block, openSource}) => {
+    if (block.typeId === "minecraft:crafting_table" && openSource.entity?.typeId === "minecraft:player") openTable = [block.x, block.y, block.z].join(" ");
+  });
+  world.afterEvents.blockContainerClosed.subscribe(({block}) => { if (block.typeId === "minecraft:crafting_table") openTable = undefined; });
+}
+
+/** The changes that a craft at a table was seen to make to the inventory (poc/recipe-crafted, #1633): the ingredients leave it, then the result comes. */
+async function craft(player: Player, at: Position, {uses, item, count}: Extract<PlayerAction, {do: "craft"}>): Promise<void> {
+  const type = blockAt(player, at)?.typeId;
+  if (type !== "minecraft:crafting_table") throw Error(`not a crafting table: ${type ?? "unloaded"}`);
+  checkReach(player, center(at));
+  const own = inventoryOf(player), slots = Array.from({length: own.size}, (_, slot) => slot);
+  // Everything that can refuse the craft comes before the first change.
+  const made = new ItemStack(item, count);
+  for (const [id, wanted] of Object.entries(uses)) {
+    const found = slots.reduce((sum, slot) => { const stack = own.getItem(slot); return stack?.typeId === id ? sum + stack.amount : sum; }, 0);
+    if (found < wanted) throw Error(`${found} of ${wanted} ${id} in the inventory`);
+  }
+  if (!own.emptySlotsCount) throw Error("no room for the result in the inventory");
+  const here = at.join(" ");
+  if (openTable !== here) {
+    await simulate({op: "press", block: vector(at)});
+    for (let tick = 0; tick < 5 && openTable !== here; tick++) await system.waitTicks(1);
+    if (openTable !== here) throw Error("the crafting table did not open");
+  }
+  for (const [id, wanted] of Object.entries(uses)) {
+    let left = wanted;
+    for (const slot of slots) {
+      const stack = own.getItem(slot);
+      if (!left || stack?.typeId !== id) continue;
+      const rest = Math.max(0, stack.amount - left);
+      left -= stack.amount - rest;
+      if (rest) stack.amount = rest;
+      own.setItem(slot, rest ? stack : undefined);
+    }
+    await system.waitTicks(1);
+  }
+  own.addItem(made);
 }
 
 async function perform(player: Player, action: PlayerAction): Promise<void> {
@@ -313,13 +395,11 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     return;
   }
   if (action.do === "expect") {
-    const wanted = "block" in action ? action.block : action.value;
     for (let tick = 0; tick < action.ticks && !halted(); tick++) {
-      if (observed(player, action) === wanted) return;
+      if (holds(player, action)) return;
       await system.waitTicks(1);
     }
-    const last = observed(player, action);
-    if (last !== wanted) throw Error(`expected ${wanted}, found ${last}`);
+    if (!holds(player, action)) throw Error(`expected ${"block" in action ? action.block : action.value}, found ${observed(player, action)}`);
     return;
   }
   if (action.do === "hold") {
@@ -351,6 +431,16 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     }
     return simulate(action.do === "throw" ? {op: "throw", count: action.count} : {op: "use_item"});
   }
+  if (action.do === "look") return look(player, "entity" in action ? await findEntity(player, action.entity) : action.at);
+  if (action.do === "respawn") {
+    for (let tick = 0; !isDead(player); tick++) {
+      if (tick >= action.ticks) throw Error("the player did not die");
+      if (halted()) return;
+      await system.waitTicks(1);
+    }
+    // The world spawn's chunks may have to load.
+    return simulate({op: "respawn"}, 200);
+  }
   if (action.do === "hit") {
     return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), toward: action.toward && vector(action.toward), reach, ticks: action.ticks}, action.ticks + 20);
   }
@@ -366,8 +456,9 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     }
     throw Error("no interaction entity within 1 block of an entity with the tag");
   }
-  const {at} = action;
+  const at = "from" in action ? findBlock(player, action) : action.at;
   if (action.do === "use") return useOnBlock(player, at, action.face);
+  if (action.do === "craft") return craft(player, at, action);
   if (action.do === "put" || action.do === "take") {
     const block = blockAt(player, at), container = block?.getComponent("minecraft:inventory")?.container;
     if (!block || !container) throw Error(`not a container: ${block?.typeId ?? "unloaded"}`);
@@ -428,22 +519,54 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
   await rightClick(player, target);
 }
 
+const isDead = (player: Player) => player.getComponent("minecraft:health")?.currentValue === 0;
+
+/**
+ * A simulated player neither loads nor runs the chunks around it, as a real one does: circuits stand still there (#1717).
+ * A ticking area of the smallest simulation distance, 4 chunks, goes with the player instead. Returns what ends it.
+ */
+function runChunksAround(player: Player): () => void {
+  const names = ["je2be_smoke_a", "je2be_smoke_b"] as const;
+  let at: {dimension: string; x: number; z: number; name: string} | undefined;
+  const remove = ({dimension, name}: NonNullable<typeof at>) => { world.getDimension(dimension).runCommand(`tickingarea remove ${name}`); };
+  const follow = () => {
+    if (!player.isValid) return;
+    const {x, y, z} = player.location, dimension = player.dimension.id;
+    if (at && at.dimension === dimension && Math.max(Math.abs(x - at.x), Math.abs(z - at.z)) < 16) return;
+    const last = at, name = last?.name === names[0] ? names[1] : names[0];
+    player.dimension.runCommand(`tickingarea add circle ${Math.floor(x)} ${Math.floor(y)} ${Math.floor(z)} 4 ${name}`);
+    at = {dimension, x, z, name};
+    // The new one is there first, so that the chunks of both stay loaded.
+    if (last) remove(last);
+  };
+  follow();
+  const run = system.runInterval(follow, 1);
+  return () => { system.clearRun(run); if (at) remove(at); };
+}
+
 /** Do the work's operations in order and report each one, until the runtime stops (#1520). */
 async function runActions(player: Player | undefined): Promise<void> {
+  watchTables();
+  const end = player && runChunksAround(player);
+  try { await runSteps(player); } finally { end?.(); }
+}
+
+async function runSteps(player: Player | undefined): Promise<void> {
   for (const [index, action] of actions.entries()) {
     if (halted()) return;
     const watch = watching = {times: [] as number[], started: new Set<string>(), lines: new Map<string, Set<string>>()};
-    let error: string | undefined;
+    let error: string | undefined, skipped = false;
     try {
       if (!player?.isValid) throw Error("the simulated player is not in the world");
-      if (player.getComponent("minecraft:health")?.currentValue === 0) throw Error("the simulated player is dead");
-      await perform(player, action);
+      if (action.do !== "respawn" && isDead(player)) throw Error("the simulated player is dead");
+      skipped = !!action.when && !action.when.every(state => holds(player, state));
+      if (!skipped) await perform(player, action);
     } catch (e) { error = String(e); }
-    for (let tick = 0; tick < action.ticks && !halted(); tick++) await system.waitTicks(1);
+    for (let tick = 0; tick < action.ticks && !skipped && !halted(); tick++) await system.waitTicks(1);
     // A launch outside a tick only halts the session; the next tick reports the stop.
     if (halted()) await system.waitTicks(2);
     const times = tickTimes(watch.times), at = player?.isValid ? player.location : undefined;
-    const result: ActionResult = {index, done: error === undefined, ...(error !== undefined && {error}), stopped: halted(),
+    const result: ActionResult = {index, done: error === undefined, ...(error !== undefined && {error}), ...(skipped && {skipped}), stopped: halted(),
       runTick: {ticks: times.ticks, max: times.max, over50: times.over50}, started: watch.started.size,
       failedLines: Object.fromEntries([...watch.lines].map(([code, lines]) => [code, lines.size])),
       ...(at && {position: [at.x, at.y, at.z].map(v => Math.round(v * 100) / 100) as [number, number, number]})};

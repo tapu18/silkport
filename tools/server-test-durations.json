@@ -88,7 +88,7 @@
       "seconds": 16
     },
     "packages/bridge/src/handoff-actions.servers.test.ts": {
-      "seconds": 45
+      "seconds": 240
     },
     "packages/bridge/src/impulse-order.servers.test.ts": {
       "seconds": 35
@@ -221,6 +221,9 @@
     },
     "packages/bridge/src/reuse-check.servers.test.ts": {
       "seconds": 22
+    },
+    "packages/bridge/src/rewind-burst/rewind-burst.servers.test.ts": {
+      "seconds": 75
     },
     "packages/bridge/src/rewrite.servers.test.ts": {
       "seconds": 47

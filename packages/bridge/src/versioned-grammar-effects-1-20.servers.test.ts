@@ -114,14 +114,14 @@ const UNCONVERTED: [line: string, reason: RegExp][] = [
   ["execute if data entity @s ActiveEffects[{Id:1}] run say a", /active_effects is not supported/],
   ["execute if entity @s[nbt={ActiveEffects:[{Id:1,Amplifier:1b}]}] run say a", /anything but the id/],
   ["execute if entity @s[nbt={ActiveEffects:[{Id:24}]}] run say a", /no Bedrock effect for minecraft:glowing/],
-  ["give @a potion{CustomPotionEffects:[{Id:1,Duration:200}]}", /custom_potion_effects/],
+  ["give @a potion{CustomPotionEffects:[{Id:24,Duration:200}]}", /minecraft:glowing/],
   ["give @a suspicious_stew{Effects:[{EffectId:1}]}", /'effects'/],
   ["clear @a potion{CustomPotionEffects:[{Id:1}]}", /custom_potion_effects/],
   ["setblock ~ ~ ~ beacon{Primary:1}", /NBT/],
   ["execute if block ~ ~ ~ beacon{Primary:1} run say a", /primary_effect/],
 ];
 const CONVERTED = ["execute if entity @s[nbt={ActiveEffects:[{Id:1}]}] run say a", "summon area_effect_cloud ~ ~ ~ {Effects:[{Id:1,Duration:200}]}",
-  'summon zombie ~ ~ ~ {active_effects:[{id:"minecraft:speed"}]}', "give @a stick{Effects:[1]}"];
+  'summon zombie ~ ~ ~ {active_effects:[{id:"minecraft:speed"}]}', "give @a stick{Effects:[1]}", "give @a potion{CustomPotionEffects:[{Id:1,Duration:200}]}"];
 
 it("reports the effects of 1.20.1 that are not converted", async () => {
   const grammar = await setupJavaGrammar(javaGrammarSources().find(source => source.version === "1.20.1")!), rewrite = await rewriteResources();
