@@ -478,3 +478,65 @@ it("handoff:worlds does what a drawn answer asks for, crafts at a table, and run
     expect(actions[steps.findIndex(([{ do: kind }]) => kind === "break")]!.skipped).toBe(true);
   } finally { rmSync(work, { recursive: true, force: true }); }
 }, 600_000);
+
+/** To the Nether, far away in it and back, judged by the world's own state and a circuit there (#1809). */
+it("handoff:worlds moves the player to the Nether, where it stands and presses buttons", async () => {
+  await setupJavaGrammar(javaGrammarSources().find((source) => source.version === fixedJavaVersion)!);
+  const work = mkdtempSync(join(tmpdir(), "je2be-handoff-nether-"));
+  try {
+    const flag = (key: string) => `run data modify storage demo: ${key} set value 1`;
+    const datapack: ScenarioDatapack = { functions: {
+      "demo:tick": [
+        `execute in the_nether positioned 6.5 64 7.5 if entity @a[distance=..0.8] ${flag("near")}`,
+        `execute in the_nether positioned 6.5 64 199.5 if entity @a[distance=..0.8] ${flag("far")}`,
+        `execute if data storage demo: {far:1} in overworld positioned 6.5 -60 7.5 if entity @a[distance=..0.8] ${flag("back")}`,
+      ],
+      "demo:pressed": ["scoreboard players add #pressed demo 1"],
+    }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } } };
+    const java = await startScenarioJava(datapack);
+    try {
+      await java.exec("tick freeze");
+      const log: string[] = [];
+      for (const run of ["gamerule spawn_mobs false", "scoreboard objectives add demo dummy", "setworldspawn 6 -60 8", "forceload add 0 0 15 15"]) await javaAction(java, { run }, log);
+      await loadScenarioDatapack(java, datapack, log);
+      for (const z of [0, 192]) for (const run of [
+        `forceload add 0 ${z} 15 ${z + 15}`, `fill 0 60 ${z} 15 63 ${z + 15} stone`, `fill 0 64 ${z} 15 70 ${z + 15} air`,
+        `setblock 4 65 ${z + 4} command_block[facing=south]{Command:"function demo:pressed"}`,
+        `setblock 4 65 ${z + 5} ${javaButton({ label: "", pos: [4, 65, z + 5], facing: "south" }, false)}`,
+        // The button's torch lights the lamp.
+        `setblock 8 65 ${z + 4} command_block[facing=south]{Command:"setblock 10 64 ${z + 4} redstone_torch"}`,
+        `setblock 8 65 ${z + 5} ${javaButton({ label: "", pos: [8, 65, z + 5], facing: "south" }, false)}`,
+        `setblock 11 64 ${z + 4} redstone_lamp`,
+      ]) await javaAction(java, { run: `execute in the_nether run ${run}` }, log);
+      // What the world itself keeps loaded would hide whether the operations load the chunks.
+      for (const run of ["forceload remove all", "execute in the_nether run forceload remove all"]) await javaAction(java, { run }, log);
+      await java.dump({});
+      cpSync(java.worldDirectory, join(work, "world"), { recursive: true });
+    } finally { await java.stop(); }
+
+    const judge = (key: string) => ({ do: "expect", storage: "demo:", key, value: 1 });
+    const there = (z: number, key: string, pressed: number, move: object): { do: string; [key: string]: unknown }[] => [
+      { do: "move", to: [6.5, 64, z + 7.5], land: true, ...move },
+      judge(key),
+      { do: "press", at: [4, 65, z + 5] },
+      { do: "expect", score: "#pressed", objective: "demo", value: pressed },
+      { do: "press", at: [8, 65, z + 5] },
+      { do: "expect", at: [11, 64, z + 4], block: "minecraft:lit_redstone_lamp" },
+      { do: "walk", to: [6.5, 64, z + 10.5] },
+    ];
+    const steps = [
+      ...there(0, "near", 1, { dimension: "nether" }),
+      ...there(192, "far", 2, {}),
+      { do: "move", to: [6.5, -60, 7.5], dimension: "overworld", land: true },
+      judge("back"),
+    ];
+    const file = join(work, "actions.json"), out = join(work, "out");
+    writeFileSync(file, JSON.stringify({ actions: steps.map((step) => ({ ticks: step.do === "expect" ? 20 : 5, ...step })) }));
+    spawnSync(process.execPath, [join(repoRoot, "tools/handoff-worlds.ts"), "--maps-only", "--out", out, "--ticks", "60",
+      "--map", `nether=${join(work, "world")}`, "--actions", `nether=${file}`], { cwd: repoRoot, stdio: "inherit", timeout: 500_000 });
+    const { worlds } = JSON.parse(readFileSync(join(out, "handoff.json"), "utf8")) as { worlds: World[] };
+    const actions = worlds[0]!.bedrockActions!.player.actions;
+    console.log(actions.map((action, i) => `${i} ${JSON.stringify(steps[i])} ${action.error ?? "ok"} ${action.position} ${JSON.stringify(action.route)}`).join("\n"));
+    expect(actions.map(({ done, stopped, error }) => [done, stopped, error])).toEqual(steps.map(() => [true, false, undefined]));
+  } finally { rmSync(work, { recursive: true, force: true }); }
+}, 600_000);
