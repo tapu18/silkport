@@ -299,7 +299,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 
 選べる額縁は、矢・雪玉・ピストン・落ちてくる砂や金床で Java なら壊れるが、BE ではエンティティが残る。火・溶岩・ウィザーローズのマスでは Java なら残るが、BE では消える。ワールドの下への `tp` では関数が止まる（[#1820](https://github.com/tapu18/silkport/issues/1820)）。
 
-mannequin は、BE では `immovable`・`Invulnerable` の有無によらず、ダメージを受けず、ピストン・トロッコ・ボートに動かされず、水流・気泡・釣り竿・爆発で動く。防具立ては、BE ではウィザーローズとウィンドチャージで消え、動くトロッコに乗り、火では Java より長く残る（[#1821](https://github.com/tapu18/silkport/issues/1821)、爆発は [#1752](https://github.com/tapu18/silkport/issues/1752)）。
+mannequin は、BE では `immovable`・`Invulnerable` の有無によらず、ダメージを受けず、ピストン・トロッコ・ボートに動かされず、水流・気泡・釣り竿で動く。防具立ては、BE ではウィザーローズとウィンドチャージで消え、動くトロッコに乗り、火では Java より長く残る（[#1821](https://github.com/tapu18/silkport/issues/1821)）。
 
 表示エンティティの NBT は、召喚・再配置の後も `data` と `execute store` で変えられる（[実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md)）。値は Java と同じ形で保存し、次の点は画面に反映しない、または変換できない。
 
