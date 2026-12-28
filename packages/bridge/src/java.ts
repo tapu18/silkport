@@ -275,6 +275,12 @@ export class JavaServer {
     return this.exec(`player ${target} use once`);
   }
 
+  /** 偽プレイヤーが、手に持った 1 スタックを捨てるキーで投げる。次の tick に投げる。 */
+  dropFakePlayer(name: string): Promise<string> {
+    if (!this.opts.carpet) throw new Error("startCarpet() is required for fake players");
+    return this.exec(`player ${playerName(name)} dropStack once`);
+  }
+
   get log(): readonly string[] {
     return this.proc.lines;
   }
