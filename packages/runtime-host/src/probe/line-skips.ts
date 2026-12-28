@@ -10,6 +10,10 @@ import { usesPosition } from "./line-source.ts";
 //
 // Between ticks Bedrock and players change things without telling, and so do some operations within one. What the kept
 // lines read of the world is then read again, but only once a line that relies on that kind of thing may be left out.
+//
+// Keeping a line costs time too: noting what it reads, and comparing that later. Each line has a balance, from which its
+// records pay and to which every use of them adds. A line that is out of balance runs without a record for a while (#1832).
+// Listing the entities serves all lines at once, so all of them are paused when together they do not pay for it.
 
 /** One thing that lines read. */
 class Cell {
@@ -109,11 +113,28 @@ class Kept {
   /** While it runs: something changed, for the verification. A record can also stop being quiet because another one was dropped. */
   changed = false;
   runs = 0;
+  /** Reads noted in the last run, and what running it again would cost with the lines below it, in the unit of `Line.balance`. */
+  reads = 0;
+  work = 0;
+  /** Uses since the last run that `Line.balance` does not have yet. A use of a caller is one of the lines it called. */
+  uses = 0;
   /** Verification: the outcome it would have had if left out. */
   expected: Outcome | undefined;
   constructor(line: Line, context: ExecutionContext, chain: boolean) { this.line = line; this.context = context; this.chain = chain; }
 }
-interface Line { positional: boolean; kept: Map<string | undefined, Kept[]> }
+interface Line {
+  positional: boolean;
+  kept: Map<string | undefined, Kept[]>;
+  /** What its records saved less what they cost, in about µs. Below 0 it is looked at when the next tick begins. */
+  balance: number;
+  suspected: boolean;
+  /** The tick in which its records began: the first ones cannot have been used yet. */
+  since: number;
+  /** The tick from which it is kept again, and how long the next pause is. */
+  until: number;
+  pause: number;
+}
+const newLine = (positional: boolean, since: number, {trial, pause}: typeof LIMITS): Line => ({positional, kept: new Map(), balance: trial, suspected: false, since, until: 0, pause});
 interface StorageUse { reads: Map<string, Set<string>>; target?: {id: string; keys: string[]; op: string}; stores: Map<string, Set<string>> }
 interface Frame { kept: Kept; ir: CommandIR; caller: Frame | undefined; storage: string[] | undefined; hidden: boolean; start: number; below: number; reason: string }
 interface Known { type: string; tags: readonly string[]; dimension: string; seen: number }
@@ -125,6 +146,10 @@ export interface SkipCounts {
   ticks: number;
   /** Lines that ran with a record of their own, and those that ran without one. */
   ran: number; unkept: number;
+  /** Lines that ran without a record because records of them did not pay, and how often a line was paused. Not counted while all are. */
+  paused: number; pauses: number;
+  /** How often all lines were paused, and the ticks that passed so. */
+  rests: number; rested: number;
   /** Lines left out; when checking, those that would have been, not counting lines below another one. */
   skipped: number;
   /** When checking: every line compared, also below another one, and those with another outcome or an effect. */
@@ -153,6 +178,25 @@ export interface SkipCounts {
 
 /** Records of one line and executor: at other places, and with other values in storages. */
 const PLACES = 8, VARIANTS = 4;
+/** Costs in about µs (#1593, #1718): keeping a line, noting one read, and comparing one thing of the world or its NBT, and listing one entity. */
+const RUN = 5, READ = 1, COMPARE = 8, COMPARE_NBT = 60, LIST = 10;
+/** Running a line costs about this many times what keeping it does. */
+const SAVES = 4;
+/** The most that a line can have saved up for a time when it costs more. */
+const SAVED = 4000;
+/** How much longer each pause is than the one before, and the longest in ticks. */
+const LONGER = 4, LONGEST = 12_800;
+const LIMITS = {
+  /** What a line may cost before it saved anything. */
+  trial: 500,
+  /** Ticks before a line is judged, and over which all lines are judged together. */
+  tried: 4, round: 20,
+  /** What all lines may cost more than they saved before they are paused without waiting for the end of the round. */
+  debt: 50_000,
+  /** Ticks of the first pause. */
+  pause: 200,
+};
+const nbtKinds = /^(?:field |read(?:Entity(?:Slot|Equipment|ItemNbt)|DisplayNbt|BlockNbt|FallingBlock)$)/;
 const ENTITIES = 1, TAGS = 2, PLACE = 4, FIELDS = 8, BLOCKS = 16, OTHER = 32, ALL = 63;
 const LISTS = ENTITIES | TAGS;
 /** An entity with a body came or went: with it go its riders and drops, and it can change blocks. */
@@ -257,18 +301,31 @@ export interface SkipOptions {
   /** Entities as Bedrock has them, in any order. */
   list: (hint?: EntityHint) => readonly RuntimeEntity[];
   report?: (message: string) => void;
+  /** For tests: when to stop keeping lines that do not pay. */
+  limits?: Partial<typeof LIMITS>;
 }
 
 export class LineSkips implements LineSkipper {
-  readonly counts: SkipCounts = {ticks: 0, ran: 0, unkept: 0, skipped: 0, checked: 0, mismatches: 0, reads: 0, linked: 0, changes: 0, dropped: 0, spelled: 0, compared: 0, listings: 0, settles: 0,
+  readonly counts: SkipCounts = {ticks: 0, ran: 0, unkept: 0, paused: 0, pauses: 0, rests: 0, rested: 0, skipped: 0, checked: 0, mismatches: 0, reads: 0, linked: 0, changes: 0, dropped: 0, spelled: 0, compared: 0, listings: 0, settles: 0,
     kept: 0, valid: 0, cells: 0, links: 0, ms: {start: 0, settle: 0, tell: 0, list: 0}, reasons: {}, causes: {}, kinds: {}, spent: {}};
   readonly #options: SkipOptions;
+  readonly #limits: typeof LIMITS;
   readonly #host: ExecutionHost;
   readonly #lines = new WeakMap<CommandIR, Line>();
   readonly #uses = new WeakMap<CommandIR, StorageUse>();
   readonly #all = new Set<Kept>();
   readonly #byExecutor = new Map<string, Set<Kept>>();
   #frame: Frame | undefined;
+  readonly #state: RuntimeState;
+  readonly #hooks: {target: Record<string, unknown>; name: string; plain: unknown; following: unknown}[] = [];
+  readonly #suspects = new Set<Line>();
+  /** What all lines saved less what they cost since the tick `#roundStart`; the tick until which all are paused, and the next pause. */
+  #balance = 0;
+  #roundStart = 1;
+  #restUntil = 0;
+  #rest: number;
+  /** Stands for the record of a line that has none. */
+  readonly #none = new Kept(newLine(false, 0, LIMITS), {position: [0, 0, 0], rotation: [0, 0], anchor: "feet", dimension: ""}, false);
   #ticking = false;
   /** Depth of running host operations that write. Lines inside one are not followed. */
   #writing = 0;
@@ -298,11 +355,35 @@ export class LineSkips implements LineSkipper {
 
   constructor(state: RuntimeState, options: SkipOptions) {
     this.#options = options;
+    this.#limits = {...LIMITS, ...options.limits};
+    this.#rest = this.#limits.pause;
     this.#host = state.host!;
     this.#entityById = state.host!.entityById!.bind(state.host);
+    this.#state = state;
+    const targets = [state.scores, state.storage, state.advancements, state.host!].map(target => target as unknown as Record<string, unknown>);
+    const before = targets.map(target => Object.getOwnPropertyDescriptors(target));
     this.#followScores(state.scores);
     this.#followState(state);
     this.#followHost(state.host as unknown as Record<string, unknown>);
+    for (const [i, target] of targets.entries()) for (const [name, {value: following}] of Object.entries(Object.getOwnPropertyDescriptors(target))) {
+      const own = before[i]![name];
+      // Those of `#opaque` are getters and cost nothing without a running line.
+      if (typeof following !== "function" || following === own?.value) continue;
+      this.#hooks.push({target, name, plain: own ? own.value : (Object.getPrototypeOf(target) as Record<string, unknown>)[name], following});
+    }
+  }
+  /** While all lines are paused nothing is kept, so that nobody needs the reads or the writes. */
+  #detach(): void {
+    this.#state.lines = undefined;
+    // One that another probe has wrapped since stays, and finds no line to note for.
+    for (const {target, name, plain, following} of this.#hooks) if (target[name] === following) target[name] = plain;
+    // What changes now is not told: begin with nothing known, as at first.
+    for (const kept of [...this.#all]) { kept.line.since = this.#restUntil; this.#forget(kept); }
+    for (const known of [this.#known, this.#entities, this.#queries, this.#blocks, this.#others, this.#scores, this.#storage, this.#advancements, this.#byExecutor, this.#doubtful]) known.clear();
+  }
+  #attach(): void {
+    this.#state.lines = this;
+    for (const {target, name, plain, following} of this.#hooks) if (target[name] === plain) target[name] = following;
   }
 
   // The tick
@@ -314,6 +395,10 @@ export class LineSkips implements LineSkipper {
     this.#dirty = ALL;
     this.#soiled = 0;
     this.counts.ticks++;
+    if (this.counts.ticks - this.#roundStart >= this.#limits.round || this.counts.ticks - this.#roundStart > this.#limits.tried && this.#balance < -this.#limits.debt) this.#judgeAll();
+    if (this.counts.ticks < this.#restUntil) { this.counts.rested++; return; }
+    if (!this.#state.lines) this.#attach();
+    for (const line of this.#suspects) if (this.counts.ticks - line.since > this.#limits.tried) { this.#suspects.delete(line); this.#judge(line); }
   }
   end(): void { this.#ticking = false; this.#frame = undefined; }
   aside<T>(run: () => T): T {
@@ -324,19 +409,73 @@ export class LineSkips implements LineSkipper {
   worldChanged(): void { if (!this.#writing) this.#soil(ALL); }
   #soil(groups: number): void { this.#dirty |= groups; this.#soiled |= groups; }
 
+  // Whether keeping a line pays
+
+  #judgeAll(): void {
+    const paid = this.#balance >= 0;
+    this.#balance = 0;
+    this.#roundStart = this.counts.ticks;
+    if (paid) { this.#rest = this.#limits.pause; return; }
+    this.counts.rests++;
+    this.#roundStart = this.#restUntil = this.counts.ticks + this.#rest;
+    this.#rest = Math.min(LONGEST, this.#rest * LONGER);
+    this.#detach();
+  }
+  #charge(line: Line, cost: number): void {
+    this.#balance -= cost;
+    line.balance -= cost;
+    if (line.balance < 0 && !line.suspected) { line.suspected = true; this.#suspects.add(line); }
+  }
+  /** Add the uses of a record to its line, and pass them on to the lines that it called. */
+  #credit(kept: Kept): void {
+    const {uses, line} = kept;
+    if (!uses) return;
+    kept.uses = 0;
+    line.balance = Math.min(SAVED, line.balance + SAVES * kept.work * uses);
+    if (line.balance === SAVED) line.pause = this.#limits.pause;
+    for (const called of kept.called) if (called.valid) called.uses += uses;
+  }
+  #creditFrom(kept: Kept, seen: Set<Kept>): void {
+    if (seen.has(kept)) return;
+    seen.add(kept);
+    for (const caller of kept.callers) if (caller.valid) this.#creditFrom(caller, seen);
+    this.#credit(kept);
+  }
+  /** Only between ticks, when no line runs: a line cannot lose its record while a caller relies on it. */
+  #judge(line: Line): void {
+    line.suspected = false;
+    const seen = new Set<Kept>(), all = [...line.kept.values()].flat();
+    for (const kept of all) this.#creditFrom(kept, seen);
+    if (line.balance >= 0) return;
+    this.counts.pauses++;
+    line.until = this.counts.ticks + line.pause;
+    line.pause = Math.min(LONGEST, line.pause * LONGER);
+    line.balance = this.#limits.trial;
+    for (const kept of all) this.#forget(kept);
+  }
+
   // Function lines
 
+  /** The record that takes what is read now. One that will not be kept needs nothing. */
+  get #reader(): Kept | undefined { const kept = this.#frame?.kept; return kept?.running && kept.quiet ? kept : undefined; }
   get #following(): boolean { return this.#ticking && this.#writing === 0; }
 
   enter(ir: CommandIR, context: ExecutionContext, keep: boolean, name: string, number: number): Outcome | undefined {
     if (!this.#following) return;
-    const caller = this.#frame;
-    let kept = keep ? this.#find(ir, context) : undefined;
+    const caller = this.#frame, line = keep ? this.#line(ir) : undefined;
+    // Below a line that is verified, every line is followed.
+    if (line && line.until > this.counts.ticks && !caller?.hidden) {
+      this.counts.paused++;
+      if (caller) caller.kept.quiet = false;
+      this.#frame = {kept: this.#none, ir, caller, storage: undefined, hidden: false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: "paused"};
+      return;
+    }
+    if (line?.until) { line.until = 0; line.since = this.counts.ticks; }
+    let kept = line && this.#find(line, context);
     // A line of an expanded macro is new every time, and a line that calls itself has one record: the caller's gets the reads.
     if (!kept || kept.running) {
       this.counts.unkept++;
-      // Without a caller there is nothing to keep, so an unused record takes them.
-      kept = caller?.kept ?? new Kept({positional: false, kept: new Map()}, context, false);
+      kept = caller?.kept ?? this.#none;
       this.#frame = {kept, ir, caller, storage: undefined, hidden: caller?.hidden ?? false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: ""};
       return;
     }
@@ -344,7 +483,9 @@ export class LineSkips implements LineSkipper {
     kept.expected = undefined;
     if (this.#usable(kept)) {
       if (caller) this.#call(caller.kept, kept);
-      if (!hidden) this.counts.skipped++;
+      if (!hidden) { this.counts.skipped++; this.#balance += SAVES * kept.work; }
+      kept.uses++;
+      if (caller) caller.kept.work += kept.work;
       if (this.#options.mode === "skip") return kept.outcome;
       this.counts.checked++;
       kept.expected = kept.outcome;
@@ -354,10 +495,12 @@ export class LineSkips implements LineSkipper {
     // Links of earlier runs only drop the record more often than needed. Start over now and then.
     // Callers with another value in a storage still rely on them.
     if (++kept.runs % 32 === 0) { this.#drop(kept, "renewed"); this.#unlink(kept); }
+    this.#credit(kept);
     kept.storage = new Map();
     kept.groups = 0;
     kept.running = kept.quiet = true;
     kept.changed = false;
+    kept.reads = kept.work = 0;
     this.#frame = {kept, ir, caller, storage: undefined, hidden, start: this.#options.timed ? Date.now() : 0, below: 0, reason: ""};
     this.#place = `${name}:${number}`;
     return;
@@ -382,7 +525,10 @@ export class LineSkips implements LineSkipper {
     kept.running = false;
     if (caller) this.#call(caller.kept, kept);
     kept.checked = -1;
-    const {expected} = kept;
+    const {expected} = kept, cost = RUN + READ * kept.reads;
+    kept.work += cost;
+    if (caller) caller.kept.work += kept.work;
+    if (!expected) this.#charge(kept.line, cost);
     if (expected && (kept.changed || !sameOutcome(expected, outcome))) this.#mismatch(frame, expected, outcome);
     if (kept.changed && caller) caller.kept.changed = true;
     if (kept.quiet) {
@@ -400,9 +546,12 @@ export class LineSkips implements LineSkipper {
     this.#options.report?.(`${ir.source} as ${kept.context.executor ?? "server"}: kept ${JSON.stringify(expected)}, ran ${JSON.stringify(outcome)}${!kept.changed ? "" : `, changed something (${this.#lastReason})`}; near ${this.#place}; reads ${cells.slice(0, 200)}`.replace(/\s*\n\s*/g, " "));
   }
 
-  #find(ir: CommandIR, context: ExecutionContext): Kept {
+  #line(ir: CommandIR): Line {
     let line = this.#lines.get(ir);
-    if (!line) this.#lines.set(ir, line = {positional: usesPosition(ir.source) || /\b(?:function|over)\b/.test(ir.source), kept: new Map()});
+    if (!line) this.#lines.set(ir, line = newLine(usesPosition(ir.source) || /\b(?:function|over)\b/.test(ir.source), this.counts.ticks, this.#limits));
+    return line;
+  }
+  #find(line: Line, context: ExecutionContext): Kept {
     const {executor} = context, chain = this.#host.nativeBlockConditions === true;
     let groups = 0;
     for (const kept of line.kept.get(executor) ?? []) if (kept.valid) groups |= kept.groups;
@@ -445,7 +594,7 @@ export class LineSkips implements LineSkipper {
   #call(caller: Kept, called: Kept): void {
     if (caller.running && caller !== called) caller.groups |= called.groups;
     if (caller.running && caller !== called) for (const [cell, version] of called.storage) caller.storage.set(cell, version);
-    if (!caller.running || caller === called || called.callers.has(caller)) return;
+    if (!caller.running || !caller.quiet || caller === called || called.callers.has(caller)) return;
     called.callers.add(caller);
     caller.called.add(called);
   }
@@ -472,14 +621,16 @@ export class LineSkips implements LineSkipper {
     if (kept.valid) { this.counts.dropped++; this.counts.causes[cause] = (this.counts.causes[cause] ?? 0) + 1; }
     kept.valid = false;
     for (const caller of kept.callers) this.#drop(caller, "called line");
+    this.#credit(kept);
   }
 
   // Reads and writes
 
   #note(cell: Cell, groups = 0): void {
-    const kept = this.#frame?.kept;
-    if (!kept?.running) return;
+    const kept = this.#reader;
+    if (!kept) return;
     kept.groups |= groups;
+    kept.reads++;
     this.counts.reads++;
     if (kept.cells.has(cell)) return;
     this.counts.linked++;
@@ -491,9 +642,11 @@ export class LineSkips implements LineSkipper {
     this.counts.changes++;
     if (!cell.readers.size) return;
     const start = this.#options.timed ? Date.now() : 0;
-    for (const kept of cell.readers) this.#drop(kept, cause);
+    for (const kept of cell.readers) { this.#drop(kept, cause); this.#release(cell, kept); }
     if (start) this.counts.ms.tell += Date.now() - start;
   }
+  /** A record that is not valid needs no link: running the line again makes new ones. */
+  #release(cell: Cell, kept: Kept): void { if (!kept.running) { cell.readers.delete(kept); kept.cells.delete(cell); } }
   #lastReason = "";
   /** The running line changed something, or read what cannot be followed. */
   #changed(reason: string, kept = this.#frame?.kept): void {
@@ -507,7 +660,7 @@ export class LineSkips implements LineSkipper {
   }
   /** A line read `value`. If the others may have seen another one, they are told now: later it could be back to theirs. */
   #noteWorld(cell: WorldCell, groups: number, value: () => unknown, id?: string): void {
-    if (!this.#frame) return;
+    if (!this.#reader) return;
     if (cell.stale) { cell.seen = encode(value()); cell.stale = false; }
     else if (this.#dirty & groups || id !== undefined && this.#doubtful.has(id)) {
       const now = encode(value());
@@ -518,7 +671,11 @@ export class LineSkips implements LineSkipper {
   #compare(cell: WorldCell, cause: string): void {
     if (cell.stale) return;
     let used = false;
-    for (const kept of cell.readers) if (kept.valid || kept.running) { used = true; break; }
+    for (const kept of cell.readers) {
+      if (kept.valid) this.#charge(kept.line, nbtKinds.test(cell.kind) ? COMPARE_NBT : COMPARE);
+      if (used = kept.valid || kept.running) break;
+      this.#release(cell, kept);
+    }
     if (!used) { cell.stale = true; return; }
     this.counts.compared++;
     this.counts.kinds[cell.kind] = (this.counts.kinds[cell.kind] ?? 0) + 1;
@@ -533,9 +690,9 @@ export class LineSkips implements LineSkipper {
     if (!cells) this.#entities.set(id, cells = {world: new Map()});
     return cells;
   }
-  readTags(id: string): void { if (!this.#frame) return; this.#settle(LISTS); this.#note(this.#cellsOf(id).allTags ??= new Cell(), LISTS); }
+  readTags(id: string): void { if (!this.#reader) return; this.#settle(LISTS); this.#note(this.#cellsOf(id).allTags ??= new Cell(), LISTS); }
   readTag(id: string, tag: string): void {
-    if (!this.#frame) return;
+    if (!this.#reader) return;
     this.#settle(LISTS);
     const cells = this.#cellsOf(id), tags = cells.tags ??= new Map<string, Cell>();
     let cell = tags.get(tag);
@@ -543,7 +700,7 @@ export class LineSkips implements LineSkipper {
     this.#note(cell, LISTS);
   }
   readEntity(id: string, attribute: Attribute): void {
-    if (!this.#frame) return;
+    if (!this.#reader) return;
     const {world} = this.#cellsOf(id);
     let cell = world.get(attribute);
     if (!cell) {
@@ -564,7 +721,7 @@ export class LineSkips implements LineSkipper {
     };
     let inside = false;
     scores.get = (holder, objective) => {
-      if (this.#frame && !inside) this.#note(cellOf(holder, objective, true)!);
+      if (this.#reader && !inside) this.#note(cellOf(holder, objective, true)!);
       return get.call(scores, holder, objective);
     };
     scores.set = (holder, objective, value) => {
@@ -573,14 +730,14 @@ export class LineSkips implements LineSkipper {
       try {
         const before = get.call(scores, holder, objective), ok = set.call(scores, holder, objective, value);
         // The same value again changes nothing, as long as nobody else changes it.
-        if (!ok || before === value) { if (this.#frame) this.#note(cellOf(holder, objective, true)!); return ok; }
+        if (!ok || before === value) { if (this.#reader) this.#note(cellOf(holder, objective, true)!); return ok; }
         this.#changed("score");
         this.#tell(cellOf(holder, objective, false), "score");
         if (before === undefined) this.#tell(this.#holders, "holders");
         return ok;
       } finally { inside = outer; }
     };
-    scores.trackedHolders = () => { if (this.#frame) this.#note(this.#holders); return trackedHolders.call(scores); };
+    scores.trackedHolders = () => { if (this.#reader) this.#note(this.#holders); return trackedHolders.call(scores); };
     const board = scores as unknown as Record<string, (...args: unknown[]) => unknown>;
     for (const name of ["reset", "removeScore", "addObjective", "removeObjective", "setDisplaySlot", "setDisplayName", "setPlayerName", "setTriggerEnabled"]) {
       const original = board[name]!;
@@ -642,11 +799,11 @@ export class LineSkips implements LineSkipper {
     };
     const {matches, change, restorePlayer} = advancements;
     const cellOf = (player: string) => { let cell = this.#advancements.get(player); if (!cell) this.#advancements.set(player, cell = new Cell()); return cell; };
-    advancements.matches = (player, tests) => { if (this.#frame) this.#note(cellOf(player)); return matches.call(advancements, player, tests); };
+    advancements.matches = (player, tests) => { if (this.#reader) this.#note(cellOf(player)); return matches.call(advancements, player, tests); };
     advancements.change = (...args) => {
       const result = change.apply(advancements, args);
       if (result.changed) { this.#changed("advancement"); this.#tell(cellOf(args[0]), "advancement"); }
-      else if (this.#frame) this.#note(cellOf(args[0]));
+      else if (this.#reader) this.#note(cellOf(args[0]));
       return result;
     };
     advancements.restorePlayer = (...args) => { this.#tell(cellOf(args[0]), "advancement"); restorePlayer.apply(advancements, args); };
@@ -660,13 +817,15 @@ export class LineSkips implements LineSkipper {
     return use;
   }
   #noteStorage(id: string, use: StorageUse): void {
+    const kept = this.#reader;
+    if (!kept) return;
     let cells = this.#storage.get(id);
     if (!cells) this.#storage.set(id, cells = new Map());
     for (const key of use.reads.get(id) ?? [""]) {
       let cell = cells.get(key);
       if (!cell) cells.set(key, cell = new StorageCell(() => { const root = this.#storageOf(id); return key === "" || root?.type !== "compound" ? root : root.value.get(key); }, () => { this.counts.spelled++; }));
-      const kept = this.#frame?.kept;
-      if (kept?.running) kept.storage.set(cell, cell.version);
+      kept.reads++;
+      kept.storage.set(cell, cell.version);
     }
   }
   /** `""` stands for the whole storage, as a read and as a write. */
@@ -699,14 +858,14 @@ export class LineSkips implements LineSkipper {
     this.#related = host.relatedEntities as (id: string, relation: "passengers") => readonly string[] | undefined;
     host.entities = (hint?: EntityHint) => {
       const found = entities(hint);
-      if (!this.#frame) return found;
+      if (!this.#reader) return found;
       this.#settle(LISTS);
       this.#note(this.#query(hint), LISTS);
       return found.map(entity => new Followed(entity, this, hint));
     };
     host.entityById = (id: string) => {
       const found = entityById(id);
-      if (!this.#frame) return found;
+      if (!this.#reader) return found;
       this.#settle(LISTS);
       this.#note(this.#cellsOf(id).exists ??= new Cell(), LISTS);
       return found && new Followed(found, this);
@@ -728,7 +887,7 @@ export class LineSkips implements LineSkipper {
     const states = name === "readBlockCandidates" || name === "readBlock";
     return (...args) => {
       const value = run(...args);
-      if (!this.#frame) return value;
+      if (!this.#reader) return value;
       const id = String(args[0]);
       if (name === "readEntityField" && args[1] === "Tags") { this.readTags(id); return value; }
       const cells = group === FIELDS ? this.#cellsOf(id).world : group === BLOCKS ? this.#blocks : this.#others;
@@ -851,6 +1010,7 @@ export class LineSkips implements LineSkipper {
   unchanged(): void { this.#selected = "unchanged"; }
   reaches(ids: readonly string[]): void { this.#reached = ids; }
   retagged(tag: string, add: boolean, ids: readonly string[]): void {
+    if (!this.#state.lines) return;
     this.#selected = "retagged";
     for (const id of ids) {
       const known = this.#known.get(id);
@@ -927,6 +1087,7 @@ export class LineSkips implements LineSkipper {
     this.counts.listings++;
     const start = this.#options.timed ? Date.now() : 0;
     const stamp = ++this.#stamp, list = this.#options.list();
+    this.#balance -= LIST * list.length;
     for (const entity of list) {
       const {id} = entity, known = this.#known.get(id);
       if (!known) { this.#add(entity); continue; }
