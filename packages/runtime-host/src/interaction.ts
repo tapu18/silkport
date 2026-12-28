@@ -9,6 +9,23 @@ import { holdOnGround } from "./on-ground.ts";
 const property = "je2be:interaction_nbt";
 const fields = ["width", "height", "response", "interaction", "attack"];
 
+let lowEyes = false;
+/** Whether the converted world comes from a Java version before 1.21.2. */
+export const setLowInteractionEyes = (on: boolean): void => { lowEyes = on; };
+
+/** Interactions whose size changed since they were loaded. Java recomputes the eyes only then, and forgets that at the next load. */
+const resized = new Set<string>();
+
+/**
+ * How far above its feet the eyes of an interaction are in Java (#1738): 85% of its height, but 0 for one that has kept the
+ * default size of 1x1 since it was loaded, and for every interaction before Java 1.21.2.
+ */
+export function interactionEyeHeight(entity: Entity): number {
+  if (lowEyes || typeof entity.getDynamicProperty(property) !== "string") return 0;
+  const {value} = readInteraction(entity), width = Number(value.get("width")?.value), height = Number(value.get("height")?.value);
+  return width === 1 && height === 1 && !resized.has(entity.id) ? 0 : Math.fround(height * Math.fround(0.85));
+}
+
 const decoded = new DecodedNbt();
 /** Callers must not change the returned value. */
 export function readInteraction(entity: Entity): NbtCompound {
@@ -33,6 +50,7 @@ export function writeInteractionFields(entity: Entity, update: NonNullable<Entit
     // Missing generated events throw rather than silently keeping a different collision box.
     entity.triggerEvent(interactionSizeEvent(width.value, height.value));
     settleAbovePlates(entity);
+    resized.add(entity.id);
   }
   entity.setDynamicProperty(property, encoded);
 }
@@ -95,6 +113,7 @@ export function recordInteraction(target: Entity, player: Entity, field: "intera
 }
 
 export function registerInteractions(): void {
+  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { resized.delete(removedEntityId); });
   // As in Java, only `kill` removes an interaction. Bedrock delivers it as `selfDestruct` damage (#1067).
   world.beforeEvents.entityHurt.subscribe(e => {
     if (e.hurtEntity.typeId === "je2be:interaction" && e.damageSource.cause !== "selfDestruct") e.cancel = true;

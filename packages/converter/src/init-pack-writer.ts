@@ -59,6 +59,7 @@ export interface WriteInitPackOptions {
   maxBlockModifications?: number;
   itemListArrays?: boolean;
   bundlesListOne?: boolean;
+  lowInteractionEyes?: boolean;
   loot?: Pick<SavedLoot, "runtime" | "files">;
   /** ワールドに同梱されたリソースパックのモデル（#1639） */
   resources?: ResourcePackModels;
@@ -80,7 +81,7 @@ function fallingBlocks(commands: unknown): BedrockBlockState[] {
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], savedForceload = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, loot, resources,
+    signClicks = [], savedForceload = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -96,6 +97,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     ...(maxBlockModifications !== undefined && {maxBlockModifications}),
     ...(itemListArrays && {itemListArrays: true as const}),
     ...(bundlesListOne && {bundlesListOne: true as const}),
+    ...(lowInteractionEyes && {lowInteractionEyes: true as const}),
     ...(modelIds.length && {displayModels: modelIds}),
     ...(modelIds.length && itemModels && {itemModels}),
   });
