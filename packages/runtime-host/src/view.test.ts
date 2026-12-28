@@ -40,19 +40,40 @@ it("keeps the eyes at the feet for worlds before Java 1.21.2 (#1738)", () => {
   expect(interactionEyeHeight(interaction(1, 3))).toBe(0);
 });
 
-it("lets the ray to the eyes cross every block border, and measures the hit itself (#1738)", () => {
-  const seen = interaction(1, 3, {x: 0.5, y: -1.1, z: 4.5});
-  // The eyes are 1.45 up and 4 ahead, 4.25 away. BE counts block borders: 1 up and 4 ahead.
-  const look = (at: Vector3) => lookedAtEntity({
-    id: "p", getHeadLocation: () => ({x: 0.5, y: 0, z: 0.5}), getViewDirection: () => ({x: 0, y: 0, z: 1}),
+/** What a player at `from` looks at when `hit` is the block that the ray to the eyes of `seen` meets. */
+function look(seen: Entity, from: Vector3, hit: {block: Vector3; face: string; faceLocation: Vector3; borders?: number}): Entity | undefined {
+  return lookedAtEntity({
+    id: "p", getHeadLocation: () => from, getViewDirection: () => ({x: 0, y: 0, z: 1}),
     dimension: {
       getEntitiesFromRay: () => [{entity: seen, distance: 3.5}],
-      getBlockFromRay: (_from: Vector3, _direction: Vector3, {maxDistance}: {maxDistance: number}) => {
-        const block = {x: Math.floor(at.x), y: Math.floor(at.y), z: Math.floor(at.z)};
-        return block.x + block.y + block.z <= maxDistance ? {block, faceLocation: {x: at.x - block.x, y: at.y - block.y, z: at.z - block.z}} : undefined;
-      },
+      getBlockFromRay: (_from: Vector3, _direction: Vector3, {maxDistance}: {maxDistance: number}) => (hit.borders ?? 0) <= maxDistance ? hit : undefined,
     },
   } as unknown as Player);
-  expect(look({x: 0.5, y: 1.4, z: 4.36})).toBeUndefined();
-  expect(look({x: 0.5, y: 1.5, z: 4.64})).toBe(seen);
+}
+
+it("lets the ray to the eyes cross every block border, and checks the hit itself (#1738)", () => {
+  // The eyes are at (0.5, 1.45, 4.5), 4.25 away. BE counts block borders: 1 up and 4 ahead.
+  const seen = interaction(1, 3, {x: 0.5, y: -1.1, z: 4.5}), from = {x: 0.5, y: 0, z: 0.5};
+  const north = (z: number) => ({block: {x: 0, y: 1, z: 4}, face: "North", faceLocation: {x: 0.5, y: 0.4, z}, borders: 5});
+  expect(look(seen, from, north(0.36))).toBeUndefined();
+  expect(look(seen, from, north(0.64))).toBe(seen);
+});
+
+it("does not hide eyes that only touch a block, whatever the rounding of the hit (#1824)", () => {
+  // Recorded on BDS: the hit is 6e-6 nearer than the eyes, only because of its height.
+  const seen = interaction(1, 1, {x: 20020.5, y: -59, z: 20012});
+  expect(look(seen, {x: 20021, y: -58.47998809814453, z: 20008.5},
+    {block: {x: 20020, y: -59, z: 20012}, face: "North", faceLocation: {x: 0.5, y: 4.1961669921875e-05, z: 0}})).toBe(seen);
+});
+
+it.each([
+  ["Up", "y", 1], ["South", "z", 1], ["East", "x", 1], ["Down", "y", -1], ["North", "z", -1], ["West", "x", -1],
+] as const)("hides eyes behind the %s face, which BE reports at 0 (#1824)", (face, axis, outward) => {
+  const block = {x: 8, y: 8, z: 8}, faceLocation = {x: 0.5, y: 0.5, z: 0.5, [axis]: 0};
+  const at = (depth: number) => {
+    const eyes = {x: 8.5, y: 8.5, z: 8.5, [axis]: outward > 0 ? 9 - depth : 8 + depth};
+    const seen = interaction(1, 1, eyes);
+    return look(seen, {...eyes, [axis]: 8.5 + 4 * outward}, {block, face, faceLocation}) === seen;
+  };
+  expect([0, 0.01, 0.3].map(at)).toEqual([true, false, false]);
 });

@@ -37,7 +37,7 @@
 
 ## 変換への反映
 
-- ランタイムの `looking_at` は、目までに越える境目の数を `maxDistance` に渡し、当たった点までの長さを自分で比べる（`packages/runtime-host/src/view.ts`）。`interaction` 以外を見るときにも効く
+- ランタイムの `looking_at` は、目までに越える境目の数を `maxDistance` に渡し、当たった面より目が奥にあるかを自分で比べる（`packages/runtime-host/src/view.ts`。比べ方は [#1824](1824-touching-eyes.md) で直した）。`interaction` 以外を見るときにも効く
 - `interaction` の目の高さは、`looking_at`・`anchored eyes`・`facing entity … eyes` とも変換元の版の規則に従う。1.21.1 以前のワールドかどうかは、変換器が初期化パックのデータに書く（`lowInteractionEyes`）
 
 ## 根拠

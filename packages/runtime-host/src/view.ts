@@ -16,17 +16,25 @@ const eyes = (entity: Entity): Vector3 => {
   return {x, y: center.y - extent.y + extent.y * 2 * 0.85, z};
 };
 
-/** Whether a block that stops movement lies between two points. */
+/** The axis of each block face, and the side of it that lies outside the block. */
+const FACES: Record<string, readonly ["x" | "y" | "z", 1 | -1]> = {Up: ["y", 1], Down: ["y", -1], South: ["z", 1], North: ["z", -1], East: ["x", 1], West: ["x", -1]};
+/** Eyes no deeper than this behind a face only touch it. BE computes where a ray hits in single precision (#1824). */
+const TOUCH = 1e-4;
+
+/** Whether a block that stops movement lies between two points. A block that `to` only touches does not. */
 function blocked({dimension}: Player, from: Vector3, to: Vector3): boolean {
   const direction = {x: to.x - from.x, y: to.y - from.y, z: to.z - from.z};
   const distance = Math.hypot(direction.x, direction.y, direction.z);
   if (!distance) return false;
-  // `maxDistance` of BE limits how many block borders the ray crosses, not its length (#1738). So let it cross all of them, and measure the hit.
+  // `maxDistance` of BE limits how many block borders the ray crosses, not its length (#1738). So let it cross all of them, and check the hit.
   const borders = (["x", "y", "z"] as const).reduce((sum, axis) => sum + Math.abs(Math.floor(to[axis]) - Math.floor(from[axis])), 0);
   const hit = dimension.getBlockFromRay(from, direction, {maxDistance: borders + 1, includeLiquidBlocks: false, includePassableBlocks: false});
   if (!hit) return false;
-  const {block, faceLocation} = hit;
-  return Math.hypot(block.x + faceLocation.x - from.x, block.y + faceLocation.y - from.y, block.z + faceLocation.z - from.z) < distance;
+  // Compare along the axis of the face alone: `faceLocation` is off by the rounding of the ray on the other two, and can even belong to the next block there.
+  const [axis, outward] = FACES[hit.face]!;
+  // BE wraps 1 to 0, so a face on the far border of its block reads as 0.
+  const offset = hit.faceLocation[axis], face = hit.block[axis] + (outward > 0 && offset < TOUCH ? 1 : offset);
+  return (face - to[axis]) * outward > TOUCH;
 }
 
 /** Java takes the nearest entity on the view line, whatever it is, and then tests whether a block hides that entity's eyes. */
