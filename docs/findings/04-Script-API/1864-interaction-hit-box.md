@@ -19,9 +19,7 @@
 | 黒で参加を押す | 参加する | **何も起きない** | **「開始」に当たり、参加者なしで CPU どうしの対局が始まる** | 参加する |
 | 白で参加を押す、もう一度押す | 参加する、取り消す | **何も起きない** | 黒の操作で対局が始まり、ボタンがない | 参加する、取り消す |
 | 開始を押す | 対局が始まる | **何も起きない** | 同上 | 対局が始まる |
-| 見たボタンの文字に下線 | 付く | 付かない（同じ原因、下記） | **付かない** | 付く |
-
-渡した一式の下線は、位置の違う測定しかなく、付かないことは推定。
+| 見たボタンの文字に下線 | 3 つとも付く | **「参加」には付かない**（原因 3） | **「参加」には付かない**（原因 3） | 3 つとも付く |
 
 ### 見えるものの差（修正の後も残る）
 
@@ -52,16 +50,16 @@
 
 幅 0.8、高さ 0.3 の箱を 2.6 ブロック先に置き、縁から離れた所を狙った。
 
-| `runtime_identifier` | 横に当たった最も外 | 横に外れた最も内 | 上に当たった最も外 | 上に外れた最も内 | 同じマスにブロックを置ける |
-| --- | ---: | ---: | ---: | ---: | --- |
-| なし | 0.08 | 0.12 | 0.20 | 0.55 | 置けない |
-| `balloon` | 0.08 | 0.12 | 0.20 | 0.55 | 置ける |
-| `llama_spit` | 1.10 | なし | 1.15 | なし | 置ける |
+| `runtime_identifier` | 横に外れ始める | 上に外れ始める | 下に外れ始める | 同じマスにブロックを置ける |
+| --- | --- | --- | --- | --- |
+| なし | 0.11〜0.13 | 0.25〜0.30 | 0.20〜0.25 | 置けない |
+| `balloon` | 0.11〜0.13 | 0.25〜0.30 | 0.20〜0.25 | 置ける |
+| `llama_spit` | 1.1 でも当たる | 1.15 でも当たる | 測っていない | 置ける |
 
 - `fireball`・`wither_skull`・`wither_skull_dangerous`・`wind_charge_projectile`・`breeze_wind_charge_projectile` も、`llama_spit` と同じく 0.9 ブロック手前から当たる
 - `shulker_bullet` は定義の箱を使わない。`small_fireball`・`dragon_fireball`・`ice_bomb` はクリックを受けない
 - `balloon` は 400 tick たっても動かず、再起動しても残った
-- なしと `balloon` に残る約 0.1 ブロックの広がりは Java にない
+- なしと `balloon` に残る 0.1〜0.3 ブロックの広がりは Java にない。上下 0.3 ブロックあけて並べた箱の間を狙うと、Java は何にも当たらず、BE は下の箱に当たる
 
 このため `interaction` は `balloon` として動かす。
 
@@ -73,6 +71,6 @@ Java 1.21.4 までの文は、標準の JSON として読めないときに、`i
 
 ## 根拠
 
-- [`interaction-aim.servers.test.ts`](../../../packages/runtime-host/src/interaction-aim.servers.test.ts)：並べた 3 つの `interaction` に文字を重ね、12 か所を狙う。Java 26.3 の記録と BDS で当たった個体が一致する
+- [`interaction-aim.servers.test.ts`](../../../packages/runtime-host/src/interaction-aim.servers.test.ts)：並べた 3 つの `interaction` に文字を重ね、12 か所を狙う。Java 26.3 の記録と BDS で、当たった個体が 11 か所で一致する。残る 1 か所は上の広がりの差
 - [`convert/lenient-display-text-1-20-4`](../../../scenarios/convert/lenient-display-text-1-20-4.json)：緩い JSON の 7 とおりと、下線の付け外し
 - 作品での測定と、`runtime_identifier` の比較は使い捨て。このホストの `~/.local/share/silkport/h1864/`（`tools/`、`java2.json`、`be2-*.json`、`ray*.json`、`pad*.json`）だけに置く

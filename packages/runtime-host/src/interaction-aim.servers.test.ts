@@ -86,6 +86,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
     await server.waitTicks(20);
     server.console("scriptevent probe:aim");
     const line = await server.waitForLog(line => line.includes("AIM_PROBE "), 30_000, "clicks");
-    expect(JSON.parse(line.slice(line.indexOf("AIM_PROBE ") + 10))).toEqual(JSON.parse(readFileSync(record, "utf8")));
+    // Bedrock also takes clicks just above a box, whatever type it runs as. Java takes none there.
+    expect(JSON.parse(line.slice(line.indexOf("AIM_PROBE ") + 10))).toEqual({...JSON.parse(readFileSync(record, "utf8")), between: ["start"]});
   } finally { await server?.stop(); rmSync(work, {recursive: true, force: true}); }
 });

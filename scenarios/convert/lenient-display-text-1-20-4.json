@@ -4,8 +4,7 @@
     "version": "1.20.4"
   },
   "setup": [
-    "scoreboard objectives add t dummy",
-    "setblock 8 -58 4 minecraft:command_block{Command:\"function p:go\"}"
+    "scoreboard objectives add t dummy"
   ],
   "datapack": {
     "functions": {
@@ -65,10 +64,26 @@
       ]
     }
   },
-  "actions": [],
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function p:go"
+        }
+      ]
+    }
+  ],
   "play": [
     {
-      "run": "setblock 8 -58 5 minecraft:redstone_block"
+      "run": "setblock 2 -60 1 minecraft:redstone_block"
     },
     {
       "ticks": 10
