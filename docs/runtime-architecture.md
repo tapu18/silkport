@@ -295,7 +295,9 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 
 ### 関数の行をクロージャに組み立てる切り替え（#1627）
 
-関数を初めて呼ぶときに、行ごとに `execute` の段と終端を JS の関数につなぎ、以後は IR を読まずに動かす。**既定では無効**で、`RuntimeState.closures` に `LineClosures`（`packages/core/src/runtime/closures.ts`）を入れたときだけ使う。中身は製品のランタイムに入っているが、有効にするのは検証用のプローブ（`probeHooks.closures`）だけ。パックの形式は変わらない。
+関数を初めて呼ぶときに、行ごとに `execute` の段と終端を JS の関数につなぎ、以後は IR を読まずに動かす。**変換したワールドでは既定で有効**（#1718、[#1801 の決定](https://github.com/tapu18/silkport/issues/1801)）。`RuntimeSession` が `RuntimeState.closures` に `LineClosures`（`packages/core/src/runtime/closures.ts`）を入れる。中核だけを使うときは、入れなければ解釈で動く。パックの形式は変わらない。
+
+解釈に戻す切り替えは、検証と切り分けのために残してある。検証用のプローブが、ワールドの読み込み前に `probeHooks.closures = false` を入れる。変換したワールドを遊ぶ人が切り替える手段はない。
 
 **解釈に戻すもの**
 
@@ -321,10 +323,12 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 
 **使い方**
 
-- `BedrockServer.start` の `closures`。シナリオの BE の照合と代表マップの通しは環境変数 `JE2BE_CLOSURES=1`、CI は手動実行の `closures` で入る（`gh workflow run ci.yml --ref <ブランチ> -f closures=true`）。停止時に、組み立てた行の数と解釈に戻した理由を `JE2BE_CLOSURE_COUNTS` として出す。切り替えが入っていなければ停止が失敗する
-- 1 tick の費用は `npm run profile:tick` の `closures`・`closuresSkip` で測る
+- 解釈に戻すには、`BedrockServer.start` に `closures: false` を渡す。シナリオの BE の照合と代表マップの通しは環境変数 `JE2BE_CLOSURES=0`、CI は手動実行の `interpret` で戻す（`gh workflow run ci.yml --ref <ブランチ> -f interpret=true`）
+- `closures: true`（`JE2BE_CLOSURES=1`）は既定のまま動かし、組み立てた行の数と解釈に戻した理由を見るために使う
+- どちらも、停止時に件数を `JE2BE_CLOSURE_COUNTS` として出し、動かし方が指定と違えば停止が失敗する。指定しなければプローブは入らない
+- 1 tick の費用は `npm run profile:tick` の `plain`（クロージャ）と `interpreted`（解釈）で比べる
 - 解釈を変えるときは `closures.data.test.ts` を流す。固定の関数と乱数の関数を両方で動かし、結果・報告・変更の順・使った量・止まる場所を比べる。`JE2BE_CLOSURE_SEEDS` で回数を増やせる
-- 実測は `docs/findings/08-性能/1627-closures-switch.md`
+- 実測は `docs/findings/08-性能/1627-closures-switch.md` と `1718-switch-combinations.md`
 
 ## 積み重なるアイテムの独自データ（#981）
 

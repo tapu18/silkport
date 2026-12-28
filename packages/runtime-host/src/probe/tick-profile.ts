@@ -9,13 +9,15 @@ import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 
 // What a tick of `smoke:corpus` spends its time on (#1443, tools/tick-profile.ts). Each mode runs in its own observation,
 // so the cost of one measurement is not in another:
+// Functions run as closures, as in the product, and every mode tells which were assembled (#1718).
 // - "plain": nothing but runTick itself
+// - "interpreted": the same with every function interpreted (#1627)
 // - "lines": exclusive time by function and part, which adds up to runTick
 // - "calls": Script API calls, repeated reads and the share of markers. Slow; read its counts, not its runTick
-// - "unchanged": lines that read the same as one tick before (#1518, unchanged-lines.ts)
+// - "unchanged": lines that read the same as one tick before (#1518, unchanged-lines.ts). Interpreted, because the borders
+//   of the lines are found in the interpreter
 // - "skip", "skipTimed", "skipCheck": lines that would change nothing are left out (#1593, line-skips.ts); with the time of
 //   its parts; or run anyway and compared
-// - "closures": functions run as closures (#1627); "closuresSkip": and lines that would change nothing are left out
 // - "capacity": the tick rate when a script callback takes a given time, with the runtime stopped
 
 export interface TickProfiler {
@@ -246,6 +248,7 @@ function changeChecks(): Record<string, number> {
 
 function unchanged(ticks: number): TickProfiler {
   let tracer: LineTracer | undefined;
+  probeHooks.closures = false;
   return {
     start(now) { (tracer ??= lineTracer(session!, Math.floor(ticks / 2) - 1)).start(now); },
     end() { tracer!.end(); },
@@ -306,14 +309,6 @@ function skip(mode: ProfileMode): TickProfiler {
     },
   };
 }
-/** `other` is measured at the same time. */
-function closures(other?: TickProfiler): TickProfiler {
-  probeHooks.closures = true;
-  return {
-    start(now) { other?.start(now); }, end() { other?.end(); },
-    async finish() { return {closures: closureCounts(session!.state), ...await other?.finish()}; },
-  };
-}
 const structuredCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const levels = [0, 10, 20, 30, 35, 40, 45, 50, 60, 0], levelTicks = 100;
@@ -344,14 +339,17 @@ function capacity(): TickProfiler {
 }
 
 export function tickProfiler(mode: ProfileMode, ticks: number): TickProfiler {
+  const profiler = profilerOf(mode, ticks);
+  return {...profiler, finish: async () => ({closures: closureCounts(session!.state), ...await profiler.finish()})};
+}
+function profilerOf(mode: ProfileMode, ticks: number): TickProfiler {
   switch (mode) {
+    case "interpreted": probeHooks.closures = false; // falls through
     case "plain": return {start() {}, end() {}, finish: async () => ({})};
     case "lines": return lines();
     case "calls": return calls();
     case "unchanged": return unchanged(ticks);
     case "skip": case "skipTimed": case "skipCheck": return skip(mode);
-    case "closures": return closures();
-    case "closuresSkip": return closures(skip("skip"));
     case "capacity": return capacity();
   }
 }

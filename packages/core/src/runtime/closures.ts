@@ -16,7 +16,7 @@ import { copyPlainNbt, setNbtPath, type ListOptions } from "./nbt-mutation.ts";
 import { getNbtPath } from "./nbt-path.ts";
 import { ambiguousBlock, blockCandidates, isRuntimeSetblock, namesBlock } from "./world.ts";
 
-// Functions as closures (#1627), off unless `RuntimeState.closures` is set. When a function is first called, each of its
+// Functions as closures (#1627), used when `RuntimeState.closures` is set, as every `RuntimeSession` does (#1718). When a function is first called, each of its
 // lines becomes one JS function made of nested ones for its `execute` steps and its command, so that running it reads no IR.
 // What has no closure goes back to the interpreter: a whole line, only its command, or the whole function. State, host
 // operations, selections and delegated commands are the interpreter's own, and both count on the same `Execution`.

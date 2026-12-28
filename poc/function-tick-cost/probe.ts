@@ -8,7 +8,11 @@ import { tickDeadline } from "../../packages/runtime-host/src/tick-budget.ts";
 import { projectAllScores } from "../../packages/runtime-host/src/holders.ts";
 import { commitState, restoreState } from "../../packages/runtime-host/src/persistence.ts";
 import { profile, resetProfile, costLimits } from "./profile.ts";
+import { probeHooks } from "../../packages/runtime-host/src/probe-hooks.ts";
 import { datapacks, nativeCommands, blockStates } from "./fixture.js";
+
+// 記録と同じ、解釈の費用を測る。製品は既定でクロージャを使う（#1718）。
+probeHooks.closures = false;
 
 system.afterEvents.scriptEventReceive.subscribe(event => {
   if (event.id !== "je2be:tick-cost") return;

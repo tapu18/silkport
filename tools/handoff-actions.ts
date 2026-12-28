@@ -1,16 +1,17 @@
 import { readFileSync } from "node:fs";
-import type { BlockFace, BlockSpot, PlayerAction } from "../packages/bridge/src/probe-contract.ts";
+import type { BlockFace, BlockSpot, PlayerAction, WorkState } from "../packages/bridge/src/probe-contract.ts";
 
 const kinds = {
   move: ["to", "dimension", "land"], press: ["at", "block", "from", "to"], look: ["at", "entity"], respawn: [], stand: ["at", "hold"], right_click: ["at", "tag"], left_click: ["at"],
   break: ["at"], hold: ["item"], jump: [], sneak: ["hold"], crawl: ["on"], use_item: ["toward"], pack: ["item", "count"],
-  walk: ["to"], throw: ["count", "toward"], use: ["at", "block", "from", "to", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at", "toward"],
+  walk: ["to"], throw: ["count", "toward"], use: ["at", "block", "from", "to", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], craft: ["at", "block", "from", "to", "uses", "item", "count"], hit: ["type", "at", "toward"],
   expect: ["storage", "key", "value", "score", "objective", "at", "block"], wait: [],
 } as const;
 const maxSteps = 1000;
 /** Blocks in the range of `press` and `use`, as `fill` allows. */
 const maxVolume = 32_768;
 const faces: readonly BlockFace[] = ["up", "down", "north", "south", "west", "east"];
+const stateKeys = ["storage", "key", "value", "score", "objective", "at", "block"] as const;
 const dimensions = ["overworld", "nether", "the_end"];
 /** Ticks the runtime is watched after an action that does not say: a second, in which a button's function has run. */
 const defaultTicks = 20;
@@ -26,19 +27,38 @@ export function parseActions(text: string): PlayerAction[] {
     if (!step || typeof step !== "object" || Array.isArray(step)) return fail("オブジェクトではありません");
     const fields = step as Record<string, unknown>, kind = fields.do;
     if (typeof kind !== "string" || !Object.hasOwn(kinds, kind)) return fail(`do は ${Object.keys(kinds).join("・")} のどれか`);
-    const allowed: readonly string[] = ["do", "label", "ticks", ...kinds[kind as keyof typeof kinds]];
+    const allowed: readonly string[] = ["do", "label", "ticks", "when", ...kinds[kind as keyof typeof kinds]];
     const unknown = Object.keys(fields).find((key) => !allowed.includes(key));
     if (unknown) return fail(`${kind} に使えない項目があります: ${unknown}`);
     const whole = (key: string, value: unknown) =>
       Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 12_000 ? Number(value) : fail(`${key} は 1〜12000 の整数`);
-    const position = (key: string, block: boolean) => {
-      const value = fields[key];
+    const position = (key: string, block: boolean, from = fields) => {
+      const value = from[key];
       if (!Array.isArray(value) || value.length !== 3 || !value.every((v) => block ? Number.isInteger(v) : Number.isFinite(v))) {
         return fail(`${key} は [x, y, z]${block ? "（ブロックの座標、整数）" : ""}`);
       }
       return value as [number, number, number];
     };
-    const text = (key: string) => typeof fields[key] === "string" && fields[key] ? fields[key] as string : fail(`${key} は空でない文字列`);
+    const text = (key: string, from = fields) => typeof from[key] === "string" && from[key] ? from[key] as string : fail(`${key} は空でない文字列`);
+    const state = (name: string, from: Record<string, unknown>): WorkState => {
+      const given = stateKeys.filter((key) => from[key] !== undefined).join("・"), { value } = from;
+      if (given === "at・block") return { at: position("at", true, from), block: text("block", from) };
+      if (given === "value・score・objective") {
+        return Number.isInteger(value) ? { score: text("score", from), objective: text("objective", from), value: Number(value) } : fail("スコアの value は整数");
+      }
+      if (given !== "storage・key・value") return fail(`${name} は storage・key・value か、score・objective・value か、at・block の組`);
+      if (typeof value !== "number" && typeof value !== "string") return fail("value は数値か文字列");
+      return { storage: text("storage", from), key: text("key", from), value };
+    };
+    const conditions = (): WorkState[] => {
+      const all = Array.isArray(fields.when) ? fields.when as unknown[] : [fields.when];
+      if (!all.length) return fail("when が空です");
+      return all.map((one) => {
+        if (!one || typeof one !== "object" || Array.isArray(one)) return fail("when は条件のオブジェクトか、その配列");
+        const other = Object.keys(one).find((key) => !(stateKeys as readonly string[]).includes(key));
+        return other ? fail(`when に使えない項目があります: ${other}`) : state("when", one as Record<string, unknown>);
+      });
+    };
     const count = () => fields.count === undefined ? 1 : whole("count", fields.count);
     const spot = (): BlockSpot => {
       const given = ["at", "block", "from", "to"].filter((key) => fields[key] !== undefined).join("・");
@@ -53,7 +73,7 @@ export function parseActions(text: string): PlayerAction[] {
     if (dimension !== undefined && !dimensions.includes(dimension as string)) return fail(`dimension は ${dimensions.join("・")} のどれか`);
     if (land !== undefined && typeof land !== "boolean") return fail("land は true か false");
     if (kind === "wait" && fields.ticks === undefined) return fail("wait には ticks が必要です");
-    const common = { ...(label !== undefined && { label }), ticks: fields.ticks === undefined ? defaultTicks : whole("ticks", fields.ticks) };
+    const common = { ...(label !== undefined && { label }), ticks: fields.ticks === undefined ? defaultTicks : whole("ticks", fields.ticks), ...(fields.when !== undefined && { when: conditions() }) };
     switch (kind as keyof typeof kinds) {
       case "move": return { ...common, do: "move", to: position("to", false), ...(dimension !== undefined && { dimension: dimension as "overworld" }), ...(land && { land }) };
       case "press": return { ...common, do: "press", ...spot() };
@@ -80,21 +100,15 @@ export function parseActions(text: string): PlayerAction[] {
         if (slot !== undefined && (!Number.isInteger(slot) || Number(slot) < 0 || Number(slot) > 53)) return fail("slot は 0〜53 の整数");
         return { ...common, do: kind as "put" | "take", at: position("at", true), item: text("item"), count: count(), ...(slot !== undefined && { slot: Number(slot) }), ...(swap === true && { swap }) };
       }
+      case "craft": {
+        const { uses } = fields;
+        if (!uses || typeof uses !== "object" || Array.isArray(uses) || !Object.keys(uses).length) return fail("uses は { 材料の ID: 個数 }");
+        for (const [id, n] of Object.entries(uses)) whole(`uses の ${id}`, n);
+        return { ...common, do: "craft", ...spot(), uses: uses as Record<string, number>, item: text("item"), count: count() };
+      }
       case "hit": return { ...common, do: "hit", type: text("type"), ...(fields.at !== undefined && { at: position("at", false) }), ...(fields.toward !== undefined && { toward: position("toward", false) }) };
       case "hold": return { ...common, do: "hold", item: text("item") };
-      case "expect": {
-        const given = kinds.expect.filter((key) => fields[key] !== undefined).join("・");
-        if (!["storage・key・value", "value・score・objective", "at・block"].includes(given)) {
-          return fail("expect は storage・key・value か、score・objective・value か、at・block の組");
-        }
-        if (given === "at・block") return { ...common, do: "expect", at: position("at", true), block: text("block") };
-        const { value } = fields;
-        if (given !== "storage・key・value") {
-          return Number.isInteger(value) ? { ...common, do: "expect", score: text("score"), objective: text("objective"), value: Number(value) } : fail("スコアの value は整数");
-        }
-        if (typeof value !== "number" && typeof value !== "string") return fail("value は数値か文字列");
-        return { ...common, do: "expect", storage: text("storage"), key: text("key"), value };
-      }
+      case "expect": return { ...common, do: "expect", ...state("expect", fields) };
       case "stand": return { ...common, do: "stand", at: position("at", true), hold: whole("hold", fields.hold) };
       case "sneak": return { ...common, do: "sneak", hold: whole("hold", fields.hold) };
       case "crawl": {
@@ -117,9 +131,10 @@ export function describeAction(action: PlayerAction): string {
   const names = {
     move: "移動", press: "ボタン・レバー", look: "見る", respawn: "復活", stand: "感圧板", right_click: "右クリック", left_click: "左クリック",
     break: "壊す", hold: "持つ", jump: "跳ぶ", sneak: "しゃがむ", crawl: "伏せる", use_item: "使う", pack: "バンドルに入れる",
-    walk: "歩く", throw: "投げる", use: "ブロックに使う", put: "容器に入れる", take: "容器から取る", hit: "殴る", expect: "判定", wait: "待つ",
+    walk: "歩く", throw: "投げる", use: "ブロックに使う", put: "容器に入れる", take: "容器から取る", craft: "作業台で作る", hit: "殴る", expect: "判定", wait: "待つ",
   };
   const spot = (at: BlockSpot) => "at" in at ? at.at.join(" ") : `${at.from.join(" ")} から ${at.to.join(" ")} の ${at.block}`;
+  const state = (one: WorkState) => "score" in one ? `${one.objective} ${one.score} = ${one.value}` : "block" in one ? `${one.at.join(" ")} = ${one.block}` : `${one.storage} ${one.key} = ${one.value}`;
   const details = (): string => {
     switch (action.do) {
       case "wait": return `${action.ticks} tick`;
@@ -139,9 +154,11 @@ export function describeAction(action: PlayerAction): string {
       case "hit": return action.type + (action.at ? ` ${action.at.join(" ")}` : "") + (action.toward ? `（${action.toward.join(" ")} へ）` : "");
       case "stand": return `${action.at.join(" ")}（${action.hold} tick）`;
       case "right_click": return "tag" in action ? `タグ ${action.tag}` : action.at.join(" ");
-      case "expect": return "score" in action ? `${action.objective} ${action.score} = ${action.value}` : "block" in action ? `${action.at.join(" ")} = ${action.block}` : `${action.storage} ${action.key} = ${action.value}`;
+      case "expect": return state(action);
+      case "craft": return `${spot(action)} で ${action.item} ${action.count} 個（${Object.entries(action.uses).map(([id, n]) => `${id} ${n}`).join("、")}）`;
       default: return action.at.join(" ");
     }
   };
-  return `${names[action.do]} ${details()}`.trimEnd() + (action.label ? `：${action.label}` : "");
+  const when = action.when ? `［${action.when.map(state).join("、")} のとき］` : "";
+  return when + `${names[action.do]} ${details()}`.trimEnd() + (action.label ? `：${action.label}` : "");
 }

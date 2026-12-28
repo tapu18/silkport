@@ -7,7 +7,7 @@ import { repoRoot } from "./paths.ts";
 import type { ClosureCounts } from "./probe-contract.ts";
 import { buildConvertedWorld } from "./scenario/run.ts";
 
-// 関数の行をクロージャに組み立てる切り替え（#1627）が、変換したワールドで既定では入らず、入れると同じ結果になり、深い再帰で BDS のスタックをあふれさせないこと。
+// 関数の行をクロージャに組み立てる経路（#1627）が、変換したワールドで既定で入り（#1718）、解釈に戻しても同じ結果になり、深い再帰で BDS のスタックをあふれさせないこと。
 
 /** 1 段の JS の呼び出しが多い行。解釈に戻した行（facing）と return run も通る。 */
 const steps = "as @e[tag=one] at @s positioned ~ ~ ~ if score #one deep matches 1 if entity @e[tag=one] as @e[tag=one] rotated as @s align xyz anchored eyes";
@@ -21,7 +21,7 @@ const recursion: Record<string, (next: string) => string> = {
 };
 const names = Object.keys(recursion);
 
-it("gives the scores of the interpreter, also at the depth limit, and is off unless asked for", async () => {
+it("gives the scores of the interpreter, also at the depth limit, and is on unless switched off", async () => {
   const { java } = JSON.parse(readFileSync(join(repoRoot, "tools/servers.json"), "utf8")) as { java: { version: string } };
   await setupJavaGrammar(javaGrammarSources().find(({ version }) => version === java.version)!);
   const converted = await buildConvertedWorld({
@@ -56,9 +56,10 @@ it("gives the scores of the interpreter, also at the depth limit, and is off unl
       return { stopped, counts: counts && JSON.parse(counts.slice("JE2BE_CLOSURE_COUNTS ".length)) as ClosureCounts };
     };
     const interpreted = await run(false), closures = await run(true);
-    expect(interpreted.counts).toBeUndefined();
+    expect(interpreted.counts).toMatchObject({ on: false, assembled: 0, entered: 0 });
     expect(interpreted.stopped).toContain("depth");
     expect(closures.stopped).toBe(interpreted.stopped);
+    // The probe of `closures: true` only reads the counts, so this is what a converted world does by itself.
     const counts = closures.counts as ClosureCounts;
     expect(counts).toMatchObject({ on: true, assembled: 2 + 3 * names.length, refused: {} });
     expect(counts.entered).toBeGreaterThan(40);

@@ -113,7 +113,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       ],
       "demo:gear": ["give @a diamond 5", "give @a dirt 2", "give @a cobblestone 64", "give @a iron_axe", "give @a red_dye", "give @a bundle", "give @a splash_potion"],
       "demo:shoot": ["schedule function demo:fire 40t"],
-      "demo:fire": ["setblock 24 -58 28 redstone_block"],
+      "demo:fire": ["setblock 24 -55 28 redstone_block"],
       "demo:charge": ["summon wind_charge 36.5 -58.5 8.5"],
       "demo:push": ["schedule function demo:extend 40t"],
       "demo:extend": ["setblock 26 -60 24 redstone_block"],
@@ -139,7 +139,8 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
         "setblock 4 -60 24 chest", "item replace block 4 -60 24 container.0 with emerald 3", 'setblock 6 -60 24 barrel{lock:{items:"minecraft:barrier"}}',
         "setblock 8 -60 24 oak_log", 'setblock 10 -60 24 oak_sign[rotation=8]{front_text:{messages:["a","","",""]}}', "setblock 12 -60 24 glass",
         'summon chicken 6.5 -60 30.5 {NoAI:1b,Health:1f}',
-        "setblock 24 -59 28 dispenser[facing=west]", "item replace block 24 -59 28 container.0 with fire_charge",
+        // High enough that a fireball shot downwards does not end on the floor before it comes within reach (#1772)
+        "setblock 24 -56 28 dispenser[facing=west]", "item replace block 24 -56 28 container.0 with fire_charge", "setblock 12 -58 28 stone",
         "setblock 27 -60 24 piston[facing=east]",
         // A roof one block above the floor
         "fill 4 -59 40 8 -59 42 stone",
@@ -233,7 +234,7 @@ it("handoff:worlds walks, throws, uses, moves items and hits, and tells when it 
       [judge("chickens", 0)],
       [{ do: "move", to: [8.5, -60, 7.5] }],
       [{ do: "press", at: [8, -59, 5], label: "shoot", ticks: 1 }],
-      [{ do: "move", to: [12.5, -60, 28.5], ticks: 1 }],
+      [{ do: "move", to: [12.5, -57, 28.5], ticks: 1 }],
       [{ do: "hit", type: "minecraft:small_fireball", ticks: 100 }],
       [judge("shot", 1)],
       // A hovering wind charge flies where the player looks, which misses it first.
@@ -372,5 +373,94 @@ it("handoff:worlds looks, presses a button at a random place and respawns", asyn
     for (const [i, [, error]] of steps.entries()) if (error) expect(actions[i]!.error).toContain(error);
     // It did leave for the Nether.
     expect(actions[steps.findIndex(([step]) => step.label === "later")]!.position![1]).toBeGreaterThan(0);
+  } finally { rmSync(work, { recursive: true, force: true }); }
+}, 600_000);
+
+/** A drawn answer, crafts and a circuit far from where the player came in, judged by the world's own state (#1717). */
+it("handoff:worlds does what a drawn answer asks for, crafts at a table, and runs circuits around the player", async () => {
+  await setupJavaGrammar(javaGrammarSources().find((source) => source.version === fixedJavaVersion)!);
+  const work = mkdtempSync(join(tmpdir(), "je2be-handoff-drawn-"));
+  try {
+    const flag = (key: string) => `run data modify storage demo: ${key} set value 1`;
+    const colors = ["red", "lime", "blue"];
+    const datapack: ScenarioDatapack = { functions: {
+      "demo:tick": [
+        ...colors.map((color, i) => `execute if data storage demo: {answers:[${i}]} if block 20 -60 12 ${color}_wool ${flag("solved")}`),
+        `execute if entity @a[nbt={Inventory:[{id:"minecraft:golden_sword",components:{"minecraft:custom_data":{made:1b}}}]}] ${flag("marked")}`,
+      ],
+      "demo:draw": [
+        ...colors.map((color) => `give @a ${color}_wool`), "give @a gold_ingot 5", "give @a stick 2",
+        "data modify storage demo: answers set value [9]", "execute store result storage demo: answers[0] int 1 run random value 0..2",
+      ],
+      "demo:crafted": ["scoreboard players add #crafted demo 1", "advancement revoke @a only demo:crafted"],
+    }, functionTags: { "minecraft:tick": { values: ["demo:tick"] } }, advancements: {
+      "demo:crafted": { criteria: { test: { trigger: "minecraft:recipe_crafted", conditions: { recipes: "demo:sword" } } }, rewards: { function: "demo:crafted" } },
+    }, recipes: {
+      "demo:sword": { type: "minecraft:crafting_shaped", pattern: ["G", "G", "S"], key: { G: "minecraft:gold_ingot", S: "minecraft:stick" },
+        result: { id: "minecraft:golden_sword", components: { "minecraft:custom_data": { made: true } } } },
+    } };
+    const java = await startScenarioJava(datapack);
+    try {
+      await java.exec("tick freeze");
+      const log: string[] = [];
+      for (const run of ["forceload add 0 0 31 31", "gamerule spawn_mobs false", "scoreboard objectives add demo dummy", "scoreboard players set #crafted demo 0", "setworldspawn 6 -60 8", "forceload add 0 192 15 207"]) await javaAction(java, { run }, log);
+      await loadScenarioDatapack(java, datapack, log);
+      await javaAction(java, { commandBlocks: [{ pos: [4, -59, 4], kind: "impulse", facing: "south", alwaysActive: false, command: "function demo:draw" }, { pos: [6, -59, 197], kind: "impulse", facing: "south", alwaysActive: false, command: "setblock 4 -61 200 redstone_torch" }] }, log);
+      for (const run of [`setblock 4 -59 5 ${javaButton({ label: "", pos: [4, -59, 5], facing: "south" }, false)}`, "setblock 12 -60 12 crafting_table",
+        // The torch that the button brings opens the door.
+        `setblock 6 -59 198 ${javaButton({ label: "", pos: [6, -59, 198], facing: "south" }, false)}`, "fill 4 -60 198 4 -60 203 stone", "setblock 4 -59 200 iron_door[half=lower,facing=south]", "setblock 4 -58 200 iron_door[half=upper,facing=south]", "forceload remove all"]) {
+        await javaAction(java, { run }, log);
+      }
+      await java.dump({});
+      cpSync(java.worldDirectory, join(work, "world"), { recursive: true });
+    } finally { await java.stop(); }
+
+    const far = [{ do: "move", to: [4.5, -60, 197.5] }, { do: "press", at: [6, -59, 198] }] as const;
+    const answer = (value: number) => ({ storage: "demo:", key: "answers.0", value });
+    const crafted = (value: number) => ({ do: "expect", score: "#crafted", objective: "demo", value });
+    const sword = { do: "craft", at: [12, -60, 12], uses: { "minecraft:gold_ingot": 2, "minecraft:stick": 1 }, item: "minecraft:golden_sword" };
+    // [operation, the error when the player cannot do it]
+    const steps: [{ do: string; [key: string]: unknown }, string?][] = [
+      [{ do: "move", to: [6.5, -60, 7.5] }],
+      [{ do: "press", at: [4, -59, 5] }],
+      [{ do: "move", to: [20.5, -60, 10.5] }],
+      // One of the three
+      ...colors.flatMap((color, i): typeof steps => [
+        [{ do: "hold", item: `minecraft:${color}_wool`, when: answer(i) }],
+        [{ do: "use", at: [20, -61, 12], when: [answer(i), { at: [20, -60, 12], block: "minecraft:air" }] }],
+      ]),
+      [{ do: "expect", storage: "demo:", key: "solved", value: 1 }],
+      // Would fail if it were done
+      [{ do: "break", at: [20, -40, 12], when: [{ score: "#crafted", objective: "demo", value: 0 }, { score: "#crafted", objective: "demo", value: 1 }] }],
+      [{ do: "move", to: [13.5, -60, 10.5] }],
+      [{ ...sword, at: [13, -60, 12] }, "not a crafting table: minecraft:air"],
+      [{ ...sword, uses: { "minecraft:gold_ingot": 6 } }, "5 of 6 minecraft:gold_ingot in the inventory"],
+      // The runtime does not take this for the recipe.
+      [{ ...sword, uses: { "minecraft:gold_ingot": 1 } }],
+      [crafted(1), "expected 1, found 0"],
+      [sword],
+      [crafted(1)],
+      [{ do: "expect", storage: "demo:", key: "marked", value: 1 }],
+      // The table is still open.
+      [sword],
+      [crafted(2)],
+      [sword, "0 of 2 minecraft:gold_ingot in the inventory"],
+      ...far.map((step): typeof steps[number] => [step]),
+      [{ do: "move", to: [4.5, -59, 198.7] }],
+      [{ do: "walk", to: [4.5, -59, 202.5] }],
+    ];
+    const file = join(work, "actions.json"), out = join(work, "out");
+    writeFileSync(file, JSON.stringify({ actions: steps.map(([step]) => ({ ticks: step.do === "expect" ? 20 : 5, ...step })) }));
+    spawnSync(process.execPath, [join(repoRoot, "tools/handoff-worlds.ts"), "--maps-only", "--out", out, "--ticks", "60",
+      "--map", `drawn=${join(work, "world")}`, "--actions", `drawn=${file}`], { cwd: repoRoot, stdio: "inherit", timeout: 500_000 });
+    const { worlds } = JSON.parse(readFileSync(join(out, "handoff.json"), "utf8")) as { worlds: World[] };
+    const actions = worlds[0]!.bedrockActions!.player.actions;
+    console.log(actions.map((action, i) => `${i} ${JSON.stringify(steps[i]![0])} ${action.skipped ? "skipped" : action.error ?? "ok"} ${action.position}`).join("\n"));
+    expect(actions.map(({ done, stopped }) => [done, stopped])).toEqual(steps.map(([, error]) => [error === undefined, false]));
+    for (const [i, [, error]] of steps.entries()) if (error) expect(actions[i]!.error).toContain(error);
+    // Two colors of two steps each, and the one that no state allows. They take no tick.
+    const skipped = actions.filter((action) => action.skipped);
+    expect(skipped.map(({ runTick }) => runTick.ticks)).toEqual([0, 0, 0, 0, 0]);
+    expect(actions[steps.findIndex(([{ do: kind }]) => kind === "break")]!.skipped).toBe(true);
   } finally { rmSync(work, { recursive: true, force: true }); }
 }, 600_000);

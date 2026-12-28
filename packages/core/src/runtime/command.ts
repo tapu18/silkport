@@ -100,7 +100,7 @@ export class RuntimeState {
   /** Sees the borders of every function line, and may answer for one (#1593). Absent in converted worlds. */
   lines: LineObserver | undefined;
 
-  /** Runs functions as closures instead of interpreting them (#1627, `closures.ts`). Absent unless switched on. */
+  /** Runs functions as closures instead of interpreting them (#1627, `closures.ts`). Absent when they are interpreted. */
   closures: FunctionClosures | undefined;
 
   constructor(host?: ExecutionHost) {
