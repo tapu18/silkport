@@ -1,5 +1,6 @@
 import { world, type Entity, type Vector3 } from "@minecraft/server";
 import { isDisplayType, javaEntityType } from "@je2be/core/host";
+import { isHeldKill } from "./held-kills.ts";
 import { javaLocation, settleAbovePlates } from "./above-plates.ts";
 
 // The mob that rides a display (#1426, docs/findings/04-Script-API/1426-display-passenger.md).
@@ -25,7 +26,7 @@ export function mountDisplay(vehicle: Entity, rider: Entity): void {
 /** What an entity rides. Bedrock leaves the rider on a display that was killed until the next tick, Java does not. */
 export function vehicleOf(entity: Entity): Entity | undefined {
   const vehicle = entity.getComponent("minecraft:riding")?.entityRidingOn;
-  if (!vehicle?.isValid) return;
+  if (!vehicle?.isValid || isHeldKill(vehicle.id) || isHeldKill(entity.id)) return;
   return isDisplayType(vehicle.typeId) && vehicle.getComponent("minecraft:health")?.currentValue === 0 ? undefined : vehicle;
 }
 

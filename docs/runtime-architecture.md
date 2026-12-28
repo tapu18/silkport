@@ -230,7 +230,9 @@ BDS のホストは、tick の中では列挙したエンティティの並び�
 - 委譲した `tp`、`Pos` の書き込み、`tp` の後始末：増減も並びも変わらないので、`entityById` の結果だけを捨てる（#1771）。覚えたエンティティが `tp` の次元の外にもいるときと、BE で置き換えることのある絵画・落ちているアイテムは、今までどおり全部捨てる
 - ランタイムが倒したスタンドイン（下記）：その分だけを一覧と索引から抜く（#1771）
 
-`tag … add|remove` は、セレクタをランタイムが評価できれば BE に委譲しない（#1506、`packages/runtime-host/src/selected-targets.ts`）。この索引から対象を選び、タグが変わるエンティティだけに `addTag`・`removeTag` を呼び、変わった数を結果にする。`limit` がなければ、`add T` は T を持たないもの、`remove T` は T を持つものだけに選択を絞る（[実測](findings/08-性能/1506-runtime-tag-kill.md)）。セレクタの `tag=!…` は `EntityHint.without` としてホストに渡し、組み立てる前に落とす。`kill` は、対象が 0 体なら BE を呼ばずに失敗を返す。対象がすべてスタンドイン（marker・interaction・表示エンティティ）なら `Entity.kill()` で倒し、ほかが 1 体でも混ざれば委譲する。`tp <対象> <座標>`（向きの指定なし）も、対象がすべて同じ次元の marker・interaction なら `Entity.teleport()` で動かす（#1771、[実測](findings/08-性能/1771-same-tick-recursion.md)）。名前の指定、`tag … list`、評価できないセレクタ、カスタムコマンドの中で保留する命令、Tier3 の実装が `runCommand` で呼ぶ命令も委譲のまま。行の静的な分類（`evaluatesInRuntime`、チェーンの振り分け）は変えていない。
+`tag … add|remove` は、セレクタをランタイムが評価できれば BE に委譲しない（#1506、`packages/runtime-host/src/selected-targets.ts`）。この索引から対象を選び、タグが変わるエンティティだけに `addTag`・`removeTag` を呼び、変わった数を結果にする。`limit` がなければ、`add T` は T を持たないもの、`remove T` は T を持つものだけに選択を絞る（[実測](findings/08-性能/1506-runtime-tag-kill.md)）。セレクタの `tag=!…` は `EntityHint.without` としてホストに渡し、組み立てる前に落とす。`kill` は、対象が 0 体なら BE を呼ばずに失敗を返す。対象がすべてスタンドイン（marker・interaction・表示エンティティ）なら BE の命令を通さずに倒し、ほかが 1 体でも混ざれば委譲する。`tp <対象> <座標>`（向きの指定なし）も、対象がすべて同じ次元の marker・interaction なら `Entity.teleport()` で動かす（#1771、[実測](findings/08-性能/1771-same-tick-recursion.md)）。名前の指定、`tag … list`、評価できないセレクタ、カスタムコマンドの中で保留する命令、Tier3 の実装が `runCommand` で呼ぶ命令も委譲のまま。行の静的な分類（`evaluatesInRuntime`、チェーンの振り分け）は変えていない。
+
+倒したスタンドインは、その場では取り除かない（#1816、`packages/runtime-host/src/held-kills.ts`）。Java では `kill @s` の後の行も同じ実行者で続くが、BE は mob として動かさない個体を `kill` で即座に消し、ID でも引けなくなるため。列挙と UUID の照合からは外し、tick の終わり（tick の外の実行では、その実行の終わり）に消す。BE が自分でエンティティを選ぶ命令（`@e`・`@n`・`@r`、関数）と Tier3 の実装の前には、先に消す。`getEntities` を直接使うコードを足すときは、`isHeldKill` のものを除く。
 
 索引を作る費用はエンティティの数に比例する。そのため変更の後は、BE への問い合わせが索引を作る費用と同じくらいになるまで、今までどおりタグで絞って BE に問い合わせる。エンティティのタグを変えるコードを足すときは、tick の中では必ず `EntityRoster` を通す。
 

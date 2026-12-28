@@ -1,6 +1,7 @@
 import { world, type Entity } from "@minecraft/server";
 import { entityUuid, type NbtCompound } from "@je2be/core/host";
 import { javaUuid, javaUuidProperty } from "./entity-nbt.ts";
+import { isHeldKill } from "./held-kills.ts";
 import { probeHooks } from "./probe-hooks.ts";
 
 export const randomUuid = () => "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
@@ -23,12 +24,12 @@ export function ensureJavaUuid(entity: Entity): [number, number, number, number]
 }
 
 /** After a `kill`, BE still finds a marker by its ID in the same tick but no longer lists it, and its UUID is free (#1509). */
-const isListed = (entity: Entity) => entity.dimension.getEntities({type: entity.typeId, location: entity.location, maxDistance: 1})
+const isListed = (entity: Entity) => !isHeldKill(entity.id) && entity.dimension.getEntities({type: entity.typeId, location: entity.location, maxDistance: 1})
   .some(({id}) => id === entity.id);
 
 function searchUuid(uuid: string): Entity | undefined {
   for (const candidates of [() => world.getAllPlayers(), ...["overworld", "nether", "the_end"].map(id => () => world.getDimension(id).getEntities())]) {
-    const found = candidates().find(entity => uuidString(entity) === uuid);
+    const found = candidates().find(entity => uuidString(entity) === uuid && !isHeldKill(entity.id));
     if (found) return found;
   }
 }

@@ -286,17 +286,21 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 - 下のマスから感圧板まで届く高さの `interaction` は、感圧板を押す。
 - Java では、ほかのエンティティが押した木・加重の感圧板とトリップワイヤーは、額縁が重なっていると押されたままになる。BE では戻る。
 
+この表の 5 種類のあるマスには、Java と同じくブロックを置ける。`marker`・表示の向こうのボタンも押せる（[実測](../findings/04-Script-API/1816-press-and-place.md)）。どちらも擬似プレイヤーでの結果で、実クライアントは未確認。ワールドの下（下限より 16 ブロックを超えて下）にいる個体は、BE では 16 ブロック下に留め、コマンドには Java の座標で答える。BE のコマンドのまま動く行は、留めた座標で見る。
+
+この 5 種類は、`kill @s` の後も同じ関数の中では Java と同じく `@s` として使える（`marker`・`interaction`・`text_display` で実測）。ただし、間に BE のコマンドのまま動く `@e`・`@n`・`@r` の行（`effect` など）があると、その後の `@s` は見つからない。スコアは消えず（[#1162](https://github.com/tapu18/silkport/issues/1162)）、`kill` の後の `tp` でも動く（[#1844](https://github.com/tapu18/silkport/issues/1844)）。
+
 次の場面では、Java なら何も起きないが、BE では代わりのエンティティが世界に関わる（[実測](../findings/04-Script-API/1768-stand-in-contact.md)）。警告は出ない。
 
 | 場面 | BE で起きること | 直す Issue |
 | --- | --- | --- |
-| 向こうのボタンを押す、同じマスにブロックを置く | `marker`・表示の向こうのボタンを押せず、この表の 5 種類のマスにブロックを置けない。擬似プレイヤーでの結果で、実クライアントは未確認 | [#1816](https://github.com/tapu18/silkport/issues/1816) |
-| 雪玉・投げたポーション・ウィンドチャージが通る | 5 種類に当たって止まる | [#1817](https://github.com/tapu18/silkport/issues/1817) |
-| モブが重なる | 豚が 0.4〜0.9 ブロック押される（額縁でも） | [#1817](https://github.com/tapu18/silkport/issues/1817) |
-| 水流、気泡、ピストンが押すスライムブロック、釣り竿 | 5 種類が動く。気泡と釣り竿では上がり続ける。額縁は、スライムブロックと釣り竿で動き、気泡で消える | [#1818](https://github.com/tapu18/silkport/issues/1818) |
+| 雪玉・投げたポーション・ウィンドチャージが通る | `interaction` に当たって止まる | [#1817](https://github.com/tapu18/silkport/issues/1817) |
+| モブが額縁に重なる | 豚が 0.4 ブロックほど押される | [#1817](https://github.com/tapu18/silkport/issues/1817) |
+| 気泡、ピストンが押すスライムブロック、釣り竿 | 額縁が、スライムブロックと釣り竿で動き、気泡で消える | [#1818](https://github.com/tapu18/silkport/issues/1818) |
 | エンドポータル | 5 種類と額縁がジ・エンドへ移る | [#1818](https://github.com/tapu18/silkport/issues/1818) |
 | 火・溶岩の中 | 5 種類は残るが、燃えた状態になる（見た目は未確認） | [#1818](https://github.com/tapu18/silkport/issues/1818) |
-| スカルクセンサーの近くで `tp`、大きなドリップリーフ、レッドストーン鉱石の上 | ブロックが反応する。ドリップリーフは額縁では傾かない | [#1819](https://github.com/tapu18/silkport/issues/1819) |
+| スカルクセンサーの近くで額縁を `tp` する | 反応する | [#1819](https://github.com/tapu18/silkport/issues/1819) |
+| 大きなドリップリーフ、レッドストーン鉱石の上 | ブロックが反応する。ドリップリーフは額縁では傾かない | [#1819](https://github.com/tapu18/silkport/issues/1819) |
 
 選べる額縁は、矢・雪玉・ピストン・落ちてくる砂や金床で Java なら壊れるが、BE ではエンティティが残る。火・溶岩・ウィザーローズのマスでは Java なら残るが、BE では消える。ワールドの下への `tp` では関数が止まる（[#1820](https://github.com/tapu18/silkport/issues/1820)）。
 

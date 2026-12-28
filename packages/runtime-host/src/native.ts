@@ -6,6 +6,7 @@ import { countFill } from "./fill-count.ts";
 import { blockBox, fillBox, splitBox, volume, writable } from "./fill-split.ts";
 import { settleTeleported } from "./above-plates.ts";
 import { hasFrames, settleFrames } from "./frames.ts";
+import { findsEntities, isReleasedKill, releaseKills } from "./held-kills.ts";
 import { attempt } from "./host-result.ts";
 import { mayHaveWritten, runNative } from "./host-api.ts";
 import { droplessKillTarget, killTargets } from "./kill.ts";
@@ -76,6 +77,8 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   const source = () => {
     if (context.executor === undefined) return dimensionOf(dimension);
     const executor = currentEntity(context.executor);
+    // Java still runs the line as the killed entity. Without `@s`, the prefix has all that it takes from there.
+    if (!executor?.isValid && isReleasedKill(context.executor) && !native.command.includes("@s")) return dimensionOf(dimension);
     if (!executor?.isValid) throw Error(`executor ${context.executor} is unavailable`);
     return contextFree ? dimensionOf(dimension) : executor;
   };
@@ -87,6 +90,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
     if (native.completion === "deferred") return {status: "unknown"};
     return killed.value > 0 ? {success: true, result: killed.value} : {success: false, error: NATIVE_FAILED};
   }
+  if (findsEntities(native.command)) releaseKills();
   const commands = lines.map(line => contextFree ? line : `${prefix} run ${line}`);
   const count = native.fill?.count ? countFill(dimension, boxes, native.command) : undefined;
   const {clear} = native;

@@ -136,7 +136,9 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
     }
     await system.waitTicks(280);
     const positions = Object.fromEntries(tags.map(tag => {
-      const found = dim.getEntities({tags: [tag]})[0]?.location;
+      const entity = dim.getEntities({tags: [tag]})[0], found = entity?.location;
+      // The runtime keeps Java's height of what it holds up below the world (#1816).
+      if (found) found.y = entity.getDynamicProperty("je2be:above_plate") ?? found.y;
       return [tag, found ? [found.x, found.y, found.z] : null];
     }));
     const mannequins = Object.fromEntries(mannequinTags.map(tag => {
