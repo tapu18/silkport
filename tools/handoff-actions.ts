@@ -1,13 +1,15 @@
 import { readFileSync } from "node:fs";
-import type { BlockFace, PlayerAction } from "../packages/bridge/src/probe-contract.ts";
+import type { BlockFace, BlockSpot, PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 
 const kinds = {
-  move: ["to", "dimension", "land"], press: ["at"], stand: ["at", "hold"], right_click: ["at", "tag"], left_click: ["at"],
+  move: ["to", "dimension", "land"], press: ["at", "block", "from", "to"], look: ["at", "entity"], respawn: [], stand: ["at", "hold"], right_click: ["at", "tag"], left_click: ["at"],
   break: ["at"], hold: ["item"], jump: [], sneak: ["hold"], crawl: ["on"], use_item: ["toward"], pack: ["item", "count"],
-  walk: ["to"], throw: ["count", "toward"], use: ["at", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at", "toward"],
+  walk: ["to"], throw: ["count", "toward"], use: ["at", "block", "from", "to", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], hit: ["type", "at", "toward"],
   expect: ["storage", "key", "value", "score", "objective", "at", "block"], wait: [],
 } as const;
 const maxSteps = 1000;
+/** Blocks in the range of `press` and `use`, as `fill` allows. */
+const maxVolume = 32_768;
 const faces: readonly BlockFace[] = ["up", "down", "north", "south", "west", "east"];
 const dimensions = ["overworld", "nether", "the_end"];
 /** Ticks the runtime is watched after an action that does not say: a second, in which a button's function has run. */
@@ -38,6 +40,14 @@ export function parseActions(text: string): PlayerAction[] {
     };
     const text = (key: string) => typeof fields[key] === "string" && fields[key] ? fields[key] as string : fail(`${key} は空でない文字列`);
     const count = () => fields.count === undefined ? 1 : whole("count", fields.count);
+    const spot = (): BlockSpot => {
+      const given = ["at", "block", "from", "to"].filter((key) => fields[key] !== undefined).join("・");
+      if (given === "at") return { at: position("at", true) };
+      if (given !== "block・from・to") return fail(`${kind} は at か、block・from・to の組`);
+      const from = position("from", true), to = position("to", true);
+      if (from.reduce((product, v, axis) => product * (Math.abs(v - to[axis]!) + 1), 1) > maxVolume) return fail(`from から to までは ${maxVolume} ブロックまで`);
+      return { block: text("block"), from, to };
+    };
     const { label, dimension, land } = fields;
     if (label !== undefined && (typeof label !== "string" || /[\r\n]/.test(label))) return fail("label は 1 行の文字列");
     if (dimension !== undefined && !dimensions.includes(dimension as string)) return fail(`dimension は ${dimensions.join("・")} のどれか`);
@@ -46,7 +56,15 @@ export function parseActions(text: string): PlayerAction[] {
     const common = { ...(label !== undefined && { label }), ticks: fields.ticks === undefined ? defaultTicks : whole("ticks", fields.ticks) };
     switch (kind as keyof typeof kinds) {
       case "move": return { ...common, do: "move", to: position("to", false), ...(dimension !== undefined && { dimension: dimension as "overworld" }), ...(land && { land }) };
-      case "press": case "break": return { ...common, do: kind as "press" | "break", at: position("at", true) };
+      case "press": return { ...common, do: "press", ...spot() };
+      case "break": return { ...common, do: "break", at: position("at", true) };
+      case "look": {
+        const { entity } = fields;
+        if (entity === undefined) return { ...common, do: "look", at: position("at", false) };
+        if (fields.at !== undefined) return fail("look は at か entity のどちらか");
+        return typeof entity === "string" && /^@[aenpr](\[[^\r\n]*\])?$/.test(entity) ? { ...common, do: "look", entity } : fail("entity は統合版のセレクタ（@e[…] など）");
+      }
+      case "respawn": return { ...common, do: "respawn" };
       case "walk": return { ...common, do: "walk", to: position("to", false) };
       case "throw": return { ...common, do: "throw", count: count(), ...(fields.toward !== undefined && { toward: position("toward", false) }) };
       case "use_item": return { ...common, do: "use_item", ...(fields.toward !== undefined && { toward: position("toward", false) }) };
@@ -54,7 +72,7 @@ export function parseActions(text: string): PlayerAction[] {
       case "use": {
         const face = fields.face ?? "up";
         if (!faces.includes(face as BlockFace)) return fail(`face は ${faces.join("・")} のどれか`);
-        return { ...common, do: "use", at: position("at", true), face: face as BlockFace };
+        return { ...common, do: "use", ...spot(), face: face as BlockFace };
       }
       case "put": case "take": {
         const { slot, swap } = fields;
@@ -97,14 +115,17 @@ export const readActions = (path: string): PlayerAction[] => parseActions(readFi
 /** One line for a person: what the step did, or its label. */
 export function describeAction(action: PlayerAction): string {
   const names = {
-    move: "移動", press: "ボタン・レバー", stand: "感圧板", right_click: "右クリック", left_click: "左クリック",
+    move: "移動", press: "ボタン・レバー", look: "見る", respawn: "復活", stand: "感圧板", right_click: "右クリック", left_click: "左クリック",
     break: "壊す", hold: "持つ", jump: "跳ぶ", sneak: "しゃがむ", crawl: "伏せる", use_item: "使う", pack: "バンドルに入れる",
     walk: "歩く", throw: "投げる", use: "ブロックに使う", put: "容器に入れる", take: "容器から取る", hit: "殴る", expect: "判定", wait: "待つ",
   };
+  const spot = (at: BlockSpot) => "at" in at ? at.at.join(" ") : `${at.from.join(" ")} から ${at.to.join(" ")} の ${at.block}`;
   const details = (): string => {
     switch (action.do) {
       case "wait": return `${action.ticks} tick`;
-      case "jump": return "";
+      case "jump": case "respawn": return "";
+      case "press": return spot(action);
+      case "look": return "entity" in action ? action.entity : action.at.join(" ");
       case "sneak": return `${action.hold} tick`;
       case "crawl": return action.on ? "" : "（やめて立つ）";
       case "hold": return action.item;
@@ -113,7 +134,7 @@ export function describeAction(action: PlayerAction): string {
       case "throw": return `${action.count} 個${action.toward ? `（${action.toward.join(" ")} へ）` : ""}`;
       case "use_item": return action.toward ? `${action.toward.join(" ")} へ` : "";
       case "pack": return `${action.item} ${action.count} 個`;
-      case "use": return `${action.at.join(" ")}（${action.face}）`;
+      case "use": return `${spot(action)}（${action.face}）`;
       case "put": case "take": return `${action.at.join(" ")} ${action.item} ${action.count} 個${action.slot === undefined ? "" : `（スロット ${action.slot}${action.swap ? "と入れ替え" : ""}）`}`;
       case "hit": return action.type + (action.at ? ` ${action.at.join(" ")}` : "") + (action.toward ? `（${action.toward.join(" ")} へ）` : "");
       case "stand": return `${action.at.join(" ")}（${action.hold} tick）`;

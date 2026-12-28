@@ -247,7 +247,7 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
     }
     if (started && end !== undefined && player?.actions?.length) {
       // A tick can take half a second, and an action waits up to 200 ticks for chunks besides its own ticks.
-      const own = (action: PlayerAction) => action.do === "stand" ? action.hold : action.do === "walk" ? 1200 : action.do === "hit" ? action.ticks : 0;
+      const own = (action: PlayerAction) => action.do === "stand" ? action.hold : action.do === "walk" ? 1200 : action.do === "hit" || action.do === "respawn" ? action.ticks : 0;
       const ticks = player.actions.reduce((sum, action) => sum + action.ticks + own(action) + 200, 0);
       await proc.waitFor(line => line.includes(marker + "action_done"), 60_000 + ticks * 500, "player actions").catch(() => {});
     }
