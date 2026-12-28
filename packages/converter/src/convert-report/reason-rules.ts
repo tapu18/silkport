@@ -218,7 +218,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "DP_DAMAGE_CAUSE", pattern: /^damage cause approximated$/, message: `関数の ${DAMAGE_CAUSE}`, remedy: DAMAGE_REMEDY },
     { code: "DP_GAME_RULE", pattern: /^game rule without effect$/, message: "関数の gamerule の行が、BE に対応する設定のないルールを変えている。行は Java と同じく成功するが、BE の動作は変わらない", remedy: "違いが困る場合は、JSON レポートの error で内容を確認する" },
     { code: "DP_PREDICATE_UNSUPPORTED", pattern: /^predicate unsupported$/, message: "predicate に評価できない条件がある", remedy: "JSON レポートの理由を確認し、対応する条件へ変更する" },
-    { code: "DP_LOOT_TABLE", pattern: /^loot table unsupported$/, message: "ルートテーブルに再現できない部分がある。未対応の修飾子は適用せずにアイテムを渡し、未対応の項目・条件・抽選回数・参照に当たった loot コマンドと LootTable の設定は失敗する", remedy: "JSON レポートの error で該当する項目を確認し、Java 側で対応する修飾子（set_count・set_components・set_name・set_lore・set_custom_data）だけの定義に変える" },
+    { code: "DP_LOOT_TABLE", pattern: /^loot table unsupported$/, message: "ルートテーブルに再現できない部分がある。未対応の修飾子は適用せずにアイテムを渡し、未対応の項目・条件・抽選回数・参照に当たった loot コマンドと LootTable の設定は失敗する", remedy: "JSON レポートの error で該当する項目を確認し、Java 側で対応する修飾子（set_count・set_components・set_name・set_lore・set_custom_data）だけの定義に変える。名前・説明文に storage の値・スコア・セレクタを表示するときは、set_name・set_lore に entity: \"this\" を付ける" },
     { code: "DP_LOOT_COMMAND", pattern: /^loot command unsupported$/, message: "関数の loot コマンドを再現できない。この行は実行時に失敗する", remedy: "Java 側で、データパックのルートテーブルを使う loot … loot <テーブル> の形に変えるか、give・item replace・summon item に置き換える" },
     { code: "DP_LOOT_OVERRIDE", pattern: /^vanilla loot table override limited$/, message: "バニラのルートテーブルの置き換えは loot コマンドと、関数で容器に LootTable を設定する行からだけ使う。BE のブロックの破壊・モブ・釣り・容器の中身は変わらない", remedy: "Java 側で、中身を変えたい容器には、あらかじめアイテムを入れておく" },
     { code: "DP_BUILTIN_PACK", pattern: /^builtin pack not bundled$/, message: "Java 組み込みのデータパック（実験的機能など）は同梱しない" },

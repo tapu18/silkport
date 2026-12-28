@@ -33,6 +33,7 @@ Java のみ：`replace block` で容器の最後を越えると、入る分を�
 - `set_custom_data` は既存の値に深く統合する。`set_components` の `custom_data` は置き換える。
 - JSON で書いた `custom_data` の数値は、入る最小の型になる（1→`1b`、300→`300s`、70000→int、5e9→long、1.5→float、0.1→double、true→`1b`）。SNBT の文字列で書けば、書いた型のまま。
 - `set_lore` の `append`・`insert`・`replace_all`・`replace_section` は、現在の説明文に順に適用する。
+- `set_name`・`set_lore` の `nbt`・`score`・`selector` は、`entity` が `this` のときだけ、その時の値の文字になる（[#1846](1846-loot-text.md)）。
 
 ## 版による違い（Java のみ）
 

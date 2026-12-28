@@ -10,7 +10,7 @@ import { lootCommandRejection } from "./command.ts";
 import { rollLoot } from "./evaluate.ts";
 import { readLootTable } from "./read-table.ts";
 import { scatterStacks } from "./scatter.ts";
-import { lootConditions, type LootFunction } from "./table.ts";
+import { earlyLootProblems, lootConditions, lootTexts, type LootFunction, type LootTable } from "./table.ts";
 
 const context = defaultExecutionContext();
 const item = (name: string, rest: object = {}) => ({type: "item", name, ...rest});
@@ -68,6 +68,31 @@ it("reads the effects that set_nbt gave a potion before 1.20.2 (#1668, #1790)", 
   expect(JSON.stringify(given("1.20.1"), (_key, value: unknown) => value instanceof Map ? [...value] : value)).toContain("minecraft:speed");
   // Later versions keep it as the map's own data.
   expect(given("1.20.2")).toMatchObject([{customData: parseSnbt("{CustomPotionEffects:[{Id:1}]}")}]);
+});
+
+it("resolves the texts of set_name and set_lore for the executor, and reports the ones it cannot read (#1846)", () => {
+  const code = {nbt: "code", storage: "a:s"}, named = (name: unknown, entity = "this") => one(item("paper", {modifier: {type: "set_name", entity, name}}));
+  const state = new RuntimeState({entities: () => [{id: "p", name: "P", type: "minecraft:player", tags: [], position: [0, 0, 0], rotation: [0, 0], dimension: "minecraft:overworld", eyeHeight: 1.6}], readBlock: () => undefined});
+  const given = (raw: unknown, executor?: string) => {
+    state.lootTables.set("a:main", JSON.parse(JSON.stringify(readLootTable(raw).table)) as LootTable);
+    const stacks = rollLoot(state, "a:main", {...context, ...(executor && {executor})});
+    return typeof stacks === "string" ? stacks : stacks[0]!.name;
+  };
+  // Each item has the value of its time.
+  for (const value of ["1", "2"]) {
+    state.storage.writable("a:s").value.set("code", parseSnbt(value));
+    expect(given(named([code, " ", {selector: "@s"}]), "p")).toBe(`§6${value}§r P`);
+  }
+  expect(given(named(code))).toBeUndefined();
+
+  const problems = (name: unknown, entity?: string) => readLootTable(named(name, entity)).problems;
+  expect(problems(code, "attacker")).toEqual([expect.stringContaining("entity が this でないため")]);
+  expect(problems({nbt: "Brain", entity: "@s"})).toEqual([expect.stringContaining("set_name の nbt・score・selector 成分を読めない")]);
+  expect(problems([code, {keybind: "key.jump"}])).toEqual([expect.stringContaining("custom_name")]);
+  // The converter names the state such a text reads, and what a container filled without a player lacks.
+  const tables = new Map([["a:main", readLootTable(named(code)).table!]]);
+  expect(lootTexts("a:main", tables)).toHaveLength(1);
+  expect(earlyLootProblems("a:main", {tables, predicates: new Map(), problems: new Map()})).toEqual([expect.stringContaining("開けたプレイヤーがまだいない")]);
 });
 
 it("turns set_nbt of 1.20.4 into components, and reports the other keys (#894, #1012)", () => {

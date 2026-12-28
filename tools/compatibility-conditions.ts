@@ -142,6 +142,7 @@ export function triggerVerdicts(root: string, java: string, bedrock: string): Ma
 type LootEntryName = typeof runtimeLootEntries[number];
 type LootFunctionName = typeof runtimeLootFunctions[number];
 const itemValues = "values Bedrock items cannot hold are left out with a warning, as for give";
+const liveTexts = "nbt, score and selector components are resolved for `entity: this` only, as in Java; a mob without a name has no text";
 const entryLoss: Record<LootEntryName, string[]> = {
   item: ["items without one Bedrock item fail the command"], empty: [], group: [], alternatives: [], sequence: [],
   loot_table: ["vanilla tables are not shipped; naming one fails the command"],
@@ -150,7 +151,7 @@ const functionLoss: Record<LootFunctionName, string[]> = {
   set_count: ["number providers other than constant, uniform and binomial"],
   set_components: [itemValues, "removing components the item has by default"],
   set_custom_data: [],
-  set_name: [itemValues], set_lore: [itemValues],
+  set_name: [itemValues, liveTexts], set_lore: [itemValues, liveTexts],
   set_nbt: [itemValues, "unmapped vanilla keys are left out with a warning"],
   set_written_book_pages: [itemValues, "long pages may be split to fit Bedrock"],
   set_enchantments: ["Java enchantments outside Bedrock's item, level and combination limits are approximated with a warning"],

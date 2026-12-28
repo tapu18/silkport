@@ -2,7 +2,7 @@
 // 振り分け（command-chains.ts）の後に、チェーンどうし・比較器との関係から、BE で動きが変わり得る箇所を探す。
 // 直し方は Java 側の修正として書く（#117）。検出は保守的で、実行時に同じ tick に動くかまでは確かめない。
 import {
-  achievableAdvancements, blockAt, blockEntities, child, lootCommandTable, lootConditions, predicateReferences, commandBlockBehind, readAdvancementCommand, selectorNbtReadsItems, toCommandIR,
+  achievableAdvancements, blockAt, blockEntities, child, lootCommandTable, lootConditions, lootTexts, predicateReferences, commandBlockBehind, readAdvancementCommand, selectorNbtReadsItems, toCommandIR,
   type BlockDefaults, type CommandBlockInfo, type CommandIR, type ChainOrder, type CommandParser, type EntitySelector, type JavaFacing, type NbtCompound, type NbtTag, type RuntimeState,
 } from "@je2be/core";
 import type { ChainDecision } from "./command-chains.ts";
@@ -170,6 +170,19 @@ function entityTagAccess(path: NbtPathNode[], add: (state: string, write: boolea
   add(anyTag, write);
 }
 
+/** 渡すアイテムの名前・説明文が表示するスコアと storage（#1846） */
+function textReads(text: NbtTag, add: (state: string, write: boolean, holder?: string) => void): void {
+  if (text.type === "list") for (const part of text.value) textReads(part, add);
+  if (text.type !== "compound") return;
+  const id = child(text, "storage"), score = child(text, "score");
+  if (child(text, "nbt") && id?.type === "string") add(`storage ${id.value.includes(":") ? id.value : `minecraft:${id.value}`}`, false);
+  if (score?.type === "compound") {
+    const name = child(score, "name")?.value, objective = child(score, "objective")?.value;
+    if (typeof objective === "string") add(`score ${objective}`, false, typeof name === "string" && !/^[@*]/.test(name) ? name : undefined);
+  }
+  for (const part of text.value.values()) textReads(part, add);
+}
+
 /** 1 行のコマンドが読み書きするスコア・タグ・storage。関数呼び出しは `calls` に返す。 */
 export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean, holder?: string) => void, calls: (id: string, tag: boolean) => void, advancements?: RuntimeState["advancements"], predicates?: RuntimeState["predicates"], lootTables?: RuntimeState["lootTables"]): void {
   for (const id of predicateReferences(ir)) for (const read of predicates?.stateReads(id) ?? []) add(read.state, false, read.holder);
@@ -235,8 +248,9 @@ export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean
     calls(reward, false);
   }
   const table = lootCommandTable(ir);
-  if (table !== undefined && lootTables) for (const condition of lootConditions(table, lootTables)) {
-    for (const read of predicates?.stateReads(condition) ?? []) add(read.state, false, read.holder);
+  if (table !== undefined && lootTables) {
+    for (const condition of lootConditions(table, lootTables)) for (const read of predicates?.stateReads(condition) ?? []) add(read.state, false, read.holder);
+    for (const text of lootTexts(table, lootTables)) textReads(text, add);
   }
   if (command.name === "return" && command.run) return stateAccesses(command.run, add, calls, advancements, predicates, lootTables);
   if (command.name === "function" && nodes[0]?.value?.kind === "resource") return calls(nodes[0].value.id, nodes[0].value.tag);

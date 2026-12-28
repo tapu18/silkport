@@ -10,6 +10,7 @@ import { BedrockServer, closures, skipLines, verifyReuse } from "../bedrock.ts";
 import { paths, repoRoot } from "../paths.ts";
 import { rewriteResources } from "../rewrite-resources.ts";
 import { createDataPack, waitBedrockTicks } from "../poc-kit.ts";
+import { observeBedrockItemTexts } from "./item-texts.ts";
 import { observeBedrockEffects } from "./effects.ts";
 import { scenariosDir } from "./load.ts";
 import { loadScenarioDatapack, scenarioFunctionPath, startScenarioJava, type ScenarioJavaVersion } from "./datapack.ts";
@@ -217,6 +218,7 @@ export async function observeBedrock(bds: BedrockServer, spec: Observe, mapBlock
   const state = normalizeBedrock(spec, { ...(scores ? { scores } : {}), blocks, ...(entities ? { entities } : {}) }, mapBlock);
   if (entityEffects) state.entityEffects = entityEffects;
   if (spec.players) state.players = await observe<NonNullable<NormalizedState["players"]>>("playerState", { names: spec.players });
+  if (spec.itemTexts) state.itemTexts = await observeBedrockItemTexts(bds, spec.itemTexts);
   if (spec.worldSpawn) state.worldSpawn = await observe<Vec3>("worldSpawn");
   return state;
 }

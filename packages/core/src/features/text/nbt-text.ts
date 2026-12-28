@@ -7,7 +7,7 @@ import { rewriteRuntimeNative } from "../../command/runtime-native.ts";
 import { authoredTextPath, readTextPath } from "../../command/text-nbt-paths.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
-import { entityTarget, selectRuntimeEntities, type ExecutionContext } from "../../runtime/context.ts";
+import { entityTarget, selectRuntimeEntities, type ExecutionContext, type RuntimeEntity } from "../../runtime/context.ts";
 import { getNbtPath } from "../../runtime/nbt-path.ts";
 import { blockPosition } from "../../runtime/world.ts";
 import { blockPathRejection } from "../block_nbt/capability.ts";
@@ -22,7 +22,7 @@ import { profileText } from "./components.ts";
 import { interpretNbt } from "./nbt-decode.ts";
 import { compactText, prettyRuns } from "./nbt-format.ts";
 import { toRawText } from "./rawtext.ts";
-import { mapComponent, resolveComponent, runtimeTextSource, UnresolvableText } from "./resolve.ts";
+import { mapComponent, resolveComponent, runtimeTextSource, UnresolvableText, type TextSource } from "./resolve.ts";
 
 type TextValue = Extract<ArgumentValue, {kind: "text"}>;
 /** Java resolves components nested in interpreted values up to this depth. */
@@ -224,13 +224,35 @@ export function resolveNbtText(state: RuntimeState, ir: CommandIR, context: Exec
 export const commandTextRejection = (value: TextValue): string | undefined => referenceProblem(value.value);
 
 /** A text with its nbt components, scores and selectors replaced by what they show now, as Java stores it. */
-export function commandText(state: RuntimeState, value: TextValue, context: ExecutionContext): {text: NbtTag} | {error: string} {
+export function commandText(state: RuntimeState, value: TextValue, context: ExecutionContext): {text: NbtTag} | {error: string; /** Java gives up as well, and keeps the text as it was. */ kept?: true} {
   try {
     const text = resolveText(value, component => readReference(state, context, component, value.format));
     return {text: normalizeComponent(resolveComponent(text, {...runtimeTextSource(state, context), summoning: false}))};
   } catch (error) {
     if (error instanceof Unreadable) return {error: `unsupported nbt text component: ${error.message}`};
-    if (error instanceof UnresolvableText) return {error: error.message};
+    if (error instanceof UnresolvableText) return {error: error.message, kept: true};
     throw error;
+  }
+}
+
+/** Whether Java replaces a part of the text by a value of the game. */
+export function isDynamicText(text: NbtTag): boolean {
+  const {kinds} = profileText(text);
+  return kinds.has("nbt") || kinds.has("score") || kinds.has("selector");
+}
+
+const sampleEntity: RuntimeEntity = {id: "", type: "minecraft:player", tags: [], eyeHeight: 0, position: [0, 0, 0], rotation: [0, 0], dimension: "minecraft:overworld"};
+const sampleSource: TextSource = {select: () => [sampleEntity], score: () => 0, name: () => ({name: nbt.string("x")})};
+
+/** For a text judged before it is resolved: what it looks like with some values, or why the runtime cannot resolve it. */
+export function sampleText(value: TextValue): {text: NbtTag} | {error: string} {
+  const error = commandTextRejection(value);
+  if (error) return {error};
+  try {
+    return {text: normalizeComponent(resolveComponent(resolveText({...value, nbtText: "compact"}, () => [nbt.string("x")]), sampleSource))};
+  } catch (reason) {
+    // The selectors are read here.
+    if (reason instanceof Error) return {error: reason.message};
+    throw reason;
   }
 }

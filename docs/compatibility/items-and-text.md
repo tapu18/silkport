@@ -141,6 +141,12 @@
 
 <!-- /generated -->
 
+アイテムの名前・説明文は、ルートテーブルの `set_name`・`set_lore` で `entity` が `this` のときだけ、`nbt`・`score`・`selector` を使える。Java と同じく、アイテムを渡すたびに、その時の値を、`loot` を実行したエンティティ自身の位置を基準に読んで文字にする（[実測](../findings/05-コマンドの意味の違い/1846-loot-text.md)）。次のものは名前・説明文を付けずに渡す。
+
+- `entity` がないか `this` でないもの、BE で読めない値（`DP_LOOT_TABLE` で警告する）。前者は Java でも値にならない
+- 実行者がいない `loot`、2 体以上に当たる `score`、名前のない Mob の `selector`（警告しない）
+- `give` などのコマンドと `set_components` に書いたもの。コマンドは行ごと失敗する
+
 成分ごとの理由と配布マップでの頻度は[テキスト成分](../text-components.md)にある。看板のうち、`setblock` 以外で中身つきの看板を置く形（`fill` など）は使えない。
 
 ## クリック

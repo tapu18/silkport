@@ -357,3 +357,12 @@ it("detects score reads hidden in the conditions of a loot table and the tables 
     chain([block([0, 0, 5], "scoreboard players set #x a 1")], "native"),
   ], [], functions)).toMatchObject([{kind: "runtime_native_state", state: "score a"}]);
 });
+
+it("detects the scores and storage that the names of a loot table show (#1846)", () => {
+  const functions = new RuntimeState(), name = [{nbt: "code", storage: "demo:s"}, {score: {name: "#x", objective: "a"}}];
+  functions.lootTables.set("demo:paper", readLootTable({pools: [{rolls: 1, entries: [{type: "item", name: "paper", modifier: {type: "set_name", entity: "this", name}}]}]}).table!);
+  expect(detect([
+    chain([block([0, 0, 0], "loot spawn 1 2 3 loot demo:paper")], "runtime"),
+    chain([block([0, 0, 5], "scoreboard players set #x a 1")], "native"),
+  ], [], functions)).toMatchObject([{kind: "runtime_native_state", state: "score a"}]);
+});
