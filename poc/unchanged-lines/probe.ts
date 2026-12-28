@@ -6,7 +6,11 @@ import { RuntimeSession } from "../../packages/runtime-host/src/host.ts";
 import { runTick } from "../../packages/runtime-host/src/loop.ts";
 import { projectAllScores } from "../../packages/runtime-host/src/holders.ts";
 import { lineTracer } from "../../packages/runtime-host/src/probe/unchanged-lines.ts";
+import { probeHooks } from "../../packages/runtime-host/src/probe-hooks.ts";
 import { datapacks, nativeCommands, blockStates } from "../function-tick-cost/fixture.js";
+
+// 行の境界は解釈の側に差し込むので、製品が既定で使うクロージャ（#1718）は入れない。
+probeHooks.closures = false;
 
 type Config = {id: string; functions: string[]; entities: number; ticks: number; trace: boolean};
 const dimension = () => world.getDimension("overworld");
