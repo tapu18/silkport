@@ -146,7 +146,7 @@ export interface SkipCounts {
   ticks: number;
   /** Lines that ran with a record of their own, and those that ran without one. */
   ran: number; unkept: number;
-  /** Lines that ran without a record because records of them did not pay, and how often a line was paused. */
+  /** Lines that ran without a record because records of them did not pay, and how often a line was paused. Not counted while all are. */
   paused: number; pauses: number;
   /** How often all lines were paused, and the ticks that passed so. */
   rests: number; rested: number;
@@ -314,8 +314,8 @@ export class LineSkips implements LineSkipper {
   readonly #all = new Set<Kept>();
   readonly #byExecutor = new Map<string, Set<Kept>>();
   #frame: Frame | undefined;
-  readonly #readHooks: {target: Record<string, unknown>; name: string; plain: unknown; following: unknown}[] = [];
-  #followingReads = true;
+  readonly #state: RuntimeState;
+  readonly #hooks: {target: Record<string, unknown>; name: string; plain: unknown; following: unknown}[] = [];
   readonly #suspects = new Set<Line>();
   /** What all lines saved less what they cost since the tick `#roundStart`; the tick until which all are paused, and the next pause. */
   #balance = 0;
@@ -357,20 +357,30 @@ export class LineSkips implements LineSkipper {
     this.#rest = this.#limits.pause;
     this.#host = state.host!;
     this.#entityById = state.host!.entityById!.bind(state.host);
-    const {get, trackedHolders} = state.scores, host = state.host as unknown as Record<string, unknown>, before = {...host};
-    const reads = Object.keys(before).filter(name => typeof before[name] === "function" && (name === "entities" || name === "entityById" || entityReads.has(name) || blockReads.has(name) || otherReads.has(name)));
+    this.#state = state;
+    const targets = [state.scores, state.storage, state.advancements, state.host!].map(target => target as unknown as Record<string, unknown>);
+    const before = targets.map(target => Object.getOwnPropertyDescriptors(target));
     this.#followScores(state.scores);
     this.#followState(state);
     this.#followHost(state.host as unknown as Record<string, unknown>);
-    for (const [target, name, plain] of [[state.scores, "get", get], [state.scores, "trackedHolders", trackedHolders], ...reads.map(name => [host, name, before[name]] as const)] as const) {
-      this.#readHooks.push({target: target as unknown as Record<string, unknown>, name, plain, following: (target as unknown as Record<string, unknown>)[name]});
+    for (const [i, target] of targets.entries()) for (const [name, {value: following}] of Object.entries(Object.getOwnPropertyDescriptors(target))) {
+      const own = before[i]![name];
+      // Those of `#opaque` are getters and cost nothing without a running line.
+      if (typeof following !== "function" || following === own?.value) continue;
+      this.#hooks.push({target, name, plain: own ? own.value : (Object.getPrototypeOf(target) as Record<string, unknown>)[name], following});
     }
   }
-  /** While all lines are paused nobody needs the reads, and their hooks would only cost time. */
-  #followReads(on: boolean): void {
-    if (on === this.#followingReads) return;
-    this.#followingReads = on;
-    for (const {target, name, plain, following} of this.#readHooks) target[name] = on ? following : plain;
+  /** While all lines are paused nothing is kept, so that nobody needs the reads or the writes. */
+  #detach(): void {
+    this.#state.lines = undefined;
+    for (const {target, name, plain} of this.#hooks) target[name] = plain;
+    // What changes now is not told: begin with nothing known, as at first.
+    for (const kept of [...this.#all]) { kept.line.since = this.#restUntil; this.#forget(kept); }
+    for (const known of [this.#known, this.#entities, this.#queries, this.#blocks, this.#others, this.#scores, this.#storage, this.#advancements, this.#byExecutor, this.#doubtful]) known.clear();
+  }
+  #attach(): void {
+    this.#state.lines = this;
+    for (const {target, name, following} of this.#hooks) target[name] = following;
   }
 
   // The tick
@@ -382,9 +392,9 @@ export class LineSkips implements LineSkipper {
     this.#dirty = ALL;
     this.#soiled = 0;
     this.counts.ticks++;
-    if (!this.#resting && this.counts.ticks - this.#roundStart >= this.#limits.round) this.#judgeAll();
-    this.#followReads(!this.#resting);
-    if (this.#resting) { this.counts.rested++; return; }
+    if (this.counts.ticks - this.#roundStart >= this.#limits.round) this.#judgeAll();
+    if (this.counts.ticks < this.#restUntil) { this.counts.rested++; return; }
+    if (!this.#state.lines) this.#attach();
     for (const line of this.#suspects) if (this.counts.ticks - line.since > this.#limits.tried) { this.#suspects.delete(line); this.#judge(line); }
   }
   end(): void { this.#ticking = false; this.#frame = undefined; }
@@ -398,7 +408,6 @@ export class LineSkips implements LineSkipper {
 
   // Whether keeping a line pays
 
-  get #resting(): boolean { return this.counts.ticks < this.#restUntil; }
   #judgeAll(): void {
     const paid = this.#balance >= 0;
     this.#balance = 0;
@@ -407,7 +416,7 @@ export class LineSkips implements LineSkipper {
     this.counts.rests++;
     this.#roundStart = this.#restUntil = this.counts.ticks + this.#rest;
     this.#rest = Math.min(LONGEST, this.#rest * LONGER);
-    for (const kept of this.#all) { kept.line.since = this.#restUntil; this.#forget(kept); }
+    this.#detach();
   }
   #charge(line: Line, cost: number): void {
     this.#balance -= cost;
@@ -452,7 +461,7 @@ export class LineSkips implements LineSkipper {
     if (!this.#following) return;
     const caller = this.#frame, line = keep ? this.#line(ir) : undefined;
     // Below a line that is verified, every line is followed.
-    if (this.#resting || line && line.until > this.counts.ticks && !caller?.hidden) {
+    if (line && line.until > this.counts.ticks && !caller?.hidden) {
       this.counts.paused++;
       if (caller) caller.kept.quiet = false;
       this.#frame = {kept: this.#none, ir, caller, storage: undefined, hidden: false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: "paused"};
@@ -998,6 +1007,7 @@ export class LineSkips implements LineSkipper {
   unchanged(): void { this.#selected = "unchanged"; }
   reaches(ids: readonly string[]): void { this.#reached = ids; }
   retagged(tag: string, add: boolean, ids: readonly string[]): void {
+    if (!this.#state.lines) return;
     this.#selected = "retagged";
     for (const id of ids) {
       const known = this.#known.get(id);
