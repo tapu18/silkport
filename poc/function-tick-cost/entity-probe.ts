@@ -12,7 +12,11 @@ import { bedrockDimension } from "../../packages/runtime-host/src/native.ts";
 import { onlinePlayers, projectAllScores, projectHolder, readScores } from "../../packages/runtime-host/src/holders.ts";
 import { commitState } from "../../packages/runtime-host/src/persistence.ts";
 import { entityProfile, resetEntityProfile } from "./entity-profile.ts";
+import { probeHooks } from "../../packages/runtime-host/src/probe-hooks.ts";
 import { datapacks, nativeCommands, blockStates } from "./fixture.js";
+
+// 記録と同じ、解釈の費用を測る。製品は既定でクロージャを使う（#1718）。
+probeHooks.closures = false;
 
 type Setup = {entities: number; matched: number};
 const dimension = () => world.getDimension("overworld");

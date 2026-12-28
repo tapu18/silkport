@@ -315,7 +315,7 @@ export class RuntimeSession {
       return forms.display(ir, context);
     };
     state.lines = this.skips = probeHooks.skip?.(state, this.roster);
-    if (probeHooks.closures) state.closures = new LineClosures(state);
+    if (probeHooks.closures !== false) state.closures = new LineClosures(state);
   }
   get isConsistent(): boolean { return this.consistent; }
   /** Run one tick's work: between `beginTick` and `endTick`, BE changes only through this session (#770). */

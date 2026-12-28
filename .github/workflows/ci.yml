@@ -19,8 +19,8 @@ on:
         type: choice
         options: ["", skip, check]
         default: ""
-      closures:
-        description: Run functions as closures instead of interpreting them (#1627, off in converted worlds)
+      interpret:
+        description: Interpret functions instead of running them as closures (#1627, #1718)
         type: boolean
         default: false
   schedule:
@@ -33,7 +33,7 @@ on:
 # main の手動実行は定期と同じグループに入れ、全件を 2 つ同時に流さない。
 # 待機中の古い実行は新しい実行に置き換わり cancelled になる。
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && 'schedule' || github.event_name }}${{ inputs.skip_lines && format('-{0}', inputs.skip_lines) }}${{ inputs.closures && '-closures' }}
+  group: ci-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && 'schedule' || github.event_name }}${{ inputs.skip_lines && format('-{0}', inputs.skip_lines) }}${{ inputs.interpret && '-interpret' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -189,8 +189,8 @@ jobs:
           JE2BE_VERIFY_REUSE: ${{ (inputs.periodic || (github.event_name == 'schedule' && github.event.schedule != '23 18 * * *')) && '1' || '' }}
           # 手動の指定だけで入れる試作（#1593）
           JE2BE_SKIP_LINES: ${{ inputs.skip_lines }}
-          # 手動の指定だけで入れる切り替え（#1627）
-          JE2BE_CLOSURES: ${{ inputs.closures && '1' || '' }}
+          # 手動の指定だけで、既定のクロージャを解釈に戻す（#1627、#1718）
+          JE2BE_CLOSURES: ${{ inputs.interpret && '0' || '' }}
         run: node tools/run-server-test-job.ts
       - name: ログと実測結果を保存
         if: always()
