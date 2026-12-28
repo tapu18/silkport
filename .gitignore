@@ -26,6 +26,8 @@ handoff.md
 SHA256SUMS
 # 配布 ZIP と、展開した Java 版・統合版のワールド
 *.zip
+# 自作の小さなワールドの記録（#1786）。配布マップではない
+!/packages/bridge/src/saved-data/worlds/*.zip
 *.dat
 *.dat_old
 *.mca
