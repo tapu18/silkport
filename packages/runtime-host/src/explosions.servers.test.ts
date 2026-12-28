@@ -43,7 +43,25 @@ for (const [i, kind] of kinds.entries()) {
   summon(kind, [x + 0.5, -60, 58.5], `void_${kind}`);
   place.push(`tp @e[tag=void_${kind}] ${x + 0.5} -100 58.5`);
 }
+// #1752: Java's flags decide whether an explosion moves or hurts a mannequin. The substitute is always still and unhurt.
+const mannequinCenters = {wind: [12, 4], tnt: [48, 4]} as const;
+const mannequins: Record<string, number[]> = {};
+for (const [boom, [cx, cz]] of Object.entries(mannequinCenters)) {
+  for (let i = 0; i < 8; i++) {
+    const flags = ["immovable", "NoGravity", "Invulnerable"].filter((_, bit) => i >> bit & 1);
+    const angle = Math.PI * i / 4, tag = [boom, "mannequin", ...flags].join("_");
+    const at = [cx + 0.5 + Math.cos(angle) * 1.5, -60, cz + 0.5 + Math.sin(angle) * 1.5].map(n => Number(n.toFixed(2)));
+    place.push(`summon mannequin ${at.map(n => n.toFixed(2)).join(" ")} {Tags:["${tag}"]${flags.map(flag => `,${flag}:1b`).join("")}}`);
+    mannequins[tag] = at;
+  }
+}
 const datapack = {functions: {"probe:place": place}};
+type Mannequins = Record<string, {at: number[] | "moved"; health: number} | null>;
+/** How far an explosion throws a mannequin is not compared, only that it does. */
+const standing = (tag: string, at: number[], health: number) => {
+  const now = at.map(round), start = mannequins[tag]!;
+  return {at: Math.hypot(...now.map((n, i) => n - start[i]!)) > 0.5 ? "moved" as const : now, health: round(health)};
+};
 type Observed = Record<string, number[] | null>;
 const round = (n: number) => Number(n.toFixed(2)) + 0;
 /** The pigs show that the burst and the explosion reached the ring. They walk, so their places are not compared. */
@@ -58,20 +76,28 @@ function split(positions: Observed) {
 
 it("keeps substitutes in place and breaks frames after explosions as Java does", async () => {
   const java = await startScenarioJava(datapack);
-  let expected: {positions: Observed; dropped: Record<string, number>};
+  let expected: {positions: Observed; dropped: Record<string, number>; mannequins: Mannequins};
   try {
     await java.exec("gamerule spawn_mobs false");
     await java.exec(floor);
     await loadScenarioDatapack(java, datapack, []);
     await java.exec("tick unfreeze");
     expect(await java.exec("function probe:place")).toContain("Running function");
-    await java.exec(`summon wind_charge ${centers.wind[0] + 0.5} -58.5 ${centers.wind[1] + 0.5} {Motion:[0.0,-0.5,0.0]}`);
-    await java.exec(`summon tnt ${centers.tnt[0] + 0.5} -60 ${centers.tnt[1] + 0.5} {fuse:1}`);
+    for (const {wind, tnt} of [centers, mannequinCenters]) {
+      await java.exec(`summon wind_charge ${wind[0] + 0.5} -58.5 ${wind[1] + 0.5} {Motion:[0.0,-0.5,0.0]}`);
+      await java.exec(`summon tnt ${tnt[0] + 0.5} -60 ${tnt[1] + 0.5} {fuse:1}`);
+    }
     await java.waitGameTicks(200);
     const positions: Observed = {};
     for (const tag of tags) {
       const found = /\[(.*)\]/.exec(await java.exec(`data get entity @e[tag=${tag},limit=1] Pos`))?.[1];
       positions[tag] = found?.split(",").map(n => round(parseFloat(n))) ?? null;
+    }
+    const stood: Mannequins = {};
+    for (const tag of Object.keys(mannequins)) {
+      const read = async (path: string) => /data: (.*)/.exec(await java.exec(`data get entity @e[tag=${tag},limit=1] ${path}`))?.[1];
+      const at = await read("Pos"), health = await read("Health");
+      stood[tag] = at && health ? standing(tag, at.slice(1, -1).split(",").map(parseFloat), parseFloat(health)) : null;
     }
     const dropped: Record<string, number> = {};
     for (const id of ["item_frame", "glow_item_frame", "diamond"]) {
@@ -80,7 +106,7 @@ it("keeps substitutes in place and breaks frames after explosions as Java does",
     }
     const {pigsMoved, ...rest} = split(positions);
     expect(pigsMoved, JSON.stringify(positions)).toBe(true);
-    expected = {...rest, dropped};
+    expected = {...rest, dropped, mannequins: stood};
   } finally { await java.stop(); }
   const golden = new URL("./explosions.java.json", import.meta.url);
   if (process.env.JE2BE_RECORD === "1") writeFileSync(golden, JSON.stringify(expected, null, 2) + "\n");
@@ -93,7 +119,7 @@ it("keeps substitutes in place and breaks frames after explosions as Java does",
     writeFileSync(join(pack, "scripts/probe.js"), `
 import {system, world} from "@minecraft/server";
 import * as main from "./main.js";
-const tags = ${JSON.stringify(tags)}, centers = ${JSON.stringify(centers)}, id = "probe:place";
+const tags = ${JSON.stringify(tags)}, mannequinTags = ${JSON.stringify(Object.keys(mannequins))}, centers = ${JSON.stringify(centers)}, id = "probe:place";
 system.afterEvents.scriptEventReceive.subscribe(async event => {
   if (event.id !== "probe:explosions") return;
   try {
@@ -101,15 +127,21 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
     const placed = main.session.execute({source: "function " + id, context: [], command: {name: "function", nodes: [{kind: "argument", name: "name", parser: "minecraft:function", start: 9, end: 9 + id.length, value: {kind: "resource", id, tag: false}}]}});
     if (placed.status !== "executed") throw Error("place failed " + JSON.stringify(placed));
     await system.waitTicks(5);
-    const missing = tags.filter(tag => dim.getEntities({tags: [tag]}).length !== 1);
+    const missing = [...tags, ...mannequinTags].filter(tag => dim.getEntities({tags: [tag]}).length !== 1);
     const spawn = (type, [x, z], y) => dim.spawnEntity(type, {x: x + 0.5, y, z: z + 0.5});
-    spawn("minecraft:wind_charge_projectile", centers.wind, -58.5).applyImpulse({x: 0, y: -0.5, z: 0});
-    // The fuse takes 80 ticks.
-    spawn("minecraft:tnt", centers.tnt, -60);
+    for (const {wind, tnt} of [centers, ${JSON.stringify(mannequinCenters)}]) {
+      spawn("minecraft:wind_charge_projectile", wind, -58.5).applyImpulse({x: 0, y: -0.5, z: 0});
+      // The fuse takes 80 ticks.
+      spawn("minecraft:tnt", tnt, -60);
+    }
     await system.waitTicks(280);
     const positions = Object.fromEntries(tags.map(tag => {
       const found = dim.getEntities({tags: [tag]})[0]?.location;
       return [tag, found ? [found.x, found.y, found.z] : null];
+    }));
+    const mannequins = Object.fromEntries(mannequinTags.map(tag => {
+      const found = dim.getEntities({tags: [tag]})[0];
+      return [tag, found ? {at: [found.location.x, found.location.y, found.location.z], health: found.getComponent("minecraft:health").currentValue} : null];
     }));
     const dropped = {};
     for (const entity of dim.getEntities({type: "minecraft:item"})) {
@@ -119,7 +151,7 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
     // A frame that is left alone keeps its block, and one that broke does not.
     const block = ([x, z], dx, dz) => dim.getBlock({x: x + dx, y: -60, z: z + dz}).typeId;
     const blocks = Object.fromEntries(Object.entries(centers).map(([boom, at]) => [boom, [block(at, 3, 0), block(at, 0, 4), block(at, -6, 0), block(at, 0, 9), block(at, 0, -5)]]));
-    console.warn("EXPLOSIONS " + JSON.stringify({missing, positions, dropped, blocks}));
+    console.warn("EXPLOSIONS " + JSON.stringify({missing, positions, mannequins, dropped, blocks}));
   } catch (error) { console.warn("EXPLOSIONS " + JSON.stringify({error: String(error) + error.stack})); }
 });
 `);
@@ -130,13 +162,22 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
     await bds.waitForLog(line => line.includes(INIT_LOG_MARK), 30_000, "init pack");
     bds.console("scriptevent probe:explosions");
     await bds.waitForLog(line => line.includes("EXPLOSIONS {"), 60_000, "explosions");
-    const actual = jsonLines<{error?: string; missing: string[]; positions: Observed; dropped: Record<string, number>; blocks: Record<string, string[]>}>(bds.log, "EXPLOSIONS")[0]!;
+    const actual = jsonLines<{error?: string; missing: string[]; positions: Observed; mannequins: Record<string, {at: number[]; health: number} | null>; dropped: Record<string, number>; blocks: Record<string, string[]>}>(bds.log, "EXPLOSIONS")[0]!;
     expect(actual.error, bds.log.join("\n")).toBeUndefined();
     expect(actual.missing).toEqual([]);
     const {pigsMoved, positions} = split(Object.fromEntries(Object.entries(actual.positions).map(([tag, at]) => [tag, at && at.map(round)])));
     expect(pigsMoved, JSON.stringify(actual.positions)).toBe(true);
     const {"minecraft:frame": item_frame, "minecraft:glow_frame": glow_item_frame, "minecraft:diamond": diamond} = actual.dropped;
-    expect({positions, dropped: {item_frame, glow_item_frame, diamond}}).toEqual(expected);
+    expect({positions, dropped: {item_frame, glow_item_frame, diamond}})
+      .toEqual({positions: expected.positions, dropped: expected.dropped});
+    // The substitute stays unhurt where it was, and differs from Java only without these flags.
+    const stood: Mannequins = Object.fromEntries(Object.entries(actual.mannequins).map(([tag, found]) => [tag, found && standing(tag, found.at, found.health)]));
+    expect(stood).toEqual(Object.fromEntries(Object.entries(mannequins).map(([tag, at]) => [tag, {at, health: 20}])));
+    const differs = (tag: string) => !tag.includes("immovable") || tag.startsWith("tnt") && !tag.includes("Invulnerable");
+    for (const [tag, java] of Object.entries(expected.mannequins)) {
+      if (differs(tag)) expect(java, tag).not.toEqual(stood[tag]);
+      else expect(java, tag).toEqual(stood[tag]);
+    }
     const frame = "minecraft:frame", glow = "minecraft:glow_frame", air = "minecraft:air";
     expect(actual.blocks).toEqual({wind: [frame, frame, glow, frame, frame], tnt: [air, air, air, frame, air]});
   } finally {
