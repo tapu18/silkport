@@ -58,6 +58,9 @@ export type { EntityField, EntityFieldUpdate, GolemWeather } from "./features/en
 export type { ItemOperation, ItemPredicate, ItemTarget, LootStacks } from "./features/item/command.ts";
 export { bannerData, bannerLook, bannerOfKey, bannerTablePath, bedrockBanner, patternsKey } from "./features/item/banner.ts";
 export { componentStackSpec, matchesStoredComponent } from "./features/item/components.ts";
+export {
+  instantHealth, newestPotionRules, potionContentsKey, potionEffects, sharedDuration, SPLASH_MINIMUM, splashShare, type PotionEffect, type PotionRules,
+} from "./features/item/potion.ts";
 export { javaEnchantmentId } from "./features/item/enchantments.ts";
 export type { StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
