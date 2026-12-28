@@ -9,7 +9,7 @@ import { LecternStructures } from "./lectern-structures.ts";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, minedBlockTable, movingBlockStates, RuntimeState, serializeStorage, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type LoadBlockTable, type SignClickTable, type TemplateContents } from "@je2be/core";
+import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, lowInteractionEyes, minedBlockTable, movingBlockStates, RuntimeState, serializeStorage, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type LoadBlockTable, type SignClickTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
 import { writePendingTicks, type PendingTick } from "./bedrock-db.ts";
@@ -22,6 +22,7 @@ import { collectDatapacks } from "./datapacks.ts";
 import type { DisplayCommandWarning } from "./display-pack.ts";
 import { configureOutputWorld, initScriptModule, writeInitPack } from "./init-pack-writer.ts";
 import { collectInitialGameRules, type InitialGameRulesReport } from "./initial-game-rules.ts";
+import type { RaisedSpawn } from "./initial-spawn.ts";
 import { collectInitialWorldSettings, type DifficultyLockWarning } from "./initial-world-settings.ts";
 import { assertMappingNotices, writeMappingNotices } from "./license-notices.ts";
 import { JavaWorld, type CustomDimension, type GeneratedStructures, type SavedWorldBorder, type WorldResourcePack } from "./java-world.ts";
@@ -83,6 +84,8 @@ export interface ConvertReport {
   storage: { entries: number; errors: { source: string; reason: string }[] };
   gameRules?: InitialGameRulesReport;
   difficultyLock?: DifficultyLockWarning;
+  /** 固体ブロックの中にあり、Java で立つ高さに上げた初期スポーン（#1766） */
+  raisedSpawn?: RaisedSpawn;
   /** 既定から変えられたワールドボーダー。BE には移さない（#867） */
   worldBorders?: SavedWorldBorder[];
   entities: PlacedEntityReport;
@@ -348,7 +351,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(runtimeChains && {chains: runtimeChains}), items, lecterns, ...(blockStates && {blockStates}), ...(datapacks.macroBlocks && {macroBlocks: datapacks.macroBlocks}), ...(remembered && {rememberedBlocks: remembered}), movingBlocks, minedBlocks,
         signClicks, savedForceload: forceload.areas, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
         ...(loadBlocks.length && {loads: {loadBlocks, structureTemplates, ...(templateContents.length && {templateContents})}}),
-        ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), ...(savedLoot && {loot: savedLoot}),
+        ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), ...(savedLoot && {loot: savedLoot}),
       });
       displayCommands = displayWarnings.commands;
       resourceIssues = displayWarnings.resources;
@@ -363,6 +366,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     return {
       ...(gameRules && { gameRules }),
       ...(initial.difficultyLock && { difficultyLock: initial.difficultyLock }),
+      ...(initial.raisedSpawn && { raisedSpawn: initial.raisedSpawn }),
       ...(initial.worldBorders.length ? { worldBorders: initial.worldBorders } : {}),
       storage: { entries: storageEntries.length, errors: storageErrors },
       scores: { objectives: objectives.length, participants: objectives.reduce((n, o) => n + o.scores.length, 0)

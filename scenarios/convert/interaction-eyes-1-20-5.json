@@ -1,0 +1,247 @@
+{
+  "description": "interaction の目の高さを、looking_at の遮り（石で目か足元を隠す配置）、anchored eyes、facing entity … eyes で確かめる（#1738）。Java 1.20.5 の目は、大きさによらず足元",
+  "java": {
+    "version": "1.20.5"
+  },
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "fill 1 -60 8 61 -60 8 stone",
+    "summon interaction 4.5 -57.5 12.5 {Tags:[\"h1_clear\"],width:1f,height:1f}",
+    "summon interaction 9.5 -57.5 12.5 {Tags:[\"h1_top\"],width:1f,height:1f}",
+    "setblock 9 -57 12 stone",
+    "summon interaction 14.5 -58.1 12.5 {Tags:[\"h1_feet\"],width:1f,height:1f}",
+    "setblock 14 -59 12 stone",
+    "summon interaction 19.5 -58.5 12.5 {Tags:[\"h15_clear\"],width:1f,height:1.5f}",
+    "summon interaction 24.5 -58.5 12.5 {Tags:[\"h15_feet\"],width:1f,height:1.5f}",
+    "setblock 24 -59 12 stone",
+    "summon interaction 29.5 -58.5 12.5 {Tags:[\"h3_clear\"],width:1f,height:3f}",
+    "summon interaction 34.5 -58.5 12.5 {Tags:[\"h3_eyes\"],width:1f,height:3f}",
+    "setblock 34 -56 12 stone",
+    "summon interaction 39.5 -58.2 12.5 {Tags:[\"h1_eyes\"],width:1f,height:1f}",
+    "setblock 39 -58 12 stone",
+    "summon interaction 44.5 -58.2 12.5 {Tags:[\"thin_feet\"],width:0.1f,height:1f}",
+    "setblock 44 -59 12 stone",
+    "summon interaction 49.5 -58.2 12.5 {Tags:[\"thin_eyes\"],width:0.1f,height:1f}",
+    "setblock 49 -58 12 stone",
+    "summon interaction 54.5 -58.2 12.5 {Tags:[\"wide_feet\"],width:2f,height:1f}",
+    "setblock 54 -59 12 stone",
+    "summon interaction 4.5 -59 40.5 {Tags:[\"e_default\"]}",
+    "summon interaction 8.5 -59 40.5 {Tags:[\"e_thin\"],width:0.1f,height:1f}",
+    "summon interaction 12.5 -59 40.5 {Tags:[\"e_half\"],width:1f,height:0.5f}",
+    "summon interaction 16.5 -59 40.5 {Tags:[\"e_tall\"],width:1f,height:3f}",
+    "summon interaction 20.5 -59 40.5 {Tags:[\"e_grown\"]}",
+    "summon interaction 24.5 -59 40.5 {Tags:[\"e_shrunk\"],width:1f,height:3f}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:look/h1_clear": [
+        "execute as @a[limit=1] at @s store success score #look_h1_clear r if predicate t:look"
+      ],
+      "t:look/h1_top": [
+        "execute as @a[limit=1] at @s store success score #look_h1_top r if predicate t:look"
+      ],
+      "t:look/h1_feet": [
+        "execute as @a[limit=1] at @s store success score #look_h1_feet r if predicate t:look"
+      ],
+      "t:look/h15_clear": [
+        "execute as @a[limit=1] at @s store success score #look_h15_clear r if predicate t:look"
+      ],
+      "t:look/h15_feet": [
+        "execute as @a[limit=1] at @s store success score #look_h15_feet r if predicate t:look"
+      ],
+      "t:look/h3_clear": [
+        "execute as @a[limit=1] at @s store success score #look_h3_clear r if predicate t:look"
+      ],
+      "t:look/h3_eyes": [
+        "execute as @a[limit=1] at @s store success score #look_h3_eyes r if predicate t:look"
+      ],
+      "t:look/h1_eyes": [
+        "execute as @a[limit=1] at @s store success score #look_h1_eyes r if predicate t:look"
+      ],
+      "t:look/thin_feet": [
+        "execute as @a[limit=1] at @s store success score #look_thin_feet r if predicate t:look"
+      ],
+      "t:look/thin_eyes": [
+        "execute as @a[limit=1] at @s store success score #look_thin_eyes r if predicate t:look"
+      ],
+      "t:look/wide_feet": [
+        "execute as @a[limit=1] at @s store success score #look_wide_feet r if predicate t:look"
+      ],
+      "t:eyes": [
+        "execute as @e[type=interaction,tag=e_default] at @s anchored eyes positioned ^ ^ ^ run summon marker ~ ~0.003 ~ {Tags:[\"m_default\"]}",
+        "execute store result score #eyes_default r run data get entity @e[type=marker,tag=m_default,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_default] at @s positioned ~ ~ ~-5 facing entity @s eyes positioned ^ ^ ^10 run summon marker ~ ~ ~ {Tags:[\"f_default\"]}",
+        "execute store result score #facing_default r run data get entity @e[type=marker,tag=f_default,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_thin] at @s anchored eyes positioned ^ ^ ^ run summon marker ~ ~0.003 ~ {Tags:[\"m_thin\"]}",
+        "execute store result score #eyes_thin r run data get entity @e[type=marker,tag=m_thin,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_thin] at @s positioned ~ ~ ~-5 facing entity @s eyes positioned ^ ^ ^10 run summon marker ~ ~ ~ {Tags:[\"f_thin\"]}",
+        "execute store result score #facing_thin r run data get entity @e[type=marker,tag=f_thin,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_half] at @s anchored eyes positioned ^ ^ ^ run summon marker ~ ~0.003 ~ {Tags:[\"m_half\"]}",
+        "execute store result score #eyes_half r run data get entity @e[type=marker,tag=m_half,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_half] at @s positioned ~ ~ ~-5 facing entity @s eyes positioned ^ ^ ^10 run summon marker ~ ~ ~ {Tags:[\"f_half\"]}",
+        "execute store result score #facing_half r run data get entity @e[type=marker,tag=f_half,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_tall] at @s anchored eyes positioned ^ ^ ^ run summon marker ~ ~0.003 ~ {Tags:[\"m_tall\"]}",
+        "execute store result score #eyes_tall r run data get entity @e[type=marker,tag=m_tall,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_tall] at @s positioned ~ ~ ~-5 facing entity @s eyes positioned ^ ^ ^10 run summon marker ~ ~ ~ {Tags:[\"f_tall\"]}",
+        "execute store result score #facing_tall r run data get entity @e[type=marker,tag=f_tall,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_grown] at @s anchored eyes positioned ^ ^ ^ run summon marker ~ ~0.003 ~ {Tags:[\"m_grown\"]}",
+        "execute store result score #eyes_grown r run data get entity @e[type=marker,tag=m_grown,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_grown] at @s positioned ~ ~ ~-5 facing entity @s eyes positioned ^ ^ ^10 run summon marker ~ ~ ~ {Tags:[\"f_grown\"]}",
+        "execute store result score #facing_grown r run data get entity @e[type=marker,tag=f_grown,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_shrunk] at @s anchored eyes positioned ^ ^ ^ run summon marker ~ ~0.003 ~ {Tags:[\"m_shrunk\"]}",
+        "execute store result score #eyes_shrunk r run data get entity @e[type=marker,tag=m_shrunk,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_shrunk] at @s positioned ~ ~ ~-5 facing entity @s eyes positioned ^ ^ ^10 run summon marker ~ ~ ~ {Tags:[\"f_shrunk\"]}",
+        "execute store result score #facing_shrunk r run data get entity @e[type=marker,tag=f_shrunk,limit=1] Pos[1] 100",
+        "data modify entity @e[type=interaction,tag=e_grown,limit=1] height set value 3f",
+        "data modify entity @e[type=interaction,tag=e_shrunk,limit=1] height set value 1f",
+        "execute as @e[type=interaction,tag=e_grown] at @s anchored eyes positioned ^ ^ ^ run summon marker ~ ~0.003 ~ {Tags:[\"m_grown_after\"]}",
+        "execute store result score #eyes_grown_after r run data get entity @e[type=marker,tag=m_grown_after,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_grown] at @s positioned ~ ~ ~-5 facing entity @s eyes positioned ^ ^ ^10 run summon marker ~ ~ ~ {Tags:[\"f_grown_after\"]}",
+        "execute store result score #facing_grown_after r run data get entity @e[type=marker,tag=f_grown_after,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_shrunk] at @s anchored eyes positioned ^ ^ ^ run summon marker ~ ~0.003 ~ {Tags:[\"m_shrunk_after\"]}",
+        "execute store result score #eyes_shrunk_after r run data get entity @e[type=marker,tag=m_shrunk_after,limit=1] Pos[1] 100",
+        "execute as @e[type=interaction,tag=e_shrunk] at @s positioned ~ ~ ~-5 facing entity @s eyes positioned ^ ^ ^10 run summon marker ~ ~ ~ {Tags:[\"f_shrunk_after\"]}",
+        "execute store result score #facing_shrunk_after r run data get entity @e[type=marker,tag=f_shrunk_after,limit=1] Pos[1] 100"
+      ],
+      "t:to/h1_clear": [
+        "tp @a[limit=1] 4.5 -59 8.5 0 0",
+        "schedule function t:see/h1_clear 4t"
+      ],
+      "t:see/h1_clear": [
+        "function t:look/h1_clear",
+        "schedule function t:to/h1_top 1t"
+      ],
+      "t:to/h1_top": [
+        "tp @a[limit=1] 9.5 -59 8.5 0 0",
+        "schedule function t:see/h1_top 4t"
+      ],
+      "t:see/h1_top": [
+        "function t:look/h1_top",
+        "schedule function t:to/h1_feet 1t"
+      ],
+      "t:to/h1_feet": [
+        "tp @a[limit=1] 14.5 -59 8.5 0 0",
+        "schedule function t:see/h1_feet 4t"
+      ],
+      "t:see/h1_feet": [
+        "function t:look/h1_feet",
+        "schedule function t:to/h15_clear 1t"
+      ],
+      "t:to/h15_clear": [
+        "tp @a[limit=1] 19.5 -59 8.5 0 0",
+        "schedule function t:see/h15_clear 4t"
+      ],
+      "t:see/h15_clear": [
+        "function t:look/h15_clear",
+        "schedule function t:to/h15_feet 1t"
+      ],
+      "t:to/h15_feet": [
+        "tp @a[limit=1] 24.5 -59 8.5 0 0",
+        "schedule function t:see/h15_feet 4t"
+      ],
+      "t:see/h15_feet": [
+        "function t:look/h15_feet",
+        "schedule function t:to/h3_clear 1t"
+      ],
+      "t:to/h3_clear": [
+        "tp @a[limit=1] 29.5 -59 8.5 0 0",
+        "schedule function t:see/h3_clear 4t"
+      ],
+      "t:see/h3_clear": [
+        "function t:look/h3_clear",
+        "schedule function t:to/h3_eyes 1t"
+      ],
+      "t:to/h3_eyes": [
+        "tp @a[limit=1] 34.5 -59 8.5 0 0",
+        "schedule function t:see/h3_eyes 4t"
+      ],
+      "t:see/h3_eyes": [
+        "function t:look/h3_eyes",
+        "schedule function t:to/h1_eyes 1t"
+      ],
+      "t:to/h1_eyes": [
+        "tp @a[limit=1] 39.5 -59 8.5 0 0",
+        "schedule function t:see/h1_eyes 4t"
+      ],
+      "t:see/h1_eyes": [
+        "function t:look/h1_eyes",
+        "schedule function t:to/thin_feet 1t"
+      ],
+      "t:to/thin_feet": [
+        "tp @a[limit=1] 44.5 -59 8.5 0 0",
+        "schedule function t:see/thin_feet 4t"
+      ],
+      "t:see/thin_feet": [
+        "function t:look/thin_feet",
+        "schedule function t:to/thin_eyes 1t"
+      ],
+      "t:to/thin_eyes": [
+        "tp @a[limit=1] 49.5 -59 8.5 0 0",
+        "schedule function t:see/thin_eyes 4t"
+      ],
+      "t:see/thin_eyes": [
+        "function t:look/thin_eyes",
+        "schedule function t:to/wide_feet 1t"
+      ],
+      "t:to/wide_feet": [
+        "tp @a[limit=1] 54.5 -59 8.5 0 0",
+        "schedule function t:see/wide_feet 4t"
+      ],
+      "t:see/wide_feet": [
+        "function t:look/wide_feet"
+      ],
+      "t:start": [
+        "function t:eyes",
+        "function t:to/h1_clear"
+      ]
+    },
+    "predicates": {
+      "t:look": {
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "type_specific": {
+            "type": "player",
+            "looking_at": {}
+          }
+        }
+      }
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -55,
+            30
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:start"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -55 29 minecraft:redstone_block"
+    },
+    {
+      "ticks": 80
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r"
+  ]
+}

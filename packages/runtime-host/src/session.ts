@@ -8,7 +8,7 @@ import { EntityRoster, rosterBlindHost } from "./entity-roster.ts";
 import { executionHost } from "./execution-host.ts";
 import { holderTarget, FakePlayers, onlinePlayers, projectHolder, readDisplaySlots, readScores } from "./holders.ts";
 import { nativeCommand } from "./host-api.ts";
-import { executeNative, scoreBlindTerminal, type NativeCommand, type NativeCommandResolver } from "./native.ts";
+import { bedrockDimension, executeNative, scoreBlindTerminal, type NativeCommand, type NativeCommandResolver } from "./native.ts";
 import { probeHooks, type LineSkipper, type ReuseObserver } from "./probe-hooks.ts";
 import { refusedOverlap } from "./clone-area.ts";
 import { rememberedWrite } from "./remembered-blocks.ts";
@@ -205,7 +205,7 @@ export class RuntimeSession {
     this.diagnostics = options.diagnostics ?? new Diagnostics(options.warn);
     state.host ??= executionHost((terminal, context, source, origin) => {
       const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host)});
-      const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, this.skips) ?? this.native(context, withArea(native));
+      const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, source, () => { this.observed = false; this.skips?.worldChanged(); }, this.skips) ?? this.native(context, withArea(native));
       const defer = (command: string) => this.deferChainCommand(source, withArea({command, completion: "synchronous"}), context);
       // A command-block chain delegates what the converter planned. In the launcher callback, other global delegates
       // would leave an unknown result the converter has not accounted for, so only a runtime rewrite runs, in order
@@ -348,7 +348,7 @@ export class RuntimeSession {
   private runTracked(context: ExecutionContext, native: NativeCommand): CommandResult {
     this.skips?.worldChanged();
     probeHooks.reuse?.ran(native.command);
-    const run = () => this.roster.native(native.command, () => this.events.native(native.command, () => executeNative(context, native)));
+    const run = () => this.roster.native(native.command, () => this.events.native(native.command, () => executeNative(context, native)), bedrockDimension(context.dimension));
     return blockBlindNative(native.command) ? run() : this.blockReads.changing(run);
   }
   /** Run an operation that may change which entities there are. A store it returns writes later. */

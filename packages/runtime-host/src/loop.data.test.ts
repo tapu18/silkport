@@ -337,7 +337,7 @@ it("stops load at its own deadline below the watchdog's hang threshold (#873)", 
 it("rewrites concrete native lines and diagnoses unsupported terminals without stopping the function", () => {
   const {warnings, tick, score} = start({"test:tick": [
     "effect clear @e[tag=shape,limit=1]",
-    "execute positioned 8 -60 8 run tp @e[tag=mover,limit=1] 14 -60 14",
+    "execute positioned 8 -60 8 run tp @e[tag=mover,limit=1] 14 -60 14 0 0",
     "team add unsupported_team",
     "particle minecraft:flame ~ ~ ~",
     "scoreboard players add #after clock 1",
@@ -345,7 +345,7 @@ it("rewrites concrete native lines and diagnoses unsupported terminals without s
   tick(2);
   expect(score("#after")).toBe(2);
   expect(fake.commands.filter(command => command.endsWith("run effect @e[tag=shape,c=1] clear"))).toHaveLength(2);
-  expect(fake.commands.filter(command => command.endsWith("run tp @e[tag=mover,c=1] 14 -60 14"))).toHaveLength(2);
+  expect(fake.commands.filter(command => command.endsWith("run tp @e[tag=mover,c=1] 14 -60 14 0 0"))).toHaveLength(2);
   expect(warnings).toHaveLength(2);
   expect(warnings[0]).toContain("function test:tick line 3");
   expect(warnings[0]).toContain("team の実行時書き換えは未対応");

@@ -20,6 +20,12 @@ export const itemListsBecomeArrays = (dataVersion: number | undefined): boolean 
 /** Whether a bundle lists the count of a single item: up to Java 1.21.11 (#1762, packages/bridge/src/bundle-count.servers.test.ts). */
 export const bundlesListOne = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4786;
 
+/**
+ * Whether the eyes of an interaction stay at its feet whatever its size: up to Java 1.21.1 (#1738,
+ * docs/findings/55-interaction-のクリックと当たり判定-490/1738-eye-height.md).
+ */
+export const lowInteractionEyes = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
+
 /** DataVersion、なければ単体パックの形式から選ぶ。両方不明な手動指定時は最新（SNBT）。 */
 export function textFormatFor(dataVersion: number | undefined, packFormat?: number): TextFormat {
   if (dataVersion !== undefined) return dataVersion < SNBT_TEXT_DATA_VERSION ? "json" : "snbt";

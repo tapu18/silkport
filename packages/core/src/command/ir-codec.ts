@@ -98,16 +98,23 @@ const obj = (required: Record<string, Check>, optional: Record<string, Check> = 
 };
 const record = (c: Check): Check => v => !!v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype && Object.values(v).every(c);
 const tagNames = ["byte", "short", "int", "long", "float", "double", "byteArray", "string", "list", "compound", "intArray", "longArray"];
-const nbt: Check = v => one(
-  obj({ type: lit("byte", "short", "int", "float", "double"), value: num }),
-  obj({ type: lit("long"), value: x => typeof x === "bigint" }),
-  obj({ type: lit("string"), value: str }),
-  obj({ type: lit("byteArray"), value: x => x instanceof Int8Array }),
-  obj({ type: lit("intArray"), value: x => x instanceof Int32Array }),
-  obj({ type: lit("longArray"), value: x => x instanceof BigInt64Array }),
-  obj({ type: lit("list"), elementType: lit("end", ...tagNames), value: arr(nbt) }),
-  obj({ type: lit("compound"), value: x => x instanceof Map && Array.from(x).every(([k, t]) => str(k) && nbt(t)) }),
-)(v);
+const nbtNumber = (type: string) => obj({ type: lit(type), value: num });
+const nbtShapes: ReadonlyMap<unknown, Check> = new Map<unknown, Check>([
+  ...["byte", "short", "int", "float", "double"].map((type): [string, Check] => [type, nbtNumber(type)]),
+  ["long", obj({ type: lit("long"), value: x => typeof x === "bigint" })],
+  ["string", obj({ type: lit("string"), value: str })],
+  ["byteArray", obj({ type: lit("byteArray"), value: x => x instanceof Int8Array })],
+  ["intArray", obj({ type: lit("intArray"), value: x => x instanceof Int32Array })],
+  ["longArray", obj({ type: lit("longArray"), value: x => x instanceof BigInt64Array })],
+  ["list", obj({ type: lit("list"), elementType: lit("end", ...tagNames), value: x => arr(nbt)(x) })],
+  ["compound", obj({ type: lit("compound"), value: x => {
+    if (!(x instanceof Map)) return false;
+    for (const [key, tag] of x) if (!str(key) || !nbt(tag)) return false;
+    return true;
+  } })],
+]);
+/** One shape per type, made once: storage and entity data go through this on every write (#1771). */
+function nbt(v: unknown): boolean { return typeof v === "object" && v !== null && (nbtShapes.get((v as {type?: unknown}).type)?.(v) ?? false); }
 const range = obj({}, { min: num, max: num });
 const selectorValue: Check = one(
   obj({kind: lit("number"), value: num}), obj({kind: lit("range"), range}), obj({kind: lit("string"), value: str}),

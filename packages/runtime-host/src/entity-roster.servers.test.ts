@@ -82,6 +82,22 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
     step("selected tag remove", () => selected("tag", "d", ...word("remove", "d")));
     step("selected tag remove without a target", () => selected("tag", "d", ...word("remove", "d")));
     step("selected kill without a target", () => selected("kill", "d"));
+    // Killed by the runtime (#1771), and by Bedrock's command. Bedrock still finds both by their IDs in the same tick.
+    for (const tag of ["e", "f"]) for (const x of [6, 10]) step("summonMarker " + tag, () => host.summonMarker("minecraft:overworld", [x, 100, x], marker(tag, "a")));
+    const found = tag => fresh.entities({tags: [tag], playersOnly: false}).map(e => () => { const at = host.entityById(e.id); return at && [at.type, at.position, at.tags]; });
+    const byRuntime = found("e"), byCommand = found("f");
+    step("selected kill", () => selected("kill", "e"));
+    step("kill of markers", () => run("kill @e[tag=f]"));
+    report.killed = [byRuntime, byCommand].map(all => all.map(find => find()));
+    step("summonMarker g", () => host.summonMarker("minecraft:overworld", [6, 100, 6], marker("g", "a")));
+    const moving = fresh.entities({tags: ["g"], playersOnly: false})[0].id;
+    step("transform of a marker", () => host.writeEntityTransform(moving, {position: [7.5, 100, 7.5]}));
+    step("tp of a marker", () => run("tp @e[tag=g] 8.5 100 8.5"));
+    const place = (...coordinates) => ({kind: "argument", name: "location", parser: "minecraft:vec3", start: 0, end: 0, value: {kind: "coordinates", coordinates: coordinates.map(value => ({kind: "absolute", value}))}});
+    step("selected tp", () => selected("tp", "g", place(9.5, 100, 9.5)));
+    step("selected tp to a chunk that is not loaded", () => selected("tp", "g", place(-3000.5, 100, 3000.5)));
+    step("selected tp without a target", () => selected("tp", "none", place(9.5, 100, 9.5)));
+    step("tp to a chunk that is not loaded", () => run("tp @e[tag=g] 3000.5 100 3000.5"));
     step("transform", () => host.writeEntityTransform(pigs()[0].id, {position: [6.5, 100, 6.5]}));
     step("damage", () => host.damageEntity(pigs()[0].id, {amount: 1000, type: "minecraft:generic"}));
     step("setblock", () => run("setblock 8 99 8 stone"));
@@ -108,17 +124,19 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
       }
       bds.console("scriptevent je2be:entity_roster");
       await waitForLog(bds.log, line => line.includes("ENTITY_ROSTER ")).catch(() => { throw Error(bds.log.join("\n")); });
-      const [report] = jsonLines(bds.log, "ENTITY_ROSTER") as [{steps: {name: string; result: {success: boolean}; changed: boolean; same: boolean; pigs: boolean}[]; dimensions: string[]; kept: number; after: number}];
+      const [report] = jsonLines(bds.log, "ENTITY_ROSTER") as [{steps: {name: string; result: {success: boolean}; changed: boolean; same: boolean; pigs: boolean}[]; dimensions: string[]; killed: unknown[][]; kept: number; after: number}];
       expect(report).not.toHaveProperty("error");
       for (const {name, same, pigs} of report.steps) expect({name, same, pigs}).toEqual({name, same: true, pigs: true});
       // A native command counts no success only when no executor found a target.
       for (const {name, result} of report.steps) expect({name, success: result.success}).toEqual({name, success: !name.endsWith("without a target") && name !== "tag add again"});
       // The steps really changed what a selection sees, so a stale answer would differ.
       expect(report.steps.filter(step => !step.changed).map(({name}) => name)).toEqual(["query", "tag add again", "write data", "tag without a target", "kill without a target", "tp without a target",
-        "selected tag add again without a target", "selected tag remove without a target", "selected kill without a target", "setblock"]);
+        "selected tag add again without a target", "selected tag remove without a target", "selected kill without a target", "selected tp without a target", "setblock"]);
       const order = ["minecraft:overworld", "minecraft:the_nether"];
       expect(new Set(report.dimensions)).toEqual(new Set(order));
       expect(report.dimensions).toEqual([...report.dimensions].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+      const killed = (tag: string) => [6, 10].map(x => ["minecraft:marker", [x, 100, x], [tag, "a"]]);
+      expect(report.killed).toEqual([killed("e"), killed("f")]);
       expect(report.kept).toBe(1);
       expect(report.after).toBe(0);
     } finally { await bds.stop(); }
