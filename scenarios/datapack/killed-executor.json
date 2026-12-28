@@ -1,0 +1,216 @@
+{
+  "description": "実行者の marker・interaction・text_display を kill した後の行が、同じ関数の中でその実行者を @s として使えるか（#1816）。自分で kill する形と、@e で kill する形。released は、間に BE の @e の命令を挟む形",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add own dummy",
+    "summon marker 5.5 -60 5.5 {data:{x:3},Tags:[\"marker\"]}",
+    "summon marker 5.5 -60 9.5 {data:{x:3},Tags:[\"marker_other\"]}",
+    "summon interaction 9.5 -60 5.5 {Tags:[\"interaction\"]}",
+    "summon interaction 9.5 -60 9.5 {Tags:[\"interaction_other\"]}",
+    "summon text_display 13.5 -60 5.5 {Tags:[\"text\"]}",
+    "summon text_display 13.5 -60 9.5 {Tags:[\"text_other\"]}",
+    "summon marker 5.5 -60 13.5 {Tags:[\"released\"]}",
+    "summon armor_stand 9.5 -60 13.5 {NoGravity:1b,Tags:[\"stand\"]}"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:marker": [
+        "scoreboard players set @s own 5",
+        "kill @s",
+        "execute store result score #marker_listed r if entity @e[tag=marker]",
+        "execute store result score #marker_self r if entity @s",
+        "execute store result score #marker_self_tag r if entity @s[tag=marker]",
+        "execute store result score #marker_y r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_tags r run data get entity @s Tags",
+        "execute store result score #marker_data r run data get entity @s data.x",
+        "execute store result score #marker_own r run scoreboard players get @s own",
+        "scoreboard players add @s own 2",
+        "execute store result score #marker_own_after r run scoreboard players get @s own",
+        "execute store result score #marker_tag r run tag @s add late",
+        "execute store result score #marker_late r if entity @s[tag=late]",
+        "data modify entity @s data.x set value 9",
+        "execute store result score #marker_data_after r run data get entity @s data.x",
+        "execute at @s run summon marker ~ ~3 ~ {Tags:[\"at_marker\"]}",
+        "execute as @s at @s run summon marker ~ ~4 ~ {Tags:[\"as_marker\"]}",
+        "execute store result score #marker_at r if entity @e[tag=at_marker]",
+        "execute store result score #marker_as r if entity @e[tag=as_marker]",
+        "tp @s ~ ~1 ~",
+        "execute store result score #marker_y_tp r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_again r run kill @s"
+      ],
+      "probe:marker_other": [
+        "scoreboard players set @s own 5",
+        "kill @e[tag=marker_other]",
+        "execute store result score #marker_other_listed r if entity @e[tag=marker_other]",
+        "execute store result score #marker_other_self r if entity @s",
+        "execute store result score #marker_other_self_tag r if entity @s[tag=marker_other]",
+        "execute store result score #marker_other_y r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_other_tags r run data get entity @s Tags",
+        "execute store result score #marker_other_data r run data get entity @s data.x",
+        "execute store result score #marker_other_own r run scoreboard players get @s own",
+        "scoreboard players add @s own 2",
+        "execute store result score #marker_other_own_after r run scoreboard players get @s own",
+        "execute store result score #marker_other_tag r run tag @s add late",
+        "execute store result score #marker_other_late r if entity @s[tag=late]",
+        "data modify entity @s data.x set value 9",
+        "execute store result score #marker_other_data_after r run data get entity @s data.x",
+        "execute at @s run summon marker ~ ~3 ~ {Tags:[\"at_marker_other\"]}",
+        "execute as @s at @s run summon marker ~ ~4 ~ {Tags:[\"as_marker_other\"]}",
+        "execute store result score #marker_other_at r if entity @e[tag=at_marker_other]",
+        "execute store result score #marker_other_as r if entity @e[tag=as_marker_other]",
+        "tp @s ~ ~1 ~",
+        "execute store result score #marker_other_y_tp r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_other_again r run kill @s"
+      ],
+      "probe:interaction": [
+        "scoreboard players set @s own 5",
+        "kill @s",
+        "execute store result score #interaction_listed r if entity @e[tag=interaction]",
+        "execute store result score #interaction_self r if entity @s",
+        "execute store result score #interaction_self_tag r if entity @s[tag=interaction]",
+        "execute store result score #interaction_y r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_tags r run data get entity @s Tags",
+        "execute store result score #interaction_own r run scoreboard players get @s own",
+        "scoreboard players add @s own 2",
+        "execute store result score #interaction_own_after r run scoreboard players get @s own",
+        "execute store result score #interaction_tag r run tag @s add late",
+        "execute store result score #interaction_late r if entity @s[tag=late]",
+        "execute at @s run summon marker ~ ~3 ~ {Tags:[\"at_interaction\"]}",
+        "execute as @s at @s run summon marker ~ ~4 ~ {Tags:[\"as_interaction\"]}",
+        "execute store result score #interaction_at r if entity @e[tag=at_interaction]",
+        "execute store result score #interaction_as r if entity @e[tag=as_interaction]",
+        "tp @s ~ ~1 ~",
+        "execute store result score #interaction_y_tp r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_again r run kill @s"
+      ],
+      "probe:interaction_other": [
+        "scoreboard players set @s own 5",
+        "kill @e[tag=interaction_other]",
+        "execute store result score #interaction_other_listed r if entity @e[tag=interaction_other]",
+        "execute store result score #interaction_other_self r if entity @s",
+        "execute store result score #interaction_other_self_tag r if entity @s[tag=interaction_other]",
+        "execute store result score #interaction_other_y r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_other_tags r run data get entity @s Tags",
+        "execute store result score #interaction_other_own r run scoreboard players get @s own",
+        "scoreboard players add @s own 2",
+        "execute store result score #interaction_other_own_after r run scoreboard players get @s own",
+        "execute store result score #interaction_other_tag r run tag @s add late",
+        "execute store result score #interaction_other_late r if entity @s[tag=late]",
+        "execute at @s run summon marker ~ ~3 ~ {Tags:[\"at_interaction_other\"]}",
+        "execute as @s at @s run summon marker ~ ~4 ~ {Tags:[\"as_interaction_other\"]}",
+        "execute store result score #interaction_other_at r if entity @e[tag=at_interaction_other]",
+        "execute store result score #interaction_other_as r if entity @e[tag=as_interaction_other]",
+        "tp @s ~ ~1 ~",
+        "execute store result score #interaction_other_y_tp r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_other_again r run kill @s"
+      ],
+      "probe:text": [
+        "scoreboard players set @s own 5",
+        "kill @s",
+        "execute store result score #text_listed r if entity @e[tag=text]",
+        "execute store result score #text_self r if entity @s",
+        "execute store result score #text_self_tag r if entity @s[tag=text]",
+        "execute store result score #text_y r run data get entity @s Pos[1] 10",
+        "execute store result score #text_tags r run data get entity @s Tags",
+        "execute store result score #text_own r run scoreboard players get @s own",
+        "scoreboard players add @s own 2",
+        "execute store result score #text_own_after r run scoreboard players get @s own",
+        "execute store result score #text_tag r run tag @s add late",
+        "execute store result score #text_late r if entity @s[tag=late]",
+        "execute at @s run summon marker ~ ~3 ~ {Tags:[\"at_text\"]}",
+        "execute as @s at @s run summon marker ~ ~4 ~ {Tags:[\"as_text\"]}",
+        "execute store result score #text_at r if entity @e[tag=at_text]",
+        "execute store result score #text_as r if entity @e[tag=as_text]",
+        "tp @s ~ ~1 ~",
+        "execute store result score #text_y_tp r run data get entity @s Pos[1] 10",
+        "execute store result score #text_again r run kill @s"
+      ],
+      "probe:text_other": [
+        "scoreboard players set @s own 5",
+        "kill @e[tag=text_other]",
+        "execute store result score #text_other_listed r if entity @e[tag=text_other]",
+        "execute store result score #text_other_self r if entity @s",
+        "execute store result score #text_other_self_tag r if entity @s[tag=text_other]",
+        "execute store result score #text_other_y r run data get entity @s Pos[1] 10",
+        "execute store result score #text_other_tags r run data get entity @s Tags",
+        "execute store result score #text_other_own r run scoreboard players get @s own",
+        "scoreboard players add @s own 2",
+        "execute store result score #text_other_own_after r run scoreboard players get @s own",
+        "execute store result score #text_other_tag r run tag @s add late",
+        "execute store result score #text_other_late r if entity @s[tag=late]",
+        "execute at @s run summon marker ~ ~3 ~ {Tags:[\"at_text_other\"]}",
+        "execute as @s at @s run summon marker ~ ~4 ~ {Tags:[\"as_text_other\"]}",
+        "execute store result score #text_other_at r if entity @e[tag=at_text_other]",
+        "execute store result score #text_other_as r if entity @e[tag=as_text_other]",
+        "tp @s ~ ~1 ~",
+        "execute store result score #text_other_y_tp r run data get entity @s Pos[1] 10",
+        "execute store result score #text_other_again r run kill @s"
+      ],
+      "probe:released": [
+        "kill @s",
+        "effect give @e[tag=stand] slowness 5",
+        "setblock ~ ~2 ~ stone",
+        "execute store result score #released_block r if block 5 -58 13 stone",
+        "execute store result score #released_listed r if entity @e[tag=released]",
+        "execute store result score #released_self r if entity @s"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "execute as @e[tag=marker] at @s run function probe:marker"
+    },
+    {
+      "run": "execute as @e[tag=marker_other] at @s run function probe:marker_other"
+    },
+    {
+      "run": "execute as @e[tag=interaction] at @s run function probe:interaction"
+    },
+    {
+      "run": "execute as @e[tag=interaction_other] at @s run function probe:interaction_other"
+    },
+    {
+      "run": "execute as @e[tag=text] at @s run function probe:text"
+    },
+    {
+      "run": "execute as @e[tag=text_other] at @s run function probe:text_other"
+    },
+    {
+      "run": "execute as @e[tag=released] at @s run function probe:released"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "execute store result score #left r if entity @e[type=!player,tag=!x]"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "knownDiffs": {
+    "scores.r.#marker_own": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#marker_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#marker_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
+    "scores.r.#marker_other_own": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#marker_other_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#marker_other_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
+    "scores.r.#interaction_own": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#interaction_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#interaction_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
+    "scores.r.#interaction_other_own": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#interaction_other_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#interaction_other_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
+    "scores.r.#text_own": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#text_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#text_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
+    "scores.r.#text_other_own": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#text_other_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
+    "scores.r.#text_other_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
+    "scores.r.#released_self": "BE の @e の命令の前に、kill した代わりのエンティティを取り除くため、その後は @s で引けない（#1816）"
+  }
+}

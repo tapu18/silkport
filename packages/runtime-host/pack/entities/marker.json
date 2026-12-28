@@ -3,11 +3,13 @@
   "minecraft:entity": {
     "description": {
       "identifier": "je2be:marker",
+      "runtime_identifier": "minecraft:snowball",
       "is_spawnable": false,
       "is_summonable": true
     },
     "components": {
       "minecraft:collision_box": {"width": 0, "height": 0},
+      "minecraft:custom_hit_test": {"hitboxes": [{"width": 0, "height": 0, "pivot": [0, -1000, 0]}]},
       "minecraft:physics": {"has_gravity": false, "has_collision": false},
       "minecraft:persistent": {},
       "minecraft:knockback_resistance": {"value": 1},

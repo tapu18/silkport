@@ -25,14 +25,16 @@ it("防具立てを選びうる kill だけを、落下物のない kill に回�
   expect(droplessKillTarget("kill")).toBe("@s");
   expect(droplessKillTarget("kill @s")).toBe("@s");
   expect(droplessKillTarget("kill @r[type=minecraft:armor_stand]")).toBe("@r[type=minecraft:armor_stand]");
-  for (const command of ["kill @e[type=item]", "kill @e[tag=a,type=minecraft:zombie]", "kill @e[type=!armor_stand]",
+  // The stand-ins stay until the tick ends (#1816).
+  for (const target of ["@e[type=!armor_stand]", "@e[type=je2be:marker,tag=a]", "@e[type=je2be:text_display]"]) expect(droplessKillTarget(`kill ${target}`)).toBe(target);
+  for (const command of ["kill @e[type=item]", "kill @e[tag=a,type=minecraft:zombie]",
     "kill @a", "kill @p[r=3]", "kill Steve", "say kill @e", "killx @e"]) {
     expect(droplessKillTarget(command), command).toBeUndefined();
   }
 });
 
 it("額縁があるときは、額縁を選びうる kill も回す（#1222）", () => {
-  for (const command of ["kill @e[type=je2be:item_frame]", "kill @e[tag=a,type=je2be:glow_item_frame]", "kill @e[type=!armor_stand]"]) {
+  for (const command of ["kill @e[type=je2be:item_frame]", "kill @e[tag=a,type=je2be:glow_item_frame]"]) {
     expect(droplessKillTarget(command), command).toBeUndefined();
     expect(droplessKillTarget(command, true), command).toBe(command.slice("kill ".length));
   }

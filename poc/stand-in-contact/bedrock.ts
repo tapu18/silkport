@@ -8,9 +8,14 @@ import { gateways, GRID, GRID2, YARD, lookAt, mobs, native, playerBlock, playerP
 
 /** Runs a function of the converted datapacks, as a converted command does. */
 const runner = `
-import {system} from "@minecraft/server";
+import {system, world} from "@minecraft/server";
 import * as main from "./main.js";
 system.afterEvents.scriptEventReceive.subscribe(({id: event, message}) => {
+  // The runtime keeps Java's height of what it has elsewhere, such as below the world (#1816).
+  if (event === "probe:heights") for (const entity of world.getDimension("overworld").getEntities()) {
+    const y = entity.getDynamicProperty("je2be:above_plate"), tag = entity.getTags().find(tag => tag.includes("."));
+    if (tag && y !== undefined) console.warn("CONTACT_HEIGHT " + JSON.stringify({tag, y}));
+  }
   if (event !== "probe:run") return;
   const id = "p:" + message;
   try {
@@ -86,7 +91,7 @@ const steps = {
     if (phase === "fish") note("fish " + kind + " " + sim.useItemInSlot(0));
   }),
   see: what => {
-    if (what === "grid") return data.rows.forEach(see);
+    if (what === "grid") { system.sendScriptEvent("probe:heights", ""); return data.rows.forEach(see); }
     see(what);
     if (!data.phases.includes(what)) return;
     const moved = {}, done = [];
@@ -153,6 +158,7 @@ export async function runBedrock(world: string): Promise<Run> {
     const failed = bds.log.filter(line => line.includes("CONTACT_FAILED") && !line.includes("p:void_"));
     if (failed.length) throw Error(failed.join("\n"));
     const run = JSON.parse(jsonLines<{part: string}>(bds.log, "CONTACT_PART").map(({part}) => part).join("")) as Run;
+    for (const {tag, y} of jsonLines<{tag: string; y: number}>(bds.log, "CONTACT_HEIGHT")) if (run.entities[tag]) run.entities[tag].at[1] = y;
     run.notes.push(...bds.log.flatMap(line => /CONTACT_FAILED (p:void_.*?)(?: {4}|$)/.exec(line)?.[1] ?? []));
     return run;
   } finally {

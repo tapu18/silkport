@@ -6,6 +6,7 @@ import { CommandEvents } from "./command-events.ts";
 import { ClickForms, type FormPresenter } from "./click-forms.ts";
 import { EntityRoster, rosterBlindHost } from "./entity-roster.ts";
 import { executionHost } from "./execution-host.ts";
+import { endKills, releaseKills } from "./held-kills.ts";
 import { holderTarget, FakePlayers, onlinePlayers, projectHolder, readDisplaySlots, readScores } from "./holders.ts";
 import { nativeCommand } from "./host-api.ts";
 import { bedrockDimension, executeNative, scoreBlindTerminal, type NativeCommand, type NativeCommandResolver } from "./native.ts";
@@ -294,6 +295,7 @@ export class RuntimeSession {
     state.host.bedrockFunction = (id, context, args) => {
       if (!this.writing) return {success: false, error: "unsupported Bedrock implementation in a command callback"};
       // It can change blocks without a command.
+      releaseKills();
       try { return this.roster.changing(() => this.blockReads.changing(() => runRewrite(this.rewriteHost, id, context, args))); } finally { forgetPots(); }
     };
     if (options.continueOnUnsupported) state.host.unsupportedLine = (error, source, origin) => {
@@ -320,6 +322,7 @@ export class RuntimeSession {
   get isConsistent(): boolean { return this.consistent; }
   /** Run one tick's work: between `beginTick` and `endTick`, BE changes only through this session (#770). */
   beginTick(timeExpired?: () => boolean): void {
+    endKills();
     this.ticking = true;
     this.observed = false;
     this.roster.begin();
@@ -335,6 +338,7 @@ export class RuntimeSession {
     this.ticking = false;
     this.observed = false;
     this.roster.end();
+    endKills();
     this.timeExpired = undefined;
   }
   checkTickTime(phase: string): void {
@@ -479,6 +483,7 @@ export class RuntimeSession {
     try { this.syncScores(); } catch (error) { return {success: false, error: String(error)}; }
     const result = this.native(context, {command, completion: "synchronous"});
     this.runRewards();
+    if (!this.ticking && !this.writing) endKills();
     return result;
   }
 
@@ -544,6 +549,7 @@ export class RuntimeSession {
     if (this.unknownNative) return { status: "unknown-native" as const };
     if (!scoreBlindNative(command)) this.observed = false;
     this.skips?.worldChanged();
+    releaseKills();
     const result = this.roster.changing(() => this.blockReads.changing(() => nativeCommand(dimension, command, completion)));
     if (result.ok && result.value.status === "unknown") this.unknownNative = true;
     return { status: "executed" as const, result };
@@ -588,7 +594,10 @@ export class RuntimeSession {
       try { core = executeCommand(this.state, ir, limits?.budget, context, writing.beforeNative, false, writing.timeExpired); }
       finally { this.writing = outer; }
       projection = flush();
-    } finally { watch.stop(); }
+    } finally {
+      watch.stop();
+      if (!this.ticking && !outer) endKills();
+    }
     if ("status" in core) this.unknownNative = true;
     core = writing.overrun ?? core;
     return { status: "executed" as const, core, projection };

@@ -4,6 +4,7 @@ import { world, type Entity, type EntityQueryOptions } from "@minecraft/server";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
 import { isDying } from "./entity-state.ts";
+import { isHeldKill } from "./held-kills.ts";
 import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
 import { currentEntity, orderId } from "./replaced-entities.ts";
 import { dimensions, keptAttributes, runtimeEntity } from "./runtime-entity.ts";
@@ -348,7 +349,7 @@ export class EntityRoster {
         if (playersOnly && entity.dimension.id !== source.id) continue;
         // Read each ID once: the wrapper keeps it for the sort and the selector.
         const id = entity.id;
-        if (!isDying(id)) loaded.push(new Listed(this, entity, id, dimension));
+        if (!isDying(id) && !isHeldKill(id)) loaded.push(new Listed(this, entity, id, dimension));
       }
       return sortBySpawnOrder(loaded, listed => orderId(listed.id));
     });
