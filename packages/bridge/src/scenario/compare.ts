@@ -90,6 +90,9 @@ export function compareStates(java: NormalizedState, bedrock: NormalizedState): 
   for (const name of new Set([...Object.keys(java.players ?? {}), ...Object.keys(bedrock.players ?? {})])) {
     compareMaps(`players.${name}`, java.players?.[name] as unknown as Record<string, unknown>, bedrock.players?.[name] as unknown as Record<string, unknown>, diffs);
   }
+  for (const name of new Set([...Object.keys(java.itemTexts ?? {}), ...Object.keys(bedrock.itemTexts ?? {})])) {
+    compareMaps(`itemTexts.${name}`, java.itemTexts?.[name], bedrock.itemTexts?.[name], diffs);
+  }
   if (!isDeepStrictEqual(java.worldSpawn, bedrock.worldSpawn)) diffs.push({path: "worldSpawn", java: java.worldSpawn, bedrock: bedrock.worldSpawn});
   compareMaps("blocks", java.blocks, bedrock.blocks, diffs, incomparable);
   compareMaps("blockText", java.blockText, bedrock.blockText, diffs);
