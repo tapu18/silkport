@@ -1,3 +1,4 @@
+import { bedrockNumbers } from "./bedrock-number.ts";
 import type { ParsedNode } from "./parser.ts";
 
 export interface PlaceTemplate {
@@ -18,7 +19,7 @@ export function placeTemplate(nodes: readonly ParsedNode[], source: string): Pla
   const axis = mirror?.value;
   return {
     id: template.value.id,
-    position: pos ? source.slice(pos.start, pos.end) : "~ ~ ~",
+    position: pos ? bedrockNumbers(source.slice(pos.start, pos.end)) : "~ ~ ~",
     rotation: angle?.kind === "word" && (angle.value === "clockwise_90" || angle.value === "180" || angle.value === "counterclockwise_90") ? angle.value : "none",
     mirror: axis?.kind === "word" && (axis.value === "front_back" || axis.value === "left_right") ? axis.value : "none",
   };

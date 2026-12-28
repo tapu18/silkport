@@ -25,6 +25,8 @@ describe("selector rewrite", () => {
     expect(sel('@e[name="a b",tag=!x,type=!minecraft:pig]')).toMatchObject({ value: '@e[name="a b",tag=!x,type=!pig]' });
     expect(sel("@n[tag=t]")).toMatchObject({ value: "@e[tag=t,c=1]", warnings: [] });
     expect(sel("@s")).toMatchObject({ value: "@s" });
+    // BE reads no exponent (#1758)
+    expect(sel("@e[x=-0.00000025,distance=..0.0000001]")).toMatchObject({ value: "@e[r=0.0000001,x=-0.00000025]" });
   });
 
   it("shrinks dx/dy/dz boxes so BE does not select entities that only touch a face (#580)", () => {
@@ -414,6 +416,14 @@ describe("command rewrite", () => {
     expect(command("kill 12345")).toMatchObject({ command: 'kill "12345"' });
     expect(command('kill "12345"')).toMatchObject({ status: "unchanged" });
     expect(command("kill Player_1")).toMatchObject({ status: "unchanged" });
+  });
+
+  it("writes .5 and 1. as BE reads them, and leaves integers and the rest of the text (#1758)", () => {
+    expect(rw("tp @s .5 -60 1.")).toMatchObject({ status: "rewritten", command: "tp @s 0.5 -60 1.0", issues: [] });
+    expect(rw("tp @s ~.5 ~-.5 ~1. .5 -1.")).toMatchObject({ command: "tp @s ~0.5 ~-0.5 ~1.0 0.5 -1.0" });
+    expect(rw("tp @s ^.5 ^ ^1. facing -.5 2. 3")).toMatchObject({ command: "tp @s ^0.5 ^ ^1.0 facing -0.5 2.0 3" });
+    expect(rw("tp @s 8 -60 8.25 ~ ~10")).toMatchObject({ status: "unchanged" });
+    expect(rewriteCommand("tag @e[x=.5,y=1.,distance=.5..1.] add a.", ctx)).toMatchObject({ command: "tag @e[rm=0.5,r=1,x=0.5,y=1] add a." });
   });
 
   it("keeps kill, tag and teleport, and drops entity and feet from tp facing entity (features/entity)", () => {

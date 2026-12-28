@@ -1,4 +1,4 @@
-import { dimensionId, hasBedrockDimension, type CommandIR, nativeCommandLines, type CommandResult, type ExecutionContext, type Position } from "@je2be/core/host";
+import { dimensionId, hasBedrockDimension, type CommandIR, nativeCommandLines, plainNumber, type CommandResult, type ExecutionContext, type Position } from "@je2be/core/host";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
 import { countHeld, heldTotal } from "./clear-count.ts";
@@ -38,15 +38,8 @@ export const bedrockDimension = (id: string) => dimensionId(id) === "minecraft:t
 
 /** BE command coordinates use decimal tokens. Integer X/Z tokens can snap to block centers. */
 export function nativeNumber(value: number): string {
-  const [coefficient, exponent] = String(value).split("e") as [string, string?];
-  if (exponent === undefined) return Number.isInteger(value) ? coefficient + ".0" : coefficient;
-  const [integer, fraction = ""] = coefficient.replace(/^-/, "").split(".") as [string, string?];
-  const digits = integer + fraction;
-  const point = integer.length + Number(exponent);
-  const sign = value < 0 ? "-" : "";
-  if (point <= 0) return sign + "0." + "0".repeat(-point) + digits;
-  if (point >= digits.length) return sign + digits + "0".repeat(point - digits.length) + ".0";
-  return sign + digits.slice(0, point) + "." + digits.slice(point);
+  const digits = plainNumber(value);
+  return digits.includes(".") ? digits : digits + ".0";
 }
 
 /**
