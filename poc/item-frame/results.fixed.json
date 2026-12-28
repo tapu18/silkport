@@ -5,19 +5,19 @@
     "frame": true,
     "power": 1,
     "item": "minecraft:clock",
-    "drops": []
+    "out": []
    },
    "click": {
     "frame": true,
     "power": 2,
     "item": "minecraft:clock",
-    "drops": []
+    "out": []
    },
    "hit1": {
     "frame": true,
     "power": 0,
     "item": null,
-    "drops": [
+    "out": [
      "minecraft:clock"
     ]
    },
@@ -25,7 +25,7 @@
     "frame": true,
     "power": 0,
     "item": null,
-    "drops": [
+    "out": [
      "minecraft:clock"
     ]
    }
@@ -35,25 +35,25 @@
     "frame": true,
     "power": 1,
     "item": "minecraft:clock",
-    "drops": []
+    "out": []
    },
    "click": {
     "frame": true,
     "power": 2,
     "item": "minecraft:clock",
-    "drops": []
+    "out": []
    },
    "hit1": {
     "frame": true,
     "power": 2,
     "item": "minecraft:clock",
-    "drops": []
+    "out": []
    },
    "hit2": {
     "frame": true,
     "power": 2,
     "item": "minecraft:clock",
-    "drops": []
+    "out": []
    }
   }
  },

@@ -46,7 +46,10 @@ async function probe() {
   await wait(5);
   const read = () => {
    const frame = at().typeId === "minecraft:frame", item = frame ? at().getItemStack(1, true)?.typeId : null;
-   return {frame, power: dim.getBlock({x, y: -56, z: 11}).permutation.getState("redstone_signal"), item: item === "minecraft:frame" ? null : item, drops: dim.getEntities({type: "minecraft:item"}).map(e => e.getComponent("minecraft:item").itemStack.typeId)};
+   return {frame, power: dim.getBlock({x, y: -56, z: 11}).permutation.getState("redstone_signal"), item: item === "minecraft:frame" ? null : item, 
+    // The player may or may not have picked the item up by now, so what lies there and what they hold count together.
+    out: [...dim.getEntities({type: "minecraft:item"}).map(e => e.getComponent("minecraft:item").itemStack.typeId),
+     ...Array.from({length: inv.size}, (_, i) => inv.getItem(i)?.typeId).filter(Boolean)]};
   };
   const steps = {before: read()};
   player.interactWithBlock(pos, Direction.North); await wait(8);
