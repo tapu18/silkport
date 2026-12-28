@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { DirLock, freeTcpPort, freeUdpPort, reclaimDirLocks, setDirLockScope, type LockedProcess } from "./resources.ts";
+import { DirLock, distinctPorts, freeBedrockPorts, freeTcpPort, freeTcpPorts, freeUdpPort, reclaimDirLocks, setDirLockScope, type LockedProcess } from "./resources.ts";
 
 /** 止まるまで動き続ける子プロセス（サーバーの代わり）。 */
 function sleeper(): LockedProcess & { pid: number; killed: () => boolean } {
@@ -24,6 +24,33 @@ describe("resources", () => {
     const [a, b] = [await freeTcpPort(), await freeUdpPort()];
     expect(a).toBeGreaterThan(0);
     expect(b).toBeGreaterThan(0);
+  });
+
+  it("allocates ports that never overlap", async () => {
+    const tcp = await freeTcpPorts(200);
+    expect(new Set(tcp).size).toBe(200);
+    const { v4, v6 } = await freeBedrockPorts();
+    expect(v4).not.toBe(v6);
+  });
+
+  it("skips repeated and reserved numbers and closes every port at the end", async () => {
+    // OS が同じ番号を続けて返す場合の代わり
+    const numbers = [100, 100, 101, 102];
+    let open = 0, openedWhileHeld = 0;
+    const hold = async () => {
+      openedWhileHeld = Math.max(openedWhileHeld, ++open);
+      return { port: numbers.shift()!, close: async () => { open--; } };
+    };
+    expect(await distinctPorts([hold, hold], [101])).toEqual([100, 102]);
+    expect(openedWhileHeld).toBe(4);
+    expect(open).toBe(0);
+  });
+
+  it("closes the held ports when a later one fails", async () => {
+    let closed = 0;
+    const ok = async () => ({ port: 100, close: async () => { closed++; } });
+    await expect(distinctPorts([ok, () => Promise.reject(new Error("no port"))])).rejects.toThrow("no port");
+    expect(closed).toBe(1);
   });
 
   it("refuses a lock held by a live process and releases it", () => {
