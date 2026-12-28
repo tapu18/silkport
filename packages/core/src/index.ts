@@ -97,6 +97,7 @@ export { parseJsonText } from "./features/item/name.ts";
 export { countsFilledBlocks } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT, volumeIssue, writtenVolume } from "./features/block/volume.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
+export { bedrockNumbers, plainNumber } from "./command/bedrock-number.ts";
 export { delegatedResultKnown } from "./command/delegated-result.ts";
 export { terminalRoute } from "./runtime/command.ts";
 export { macroStaticBlocks, rewritesAtRunTime, rewriteRuntimeNative, runtimeBlockTable, type RuntimeBlockTable } from "./command/runtime-native.ts";

@@ -33,6 +33,7 @@ export { countsFilledBlocks, readsResult } from "./features/block/fill-count.ts"
 export { BEDROCK_BLOCK_LIMIT } from "./features/block/volume.ts";
 export { BLOCK_LIMIT_RULE } from "./features/game_rule/rules.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
+export { plainNumber } from "./command/bedrock-number.ts";
 export { rewriteRuntimeNative } from "./command/runtime-native.ts";
 export { delegatedResultKnown, DELEGATED_RESULT, storesResult } from "./command/delegated-result.ts";
 export type { RuntimeBlockTable } from "./command/runtime-native.ts";
