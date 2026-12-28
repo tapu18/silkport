@@ -35,6 +35,8 @@ export { containerLocksInChunk, type ContainerLockIssue } from "./container-lock
 export { editBlockEntities, type BlockEntityEdit } from "./bedrock-db.ts";
 export { bedrockContainerTables, savedBlocksInChunk, type SavedBlockIssue, type SavedBlocks } from "./saved-blocks.ts";
 export { bedrockPotTable } from "./saved-loot.ts";
+export { savedTicksInChunk } from "./saved-ticks.ts";
+export { collectPlacedEntities } from "./placed-entities.ts";
 export { emptyPlacedItemReport, placedItemsInChunk, type PlacedItemIssue, type PlacedItemIssueKind, type PlacedItemReport } from "./placed-items.ts";
 export { executorDiagnostics, type FunctionSites } from "./executor-lines.ts";
 export { compileRuntimeChain } from "./command-chains.ts";
