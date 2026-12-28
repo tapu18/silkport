@@ -91,3 +91,7 @@ it("decodes only the lines that can size an interaction, in data packs and in ne
   expect(sizes(interactionDefinition({placed: [], commands: [{}, datapacks]}))).toEqual([[1, 1], [1, 4], [2, 3], [2, 4], [5, 4], [5, 6]]);
   expect(decode.mock.calls.map(([line]) => line)).toEqual([...sizing, click, text.clicks.choices[0]!.command]);
 });
+
+it("runs as a type that takes clicks only on its own box and leaves its block free (#1816, #1864)", () => {
+  expect(interactionDefinition({placed: [], commands: []})["minecraft:entity"].description.runtime_identifier).toBe("minecraft:balloon");
+});

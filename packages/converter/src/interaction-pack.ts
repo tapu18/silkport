@@ -59,8 +59,9 @@ export function interactionDefinition(input: {placed: (string | undefined)[]; co
     events[event] = {sequence: [{remove: {component_groups: groups}}, {add: {component_groups: [group]}}]};
   }
   return {format_version: "1.21.0", "minecraft:entity": {
-    // Players can place blocks where this vanilla type is, and still click it (#1816).
-    description: {identifier: "je2be:interaction", runtime_identifier: "minecraft:llama_spit", is_spawnable: false, is_summonable: true},
+    // Players can place blocks where this vanilla type is, and still click it (#1816). Others such as `llama_spit` take clicks
+    // a block around the box, and so those meant for the interaction beside it (#1864).
+    description: {identifier: "je2be:interaction", runtime_identifier: "minecraft:balloon", is_spawnable: false, is_summonable: true},
     components: {
       "minecraft:collision_box": {width: 1, height: 1},
       "minecraft:physics": {has_gravity: false, has_collision: false},

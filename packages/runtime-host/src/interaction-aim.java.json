@@ -1,0 +1,30 @@
+{
+  "start": [
+    "start"
+  ],
+  "black": [
+    "black"
+  ],
+  "white": [
+    "white"
+  ],
+  "start_text": [
+    "start"
+  ],
+  "black_text": [
+    "black"
+  ],
+  "white_text": [
+    "white"
+  ],
+  "start_top": [
+    "start"
+  ],
+  "black_bottom": [
+    "black"
+  ],
+  "between": [],
+  "above": [],
+  "below": [],
+  "beside": []
+}

@@ -79,3 +79,16 @@ describe("transformation lists", () => {
     expect(prepared(ir).transformation).toEqual(identity);
   });
 });
+
+// Expected values: packages/bridge/src/lenient-text-1-20/java.json (1.20.4) and scenarios/convert/lenient-display-text-1-20-4 (#1864).
+describe("JSON text that Java before 1.21.5 reads leniently", () => {
+  const text = (source: string) => nbtToPlain(prepareDisplay("minecraft:text_display", compound(`{text:${JSON.stringify(source)}}`), "json"));
+  it.each([
+    ['{"text":a}', "a"], ["{'text':'a'}", "a"], ['{text:"a"}', "a"], ['{"text"="a"}', "a"],
+    ['{"text":Entry,"underlined":true}', {text: "Entry", underlined: 1}],
+  ])("%s", (source, expected) => {
+    const read = (text(source) as {text: unknown}).text;
+    expect(typeof expected === "string" && typeof read === "object" ? (read as {text: string}).text : read).toEqual(expected);
+  });
+  it.each(['{"text":"a",}', '{"text":"a"} b'])("rejects %s", source => expect(() => text(source)).toThrow("expected a JSON text component"));
+});

@@ -316,7 +316,7 @@ NBT付き `summon` の Tags・Rotation はランタイムで処理する（#459�
 
 `marker` は [判断 #525](https://github.com/tapu18/silkport/issues/525) で専用カスタム個体＋型付き仮想 NBT を承認した。生成するビヘイビアーパックに `je2be:marker` を同梱し、保存済み個体を初期化時に復元する。`summon marker` は NBT の有無によらずランタイムで召喚し、ランタイムの型は `minecraft:marker`、BE に残すセレクタの型は `je2be:marker` とする。
 
-`marker` と表示エンティティは `runtime_identifier` を `minecraft:snowball`、`interaction` は `minecraft:llama_spit` にする（#1816）。BE は mob として動く個体のあるマスにプレイヤーがブロックを置くのを拒み、大きさ 0 でも照準が当たるため（[実測](findings/04-Script-API/1816-press-and-place.md)）。この種類はワールドの下で消えるので、ランタイムが下限の 16 ブロック下に留め、Java の座標で答える。
+`marker` と表示エンティティは `runtime_identifier` を `minecraft:snowball`、`interaction` は `minecraft:balloon` にする（#1816・#1864。`llama_spit` などは当たり判定が約 1 ブロック広がり、隣のクリックを取る。[実測](findings/04-Script-API/1864-interaction-hit-box.md)）。BE は mob として動く個体のあるマスにプレイヤーがブロックを置くのを拒み、大きさ 0 でも照準が当たるため（[実測](findings/04-Script-API/1816-press-and-place.md)）。この種類はワールドの下で消えるので、ランタイムが下限の 16 ブロック下に留め、Java の座標で答える。
 
 Java UUID は個体の `je2be:java_uuid`、タグは BE のタグに保持する。`data` は既存の型付き NBT codec（schemaVersion 1）で個体の動的プロパティへ分割保存し、`je2be:marker_nbt` の版・世代・分割数を最後に確定する。`data` の入れ子のキーは表示・当たり判定用のルートキーとは区別する。初期化の再試行は Java UUID と完了印で既存個体を照合し、二重生成を防ぐ。個体の削除とともに仮想 NBT も消える。クライアントでの描画は未確認（#484 の PoC と同じ制限）。`function … with entity` の引数は `data get entity` と同じ仮想 NBT 層から読み、パスのない読み出しと仮想 NBT 層にないパスは診断して失敗させる（#465）。
 
