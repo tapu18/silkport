@@ -1,9 +1,10 @@
 import * as server from "@minecraft/server";
 import { system, world } from "@minecraft/server";
-import type { ApiCalls, CapacityLevel, HostCalls, ProfileMode, TickLines, TickProfile } from "../../../bridge/src/probe-contract.ts";
+import type { ApiCalls, CapacityLevel, HeavyTicks, HostCalls, ProfileMode, TickLines, TickProfile } from "../../../bridge/src/probe-contract.ts";
 import { probeHooks, session } from "../main.js";
 import { closureCounts } from "./closure-counts.ts";
 import { exclusiveTime } from "./exclusive-time.ts";
+import { lineShape } from "./line-shape.ts";
 import { LineSkips, type SkipCounts } from "./line-skips.ts";
 import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 
@@ -13,6 +14,7 @@ import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 // - "plain": nothing but runTick itself
 // - "interpreted": the same with every function interpreted (#1627)
 // - "lines": exclusive time by function and part, which adds up to runTick
+// - "heavy": the same by line, only for the ticks over 50 ms, with the interpretation divided (#1833)
 // - "calls": Script API calls, repeated reads and the share of markers. Slow; read its counts, not its runTick
 // - "unchanged": lines that read the same as one tick before (#1518, unchanged-lines.ts). Interpreted, because the borders
 //   of the lines are found in the interpreter
@@ -48,6 +50,47 @@ function lines(): TickProfiler {
       }
     },
     finish: async () => ({lines: total}),
+  };
+}
+
+const heavyLimit = 50;
+
+function heavy(): TickProfiler {
+  const total: HeavyTicks = {limit: heavyLimit, series: [], lines: {}, shapes: {}, instructions: [0, 0]};
+  const times = exclusiveTime({operation, divideCore: true});
+  let began = 0, instructions = 0, watched = false;
+  return {
+    start(now) {
+      if (!watched) {
+        watched = true;
+        const {host} = session!.state, charged = host!.executionCharged;
+        host!.executionCharged = (...args) => { instructions += args[0]; charged?.apply(host, args); };
+      }
+      began = now;
+      instructions = 0;
+      times.start(now);
+    },
+    end() {
+      const ms = Date.now() - began, isHeavy = ms > heavyLimit;
+      times.end();
+      const taken = times.take();
+      total.series.push(ms);
+      total.instructions[isHeavy ? 0 : 1] += instructions;
+      if (isHeavy) for (const [key, [ms, calls]] of Object.entries(taken)) {
+        const entry = total.lines[key] ??= [0, 0];
+        entry[0] += ms; entry[1] += calls;
+      }
+    },
+    async finish() {
+      const {functions} = session!.state;
+      for (const key of Object.keys(total.lines)) {
+        const name = key.slice(0, key.indexOf(" ")), at = name.lastIndexOf(":"), read = at < 0 ? undefined : functions.read(name.slice(0, at));
+        if (!read?.ok) continue;
+        const number = Number(name.slice(at + 1)), ir = read.lines[read.numbers ? read.numbers.indexOf(number) : number - 1];
+        if (ir) total.shapes[name] = lineShape(ir);
+      }
+      return {heavy: total};
+    },
   };
 }
 
@@ -347,6 +390,7 @@ function profilerOf(mode: ProfileMode, ticks: number): TickProfiler {
     case "interpreted": probeHooks.closures = false; // falls through
     case "plain": return {start() {}, end() {}, finish: async () => ({})};
     case "lines": return lines();
+    case "heavy": return heavy();
     case "calls": return calls();
     case "unchanged": return unchanged(ticks);
     case "skip": case "skipTimed": case "skipCheck": return skip(mode);
