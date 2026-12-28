@@ -54,6 +54,18 @@ it("accepts useOn only in play, by a listed player (#1222)", () => {
   expect(load({ play: [use("other")] })).toThrow("useOn");
   expect(load({ actions: [use("bot")] })).toThrow("useOn");
 });
+it("accepts drop only in play, by a listed player (#1796)", () => {
+  const load = (scenario: object) => {
+    const dir = mkdtempSync(join(tmpdir(), "je2be-scenario-load-"));
+    dirs.push(dir);
+    writeFileSync(join(dir, "drop.json"), JSON.stringify({ description: "drop", setup: [], actions: [], observe: {}, players: ["bot"], ...scenario }));
+    return () => loadScenarios(dir);
+  };
+  const drop = (player: string) => ({ drop: { player } });
+  expect(load({ play: [drop("bot")] })()).toHaveLength(1);
+  expect(load({ play: [drop("other")] })).toThrow("drop");
+  expect(load({ actions: [drop("bot")] })).toThrow("drop");
+});
 it("accepts interact only in play, by a listed player, on a plain tag (#1182)", () => {
   const load = (scenario: object) => {
     const dir = mkdtempSync(join(tmpdir(), "je2be-scenario-load-"));

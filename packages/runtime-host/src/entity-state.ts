@@ -6,6 +6,7 @@ import { ageClock } from "./age-clock.ts";
 import { pickupDelay, readItemAge, setPickupDelay, tickItems, trackDroppedItems, writeItemAge } from "./dropped-item.ts";
 import { ensureJavaUuid, entityByUuid, uuidString } from "./java-uuid.ts";
 import { readMobAge, tickMobs, trackMobAge, writeMobAge } from "./mob-age.ts";
+import { markThrowerWritten, settleThrown, throwerProperty, trackThrownItems } from "./thrown-items.ts";
 import { trackTraderLlamas } from "./trader-llamas.ts";
 import type { RuntimeSession } from "./session.ts";
 
@@ -19,7 +20,6 @@ export type FieldRead = {value?: NbtTag} | {error: string; writable?: true};
 
 const invulnerableProperty = "je2be:invulnerable";
 const ownerProperty = "je2be:owner";
-const throwerProperty = "je2be:thrower";
 
 const isItem = (entity: Entity) => entity.typeId === "minecraft:item";
 /** The pack's own types stand for Java entities that are not living, but Bedrock still gives them health. */
@@ -40,6 +40,12 @@ const parseUuid = (uuid: string) => {
 const held = (entity: Entity, property: string) => {
   const value = entity.getDynamicProperty(property);
   return typeof value === "string" ? value : undefined;
+};
+
+const throwerOf = (entity: Entity) => {
+  if (!isItem(entity)) return;
+  settleThrown(entity);
+  return held(entity, throwerProperty);
 };
 
 // ---- Owners ----
@@ -95,7 +101,7 @@ function writeOwner(entity: Entity, parts: readonly number[] | null): void {
 /** Owners that only the Java UUID names: the thrower of an item and a mob that owns another. */
 export function heldRelation(entity: Entity, relation: "origin" | "owner"): Entity | undefined {
   const uuid = relation === "owner" ? tameOwner(entity) && held(entity, ownerProperty)
-    : isItem(entity) ? held(entity, throwerProperty) : undefined;
+    : throwerOf(entity);
   return uuid ? entityByUuid(uuid) : undefined;
 }
 
@@ -116,11 +122,12 @@ export function readStateField(entity: Entity, key: StateField): FieldRead {
       return {value: nbt.byte(entity.getDynamicProperty(invulnerableProperty) === true ? 1 : 0)};
     case "Owner": return readOwner(entity);
     case "Thrower": {
-      const uuid = isItem(entity) ? held(entity, throwerProperty) : undefined;
+      const uuid = throwerOf(entity);
       return uuid ? {value: uuidTag(parseUuid(uuid))} : {};
     }
     case "PickupDelay": {
       if (!isItem(entity)) return {};
+      settleThrown(entity);
       const delay = pickupDelay(entity);
       return delay === undefined
         ? {error: "unsupported entity NBT: PickupDelay: Bedrock does not expose the dropped item's own pickup delay", writable: true}
@@ -141,7 +148,10 @@ export function applyStateFields(entity: Entity, {owner, thrower, pickupDelay: d
   if (owner !== undefined) writeOwner(entity, owner);
   if (age !== undefined) (isItem(entity) ? writeItemAge : writeMobAge)(entity, age);
   if (isItem(entity)) {
-    if (thrower !== undefined) entity.setDynamicProperty(throwerProperty, thrower ? formatUuid(thrower) : undefined);
+    if (thrower !== undefined) {
+      markThrowerWritten(entity);
+      entity.setDynamicProperty(throwerProperty, thrower ? formatUuid(thrower) : undefined);
+    }
     if (delay !== undefined) setPickupDelay(entity, delay);
   }
   if (invulnerable !== undefined) entity.setDynamicProperty(invulnerableProperty, invulnerable || undefined);
@@ -169,6 +179,7 @@ export function tickEntityAges(session: RuntimeSession): void {
 
 export function trackEntityState(): void {
   trackDroppedItems();
+  trackThrownItems();
   trackMobAge();
   trackTraderLlamas();
   trackClouds();
