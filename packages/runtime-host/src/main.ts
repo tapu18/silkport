@@ -3,7 +3,7 @@ import { tickStopped, trackStopped } from "./no-ai.ts";
 import { trackPassengers } from "./passengers.ts";
 import { trackDecodedNbt } from "./decoded-nbt.ts";
 import { trackDisplays } from "./display.ts";
-import { registerInteractions } from "./interaction.ts";
+import { registerInteractions, setLowInteractionEyes } from "./interaction.ts";
 import { ActionFormData } from "@minecraft/server-ui";
 import { world, system } from "@minecraft/server";
 import { datapacks } from "./datapacks.js";
@@ -96,6 +96,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   followFallingBlocks(data.fallingBlocks === true);
   setItemListArrays(data.itemListArrays === true);
   setBundlesListOne(data.bundlesListOne === true);
+  setLowInteractionEyes(data.lowInteractionEyes === true);
   setSavedLoot(data.savedLoot ?? [], storedSavedLoot(), properties.set);
   setRecipeResults(data.recipeResults ?? [], new Map(data.itemIds));
   setLoadBlockRegistry(new LoadBlockRegistry(data.loadBlocks ?? [], data.structureTemplates ?? [], storedLoadBlocks(), properties.set));
