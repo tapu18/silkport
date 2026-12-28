@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { nbtToPlain, parseSnbt } from "@je2be/core";
 import { put } from "../datapack-json-1-20/probe.ts";
 import type { JavaServer } from "../java.ts";
+import { still } from "./still.ts";
 
 /** Fields that depend on chance or on what is around, or that the summon wrote. `Items` is what a hopper minecart picks up. */
 const ignored = new Set(["UUID", "Pos", "Motion", "Rotation", "Attributes", "Brain", "Tags", "NoGravity", "NoAI", "LeftOwner", "HandItems", "TransferCooldown", "listener", "Items"]);
@@ -35,7 +36,10 @@ export function writeSummons(root: string, reports: string): string {
   return pack;
 }
 
-/** The fields each entity and block entity saves right after `summon` or `setblock`. Needs the pack of writeSummons. */
+/**
+ * The fields each entity and block entity saves right after `summon` or `setblock`. Needs the pack of writeSummons and
+ * enterStill: where entities tick, one that meets the end portal goes through it, and the End joins the saved world (#1794).
+ */
 export async function savedFields(java: JavaServer, reports: string): Promise<Record<string, string[]>> {
   const read = async (command: string) => {
     const answer = await java.exec(command), from = answer.search(/(?:data|contents): /);
@@ -51,11 +55,11 @@ export async function savedFields(java: JavaServer, reports: string): Promise<Re
   }
   for (const id of Object.keys(report(reports, "blocks.json")).sort()) {
     if (!sample.test(id)) continue;
-    await java.exec("setblock 8 30 8 minecraft:air");
-    await java.exec(`setblock 8 30 8 ${id}`);
-    const fields = await read("data get block 8 30 8");
+    await java.exec(`setblock ${still} minecraft:air`);
+    await java.exec(`setblock ${still} ${id}`);
+    const fields = await read(`data get block ${still}`);
     if (fields) result[`block ${id}`] = fields;
   }
-  await java.exec("setblock 8 30 8 minecraft:air");
+  await java.exec(`setblock ${still} minecraft:air`);
   return result;
 }
