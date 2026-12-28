@@ -39,9 +39,15 @@ it("records the states that Java gives to the same placements and vines", async 
     await run("forceload add 0 0 63 63");
     await java.waitGameTicks(20);
     await run("gamerule minecraft:random_tick_speed 0");
+    // A mob between the player and the block takes the click, and the block is not placed (#1749).
+    // Peaceful removes slimes without splitting them, as /kill would.
+    await run("gamerule minecraft:spawn_mobs false");
+    await run("difficulty peaceful");
+    await java.waitGameTicks(2);
+    await run("kill @e[type=!player]");
     await java.spawnFakePlayer("States", [30, -60, 43]);
     await run("gamemode creative States");
-    for (const {item, support, supportBlock, player, yaw, pitch} of placements) {
+    for (const {name, item, support, supportBlock, cell, player, yaw, pitch} of placements) {
       await run(`setblock ${support.join(" ")} ${supportBlock}`);
       if (player[1] > -60) await run(`setblock ${Math.floor(player[0])} ${player[1] - 1} ${Math.floor(player[2])} stone`);
       await run(`item replace entity States weapon.mainhand with ${item}`);
@@ -49,6 +55,10 @@ it("records the states that Java gives to the same placements and vines", async 
       await java.waitGameTicks(2);
       await run("player States use once");
       await java.waitGameTicks(3);
+      if (/passed/.test(await run(`execute if block ${cell.join(" ")} air`))) {
+        const near = await run(`execute positioned ${cell.join(" ")} as @e[distance=..6] run data get entity @s Pos`);
+        throw new Error(`${name}: nothing was placed at ${cell.join(" ")}; entities nearby: ${near}`);
+      }
     }
     const all = vines.flatMap((vine, kind) => Array.from({length: columns}, (_, n) => ({vine, first: column(kind, n)})));
     for (const {vine, first: [x, y, z]} of all) {
