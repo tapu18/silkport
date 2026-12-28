@@ -2,14 +2,11 @@
  * Commands whose syntax every version from 1.18.2 to 1.20.4 has, or that show a key of one of them (#1671).
  * The answers are recorded. `@e[tag=t]` is what a case summoned; it is removed after the case.
  */
+import { still } from "./still.ts";
+
 const at = "8 40 8", t = "@e[tag=t,limit=1]";
-/**
- * Next to a forced chunk and far from the spawn chunks: entities there can be selected but do not tick. Each command is its own RCON request
- * and ticks may pass between two of them, so a lit fuse or a running effect would answer differently from run to run (#1794).
- */
-export const still: { forced: [number, number]; block: [number, number, number] } = { forced: [1024, 0], block: [1048, 40, 8] };
 const summonAt = (at: string, type: string, data = "") => `summon minecraft:${type} ${at} {Tags:["t"],NoGravity:1b${data && `,${data}`}}`;
-const summon = (type: string, data = "") => summonAt(still.block.join(" "), type, data);
+const summon = (type: string, data = "") => summonAt(still, type, data);
 /** Summon with `data`, then show the listed fields. */
 const fields = (type: string, data: string, ...paths: string[]) => [summon(type, data), ...paths.map(path => `data get entity ${t} ${path}`)];
 /** Let ticks pass after the summon on purpose: fails every time, not now and then, if entities at `still` tick after all. */

@@ -5,3 +5,4 @@
 - 根拠: [`versioned-grammar-before-1-20.servers.test.ts`](../../../packages/bridge/src/versioned-grammar-before-1-20.servers.test.ts) の `tnt_old`・`tnt_new`・`effect_negative`（召喚と読み取りの間に 3 tick 待つ）。配置は `forceload add 1024 0` と、隣のチャンクの `1048 40 8`（スポーン地点から離す）
 - TNT の `Fuse` は 200 のまま、`Fuse` が 0 の TNT は爆発せず、`Duration:-1` のエフェクトも消えない。`data get`・`data merge`・`effect give`・`item replace`・`attribute` は効く
 - 1.19・1.19.1・1.19.2 では、`if block` が読み込み済みを示した直後に、召喚したエンティティがまだ選べないことがあった。1.19.4・1.20・1.20.4 の `execute if loaded` は、この場所では 60 秒待っても成立しなかった。待つときは、目印のエンティティを召喚し、セレクタで選べるまで待つ
+- エンティティが tick する場所に `end_portal` を置くと、置いた瞬間にそこへ来たエンティティがジ・エンドへ移り、保存データに `DIM1/region` ができることがある。1.18.2 で同じ測定を繰り返すと 21 周目に起き、ブロックもこの場所に置く形にすると 107 周で起きなかった（一時的なテストでの実測。どのエンティティが通ったかは調べていない）
