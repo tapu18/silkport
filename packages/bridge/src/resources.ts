@@ -1,31 +1,83 @@
 // 複数のエージェントが同じマシンでサーバーを起動しても衝突しないための小道具。
 import { createSocket } from "node:dgram";
 import { closeSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
-import { createServer } from "node:net";
+import { createServer, type AddressInfo } from "node:net";
 import { join } from "node:path";
 
-/** 空いているTCPポートを1つ返す。 */
-export function freeTcpPort(): Promise<number> {
+/** 開いたままのポート。close するまで、ほかの割り当てに同じ番号は出ない。 */
+interface HeldPort {
+  port: number;
+  close(): Promise<void>;
+}
+
+function holdTcpPort(): Promise<HeldPort> {
   return new Promise((resolve, reject) => {
     const srv = createServer();
     srv.once("error", reject);
     srv.listen(0, "127.0.0.1", () => {
-      const addr = srv.address();
-      srv.close(() => (typeof addr === "object" && addr ? resolve(addr.port) : reject(new Error("no port"))));
+      const { port } = srv.address() as AddressInfo;
+      resolve({ port, close: () => new Promise((done) => srv.close(() => done())) });
     });
   });
 }
 
-/** 空いているUDPポートを1つ返す。 */
-export function freeUdpPort(type: "udp4" | "udp6" = "udp4"): Promise<number> {
+function holdUdpPort(type: "udp4" | "udp6"): Promise<HeldPort> {
   return new Promise((resolve, reject) => {
     const sock = createSocket(type);
     sock.once("error", reject);
     sock.bind(0, () => {
       const { port } = sock.address();
-      sock.close(() => resolve(port));
+      resolve({ port, close: () => new Promise((done) => sock.close(() => done())) });
     });
   });
+}
+
+/**
+ * 互いに重ならず、reserved にも含まれないポートをまとめて取る。
+ * 1つずつ開いて閉じると、次の割り当てが同じ番号を返すことがある（#1746）。全部を開いたまま選び、最後に閉じる。
+ */
+export async function distinctPorts(holds: readonly (() => Promise<HeldPort>)[], reserved: readonly number[] = []): Promise<number[]> {
+  const held: HeldPort[] = [];
+  const ports: number[] = [];
+  try {
+    for (const hold of holds) {
+      for (;;) {
+        const next = await hold();
+        held.push(next);
+        // TCP と UDP、IPv4 と IPv6 では、開いたままでも同じ番号が出ることがある
+        if (reserved.includes(next.port) || ports.includes(next.port)) continue;
+        ports.push(next.port);
+        break;
+      }
+    }
+    return ports;
+  } finally {
+    await Promise.all(held.map((h) => h.close()));
+  }
+}
+
+/** 空いているTCPポートを1つ返す。2つ以上使うときは、番号が重ならないよう freeTcpPorts でまとめて取る。 */
+export async function freeTcpPort(): Promise<number> {
+  return (await freeTcpPorts(1))[0]!;
+}
+
+/** 互いに重ならず、reserved も避けた、空いているTCPポートを count 個返す。 */
+export function freeTcpPorts(count: number, reserved: readonly number[] = []): Promise<number[]> {
+  return distinctPorts(Array.from({ length: count }, () => holdTcpPort), reserved);
+}
+
+/** 空いているUDPポートを1つ返す。 */
+export async function freeUdpPort(type: "udp4" | "udp6" = "udp4"): Promise<number> {
+  return (await distinctPorts([() => holdUdpPort(type)]))[0]!;
+}
+
+/** BDS の IPv4 用と IPv6 用の、重ならない空きUDPポート。IPv6 が使えない環境では、後者も udp4 で探す。 */
+export async function freeBedrockPorts(): Promise<{ v4: number; v6: number }> {
+  const [v4, v6] = await distinctPorts([
+    () => holdUdpPort("udp4"),
+    () => holdUdpPort("udp6").catch(() => holdUdpPort("udp4")),
+  ]);
+  return { v4: v4!, v6: v6! };
 }
 
 function alive(pid: number): boolean {
