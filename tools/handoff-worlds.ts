@@ -210,7 +210,8 @@ function actionSummary(w: Pick<WorldSummary, "actions" | "bedrockActions">): str
   if (stopped) return `${stopped.index + 1} / ${total} 件目で停止`;
   if (!p?.actionsCompleted || results.length < total) return `${results.length} / ${total} 件で中断`;
   const undone = results.filter((one) => !one.done).length;
-  return undone ? `${undone} / ${total} 件を行えなかった` : `${total} 件とも停止なし`;
+  const skipped = results.filter((one) => one.skipped).length;
+  return (undone ? `${undone} / ${total} 件を行えなかった` : `${total} 件とも停止なし`) + (skipped ? `（うち ${skipped} 件は条件に合わず省いた）` : "");
 }
 
 const percent = (n: number, total: number) => total ? `${Math.round(n / total * 1000) / 10}%` : "—";
@@ -272,7 +273,7 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
     for (const w of operated) for (const [i, action] of w.actions!.entries()) {
       const one = w.bedrockActions?.player?.actions?.[i];
       const failed = Object.entries(one?.failedLines ?? {}).map(([kind, n]) => `${kind} ${n}`).join("、") || "0";
-      rows.push(`| ${w.file} | ${i + 1} | ${cell(describeAction(action))} | ${one ? one.done ? "○" : `×（${cell(one.error ?? "")}）` : "未実行"} | `
+      rows.push(`| ${w.file} | ${i + 1} | ${cell(describeAction(action))} | ${one ? one.skipped ? "省いた" : one.done ? "○" : `×（${cell(one.error ?? "")}）` : "未実行"} | `
         + (one ? `${one.stopped ? "止まった" : "なし"} | ${ms(one.runTick.max)} / ${one.runTick.ticks} | ${one.runTick.over50} | ${one.slowTicks} | ${one.started} | ${failed} |` : "— | — | — | — | — | — |"));
     }
   }
