@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc teleport chunks",
+    "description": "擬似プレイヤーのテレポート先のチャンクが読み込まれる条件を調べる PoC（#1809）",
+    "uuid": "6340140c-a556-49d8-be49-d080643ad6d5",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "baacbf09-2989-481f-aed5-7599bd14211b",
+      "version": [0, 1, 0],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    },
+    {
+      "module_name": "@minecraft/server-gametest",
+      "version": "1.0.0-beta"
+    }
+  ]
+}

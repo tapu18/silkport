@@ -1,0 +1,869 @@
+{
+  "description": "looking_at で、目（1×1 の interaction の足元）がブロックの面にちょうど接する置き方（床・壁・床と壁の両方）と、どこにも接しない置き方を、12 か所ずつから見る（#1824）。面に接するだけでは隠れない。ブロックの6つの面それぞれで、面の上（on）・0.01 内側（just_in）・0.3 内側（in）の目も見る",
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "fill 0 -60 12 32 -60 16 stone",
+    "fill 17 -59 12 32 -55 12 stone",
+    "summon interaction 4.5 -59 12.3 {Tags:[\"floor\"],width:1f,height:1f}",
+    "summon interaction 12.5 -58.8 12.3 {Tags:[\"air\"],width:1f,height:1f}",
+    "summon interaction 20.5 -59 12.0 {Tags:[\"edge\"],width:1f,height:1f}",
+    "summon interaction 28.5 -58.8 12.0 {Tags:[\"wall\"],width:1f,height:1f}",
+    "fill 4 -59 24 4 -57 24 stone",
+    "summon interaction 4.5 -58.8 24.0 {Tags:[\"north_on\"],width:1f,height:1f}",
+    "fill 4 -59 36 4 -57 36 stone",
+    "summon interaction 4.5 -58.8 36.01 {Tags:[\"north_just_in\"],width:1f,height:1f}",
+    "fill 4 -59 48 4 -57 48 stone",
+    "summon interaction 4.5 -58.8 48.3 {Tags:[\"north_in\"],width:1f,height:1f}",
+    "fill 14 -59 24 14 -57 24 stone",
+    "summon interaction 14.5 -58.8 25.0 {Tags:[\"south_on\"],width:1f,height:1f}",
+    "fill 14 -59 36 14 -57 36 stone",
+    "summon interaction 14.5 -58.8 36.99 {Tags:[\"south_just_in\"],width:1f,height:1f}",
+    "fill 14 -59 48 14 -57 48 stone",
+    "summon interaction 14.5 -58.8 48.7 {Tags:[\"south_in\"],width:1f,height:1f}",
+    "fill 24 -59 24 24 -57 24 stone",
+    "summon interaction 24.0 -58.8 24.5 {Tags:[\"west_on\"],width:1f,height:1f}",
+    "fill 24 -59 36 24 -57 36 stone",
+    "summon interaction 24.01 -58.8 36.5 {Tags:[\"west_just_in\"],width:1f,height:1f}",
+    "fill 24 -59 48 24 -57 48 stone",
+    "summon interaction 24.3 -58.8 48.5 {Tags:[\"west_in\"],width:1f,height:1f}",
+    "fill 34 -59 24 34 -57 24 stone",
+    "summon interaction 35.0 -58.8 24.5 {Tags:[\"east_on\"],width:1f,height:1f}",
+    "fill 34 -59 36 34 -57 36 stone",
+    "summon interaction 34.99 -58.8 36.5 {Tags:[\"east_just_in\"],width:1f,height:1f}",
+    "fill 34 -59 48 34 -57 48 stone",
+    "summon interaction 34.7 -58.8 48.5 {Tags:[\"east_in\"],width:1f,height:1f}",
+    "setblock 44 -60 24 stone",
+    "summon interaction 44.5 -59.0 24.5 {Tags:[\"up_on\"],width:1f,height:1f}",
+    "setblock 44 -60 36 stone",
+    "summon interaction 44.5 -59.01 36.5 {Tags:[\"up_just_in\"],width:1f,height:1f}",
+    "setblock 44 -60 48 stone",
+    "summon interaction 44.5 -59.3 48.5 {Tags:[\"up_in\"],width:1f,height:1f}",
+    "setblock 54 -57 24 stone",
+    "summon interaction 54.5 -57.0 24.5 {Tags:[\"down_on\"],width:1f,height:1f}",
+    "setblock 54 -57 36 stone",
+    "summon interaction 54.5 -56.99 36.5 {Tags:[\"down_just_in\"],width:1f,height:1f}",
+    "setblock 54 -57 48 stone",
+    "summon interaction 54.5 -56.7 48.5 {Tags:[\"down_in\"],width:1f,height:1f}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:look/floor_0": [
+        "execute as @a[limit=1] at @s store success score #floor_0 r if predicate t:look"
+      ],
+      "t:look/floor_1": [
+        "execute as @a[limit=1] at @s store success score #floor_1 r if predicate t:look"
+      ],
+      "t:look/floor_2": [
+        "execute as @a[limit=1] at @s store success score #floor_2 r if predicate t:look"
+      ],
+      "t:look/floor_3": [
+        "execute as @a[limit=1] at @s store success score #floor_3 r if predicate t:look"
+      ],
+      "t:look/floor_4": [
+        "execute as @a[limit=1] at @s store success score #floor_4 r if predicate t:look"
+      ],
+      "t:look/floor_5": [
+        "execute as @a[limit=1] at @s store success score #floor_5 r if predicate t:look"
+      ],
+      "t:look/floor_6": [
+        "execute as @a[limit=1] at @s store success score #floor_6 r if predicate t:look"
+      ],
+      "t:look/floor_7": [
+        "execute as @a[limit=1] at @s store success score #floor_7 r if predicate t:look"
+      ],
+      "t:look/floor_8": [
+        "execute as @a[limit=1] at @s store success score #floor_8 r if predicate t:look"
+      ],
+      "t:look/floor_9": [
+        "execute as @a[limit=1] at @s store success score #floor_9 r if predicate t:look"
+      ],
+      "t:look/floor_10": [
+        "execute as @a[limit=1] at @s store success score #floor_10 r if predicate t:look"
+      ],
+      "t:look/floor_11": [
+        "execute as @a[limit=1] at @s store success score #floor_11 r if predicate t:look"
+      ],
+      "t:look/air_0": [
+        "execute as @a[limit=1] at @s store success score #air_0 r if predicate t:look"
+      ],
+      "t:look/air_1": [
+        "execute as @a[limit=1] at @s store success score #air_1 r if predicate t:look"
+      ],
+      "t:look/air_2": [
+        "execute as @a[limit=1] at @s store success score #air_2 r if predicate t:look"
+      ],
+      "t:look/air_3": [
+        "execute as @a[limit=1] at @s store success score #air_3 r if predicate t:look"
+      ],
+      "t:look/air_4": [
+        "execute as @a[limit=1] at @s store success score #air_4 r if predicate t:look"
+      ],
+      "t:look/air_5": [
+        "execute as @a[limit=1] at @s store success score #air_5 r if predicate t:look"
+      ],
+      "t:look/air_6": [
+        "execute as @a[limit=1] at @s store success score #air_6 r if predicate t:look"
+      ],
+      "t:look/air_7": [
+        "execute as @a[limit=1] at @s store success score #air_7 r if predicate t:look"
+      ],
+      "t:look/air_8": [
+        "execute as @a[limit=1] at @s store success score #air_8 r if predicate t:look"
+      ],
+      "t:look/air_9": [
+        "execute as @a[limit=1] at @s store success score #air_9 r if predicate t:look"
+      ],
+      "t:look/air_10": [
+        "execute as @a[limit=1] at @s store success score #air_10 r if predicate t:look"
+      ],
+      "t:look/air_11": [
+        "execute as @a[limit=1] at @s store success score #air_11 r if predicate t:look"
+      ],
+      "t:look/edge_0": [
+        "execute as @a[limit=1] at @s store success score #edge_0 r if predicate t:look"
+      ],
+      "t:look/edge_1": [
+        "execute as @a[limit=1] at @s store success score #edge_1 r if predicate t:look"
+      ],
+      "t:look/edge_2": [
+        "execute as @a[limit=1] at @s store success score #edge_2 r if predicate t:look"
+      ],
+      "t:look/edge_3": [
+        "execute as @a[limit=1] at @s store success score #edge_3 r if predicate t:look"
+      ],
+      "t:look/edge_4": [
+        "execute as @a[limit=1] at @s store success score #edge_4 r if predicate t:look"
+      ],
+      "t:look/edge_5": [
+        "execute as @a[limit=1] at @s store success score #edge_5 r if predicate t:look"
+      ],
+      "t:look/edge_6": [
+        "execute as @a[limit=1] at @s store success score #edge_6 r if predicate t:look"
+      ],
+      "t:look/edge_7": [
+        "execute as @a[limit=1] at @s store success score #edge_7 r if predicate t:look"
+      ],
+      "t:look/edge_8": [
+        "execute as @a[limit=1] at @s store success score #edge_8 r if predicate t:look"
+      ],
+      "t:look/edge_9": [
+        "execute as @a[limit=1] at @s store success score #edge_9 r if predicate t:look"
+      ],
+      "t:look/edge_10": [
+        "execute as @a[limit=1] at @s store success score #edge_10 r if predicate t:look"
+      ],
+      "t:look/edge_11": [
+        "execute as @a[limit=1] at @s store success score #edge_11 r if predicate t:look"
+      ],
+      "t:look/wall_0": [
+        "execute as @a[limit=1] at @s store success score #wall_0 r if predicate t:look"
+      ],
+      "t:look/wall_1": [
+        "execute as @a[limit=1] at @s store success score #wall_1 r if predicate t:look"
+      ],
+      "t:look/wall_2": [
+        "execute as @a[limit=1] at @s store success score #wall_2 r if predicate t:look"
+      ],
+      "t:look/wall_3": [
+        "execute as @a[limit=1] at @s store success score #wall_3 r if predicate t:look"
+      ],
+      "t:look/wall_4": [
+        "execute as @a[limit=1] at @s store success score #wall_4 r if predicate t:look"
+      ],
+      "t:look/wall_5": [
+        "execute as @a[limit=1] at @s store success score #wall_5 r if predicate t:look"
+      ],
+      "t:look/wall_6": [
+        "execute as @a[limit=1] at @s store success score #wall_6 r if predicate t:look"
+      ],
+      "t:look/wall_7": [
+        "execute as @a[limit=1] at @s store success score #wall_7 r if predicate t:look"
+      ],
+      "t:look/wall_8": [
+        "execute as @a[limit=1] at @s store success score #wall_8 r if predicate t:look"
+      ],
+      "t:look/wall_9": [
+        "execute as @a[limit=1] at @s store success score #wall_9 r if predicate t:look"
+      ],
+      "t:look/wall_10": [
+        "execute as @a[limit=1] at @s store success score #wall_10 r if predicate t:look"
+      ],
+      "t:look/wall_11": [
+        "execute as @a[limit=1] at @s store success score #wall_11 r if predicate t:look"
+      ],
+      "t:look/north_on": [
+        "execute as @a[limit=1] at @s store success score #north_on r if predicate t:look"
+      ],
+      "t:look/north_just_in": [
+        "execute as @a[limit=1] at @s store success score #north_just_in r if predicate t:look"
+      ],
+      "t:look/north_in": [
+        "execute as @a[limit=1] at @s store success score #north_in r if predicate t:look"
+      ],
+      "t:look/south_on": [
+        "execute as @a[limit=1] at @s store success score #south_on r if predicate t:look"
+      ],
+      "t:look/south_just_in": [
+        "execute as @a[limit=1] at @s store success score #south_just_in r if predicate t:look"
+      ],
+      "t:look/south_in": [
+        "execute as @a[limit=1] at @s store success score #south_in r if predicate t:look"
+      ],
+      "t:look/west_on": [
+        "execute as @a[limit=1] at @s store success score #west_on r if predicate t:look"
+      ],
+      "t:look/west_just_in": [
+        "execute as @a[limit=1] at @s store success score #west_just_in r if predicate t:look"
+      ],
+      "t:look/west_in": [
+        "execute as @a[limit=1] at @s store success score #west_in r if predicate t:look"
+      ],
+      "t:look/east_on": [
+        "execute as @a[limit=1] at @s store success score #east_on r if predicate t:look"
+      ],
+      "t:look/east_just_in": [
+        "execute as @a[limit=1] at @s store success score #east_just_in r if predicate t:look"
+      ],
+      "t:look/east_in": [
+        "execute as @a[limit=1] at @s store success score #east_in r if predicate t:look"
+      ],
+      "t:look/up_on": [
+        "execute as @a[limit=1] at @s store success score #up_on r if predicate t:look"
+      ],
+      "t:look/up_just_in": [
+        "execute as @a[limit=1] at @s store success score #up_just_in r if predicate t:look"
+      ],
+      "t:look/up_in": [
+        "execute as @a[limit=1] at @s store success score #up_in r if predicate t:look"
+      ],
+      "t:look/down_on": [
+        "execute as @a[limit=1] at @s store success score #down_on r if predicate t:look"
+      ],
+      "t:look/down_just_in": [
+        "execute as @a[limit=1] at @s store success score #down_just_in r if predicate t:look"
+      ],
+      "t:look/down_in": [
+        "execute as @a[limit=1] at @s store success score #down_in r if predicate t:look"
+      ]
+    },
+    "predicates": {
+      "t:look": {
+        "type": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "minecraft:type_specific/player": {
+            "looking_at": {}
+          }
+        }
+      }
+    }
+  },
+  "actions": [
+    {
+      "run": "tp @a[limit=1] 4.5 -60 8.8 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_0"
+    },
+    {
+      "run": "tp @a[limit=1] 4.7 -60 8.8 3.27 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_1"
+    },
+    {
+      "run": "tp @a[limit=1] 5.0 -60 8.8 8.13 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_2"
+    },
+    {
+      "run": "tp @a[limit=1] 5.3 -60 9.2 14.47 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_3"
+    },
+    {
+      "run": "tp @a[limit=1] 5.7 -60 9.5 23.199 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_4"
+    },
+    {
+      "run": "tp @a[limit=1] 6.1 -60 9.7 31.608 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_5"
+    },
+    {
+      "run": "tp @a[limit=1] 3.3 -60 8.4 -17.103 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_6"
+    },
+    {
+      "run": "tp @a[limit=1] 2.9 -60 8.0 -20.41 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_7"
+    },
+    {
+      "run": "tp @a[limit=1] 4.1 -60 9.6 -8.427 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_8"
+    },
+    {
+      "run": "tp @a[limit=1] 6.4 -60 7.6 22.011 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_9"
+    },
+    {
+      "run": "tp @a[limit=1] 3.6 -60 10.0 -26.565 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_10"
+    },
+    {
+      "run": "tp @a[limit=1] 4.5 -60 9.4 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/floor_11"
+    },
+    {
+      "run": "tp @a[limit=1] 12.5 -60 8.8 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_0"
+    },
+    {
+      "run": "tp @a[limit=1] 12.7 -60 8.8 3.27 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_1"
+    },
+    {
+      "run": "tp @a[limit=1] 13.0 -60 8.8 8.13 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_2"
+    },
+    {
+      "run": "tp @a[limit=1] 13.3 -60 9.2 14.47 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_3"
+    },
+    {
+      "run": "tp @a[limit=1] 13.7 -60 9.5 23.199 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_4"
+    },
+    {
+      "run": "tp @a[limit=1] 14.1 -60 9.7 31.608 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_5"
+    },
+    {
+      "run": "tp @a[limit=1] 11.3 -60 8.4 -17.103 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_6"
+    },
+    {
+      "run": "tp @a[limit=1] 10.9 -60 8.0 -20.41 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_7"
+    },
+    {
+      "run": "tp @a[limit=1] 12.1 -60 9.6 -8.427 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_8"
+    },
+    {
+      "run": "tp @a[limit=1] 14.4 -60 7.6 22.011 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_9"
+    },
+    {
+      "run": "tp @a[limit=1] 11.6 -60 10.0 -26.565 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_10"
+    },
+    {
+      "run": "tp @a[limit=1] 12.5 -60 9.4 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/air_11"
+    },
+    {
+      "run": "tp @a[limit=1] 20.5 -60 8.5 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_0"
+    },
+    {
+      "run": "tp @a[limit=1] 20.7 -60 8.5 3.27 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_1"
+    },
+    {
+      "run": "tp @a[limit=1] 21.0 -60 8.5 8.13 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_2"
+    },
+    {
+      "run": "tp @a[limit=1] 21.3 -60 8.9 14.47 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_3"
+    },
+    {
+      "run": "tp @a[limit=1] 21.7 -60 9.2 23.199 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_4"
+    },
+    {
+      "run": "tp @a[limit=1] 22.1 -60 9.4 31.608 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_5"
+    },
+    {
+      "run": "tp @a[limit=1] 19.3 -60 8.1 -17.103 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_6"
+    },
+    {
+      "run": "tp @a[limit=1] 18.9 -60 7.7 -20.41 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_7"
+    },
+    {
+      "run": "tp @a[limit=1] 20.1 -60 9.3 -8.427 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_8"
+    },
+    {
+      "run": "tp @a[limit=1] 22.4 -60 7.3 22.011 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_9"
+    },
+    {
+      "run": "tp @a[limit=1] 19.6 -60 9.7 -26.565 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_10"
+    },
+    {
+      "run": "tp @a[limit=1] 20.5 -60 9.1 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/edge_11"
+    },
+    {
+      "run": "tp @a[limit=1] 28.5 -60 8.5 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_0"
+    },
+    {
+      "run": "tp @a[limit=1] 28.7 -60 8.5 3.27 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_1"
+    },
+    {
+      "run": "tp @a[limit=1] 29.0 -60 8.5 8.13 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_2"
+    },
+    {
+      "run": "tp @a[limit=1] 29.3 -60 8.9 14.47 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_3"
+    },
+    {
+      "run": "tp @a[limit=1] 29.7 -60 9.2 23.199 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_4"
+    },
+    {
+      "run": "tp @a[limit=1] 30.1 -60 9.4 31.608 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_5"
+    },
+    {
+      "run": "tp @a[limit=1] 27.3 -60 8.1 -17.103 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_6"
+    },
+    {
+      "run": "tp @a[limit=1] 26.9 -60 7.7 -20.41 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_7"
+    },
+    {
+      "run": "tp @a[limit=1] 28.1 -60 9.3 -8.427 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_8"
+    },
+    {
+      "run": "tp @a[limit=1] 30.4 -60 7.3 22.011 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_9"
+    },
+    {
+      "run": "tp @a[limit=1] 27.6 -60 9.7 -26.565 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_10"
+    },
+    {
+      "run": "tp @a[limit=1] 28.5 -60 9.1 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/wall_11"
+    },
+    {
+      "run": "tp @a[limit=1] 4.5 -60 21.0 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/north_on"
+    },
+    {
+      "run": "tp @a[limit=1] 4.5 -60 33.0 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/north_just_in"
+    },
+    {
+      "run": "tp @a[limit=1] 4.5 -60 45.0 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/north_in"
+    },
+    {
+      "run": "tp @a[limit=1] 14.5 -60 28.0 180 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/south_on"
+    },
+    {
+      "run": "tp @a[limit=1] 14.5 -60 40.0 180 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/south_just_in"
+    },
+    {
+      "run": "tp @a[limit=1] 14.5 -60 52.0 180 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/south_in"
+    },
+    {
+      "run": "tp @a[limit=1] 21.0 -60 24.5 -90 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/west_on"
+    },
+    {
+      "run": "tp @a[limit=1] 21.0 -60 36.5 -90 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/west_just_in"
+    },
+    {
+      "run": "tp @a[limit=1] 21.0 -60 48.5 -90 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/west_in"
+    },
+    {
+      "run": "tp @a[limit=1] 38.0 -60 24.5 90 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/east_on"
+    },
+    {
+      "run": "tp @a[limit=1] 38.0 -60 36.5 90 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/east_just_in"
+    },
+    {
+      "run": "tp @a[limit=1] 38.0 -60 48.5 90 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/east_in"
+    },
+    {
+      "run": "tp @a[limit=1] 44.5 -60 23.3 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/up_on"
+    },
+    {
+      "run": "tp @a[limit=1] 44.5 -60 35.3 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/up_just_in"
+    },
+    {
+      "run": "tp @a[limit=1] 44.5 -60 47.3 0 0"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/up_in"
+    },
+    {
+      "run": "tp @a[limit=1] 54.5 -60 23.3 0 -55"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/down_on"
+    },
+    {
+      "run": "tp @a[limit=1] 54.5 -60 35.3 0 -55"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/down_just_in"
+    },
+    {
+      "run": "tp @a[limit=1] 54.5 -60 47.3 0 -55"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:look/down_in"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r"
+  ],
+  "bedrockRuntime": "actions"
+}

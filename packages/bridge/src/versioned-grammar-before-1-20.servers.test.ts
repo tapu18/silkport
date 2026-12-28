@@ -6,6 +6,7 @@ import { commandCases, resetCommands } from "./before-1-20/commands.ts";
 import { damageTables, probe1_19 } from "./before-1-20/datapack.ts";
 import { savedFields, writeSummons } from "./before-1-20/nbt.ts";
 import { oldSources } from "./before-1-20/sources.ts";
+import { enterStill, leaveStill } from "./before-1-20/still.ts";
 import { readSavedWorld } from "./before-1-20/world.ts";
 import { measure, probe1_20, withServer, writePacks, type Outcomes, type Probe } from "./datapack-json-1-20/probe.ts";
 import type { JavaServer } from "./java.ts";
@@ -82,8 +83,10 @@ describe("Java 1.18.2 to 1.19.4 apart from the grammar (#1671)", () => {
       added.overlays = Object.fromEntries(Object.keys(probe1_19.overlays).map(id => [id, overlays[id]]));
       const known = Object.fromEntries(Object.keys(recorded1_20.overlays).map(id => [id, overlays[id]!]));
       check("datapack", source.version, { changed: { ...changed, overlays: differences(known, recorded1_20.overlays) }, added });
+      await enterStill(java);
       check("nbt", source.version, await savedFields(java, reports));
       check("commands", source.version, await runCommands(java));
+      await leaveStill(java);
       check("world", source.version, await readSavedWorld(java));
     });
   });

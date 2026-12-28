@@ -11,6 +11,11 @@ export interface ExclusiveTimeOptions {
   line?: (origin: {function: string; line: number}) => string;
   /** The part of a host operation other than `runNative`. */
   operation?: (name: string, args: unknown[]) => string;
+  /**
+   * Divide "core" by the host operation that ended last in the line: "core after host:entities[tags]" is mostly the
+   * selection among what it gave (#1833). Plain "core" then counts how often the line began or went on after a call.
+   */
+  divideCore?: boolean;
 }
 
 export interface ExclusiveTime {
@@ -21,7 +26,7 @@ export interface ExclusiveTime {
   take(): TickLines;
 }
 
-export function exclusiveTime({line: lineOf = origin => `${origin.function}:${origin.line}`, operation = name => name}: ExclusiveTimeOptions = {}): ExclusiveTime {
+export function exclusiveTime({line: lineOf = origin => `${origin.function}:${origin.line}`, operation = name => name, divideCore = false}: ExclusiveTimeOptions = {}): ExclusiveTime {
   let times: TickLines = {};
   const parts: string[] = [], wrapped = new WeakSet<object>();
   let inTick = false, part = "session", mark = 0, line = "-", watched: RuntimeSession | undefined;
@@ -38,7 +43,11 @@ export function exclusiveTime({line: lineOf = origin => `${origin.function}:${or
     part = name;
     entryOf(name)[1]++;
     try { return run(); }
-    finally { markLine(); part = parts.pop()!; }
+    finally {
+      markLine();
+      part = parts.pop()!;
+      if (divideCore && part.startsWith("core") && name !== "project") part = `core after ${name}`;
+    }
   }
   function watch(): void {
     if (watched === session || !session) return;
@@ -52,8 +61,11 @@ export function exclusiveTime({line: lineOf = origin => `${origin.function}:${or
     let executing = state.executing;
     Object.defineProperty(state, "executing", {configurable: true, get: () => executing, set(next: typeof executing) {
       if (inTick) markLine();
+      // The same line again: a command of it, which goes on where it was.
+      const moved = next !== executing;
       executing = next;
       line = next ? lineOf(next) : "-";
+      if (divideCore && inTick && moved && part.startsWith("core")) entryOf(part = "core")[1]++;
     }});
     // executeWritable assigns the object that it then reads beforeNative from.
     type Writing = {beforeNative: (...args: unknown[]) => unknown} | undefined;
