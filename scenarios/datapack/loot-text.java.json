@@ -1,0 +1,184 @@
+{
+  "java": "26.3",
+  "state": {
+    "itemTexts": {
+      "Probe": {
+        "0": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "12",
+              "gold"
+            ]
+          ],
+          "lore": []
+        },
+        "1": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "98",
+              "gold"
+            ]
+          ],
+          "lore": []
+        },
+        "9": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "No. 9 / \"",
+              "gold"
+            ],
+            [
+              "ab c",
+              "green"
+            ],
+            [
+              "\"",
+              "gold"
+            ]
+          ],
+          "lore": []
+        },
+        "10": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "9",
+              "gold"
+            ],
+            [
+              "-",
+              "aqua"
+            ],
+            [
+              "8",
+              "gold"
+            ]
+          ],
+          "lore": []
+        },
+        "11": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "[]",
+              ""
+            ]
+          ],
+          "lore": []
+        },
+        "12": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "J",
+              "red"
+            ]
+          ],
+          "lore": []
+        },
+        "13": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "3:7:",
+              ""
+            ]
+          ],
+          "lore": []
+        },
+        "14": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "for Probe",
+              ""
+            ]
+          ],
+          "lore": []
+        },
+        "15": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "\"",
+              ""
+            ],
+            [
+              "minecraft:stone",
+              "green"
+            ],
+            [
+              "\"",
+              ""
+            ]
+          ],
+          "lore": []
+        },
+        "16": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "Code ",
+              ""
+            ],
+            [
+              "8",
+              "gold"
+            ]
+          ],
+          "lore": []
+        },
+        "17": {
+          "id": "minecraft:paper",
+          "name": [
+            [
+              "Memo",
+              ""
+            ]
+          ],
+          "lore": [
+            [
+              [
+                "Hint:",
+                ""
+              ]
+            ],
+            [
+              [
+                "a",
+                ""
+              ],
+              [
+                "9",
+                "gold"
+              ]
+            ],
+            [
+              [
+                "7",
+                ""
+              ]
+            ],
+            [
+              [
+                "\"",
+                ""
+              ],
+              [
+                "ab c",
+                "green"
+              ],
+              [
+                "\"",
+                ""
+              ]
+            ]
+          ]
+        }
+      }
+    }
+  }
+}

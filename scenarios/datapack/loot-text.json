@@ -338,6 +338,7 @@
     },
     "functions": {
       "probe:run": [
+        "tp Probe 8.5 -59 8.5",
         "data modify storage probe:s code set value [1,2]",
         "data modify storage probe:s word set value \"ab c\"",
         "data modify storage probe:s text set value {text:\"J\",color:\"red\"}",

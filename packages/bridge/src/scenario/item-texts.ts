@@ -1,4 +1,4 @@
-import { nbtToPlain, parseSnbt } from "@je2be/core";
+import { nbtToPlain, parseSnbt, splitLore, type RawLore } from "@je2be/core";
 import type { BedrockServer } from "../bedrock.ts";
 import type { JavaServer } from "../java.ts";
 import { bedrockRuns, javaRuns, type ShownRun } from "./runtime-host/text-nbt.ts";
@@ -30,10 +30,16 @@ export async function observeJavaItemTexts(java: JavaServer, names: string[], js
   return out;
 }
 
+/** The lore a player sees: without the item data the runtime keeps in it (#981). `getLore` gives such a line as JSON. */
+export function bedrockLore(lore: string[]): ShownRun[][] {
+  const raw = lore.map((line): RawLore => line.startsWith('{"rawtext":') ? (JSON.parse(line) as { rawtext: [RawLore] }).rawtext[0] : { text: line });
+  return splitLore(raw).lines.map(line =>
+    bedrockRuns((typeof line === "string" ? [{ text: line }] : line.rawtext ?? [line]) as Parameters<typeof bedrockRuns>[0], {}));
+}
+
 export async function observeBedrockItemTexts(bds: BedrockServer, names: string[]): Promise<Record<string, ItemTexts>> {
   const response = await bds.request<Record<string, PlayerState>>("playerState", { names, details: true });
   if (!response.ok || !response.result) throw new Error(`Item observation failed: ${response.error}`);
-  const runs = (text: string) => bedrockRuns([{ text }], {});
   return Object.fromEntries(Object.entries(response.result).map(([player, { slots = [] }]) =>
-    [player, Object.fromEntries(slots.map(({ slot, id, name, lore }) => [String(slot), entry(id, runs(name), lore.map(runs))]))]));
+    [player, Object.fromEntries(slots.map(({ slot, id, name, lore }) => [String(slot), entry(id, bedrockRuns([{ text: name }], {}), bedrockLore(lore))]))]));
 }

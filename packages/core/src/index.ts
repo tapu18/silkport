@@ -90,7 +90,7 @@ export { bannerData, bannerLook, bannerTable, bannerTablePath, bedrockBanner, be
 export { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey, potionEffects, readPotion, type PotionRules } from "./features/item/potion.ts";
 export { componentBlocks, componentStackSpec, isItemLoss, losesItemEffect, nbtItemBlocks, prepareItemBlocks, stackSpec, type Losses, type StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
-export { itemComponentsProperty, joinLore, savedLoreLine, splitLore } from "./features/item/lore-data.ts";
+export { itemComponentsProperty, joinLore, savedLoreLine, splitLore, type RawLore } from "./features/item/lore-data.ts";
 export { VANILLA_ITEM_KEYS } from "./command/legacy-item-keys.ts";
 export { parseJsonText } from "./features/item/name.ts";
 
