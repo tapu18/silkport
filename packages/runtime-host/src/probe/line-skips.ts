@@ -314,6 +314,8 @@ export class LineSkips implements LineSkipper {
   readonly #all = new Set<Kept>();
   readonly #byExecutor = new Map<string, Set<Kept>>();
   #frame: Frame | undefined;
+  readonly #readHooks: {target: Record<string, unknown>; name: string; plain: unknown; following: unknown}[] = [];
+  #followingReads = true;
   readonly #suspects = new Set<Line>();
   /** What all lines saved less what they cost since the tick `#roundStart`; the tick until which all are paused, and the next pause. */
   #balance = 0;
@@ -355,9 +357,20 @@ export class LineSkips implements LineSkipper {
     this.#rest = this.#limits.pause;
     this.#host = state.host!;
     this.#entityById = state.host!.entityById!.bind(state.host);
+    const {get, trackedHolders} = state.scores, host = state.host as unknown as Record<string, unknown>, before = {...host};
+    const reads = Object.keys(before).filter(name => typeof before[name] === "function" && (name === "entities" || name === "entityById" || entityReads.has(name) || blockReads.has(name) || otherReads.has(name)));
     this.#followScores(state.scores);
     this.#followState(state);
     this.#followHost(state.host as unknown as Record<string, unknown>);
+    for (const [target, name, plain] of [[state.scores, "get", get], [state.scores, "trackedHolders", trackedHolders], ...reads.map(name => [host, name, before[name]] as const)] as const) {
+      this.#readHooks.push({target: target as unknown as Record<string, unknown>, name, plain, following: (target as unknown as Record<string, unknown>)[name]});
+    }
+  }
+  /** While all lines are paused nobody needs the reads, and their hooks would only cost time. */
+  #followReads(on: boolean): void {
+    if (on === this.#followingReads) return;
+    this.#followingReads = on;
+    for (const {target, name, plain, following} of this.#readHooks) target[name] = on ? following : plain;
   }
 
   // The tick
@@ -370,6 +383,7 @@ export class LineSkips implements LineSkipper {
     this.#soiled = 0;
     this.counts.ticks++;
     if (!this.#resting && this.counts.ticks - this.#roundStart >= this.#limits.round) this.#judgeAll();
+    this.#followReads(!this.#resting);
     if (this.#resting) { this.counts.rested++; return; }
     for (const line of this.#suspects) if (this.counts.ticks - line.since > this.#limits.tried) { this.#suspects.delete(line); this.#judge(line); }
   }
