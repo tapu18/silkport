@@ -1,0 +1,150 @@
+{
+ "bedrock": {
+  "survival": {
+   "before": {
+    "frame": true,
+    "power": 1,
+    "item": "minecraft:clock",
+    "out": []
+   },
+   "click": {
+    "frame": true,
+    "power": 2,
+    "item": "minecraft:clock",
+    "out": []
+   },
+   "hit1": {
+    "frame": true,
+    "power": 0,
+    "item": null,
+    "out": [
+     "minecraft:clock"
+    ]
+   },
+   "hit2": {
+    "frame": true,
+    "power": 0,
+    "item": null,
+    "out": [
+     "minecraft:clock"
+    ]
+   }
+  },
+  "adventure": {
+   "before": {
+    "frame": true,
+    "power": 1,
+    "item": "minecraft:clock",
+    "out": []
+   },
+   "click": {
+    "frame": true,
+    "power": 2,
+    "item": "minecraft:clock",
+    "out": []
+   },
+   "hit1": {
+    "frame": true,
+    "power": 2,
+    "item": "minecraft:clock",
+    "out": []
+   },
+   "hit2": {
+    "frame": true,
+    "power": 2,
+    "item": "minecraft:clock",
+    "out": []
+   }
+  }
+ },
+ "java": {
+  "survival.loose": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   },
+   "hit1": {
+    "frame": true,
+    "item": false,
+    "rotation": "1"
+   },
+   "hit2": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   }
+  },
+  "survival.fixed": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit1": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit2": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   }
+  },
+  "adventure.loose": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   },
+   "hit1": {
+    "frame": true,
+    "item": false,
+    "rotation": "1"
+   },
+   "hit2": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   }
+  },
+  "adventure.fixed": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit1": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit2": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   }
+  }
+ }
+}
