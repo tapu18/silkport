@@ -51,9 +51,10 @@
 | `Unbreakable`・`Damage`・`CustomModelData` | `unbreakable`・`damage`・`custom_model_data` |
 | `Enchantments`・`StoredEnchantments` | `enchantments`・`stored_enchantments`。`[{}]` は光るだけ |
 | `written_book` の `title`・`author`・`pages` など | `written_book_content`。`title` か `author` のない本は、Java と同じくページを出さない |
+| ポーション 3 種と効果の矢の `Potion`・`CustomPotionColor`・`custom_potion_effects`（1.20.1 以前は `CustomPotionEffects`） | `potion_contents`。[使える範囲](items-and-text.md#独自の効果を付けたポーション) |
 | `display.color`・`HideFlags` | 色と、ツールチップの非表示。BE では見た目が変わらない |
 | 独自のキー | `custom_data` |
-| ほかのバニラのキー（`AttributeModifiers`・`SkullOwner`・`Potion` など） | 省く（注意） |
+| ほかのバニラのキー（`AttributeModifiers`・`SkullOwner`・`Fireworks` など） | 省く（注意） |
 
 - `Count` がないか 0 以下なら、Java と同じく落下アイテムは現れず、額縁は空になる。
 

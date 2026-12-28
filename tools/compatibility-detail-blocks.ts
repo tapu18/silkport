@@ -237,12 +237,13 @@ const componentNotes: Record<string, string> = {
   "minecraft:enchantments": "BE で付かない種類・組み合わせは省き、上限を超えるレベルは下げる（警告あり）",
   "minecraft:stored_enchantments": "エンチャント済みの本だけ。BE の組み合わせとレベルの制限は enchantments と同じ", "minecraft:custom_data": "型を保つ。積み重なるアイテムでは説明の見えない部分に入れ、説明がなければ1行増える（[方式](../runtime-architecture.md#積み重なるアイテムの独自データ981)）",
   "minecraft:written_book_content": "署名済みの本の初版だけ。256 バイトを超えるページは分割し、全体で 50 ページまで。題は 16 バイトまで。ページのクリック操作は落とす（警告あり）",
+  "minecraft:potion_contents": "飲む・投げる・残留するポーションだけ。効果の矢では失敗する。色と名前、BE にない効果は省く（警告あり）。[効果の範囲と残る違い](#独自の効果を付けたポーション)",
   "minecraft:count": "個数の完全一致と範囲（`count~{min:1}`）",
 };
 function componentBlocks(context: RewriteContext, registries: Registries): Record<string, string> {
   const accepts = (line: string) => runtimeCommandCoverage(line, context).handled;
   const components = entriesOf(registries, "data_component_type");
-  const gives = (id: string) => componentValues.map(value => `give @s minecraft:${id === "minecraft:written_book_content" ? "written_book" : id === "minecraft:stored_enchantments" ? "enchanted_book" : id === "minecraft:enchantments" ? "iron_sword" : "stone"}[${id}=${value}]`).filter(accepts);
+  const gives = (id: string) => componentValues.map(value => `give @s minecraft:${id === "minecraft:written_book_content" ? "written_book" : id === "minecraft:stored_enchantments" ? "enchanted_book" : id === "minecraft:enchantments" ? "iron_sword" : id === "minecraft:potion_contents" ? "potion" : "stone"}[${id}=${value}]`).filter(accepts);
   const given = components.filter(id => gives(id).length);
   const loses = (line: string) => { const result = rewriteCommand(line, context); return "issues" in result && result.issues.some(issue => /^アイテムの(見た目|効果): /.test(issue.message)); };
   const give = (id: string) => given.includes(id) ? gives(id).every(loses) ? "△" : "○" : "×";
