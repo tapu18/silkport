@@ -2,10 +2,15 @@
  * Commands whose syntax every version from 1.18.2 to 1.20.4 has, or that show a key of one of them (#1671).
  * The answers are recorded. `@e[tag=t]` is what a case summoned; it is removed after the case.
  */
+import { still } from "./still.ts";
+
 const at = "8 40 8", t = "@e[tag=t,limit=1]";
-const summon = (type: string, data = "", more = "") => `summon minecraft:${type} ${at} {Tags:["t"],NoGravity:1b${data && `,${data}`}${more}}`;
+const summonAt = (at: string, type: string, data = "") => `summon minecraft:${type} ${at} {Tags:["t"],NoGravity:1b${data && `,${data}`}}`;
+const summon = (type: string, data = "") => summonAt(still, type, data);
 /** Summon with `data`, then show the listed fields. */
 const fields = (type: string, data: string, ...paths: string[]) => [summon(type, data), ...paths.map(path => `data get entity ${t} ${path}`)];
+/** Let ticks pass after the summon on purpose: fails every time, not now and then, if entities at `still` tick after all. */
+const afterTicks = ([summoned, ...reads]: string[]) => [summoned!, "WAIT", ...reads];
 const blockFields = (block: string, ...paths: string[]) => ["setblock 8 40 8 minecraft:air", `setblock 8 40 8 minecraft:${block}`, ...paths.map(path => `data get block 8 40 8 ${path}`)];
 
 /** Which of the minecart and its pig are up there. The pig sits a little higher, by a height that differs. */
@@ -17,8 +22,8 @@ export const commandCases: Record<string, string[]> = {
   cat_variant: fields("cat", 'variant:"minecraft:tabby"', "CatType", "variant"),
   painting_motive: fields("painting", 'Motive:"minecraft:pool",Facing:1b', "Motive", "variant", "Facing", "facing"),
   painting_variant: fields("painting", 'variant:"minecraft:pool",facing:1b', "Motive", "variant", "Facing", "facing"),
-  tnt_old: fields("tnt", "Fuse:200s", "Fuse", "fuse"),
-  tnt_new: fields("tnt", "fuse:200s", "Fuse", "fuse"),
+  tnt_old: afterTicks(fields("tnt", "Fuse:200s", "Fuse", "fuse")),
+  tnt_new: afterTicks(fields("tnt", "fuse:200s", "Fuse", "fuse")),
   trident_old: fields("trident", 'Trident:{id:"minecraft:trident",Count:1b,tag:{a:1b}}', "Trident", "item"),
   trident_new: fields("trident", 'item:{id:"minecraft:trident",Count:1b,tag:{a:1b}}', "Trident", "item"),
   rabbit: fields("rabbit", "RabbitType:3", "RabbitType"),
@@ -38,7 +43,7 @@ export const commandCases: Record<string, string[]> = {
   item_tag: blockFields('chest{Items:[{Slot:0b,id:"minecraft:iron_sword",Count:1b,tag:{Damage:5,Unbreakable:1b,Enchantments:[{id:"minecraft:sharpness",lvl:1s}]}}]}', "Items"),
   // ---- what a command does ----
   effect_infinite: [summon("pig"), `effect give ${t} minecraft:speed infinite`, `effect give ${t} minecraft:slowness 1000000`],
-  effect_negative: [summon("pig", "ActiveEffects:[{Id:1,Duration:-1,Amplifier:1b}]"), `data get entity ${t} ActiveEffects`],
+  effect_negative: afterTicks(fields("pig", "ActiveEffects:[{Id:1,Duration:-1,Amplifier:1b}]", "ActiveEffects")),
   effect_id_int: [summon("pig"), `effect give ${t} minecraft:speed 1000000 1`, "execute if entity @e[tag=t,nbt={ActiveEffects:[{Id:1}]}]"],
   effect_id_byte: [summon("pig"), `effect give ${t} minecraft:speed 1000000 1`, "execute if entity @e[tag=t,nbt={ActiveEffects:[{Id:1b}]}]"],
   effect_amplifier_byte: [summon("pig"), `effect give ${t} minecraft:speed 1000000 1`, "execute if entity @e[tag=t,nbt={ActiveEffects:[{Amplifier:1b}]}]"],
@@ -46,8 +51,8 @@ export const commandCases: Record<string, string[]> = {
   stew_mooshroom: fields("mooshroom", 'Type:"brown",EffectId:1,EffectDuration:100', "EffectId", "EffectDuration"),
   stew_mooshroom_byte: fields("mooshroom", 'Type:"brown",EffectId:1b,EffectDuration:100', "EffectId", "EffectDuration"),
   beacon: blockFields("beacon{Primary:1,Secondary:1}", "Primary", "Secondary"),
-  passenger_teleport: [summon("minecart", 'Passengers:[{id:"minecraft:pig",Tags:["t","p"],NoAI:1b,NoGravity:1b}]'), "tp @e[tag=p,limit=1] 8 45 8", "WAIT", "execute if entity @e[tag=t,nbt={Passengers:[{}]}]", ...near45],
-  vehicle_teleport: [summon("minecart", 'Passengers:[{id:"minecraft:pig",Tags:["t","p"],NoAI:1b,NoGravity:1b}]'), "tp @e[tag=t,type=minecraft:minecart] 8 45 8", "WAIT", "execute if entity @e[tag=t,nbt={Passengers:[{}]}]", ...near45],
+  passenger_teleport: [summonAt(at, "minecart", 'Passengers:[{id:"minecraft:pig",Tags:["t","p"],NoAI:1b,NoGravity:1b}]'), "tp @e[tag=p,limit=1] 8 45 8", "WAIT", "execute if entity @e[tag=t,nbt={Passengers:[{}]}]", ...near45],
+  vehicle_teleport: [summonAt(at, "minecart", 'Passengers:[{id:"minecraft:pig",Tags:["t","p"],NoAI:1b,NoGravity:1b}]'), "tp @e[tag=t,type=minecraft:minecart] 8 45 8", "WAIT", "execute if entity @e[tag=t,nbt={Passengers:[{}]}]", ...near45],
   fill_over: ["fill 0 40 0 15 170 15 minecraft:stone"],
   setblock_same: ["setblock 8 40 8 minecraft:stone", "setblock 8 40 8 minecraft:stone"],
   fill_same: ["fill 8 40 8 9 40 8 minecraft:stone", "fill 8 40 8 9 40 8 minecraft:stone"],
