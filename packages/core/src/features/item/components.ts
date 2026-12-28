@@ -7,6 +7,7 @@ import { equalNbt } from "../../runtime/nbt-mutation.ts";
 import { bannerData, bannerPatterns, bannerTooltip, patternsKey, tooltipKey } from "./banner.ts";
 import { BOOK_PAGES, TITLE_BYTES, cutTitle, splitPage } from "./book.ts";
 import { bedrockEnchantments } from "./enchantments.ts";
+import { isPotion, potionContentsKey, readPotion } from "./potion.ts";
 import { NAME_BYTES, cutName, parseText, styledText } from "./name.ts";
 
 // Java item components as a Bedrock stack can hold them (#417, #895). Measured limits: docs/findings/04-Script-API/895-item-components.md.
@@ -30,6 +31,8 @@ export interface StackSpec {
   /** Original Java components for item conditions and NBT reads. */
   compared?: NbtCompound;
   book?: {title: string; author: string; pages: string[]};
+  /** Bedrock potion type. The runtime gives the custom effects, which `compared` keeps (#1790). */
+  potion?: string;
 }
 
 const componentKey = (name: string) => name.includes(":") ? name : "minecraft:" + name;
@@ -274,6 +277,15 @@ function applyComponent(spec: StackSpec, {key, value, bedrockBlocks}: ItemCompon
       if (read.clicks) losses.effects.push(`${key}（ページのクリック操作）`);
       return true;
     }
+  }
+  if (key === potionContentsKey) {
+    const read = isPotion(spec.id) ? readPotion(value) : undefined;
+    if (!read) return false;
+    if (read.potion) spec.potion = read.potion;
+    compare(value);
+    if (read.looks.length) look(`の ${read.looks.join("・")} は BE で再現しない`);
+    if (read.missing.length) losses.effects.push(`${key}（${read.missing.join("、")}）`);
+    return true;
   }
   if (bannerData(spec.id) !== undefined && (key === patternsKey || key === tooltipKey)) {
     // Conditions do not test them, but reads of the whole stack list them (#1468).

@@ -1,3 +1,4 @@
+import { isPotion } from "../item/potion.ts";
 import { serializeStorage } from "../../command/ir-codec.ts";
 import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import { normalizeModelData } from "../../command/normalize-1-21-4.ts";
@@ -222,7 +223,7 @@ class Reader {
     const tag = typeof raw === "string" ? parseSnbt(raw) : undefined;
     if (tag?.type !== "compound") throw Error("expected compound SNBT");
     const effects = isEarlierJavaRelease(this.version, "1.20.2") ? upgrade1_20_2ItemTag(tag, id) : tag;
-    const {data, book, components, problems} = legacyParts(readsLenientText(this.version) ? upgrade1_20_3ItemTag(effects) : effects), functions: LootFunction[] = [];
+    const {data, book, components, problems} = legacyParts(readsLenientText(this.version) ? upgrade1_20_3ItemTag(effects) : effects, id !== undefined && isPotion(id) ? id : undefined), functions: LootFunction[] = [];
     for (const problem of problems) this.problems.add(problem);
     if (data) functions.push({kind: "data", tag: serializeStorage(data)});
     if (book && this.accept(id, [[bookContent, bookWith(book)]])) functions.push({kind: "data", component: bookContent, tag: serializeStorage(book)});

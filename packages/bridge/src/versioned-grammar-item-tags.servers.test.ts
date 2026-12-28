@@ -24,6 +24,8 @@ const CASES: Record<string, string> = {
   "book with pages only": `{id:"minecraft:written_book",Count:1b,tag:{pages:['{"text":"first"}']}}`,
   "writable book": '{id:"minecraft:writable_book",Count:1b,tag:{pages:["first","second"]}}',
   "hidden banner": '{id:"minecraft:white_banner",Count:1b,tag:{HideFlags:32,BlockEntityTag:{Patterns:[{Color:5,Pattern:"mr"}]}}}',
+  "potion": '{id:"minecraft:splash_potion",Count:1b,tag:{Potion:"minecraft:swiftness",CustomPotionColor:255,custom_potion_effects:[{id:"minecraft:instant_damage",amplifier:28b,duration:-1}]}}',
+  "tipped arrow": '{id:"minecraft:tipped_arrow",Count:2b,tag:{custom_potion_effects:[{id:"minecraft:speed",duration:100}]}}',
   "empty tag": '{id:"minecraft:stick",Count:1b,tag:{}}',
   "no id prefix": '{id:"stick",Count:2b}',
 };

@@ -58,7 +58,7 @@ const modern: Case[] = [
   { name: "damage", item: "iron_sword", data: `"minecraft:damage":10`, bedrock: { tag: { Damage: 10 } } },
   { name: "food", item: "stick", data: `"minecraft:food":{nutrition:4,saturation:1.0f}`, bedrock: none, issues: ["dropped"] },
   { name: "potion", item: "potion", data: `"minecraft:potion_contents":{potion:"minecraft:swiftness"}`, bedrock: { Damage: 14 } },
-  { name: "custom potion", item: "potion", data: `"minecraft:potion_contents":{custom_color:255,custom_effects:[{id:"minecraft:speed",duration:100}]}`, bedrock: none, issues: ["dropped"] },
+  { name: "custom potion", item: "potion", data: `"minecraft:potion_contents":{custom_color:255,custom_effects:[{id:"minecraft:speed",duration:100}]}`, bedrock: { tag: { display: inLore(`{"minecraft:potion_contents":{custom_color:255,custom_effects:[{id:"minecraft:speed",duration:100}]}}`) } }, issues: ["dropped"] },
   { name: "suspicious stew", item: "suspicious_stew", data: `"minecraft:suspicious_stew_effects":[{id:"minecraft:poison",duration:100}]`, bedrock: none, issues: ["dropped"] },
   { name: "nested custom_data", item: "shulker_box", data: `"minecraft:container":[{slot:2,item:{id:"minecraft:stick",count:1,components:{"minecraft:custom_name":"In","minecraft:custom_data":{k:1b}}}}]`,
     bedrock: { Name: "minecraft:undyed_shulker_box", tag: { Items: [{ Count: 1, Damage: 0, Name: "minecraft:stick", Slot: 2, tag: { display: { Name: "In", ...inLore(customData("{k:1b}")) } } }] } } },
