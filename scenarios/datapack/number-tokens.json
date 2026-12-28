@@ -1,0 +1,110 @@
+{
+  "description": "Java が数として読む `.5` と `1.` を関数の行とマクロの引数に書いた playsound・tp・summon・setblock・execute の成否と位置が Java と一致することを確かめる（#1758）",
+  "players": [
+    "P"
+  ],
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add ok dummy",
+    "summon minecraft:armor_stand 4.5 -60 20.5 {Tags:[\"probe\",\"a\"]}",
+    "summon minecraft:armor_stand 8.5 -60 20.5 {Tags:[\"probe\",\"b\"]}",
+    "summon minecraft:armor_stand 12.5 -60 20.5 {Tags:[\"probe\",\"c\"]}",
+    "summon minecraft:armor_stand 16.5 -60 20.5 {Tags:[\"probe\",\"d\"]}",
+    "summon minecraft:armor_stand 20.5 -60 20.5 {Tags:[\"probe\",\"e\"]}",
+    "summon minecraft:armor_stand 24.5 -60 20.5 {Tags:[\"probe\",\"m\"]}",
+    "summon minecraft:armor_stand 28.5 -60 20.5 {Tags:[\"probe\",\"n\"]}",
+    "summon minecraft:armor_stand 32.5 -60 20.5 {Tags:[\"probe\",\"o\"]}"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:lines": [
+        "execute store success score #vol ok run playsound minecraft:block.note_block.bit master @a 8 -59 8 1 .5",
+        "execute store success score #volume ok run playsound minecraft:block.note_block.bit master @a 8 -59 8 .5 1",
+        "execute store success score #last ok run playsound minecraft:block.note_block.bit master @a 8 -59 8 1 1.",
+        "execute store success score #minimum ok run playsound minecraft:block.note_block.bit master @a 8. -59 8. 1. 1. .5",
+        "execute store success score #sound_pos ok run playsound minecraft:block.note_block.bit master @a .5 -59 8.",
+        "execute store success score #tp ok run tp @e[tag=a] 12. -60 .5",
+        "execute store success score #tp_last ok run tp @e[tag=b] .5 -60 12.",
+        "execute store success score #tp_center ok run tp @e[tag=c] 16 -60 12.",
+        "execute store success score #tp_relative ok run tp @e[tag=d] ~.5 ~ ~1.",
+        "execute store success score #tp_rotation ok run tp @e[tag=e] 20. -60 .5 .5 0.",
+        "execute store success score #summon ok run summon minecraft:armor_stand 28. -60 .5",
+        "execute store success score #summoned ok run tag @e[type=minecraft:armor_stand,x=28.,y=-60.,z=.5,distance=...5] add probe",
+        "execute store success score #summoned_tag ok run tag @e[type=minecraft:armor_stand,x=28.,y=-60.,z=.5,distance=...5] add f",
+        "execute store success score #set_relative ok run execute positioned 30.5 -60. 30.5 run setblock ~.5 ~ ~1. minecraft:iron_block",
+        "execute store success score #set_local ok run execute positioned 36.5 -60 36.5 rotated 0. 0. run setblock ^.25 ^ ^1. minecraft:gold_block",
+        "execute store success score #if_block ok run execute positioned .5 -60 1. if block ~.25 ~-1. ~1. minecraft:grass_block run setblock 40 -60 36 minecraft:diamond_block"
+      ],
+      "probe:tp": [
+        "$execute store success score #m_tp ok run tp @e[tag=m] $(x) $(y) $(z)"
+      ],
+      "probe:literal": [
+        "$execute store success score #m_literal ok run tp @e[tag=$(tag)] 24. -60 .5"
+      ],
+      "probe:relative": [
+        "$execute store success score #m_relative ok run tp @e[tag=o] ~$(x) ~ ~$(z)"
+      ],
+      "probe:summon": [
+        "$execute store success score #m_summon ok run summon minecraft:armor_stand $(x) -60 $(z)"
+      ]
+    }
+  },
+  "actions": [
+    {"run": "function probe:lines"},
+    {"run": "function probe:tp {x:\".5\",y:\"-60.\",z:\"24.\"}"},
+    {"run": "function probe:literal {tag:\"n\"}"},
+    {"run": "execute positioned 44. -60 .5 run function probe:relative {x:\".5\",z:\"1.\"}"},
+    {"run": "function probe:summon {x:\"32.\",z:\".5\"}"},
+    {"run": "tag @e[type=minecraft:armor_stand,x=32,y=-60,z=0.5,distance=..0.5] add probe"},
+    {"run": "tag @e[type=minecraft:armor_stand,x=32,y=-60,z=0.5,distance=..0.5] add g"}
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "ok"
+    ],
+    "blocks": [
+      {
+        "from": [
+          30,
+          -60,
+          30
+        ],
+        "to": [
+          41,
+          -60,
+          38
+        ]
+      }
+    ],
+    "entityTags": [
+      "probe"
+    ],
+    "entityPoses": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "m",
+      "n",
+      "o"
+    ]
+  },
+  "requiredObservations": [
+    "scores.ok",
+    "blocks",
+    "entityPoses.a",
+    "entityPoses.b",
+    "entityPoses.c",
+    "entityPoses.d",
+    "entityPoses.e",
+    "entityPoses.f",
+    "entityPoses.g",
+    "entityPoses.m",
+    "entityPoses.n",
+    "entityPoses.o"
+  ]
+}

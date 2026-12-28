@@ -14,6 +14,7 @@ import { rewriteBlockState, rewriteBlockCondition, rewriteBlockPredicate, rewrit
 import { rewriteClear, rewriteExperience, rewriteSpawn } from "../features/player/rewrite.ts";
 import { rewriteEffect } from "../features/effect/rewrite.ts";
 import { executeSummonWarnings } from "../features/entity/execute-summon.ts";
+import { bedrockNumbers, plainNumber as num } from "./bedrock-number.ts";
 import { quoteIfNeeded, quoteScoreKey } from "./bedrock-string.ts";
 import { rewriteKill, rewriteSummon, rewriteTag, rewriteTeleport } from "../features/entity/rewrite.ts";
 import { bossbarDisplayLoss } from "../features/bossbar/command.ts";
@@ -86,8 +87,6 @@ const SCOREBOARD_SLOTS: Record<string, string> = { list: "list", sidebar: "sideb
 const DAY_MARKERS = new Map([["day", 1000], ["noon", 6000], ["night", 13000], ["midnight", 18000]]);
 
 // ---- セレクタ ----
-
-const num = (n: number): string => String(n);
 
 function formatRange(r: Range): string {
   if (r.min !== undefined && r.min === r.max) return num(r.min);
@@ -331,7 +330,7 @@ function rewriteMessage(message: string, ed: Editor): string {
   return out + message.slice(i);
 }
 
-/** 節ごとの共通の書き換え（セレクタ、ブロック、テキスト、ディメンション、時間） */
+/** 節ごとの共通の書き換え（セレクタ、ブロック、テキスト、ディメンション、時間、数） */
 function rewriteNode(n: ParsedNode, ctx: RewriteIRContext, ed: Editor): void {
   const v = n.value;
   if (!v || ed.touched(n.start, n.end)) return;
@@ -352,6 +351,10 @@ function rewriteNode(n: ParsedNode, ctx: RewriteIRContext, ed: Editor): void {
       return rewriteTextNode(n, v.value, { selector: rewriteSelectorString }, ed);
     case "time":
       ed.replace(n.start, n.end, String(v.ticks));
+      return;
+    case "coordinates":
+    case "number":
+      ed.replace(n.start, n.end, bedrockNumbers(ed.source.slice(n.start, n.end)));
       return;
     case "name":
       // BE は `#a`（execute if score の中）や `$b`（どこでも）を引用符なしでは読めない。引用符で囲めば読める（BDS 1.26.63.1 で実測）
@@ -454,7 +457,7 @@ const COMMANDS: Record<string, CommandHandler> = {
     ].filter(Boolean);
     if (unsupported.length) ed.unsupported(`BE の particle で指定できない引数：${unsupported.join("、")}`);
     if (!id || unsupported.length) return;
-    const position = pos ? ed.source.slice(pos.start, pos.end) : "~ ~ ~";
+    const position = pos ? bedrockNumbers(ed.source.slice(pos.start, pos.end)) : "~ ~ ~";
     ed.replace(name.start, nodes.at(-1)!.end, `${id} ${position}`);
     ed.warn("BE のパーティクルはエミッターを使うため、粒子の数や見た目が変わり得る");
   },
@@ -641,8 +644,9 @@ export function rewriteIR(ir: CommandIR, head: ParsedNode, ctx: RewriteIRContext
   for (const step of ir.context) {
     const [what, position, block] = step.nodes;
     if ((step.kind === "if" || step.kind === "unless") && what?.name === "block" && block?.value?.kind === "block") {
-      const text = rewriteBlockCondition(step.kind, ed.source.slice(position!.start, position!.end), block.value, ctx, ed);
+      const text = rewriteBlockCondition(step.kind, bedrockNumbers(ed.source.slice(position!.start, position!.end)), block.value, ctx, ed);
       if (text !== undefined) ed.replace(block.start, block.end, text);
+      rewriteNode(position!, ctx, ed);
     } else for (const node of step.nodes) rewriteNode(node, ctx, ed);
   }
   const filters = delegated && ir.command?.name === "fill" ? fillFilters(ir.command.nodes, ctx, ed) : undefined;

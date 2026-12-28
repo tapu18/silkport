@@ -180,7 +180,7 @@ flowchart LR
 - 座標：整数座標の中心寄せ、セレクタの `x=,y=,z=`、`~` の扱いは BE と Java で一致するため、書き換えない（#10）。ただしブロック座標に小数を直接書いたコマンドは、Java では構文エラーで動かないが BE では動く。そのまま移さず、レポートに出す
 - ディメンションIDの対応（`the_nether` → `nether`）。`execute in` での座標の 1/8 換算は両エディションで同じ（#8）
 - 実装（#62、`packages/core/src/command/rewrite.ts`、テキストは `packages/core/src/features/text/`（#347））：
-  - パースした節の位置を使い、元の文字列のうち変える部分（セレクタ、ブロック、テキスト、ディメンション、時間、偽プレイヤーの名前）だけを差し替える。結果は `rewritten` / `unchanged` / `unsupported`（BE のコマンド1個にできない。理由つき）/ `invalid`（Java の文法で読めない）
+  - パースした節の位置を使い、元の文字列のうち変える部分（セレクタ、ブロック、テキスト、ディメンション、時間、小数（`.5`・`1.`、#1758）、偽プレイヤーの名前）だけを差し替える。結果は `rewritten` / `unchanged` / `unsupported`（BE のコマンド1個にできない。理由つき）/ `invalid`（Java の文法で読めない）
   - 書き換えるコマンドの形は `packages/core/src/command/rewrite.ts` の `COMMANDS` と `EXECUTE_STEPS` に列挙する。対応できない形は `unsupported` にする。
   - `playsound` と `particle` の ID は Geyser の固定表を使う（#90）。音のカテゴリは省略して警告し、位置を省いた音には実行位置 `~ ~ ~` を明示する。粒子のオプション、拡散・方向、速度、複数個の指定、`force`、明示した表示対象はレポートに未対応として記録する。未登録 ID も未対応として記録する。
   - ブロックの置き方（`setblock` など）は、省いた状態を Java の既定値（`blocks.json`）で補ってから表で引く。ブロックの条件（`execute if block`、`fill ... replace`）は、BE の条件が書いた状態だけを比べること（実測）を使い、同じ Java のブロックの別の状態まで一致してしまう条件（`[waterlogged=true]` など）は `unsupported` にする。`fill ... replace` の条件が複数の BE の ID に分かれるときは、ランタイムが ID ごとに実行する（#1085）。BE の上限（32,768 ブロック）を超える `fill` は、ランタイムが部分直方体に分けて実行する。分けられない `clone`・`hollow`・`outline` は `unsupported` にする（#1016）

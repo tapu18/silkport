@@ -10,18 +10,17 @@ import { DEFAULT_BLOCK_VERSION, buildMcstructure } from "../../bedrock/mcstructu
 import type { MappingLookup } from "../../mappings/mappings.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import type { Position } from "../../runtime/context.ts";
-import { bedrockEffect } from "../effect/ids.ts";
+import { potionEffects, type PotionEffect } from "../item/potion.ts";
 import { updateEntityField, type EntityField, type EntityFieldUpdate } from "../entity_nbt/fields.ts";
 import { bannerData } from "../item/banner.ts";
 import { componentStackSpec, lossWarnings, type Losses, type StackSpec } from "../item/components.ts";
 import { frameLooks, isFrameType, type FrameSpec } from "./frame.ts";
 import { paintingSize, paintingStructures, type PaintingFacing } from "./painting.ts";
 
-export interface CloudEffect { type: string; amplifier: number; duration: number; showParticles: boolean }
 /** Java's fields of an area effect cloud. Times are ticks; a `duration` of -1 never ends. */
 export interface CloudState {
   age: number; duration: number; wait: number; radius: number; radiusPerTick: number; radiusOnUse: number; durationOnUse: number; reapply: number;
-  effects: CloudEffect[];
+  effects: PotionEffect[];
 }
 /**
  * The `BlockState` that Java saves for a falling block: the ID alone, or with every state. 26.3 leaves out the states when
@@ -94,7 +93,7 @@ export function itemStack(tag: NbtTag | undefined, json: boolean, blocks: (id: s
   return {...stack, amount: Math.trunc(count)};
 }
 
-function cloudEffects(contents: NbtTag | undefined, warnings: string[]): CloudEffect[] {
+function cloudEffects(contents: NbtTag | undefined, warnings: string[]): PotionEffect[] {
   if (!contents) return [];
   if (contents.type !== "compound") {
     warnings.push(omitted("potion_contents", "ポーションの種類が持つ効果は付けない"));
@@ -104,17 +103,9 @@ function cloudEffects(contents: NbtTag | undefined, warnings: string[]): CloudEf
     if (key === "potion") warnings.push(omitted("potion_contents.potion", "ポーションの種類が持つ効果は付けない"));
     else if (key !== "custom_effects") warnings.push(omitted(`potion_contents.${key}`, "雲の見た目は再現しない"));
   }
-  const list = contents.value.get("custom_effects");
-  return (list?.type === "list" ? list.value : []).flatMap(entry => {
-    const get = (key: string) => entry.type === "compound" ? entry.value.get(key) : undefined;
-    const id = get("id"), type = id?.type === "string" ? bedrockEffect(namespaced(id.value)) : undefined;
-    if (!type) {
-      warnings.push(omitted("potion_contents.custom_effects", `BE にない効果 ${id?.type === "string" ? id.value : "(id なし)"}`));
-      return [];
-    }
-    // Java reads the amplifier as an unsigned byte.
-    return [{type, amplifier: (numeric(get("amplifier")) ?? 0) & 255, duration: Math.trunc(numeric(get("duration")) ?? 0), showParticles: numeric(get("show_particles")) !== 0}];
-  });
+  const {effects, missing} = potionEffects(contents.value.get("custom_effects"));
+  for (const id of missing) warnings.push(omitted("potion_contents.custom_effects", `BE にない効果 ${id}`));
+  return effects;
 }
 
 /** The Java block of a falling block's 26.3 NBT: `"id"` or `{id, properties}`. Java makes sand of anything else. */

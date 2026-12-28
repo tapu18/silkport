@@ -23,6 +23,7 @@ export const maxBlockModifications: InitPackData["maxBlockModifications"];
 export const itemListArrays: InitPackData["itemListArrays"];
 export const bundlesListOne: InitPackData["bundlesListOne"];
 export const lowInteractionEyes: InitPackData["lowInteractionEyes"];
+export const potionRules: InitPackData["potionRules"];
 export const displayModels: InitPackData["displayModels"];
 export const itemModels: InitPackData["itemModels"];
 export const recipes: InitPackData["recipes"];

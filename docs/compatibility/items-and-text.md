@@ -25,6 +25,7 @@
 | `lore` | ○ | × | 固定の文字だけ。書式は `custom_name` と同じ。20 行・1 行 50 文字を超えると、BE での表示は未確認（警告あり） |
 | `max_damage` | △ | × | アイテムは渡すが、この働きは再現しない（警告は要対応） |
 | `max_stack_size` | △ | × | アイテムは渡すが、この働きは再現しない（警告は要対応） |
+| `potion_contents` | ○ | × | 飲む・投げる・残留するポーションだけ。効果の矢では失敗する。色と名前、BE にない効果は省く（警告あり）。[効果の範囲と残る違い](#独自の効果を付けたポーション) |
 | `rarity` | △ | × | アイテムは渡すが、この見た目は再現しない（警告は注意） |
 | `stored_enchantments` | ○ | × | エンチャント済みの本だけ。BE の組み合わせとレベルの制限は enchantments と同じ |
 | `tooltip_display` | △ | × | アイテムは渡すが、この見た目は再現しない（警告は注意） |
@@ -41,7 +42,7 @@
 
 <!-- generated:item-components-unsupported -->
 
-`additional_trade_cost`、`attack_animation`、`attack_range`、`axolotl/variant`、`banner_patterns`、`base_color`、`bees`、`block_entity_data`、`block_state`、`block_transformer`、`blocks_attacks`、`break_sound`、`brewing_fuel`、`bucket_entity_data`、`bundle_contents`、`cat/collar`、`cat/sound_variant`、`cat/variant`、`charged_projectiles`、`chicken/sound_variant`、`chicken/variant`、`compostable`、`container`、`container_loot`、`cooking_fuel`、`cow/sound_variant`、`cow/variant`、`creative_slot_lock`、`cushion/color`、`damage_resistant`、`damage_type`、`death_protection`、`debug_stick_state`、`dye`、`enchantable`、`entity_data`、`equippable`、`firework_explosion`、`fireworks`、`fox/variant`、`frog/variant`、`glider`、`horse/variant`、`instrument`、`intangible_projectile`、`interact_animation`、`jukebox_playable`、`kinetic_weapon`、`llama/variant`、`lock`、`lodestone_tracker`、`map_decorations`、`map_id`、`map_post_processing`、`minimum_attack_charge`、`mob_visibility`、`mooshroom/variant`、`note_block_sound`、`ominous_bottle_amplifier`、`painting/variant`、`parrot/variant`、`piercing_weapon`、`pig/sound_variant`、`pig/variant`、`pot_decorations`、`potion_contents`、`potion_duration_scale`、`profile`、`provides_banner_patterns`、`provides_pottery_pattern`、`provides_trim_material`、`rabbit/variant`、`recipes`、`repair_cost`、`repairable`、`salmon/size`、`sheep/color`、`shulker/color`、`sign_text_back`、`sign_text_front`、`sulfur_cube_content`、`suspicious_stew_effects`、`tool`、`tropical_fish/base_color`、`tropical_fish/pattern`、`tropical_fish/pattern_color`、`use_effects`、`use_remainder`、`villager/variant`、`villager_food`、`waxed`、`weapon`、`wolf/collar`、`wolf/sound_variant`、`wolf/variant`、`writable_book_content`、`zombie_nautilus/variant`
+`additional_trade_cost`、`attack_animation`、`attack_range`、`axolotl/variant`、`banner_patterns`、`base_color`、`bees`、`block_entity_data`、`block_state`、`block_transformer`、`blocks_attacks`、`break_sound`、`brewing_fuel`、`bucket_entity_data`、`bundle_contents`、`cat/collar`、`cat/sound_variant`、`cat/variant`、`charged_projectiles`、`chicken/sound_variant`、`chicken/variant`、`compostable`、`container`、`container_loot`、`cooking_fuel`、`cow/sound_variant`、`cow/variant`、`creative_slot_lock`、`cushion/color`、`damage_resistant`、`damage_type`、`death_protection`、`debug_stick_state`、`dye`、`enchantable`、`entity_data`、`equippable`、`firework_explosion`、`fireworks`、`fox/variant`、`frog/variant`、`glider`、`horse/variant`、`instrument`、`intangible_projectile`、`interact_animation`、`jukebox_playable`、`kinetic_weapon`、`llama/variant`、`lock`、`lodestone_tracker`、`map_decorations`、`map_id`、`map_post_processing`、`minimum_attack_charge`、`mob_visibility`、`mooshroom/variant`、`note_block_sound`、`ominous_bottle_amplifier`、`painting/variant`、`parrot/variant`、`piercing_weapon`、`pig/sound_variant`、`pig/variant`、`pot_decorations`、`potion_duration_scale`、`profile`、`provides_banner_patterns`、`provides_pottery_pattern`、`provides_trim_material`、`rabbit/variant`、`recipes`、`repair_cost`、`repairable`、`salmon/size`、`sheep/color`、`shulker/color`、`sign_text_back`、`sign_text_front`、`sulfur_cube_content`、`suspicious_stew_effects`、`tool`、`tropical_fish/base_color`、`tropical_fish/pattern`、`tropical_fish/pattern_color`、`use_effects`、`use_remainder`、`villager/variant`、`villager_food`、`waxed`、`weapon`、`wolf/collar`、`wolf/sound_variant`、`wolf/variant`、`writable_book_content`、`zombie_nautilus/variant`
 
 <!-- /generated -->
 
@@ -52,7 +53,23 @@
 - `item replace` と `loot replace` でモブの装備を変えられるのは、防具立て・ゾンビ・スケルトン・ピグリン・村人・銅ゴーレムだけ。書けるのは ID・個数・損傷値で、ほかの成分（名前、エンチャント、`custom_data` など）が付いたアイテムではその行が失敗する。モブの装備は `item replace … from` の取得元と `execute if items` には使えない（[実測](../findings/05-コマンドの意味の違い/1014-item-slots.md)）。
 - BE で 1 対 1 に決まらない ID は失敗する。
 - Java と比べたのは代表的な値だけ（[名前・エンチャント・本・`custom_data`](../findings/04-Script-API/417-item-commands.md)、[損傷・`can_break`・`custom_model_data` など](../findings/04-Script-API/895-item-components.md)）。`predicate` と進捗で使える条件は[別の表](datapacks.md#アイテムの条件)。
-- 変換前から容器・書見台・飾り壺・額縁などに入っているアイテムは、地形変換器が落とすデータのうち `custom_data`・`custom_model_data`・`enchantment_glint_override`・`item_name`・`custom_name`・`lore`・`unbreakable`・`can_break`・`can_place_on` を、`give` と同じ形で変換器が補う。旧 `tag` の同じデータとアイテムの中の中身も同じ（[実測](../findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/906-容器のアイテムの補完.md)）。残りは `ITEM_*` の警告に出る。
+- 変換前から容器・書見台・飾り壺・額縁などに入っているアイテムは、地形変換器が落とすデータのうち `custom_data`・`custom_model_data`・`enchantment_glint_override`・`item_name`・`custom_name`・`lore`・`unbreakable`・`can_break`・`can_place_on` と、[ポーションの独自の効果](#独自の効果を付けたポーション)を、`give` と同じ形で変換器が補う。旧 `tag` の同じデータとアイテムの中の中身も同じ（[実測](../findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/906-容器のアイテムの補完.md)）。残りは `ITEM_*` の警告に出る。
+
+### 独自の効果を付けたポーション
+
+`custom_effects`（1.20.4 以前は `custom_potion_effects`、1.20.1 以前は `CustomPotionEffects`）を付けたポーションは、飲む・投げる・残留するのどれも、ランタイムが Java の計算で効果を付ける（[実測](../findings/04-Script-API/1790-custom-potions.md)）。範囲、距離による弱まり、即時ダメージ・回復の量はワールドの Java の版に合わせる。元のポーションの効果（`potion`）は BE が付ける。
+
+| 形 | 扱い |
+| --- | --- |
+| `give`・`item replace`・ルートテーブル・変換前から容器に入っているもの | 使える |
+| BE にない効果（`glowing`・`luck` など） | その効果だけ省く（要対応。`DP_ITEM_EFFECT`・`CMD_ITEM_EFFECT`、置かれたものは `ITEM_DATA_DROPPED`） |
+| `custom_color`・`custom_name` | 色と名前は変わらない（警告あり） |
+| 効果の矢 | 独自の効果は付かない。`give` などの行は失敗し、置かれたものは `ITEM_DATA_DROPPED` に出る |
+| 発射装置が撃つ、投げる・残留するポーション | 独自の効果は付かない。変換前から発射装置に入っているものは `ITEM_DATA_DROPPED` に出る。プレイヤーやコマンドが後から入れたものは警告に出ない |
+
+- 同じ効果の弱くて長いものは、Java では強いものが切れた後に現れるが、BE では現れない。
+- 投げたポーションが飛んでいる間にワールドを閉じると、独自の効果は付かない。
+- 効果の矢と発射装置は [#1805](https://github.com/tapu18/silkport/issues/1805) で扱う。
 
 ### コマンドに書くアイテムの旧形式の `tag`
 
@@ -63,7 +80,7 @@
 | `give`・`item replace … with` | 表のキー | その行が失敗する。警告 `CMD_VERSION_UPGRADE`（要対応）にキーの名前を出す |
 | `setblock` の容器の `Items` | 表のキー | その行が失敗する（要対応）。理由にキーの名前を出す |
 | `data modify … set\|append\|prepend\|insert value` と、`data merge` のリスト（`Items` など） | 表のキー | 同上 |
-| 今あるアイテムに混ぜる `data merge entity … {Item:{…}}` と `data modify … merge value` | 表のキー。ただし `Enchantments`・`StoredEnchantments`、`title`・`author`・`pages` のそろわない本、`Unbreakable:0b` と空の `CanDestroy`・`CanPlaceOn` は直せない | 同上 |
+| 今あるアイテムに混ぜる `data merge entity … {Item:{…}}` と `data modify … merge value` | 表のキー。ただし `Enchantments`・`StoredEnchantments`、ポーションのキー、`title`・`author`・`pages` のそろわない本、`Unbreakable:0b` と空の `CanDestroy`・`CanPlaceOn` は直せない | 同上 |
 | `clear`、`nbt=`、`if data` のフィルタ（条件） | 独自のキーと `CustomModelData` | その行が失敗する（[#1427](https://github.com/tapu18/silkport/issues/1427)） |
 
 - 混ぜる書き込みで直せないキーがあるのは、Java 1.20.4 ではリストごと置き換わるか効果が消えるのに、コンポーネントでは前のものが残るため。
