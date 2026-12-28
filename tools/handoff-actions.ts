@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { BlockFace, BlockSpot, PlayerAction, WorkState } from "../packages/bridge/src/probe-contract.ts";
 
 const kinds = {
-  move: ["to", "dimension", "land"], press: ["at", "block", "from", "to"], look: ["at", "entity"], respawn: [], stand: ["at", "hold"], right_click: ["at", "tag"], left_click: ["at"],
+  move: ["to", "dimension", "land", "route"], press: ["at", "block", "from", "to"], look: ["at", "entity"], respawn: [], stand: ["at", "hold"], right_click: ["at", "tag"], left_click: ["at"],
   break: ["at"], hold: ["item"], jump: [], sneak: ["hold"], crawl: ["on"], use_item: ["toward"], pack: ["item", "count"],
   walk: ["to"], throw: ["count", "toward"], use: ["at", "block", "from", "to", "face"], put: ["at", "item", "count", "slot", "swap"], take: ["at", "item", "count", "slot"], craft: ["at", "block", "from", "to", "uses", "item", "count"], hit: ["type", "at", "toward"],
   expect: ["storage", "key", "value", "score", "objective", "at", "block"], wait: [],
@@ -68,14 +68,15 @@ export function parseActions(text: string): PlayerAction[] {
       if (from.reduce((product, v, axis) => product * (Math.abs(v - to[axis]!) + 1), 1) > maxVolume) return fail(`from から to までは ${maxVolume} ブロックまで`);
       return { block: text("block"), from, to };
     };
-    const { label, dimension, land } = fields;
+    const { label, dimension, land, route } = fields;
     if (label !== undefined && (typeof label !== "string" || /[\r\n]/.test(label))) return fail("label は 1 行の文字列");
     if (dimension !== undefined && !dimensions.includes(dimension as string)) return fail(`dimension は ${dimensions.join("・")} のどれか`);
     if (land !== undefined && typeof land !== "boolean") return fail("land は true か false");
+    if (route !== undefined && typeof route !== "boolean") return fail("route は true か false");
     if (kind === "wait" && fields.ticks === undefined) return fail("wait には ticks が必要です");
     const common = { ...(label !== undefined && { label }), ticks: fields.ticks === undefined ? defaultTicks : whole("ticks", fields.ticks), ...(fields.when !== undefined && { when: conditions() }) };
     switch (kind as keyof typeof kinds) {
-      case "move": return { ...common, do: "move", to: position("to", false), ...(dimension !== undefined && { dimension: dimension as "overworld" }), ...(land && { land }) };
+      case "move": return { ...common, do: "move", to: position("to", false), ...(dimension !== undefined && { dimension: dimension as "overworld" }), ...(land && { land }), ...(route === false && { route }) };
       case "press": return { ...common, do: "press", ...spot() };
       case "break": return { ...common, do: "break", at: position("at", true) };
       case "look": {
@@ -144,7 +145,7 @@ export function describeAction(action: PlayerAction): string {
       case "sneak": return `${action.hold} tick`;
       case "crawl": return action.on ? "" : "（やめて立つ）";
       case "hold": return action.item;
-      case "move": return action.to.join(" ") + (action.land ? "（着地を確かめる）" : "");
+      case "move": return action.to.join(" ") + (action.land ? "（着地を確かめる）" : "") + (action.route === false ? "（仕掛けで移る）" : "");
       case "walk": return action.to.join(" ");
       case "throw": return `${action.count} 個${action.toward ? `（${action.toward.join(" ")} へ）` : ""}`;
       case "use_item": return action.toward ? `${action.toward.join(" ")} へ` : "";
