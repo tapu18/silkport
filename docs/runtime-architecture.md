@@ -365,7 +365,7 @@ tick の始めなどに読んだ物を比べ直すとき、数の多い 2 つは
 - 1 tick の費用は `npm run profile:tick` の `skip`（製品）・`plain`（飛ばさない）・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
 - 代役の marker（#1877）が実体になると ID が変わる。その ID を実行者とする行は、その tick の間は記録しない（`LineSkips.replaced`）。ランタイムが倒したスタンドインは、一覧を取り直さずに消えたとみなす（`EntityRoster.killed`）
 - `line-skips.ts` を変えるときは `line-skips.data.test.ts` を流す。乱数の関数を、飛ばす・比べる・飛ばさないで動かし、tick ごとの状態を比べる
-- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` ・`1832-line-skips-pay.md`・`1877-pending-markers.md`、既定にした後は `1881-line-skips-default.md`
+- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` ・`1832-line-skips-pay.md`・`1877-pending-markers.md`、既定にした後は `1881-line-skips-default.md`、直接の比べ直しは `1878-compare-directly.md`
 
 ### 関数の行をクロージャに組み立てる切り替え（#1627）
 
