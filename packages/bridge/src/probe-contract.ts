@@ -219,7 +219,7 @@ export interface SmokeClick {
 
 /**
  * One step of a work's operations (`handoff:worlds --actions`, #1520). `ticks` is how long the runtime is watched after it.
- * `press` right-clicks a button or a lever, `stand` stays on a pressure plate for `hold` ticks and steps off, and the
+ * `press` right-clicks a button or a lever, by the line of sight if nothing is in the way (`ActionInput`), `stand` stays on a pressure plate for `hold` ticks and steps off, and the
  * clicks are on the interaction entity nearest to `at`. `break` hits a block with the held item until it is gone, `hold`
  * takes an item of the hotbar in hand. With `land`, a move fails unless the player stands there afterwards. `expect` does
  * nothing in the world: it fails unless the work's own state says so within `ticks` (#1595).
@@ -293,6 +293,22 @@ export interface MoveRoute {
   end?: [x: number, y: number, z: number];
 }
 
+/**
+ * How a `press` or a click got to its target, which GameTest's own inputs reach through anything (#1837). It is what a
+ * simulated player's line of sight does, not what a real client can do.
+ */
+export interface ActionInput {
+  /** Of a `press`: the ray from the head (`SimulatedPlayer.interact`) pressed it. Otherwise `interactWithBlock` did. */
+  ray?: boolean;
+  /**
+   * The Bedrock type of the entity or block that the line of sight to the target meets first. A `press` can miss without
+   * one: the ray ends after 6 blocks.
+   */
+  blocked?: string;
+  /** Of a `right_click`: GameTest's click changed no advancement, so the click was handed to the runtime. */
+  injected?: boolean;
+}
+
 /** What happened from the start of one action to the end of its `ticks`. */
 export interface ActionResult {
   index: number;
@@ -313,6 +329,8 @@ export interface ActionResult {
   position?: [x: number, y: number, z: number];
   /** Of a `move`. */
   route?: MoveRoute;
+  /** Of a `press`, a `right_click` and a `left_click` that was done. */
+  input?: ActionInput;
 }
 
 /** Each probe module and the constant `PROBE_CONFIG` it is built with. */
