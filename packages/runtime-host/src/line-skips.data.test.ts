@@ -30,10 +30,15 @@ vi.mock("@minecraft/server", () => {
 });
 // Nor scores to write to.
 vi.mock("./score-projection.ts", async original => ({...await original<object>(), project: () => ({ok: true})}));
+// The block that every position has.
+vi.mock("./execution-host.ts", async original => {
+  const actual = await original<typeof import("./execution-host.ts")>();
+  return {...actual, executionHost: (...args: Parameters<typeof actual.executionHost>) => ({...actual.executionHost(...args), readBlockCandidates: () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]})};
+});
 import { functionCall, RuntimeState, type Block, type LineClosures } from "@je2be/core/host";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
 import { probeHooks } from "./probe-hooks.ts";
-import { LineSkips, type SkipMode, type SkipOptions } from "./probe/line-skips.ts";
+import type { SkipMode, SkipOptions } from "./line-skips.ts";
 import { RuntimeSession } from "./host.ts";
 
 const parse = selectorParser();
@@ -54,28 +59,39 @@ beforeEach(() => { fake.entities = []; fake.commands.length = 0; fake.block = "s
 /** A world whose tick runs `t:main`. */
 function world(functions: Record<string, string[]>, mode?: SkipMode, closures = false, limits: NonNullable<SkipOptions["limits"]> = {}) {
   const reports: string[] = [];
-  let skips: LineSkips | undefined;
-  const blocks = ({host}: RuntimeState) => { host!.readBlockCandidates = () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]; };
-  if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), killed: id => roster.killed(id), report: text => reports.push(text), limits}); };
+  probeHooks.skips = mode ? {mode, report: text => reports.push(text), limits} : false;
   probeHooks.closures = closures;
   const state = new RuntimeState();
   for (const name of ["o", "p"]) state.scores.addObjective(name);
   for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(line => parse(line)));
   const session = new RuntimeSession(state, command => ({command, completion: "synchronous"}), {continueOnUnsupported: true});
-  delete probeHooks.skip;
+  delete probeHooks.skips;
   delete probeHooks.closures;
-  if (!mode) blocks(state);
+  const {skips} = session;
   // The fake world keeps no scores to read back.
   session.syncScores = () => {};
-  const tick = () => {
+  /** What a chain, a sign or a Bedrock event runs: a command that is no line of a function. */
+  const run = (line: string) => { expect(session.execute(parse(line)).status).toBe("executed"); };
+  const tick = (first?: string) => {
     const before = {...skips?.counts};
     session.beginTick();
-    try { expect(session.execute(functionCall("t:main")).status).toBe("executed"); } finally { session.endTick(); }
+    try { if (first) run(first); expect(session.execute(functionCall("t:main")).status).toBe("executed"); } finally { session.endTick(); }
     return {ran: skips ? skips.counts.ran - before.ran! : 0, skipped: skips ? skips.counts.skipped - before.skipped! : 0};
   };
   const score = (name: string) => state.scores.get(name, "o");
-  return {state, session, tick, score, reports, skips: () => skips!};
+  return {state, session, run, tick, score, reports, skips: () => skips!};
 }
+
+it("is on in a session unless switched off, which leaves no trace in what the lines go through", () => {
+  const functions = {"t:main": ["execute if score x o matches 1 run say x"]};
+  const plain = new RuntimeSession(), off = world(functions), on = world(functions, "skip");
+  expect(plain.skips).toBeDefined();
+  expect(plain.state.lines).toBe(plain.skips);
+  expect([off.session.skips, off.state.lines]).toEqual([undefined, undefined]);
+  expect(Object.hasOwn(off.state.scores, "get")).toBe(false);
+  expect(Object.hasOwn(on.state.scores, "get")).toBe(true);
+});
+
 const quietTwice = (it: {tick(): {ran: number; skipped: number}}) => { it.tick(); it.tick(); return it.tick(); };
 
 it("leaves out a call whose lines all changed nothing, and runs it again when a score it read changes", () => {
@@ -113,6 +129,28 @@ it("follows storage by its top-level keys, also through a store before the calle
   (w.state.storage.writable("s:s")).value.set("b", {type: "int", value: 1});
   w.tick();
   expect(w.score("b")).toBe(1);
+});
+
+it("follows storage that is removed outside the ticks, by a command that is no function line, and by a Bedrock implementation", () => {
+  const functions = {"t:main": ["execute if data storage s:s a run scoreboard players add a o 1", "function t:set"], "t:set": ["execute if score give o matches 1 run data modify storage s:s a set value 1", "scoreboard players set give o 0"], "t:clear": ["data remove storage s:s a"]};
+  const removals: ((w: ReturnType<typeof world>) => void)[] = [
+    w => { w.run("function t:clear"); }, w => { w.run("data remove storage s:s a"); }, w => { w.tick("data remove storage s:s a"); }, w => { w.tick("function t:clear"); },
+    w => { w.session.rewriteHost.change(() => { w.state.storage.get("s:s"); w.state.storage.values.set("s:s", {type: "compound", value: new Map()}); }); },
+  ];
+  for (const [i, remove] of removals.entries()) for (const mode of ["skip", "check"] as const) {
+    const w = world(functions, mode);
+    for (let round = 1; round <= 3; round++) {
+      remove(w);
+      const none = w.score("a");
+      for (let tick = 0; tick < 3; tick++) w.tick();
+      expect(w.score("a"), `${i} ${mode} ${round}`).toBe(none);
+      w.state.scores.set("give", "o", 1);
+      w.tick();
+      w.tick();
+      expect(w.score("a"), `${i} ${mode} ${round}`).toBe((none ?? 0) + 1);
+    }
+    expect(w.reports).toEqual([]);
+  }
 });
 
 it("compares positions, tags, entities and blocks that changed between ticks", () => {
@@ -250,13 +288,15 @@ it("gives the same scores, storage, tags and blocks as running every line, for r
       const random = seeded(seed + 1000), w = world(functions, mode, closures, limits), tags = ["a", "b", "c", "d"], history: unknown[] = [];
       for (let i = 0; i < 6; i++) add(...tags.filter(() => random() < 0.4));
       for (let tick = 0; tick < 12; tick++) {
-        w.tick();
+        const outside = random(), key = "klm"[Math.floor(random() * 3)]!;
+        w.tick(outside < 0.1 ? `data remove storage s:s ${key}` : outside < 0.2 ? "function t:c" : undefined);
         history.push([tick, [...w.state.scores.objectives].map(([id, scores]) => [id, [...scores].sort()]), JSON.stringify(w.state.storage.values.get("s:s"), (_, v: unknown) => v instanceof Map ? [...v].sort() : v), fake.block,
           (fake.entities as Fake[]).map(e => [e.id, [...e.tags].sort()])]);
         // What Bedrock and players do between ticks.
         const entity = (fake.entities as Fake[])[Math.floor(random() * 6)], what = random();
         if (what < 0.15) entity?.tags.add("c"); else if (what < 0.3) entity?.tags.delete("a"); else if (what < 0.45) add("a", "b");
         else if (what < 0.55 && entity) entity.location = {...entity.location, x: 1 + random() * 4}; else if (what < 0.65) w.state.scores.set("x", "o", 1); else if (what < 0.7) fake.block = "dirt";
+        else if (what < 0.8) w.run(`data remove storage s:s ${key}`); else if (what < 0.9) w.run("function t:c");
       }
       if (mode === "check") expect(w.reports, `seed ${seed}`).toEqual([]);
       if (limits) { const {counts} = w.skips(); paused += counts.pauses; rests += counts.rests; checked += counts.checked; }

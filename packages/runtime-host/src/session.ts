@@ -10,8 +10,9 @@ import { executionHost } from "./execution-host.ts";
 import { endKills, releaseKills } from "./held-kills.ts";
 import { holderTarget, FakePlayers, onlinePlayers, projectHolder, readDisplaySlots, readScores } from "./holders.ts";
 import { nativeCommand } from "./host-api.ts";
+import { LineSkips } from "./line-skips.ts";
 import { bedrockDimension, executeNative, scoreBlindTerminal, type NativeCommand, type NativeCommandResolver } from "./native.ts";
-import { probeHooks, type LineSkipper, type ReuseObserver } from "./probe-hooks.ts";
+import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
 import { refusedOverlap } from "./clone-area.ts";
 import { rememberedWrite } from "./remembered-blocks.ts";
 import { forgetPots } from "./decorated-pot.ts";
@@ -186,7 +187,8 @@ export class RuntimeSession {
   private readonly roster = new EntityRoster();
   /** Player names online at the last writable sync; undefined before the first one. */
   private online: Set<string> | undefined;
-  private readonly skips: LineSkipper | undefined;
+  /** Leaves out function lines that would change nothing, unless a probe switched it off (#1881). */
+  readonly skips: LineSkips | undefined;
   private chainCommands: ReadonlyMap<string, string> | undefined;
   private pendingNative: { changes: ScoreChanges | undefined; after: Scores; run: () => CommandResult; source: string }[] = [];
   /** Inside `executeWritable`: what projects the scores changed so far before a native command. */
@@ -323,7 +325,9 @@ export class RuntimeSession {
       }
       return forms.display(ir, context);
     };
-    state.lines = this.skips = probeHooks.skip?.(state, this.roster);
+    const {skips} = probeHooks;
+    // A host given to the session, as in tests, may have no entities to follow.
+    if (skips !== false && state.host.entityById) state.lines = this.skips = new LineSkips(state, {mode: "skip", list: hint => this.roster.select(hint), killed: id => this.roster.killed(id), ...skips});
     if (probeHooks.closures !== false) state.closures = new LineClosures(state);
     const {reuse} = probeHooks;
     if (reuse) state.macros.verify = (id, kept, again) => reuse.hit("macro lines", id, kept, again);

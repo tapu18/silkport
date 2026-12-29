@@ -98,7 +98,7 @@ export class RuntimeState {
   /** The function line whose frame is running, so a host report without an origin can name it (#905). Not saved. */
   executing: FunctionLine | undefined;
 
-  /** Sees the borders of every function line, and may answer for one (#1593). Absent in converted worlds. */
+  /** Sees the borders of every function line, and may answer for one (#1593, `line-skips.ts` of the host). Absent when every line runs. */
   lines: LineObserver | undefined;
 
   /** Runs functions as closures instead of interpreting them (#1627, `closures.ts`). Absent when they are interpreted. */

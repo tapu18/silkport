@@ -181,6 +181,7 @@ export { executeInstruction } from "@je2be/core/runtime";
 export { RuntimeSession, candidates, entity, readBlock, writeBlock, nativeCommand, readProperty, writeProperty } from "./host.ts";
 export { RuntimeState, deserializeCommandIR } from "@je2be/core/host";
 export { probeHooks } from "./probe-hooks.ts";
+export { usesPosition } from "./line-source.ts";
 export { registerRewrite } from "./rewrites.ts";
 export { entityBox, recordInteraction } from "./interaction.ts";
 export { SignClickRegistry, setSignClickRegistry, runSignClick } from "./sign-clicks.ts";

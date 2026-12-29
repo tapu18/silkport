@@ -4,9 +4,10 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { INIT_LOG_MARK, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { BedrockServer } from "./bedrock.ts";
 import { repoRoot } from "./paths.ts";
+import type { SkipSwitch } from "./probe-contract.ts";
 import { buildConvertedWorld } from "./scenario/run.ts";
 
-// 何も変えない関数の行を飛ばす試作（#1593）が、変換したワールドのランタイムで行を飛ばし、BE の変化に気づき、違いがあれば停止時に失敗すること。
+// 何も変えない関数の行を飛ばす経路（#1593）が、変換したワールドで既定で入り（#1881）、BE の変化に気づき、無効に戻すと全部の行を動かし、違いがあれば停止時に失敗すること。
 
 let converted: Awaited<ReturnType<typeof buildConvertedWorld>>;
 beforeAll(async () => {
@@ -30,7 +31,7 @@ beforeAll(async () => {
 });
 afterAll(() => { if (converted) rmSync(converted.work, { recursive: true, force: true }); });
 
-const run = async (skipLines: "skip" | "check", change?: (bds: BedrockServer) => Promise<unknown>) => {
+const run = async (skipLines: SkipSwitch, change?: (bds: BedrockServer) => Promise<unknown>) => {
   const logged = vi.spyOn(console, "log").mockImplementation(() => {});
   try {
     const bds = await BedrockServer.start({ world: converted.world, worldSettings: "preserve", skipLines });
@@ -41,12 +42,13 @@ const run = async (skipLines: "skip" | "check", change?: (bds: BedrockServer) =>
       await change?.(bds);
     } finally { await bds.stop().catch((error: unknown) => { failure = error; }); }
     const line = logged.mock.calls.map(([text]) => String(text)).find(text => text.startsWith("JE2BE_SKIP_COUNTS "))!;
-    return { counts: JSON.parse(line.slice("JE2BE_SKIP_COUNTS ".length)) as { ticks: number; ran: number; skipped: number; checked: number; mismatches: number }, failure };
+    return { counts: JSON.parse(line.slice("JE2BE_SKIP_COUNTS ".length)) as { on: boolean; ticks: number; ran: number; skipped: number; checked: number; mismatches: number }, failure };
   } finally { logged.mockRestore(); }
 };
 
-it("leaves out the lines that change nothing, until Bedrock changes what they read", async () => {
-  const { counts, failure } = await run("skip", async bds => {
+/** The probe of "skip" only reads the counts, so it shows what a converted world does by itself. */
+it.each(["skip", "off"] as const)("sees what Bedrock changes, with the lines that change nothing left out unless switched off: %s", async mode => {
+  const { counts, failure } = await run(mode, async bds => {
     for (const [command, holder] of [["setblock 2 -60 2 dirt", "#block"], ["tp @e[type=armor_stand,tag=stand] 8 -60 4", "#moved"], ["tag @e[type=armor_stand,tag=stand] add other", "#tagged"]] as const) {
       const seen = async () => (await bds.exec(`scoreboard players test ${holder} skips 1 1`)).result?.successCount === 1;
       expect(await seen(), holder).toBe(false);
@@ -56,6 +58,8 @@ it("leaves out the lines that change nothing, until Bedrock changes what they re
     }
   });
   expect(failure).toBeUndefined();
+  if (mode === "off") { expect(counts).toEqual({ on: false }); return; }
+  expect(counts.on).toBe(true);
   expect(counts.ticks).toBeGreaterThan(30);
   expect(counts.skipped).toBeGreaterThan(25);
 });

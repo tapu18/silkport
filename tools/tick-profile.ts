@@ -2,7 +2,7 @@
 //
 //   npm run profile:tick -- --input <配布ZIP> --out <新しいディレクトリ> [--runs 3] [--ticks 100] [--modes plain,lines,calls,capacity] [--retries 2]
 //   npm run profile:tick -- --input <配布ZIP> --out … --modes unchanged   前の tick と同じ状態を読んだ行（#1518）
-//   npm run profile:tick -- --input <配布ZIP> --out … --modes plain,skip,skipTimed,skipCheck   何も変えない行を飛ばす（#1593）
+//   npm run profile:tick -- --input <配布ZIP> --out … --modes plain,skip,skipTimed,skipCheck   何も変えない行を飛ばさないとき（plain）と、製品のまま飛ばすとき（skip。#1593・#1881）
 //   npm run profile:tick -- --input <配布ZIP> --out … --modes plain,interpreted   既定のクロージャと、解釈に戻したとき（#1627・#1718）
 //   npm run profile:tick -- --converted <…> --out … --modes plain,heavy --ticks 400   50 ms を超えた tick だけの内訳（#1833）
 //   npm run profile:tick -- --converted <…> --out … --modes play,playSkip --actions <操作の手順> --sections 始め:1,前半:13,後半:200   操作の間（#1836）
