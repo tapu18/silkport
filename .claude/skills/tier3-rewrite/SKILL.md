@@ -250,7 +250,7 @@ jq -r '.warnings[] | select(.severity == "action") | [.code, .where] | @tsv' "$W
 - 確かめた範囲。BDS でシナリオに書いた操作と観測だけで、実クライアントでは確かめていない
 - 残っている要対応の件数
 
-JSON と Markdown のレポートに採否・理由・Java との差・検証記録が出る。再変換に使う `rewrites/` を出力と一緒に残す。
+JSON と Markdown のレポートに採否・理由・Java との差・検証記録が出る。再変換に使う `rewrites/` を出力と一緒に残す。所有者に渡す一式に入れる作品では、[決まった置き場所](../../../docs/output-validation.md#所有者に渡すワールド一式1277)へ写す（`npm run handoff:worlds` がそこから取り込む）。
 
 **書き直せなかったとき**：Java のコマンドで書けなかっただけで打ち切らず、BE 側の実装も試してから未対応とする。7 で3回とも通った検証記録がなければ、`status` を `adopted` にしたり `verification` を書いたりせず、次の形の未対応の項目を `$WORK/rewrites/rewrites.json` に記入する。
 

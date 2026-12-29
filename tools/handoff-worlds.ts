@@ -1,8 +1,9 @@
 // 所有者の実クライアント確認に渡すワールド一式を作り、BDS で起動を確かめる（#1277、docs/output-validation.md）。
 //
-//   node tools/handoff-worlds.ts --map rewind-satellite=<配布ZIP|Javaワールド> --rewrites rewind-satellite=<書き直しのディレクトリ> \
-//     --actions rewind-satellite=<操作の手順の JSON> [--out <新しいディレクトリ>]
+//   node tools/handoff-worlds.ts --map rewind-satellite=<配布ZIP|Javaワールド> --actions rewind-satellite=<操作の手順の JSON> \
+//     [--rewrites rewind-satellite=<書き直しのディレクトリ> | --no-rewrites rewind-satellite] [--out <新しいディレクトリ>]
 //
+// 書き直し（Tier3）は、指定がなければ ~/.local/share/silkport/rewrites/<仮名>/rewrites にあるものを取り込む（#1884）。
 // 出力先（既定 ~/.local/share/silkport/handoff/<日付>-<コミット>/）に、代表マップ・独自クラフトの確認用ワールド・指定した配布マップの
 // .mcworld と変換レポート、BDS での観測、SHA-256 を置く。配布マップの入力名は出力に書かない（仮名だけ）。
 // BDS の観測は 2 回：プレイヤーなし（smoke:corpus と同じ）と、擬似プレイヤーを初期スポーンに入れた回（#1300）。
@@ -36,6 +37,8 @@ interface WorldSummary {
   bytes: number;
   warnings: { bySeverity: Record<string, number>; byCode: Record<string, number> };
   rewrites: { id: string; status: string; reason?: string }[];
+  /** The directory the rewrites were read from. Absent when none was used (#1884). */
+  rewritesDir?: string;
   /** Without a player, as smoke:corpus. */
   bedrock: Run;
   /** With a simulated player at the world spawn (#1300). */
@@ -69,6 +72,8 @@ const settleTicks = 100;
 const representativeActions = join(repoRoot, "packages/bridge/src/representative-map/handoff-actions.json");
 const isInside = (parent: string, path: string) => { const to = relative(parent, path); return !to.startsWith("..") && !isAbsolute(to); };
 
+const ownWorlds = ["representative-map", "crafting-recipes"];
+const dataDir = join(homedir(), ".local/share/silkport");
 const label = /^[a-z0-9][a-z0-9-]*$/;
 
 function pairs(values: string[] | undefined, option: string): Map<string, string> {
@@ -79,6 +84,24 @@ function pairs(values: string[] | undefined, option: string): Map<string, string
     if (at < 1 || !label.test(name) || !path || result.has(name)) throw new Error(`--${option} は <仮名>=<パス> の形で、仮名は英小文字・数字・ハイフン: ${option}`);
     if (!existsSync(path)) throw new Error(`--${option} ${name} の入力がありません`);
     result.set(name, resolve(path));
+  }
+  return result;
+}
+
+/** 仮名ごとの書き直しの場所。--rewrites、なければ既定の場所（<root>/<仮名>/rewrites）。--no-rewrites の仮名は入れない（#1884）。 */
+export function resolveRewrites(maps: Iterable<string>, given: ReadonlyMap<string, string>, without: readonly string[], root: string): Map<string, string> {
+  const names = [...maps];
+  for (const name of given.keys()) if (!names.includes(name)) throw new Error(`--rewrites ${name} に対応する --map がありません`);
+  for (const name of without) {
+    if (!names.includes(name)) throw new Error(`--no-rewrites ${name} に対応する --map がありません`);
+    if (given.has(name)) throw new Error(`${name} に --rewrites と --no-rewrites の両方は指定できません`);
+  }
+  const result = new Map<string, string>();
+  for (const name of names) {
+    if (without.includes(name)) continue;
+    const standard = join(root, name, "rewrites");
+    const dir = given.get(name) ?? (existsSync(join(standard, "rewrites.json")) ? standard : undefined);
+    if (dir) result.set(name, dir);
   }
   return result;
 }
@@ -100,13 +123,14 @@ function run(command: string, args: string[], env: NodeJS.ProcessEnv = {}): void
 async function main(): Promise<number> {
   const { values } = parseArgs({ options: {
     map: { type: "string", multiple: true }, rewrites: { type: "string", multiple: true },
+    "no-rewrites": { type: "string", multiple: true },
     actions: { type: "string", multiple: true }, "maps-only": { type: "boolean", default: false },
     out: { type: "string" }, ticks: { type: "string", default: "600" }, clicks: { type: "string", default: "10" },
   } });
   const maps = pairs(values.map, "map");
-  const rewrites = pairs(values.rewrites, "rewrites");
-  for (const name of rewrites.keys()) if (!maps.has(name)) throw new Error(`--rewrites ${name} に対応する --map がありません`);
-  const own = values["maps-only"] ? [] : ["representative-map", "crafting-recipes"];
+  const given = pairs(values.rewrites, "rewrites"), without = values["no-rewrites"] ?? [];
+  const rewrites = resolveRewrites(maps.keys(), given, without, join(dataDir, "rewrites"));
+  const own = values["maps-only"] ? [] : ownWorlds;
   if (!own.length && !maps.size) throw new Error("--maps-only には --map が必要です");
   const actions = new Map<string, PlayerAction[]>(own.length ? [["representative-map", readActions(representativeActions)]] : []);
   for (const [name, path] of pairs(values.actions, "actions")) {
@@ -115,7 +139,7 @@ async function main(): Promise<number> {
     if (maps.has(name) && isInside(repoRoot, path)) throw new Error(`--actions ${name} はリポジトリの外に置いてください`);
     actions.set(name, readActions(path));
   }
-  for (const name of ["representative-map", "crafting-recipes"]) if (maps.has(name)) throw new Error(`仮名 ${name} は使えません`);
+  for (const name of ownWorlds) if (maps.has(name)) throw new Error(`仮名 ${name} は使えません`);
   const ticks = Number(values.ticks);
   if (!/^\d+$/.test(values.ticks) || ticks < 1 || ticks > 72_000) throw new Error("--ticks は 1〜72000");
   const clicks = Number(values.clicks);
@@ -123,7 +147,7 @@ async function main(): Promise<number> {
 
   const head = commit();
   const date = new Date().toISOString().slice(0, 10).replaceAll("-", "");
-  const out = resolve(values.out ?? join(homedir(), ".local/share/silkport/handoff", `${date}-${head.short}${head.dirty ? "-dirty" : ""}`));
+  const out = resolve(values.out ?? join(dataDir, "handoff", `${date}-${head.short}${head.dirty ? "-dirty" : ""}`));
   if (isInside(repoRoot, out)) throw new Error("出力先はリポジトリの外にしてください（配布マップの変換結果を git に入れないため）");
   for (const input of maps.values()) {
     if (isInside(input, out)) throw new Error("出力先が入力の中にあります");
@@ -131,6 +155,10 @@ async function main(): Promise<number> {
   mkdirSync(dirname(out), { recursive: true });
   mkdirSync(out, { mode: 0o700 });
   console.log(`出力先: ${out}（コミット ${head.short}${head.dirty ? "、未コミットの変更あり" : ""}）`);
+  for (const name of maps.keys()) {
+    const dir = rewrites.get(name);
+    console.log(`${name}: 書き直しの場所 ${dir ? `${dir}${given.has(name) ? "" : "（既定の場所）"}` : without.includes(name) ? "なし（--no-rewrites）" : "なし（既定の場所にもない）"}`);
+  }
 
   // 1. 独自クラフトの確認用ワールド（#1096）。テストが Java で記録・BDS で照合した後に、同じ Java ワールドを CLI で変換して残す。
   //    vitest は自分で実サーバーのロックを取るため、ここではロックを持たずに呼ぶ。
@@ -166,7 +194,7 @@ async function main(): Promise<number> {
       const archive = join(out, file);
       const bytes = readFileSync(archive);
       const report = JSON.parse(readFileSync(`${archive}.report.json`, "utf8")) as Report;
-      const steps = actions.get(name);
+      const steps = actions.get(name), rewritesDir = rewrites.get(name);
       const runs: Run[] = [];
       for (const player of [undefined, { clicks }, ...steps ? [{ clicks: 0, actions: steps }] : []]) {
         // observe moves the world away, so each run gets its own copy.
@@ -179,7 +207,7 @@ async function main(): Promise<number> {
       const measured = {
         name, file, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length,
         warnings: { bySeverity: sorted(count(report.warnings.map((w) => w.severity))), byCode: sorted(count(report.warnings.map((w) => w.code))) },
-        rewrites: (report.rewrites ?? []).map(({ id, status, reason }) => ({ id, status, ...(reason && { reason }) })),
+        rewrites: (report.rewrites ?? []).map(({ id, status, reason }) => ({ id, status, ...(reason && { reason }) })), ...(rewritesDir && { rewritesDir }),
         bedrock, bedrockPlayer, ...(steps && { actions: steps }), ...(bedrockActions && { bedrockActions }),
       };
       const summary: WorldSummary = { ...measured, ok: passes(measured) };
@@ -216,6 +244,17 @@ function actionSummary(w: Pick<WorldSummary, "actions" | "bedrockActions">): str
   return (undone ? `${undone} / ${total} 件を行えなかった` : `${total} 件とも停止なし`) + (skipped ? `（うち ${skipped} 件は条件に合わず省いた）` : "");
 }
 
+/** 書き直しの件数・場所・採否。ホームは ~ と書く。 */
+function rewriteSummary(w: Pick<WorldSummary, "rewrites" | "rewritesDir">): string {
+  if (!w.rewrites.length && !w.rewritesDir) return "—";
+  const home = homedir();
+  const dir = w.rewritesDir?.startsWith(`${home}/`) ? `~${w.rewritesDir.slice(home.length)}` : w.rewritesDir;
+  return `${w.rewrites.length} 件${dir ? `（\`${dir}\`）` : ""}${w.rewrites.length ? "：" : ""}${w.rewrites.map((r) => `${r.id} ${r.status}`).join("、")}`;
+}
+/** 渡された作品に要対応が残っているのに、書き直しを 1 件も入れていない。判定の条件にはしない（#1884）。 */
+const lacksRewrites = (w: Pick<WorldSummary, "name" | "warnings" | "rewrites">) =>
+  !ownWorlds.includes(w.name) && (w.warnings.bySeverity.action ?? 0) > 0 && !w.rewrites.length;
+
 const percent = (n: number, total: number) => total ? `${Math.round(n / total * 1000) / 10}%` : "—";
 function started(b: Run): string {
   return b.stats ? `${b.stats.started.tick} / ${b.stats.functions}（${percent(b.stats.started.tick, b.stats.functions)}）` : "—";
@@ -244,7 +283,7 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
     "| --- | ---: | ---: | ---: | ---: | --- | --- | --- |",
   ];
   for (const w of result.worlds) {
-    rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${w.rewrites.map((r) => `${r.id} ${r.status}`).join("、") || "—"} | ${actionSummary(w)} | ${w.ok ? "通過" : "要確認"} |`);
+    rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${rewriteSummary(w)} | ${actionSummary(w)} | ${w.ok ? "通過" : "要確認"}${lacksRewrites(w) ? "（書き直しなし）" : ""} |`);
   }
   rows.push("", "## BDS の観測", "",
     "開始した関数は、観測の終わりまでに 1 回でも実行を始めた関数の数 / 同梱した関数の数。runTick は観測した tick ごとの所要時間（ms、1 ms 単位）。分岐は 1 回の実行の最大で、tick の上限と並べる。",
