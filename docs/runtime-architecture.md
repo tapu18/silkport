@@ -419,6 +419,18 @@ tick の始めなどに読んだ物を比べ直すとき、数の多い 2 つは
 - 解釈を変えるときは `closures.data.test.ts` を流す。固定の関数と乱数の関数を両方で動かし、結果・報告・変更の順・使った量・止まる場所を比べる。`JE2BE_CLOSURE_SEEDS` で回数を増やせる
 - 実測は `docs/findings/08-性能/1627-closures-switch.md` と `1718-switch-combinations.md`
 
+### 参照の切れた値を残す形（#1927）
+
+BE のスクリプトのエンジンは、参照がなくなった値をその場で放す。次の 2 つの形だけは、循環を集めるまで値が残る（[実測](findings/08-性能/1927-memory-while-playing.md)、`poc/value-release`）。
+
+- キーが消えた `WeakMap` の項目の**値**
+- 循環。自分を呼ぶ内側の関数と、自分を持つオブジェクトを参照する関数も含む
+
+循環を集める時期は、スクリプトのヒープの大きさだけで決まるとみられる（推定）。`ItemStack` のような API のオブジェクトは BDS の側に大きなメモリを持ち、その分は数えられない。そのため、毎 tick 動く経路では次の形にする。
+
+- 短い間だけ生きる物をキーにした `WeakMap` に、API のオブジェクトを入れない。付ける相手のオブジェクト自身に持たせる（`setNbtOrigin`）。長く生きる IR などをキーにするのはよい
+- 呼ばれるたびに作る関数を、名前で自分に戻さない。引数で自分を渡すか、メソッドかモジュールの関数にする
+
 ## 積み重なるアイテムの独自データ（#981）
 
 BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・`item_name`・`enchantment_glint_override`、旗の `banner_patterns`・`tooltip_display`）は、アイテムごとに `serializeStorage` の JSON 1 つで持つ。積み重ならないアイテムは動的プロパティ `je2be:item_components` に入れる。BE は積み重なるアイテムに動的プロパティを許さないので、説明の `{"translate":"§r","with":["<JSON>"]}` に入れる（#980 で承認、[実測](findings/04-Script-API/966-stackable-item-data.md)）。読み書きは `packages/core/src/features/item/lore-data.ts`。
