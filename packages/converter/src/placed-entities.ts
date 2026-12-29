@@ -357,11 +357,13 @@ function placeDisplay(entity: NbtCompound, type: string, dataVersion: number | u
   }
   if (new TextEncoder().encode(encoded).length > DISPLAY_NBT_BYTES) return { error: "表示エンティティの NBT が動的プロパティの上限を超える" };
   // display.ts の displayWarnings と同じ範囲（#461）。
-  const omitted: [string, string][] = [["display", type === "minecraft:text_display"
-    ? "表示エンティティの見た目: 文字は TextPrimitive で近似する（文字・背景・奥行き・回転・一様な拡大まで。不透明度・配置・折り返し・四元数の回転・一様でない拡大・billboard の向きは異なる）。補間・明るさ・影は再現しない"
-    : "表示エンティティの見た目: 対応するアイテム・ブロックを生成リソースパックで近似する。補間・明るさ・影・カリングは再現しない"]];
-  if (type !== "minecraft:text_display") {
+  const omitted: [string, string][] = [];
+  if (type === "minecraft:text_display") {
+    omitted.push(["display", "表示エンティティの見た目: 文字は TextPrimitive で近似する（文字・背景・奥行き・回転・一様な拡大まで。不透明度・配置・折り返し・四元数の回転・一様でない拡大・billboard の向きは異なる）。補間・明るさ・影は再現しない"]);
+  } else {
     const projection = displayModel(type, normalized, itemModels);
+    // An empty display shows nothing in Java either. One without a model has its own warning (#1905).
+    if (projection.model ?? projection.packed) omitted.push(["display", "表示エンティティの見た目: 対応するアイテム・ブロックを生成リソースパックで近似する。補間・明るさ・影・カリングは再現しない"]);
     for (const reason of projection.warnings) omitted.push(["display", `表示エンティティの見た目: ${reason}`]);
     const pitch = list(child(entity, "Rotation"))[1];
     if ((projection.model ?? projection.packed) && pitch && number(pitch)) omitted.push(["Rotation", "表示エンティティの見た目: 個体の pitch は保持するが描画には反映しない"]);

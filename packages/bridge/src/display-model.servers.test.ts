@@ -12,6 +12,7 @@ const config = JSON.parse(readFileSync(new URL("../../../tools/servers.json", im
 const chunkerJar = join(paths.servers, "tools", `chunker-cli-${config.chunker.version}.jar`);
 const functionCommand = "function display:spawn";
 const changeCommand = "function display:change", hideCommand = "function display:hide";
+const pickCommand = "function display:pick", clearCommand = "function display:clear";
 const summoned = [
   'execute positioned 8 -50 8 run summon block_display ~ ~ ~ {Tags:["upper"],block_state:{id:"minecraft:oak_slab",properties:{type:"top",waterlogged:"false"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f]}}',
   'summon item_display 12 -50 8 {Tags:["unsupported"],item:{id:"minecraft:shield",count:1}}',
@@ -20,6 +21,8 @@ const placed = [
   'summon item_display 2 -50 8 {Tags:["as_apple"],item:{id:"minecraft:shield",count:1,components:{"minecraft:item_model":"minecraft:apple"}}}',
   'summon item_display 4 -50 8 {Tags:["sword"],item:{id:"minecraft:diamond_sword",count:1,components:{"minecraft:custom_data":{probe:7s},"minecraft:custom_model_data":{floats:[1f]}}}}',
   'summon block_display 6 -50 8 {Tags:["log"],block_state:{id:"minecraft:oak_log",properties:{axis:"x"}}}',
+  // Empty until a command copies an item from storage (#1905).
+  'summon item_display 14 -50 8 {Tags:["slot"],transformation:{translation:[0f,0f,0f],scale:[0.5f,0.5f,0.5f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}',
 ];
 
 interface Snapshot { id: string; tag: string; type: string; model: number | null; nbt: string }
@@ -35,6 +38,14 @@ it("converts saved and summoned display models and reads back model selections a
       "return 1",
     ],
     "display:hide": ['data remove entity @e[tag=as_apple,limit=1] item', "return 1"],
+    "display:pick": [
+      'data modify storage display:q all set value [{part:{id:"minecraft:iron_ingot"}},{part:{id:"minecraft:diamond"}},{part:{id:"minecraft:stick"}}]',
+      "execute store result storage display:q pick.index int 1 run random value 0..2",
+      "function display:show with storage display:q pick",
+      "return 1",
+    ],
+    "display:show": ["$data modify entity @e[tag=slot,limit=1] item set from storage display:q all[$(index)].part"],
+    "display:clear": ["data modify entity @e[tag=slot,limit=1] item set value {}", "return 1"],
   }};
   const dir = mkdtempSync(join(paths.servers, "display-model-"));
   let bds: BedrockServer | undefined;
@@ -58,7 +69,7 @@ it("converts saved and summoned display models and reads back model selections a
           normalized.set(first.value, prepareDisplay(type.value, entity));
         }
       }
-      expect([...normalized.keys()].sort()).toEqual(["as_apple", "log", "sword", "unsupported", "upper"]);
+      expect([...normalized.keys()].sort()).toEqual(["as_apple", "log", "slot", "sword", "unsupported", "upper"]);
       for (const tag of ["upper", "unsupported"]) expect(await java.exec(`kill @e[tag=${tag}]`)).toContain("Killed");
       expect(await java.exec(`setblock 10 -60 8 minecraft:command_block{Command:'summon block_display ~ ~ ~ {block_state:"minecraft:dirt"}'}`))
         .toContain("Changed the block");
@@ -87,7 +98,7 @@ it("converts saved and summoned display models and reads back model selections a
     writeFileSync(bpManifestPath, JSON.stringify(bpManifest));
 
     const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});
-    const runs = Object.fromEntries([functionCommand, changeCommand, hideCommand].map(command => {
+    const runs = Object.fromEntries([functionCommand, changeCommand, hideCommand, pickCommand, clearCommand].map(command => {
       const parsed = parser.parse(command);
       if (!parsed.ok) throw Error(parsed.error.message);
       return [command, serializeCommandIR({grammarVersion: config.java.version, textFormat: "snbt", ir: toCommandIR(command, parsed.nodes)})];
@@ -115,24 +126,25 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
     expect(await probe(bds, "run", {command: functionCommand})).toMatchObject({success: true});
     const before = await probe<Snapshot[]>(bds, "snapshot");
     expect(before.map(({tag, type}) => [tag, type])).toEqual([
-      ["as_apple", "je2be:item_display"], ["log", "je2be:block_display"], ["sword", "je2be:item_display"],
+      ["as_apple", "je2be:item_display"], ["log", "je2be:block_display"], ["slot", "je2be:item_display"], ["sword", "je2be:item_display"],
       ["unsupported", "je2be:item_display"], ["upper", "je2be:block_display"],
     ]);
     const client = (kind: string) => JSON.parse(readFileSync(join(resource, "entity", `${kind}.entity.json`), "utf8"))["minecraft:client_entity"].description;
     const refs = (kind: string) => client(kind).textures;
-    const [apple, log, sword, unsupported, upper] = before as [Snapshot, Snapshot, Snapshot, Snapshot, Snapshot];
+    const [apple, log, slot, sword, unsupported, upper] = before as [Snapshot, Snapshot, Snapshot, Snapshot, Snapshot, Snapshot];
     expect(refs("item_display")[`model_${apple.model}`]).toBe("textures/items/apple");
     expect(refs("block_display")[`model_${log.model}`]).toBe("textures/blocks/log_oak");
     expect(refs("block_display")[`model_${log.model}_1`]).toBe("textures/blocks/log_oak_top");
     expect(refs("item_display")[`model_${sword.model}`]).toBe("textures/items/diamond_sword");
     expect(refs("block_display")[`model_${upper.model}`]).toBe("textures/blocks/planks_oak");
     expect(Object.values(refs("block_display"))).toContain("textures/blocks/dirt");
-    const geometry = JSON.parse(readFileSync(join(resource, "models/entity/block_display.geo.json"), "utf8"))["minecraft:geometry"];
-    const cubes = (key: string) => geometry.find((g: {description: {identifier: string}}) =>
-      g.description.identifier === client("block_display").geometry[key]).bones[0].cubes;
+    const cubesOf = (kind: string, key: string) => JSON.parse(readFileSync(join(resource, `models/entity/${kind}.geo.json`), "utf8"))["minecraft:geometry"]
+      .find((g: {description: {identifier: string}}) => g.description.identifier === client(kind).geometry[key]).bones[0].cubes;
+    const cubes = (key: string) => cubesOf("block_display", key);
     expect(Object.keys(cubes(`model_${log.model}_1`)[0].uv)).toEqual(["east", "west"]);
     expect(cubes(`model_${upper.model}`)).toMatchObject([{origin: [-20, 24, 0], size: [16, 16, 16]}]);
     expect(unsupported.model).toBe(0);
+    expect(slot.model).toBe(0);
     for (const saved of before) expect(deserializeStorage(saved.nbt), saved.tag).toEqual(normalized.get(saved.tag));
 
     // Writes select the models collected from the written values (#890).
@@ -143,6 +155,18 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
     expect(refs("block_display")[`model_${model("log")}`]).toBe("textures/blocks/stone");
     // Written away and back in one tick. No model was generated for its transformation, so the untransformed one stays.
     expect(model("sword")).toBe(sword.model);
+
+    // The item that a macro picks at random from storage has a model of the display's own size (#1905).
+    for (let round = 0; round < 6; round++) {
+      expect(await probe(bds, "run", {command: pickCommand})).toMatchObject({success: true});
+      const shown = (await probe<Snapshot[]>(bds, "snapshot")).find(saved => saved.tag === "slot")!;
+      const item = child(deserializeStorage(shown.nbt), "item"), id = child(item, "id")?.value as string;
+      expect(["minecraft:iron_ingot", "minecraft:diamond", "minecraft:stick"]).toContain(id);
+      expect(refs("item_display")[`model_${shown.model}`]).toBe(id.replace("minecraft:", "textures/items/"));
+      expect(cubesOf("item_display", `model_${shown.model}`)).toMatchObject([{origin: [-4, -4, 0], size: [8, 8, 0]}]);
+      expect(await probe(bds, "run", {command: clearCommand})).toMatchObject({success: true});
+      expect((await probe<Snapshot[]>(bds, "snapshot")).find(saved => saved.tag === "slot")!.model).toBe(0);
+    }
 
     bds = await bds.restart();
     await expect.poll(() => probe(bds!, "snapshot"), {timeout: 30_000}).toEqual(changed);
