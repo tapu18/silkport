@@ -3,14 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, paths, rewriteResources } from "@je2be/bridge";
-import { convertWorld } from "@je2be/converter";
+import { convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { nbtToPlain, parseSnbt } from "@je2be/core";
 import { loadScenarioDatapack, startScenarioJava } from "../../bridge/src/scenario/datapack.ts";
 import { scenarioJavaVersion } from "../../bridge/src/scenario/java-version.ts";
 
 // #1865: what `loot give` hands out with `set_components` in adventure mode: the blocks an item names, and what it breaks and
 // places. The scenarios convert/loot-adventure* cover the puzzle around it.
-const config = JSON.parse(readFileSync(new URL("../../../tools/servers.json", import.meta.url), "utf8")) as {chunker: {version: string}};
+const config = JSON.parse(readFileSync(new URL("../../../tools/servers.json", import.meta.url), "utf8")) as {java: {version: string}; chunker: {version: string}};
 const chunkerJar = join(paths.servers, "tools", `chunker-cli-${config.chunker.version}.jar`);
 const bot = "LootBot";
 /** The floor is the top of the flat world, and the bot stands right before the block it uses. */
@@ -97,7 +97,9 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   const p = spawnSimulatedPlayer({dimension: dim, x: 8.5, y: -60, z: 8.6}, "${bot}", GameMode.Survival);
   await system.waitTicks(5);
   const source = "function probe:gear";
-  main.session.execute({source, context: [], command: {name: "function", nodes: [{kind: "argument", name: "name", start: 9, end: source.length, value: {kind: "resource", id: "probe:gear", tag: false}}]}});
+  const run = main.session.execute({source, context: [], command: {name: "function", nodes: [{kind: "argument", name: "name", start: 9, end: source.length, value: {kind: "resource", id: "probe:gear", tag: false}}]}});
+  // A function without a return value has no result.
+  if (run.status !== "executed" || !run.core.success && run.core.error !== "no result") throw Error("function failed: " + JSON.stringify(run));
   await system.waitTicks(5);
   const slots = p.getComponent("minecraft:inventory").container;
   const held = () => Array.from({length: slots.size}, (_, slot) => slots.getItem(slot)).filter(stack => stack)
@@ -138,6 +140,8 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
 }
 
 it.each([["1.20.5", "1.20.5"], ["the fixed version", undefined]])("gives items that break and are placed on the blocks of Java %s in adventure mode (#1865)", async (_, version) => {
+  // The conversion reads the commands with the grammar of the world's version, which a fresh checkout does not have.
+  await setupJavaGrammar(javaGrammarSources().find(source => source.version === (version ?? config.java.version))!);
   const work = mkdtempSync(join(tmpdir(), "je2be-loot-adventure-"));
   try {
     const java = await recordJava(version, join(work, "java"));
