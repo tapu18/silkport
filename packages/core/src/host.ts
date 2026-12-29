@@ -89,7 +89,7 @@ export type { BudgetDiagnostic, BudgetExceeded, ExecutionBudget, LineObserver, O
 export { CLOSURE_DEPTH, LineClosures } from "./runtime/closures.ts";
 export type { LineKind } from "./runtime/closures.ts";
 export { dimensionId, entityTarget, facingRotation, hasBedrockDimension, hasTag, selectEntities, selectRuntimeEntities, resolvePosition } from "./runtime/context.ts";
-export type { Block, BlockNbtRead, EntityHint, EntityRelation, EntityTransform, ExecutionContext, ExecutionHost, FunctionLine, ItemNbtWrite, Position, RewardCall, Rotation, RuntimeEntity } from "./runtime/context.ts";
+export type { Block, BlockNbtRead, EntityHint, EntityRange, EntityRelation, EntityTransform, ExecutionContext, ExecutionHost, FunctionLine, ItemNbtWrite, Position, RewardCall, Rotation, RuntimeEntity } from "./runtime/context.ts";
 export { loadDatapacks } from "./runtime/datapacks.ts";
 export type { Datapacks } from "./runtime/datapacks.ts";
 export type { InitPackData, ObjectiveData, ObjectiveEntry, PlacedEntity, SavedForceloadArea, ScoreDisplayData } from "./runtime/init-pack.ts";
