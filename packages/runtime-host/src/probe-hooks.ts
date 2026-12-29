@@ -1,7 +1,6 @@
-import type { LineObserver, RuntimeState } from "@je2be/core/host";
+import type { RuntimeState } from "@je2be/core/host";
 import type { FailureCode } from "./diagnostics.ts";
-import type { EntityRoster } from "./entity-roster.ts";
-import type { SelectionObserver } from "./selected-targets.ts";
+import type { SkipOptions } from "./line-skips.ts";
 
 // 計測・検証用のフック（#968）。変換したワールドでは空のままで、probe/ のエントリだけがワールドの読み込み前に入れる。
 
@@ -40,22 +39,13 @@ export interface ReuseObserver {
 }
 export type ReuseKind = "entities" | "entity" | "block states" | "block nbt" | "decoded nbt" | "entity data" | "java uuid" | "scores" | "no pots" | "macro lines";
 
-/** Leaves out function lines that would change nothing (#1593, `probe/line-skips.ts`). Works between `begin` and `end` of a tick. */
-export interface LineSkipper extends LineObserver, SelectionObserver {
-  begin(): void;
-  end(): void;
-  /** Something outside the host operations may have changed the world. */
-  worldChanged(): void;
-  /** The entity with this ID has another one now (#1877), also while a host operation runs. */
-  replaced(id: string): void;
-  /** Run work of the session that is not the running line's, such as projecting scores. */
-  aside<T>(run: () => T): T;
-}
-
 export const probeHooks: {
   smoke?: SmokeObserver; tick?: TickObserver; reuse?: ReuseObserver;
-  /** Called once the session has set up its host. */
-  skip?: (state: RuntimeState, roster: EntityRoster) => LineSkipper;
+  /**
+   * False runs every function line, also those that would change nothing (#1593, #1881). Options add to those of the
+   * product, to compare such lines or to time the parts. Read once by each session.
+   */
+  skips?: false | Partial<Omit<SkipOptions, "list" | "killed">>;
   /** False interprets functions instead of running them as closures (#1627, #1718). Read once by each session. */
   closures?: boolean;
 } = {};

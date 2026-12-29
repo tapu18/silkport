@@ -47,10 +47,13 @@ export interface ReuseConfig { mismatch: string; counts: string; request: string
 export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "interpreted" | "heavy" | "play" | "playSkip";
 /** Steps of the operations from the 0-based `from` up to the next section. */
 export interface ActionSection { name: string; from: number }
-/** Leaving out function lines that would change nothing (#1593): the counts of `probe/line-skips.ts`, and mismatches of a check. */
+/** Leaving out function lines that would change nothing (#1593): the counts of `line-skips.ts`, and mismatches of a check. */
 export interface SkippedLines { counts: Record<string, unknown>; mismatches: string[]; /** Mean µs of single steps, measured after the window. */ steps?: Record<string, number> }
-/** `check` runs every line and compares those that would be left out. */
-export interface SkipConfig { mode: "skip" | "check"; mismatch: string; counts: string; request: string }
+/** `off` runs every line, `check` also compares those that would be left out, and `skip` keeps what the product does. Each answers the counts. */
+export type SkipSwitch = "off" | "skip" | "check";
+/** What the "skip-lines" probe answers: `on` is false when nothing is left out, and then there are no counts. */
+export interface SkipAnswer { on: boolean; [count: string]: unknown }
+export interface SkipConfig { mode: SkipSwitch; mismatch: string; counts: string; request: string }
 /** Functions run as closures (#1627): `kinds` and `reasons` count lines, `refused` the functions that stay interpreted. */
 export interface ClosureCounts { on: boolean; /** Calls from the interpreter. */ entered: number; assembled: number; /** Expansions of macro functions (#1856). */ expansions: number; /** Calls of macro functions that found their expansion, and that made one. */ macros: { reused: number; made: number; lines: number }; kinds: Record<string, number>; reasons: Record<string, number>; refused: Record<string, number> }
 /** `on: false` interprets every function; `true` keeps the closures of the product and only answers the counts. */
@@ -131,7 +134,7 @@ export interface PlaySection {
   peaks: TickLines;
   /** Commands the core ran in the timed ticks, likewise. */
   instructions: [usual: number, peaks: number];
-  /** "playSkip": the counts of `probe/line-skips.ts`. */
+  /** "playSkip": the counts of `line-skips.ts`. */
   skipped?: Record<string, unknown>;
 }
 export interface PlayTicks {

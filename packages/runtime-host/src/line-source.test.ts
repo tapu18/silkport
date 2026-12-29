@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { namedTags, usesPosition } from "./line-source.ts";
+import { usesPosition } from "./line-source.ts";
+import { namedTags } from "./probe/named-tags.ts";
 
 it.each([
   ["scoreboard players add #a b 1", false],

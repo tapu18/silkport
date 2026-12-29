@@ -15,8 +15,9 @@ import { entityProfile, resetEntityProfile } from "./entity-profile.ts";
 import { probeHooks } from "../../packages/runtime-host/src/probe-hooks.ts";
 import { datapacks, nativeCommands, blockStates } from "./fixture.js";
 
-// 記録と同じ、解釈の費用を測る。製品は既定でクロージャを使う（#1718）。
+// 記録と同じ、全部の行を解釈する費用を測る。製品は既定でクロージャを使い（#1718）、何も変えない行を飛ばす（#1881）。
 probeHooks.closures = false;
+probeHooks.skips = false;
 
 type Setup = {entities: number; matched: number};
 const dimension = () => world.getDimension("overworld");
