@@ -42,7 +42,7 @@ npm run smoke:corpus -- --input worlds --player --out /tmp/smoke-2 --previous /t
 1 本のワールドが 1 tick に何へ時間を使うかは、`npm run profile:tick` で測る。性能の変更の前後を比べるときも、これを使う。
 
 ```sh
-npm run profile:tick -- --input <配布ZIP> --out <新しいディレクトリ> [--runs 3] [--ticks 100] [--modes plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,interpreted,heavy] [--retries 2]
+npm run profile:tick -- --input <配布ZIP> --out <新しいディレクトリ> [--runs 3] [--ticks 100] [--modes plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,interpreted,heavy,play,playSkip] [--retries 2]
 npm run profile:tick -- --converted <変換済みワールドのディレクトリ> --out <新しいディレクトリ>
 ```
 
@@ -58,6 +58,13 @@ npm run profile:tick -- --converted <変換済みワールドのディレクト�
 | `skip`・`skipTimed`・`skipCheck` | 何も変えない行を飛ばす試作（#1593）。`skip` は飛ばした数と `runTick`、`skipTimed` はさらに比べ直しなどの部分の時間と、走らせた行の時間を理由ごとに、`skipCheck` は飛ばすはずの行も動かして結果の違いを出す。`--modes` に書いたときだけ流す。`plain` と比べるのは `skip` | `--runs`（`skipCheck` は 1） |
 | `interpreted` | 関数を、既定のクロージャ（#1627・#1718）でなく解釈で動かしたときの `runTick`。`plain` と比べる。`--modes` に書いたときだけ流す | `--runs` |
 | `heavy` | `runTick` が 50 ms を超えた tick だけの排他時間（#1833）。部分（解釈は、直前に終わったホスト操作でさらに分ける）、名前を除いた行の形、関数ごとに、重い tick 1 回の平均で出す。中央値が小さく、一部の tick だけが重い作品に使う。`report.json` には全 tick の `runTick` も残る。`--modes` に書いたときだけ流す | `--runs` |
+| `play`・`playSkip` | 操作の手順を流している間の `runTick`（#1836）。`--actions` に手順、`--sections` に範囲（`<名前>:<最初の手順の番号>` を「,」でつなぐ）を書く。範囲ごとに中央値・95%・50 ms を超えた割合・TPS を出す。`play` は、乱数で選んだ半分の tick だけ `heavy` と同じ内訳を計時し、時間の分布は残りの半分から出す。内訳は 150 ms 以下の tick と超えた tick に分ける。`playSkip` は `skip` と同じく行を飛ばし、分布と飛ばした数だけを出す | 1（プレイヤーありだけ。測り直さない） |
+
+操作の間を測る例。手順のファイルは 1 本 1,000 件までなので、長い手順は分けて `--actions` を並べる。計測以外の CPU は範囲ごとに出る。
+
+```sh
+npm run profile:tick -- --converted <変換済みワールド> --out <新しいディレクトリ> --modes play --actions <手順1.json> --actions <手順2.json> --sections "始め:1,前半:13,後半:1200"
+```
 
 `unchanged` と `interpreted` のほかは、製品と同じくクロージャで動かす。`unchanged` は、行の境界を解釈の側に差し込むので解釈で動かす。組み立てた関数と行の数は、どの種類でも `report.md` に出る。#1718 より前の `plain`・`skip`・`skipTimed` は解釈の値で、当時の `closures`・`closuresSkip`・`closuresSkipTimed` が今のこの 3 つに当たる。
 

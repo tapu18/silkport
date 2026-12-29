@@ -1,6 +1,6 @@
 import * as server from "@minecraft/server";
 import { system, world } from "@minecraft/server";
-import type { ApiCalls, CapacityLevel, HeavyTicks, HostCalls, ProfileMode, TickLines, TickProfile } from "../../../bridge/src/probe-contract.ts";
+import type { ActionSection, ApiCalls, CapacityLevel, HeavyTicks, HostCalls, PlaySection, PlayTicks, ProfileMode, TickLines, TickProfile } from "../../../bridge/src/probe-contract.ts";
 import { probeHooks, session } from "../main.js";
 import { closureCounts } from "./closure-counts.ts";
 import { exclusiveTime } from "./exclusive-time.ts";
@@ -20,6 +20,8 @@ import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 //   of the lines are found in the interpreter
 // - "skip", "skipTimed", "skipCheck": lines that would change nothing are left out (#1593, line-skips.ts); with the time of
 //   its parts; or run anyway and compared
+// - "play": the time of the ticks while the player does the operations, by section, and in a random half of the ticks the
+//   exclusive time by line (#1836). "playSkip": only the time, with the lines left out as in "skip"
 // - "capacity": the tick rate when a script callback takes a given time, with the runtime stopped
 
 export interface TickProfiler {
@@ -44,14 +46,36 @@ function lines(): TickProfiler {
     start: now => times.start(now),
     end() {
       times.end();
-      for (const [key, [ms, calls]] of Object.entries(times.take())) {
-        const entry = total[key] ??= [0, 0];
-        entry[0] += ms; entry[1] += calls;
-      }
+      addTo(total, times.take());
     },
     finish: async () => ({lines: total}),
   };
 }
+
+/** The form of each line in the keys of `lines`. */
+function shapesOf(lines: readonly TickLines[]): Record<string, string> {
+  const {functions} = session!.state, shapes: Record<string, string> = {};
+  for (const key of new Set(lines.flatMap(one => Object.keys(one)))) {
+    const name = key.slice(0, key.indexOf(" ")), at = name.lastIndexOf(":");
+    if (at < 0 || shapes[name]) continue;
+    const read = functions.read(name.slice(0, at));
+    if (!read?.ok) continue;
+    const number = Number(name.slice(at + 1)), ir = read.lines[read.numbers ? read.numbers.indexOf(number) : number - 1];
+    if (ir) shapes[name] = lineShape(ir);
+  }
+  return shapes;
+}
+/** Calls `count` with the commands that the core ran. */
+function countInstructions(count: (commands: number) => void): void {
+  const {host} = session!.state, charged = host!.executionCharged;
+  host!.executionCharged = (...args) => { count(args[0]); charged?.apply(host, args); };
+}
+const addTo = (total: TickLines, taken: TickLines) => {
+  for (const [key, [ms, calls]] of Object.entries(taken)) {
+    const entry = total[key] ??= [0, 0];
+    entry[0] += ms; entry[1] += calls;
+  }
+};
 
 const heavyLimit = 50;
 
@@ -63,8 +87,7 @@ function heavy(): TickProfiler {
     start(now) {
       if (!watched) {
         watched = true;
-        const {host} = session!.state, charged = host!.executionCharged;
-        host!.executionCharged = (...args) => { instructions += args[0]; charged?.apply(host, args); };
+        countInstructions(commands => { instructions += commands; });
       }
       began = now;
       instructions = 0;
@@ -76,19 +99,10 @@ function heavy(): TickProfiler {
       const taken = times.take();
       total.series.push(ms);
       total.instructions[isHeavy ? 0 : 1] += instructions;
-      if (isHeavy) for (const [key, [ms, calls]] of Object.entries(taken)) {
-        const entry = total.lines[key] ??= [0, 0];
-        entry[0] += ms; entry[1] += calls;
-      }
+      if (isHeavy) addTo(total.lines, taken);
     },
     async finish() {
-      const {functions} = session!.state;
-      for (const key of Object.keys(total.lines)) {
-        const name = key.slice(0, key.indexOf(" ")), at = name.lastIndexOf(":"), read = at < 0 ? undefined : functions.read(name.slice(0, at));
-        if (!read?.ok) continue;
-        const number = Number(name.slice(at + 1)), ir = read.lines[read.numbers ? read.numbers.indexOf(number) : number - 1];
-        if (ir) total.shapes[name] = lineShape(ir);
-      }
+      total.shapes = shapesOf([total.lines]);
       return {heavy: total};
     },
   };
@@ -354,6 +368,61 @@ function skip(mode: ProfileMode): TickProfiler {
 }
 const structuredCopy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
+const peakLimit = 150;
+
+/** Which step of the operations runs now. Set by smoke-corpus.ts. */
+export const playing = {step: 0};
+
+function play(sections: readonly ActionSection[], leaveOut: boolean): TickProfiler {
+  let skips: LineSkips | undefined, before: SkipCounts | undefined;
+  if (leaveOut) probeHooks.skip = (state, roster) => skips = new LineSkips(state, {mode: "skip", timed: false, list: hint => roster.select(hint), report: () => {}});
+  const times = leaveOut ? undefined : exclusiveTime({operation, divideCore: true});
+  const result: PlayTicks = {peak: peakLimit, sections: [], shapes: {}};
+  let current: PlaySection | undefined, at = -1, since0 = 0, began = 0, timing = false, watched = false, instructions = 0;
+  // Not Math.random, which the functions of the work may use.
+  let seed = 0x1836;
+  const half = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed & 1) === 1; };
+  const close = (now: number) => {
+    if (!current) return;
+    current.ms = now - since0;
+    if (skips) { const after = structuredCopy(skips.result()); current.skipped = since(before!, after); before = after; }
+  };
+  return {
+    start(now) {
+      if (!watched) {
+        watched = true;
+        if (times) countInstructions(commands => { instructions += commands; });
+        if (skips) before = structuredCopy(skips.result());
+      }
+      if (at + 1 < sections.length && playing.step >= sections[at + 1]!.from) {
+        close(now);
+        since0 = now;
+        current = {name: sections[++at]!.name, ms: 0, plain: [], timed: [], usual: {}, peaks: {}, instructions: [0, 0]};
+        result.sections.push(current);
+      }
+      instructions = 0;
+      timing = !!times && half();
+      if (timing) times!.start(now);
+      began = now;
+    },
+    end() {
+      const ms = Date.now() - began;
+      if (!timing) { current?.plain.push(ms); return; }
+      times!.end();
+      const taken = times!.take(), peak = ms > peakLimit;
+      if (!current) return;
+      current.timed.push(ms);
+      current.instructions[peak ? 1 : 0] += instructions;
+      addTo(peak ? current.peaks : current.usual, taken);
+    },
+    async finish() {
+      close(Date.now());
+      result.shapes = shapesOf(result.sections.flatMap(({usual, peaks}) => [usual, peaks]));
+      return {play: result};
+    },
+  };
+}
+
 const levels = [0, 10, 20, 30, 35, 40, 45, 50, 60, 0], levelTicks = 100;
 
 function capacity(): TickProfiler {
@@ -381,11 +450,11 @@ function capacity(): TickProfiler {
   };
 }
 
-export function tickProfiler(mode: ProfileMode, ticks: number): TickProfiler {
-  const profiler = profilerOf(mode, ticks);
+export function tickProfiler(mode: ProfileMode, ticks: number, sections: readonly ActionSection[] = []): TickProfiler {
+  const profiler = mode === "play" || mode === "playSkip" ? play(sections, mode === "playSkip") : profilerOf(mode, ticks);
   return {...profiler, finish: async () => ({closures: closureCounts(session!.state), ...await profiler.finish()})};
 }
-function profilerOf(mode: ProfileMode, ticks: number): TickProfiler {
+function profilerOf(mode: Exclude<ProfileMode, "play" | "playSkip">, ticks: number): TickProfiler {
   switch (mode) {
     case "interpreted": probeHooks.closures = false; // falls through
     case "plain": return {start() {}, end() {}, finish: async () => ({})};

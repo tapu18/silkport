@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { GRAMMAR_NOT_INSTALLED, uninstalledGrammarWarning, VERSION_OUT_OF_RANGE } from "@je2be/converter";
 import { nbt, readBedrockLevelDat, writeBedrockLevelDat } from "@je2be/core";
 import { defaultExecutionBudget } from "@je2be/core/host";
-import type { ActionResult, PlayerAction, SmokeClick, SmokeItem, SmokeStats, ProfileMode, TickProfile } from "../packages/bridge/src/probe-contract.ts";
+import type { ActionResult, ActionSection, PlayerAction, SmokeClick, SmokeItem, SmokeStats, ProfileMode, TickProfile } from "../packages/bridge/src/probe-contract.ts";
 import { verifyReuse } from "../packages/bridge/src/bedrock.ts";
 import { installPackProbe } from "../packages/bridge/src/pack-probe.ts";
 import { createSpawnedPlayerPack } from "../packages/bridge/src/simulated-player.ts";
@@ -76,6 +76,8 @@ const add = (counts: Counts, code: string, n = 1) => { counts[code] = (counts[co
 const byPhase = <T>(make: () => T): Record<Phase, T> => ({startup: make(), load: make(), tick: make()});
 
 export type Observation = NonNullable<WorldResult["bedrock"]>;
+/** `sectionCpu`: as `otherCpu`, for each section of the operations that ended (#1836). */
+export interface Profiled { profile?: TickProfile; otherCpu?: OtherCpu; sectionCpu?: (OtherCpu | null)[] }
 
 /** Adds one `line` or `reason` record of the probe. Anything but fixed names and counts is ignored. */
 export function recordFailure(result: Pick<Observation, "failedLines" | "failureReasons">, fields: readonly (string | undefined)[]): void {
@@ -137,7 +139,7 @@ function addSpawnedPlayer(world: string, dat: ReturnType<typeof readBedrockLevel
  * `profile` takes one measurement of tools/tick-profile.ts instead of the stage timing (#1443), and adds the CPU time that
  * other processes used in the window (#1560).
  */
-export async function observe(world: string, bdsDir: string, ticks: number, player?: {clicks: number; actions?: PlayerAction[]}, profile?: ProfileMode): Promise<Observation & {profile?: TickProfile; otherCpu?: OtherCpu}> {
+export async function observe(world: string, bdsDir: string, ticks: number, player?: {clicks: number; actions?: PlayerAction[]; sections?: ActionSection[]}, profile?: ProfileMode): Promise<Observation & Profiled> {
   const marker = installProbe(world, ticks, player && {name: simulatedPlayerName, ...player}, profile);
   // After the other probe, as BedrockServer does. The times of such a run are not the product's.
   const reuse = verifyReuse() ? {mismatch: marker + "reuse_mismatch ", counts: marker + "reuse_counts ", request: "je2be:reuse"} : undefined;
@@ -164,7 +166,7 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
     .concat(Object.entries(options).map(([key, value]) => `${key}=${value}`)).join("\n"));
   const installed = join(bdsDir, "worlds", "smoke");
   renameSync(world, installed);
-  const result: Observation & {profile?: TickProfile; otherCpu?: OtherCpu} = {
+  const result: Observation & Profiled = {
     loaded: false, packStarted: false, loadCompleted: false, observationCompleted: false, ticks: null, contentErrors: 0,
     errors: byPhase(() => ({})), failedLines: byPhase(() => ({})), failureReasons: byPhase(() => ({})), tickTag: null, repeatObserved: null, stats: null, slowTicks: 0,
     ...(player && {player: {spawned: false, inventory: null, candidates: null, clicks: [], clicksCompleted: false, ...(player.actions && {actions: [], actionsCompleted: false})}}),
@@ -177,6 +179,15 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
   let cpuStart: CpuSample | undefined;
   const cpuNow = () => sampleCpu([proc.pid, process.pid]);
   const cpuEnd = () => { const other = otherCpu(cpuStart, cpuNow()); if (other) result.otherCpu = other; };
+  // The sections of the operations: the CPU time from the last border to this one.
+  const sections = player?.sections, steps = player?.actions?.length ?? 0;
+  let border: CpuSample | undefined;
+  const sectionCpu = (done: number) => {
+    if (!sections || done !== steps && !sections.some(({from}) => from === done)) return;
+    const now = cpuNow();
+    (result.sectionCpu ??= []).push(otherCpu(border, now) ?? null);
+    border = now;
+  };
   proc.onLine(line => {
     // The capacity is measured after the window.
     if (profile === "capacity" && line.includes(marker + "profile_done")) cpuEnd();
@@ -199,7 +210,7 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
       if (event === "click_error") seen.error = json;
       if (event === "click_done") seen.clicksCompleted = true;
       // A slow tick warns before the probe reports the action it belongs to.
-      if (event === "action") { seen.actions?.push({...JSON.parse(json) as ActionResult, slowTicks: slowSince, ...(stopReason && {stopReason})}); slowSince = 0; }
+      if (event === "action") { seen.actions?.push({...JSON.parse(json) as ActionResult, slowTicks: slowSince, ...(stopReason && {stopReason})}); slowSince = 0; sectionCpu(seen.actions?.length ?? 0); }
       if (event === "action_error") seen.error = json;
       if (event === "action_done") seen.actionsCompleted = true;
       if (event === "inventory") seen.inventory = JSON.parse(json) as PlayerObservation["inventory"];
@@ -227,7 +238,7 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
     if (event === "load" || event === "tick") phase = event;
     if (event === "tick") result.loadCompleted = true;
     if (event === "tick" && profile) cpuStart = cpuNow();
-    if (event === "done" && profile) cpuEnd();
+    if (event === "done" && profile) { cpuEnd(); border = cpuNow(); }
     if (event === "init_failed") add(result.errors[phase], "INITIALIZATION_FAILED");
     if (event === "tick_stopped") add(result.errors[phase], "TICK_STOPPED");
     recordFailure(result, fields);

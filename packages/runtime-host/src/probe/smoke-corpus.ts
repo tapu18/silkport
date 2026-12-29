@@ -3,12 +3,15 @@ import type { ActionResult, BlockFace, BlockSpot, MoveRoute, PlayerAction, Probe
 import { entities } from "../data.js";
 import { dispatchEntityInteraction, entityBox, isLockedFor, probeHooks, RuntimeSession, session } from "../main.js";
 import { failureReason } from "./failure-reasons.ts";
-import { entitiesShape, tickProfiler } from "./tick-profile.ts";
+import { entitiesShape, playing, tickProfiler } from "./tick-profile.ts";
 
 declare const PROBE_CONFIG: ProbeConfigs["smoke-corpus"];
-const {marker, ticks, player: playerName, clicks = 0, actions = [], profile} = PROBE_CONFIG;
+const {marker, ticks, player: playerName, clicks = 0, actions = [], sections, profile} = PROBE_CONFIG;
 // A profile measures instead of the stage timing below (#1443).
-const profiler = profile && tickProfiler(profile, ticks);
+const profiler = profile && tickProfiler(profile, ticks, sections);
+// These measure the operations instead of the window (#1836).
+const measuresPlay = profile === "play" || profile === "playSkip";
+let played = false;
 
 const send = (...fields: (string | number)[]) => console.warn(marker + fields.join(" "));
 type FailureCounts = Map<string, [events: number, lines: number]>;
@@ -96,7 +99,12 @@ function close() {
   send("done", ticks - remaining, Number(tickTag), world.getAbsoluteTime());
   if (interval !== undefined) system.clearRun(interval);
   if (player && clicks > 0) clickInteractions(player).catch((error: unknown) => send("click_error", String(error).replace(/\s+/g, "_"))).finally(() => send("click_done"));
-  if (playerName !== undefined && actions.length) runActions(player).catch((error: unknown) => send("action_error", String(error).replace(/\s+/g, "_"))).finally(() => send("action_done"));
+  if (playerName !== undefined && actions.length) runActions(player).catch((error: unknown) => send("action_error", String(error).replace(/\s+/g, "_"))).finally(() => { send("action_done"); if (measuresPlay) sendProfile(); });
+  if (!measuresPlay) sendProfile();
+}
+
+function sendProfile(): void {
+  played = true;
   // In pieces, so that no console line gets too long, and without spaces, which a line can lose at its ends.
   profiler?.finish().then(result => { for (const piece of JSON.stringify(result).replaceAll(" ", "\\u0020").match(/.{1,4000}/gs) ?? []) send("profile", piece); },
     (error: unknown) => send("profile_error", String(error).replace(/\s+/g, "_"))).finally(() => send("profile_done"));
@@ -598,6 +606,7 @@ async function runActions(player: Player | undefined): Promise<void> {
 async function runSteps(player: Player | undefined): Promise<void> {
   for (const [index, action] of actions.entries()) {
     if (halted()) return;
+    playing.step = index;
     const watch = watching = {times: [] as number[], started: new Set<string>(), lines: new Map<string, Set<string>>()};
     let error: string | undefined, skipped = false;
     try {
@@ -787,7 +796,7 @@ probeHooks.tick = {
   runStart() {
     if (!profiler) timeHost();
     runStart = Date.now();
-    inTick = !ended;
+    inTick = measuresPlay ? ended && !played : !ended;
     if (inTick) profiler?.start(runStart);
   },
   runEnd() {
