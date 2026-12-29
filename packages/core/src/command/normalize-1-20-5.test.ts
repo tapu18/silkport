@@ -89,6 +89,15 @@ it.each([
   ["data modify entity @s Item.Count set value 5b", "data modify entity @s Item.count set value 5b"],
   ["data remove entity @s Item.Count", "data remove entity @s Item.count"],
   ["execute store result entity @s Item.Count int 1 run say a", "execute store result entity @s Item.count int 1 run say a"],
+  // Stacks chosen by their tag, and the contents of bundles (#1427).
+  ["data get entity @s Inventory[{tag:{foo:1b}}].id", 'data get entity @s Inventory[{components:{"minecraft:custom_data":{foo:1b}}}].id'],
+  ['execute if data entity @s {Item:{id:"minecraft:barrier",tag:{entity:"item"}}} run say a', 'execute if data entity @s {Item:{id:"minecraft:barrier",components:{"minecraft:custom_data":{entity:"item"}}}} run say a'],
+  ["data get entity @s {Item:{tag:{foo:1b}}}.Item.tag.bar", 'data get entity @s {Item:{components:{"minecraft:custom_data":{foo:1b}}}}.Item.components."minecraft:custom_data".bar'],
+  ["execute if data entity @s SelectedItem.tag{foo:1b} run say a", 'execute if data entity @s SelectedItem.components."minecraft:custom_data"{foo:1b} run say a'],
+  ['data get block 0 0 0 Items[{id:"minecraft:bundle",tag:{foo:1b,Items:[{id:"minecraft:bundle",Count:1b,tag:{Items:[{id:"minecraft:stick",tag:{key:2s}}]}}]}}]',
+    'data get block 0 0 0 Items[{id:"minecraft:bundle",components:{"minecraft:bundle_contents":[{id:"minecraft:bundle",count:1,components:{"minecraft:bundle_contents":[{id:"minecraft:stick",components:{"minecraft:custom_data":{key:2s}}}]}}],"minecraft:custom_data":{foo:1b}}}]'],
+  ["data get block 0 0 0 {Items:[{tag:{foo:1b}}]}", 'data get block 0 0 0 {Items:[{components:{"minecraft:custom_data":{foo:1b}}}]}'],
+  ["data get block 0 0 0 item.tag.Items[{tag:{foo:1b}}].tag.Items[0].Count", 'data get block 0 0 0 item.components."minecraft:bundle_contents"[{components:{"minecraft:custom_data":{foo:1b}}}].components."minecraft:bundle_contents"[0].count'],
   // Keys of the author, not counts.
   ["data get entity @s data.Count", "data get entity @s data.Count"],
   ["data get storage a:b Inventory[0].Count", "data get storage a:b Inventory[0].Count"],
@@ -203,7 +212,11 @@ it("marks the copies of whole stacks between the runtime's stacks and other NBT 
     ["storage a:b x set from block 0 0 0 Items[0]", "legacy stack"], ["storage a:b x append from block 0 0 0 Items[{Slot:1b}]", "legacy stack"],
     ["storage a:b x set from block 0 0 0 Items", "legacy stack"], ["storage a:b x set from entity @s SelectedItem", "legacy stack"],
     ["storage a:b x set from entity @s Inventory[]", "legacy stack"], ["storage a:b x set from entity @s item", "legacy display"],
-    ["storage a:b x set from entity @s", "legacy root"], [`${marker} set from block 0 0 0 Items[0]`, "legacy stack"],
+    ["storage a:b x set from entity @s", "legacy root"],
+    // The contents of a bundle are whole stacks too (#1427).
+    ["storage a:b x append from block 0 0 0 item.tag.Items[{tag:{Items:[{id:\"a\"}]}}]", "legacy stack"], ["storage a:b x set from entity @s SelectedItem{Count:1b}.tag.Items[0].tag.Items", "legacy stack"],
+    ["storage a:b x set from block 0 0 0 Items[0].tag.Items[0].Count", undefined], ["storage a:b x set from block 0 0 0 Items[0].tag.Items[0].tag.key", undefined],
+    [`${marker} set from block 0 0 0 Items[0]`, "legacy stack"],
     ["block 0 0 0 Items[0] set from storage a:b x", "modern stack"], ["block 0 0 0 Items append from storage a:b x", "modern stack"],
     [`${item} set from storage a:b x`, "modern stack"], [`${item} set from ${marker}`, "modern stack"], ["entity @s item set from storage a:b x", "modern display"],
     // Between stacks that the runtime holds, parts of a stack, and NBT that the author made.
@@ -231,7 +244,14 @@ it.each([
   ["clear @s stone{HideFlags:1}", "stone{HideFlags:1}", "専用コンポーネント"],
   ["clear @s stone{}", "stone{}", "空の旧アイテム tag"],
   ["data get entity @s SelectedItem.tag", "SelectedItem.tag", "tag 全体"],
-  ["data get entity @s Inventory[{tag:{foo:1b}}].id", "Inventory[{tag:{foo:1b}}].id", "フィルタ"],
+  ...([
+    // What the partial match of a component cannot tell as the tag does (#1427).
+    ["Inventory[{tag:{}}].id", "空の旧アイテム tag"], ["Inventory[{tag:{HideFlags:1}}].id", "専用コンポーネント"], ["Inventory[{tag:{CustomModelData:3}}].id", "CustomModelData"],
+    ["Inventory[{Count:1,tag:{foo:1b}}].id", "保存しない個数"], ["Inventory[{tag:{Items:[]}}].id", "バンドルの中身"],
+    ['Inventory[{id:"minecraft:stick",tag:{Items:[{id:"a"}]}}].id', "専用コンポーネント"], ["Inventory[{tag:{Items:[{tag:{Damage:1}}]}}].id", "専用コンポーネント"],
+    ["SelectedItem.tag{foo:1b}", "tag 全体"], ["SelectedItem.tag{foo:1b}.Damage", "tag 全体"], ["{Brain:{tag:1b}}", "対象またはフィルタ"],
+  ] as const).map(([path, reason]): [string, string, string] => [`data get entity @s ${path}`, path, reason]),
+  ["data remove entity @s Inventory[0].tag.Items[0].tag.foo", "Inventory[0].tag.Items[0].tag.foo", "'Items' への書き込み・削除"],
   ["data remove entity @s SelectedItem.tag.HideFlags", "SelectedItem.tag.HideFlags", "'HideFlags' への書き込み・削除"],
   ["data remove entity @s Item.tag.display", "Item.tag.display", "Name と Lore"],
   ["data remove entity @s Item.tag.display.color", "Item.tag.display.color", "Name と Lore"],
