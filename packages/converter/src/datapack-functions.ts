@@ -4,6 +4,7 @@ import {
 } from "@je2be/core";
 import type { FunctionCall, NativeLine, PackReader } from "./datapack-collection.ts";
 import { approximationReason, blockStateLost, lineRejectionReasons, macroRejectionReasons } from "./datapack-diagnostics.ts";
+import { effectOnly, macroEffectOnly, type EffectOnly } from "./effect-only.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import { readFunctionLines, type FunctionLine } from "./mcfunction-lines.ts";
 import type { ConvertedRecipes } from "./recipes.ts";
@@ -18,7 +19,9 @@ type FunctionDraft = {
   /** Functions named by its lines, tags aside. */
   calls: Omit<FunctionCall, "caller">[];
 };
-type LineSite = { pack: string; path: string; command: string };
+type LineSite = { pack: string; path: string; command: string; effectOnly?: EffectOnly };
+
+const withEffect = (site: LineSite, effect: EffectOnly | undefined): LineSite => effect ? { ...site, effectOnly: effect } : site;
 type PreparedPlacement = ReturnType<typeof prepareBlockPlacement>;
 
 /** The IR of the command a line runs after its `return run` frames. */
@@ -93,13 +96,15 @@ function compileMacroLine(reader: PackReader, draft: FunctionDraft, { text, line
   const { parser, grammar, collection, nativeContext } = reader;
   const template = compileMacroTemplate(parser, text, grammar.version);
   if (!template.ok) {
-    collection.diagnostics.push({ ...site, reason: template.reason, start: indent + template.start, end: indent + template.end });
-    if (template.reason === "invalid macro placeholder") return false;
+    const dropped = template.reason === "invalid macro placeholder";
+    collection.diagnostics.push({ ...dropped ? site : withEffect(site, macroEffectOnly(text)), reason: template.reason, start: indent + template.start, end: indent + template.end });
+    if (dropped) return false;
     // Java loads a well-formed template even if its shape cannot be compiled ahead of time.
     // Keep its source and line number for runtime diagnostics.
     addLine(reader, draft, {source: text, context: []}, number);
     return true;
   }
+  site = withEffect(site, effectOnly(template.ir));
   diagnoseDimensionConditions(reader, template.ir, site);
   const blocks = macroStaticBlocks(template.ir);
   const falling = prepareMacroFallingBlocks(template.ir, nativeContext);
@@ -152,6 +157,7 @@ function compileLine(reader: PackReader, draft: FunctionDraft, line: FunctionLin
   const { grammar, nativeContext, collection: { diagnostics, predicateSites } } = reader;
   const parsed = parseLine(reader, line, site);
   if (!parsed) return false;
+  site = withEffect(site, effectOnly(parsed));
   const normalized = normalizeCommandIR(parsed, grammar.version, nativeContext?.blockDefaults);
   if (!normalized.ok) {
     const { reason, start, end } = normalized;
@@ -250,6 +256,6 @@ function collectTerminal({ rewrite, grammar, nativeContext, collection: { diagno
   }
   if (nativeContext && command && !["function", "return"].includes(command.name)
     && !runtimeFamilies.some(family => family.assess({status: "parsed", ir: terminal}).status === "runtime")) {
-    draft.nativeLines.push({ line: text, path: site.path, start: indent + (command.nodes[0]?.start ?? 0), end: indent + (command.nodes.at(-1)?.end ?? text.length) });
+    draft.nativeLines.push({ line: text, path: site.path, start: indent + (command.nodes[0]?.start ?? 0), end: indent + (command.nodes.at(-1)?.end ?? text.length), ...(site.effectOnly && { effectOnly: site.effectOnly }) });
   }
 }

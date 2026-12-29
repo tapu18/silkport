@@ -12,6 +12,7 @@ import {
   WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
+import { warningEffect, type EffectSource } from "./effects.ts";
 import { FUNCTION_DIRECTORY, reportSite, UNDECIDED } from "./text.ts";
 import type { FixedRule, ReportWarning, WarningArea, WarningSeverity } from "./types.ts";
 
@@ -45,17 +46,18 @@ const ITEM_APPEARANCE_NOTE = /^アイテムの見た目: /, ITEM_EFFECT_NOTE = /
 /** ConvertReport の全項目を警告の一覧にする。 */
 export function collectWarnings(report: ConvertReport): ReportWarning[] {
   const warnings: ReportWarning[] = [];
-  const add = (area: WarningArea, severity: WarningSeverity, where: string, reason: string, what?: string, fixed?: FixedRule) => {
+  const add = (area: WarningArea, severity: WarningSeverity, where: string, reason: string, what?: string, fixed?: FixedRule, { detail = reason, ...source }: EffectSource & { detail?: string } = {}) => {
     const classified = fixed ? { remedy: UNDECIDED, ...fixed } : classifyReason(area, reason);
     // 情報は処理の記録で、作者が直すものではない。
     if (classified && severity === "info") classified.remedy = "不要";
-    warnings.push({
+    const warning: ReportWarning = {
       code: classified?.code ?? "UNCLASSIFIED", severity, area, where,
       ...(what === undefined ? {} : { what }),
       message: classified?.message ?? "分類していない理由（変換器の不具合として報告してください）",
       remedy: classified?.remedy ?? UNDECIDED,
-      ...(reason ? { detail: reason } : {}),
-    });
+      ...(detail ? { detail } : {}),
+    };
+    warnings.push({ ...warning, ...warningEffect(warning, source) });
   };
   const commands = report.commands;
   if (commands) {
@@ -71,10 +73,16 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       const signRuntime = runtime && block.issues.some(entry => entry.message === "看板の文の配置にはランタイムが必要");
       for (const issue of block.issues) {
         const severity = isAcceptedGameRule(issue.message) || runtime && ([bossbarDisplayLoss, spectateViewLoss].includes(issue.message) || ATTRIBUTE_LOSS.test(issue.message) || issue.message.startsWith(damageCauseLoss)) ? "caution" : ITEM_EFFECT_NOTE.test(issue.message) || losesAdventureUse(issue.message) ? "action" : ITEM_APPEARANCE_NOTE.test(issue.message) || SUMMON_NBT_KEY.test(issue.message) || issue.message.startsWith("mannequin ") || DISPLAY_APPEARANCE.test(issue.message) || RECIPE_TAKE.test(issue.message) ? "caution" : runtime && !signRuntime ? "info" : issue.severity === "warning" ? "caution" : runtime ? "info" : "action";
-        if (issue.severity === "warning") add("command_block", severity, where, issue.message, block.java, rewriteWarningRule(issue.message, "command_block") ?? CMD_REWRITE_CHANGED);
-        else add("command_block", severity, where, issue.message, block.java);
+        if (issue.severity === "warning") add("command_block", severity, where, issue.message, block.java, rewriteWarningRule(issue.message, "command_block") ?? CMD_REWRITE_CHANGED, { effectOnly: block.effectOnly });
+        else add("command_block", severity, where, issue.message, block.java, undefined, { effectOnly: block.effectOnly });
       }
     }
+    const effectAt = new Map(commands.commandBlocks.map(block => [reportSite(block.dimension, block.pos), block.effectOnly]));
+    /** 動かないチェーンの全ブロックが粒子・音だけなら、その 1 つ（粒子を優先） */
+    const chainEffect = ({ head, blocks }: typeof commands.chains[number]) => {
+      const shown = blocks.map(pos => effectAt.get(reportSite(head.dimension, pos)));
+      return shown.includes(undefined) ? undefined : shown.find(effect => effect?.command === "particle") ?? shown[0];
+    };
     const javaAt = new Map(commands.commandBlocks.map(block => [reportSite(block.dimension, block.pos), block.java]));
     for (const chain of commands.chains) {
       if (chain.status === "native") continue;
@@ -82,15 +90,15 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       const at = chain.at ? reportSite(chain.at.dimension, chain.at.pos) : head;
       const where = (chain.blocks.length > 1 ? `${head} から ${chain.blocks.length} 個のチェーン` : head) + (at === head ? "" : `（該当: ${at}）`);
       if (chain.status === "runtime") add("chain", "info", where, chain.deferred ? chain.reason : "", javaAt.get(at), runtimeRule(chain));
-      else add("chain", "action", where, chain.reason, javaAt.get(at));
+      else add("chain", "action", where, chain.reason, javaAt.get(at), undefined, { effectOnly: chainEffect(chain) });
       // 実行できないブロックだけを失敗させ、残りのブロックは動かす（#747）
       for (const open of chain.unresolved ?? []) {
         const block = reportSite(open.at.dimension, open.at.pos);
-        add("chain", "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, open.reason, javaAt.get(block));
+        add("chain", "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, open.reason, javaAt.get(block), undefined, { effectOnly: effectAt.get(block) });
       }
       for (const skip of chain.skipped ?? []) {
         const block = reportSite(skip.at.dimension, skip.at.pos);
-        add("chain", "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, skip.reason, javaAt.get(block), skippedBlockRule(skip.reason));
+        add("chain", "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, skip.reason, javaAt.get(block), skippedBlockRule(skip.reason), { effectOnly: effectAt.get(block) });
       }
     }
     for (const hazard of commands.hazards ?? []) {
@@ -125,8 +133,9 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
     add("datapack", ["called function missing", "sign text approximated", "container NBT approximated", "advancement trigger approximated", "recipe result approximated", "advancement item components approximated", "score display approximated", "bossbar display approximated", "spectator view approximated", "attribute without effect", "damage cause approximated", "copper golem stop approximated", "summon NBT approximated", "selector frame unchecked", "dropped item replaced", "dropped item NBT partial", "frame item type limited", "mannequin NBT approximated", "item appearance approximated", "custom dimension condition never matches", "game rule without effect", "native rewrite changed", "vanilla loot table override limited", "recipe overlap unchecked", "advancement recipe reward unsupported"].includes(d.reason) || RECIPE_TAKE.test(d.error ?? "") ? "caution" : "action", `${d.pack}${d.path ? ` ${d.path}` : ""}${range}`, d.reason, d.command,
       d.reason === "native rewrite changed" ? rewriteWarningRule(d.error ?? "", "datapack")
         : d.reason === "runtime command unsupported" ? runtimeCommandRule(d.error)
-        : d.reason === "native rewrite unsupported" ? recipeRule(d.error) : undefined);
-    if (d.error) warnings[warnings.length - 1]!.detail = d.error;
+        : d.reason === "native rewrite unsupported" ? recipeRule(d.error) : undefined,
+      // ディメンションの条件の行は失敗しないが、if なら何も出ない。どちらとも決めない。
+      { ...(d.error ? { detail: d.error } : {}), ...(d.reason === "custom dimension condition never matches" ? {} : { effectOnly: d.effectOnly }) });
   }
   for (const dir of report.datapacks.omitted) {
     add("datapack", "caution", "有効なデータパック全体", "", `data/<名前空間>/${dir}/`, FUNCTION_DIRECTORY.test(dir)
@@ -136,7 +145,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   const entity = (e: ReportEntity): string => e.pos ? reportSite(e.dimension, [e.pos.x, e.pos.y, e.pos.z]) : `${e.dimension}（位置不明）`;
   const label = (e: ReportEntity, field?: string): string => `${e.type}${e.uuid ? `（UUID ${e.uuid}）` : ""}${field ? ` の ${field}` : ""}`;
   for (const e of report.entities.skipped) add("entity", "action", entity(e), e.reason, label(e));
-  for (const e of report.entities.fields) add("entity", "caution", entity(e), e.reason, label(e, e.field));
+  for (const e of report.entities.fields) add("entity", "caution", entity(e), e.reason, label(e, e.field), undefined, { field: e.field });
   for (const s of report.scores.skipped) add("score", "caution", `スコア ${s.objective}`, s.reason, `参加者 ${s.participant}`);
   for (const { objective, kind, value } of report.scores.unsupported ?? []) {
     const { severity, ...rule } = SCORE_OBJECTIVE_RULES[kind];

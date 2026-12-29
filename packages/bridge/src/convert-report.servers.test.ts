@@ -49,7 +49,13 @@ it("reports command block, data pack function and display appearance limitations
     expect(json.commands?.commandBlocks.find(block => block.java === "function demo:caller")?.bedrock).toMatch(/^je2be:run /);
     expect(md).toMatch(/\| minecraft:overworld \(2, -60, 2\) \| `tellraw @a \{"keybind":"key\.jump"\}` \| [^|]*[ぁ-んァ-ヶ一-龠][^|]* \|/);
     expect(md).toMatch(/\| je2be-scenario data\/demo\/function\/macro\.mcfunction:1[^|]* \| `\$\$\(command\) hello` \| マクロの値によってコマンドの形が変わり得る/);
-    expect(md).toMatch(/\| minecraft:overworld \(5\.50, -60, 5\.50\) \| `minecraft:text_display[^`]* の display` \| 表示エンティティは位置・タグ・NBT を保持し、対応する見た目を近似する（詳細: 表示エンティティの見た目: 文字は TextPrimitive で近似する[^|]* \|[^|]* \| ENTITY_DISPLAY_APPEARANCE \|/);
+    // 見た目だけの差は、場所を JSON に残し、Markdown には件数だけを出す（#1798）。
+    expect(json.warnings).toContainEqual(expect.objectContaining({
+      code: "ENTITY_DISPLAY_APPEARANCE", effect: "cosmetic", where: "minecraft:overworld (5.50, -60, 5.50)", what: expect.stringMatching(/^minecraft:text_display.* の display$/),
+      detail: expect.stringMatching(/^表示エンティティの見た目: 文字は TextPrimitive で近似する/),
+    }));
+    expect(md).toMatch(/\| 注意 \| ENTITY_DISPLAY_APPEARANCE \| 1 \| 表示エンティティは位置・タグ・NBT を保持し、対応する見た目を近似する \|/);
+    expect(md).not.toContain("minecraft:text_display");
     expect(md).toMatch(/\| チーム foes \| `メンバー 1、friendlyFire=false、color=dark_red、prefix=\[F\] ` \| [^|]*BE ワールドに移していない[^|]* \|[^|]*\| SCORE_TEAM_UNSUPPORTED \|/);
     expect(json.warnings.filter(w => w.code === "SCORE_TEAM_UNSUPPORTED")).toHaveLength(1);
     const unsupported = json.warnings.filter(w => ["SCORE_CRITERION_UNSUPPORTED", "SCORE_RENDER_TYPE_UNSUPPORTED"].includes(w.code)).map(w => `${w.where} ${w.what}`);
