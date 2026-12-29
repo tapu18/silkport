@@ -51,17 +51,17 @@ it("does not take half of an emoji, which RCON shows as ?, for a difference", ()
 });
 
 it("exits with 0 only when every difference is a known one", () => {
-  const known = comparer.compare(sequence(["data merge storage fz:s0 {a:0.5f}", "data modify storage fz:s0 b set string storage fz:s0 a"]),
-    [java(1, 1, "{a: 0.5f}"), java(1, 1, "{a: 0.5f, b: \"0.5f\"}")]);
+  const known = comparer.compare(sequence(["data merge storage fz:s0 {b:{c:[]}}", "data modify storage fz:s0 b{c:[]}.c[].s append value 1"]),
+    [java(1, 1, "{b: {c: []}}"), java(1, 1, "{b: {c: [{s: [2]}]}}")]);
   const fresh = comparer.compare(sequence(commands.slice(0, 2)), [java(1, 1, "{a: 1, l: [1, \"x\"]}"), java(1, 1, "{a: 3, l: []}")]);
   expect(classify([], "snbt")).toEqual({ known: new Map(), fresh: [], exitCode: 0 });
-  expect(classify(known, "snbt")).toEqual({ known: new Map([[553, 1]]), fresh: [], exitCode: 0 });
-  expect(classify([...known, ...fresh], "snbt")).toEqual({ known: new Map([[553, 1]]), fresh, exitCode: 1 });
+  expect(classify(known, "snbt")).toEqual({ known: new Map([[1649, 1]]), fresh: [], exitCode: 0 });
+  expect(classify([...known, ...fresh], "snbt")).toEqual({ known: new Map([[1649, 1]]), fresh, exitCode: 1 });
 });
 
 it("gives every excluded issue one plan", () => {
   for (const { issue, plan } of KNOWN_DIFFERENCES) expect(KNOWN_DIFFERENCES.filter(known => known.issue === issue).every(known => known.plan === plan)).toBe(true);
-  expect([553, 1645, 1649].map(planLabel)).toEqual(["直す予定", "直す予定", "直す予定"]);
+  expect([1645, 1649].map(planLabel)).toEqual(["直す予定", "直す予定"]);
   expect([1646, 1647, 1648].map(planLabel)).toEqual(["再現しない差", "再現しない差", "再現しない差"]);
 });
 
