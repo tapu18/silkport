@@ -1,4 +1,4 @@
-import { BLOCK_LIMIT_RULE, bedrockEffect, blockReadLookup, OTHER_JAVA_BLOCK, javaEntityType, mannequinPoseProperty, mannequinType, naturalBabyState, pistonCandidates, sharesId, startsAsBaby, vineCandidates, vineGrowth, type Block, type ExecutionHost, type NbtCompound, type Position, type RuntimeState, type SummonInitial } from "@je2be/core/host";
+import { BLOCK_LIMIT_RULE, bedrockEffect, blockReadLookup, OTHER_JAVA_BLOCK, javaEntityType, mannequinPoseProperty, mannequinType, naturalBabyState, pistonCandidates, startsAsBaby, vineCandidates, vineGrowth, type Block, type ExecutionHost, type NbtCompound, type Position, type RuntimeState, type SummonInitial } from "@je2be/core/host";
 import { blockLimit, changeBlockLimit } from "./block-limit.ts";
 import { world, type Entity, type Player } from "@minecraft/server";
 import { ownBoost, readAttributes, writeAttribute } from "./attributes.ts";
@@ -8,6 +8,7 @@ import { javaBiomeId } from "./biome.ts";
 import { damageEntity } from "./damage.ts";
 import { readExperience, writeExperience } from "./experience.ts";
 import { dimensionOf } from "./dimension.ts";
+import { blockIs } from "./direct-reads.ts";
 import { readDisplay, spawnDisplay } from "./display.ts";
 import { readFallingBlock } from "./falling-blocks.ts";
 import { withRememberedFacing } from "./remembered-blocks.ts";
@@ -265,10 +266,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     },
     matchBlock: (dimension, [x, y, z], predicate) => {
       const result = attempt(() => {
-        const block = dimensionOf(bedrockDimension(dimension)).getBlock({x, y, z});
-        // Bedrock takes granite for stone (#1500).
-        if (block && sharesId(predicate.id) && block.typeId !== predicate.id) return false;
-        return block && block.matches(predicate.id, predicate.states) && !(predicate.except && block.matches(predicate.id, predicate.except));
+        return blockIs(dimensionOf(bedrockDimension(dimension)).getBlock({x, y, z}), predicate);
       });
       return result.ok ? result.value : undefined;
     },

@@ -1,5 +1,6 @@
-import type { CommandIR, EntityHint, ExecutionContext, ExecutionHost, LineObserver, NbtTag, Outcome, RuntimeEntity, RuntimeState } from "@je2be/core/host";
+import type { BedrockBlockCheck, CommandIR, EntityHint, ExecutionContext, ExecutionHost, LineObserver, NbtTag, Outcome, RuntimeEntity, RuntimeState } from "@je2be/core/host";
 import { usesPosition } from "./line-source.ts";
+import type { DirectReads, PositionWatch } from "./direct-reads.ts";
 import type { SelectionObserver } from "./selected-targets.ts";
 
 // Leave out function lines that would change nothing (#1593). On in every converted world (#1881).
@@ -31,6 +32,10 @@ class WorldCell extends Cell {
   readonly kind: string;
   /** Of a block: dimension and position. */
   readonly place: readonly [string, number, number, number] | undefined;
+  /** Of a block condition that Bedrock is asked for directly (#1878): what it names, and its place as a key. */
+  check: {readonly predicate: BedrockBlockCheck; readonly at: string} | undefined;
+  /** Of a position that Bedrock is asked for directly. */
+  position: {readonly watch: PositionWatch; readonly read: () => RuntimeEntity | undefined} | undefined;
   constructor(kind: string, read: () => unknown, own = false, place?: WorldCell["place"]) { super(); this.kind = kind; this.read = read; this.own = own; this.place = place; }
 }
 /**
@@ -180,6 +185,9 @@ export interface SkipCounts {
 const PLACES = 8, VARIANTS = 4;
 /** Costs in about µs (#1593, #1718): keeping a line, noting one read, and comparing one thing of the world or its NBT, and listing one entity. */
 const RUN = 5, READ = 1, COMPARE = 8, COMPARE_NBT = 60, LIST = 10;
+/** The same for what Bedrock is asked for directly (#1878): a block condition, and a position. */
+const COMPARE_CHECK = 6, COMPARE_POSITION = 2;
+const comparing = ({check, position, kind}: WorldCell): number => check ? COMPARE_CHECK : position ? COMPARE_POSITION : nbtKinds.test(kind) ? COMPARE_NBT : COMPARE;
 /** Running a line costs about this many times what keeping it does. */
 const SAVES = 4;
 /** The most that a line can have saved up for a time when it costs more. */
@@ -303,6 +311,8 @@ export interface SkipOptions {
   /** Whether the runtime killed it and lists it no more. Without this, a listing tells. */
   killed?: (id: string) => boolean;
   report?: (message: string) => void;
+  /** Bedrock itself, when the host answers from it. */
+  direct?: DirectReads;
   /** For tests: when to stop keeping lines that do not pay. */
   limits?: Partial<typeof LIMITS>;
 }
@@ -526,6 +536,8 @@ export class LineSkips implements LineObserver, SelectionObserver {
     return;
   }
   #place = "";
+  /** Looks at blocks while none changes. */
+  #look: ReturnType<DirectReads["blocks"]> | undefined;
 
   leave(outcome: Outcome): void {
     const frame = this.#frame;
@@ -692,17 +704,28 @@ export class LineSkips implements LineObserver, SelectionObserver {
     if (cell.stale) return;
     let used = false;
     for (const kept of cell.readers) {
-      if (kept.valid) this.#charge(kept.line, nbtKinds.test(cell.kind) ? COMPARE_NBT : COMPARE);
+      if (kept.valid) this.#charge(kept.line, comparing(cell));
       if (used = kept.valid || kept.running) break;
       this.#release(cell, kept);
     }
     if (!used) { cell.stale = true; return; }
     this.counts.compared++;
     this.counts.kinds[cell.kind] = (this.counts.kinds[cell.kind] ?? 0) + 1;
+    if (this.#same(cell)) return;
     const now = encode(cell.read());
-    if (now === cell.seen) return;
+    if (now === cell.seen) {
+      // Only of a position that stayed for a while: one that changes every tick is read by the host anyway.
+      const {position} = cell, entity = position?.read();
+      if (entity) position!.watch.watch(now, entity.position);
+      return;
+    }
     cell.seen = now;
     this.#tell(cell, cause);
+  }
+  /** Whether Bedrock tells without the host that the thing is as it was seen. If not, the host is asked. */
+  #same({check, place, position, seen}: WorldCell): boolean {
+    if (check) return (this.#look ??= this.#options.direct!.blocks())(check.at, ...place!, check.predicate) === seen;
+    return position !== undefined && position.watch.same(seen);
   }
 
   #cellsOf(id: string): EntityCells {
@@ -726,6 +749,8 @@ export class LineSkips implements LineObserver, SelectionObserver {
     if (!cell) {
       const find = this.#entityById;
       world.set(attribute, cell = new WorldCell(attribute, () => { const entity = find(id); return entity && (attribute === "position" ? `${entity.position} ${entity.dimension}` : entity[attribute]); }));
+      const {direct} = this.#options;
+      if (direct && attribute === "position") cell.position = {watch: direct.position(id), read: () => find(id)};
     }
     this.#noteWorld(cell, PLACE | FIELDS, cell.read, id);
   }
@@ -921,6 +946,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
       let cell = cells.get(key);
       if (!cell) cells.set(key, cell = new WorldCell(name === "readEntityField" ? `field ${String(args[1])}` : name, () => states ? blockStates(run(...args)) : run(...args), name === "readEntityField" && this.#ownField(id, String(args[1])),
         group === BLOCKS && Array.isArray(args[1]) ? [id, ...args[1] as [number, number, number]] : undefined));
+      if (name === "matchBlock" && this.#options.direct) cell.check ??= {predicate: args[2] as BedrockBlockCheck, at: `${id} ${String(args[1])}`};
       this.#noteWorld(cell, group === FIELDS ? PLACE | FIELDS : group, () => states ? blockStates(value) : value, group === FIELDS ? id : undefined);
       if (!states || !value || "error" in (value as object)) return value;
       // The NBT of a state is read when it is asked for, after the comparison above could see it.
@@ -1011,6 +1037,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
   /** Only the block entity at one place changed. A double chest shows it at the next place too. */
   #blockChanged(dimension: unknown, position: unknown): void {
     const [x, y, z] = position as [number, number, number];
+    this.#look = undefined;
     for (const cell of this.#blocks.values()) {
       const {place} = cell;
       if (!place) this.#compare(cell, "block");
@@ -1106,6 +1133,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
     if (start) this.counts.ms[first ? "start" : "settle"] += Date.now() - start;
   }
   #compareAll(cells: Map<string, WorldCell>, first: boolean, cause: string): void {
+    this.#look = undefined;
     for (const [key, cell] of cells) {
       if (!cell.readers.size) cells.delete(key);
       else if (!first || !cell.own) this.#compare(cell, cause);
@@ -1141,7 +1169,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
     for (const [kind, cells] of kinds) {
       const start = Date.now();
       let differing = 0;
-      for (let i = 0; i < rounds; i++) for (const cell of cells) if (encode(cell.read()) !== cell.seen) differing++;
+      for (let i = 0; i < rounds; i++, this.#look = undefined) for (const cell of cells) if (!this.#same(cell) && encode(cell.read()) !== cell.seen) differing++;
       result[`read again: ${kind} (${cells.length})`] = (Date.now() - start) * 1000 / (rounds * cells.length) + differing * 0;
     }
     const stored = [...this.#storage.values()].flatMap(cells => [...cells.values()]), start = Date.now();

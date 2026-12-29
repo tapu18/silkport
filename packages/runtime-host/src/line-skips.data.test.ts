@@ -56,6 +56,14 @@ Object.assign(fake, {spawn: (at: Fake["location"]) => {
 }});
 beforeEach(() => { fake.entities = []; fake.commands.length = 0; fake.block = "stone"; next = 0; });
 
+/** As the converter does, for the conditions on one place: they go through `matchBlock` (#1411), and the others through `readBlockCandidates`. */
+function throughBedrock(line: ReturnType<typeof parse>): ReturnType<typeof parse> {
+  if (line.source.includes("if block 1 0 0") || line.source.includes("unless block 1 0 0")) for (let ir: typeof line | undefined = line; ir; ir = ir.command?.run) {
+    for (const {nodes} of ir.context) for (const {value} of nodes) if (value?.kind === "block") value.bedrockPredicate = {id: value.id, states: {}};
+  }
+  return line;
+}
+
 /** A world whose tick runs `t:main`. */
 function world(functions: Record<string, string[]>, mode?: SkipMode, closures = false, limits: NonNullable<SkipOptions["limits"]> = {}) {
   const reports: string[] = [];
@@ -63,7 +71,7 @@ function world(functions: Record<string, string[]>, mode?: SkipMode, closures = 
   probeHooks.closures = closures;
   const state = new RuntimeState();
   for (const name of ["o", "p"]) state.scores.addObjective(name);
-  for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(line => parse(line)));
+  for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(line => throughBedrock(parse(line))));
   const session = new RuntimeSession(state, command => ({command, completion: "synchronous"}), {continueOnUnsupported: true});
   delete probeHooks.skips;
   delete probeHooks.closures;
@@ -170,6 +178,21 @@ it("compares positions, tags, entities and blocks that changed between ticks", (
   expect(["near", "c", "b", "dirt"].map(w.score)).toEqual([4, 3, 2, 1]);
 });
 
+it("asks Bedrock directly whether a block or a position is the same, and notices every change, also one that is taken back (#1878)", () => {
+  const w = world({"t:main": ["execute if entity @e[tag=a,x=0,y=0,z=0,distance=..5] run scoreboard players add near o 1", "execute if block 1 0 0 minecraft:dirt run scoreboard players add dirt o 1"]}, "skip");
+  const entity = add("a"), far = {x: 50, y: 0, z: 0};
+  entity.location = far;
+  expect(quietTwice(w)).toEqual({ran: 0, skipped: 2});
+  for (const [location, block, near, dirt] of [[{x: 3, y: 0, z: 0}, "stone", 1, undefined], [far, "dirt", 1, 1], [far, "stone", 1, 1], [{x: 3, y: 0, z: 0}, "dirt", 2, 2], [far, "stone", 2, 2]] as const) {
+    entity.location = location;
+    fake.block = block;
+    w.tick();
+    expect([w.score("near"), w.score("dirt")]).toEqual([near, dirt]);
+    // At rest in between, or not.
+    if (near === 1) { entity.location = far; fake.block = "stone"; expect(quietTwice(w)).toEqual({ran: 0, skipped: 2}); }
+  }
+});
+
 it("does not take the bounds of a run of block writes for a change of everything", () => {
   const w = world({"t:main": ["setblock 0 0 0 minecraft:dirt", "execute if entity @e[tag=a,x=0,y=0,z=0,distance=..5] run say near"]}, "skip");
   add("a").location = {x: 50, y: 0, z: 0};
@@ -263,7 +286,7 @@ function randomFunctions(random: () => number): Record<string, string[]> {
   const holder = () => pick(["x", "y", "z", "@s"]), tag = () => pick(["a", "b", "c", "d"]), key = () => pick(["k", "l", "m"]), n = () => pick([0, 1, 2]);
   const select = () => pick([`@e[tag=${tag()}]`, `@e[tag=${tag()},tag=!${tag()}]`, `@e[tag=${tag()},limit=1]`, `@s[tag=${tag()}]`, `@e[tag=${tag()},scores={o=${n()}}]`, `@e[tag=${tag()},distance=..${pick([2, 4])}]`]);
   const condition = () => pick([() => `if score ${holder()} o matches ${n()}`, () => `unless score x o = ${holder()} p`, () => `if entity ${select()}`, () => `unless entity ${select()}`, () => `if data storage s:s ${key()}`,
-    () => `if data storage s:s {${key()}:${n()}}`, () => `if block 0 0 0 minecraft:${pick(["dirt", "stone"])}`, () => `if data storage s:s ${key()}.${key()}`])();
+    () => `if data storage s:s {${key()}:${n()}}`, () => `if block ${pick([0, 1])} 0 0 minecraft:${pick(["dirt", "stone"])}`, () => `if data storage s:s ${key()}.${key()}`])();
   const command = (deeper: string[]) => pick([() => `scoreboard players set ${holder()} o ${n()}`, () => `scoreboard players operation ${holder()} o = ${holder()} p`, () => `scoreboard players add y p 1`, () => `scoreboard players reset ${holder()} o`,
     () => `tag ${select()} add ${tag()}`, () => `tag ${select()} remove ${tag()}`, () => `data modify storage s:s ${key()} set value ${n()}`, () => `data remove storage s:s ${key()}`, () => `data modify storage s:s ${key()} set from storage s:s ${key()}`,
     () => `data merge storage s:s {${key()}:{${key()}:${n()}}}`, () => `kill @e[tag=d,tag=c]`, () => `setblock 0 0 0 minecraft:${pick(["dirt", "stone"])}`, () => `return ${n()}`, ...deeper.map(id => () => `function ${id}`), ...deeper.map(id => () => `function ${id}`)])();
