@@ -6,7 +6,7 @@ import { entityTarget, selectRuntimeEntities, type ExecutionContext, type Execut
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { getNbtPath } from "../../runtime/nbt-path.ts";
 import { blockPosition } from "../../runtime/world.ts";
-import type { NbtCompound } from "../../nbt/nbt.ts";
+import { nbt, type NbtCompound } from "../../nbt/nbt.ts";
 import { matchVirtualEntityPath } from "../entity_nbt/virtual.ts";
 import { dataGetResult, editNbt, executeStorageCommand, modificationValues, storageLists, type SourceReader } from "../storage/runtime.ts";
 import { endsAtLegacyCount, readBlockPath, settleLegacyCount, writtenLegacyCount } from "../item/legacy-count.ts";
@@ -23,6 +23,18 @@ export function readBlockRoot(state: RuntimeState, context: ExecutionContext, no
   return host.readBlockNbt(context.dimension, blockPosition(node, source, context, host), shared)
     ?? fail("the target block is not loaded or exposes no container to the Script API");
 }
+
+/** How many items a container must have for `Items` or `Items[n]` to match. Other paths need more than their number. */
+export function leastItems(path: readonly NbtPathNode[]): number | undefined {
+  const [first, second] = path;
+  if (path.length > 2 || first?.kind !== "key" || first.key !== "Items") return;
+  if (!second) return 0;
+  return second.kind === "index" && second.index >= 0 ? second.index + 1 : undefined;
+}
+
+/** The length of the `Items` of a container, false without the list, or undefined when only `readBlockRoot` can tell. */
+export const countBlockItems = ({host}: RuntimeState, context: ExecutionContext, node: ParsedNode, source: string): number | false | undefined =>
+  host?.countBlockItems?.(context.dimension, blockPosition(node, source, context, host));
 
 /** Change a container's NBT through the host. `path` is what the command writes, if it names one; a value for a legacy count goes through `writtenLegacyCount`. */
 export function editContainer(host: ExecutionHost, dimension: string, position: Position, edit: (root: NbtCompound) => ExecutionResult, textFormat: TextFormat, path?: readonly NbtPathNode[], blocks?: ItemBlocks): ExecutionResult {
@@ -88,6 +100,13 @@ export const blockNbtRuntime = {
     if (!host) return fail("unsupported block NBT: the host cannot write block entities");
     const written = nodes[3]?.value, literal = nodes.find(node => node.value?.kind === "nbt")?.value;
     const path = written?.kind === "nbtPath" ? written.path : undefined;
+    // Emptying an empty container changes no slot, so the edit runs on a stand-in for its data and the container is left alone
+    // (#1876). Java counts a change when the list was missing, as in a shulker box.
+    const last = values.at(-1);
+    if (form.operation === "modify" && nodes[4]?.name === "set" && path?.length === 1 && leastItems(path) === 0 && last?.type === "list" && !last.value.length) {
+      const count = countBlockItems(state, context, form.target, ir.source);
+      if (count === 0 || count === false) return editNbt(nodes, () => nbt.compound(count === 0 ? {Items: nbt.list("compound", [])} : {}), values, storageLists(irTextFormat(ir)));
+    }
     const edits = path && endsAtLegacyCount(path) ? values.map(writtenLegacyCount) : values;
     return editContainer(host, context.dimension, blockPosition(form.target, ir.source, context, host),
       root => editNbt(nodes, () => root, edits, storageLists(irTextFormat(ir))), irTextFormat(ir), path,
