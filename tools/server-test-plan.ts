@@ -10,9 +10,13 @@ import { assign, GROUPS } from "./server-test-groups.ts";
 export const maxServerJobs = 19;
 /**
  * maxServerJobs に収めるために 1 ジョブの目標秒数を引き上げる上限（#1343）。これを超える量はジョブの本数を増やして流す。
- * 準備 60 秒と、見積もりからのずれの実測の最大 1.21 倍（#1226）を見込んでも、ジョブの打ち切り 20 分に収まる値
+ * 準備 60 秒と、遅いランナーでのずれ（slowRunnerFactor）を見込んでも、ジョブの打ち切り（jobTimeoutMinutes）に収まる値
  */
-export const maxTargetSeconds = 780;
+export const maxTargetSeconds = 650;
+/** 見積もりに対する実測の比の、これまでの最大。この遅さのランナーに当たっても打ち切りに当たらないようにする（#1852） */
+export const slowRunnerFactor = 1.72;
+/** 実機ジョブの打ち切り。ci.yml の timeout-minutes と同じ値 */
+export const jobTimeoutMinutes = 20;
 /** 定期の全件で同時に動かす実機ジョブ。枠 20 の残りを PR の check に空ける。ci.yml の max-parallel と同じ値 */
 export const scheduledParallel = 12;
 /** 夜間（計測専用の PoC と隔離中も流す）の cron。ci.yml の schedule のうち、これ以外は 3 時間ごとの定期の全件 */
