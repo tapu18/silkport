@@ -487,7 +487,7 @@ predicate が読むタグ・スコア・アイテムは参照先まで走査し�
 
 ### 対象をランタイムが選ぶ命令（#608・#948）
 
-BE に書けないセレクタ（`nbt=`・`predicate=`・`advancements=`・種別タグ・`@r` 以外の `sort=random,limit=N`）を持つ `tag`・`effect`・`tp`・`tellraw` は、中核（`features/entity/native-targets.ts`）が対象を選び、1体ずつ `@s` の命令として委譲する。`tp … facing entity` は `eyes` の形も含めて中核が角度を求める。角度を付けた `tp` の後は、BE が保てないピッチをホスト（`writeEntityTransform`）に書く。スコア・セレクタ・`nbt` 成分を含む `tellraw` は、`@s` の意味が変わるため展開しない。
+BE に書けないセレクタ（`nbt=`・`predicate=`・`advancements=`・種別タグ・`@r` 以外の `sort=random,limit=N`）を持つ `tag`・`effect`・`tp`・`tellraw` は、中核（`features/entity/native-targets.ts`）が対象を選び、1体ずつ `@s` の命令として委譲する。`tp … facing entity` は `eyes` の形も含めて中核が角度を求める。角度を付けた `tp` の後は、BE が保てないピッチをホスト（`writeEntityTransform`）に書く。BE に丸ごと委譲した `tp` の後は、ホスト（`runtime-host/src/stand-pitch.ts`）が防具立ての向きを読んで保持中のピッチを更新する。`tp … <個体>` は BE がピッチを 0 にするため、移動先のピッチを `followed-rotation.ts` が書く（#603）。スコア・セレクタ・`nbt` 成分を含む `tellraw` は、`@s` の意味が変わるため展開しない。
 
 BE にない `rotate` は `features/entity/rotate.ts` が向きを計算し、同じホストの操作で書く。向きを変えるホストの操作は書き込み可能な時点が必要なので、チェーンでは後の時点に回す。
 
