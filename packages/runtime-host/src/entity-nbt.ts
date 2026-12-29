@@ -11,7 +11,7 @@ import { settleAbovePlates } from "./above-plates.ts";
 import { frameRotation, settleFrame } from "./frames.ts";
 import { forgetOnGround, keepOnGround, onGround } from "./on-ground.ts";
 import { readPaintingField, settlePainting, writePaintingVariant } from "./paintings.ts";
-import { whenGone } from "./pending-markers.ts";
+import { isPendingId, whenGone } from "./pending-markers.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { presentEntity } from "./replaced-entities.ts";
 import { system, world, type Entity } from "@minecraft/server";
@@ -340,39 +340,73 @@ const decodedData = new DecodedNbt();
 /** A marker without data has an empty compound, an interaction has none. */
 const dataField = (entity: Entity, data: NbtCompound): FieldRead => entity.typeId === "je2be:marker" || data.value.size ? {value: data} : {};
 
+type Kept = {entity: Entity; data: NbtCompound; field: FieldRead; /** What waits to be written, for an observer only. */ text?: string};
 /**
  * The `data` of the entities read or written since the tick began (#1857). Inside a tick nothing but `writeCustomData` and
- * Bedrock implementations changes it, so it is not read from the dynamic properties again.
+ * Bedrock implementations changes it, so it is not read from the dynamic properties again, and what is written waits for
+ * `flushCustomData` (#1858).
  */
-const kept = new Map<string, {entity: Entity; data: NbtCompound; field: FieldRead}>();
+const kept = new Map<string, Kept>();
+const unwritten = new Set<Kept>();
 let keeping = false;
-/** Start keeping, until `endCustomData`. */
-export function beginCustomData(): void { kept.clear(); keeping = true; }
-export function endCustomData(): void { kept.clear(); keeping = false; }
-whenGone(id => { kept.delete(id); });
+/** Start keeping, until `endCustomData`. `failed` hears of data that Bedrock did not take. */
+export function beginCustomData(failed: (message: string) => void): void { endCustomData(failed); keeping = true; }
+export function endCustomData(failed: (message: string) => void): void {
+  flushCustomData(failed);
+  kept.clear(); keeping = false;
+}
+/**
+ * Write what waits, once per entity. Before anything that can remove or unload an entity, or read the properties without this
+ * file. Data that Bedrock does not take is forgotten, so the entity has its old data again.
+ */
+export function flushCustomData(failed: (message: string) => void): void {
+  for (const known of unwritten) {
+    // `copyCustomData` writes it if the marker is spawned.
+    if (isPendingId(known.entity.id)) continue;
+    unwritten.delete(known);
+    const {entity, data} = known;
+    try {
+      if (!entity.isValid) continue;
+      check(known);
+      storeCustomData(entity, data);
+      delete known.text;
+    } catch (error) {
+      kept.delete(entity.id);
+      failed(`data of entity ${entity.id}: ${error}`);
+    }
+  }
+}
+whenGone(id => { const known = kept.get(id); if (known) { kept.delete(id); unwritten.delete(known); } });
 /** Run a Bedrock implementation, which can write dynamic properties itself at any point. Nothing is kept meanwhile. */
-export function changingCustomData<T>(run: () => T): T {
+export function changingCustomData<T>(run: () => T, failed: (message: string) => void): T {
   const outer = keeping;
-  endCustomData();
+  endCustomData(failed);
   try { return run(); } finally { keeping = outer; }
 }
-function keepData(entity: Entity, data: NbtCompound): void {
-  if (keeping) kept.set(entity.id, {entity, data, field: dataField(entity, data)});
+function keepData(entity: Entity, data: NbtCompound): Kept {
+  const known: Kept = {entity, data, field: dataField(entity, data)};
+  if (keeping) kept.set(entity.id, known);
+  return known;
 }
-/** What `readEntityField` gives for the `data` of the entity with this ID, when it is kept and the entity is still there. */
-export function keptData(id: string): FieldRead | undefined {
-  const known = kept.get(id);
-  if (!known) return;
-  const {entity, data, field} = known;
-  if (!entity.isValid) { kept.delete(id); return; }
+/** Compare with the properties, or with the text of a write that waits, which a later edit of the same value would leave behind. */
+function check({entity: {id}, data, text}: Kept): void {
   probeHooks.reuse?.hit("entity data", id, data, () => {
+    if (text !== undefined) return dataOf(deserializeStorage(text));
     const again = presentEntity(id);
     if (!again?.isValid) return;
     const encoded = encodedData(again);
     return encoded === undefined ? nbt.compound({}) : dataOf(deserializeStorage(encoded));
   });
-  return field;
 }
+function keptRecord(id: string): Kept | undefined {
+  const known = kept.get(id);
+  if (!known) return;
+  if (!known.entity.isValid) { kept.delete(id); unwritten.delete(known); return; }
+  check(known);
+  return known;
+}
+/** What `readEntityField` gives for the `data` of the entity with this ID, when it is kept and the entity is still there. */
+export const keptData = (id: string): FieldRead | undefined => keptRecord(id)?.field;
 
 /** The whole text. The commit alone repeats after two writes, so a decoded value goes by this. Undefined without a record. */
 function encodedData(entity: Entity): string | undefined {
@@ -396,14 +430,30 @@ function dataOf(record: NbtCompound): NbtCompound {
 }
 /** Callers must not change the returned value. */
 function readCustomData(entity: Entity): NbtCompound {
+  const known = keptRecord(entity.id);
+  if (known) return known.data;
   const encoded = encodedData(entity);
   const data = encoded === undefined ? nbt.compound({}) : dataOf(decodedData.read(entity.id, encoded));
   keepData(entity, data);
   return data;
 }
+/** The caller no longer changes `data`. Inside a tick it is written later, but what cannot be written fails here. */
 export function writeCustomData(entity: Entity, data: NbtCompound): void {
-  // A write that stops halfway leaves nothing kept.
-  kept.delete(entity.id);
+  if (!keeping) { storeCustomData(entity, data); return; }
+  if (!storable(data)) throw Error("invalid storage");
+  const before = kept.get(entity.id);
+  if (before) unwritten.delete(before);
+  const known = keepData(entity, data);
+  if (probeHooks.reuse) known.text = serializeStorage(nbt.compound({data}));
+  unwritten.add(known);
+}
+/** Whether `serializeStorage` takes the values. Arithmetic on a double can leave none that JSON can hold. */
+function storable({type, value}: NbtTag): boolean {
+  if (type === "compound") { for (const tag of value.values()) if (!storable(tag)) return false; return true; }
+  if (type === "list") return value.every(storable);
+  return typeof value === "number" ? Number.isFinite(value) : typeof value !== "bigint" || BigInt.asIntN(64, value) === value;
+}
+function storeCustomData(entity: Entity, data: NbtCompound): void {
   const prefix = customDataPrefix(entity);
   const commitKey = `${prefix}_nbt`;
   const previous = entity.getDynamicProperty(commitKey);
@@ -414,7 +464,6 @@ export function writeCustomData(entity: Entity, data: NbtCompound): void {
   entity.setDynamicProperty(commitKey, JSON.stringify({version: 1, generation, chunks: chunks.length}));
   if (old) for (let i = 0; i < old.chunks; i++) entity.setDynamicProperty(`${prefix}:${old.generation}:${i}`, undefined);
   decodedData.keep(entity.id, encoded, value);
-  keepData(entity, data);
 }
 /** `to` takes over from a marker that waited for its spawn. */
 export function copyCustomData(from: Entity, to: Entity): void {

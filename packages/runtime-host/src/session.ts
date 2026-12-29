@@ -15,7 +15,7 @@ import { probeHooks, type LineSkipper, type ReuseObserver } from "./probe-hooks.
 import { refusedOverlap } from "./clone-area.ts";
 import { rememberedWrite } from "./remembered-blocks.ts";
 import { forgetPots } from "./decorated-pot.ts";
-import { beginCustomData, changingCustomData, endCustomData } from "./entity-nbt.ts";
+import { beginCustomData, changingCustomData, endCustomData, flushCustomData } from "./entity-nbt.ts";
 import { runRewrite, type RewriteHost } from "./rewrites.ts";
 import { runSelected } from "./selected-targets.ts";
 import { moveScores } from "./move-scores.ts";
@@ -89,6 +89,9 @@ const scoreBlindHost: ReadonlySet<string> = new Set([
  * only read, or drop what they change from `BlockReads` themselves. Any operation that is not score-blind may change blocks (#1320).
  */
 const blockWriters: ReadonlySet<string> = new Set(["writeBlock", "placeContainer"]);
+
+/** Host operations besides `rosterBlindHost` that neither unload an entity nor read `data` around the session (#1858). */
+const keepsData: ReadonlySet<string> = new Set(["writeEntityFields", "summonMarker", "summonInteraction"]);
 
 /** Delegated BE commands that change no block or container. Unknown commands may (#1320). */
 export function blockBlindNative(command: string): boolean {
@@ -210,7 +213,7 @@ export class RuntimeSession {
     this.diagnostics = options.diagnostics ?? new Diagnostics(options.warn);
     state.host ??= executionHost((terminal, context, source, origin) => {
       const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...shownActionBar(terminal, context, state)});
-      const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, source, () => { this.observed = false; this.skips?.worldChanged(); }, state.lines && this.skips) ?? this.native(context, withArea(native));
+      const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, source, () => { this.observed = false; this.skips?.worldChanged(); flushCustomData(this.dataLost); }, state.lines && this.skips) ?? this.native(context, withArea(native));
       const defer = (command: string) => this.deferChainCommand(source, withArea({command, completion: "synchronous"}), context);
       // A command-block chain delegates what the converter planned. In the launcher callback, other global delegates
       // would leave an unknown result the converter has not accounted for, so only a runtime rewrite runs, in order
@@ -300,7 +303,7 @@ export class RuntimeSession {
       if (!this.writing) return {success: false, error: "unsupported Bedrock implementation in a command callback"};
       // It can change blocks without a command.
       releaseKills();
-      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args)))); } finally { forgetPots(); }
+      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args), this.dataLost))); } finally { forgetPots(); }
     };
     if (options.continueOnUnsupported) state.host.unsupportedLine = (error, source, origin) => {
       this.unsupportedLines.add(`${origin.function}:${origin.line}`);
@@ -336,6 +339,8 @@ export class RuntimeSession {
     const drop = () => { for (const objective of this.state.scores.objectives.keys()) this.state.scores.removeScore(id, objective); };
     if (this.skips) this.skips.aside(drop); else drop();
   };
+  /** Data that Bedrock did not take after the command that wrote it was over (#1858). */
+  private readonly dataLost = (message: string): void => this.diagnostics.report("STORE_FAILED", this.state.executing, undefined, message);
   get isConsistent(): boolean { return this.consistent; }
   /** Run one tick's work: between `beginTick` and `endTick`, BE changes only through this session (#770). */
   beginTick(timeExpired?: () => boolean): void {
@@ -344,7 +349,7 @@ export class RuntimeSession {
     this.observed = false;
     this.roster.begin();
     beginPending(this.markerSpawned, this.markerDropped);
-    beginCustomData();
+    beginCustomData(this.dataLost);
     this.timeExpired = timeExpired;
     forgetPots();
     this.blockReads.begin();
@@ -358,7 +363,7 @@ export class RuntimeSession {
     this.ticking = false;
     this.observed = false;
     this.roster.end();
-    endCustomData();
+    endCustomData(this.dataLost);
     endKills();
     this.timeExpired = undefined;
   }
@@ -374,11 +379,14 @@ export class RuntimeSession {
     this.skips?.worldChanged();
     probeHooks.reuse?.ran(native.command);
     const run = () => this.roster.native(native.command, () => this.events.native(native.command, () => executeNative(context, native)), bedrockDimension(context.dimension));
-    return blockBlindNative(native.command) ? run() : this.blockReads.changing(run);
+    if (blockBlindNative(native.command)) return run();
+    flushCustomData(this.dataLost);
+    return this.blockReads.changing(run);
   }
   /** Run an operation that may change which entities there are. A store it returns writes later. */
   private changingEntities(name: string, given: readonly unknown[], run: () => unknown): unknown {
     probeHooks.reuse?.ran(name);
+    if (!keepsData.has(name)) flushCustomData(this.dataLost);
     const result = this.roster.operation(name, given, run);
     return typeof result === "function" ? (...args: unknown[]) => this.changingEntities(name, args, () => (result as (...args: unknown[]) => unknown)(...args)) : result;
   }
