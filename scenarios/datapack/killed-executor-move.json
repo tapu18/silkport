@@ -1,0 +1,151 @@
+{
+  "description": "kill した marker・interaction・text_display を、同じ関数の後の行で tp・rotate・Pos と Rotation の書き込みで動かせるか（#1844）。同じ行の tp でほかの marker は動く",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "summon marker 5.5 -60 5.5 {Tags:[\"marker\"]}",
+    "summon marker 5.5 -60 9.5 {Tags:[\"marker_nbt\"]}",
+    "summon marker 5.5 -58 13.5 {Tags:[\"marker_goal\"]}",
+    "summon marker 5.5 -57 21.5 {Tags:[\"marker_alive\"]}",
+    "summon interaction 9.5 -60 5.5 {Tags:[\"interaction\"]}",
+    "summon interaction 9.5 -60 9.5 {Tags:[\"interaction_nbt\"]}",
+    "summon marker 9.5 -58 13.5 {Tags:[\"interaction_goal\"]}",
+    "summon marker 9.5 -57 21.5 {Tags:[\"interaction_alive\"]}",
+    "summon text_display 13.5 -60 5.5 {Tags:[\"text\"]}",
+    "summon text_display 13.5 -60 9.5 {Tags:[\"text_nbt\"]}",
+    "summon marker 13.5 -58 13.5 {Tags:[\"text_goal\"]}",
+    "summon marker 13.5 -57 21.5 {Tags:[\"text_alive\"]}"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:marker": [
+        "kill @s",
+        "execute store result score #marker_tp r run tp @s ~ ~1 ~",
+        "execute store result score #marker_tp_y r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_turn r run tp @s ~ ~2 ~ 90 0",
+        "execute store result score #marker_turn_y r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_turn_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #marker_to r run tp @s @e[tag=marker_goal,limit=1]",
+        "execute store result score #marker_to_y r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_to_z r run data get entity @s Pos[2] 10",
+        "execute store result score #marker_missing r run tp @s @e[tag=absent,limit=1]",
+        "execute store result score #marker_face r run tp @s ~ ~1 ~ facing entity @e[tag=marker_goal,limit=1] eyes",
+        "execute store result score #marker_face_y r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_face_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #marker_face_pitch r run data get entity @s Rotation[1] 10",
+        "execute store result score #marker_alone r run tp ~ ~3 ~",
+        "execute store result score #marker_alone_y r run data get entity @s Pos[1] 10",
+        "execute store result score #marker_other r run tp @e[tag=marker_alive] ~ ~4 ~",
+        "execute store result score #marker_other_y r run data get entity @e[tag=marker_alive,limit=1] Pos[1] 10",
+        "execute store result score #marker_rotate r run rotate @s 45 0",
+        "execute store result score #marker_rotate_yaw r run data get entity @s Rotation[0] 10"
+      ],
+      "probe:marker_nbt": [
+        "kill @s",
+        "execute store result score #marker_pos r run data modify entity @s Pos[1] set value -57.0d",
+        "execute store result score #marker_pos_y r run data get entity @s Pos[1] 10",
+        "execute at @s run summon marker ~ ~ ~ {Tags:[\"marker_at\"]}",
+        "execute store result score #marker_at_y r run data get entity @e[tag=marker_at,limit=1] Pos[1] 10",
+        "execute store result score #marker_rot r run data modify entity @s Rotation[0] set value 30.0f",
+        "execute store result score #marker_rot_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #marker_nbt_tp r run tp @s ~ ~1 ~",
+        "execute store result score #marker_nbt_tp_y r run data get entity @s Pos[1] 10"
+      ],
+      "probe:interaction": [
+        "kill @s",
+        "execute store result score #interaction_tp r run tp @s ~ ~1 ~",
+        "execute store result score #interaction_tp_y r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_turn r run tp @s ~ ~2 ~ 90 0",
+        "execute store result score #interaction_turn_y r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_turn_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #interaction_to r run tp @s @e[tag=interaction_goal,limit=1]",
+        "execute store result score #interaction_to_y r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_to_z r run data get entity @s Pos[2] 10",
+        "execute store result score #interaction_missing r run tp @s @e[tag=absent,limit=1]",
+        "execute store result score #interaction_face r run tp @s ~ ~1 ~ facing entity @e[tag=interaction_goal,limit=1] eyes",
+        "execute store result score #interaction_face_y r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_face_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #interaction_face_pitch r run data get entity @s Rotation[1] 10",
+        "execute store result score #interaction_alone r run tp ~ ~3 ~",
+        "execute store result score #interaction_alone_y r run data get entity @s Pos[1] 10",
+        "execute store result score #interaction_other r run tp @e[tag=interaction_alive] ~ ~4 ~",
+        "execute store result score #interaction_other_y r run data get entity @e[tag=interaction_alive,limit=1] Pos[1] 10",
+        "execute store result score #interaction_rotate r run rotate @s 45 0",
+        "execute store result score #interaction_rotate_yaw r run data get entity @s Rotation[0] 10"
+      ],
+      "probe:interaction_nbt": [
+        "kill @s",
+        "execute store result score #interaction_pos r run data modify entity @s Pos[1] set value -57.0d",
+        "execute store result score #interaction_pos_y r run data get entity @s Pos[1] 10",
+        "execute at @s run summon marker ~ ~ ~ {Tags:[\"interaction_at\"]}",
+        "execute store result score #interaction_at_y r run data get entity @e[tag=interaction_at,limit=1] Pos[1] 10",
+        "execute store result score #interaction_rot r run data modify entity @s Rotation[0] set value 30.0f",
+        "execute store result score #interaction_rot_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #interaction_nbt_tp r run tp @s ~ ~1 ~",
+        "execute store result score #interaction_nbt_tp_y r run data get entity @s Pos[1] 10"
+      ],
+      "probe:text": [
+        "kill @s",
+        "execute store result score #text_tp r run tp @s ~ ~1 ~",
+        "execute store result score #text_tp_y r run data get entity @s Pos[1] 10",
+        "execute store result score #text_turn r run tp @s ~ ~2 ~ 90 0",
+        "execute store result score #text_turn_y r run data get entity @s Pos[1] 10",
+        "execute store result score #text_turn_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #text_to r run tp @s @e[tag=text_goal,limit=1]",
+        "execute store result score #text_to_y r run data get entity @s Pos[1] 10",
+        "execute store result score #text_to_z r run data get entity @s Pos[2] 10",
+        "execute store result score #text_missing r run tp @s @e[tag=absent,limit=1]",
+        "execute store result score #text_face r run tp @s ~ ~1 ~ facing entity @e[tag=text_goal,limit=1] eyes",
+        "execute store result score #text_face_y r run data get entity @s Pos[1] 10",
+        "execute store result score #text_face_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #text_face_pitch r run data get entity @s Rotation[1] 10",
+        "execute store result score #text_alone r run tp ~ ~3 ~",
+        "execute store result score #text_alone_y r run data get entity @s Pos[1] 10",
+        "execute store result score #text_other r run tp @e[tag=text_alive] ~ ~4 ~",
+        "execute store result score #text_other_y r run data get entity @e[tag=text_alive,limit=1] Pos[1] 10",
+        "execute store result score #text_rotate r run rotate @s 45 0",
+        "execute store result score #text_rotate_yaw r run data get entity @s Rotation[0] 10"
+      ],
+      "probe:text_nbt": [
+        "kill @s",
+        "execute store result score #text_pos r run data modify entity @s Pos[1] set value -57.0d",
+        "execute store result score #text_pos_y r run data get entity @s Pos[1] 10",
+        "execute at @s run summon marker ~ ~ ~ {Tags:[\"text_at\"]}",
+        "execute store result score #text_at_y r run data get entity @e[tag=text_at,limit=1] Pos[1] 10",
+        "execute store result score #text_rot r run data modify entity @s Rotation[0] set value 30.0f",
+        "execute store result score #text_rot_yaw r run data get entity @s Rotation[0] 10",
+        "execute store result score #text_nbt_tp r run tp @s ~ ~1 ~",
+        "execute store result score #text_nbt_tp_y r run data get entity @s Pos[1] 10"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "execute as @e[tag=marker] at @s run function probe:marker"
+    },
+    {
+      "run": "execute as @e[tag=marker_nbt] at @s run function probe:marker_nbt"
+    },
+    {
+      "run": "execute as @e[tag=interaction] at @s run function probe:interaction"
+    },
+    {
+      "run": "execute as @e[tag=interaction_nbt] at @s run function probe:interaction_nbt"
+    },
+    {
+      "run": "execute as @e[tag=text] at @s run function probe:text"
+    },
+    {
+      "run": "execute as @e[tag=text_nbt] at @s run function probe:text_nbt"
+    },
+    {
+      "ticks": 2
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ]
+  },
+  "bedrockRuntime": "actions"
+}

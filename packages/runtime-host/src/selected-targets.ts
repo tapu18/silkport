@@ -2,6 +2,7 @@ import { entityTarget, hasTag, selectRuntimeEntities, type CommandIR, resolvePos
 import { settleMoved } from "./above-plates.ts";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import type { EntityRoster } from "./entity-roster.ts";
+import { isHeldKill } from "./held-kills.ts";
 import { attempt } from "./host-result.ts";
 import { killEntity } from "./kill.ts";
 import { bedrockDimension } from "./native.ts";
@@ -61,6 +62,21 @@ function changedBy(target: Plan["target"], tag: string, add: boolean): Plan["tar
   return {...target, selector: {...selector, arguments: [...args, {key: "tag", negated: add, value: {kind: "string", value: tag}}]}};
 }
 
+/**
+ * Java's `tp` counts a killed entity that the line still runs as, but neither moves nor turns it (#1844). Undefined for a line
+ * that names other targets, or an entity that the runtime cannot look for.
+ */
+function teleportKilled(state: RuntimeState, {nodes}: Command, context: ExecutionContext): CommandResult | undefined {
+  for (const {name, value} of nodes) {
+    if (name !== "targets" && name !== "destination" && name !== "facingEntity") continue;
+    if (name === "targets" && (value?.kind !== "selector" || value.selector.variable !== "s")) return;
+    const target = entityTarget(value), found = target && selectRuntimeEntities(state, context, target);
+    if (!Array.isArray(found)) return;
+    if (found.length !== 1) return {success: false, error: NATIVE_FAILED};
+  }
+  return {success: true, result: 1};
+}
+
 /** Java types whose stand-in in Bedrock has no health, drops nothing and is no player's victim. */
 const standIns: ReadonlySet<string> = new Set(["minecraft:marker", "minecraft:interaction", "minecraft:block_display", "minecraft:item_display", "minecraft:text_display"]);
 /** Those that carry nobody, so that nothing else moves with them. */
@@ -88,6 +104,10 @@ export function runSelected(state: RuntimeState, roster: EntityRoster, command: 
   if (reach) {
     const reached = selectRuntimeEntities(state, context, reach);
     if (Array.isArray(reached)) observer.reaches(reached.map(entity => entity.id));
+  }
+  if ((command.name === "tp" || command.name === "teleport") && context.executor !== undefined && isHeldKill(context.executor)) {
+    const left = teleportKilled(state, command, context);
+    if (left) { changing(); return left; }
   }
   const plan = readPlan(command);
   if (!plan) return;
