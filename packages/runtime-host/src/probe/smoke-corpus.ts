@@ -10,7 +10,7 @@ const {marker, ticks, player: playerName, clicks = 0, actions = [], sections, pr
 // A profile measures instead of the stage timing below (#1443).
 const profiler = profile && tickProfiler(profile, ticks, sections);
 // These measure the operations instead of the window (#1836).
-const measuresPlay = profile === "play" || profile === "playSkip";
+const measuresPlay = profile === "play" || profile === "playSkip" || profile === "playSkipTimed";
 let played = false;
 
 const send = (...fields: (string | number)[]) => console.warn(marker + fields.join(" "));
