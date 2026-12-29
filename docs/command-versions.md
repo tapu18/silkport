@@ -94,6 +94,8 @@ Java 26.3 / 1.21 / 1.20.6 の実サーバーでは、広い `min_format`/`max_fo
 書き込みのパスも同じ形に直し、`tag.display.Name`・`tag.display.Lore` は `components` の
 `minecraft:custom_name`・`minecraft:lore` にする（#1418、範囲は
 [アイテム](compatibility/items-and-text.md#旧アイテム-tag-への書き込み)）。
+アイテムを `tag` で選ぶフィルタは `custom_data` の部分一致に、バンドルの `tag.Items` は
+`minecraft:bundle_contents` に直す（#1427、[範囲](compatibility/items-and-text.md#条件とパスに書く旧アイテム-tag)）。
 JSON テキストの `show_item` は、文字列と真偽値の型を保持できるカスタムデータを
 `contents.tag` から `contents.components` に移す。
 

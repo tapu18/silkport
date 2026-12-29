@@ -1,0 +1,196 @@
+{
+  "description": "1.20.4 で、旧アイテム tag を条件にした NBT パスとフィルタを読む。独自のキーの部分一致、入れ子のバンドルの Items、飾り壺・落ちたアイテム・持ち物の中のバンドル、選んだアイテムの storage への追加を、一致する値と一致しない値で比べる（#1427）",
+  "java": {
+    "version": "1.20.4",
+    "enabledPacks": [
+      "bundle"
+    ]
+  },
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "setblock 10 -59 20 chest{Items:[{Slot:0b,id:\"minecraft:bundle\",Count:1b,tag:{Items:[{id:\"minecraft:bundle\",Count:1b,tag:{Items:[{id:\"minecraft:bundle\",Count:1b}]}},{id:\"minecraft:emerald\",Count:4b,tag:{key:3s}}]}},{Slot:1b,id:\"minecraft:bundle\",Count:1b,tag:{Items:[{id:\"minecraft:emerald\",Count:4b,tag:{key:3s}}]}},{Slot:2b,id:\"minecraft:bundle\",Count:1b},{Slot:3b,id:\"minecraft:stick\",Count:7b,tag:{entity:\"item\",n:{a:1b,b:2b},CustomModelData:12}},{Slot:4b,id:\"minecraft:barrier\",Count:1b,tag:{entity:\"wind_charge\"}}]}",
+    "setblock 14 -59 20 decorated_pot{item:{id:\"minecraft:bundle\",Count:1b,tag:{Items:[{id:\"minecraft:bundle\",Count:1b,tag:{Items:[{id:\"minecraft:bundle\",Count:1b}]}},{id:\"minecraft:emerald\",Count:4b,tag:{key:3s}}]}}}",
+    "setblock 16 -59 20 decorated_pot"
+  ],
+  "datapack": {
+    "functions": {
+      "t:start": [
+        "summon item 4.5 -58 10.5 {Tags:[\"item\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:barrier\",Count:1b,tag:{entity:\"item\",n:1}}}",
+        "summon item 7.5 -58 10.5 {Tags:[\"model\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:stick\",Count:7b,tag:{entity:\"item\",n:{a:1b,b:2b},CustomModelData:12}}}",
+        "summon item 10.5 -58 10.5 {Tags:[\"bundle\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:stone\",Count:1b}}",
+        "data modify storage t:s stack set from block 10 -59 20 Items[{Slot:0b}]",
+        "data modify entity @e[type=item,tag=bundle,limit=1] Item set from storage t:s stack",
+        "summon item 13.5 -58 10.5 {Tags:[\"plain\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:barrier\",Count:1b}}",
+        "execute store success score #root.on_item t if data entity @e[type=item,tag=item,limit=1] {Item:{id:\"minecraft:barrier\",tag:{entity:\"item\"}}}",
+        "execute store success score #root.on_plain t if data entity @e[type=item,tag=plain,limit=1] {Item:{id:\"minecraft:barrier\",tag:{entity:\"item\"}}}",
+        "execute store success score #root.on_bundle t if data entity @e[type=item,tag=bundle,limit=1] {Item:{id:\"minecraft:barrier\",tag:{entity:\"item\"}}}",
+        "execute store success score #root.other t if data entity @e[type=item,tag=item,limit=1] {Item:{id:\"minecraft:barrier\",tag:{entity:\"wind_charge\"}}}",
+        "execute store success score #root.no_id t if data entity @e[type=item,tag=item,limit=1] {Item:{tag:{entity:\"item\"}}}",
+        "execute store success score #root.type t if data entity @e[type=item,tag=item,limit=1] {Item:{tag:{n:1b}}}",
+        "execute store success score #root.partial t if data entity @e[type=item,tag=model,limit=1] {Item:{Count:7b,tag:{n:{b:2b}}}}",
+        "execute store success score #root.wrong_count t if data entity @e[type=item,tag=model,limit=1] {Item:{Count:6b,tag:{n:{b:2b}}}}",
+        "execute store success score #root.path t if data entity @e[type=item,tag=model,limit=1] {Item:{tag:{entity:\"item\"}}}.Item.tag.n.b",
+        "execute store success score #root.path_other t if data entity @e[type=item,tag=model,limit=1] {Item:{tag:{entity:\"x\"}}}.Item.tag.n.b",
+        "execute store success score #root.bundle t if data entity @e[type=item,tag=bundle,limit=1] {Item:{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}}",
+        "execute store success score #root.bundle_plain t if data entity @e[type=item,tag=plain,limit=1] {Item:{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}}",
+        "execute store success score #root.bundle_gem t if data entity @e[type=item,tag=bundle,limit=1] {Item:{tag:{Items:[{id:\"minecraft:emerald\",Count:4b,tag:{key:3s}}]}}}",
+        "execute store success score #root.bundle_gem_other t if data entity @e[type=item,tag=bundle,limit=1] {Item:{tag:{Items:[{id:\"minecraft:emerald\",tag:{key:4s}}]}}}",
+        "execute store success score #tag t if data entity @e[type=item,tag=model,limit=1] Item.tag{entity:\"item\"}",
+        "execute store success score #tag.other t if data entity @e[type=item,tag=model,limit=1] Item.tag{entity:\"x\"}",
+        "execute store result score #tag.path t run data get entity @e[type=item,tag=model,limit=1] Item.tag{entity:\"item\"}.n.a",
+        "execute store success score #stack t if data entity @e[type=item,tag=model,limit=1] Item{tag:{entity:\"item\"}}",
+        "execute store result score #stack.count t run data get entity @e[type=item,tag=model,limit=1] Item{tag:{entity:\"item\"}}.Count",
+        "execute store success score #selector.yes t if entity @e[type=item,tag=item,nbt={Item:{tag:{entity:\"item\"}}}]",
+        "execute store success score #selector.no t if entity @e[type=item,tag=item,nbt={Item:{tag:{entity:\"wind_charge\"}}}]",
+        "execute store success score #selector.bundle t if entity @e[type=item,tag=bundle,nbt={Item:{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}}]",
+        "execute store success score #selector.bundle_none t if entity @e[type=item,tag=item,nbt={Item:{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}}]",
+        "execute store success score #slot t if data block 10 -59 20 Items[{id:\"minecraft:barrier\",tag:{entity:\"wind_charge\"}}]",
+        "execute store success score #slot.other t if data block 10 -59 20 Items[{id:\"minecraft:stick\",tag:{entity:\"wind_charge\"}}]",
+        "execute store success score #slot.root t if data block 10 -59 20 {Items:[{Slot:3b,tag:{entity:\"item\"}}]}",
+        "execute store success score #slot.root_other t if data block 10 -59 20 {Items:[{Slot:4b,tag:{entity:\"item\"}}]}",
+        "execute store result score #slot.count t run data get block 10 -59 20 Items[{tag:{entity:\"item\"}}].Count",
+        "execute store result score #slot.key t run data get block 10 -59 20 Items[{Slot:3b,Count:7b}].tag.n.b",
+        "execute store success score #deep t if data block 10 -59 20 Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}]",
+        "execute store success score #deep.slot1 t if data block 10 -59 20 Items[{Slot:1b,id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}]",
+        "execute store success score #deep.more t if data block 10 -59 20 Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}]}}]",
+        "execute store success score #empty t if data block 10 -59 20 Items[{Slot:2b}].tag.Items[0]",
+        "execute store result score #items t run data get block 10 -59 20 Items[{Slot:0b}].tag.Items",
+        "execute store result score #items.count t run data get block 10 -59 20 Items[{Slot:1b}].tag.Items[0].Count",
+        "execute store result score #items.key t run data get block 10 -59 20 Items[{Slot:1b}].tag.Items[{id:\"minecraft:emerald\"}].tag.key",
+        "execute store success score #items.nested t if data block 10 -59 20 Items[0].tag.Items[0].tag.Items[{id:\"minecraft:bundle\",Count:1b}]",
+        "execute store success score #items.nested_two t if data block 10 -59 20 Items[0].tag.Items[0].tag.Items[{Count:2b}]",
+        "execute store success score #pot t if data block 14 -59 20 item.tag.Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]",
+        "execute store success score #pot.other t if data block 14 -59 20 item.tag.Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}]",
+        "execute store success score #pot.root t if data block 14 -59 20 {item:{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}}",
+        "execute store success score #pot.empty t if data block 16 -59 20 item.tag.Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]",
+        "execute store result score #pot.count t run data get block 14 -59 20 item.tag.Items[{id:\"minecraft:emerald\"}].Count",
+        "data modify storage t:s list set value []",
+        "execute store success score #copy.block t run data modify storage t:s list append from block 10 -59 20 Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}]",
+        "execute store success score #copy.pot t run data modify storage t:s list append from block 14 -59 20 item.tag.Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]",
+        "execute store success score #copy.entity t run data modify storage t:s list append from entity @e[type=item,tag=bundle,limit=1] Item.tag.Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]",
+        "execute store success score #copy.none t run data modify storage t:s list append from block 10 -59 20 Items[{Slot:2b,id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}]",
+        "execute store success score #copy.pot_none t run data modify storage t:s list append from block 16 -59 20 item.tag.Items[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]",
+        "execute store success score #copy.gem t run data modify storage t:s list append from block 10 -59 20 Items[{Slot:1b}].tag.Items[0]",
+        "execute store result score #list t run data get storage t:s list",
+        "execute store success score #list.block t if data storage t:s list[0].tag.Items[{id:\"minecraft:emerald\",Count:4b,tag:{key:3s}}]",
+        "execute store success score #list.pot t if data storage t:s list[1].tag.Items[{id:\"minecraft:bundle\",Count:1b}]",
+        "execute store result score #list.entity t run data get storage t:s list[2].Count",
+        "execute store result score #list.gem t run data get storage t:s list[3].Count",
+        "execute store result score #list.gem_key t run data get storage t:s list[3].tag.key",
+        "execute store success score #list.modern t if data storage t:s list[].components",
+        "data modify storage t:s whole set from block 10 -59 20 Items[{Slot:0b}].tag.Items",
+        "execute store result score #whole t run data get storage t:s whole",
+        "execute store success score #whole.gem t if data storage t:s whole[{id:\"minecraft:emerald\",Count:4b}].tag{key:3s}",
+        "item replace entity Probe hotbar.0 from block 10 -59 20 container.0",
+        "item replace entity Probe hotbar.1 from block 10 -59 20 container.3",
+        "execute store success score #player t if data entity Probe Inventory[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}]",
+        "execute store success score #player.key t if data entity Probe Inventory[{id:\"minecraft:stick\",tag:{entity:\"item\"}}]",
+        "execute store success score #player.other t if data entity Probe Inventory[{id:\"minecraft:stick\",tag:{entity:\"x\"}}]",
+        "execute store success score #player.root t if data entity Probe {Inventory:[{Slot:1b,tag:{entity:\"item\"}}]}",
+        "execute store success score #player.held t if data entity Probe {SelectedItem:{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}}",
+        "execute as @a run execute store success score #player.copy t run data modify storage t:s found append from entity @s Inventory[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\",tag:{Items:[{id:\"minecraft:bundle\"}]}}]}}]",
+        "execute store result score #player.found t run data get storage t:s found[0].tag.Items"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:start"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#root.on_item",
+    "scores.t.#root.on_plain",
+    "scores.t.#root.on_bundle",
+    "scores.t.#root.other",
+    "scores.t.#root.no_id",
+    "scores.t.#root.type",
+    "scores.t.#root.partial",
+    "scores.t.#root.wrong_count",
+    "scores.t.#root.path",
+    "scores.t.#root.path_other",
+    "scores.t.#root.bundle",
+    "scores.t.#root.bundle_plain",
+    "scores.t.#root.bundle_gem",
+    "scores.t.#root.bundle_gem_other",
+    "scores.t.#tag",
+    "scores.t.#tag.other",
+    "scores.t.#tag.path",
+    "scores.t.#stack",
+    "scores.t.#stack.count",
+    "scores.t.#selector.yes",
+    "scores.t.#selector.no",
+    "scores.t.#selector.bundle",
+    "scores.t.#selector.bundle_none",
+    "scores.t.#slot",
+    "scores.t.#slot.other",
+    "scores.t.#slot.root",
+    "scores.t.#slot.root_other",
+    "scores.t.#slot.count",
+    "scores.t.#slot.key",
+    "scores.t.#deep",
+    "scores.t.#deep.slot1",
+    "scores.t.#deep.more",
+    "scores.t.#empty",
+    "scores.t.#items",
+    "scores.t.#items.count",
+    "scores.t.#items.key",
+    "scores.t.#items.nested",
+    "scores.t.#items.nested_two",
+    "scores.t.#pot",
+    "scores.t.#pot.other",
+    "scores.t.#pot.root",
+    "scores.t.#pot.empty",
+    "scores.t.#pot.count",
+    "scores.t.#copy.block",
+    "scores.t.#copy.pot",
+    "scores.t.#copy.entity",
+    "scores.t.#copy.none",
+    "scores.t.#copy.pot_none",
+    "scores.t.#copy.gem",
+    "scores.t.#list",
+    "scores.t.#list.block",
+    "scores.t.#list.pot",
+    "scores.t.#list.entity",
+    "scores.t.#list.gem",
+    "scores.t.#list.gem_key",
+    "scores.t.#list.modern",
+    "scores.t.#whole",
+    "scores.t.#whole.gem",
+    "scores.t.#player",
+    "scores.t.#player.key",
+    "scores.t.#player.other",
+    "scores.t.#player.root",
+    "scores.t.#player.held",
+    "scores.t.#player.copy",
+    "scores.t.#player.found"
+  ]
+}

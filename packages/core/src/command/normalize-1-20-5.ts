@@ -1,6 +1,7 @@
 import type { NbtCompound, NbtTag } from "../nbt/nbt.ts";
 import { readJsonText, readNbtPath, type ArgumentValue, type ItemComponent, type NbtPathNode, type StackCopy } from "./arguments.ts";
 import { settleLegacyCount } from "../features/item/legacy-count.ts";
+import { bundleContents, isBundle } from "../features/item/legacy-stack.ts";
 import { VANILLA_ITEM_KEYS } from "./legacy-item-keys.ts";
 import { legacyTagComponents, legacyTagProblem } from "./legacy-item-tag.ts";
 import { normalizeSummonedItem } from "./normalize-1-20-5-summon.ts";
@@ -46,6 +47,7 @@ function normalizeItemTag(tag: NbtCompound): (ItemComponent & { value: NbtTag })
 
 const ENTITY_ITEMS = new Set(["Item", "SelectedItem", "item"]);
 const ENTITY_ITEM_LISTS = new Set(["Inventory", "EnderItems", "HandItems", "ArmorItems", "Items"]);
+const UNKNOWN_PLACE = "旧アイテム tag を参照する NBT パスの対象またはフィルタを変換できない";
 const keyNode = (key: string): NbtPathNode => ({ kind: "key", key });
 const keyOf = (node: NbtPathNode | undefined): string | undefined => node?.kind === "key" ? node.key : undefined;
 
@@ -58,9 +60,63 @@ function hasTagPath(path: NbtPathNode[]): boolean {
   return path.some(node => keyOf(node) === "tag" || (node.kind === "filter" && containsTagKey(node.filter)));
 }
 
-function stableStackFilter(filter: NbtTag): boolean {
-  return filter.type === "compound" && [...filter.value].every(([key, tag]) =>
-    (key === "Slot" && tag.type === "byte") || (key === "id" && tag.type === "string"));
+/**
+ * A stack in a condition, with its `tag` as components: keys of the author by a partial match of `custom_data`, and the `Items` of
+ * a bundle, whose stacks have the same form (#1427). A string for one whose result could differ, as with a
+ * model number: stacks that `summon`, `data` and `setblock` write keep the int of 1.20.5, and others have the floats of 1.21.4 (#1891).
+ */
+function stackPattern(stack: NbtTag): NbtTag | string {
+  if (!containsTagKey(stack)) return normalizeBlockStacks(stack);
+  const tag = stack.type === "compound" ? stack.value.get("tag") : undefined;
+  if (stack.type !== "compound" || tag?.type !== "compound") return "旧アイテム tag が複合タグではないフィルタを変換できない";
+  const value = new Map(stack.value), count = value.get("Count"), id = value.get("id");
+  // Java compares names and tag types, so a stack of 1.20.4 never has these.
+  if (value.has("count") || value.has("components") || count && count.type !== "byte") return "旧アイテムのフィルタに、Java 1.20.4 が保存しない個数か components がある";
+  const own: NbtCompound = { type: "compound", value: new Map(tag.value) }, components = new Map<string, NbtTag>();
+  const items = id === undefined || id.type === "string" && isBundle(id.value) ? own.value.get("Items") : undefined;
+  if (items) {
+    // An empty bundle has no component.
+    if (items.type !== "list" || !items.value.length) return "バンドルの中身のフィルタが空か、リストではない";
+    const contents: NbtTag[] = [];
+    for (const entry of items.value) {
+      const converted = stackPattern(entry);
+      if (typeof converted === "string") return converted;
+      contents.push(converted);
+    }
+    own.value.delete("Items");
+    components.set(bundleContents, { ...items, value: contents });
+  }
+  if (own.value.has("CustomModelData")) return "旧アイテム tag の CustomModelData を条件にしたフィルタを変換できない";
+  if (own.value.size || !items) {
+    const converted = normalizeItemTag(own);
+    if (typeof converted === "string") return converted;
+    for (const { key, value: component } of converted) components.set(key, component);
+  }
+  value.delete("tag");
+  value.set("components", { type: "compound", value: components });
+  if (count) {
+    value.delete("Count");
+    value.set("count", stackCount(count));
+  }
+  return { type: "compound", value };
+}
+
+/** The stacks in a filter of the whole entity or block. */
+function rootPattern(filter: NbtCompound, source: string | undefined): NbtCompound | string {
+  const value = new Map(filter.value);
+  for (const [key, tag] of filter.value) {
+    if (!containsTagKey(tag)) continue;
+    const list = source === "entity" ? key === "Inventory" : key === "Items";
+    if (list ? tag.type !== "list" : source === "entity" ? key !== "Item" && key !== "SelectedItem" : key !== "item") return UNKNOWN_PLACE;
+    const stacks: NbtTag[] = [];
+    for (const stack of tag.type === "list" ? tag.value : [tag]) {
+      const converted = stackPattern(stack);
+      if (typeof converted === "string") return converted;
+      stacks.push(converted);
+    }
+    value.set(key, tag.type === "list" ? { ...tag, value: stacks } : stacks[0]!);
+  }
+  return { type: "compound", value };
 }
 
 /**
@@ -152,43 +208,81 @@ function normalizeStackPath(path: NbtPathNode[]): NbtPathNode[] {
   });
 }
 
-function normalizePath(path: NbtPathNode[], source: string | undefined, write: PathWrite | undefined): NbtPathNode[] | string {
+/** A filter in a path, of one stack. */
+function filterNode(node: NbtPathNode): NbtPathNode | string {
+  if (node.kind !== "filter") return node;
+  const filter = stackPattern(node.filter);
+  return typeof filter === "string" ? filter : { ...node, filter: filter as NbtCompound };
+}
+
+/** The part of a path inside one stack. The contents of a bundle are stacks again. */
+function insideStack(parts: NbtPathNode[], write: PathWrite | undefined, condition: boolean): NbtPathNode[] | string {
+  const [field, child, ...rest] = parts;
+  if (field?.kind === "filter") {
+    const filter = filterNode(field), inside = insideStack(parts.slice(1), write, condition);
+    return typeof filter === "string" ? filter : typeof inside === "string" ? inside : [filter, ...inside];
+  }
+  if (keyOf(field) === "Count" && !child) return [{ kind: "key", key: "count", legacyCount: true }];
+  if (keyOf(field) !== "tag") return hasTagPath(parts) ? UNKNOWN_PLACE : parts;
+  const key = keyOf(child), components = keyNode("components");
+  if (write && key === "display") {
+    const display = displayWritePath(rest, write);
+    return typeof display === "string" ? display : [components, ...display];
+  }
+  if (write && key !== undefined && VANILLA_ITEM_KEYS.has(key)) return `旧アイテム tag の '${key}' への書き込み・削除はコンポーネントの検証や生成を伴う`;
+  if (key === "Items" && rest[0]?.kind !== "key") {
+    const contents = [components, keyNode(bundleContents)];
+    if (!rest.length) return contents;
+    const entry = filterNode(rest[0]!), inside = insideStack(rest.slice(1), write, condition);
+    return typeof entry === "string" ? entry : typeof inside === "string" ? inside : [...contents, entry, ...inside];
+  }
+  // `tag{key:1b}` selects the whole tag, so only a condition may end there.
+  if (!write && child?.kind === "filter" && child.filter.type === "compound" && (rest.length ? !VANILLA_ITEM_KEYS.has(keyOf(rest[0]) ?? "display") : condition)) {
+    return customDataProblem(child.filter) ?? [components, keyNode(CUSTOM_DATA), child, ...rest];
+  }
+  if (key === undefined || VANILLA_ITEM_KEYS.has(key)) return "旧アイテム tag 全体または専用フィールドを参照する NBT パスを変換できない";
+  return [components, keyNode(CUSTOM_DATA), child!, ...rest];
+}
+
+function normalizePath(path: NbtPathNode[], source: string | undefined, write?: PathWrite, condition = false): NbtPathNode[] | string {
   if (source === "entity") path = normalizeStackPath(normalizeRootFilter(path));
   const display = source === "entity" ? normalizeDisplayItemPath(path) : undefined;
   if (display) return display;
-  const root = keyOf(path[0]);
+  const [first] = path, head: NbtPathNode[] = [];
   // Storage and the `data` of a marker hold what the author wrote, and copied stacks in the author's form (#1762).
-  if (source === "storage" || source === "entity" && root === "data" || !hasTagPath(path)) return path;
-  let tagIndex: number | undefined;
-  if (root && source === "entity" && ENTITY_ITEMS.has(root)) tagIndex = 1;
-  if (root && (source === "entity" && ENTITY_ITEM_LISTS.has(root) || source === "block" && root === "Items")) {
-    const entry = path[1];
-    if (entry?.kind === "index" || entry?.kind === "all" || (entry?.kind === "filter" && stableStackFilter(entry.filter))) tagIndex = 2;
+  if (source === "storage" || !hasTagPath(path)) return path;
+  if (first?.kind === "filter" && first.filter.type === "compound") {
+    const filter = rootPattern(first.filter, source);
+    if (typeof filter === "string") return filter;
+    head.push({ ...first, filter });
   }
-  if (tagIndex === undefined || keyOf(path[tagIndex]) !== "tag") {
-    return "旧アイテム tag を参照する NBT パスの対象またはフィルタを変換できない";
-  }
-  const key = keyOf(path[tagIndex + 1]);
-  const components = [...path.slice(0, tagIndex), keyNode("components")];
-  if (write && key === "display") {
-    const display = displayWritePath(path.slice(tagIndex + 2), write);
-    return typeof display === "string" ? display : [...components, ...display];
-  }
-  if (write && key !== undefined && VANILLA_ITEM_KEYS.has(key)) return `旧アイテム tag の '${key}' への書き込み・削除はコンポーネントの検証や生成を伴う`;
-  if (key === undefined || VANILLA_ITEM_KEYS.has(key)) return "旧アイテム tag 全体または専用フィールドを参照する NBT パスを変換できない";
-  return [...components, keyNode(CUSTOM_DATA), ...path.slice(tagIndex + 1)];
+  const rest = path.slice(head.length), root = keyOf(rest[0]) ?? "";
+  if (source === "entity" && root === "data" || !hasTagPath(rest)) return [...head, ...rest];
+  const list = source === "entity" ? ENTITY_ITEM_LISTS.has(root) : source === "block" && root === "Items";
+  if (!list && !(source === "entity" ? ENTITY_ITEMS.has(root) : source === "block" && root === "item")) return UNKNOWN_PLACE;
+  const entry = list ? rest[1] : undefined;
+  if (list && (!entry || entry.kind === "key")) return UNKNOWN_PLACE;
+  const selected = entry && filterNode(entry), inside = insideStack(rest.slice(list ? 2 : 1), write, condition);
+  if (typeof selected === "string") return selected;
+  return typeof inside === "string" ? inside : [...head, rest[0]!, ...(selected ? [selected] : []), ...inside];
+}
+
+const isTest = (node: NbtPathNode | undefined) => node?.kind === "filter" && node.compound === true;
+/** What follows the last bundle whose contents a path enters, from the part after a stack. */
+function afterBundles(parts: readonly NbtPathNode[]): readonly NbtPathNode[] {
+  const [tag, items, entry, ...rest] = parts.slice(Number(isTest(parts[0])));
+  return keyOf(tag) === "tag" && keyOf(items) === "Items" && entry?.kind !== "key" ? afterBundles(rest) : parts;
 }
 
 /** Where the runtime holds stacks that a path selects whole. Undefined for the parts of a stack and for other NBT. */
 function stackPlace(kind: string | undefined, path: readonly NbtPathNode[]): StackCopy["at"] | undefined {
   if (kind !== "block" && kind !== "entity") return;
-  const isTest = (node: NbtPathNode | undefined) => node?.kind === "filter" && node.compound === true;
   const rest = path.slice(Number(isTest(path[0])));
   if (!rest.length) return "root";
-  if (isTest(rest.at(-1))) rest.pop();
-  const [root, entry, ...parts] = rest, key = keyOf(root) ?? "";
-  if (kind === "block" ? key === "Items" : ENTITY_ITEM_LISTS.has(key)) return !parts.length && entry?.kind !== "key" ? "stack" : undefined;
-  if (entry || !(kind === "block" ? key === "item" : ENTITY_ITEMS.has(key))) return;
+  const key = keyOf(rest[0]) ?? "", list = kind === "block" ? key === "Items" : ENTITY_ITEM_LISTS.has(key);
+  if (list ? keyOf(rest[1]) !== undefined : !(kind === "block" ? key === "item" : ENTITY_ITEMS.has(key))) return;
+  const parts = afterBundles(rest.slice(list ? 2 : 1));
+  if (parts.length > Number(isTest(parts[0]))) return;
   return kind === "entity" && key === "item" ? "display" : "stack";
 }
 
@@ -291,8 +385,8 @@ function normalizeSelectorStacks(pattern: NbtCompound): NbtCompound {
   if (![...SELECTOR_ITEMS].some(key => pattern.value.has(key))) return pattern;
   const convert = (stack: NbtTag): NbtTag => {
     if (stack.type === "list") return { ...stack, value: stack.value.map(convert) };
-    const tag = stack.type === "compound" ? stack.value.get("tag") : undefined;
-    return tag?.type === "compound" && tag.value.has("CustomModelData") ? stack : normalizeBlockStacks(stack);
+    const converted = stackPattern(stack);
+    return typeof converted === "string" ? stack : converted;
   };
   return { type: "compound", value: new Map([...pattern.value].map(([key, tag]) => [key, SELECTOR_ITEMS.has(key) ? convert(tag) : tag])) };
 }
@@ -392,7 +486,7 @@ function normalizeParticleItem(value: Extract<ArgumentValue, { kind: "particle" 
 /** A path into an entity or a block that a text shows. One that refers to `tag` was rejected before. */
 function normalizeTextPath(path: NbtPathNode[], source: "entity" | "block"): NbtPathNode[] {
   if (source === "block") return normalizeBlockPath(path);
-  const converted = normalizePath(path, source, undefined);
+  const converted = normalizePath(path, source);
   if (typeof converted === "string") return path;
   // `item.Count` of a display is not marked in commands, where only its number matters.
   return keyOf(path.at(-1)) === "Count" && keyOf(converted.at(-1)) === "count" ? [...converted.slice(0, -1), { kind: "key", key: "count", legacyCount: true }] : converted;
@@ -433,7 +527,7 @@ function normalizeValue(nodes: ParsedNode[], index: number, owner: string): Argu
   if (value?.kind === "nbtPath") {
     // The source literal precedes the single block position, entity or storage ID argument.
     const source = nodes[index - 2]?.name;
-    const path = normalizePath(value.path, source, pathWrite(nodes, index, owner));
+    const path = normalizePath(value.path, source, pathWrite(nodes, index, owner), owner === "if" || owner === "unless");
     if (typeof path === "string") return path;
     const copy = stackCopy(nodes, index, owner);
     return { ...value, path: source === "block" ? normalizeBlockPath(path) : path, ...(copy && { copy }) };
