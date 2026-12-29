@@ -1,0 +1,62 @@
+{
+  "1": {
+    "素手": [
+      "pressed 1 素手 (definition)"
+    ],
+    "色ガラス": [
+      "pressed 1 色ガラス (definition)"
+    ],
+    "壁に色ガラスを使う": [
+      "placed 1"
+    ]
+  },
+  "2": {
+    "素手": [
+      "pressed 2 素手 (definition)"
+    ],
+    "色ガラス": [
+      "pressed 2 色ガラス (definition)"
+    ],
+    "壁に色ガラスを使う": []
+  },
+  "3": {
+    "素手": [
+      "pressed 3 素手 (definition)"
+    ],
+    "色ガラス": [
+      "pressed 3 色ガラス (definition)"
+    ],
+    "壁に色ガラスを使う": [
+      "placed 3"
+    ]
+  },
+  "4": {
+    "素手": [
+      "pressed 4 素手 (definition)"
+    ],
+    "色ガラス": [
+      "pressed 4 色ガラス (definition)"
+    ],
+    "壁に色ガラスを使う": [
+      "placed 4"
+    ]
+  },
+  "5": {
+    "素手": [
+      "pressed 5 素手 (definition)"
+    ],
+    "色ガラス": [
+      "pressed 5 色ガラス (definition)"
+    ],
+    "壁に色ガラスを使う": [
+      "placed 5"
+    ]
+  },
+  "6": {
+    "素手": [],
+    "色ガラス": [],
+    "壁に色ガラスを使う": [
+      "placed 6"
+    ]
+  }
+}
