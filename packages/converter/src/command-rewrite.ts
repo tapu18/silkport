@@ -61,7 +61,7 @@ import { missingGrammarGuidance } from "./grammar-guidance.ts";
 import { blocksJsonFor, overriddenGrammarVersion, type GrammarOverrides } from "./world-grammar.ts";
 import { BEDROCK_DIMENSIONS, decompress, JavaWorld, REGION_NAME } from "./java-world.ts";
 import type { BlockTags } from "./block-tags.ts";
-import { chainStops, compileRuntimeChain, deferredBedrock, deferredMacro, deferredNbt, deferredReads, deferredRepeatOrder, deferredReward, deferredSuccess, deferredTrigger, groupCommandChains, sharedStateReason, type ChainDecision } from "./command-chains.ts";
+import { chainStops, compileRuntimeChain, deferredBedrock, deferredMacro, deferredNbt, deferredReads, deferredRepeatOrder, deferredReward, deferredSuccess, deferredTrigger, groupCommandChains, markShared, sharedBlocks, sharedStateReason, type ChainDecision } from "./command-chains.ts";
 import { effectOnly, type EffectOnly } from "./effect-only.ts";
 import { executorDiagnostics, type FunctionSites } from "./executor-lines.ts";
 import type { TaggedEntity } from "./stoppable-tags.ts";
@@ -71,7 +71,7 @@ import { savedRepeatOrder } from "./repeat-order.ts";
 import { savedTicksInChunk } from "./saved-ticks.ts";
 import type { PendingTick } from "./bedrock-db.ts";
 import { commandMappings } from "./chunker-block-mappings.ts";
-import { accessesConflict, chainStateAccesses, sameState, chainsReadOutside, comparatorsInChunk, detectChainHazards, successReadBlocks, type ChainHazard, type Comparator, type StateAccess } from "./chain-hazards.ts";
+import { accessesConflict, chainStateAccesses, sameBlock, sameState, chainsReadOutside, comparatorsInChunk, detectChainHazards, successReadBlocks, type ChainHazard, type Comparator, type StateAccess } from "./chain-hazards.ts";
 
 export interface RewriteResources {
   /** 固定サーバー（tools/servers.json）の commands.json */
@@ -284,7 +284,16 @@ class DeferredChains {
 
   /** A state that one chain writes and the other reads or writes. */
   private sharedState(a: number, b: number): string | undefined {
-    return this.footprint(a).find(x => this.footprint(b).some(y => sameState(x.state, y.state) && accessesConflict(x, y)))?.state;
+    return this.footprint(a).find(x => this.footprint(b).some(y => sameState(x.state, y.state) && accessesConflict(x, y) && !sameBlock(x, y)))?.state;
+  }
+
+  /** The chains that share blocks with this one, itself included. They must all run in the same phase (#463). */
+  private joined(index: number): readonly number[] {
+    return this.groups[index]!.joined ?? [index];
+  }
+
+  private moveTogether(a: number, b: number): string | undefined {
+    return this.joined(a).includes(b) ? "合流した先の同じブロック" : this.sharedState(a, b);
   }
 
   /** Chains that BE runs among the command blocks of the tick. */
@@ -305,11 +314,12 @@ class DeferredChains {
 
   private defer(index: number, reason: string): boolean {
     const chain = this.runtimeForm(index);
-    if (!chain) return false;
-    const { head, blocks, at, skipped, unresolved } = this.chains[index]!;
+    // The blocks that joined chains share are disabled, so no head may stay native.
+    if (!chain || !this.joined(index).every(other => this.runtimeForm(other))) return false;
+    const { head, blocks, shape, at, skipped, unresolved } = this.chains[index]!;
     this.compiled.set(index, { ...this.compiled.get(index), chain: { ...chain, deferred: true } });
     this.chains[index] = { head, blocks, status: "runtime", launcherId: `${chainLaunchPrefix}${index}`, deferred: true, reason,
-      ...(at ? { at } : {}), ...(skipped ? { skipped } : {}), ...(unresolved ? { unresolved } : {}) };
+      ...(shape ? { shape } : {}), ...(at ? { at } : {}), ...(skipped ? { skipped } : {}), ...(unresolved ? { unresolved } : {}) };
     return true;
   }
 
@@ -326,7 +336,7 @@ class DeferredChains {
     for (const current of queue) {
       for (const other of candidates) {
         if (origin.has(other)) continue;
-        const state = this.sharedState(current, other);
+        const state = this.moveTogether(current, other);
         if (state === undefined) continue;
         const seed = origin.get(current) ?? current;
         origin.set(other, seed);
@@ -351,7 +361,7 @@ class DeferredChains {
       const rest = new Set(this.undeferred());
       rest.delete(a);
       for (const current of component) for (const other of rest) {
-        if (this.sharedState(current, other) === undefined) continue;
+        if (this.moveTogether(current, other) === undefined) continue;
         rest.delete(other);
         component.push(other);
       }
@@ -535,50 +545,66 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   /** Groups that compiled to runtime chains, with the block that needed the runtime (absent when pulled in). */
   const compiled: Compiled = new Map();
   const deferredSeeds: number[] = [];
+  const compile = (blocks: Groups[number]["blocks"]) => grammar && runtime && runtimeDimensions.includes(blocks[0].dimension)
+    ? compileRuntimeChain(blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions) : undefined;
+  const runtimeForms = new Map<number, ReturnType<typeof compile>>();
+  /** The runtime forms of a chain and of the chains joined with it: the first that is rejected, or its own. */
+  const compileJoined = (index: number, members: readonly number[]) => {
+    for (const member of members) if (!runtimeForms.has(member)) runtimeForms.set(member, compile(groups[member]!.blocks));
+    const failed = members.find(member => { const result = runtimeForms.get(member); return !result || "reason" in result; });
+    return { from: failed ?? index, result: runtimeForms.get(failed ?? index), whole: members.every(member => {
+      const result = runtimeForms.get(member);
+      return result && !("reason" in result) && !result.skipped.length;
+    }) };
+  };
   for (const [index, group] of groups.entries()) {
     const [first] = group.blocks;
+    // Chains that share blocks run in one way, because the runtime disables the blocks that it takes over (#463).
+    const joined = group.joined ? [index, ...group.joined.filter(other => other !== index)] : [index];
+    const members = [...new Set(joined.flatMap(other => groups[other]!.blocks))];
+    const reports = joined.every(other => other >= index);
+    const shape = [...(group.joined ? ["join" as const] : []), ...(group.loop ? ["loop" as const] : [])];
     const head = { dimension: first.dimension, pos: first.pos };
     const sites = group.blocks.map(block => block.pos);
-    const unsupported = group.blocks.find(block => {
+    const site = { head, blocks: sites, ...(shape.length ? { shape } : {}) };
+    const unsupported = members.find(block => {
       const status = results.get(key(block.dimension, block.pos))?.entry.status;
       return status === "unsupported" || status === "invalid";
     });
     // Bedrock would run these, but only the runtime sees a pulse within one tick (#1048).
-    const pulse = !unsupported && !group.reason && loadBlocks.length ? group.blocks.find(block => powersLoadBlock(block.command)) : undefined;
-    const pulsed = pulse && grammar && runtime && runtimeDimensions.includes(first.dimension)
-      ? compileRuntimeChain(group.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions) : undefined;
-    const runsPulse = pulsed && !("reason" in pulsed) && !pulsed.skipped.length;
-    if (pulse && !runsPulse) loadIssues.push({kind: "trigger", where: `${pulse.dimension} ${pulse.pos.join(" ")}`, subject: pulse.command,
-      reason: pulsed && "reason" in pulsed ? pulsed.reason : "チェーンをランタイムで実行できない"});
+    const pulse = !unsupported && !group.reason && loadBlocks.length ? members.find(block => powersLoadBlock(block.command)) : undefined;
+    const pulsed = pulse && compileJoined(index, joined);
+    const runsPulse = pulsed?.whole;
+    if (pulse && !runsPulse && reports) loadIssues.push({kind: "trigger", where: `${pulse.dimension} ${pulse.pos.join(" ")}`, subject: pulse.command,
+      reason: pulsed?.result && "reason" in pulsed.result ? pulsed.result.reason : "チェーンをランタイムで実行できない"});
     // Bedrock would run these too, but the runtime would not learn the facing of what they place (#1341).
-    const turn = !unsupported && !runsPulse && !group.reason && remembered ? group.blocks.find(block => movesFacings(block.command, facingBlocks)) : undefined;
-    const turned = turn && grammar && runtime && runtimeDimensions.includes(first.dimension)
-      ? pulsed ?? compileRuntimeChain(group.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions) : undefined;
-    const runsTurn = turned && !("reason" in turned) && !turned.skipped.length;
-    if (turn && !runsTurn) results.get(key(turn.dimension, turn.pos))!.entry.issues.push({severity: "warning",
-      message: `${untrackedFacing}（${turned && "reason" in turned ? turned.reason : "チェーンをランタイムで実行できない"}）`});
+    const turn = !unsupported && !runsPulse && !group.reason && remembered ? members.find(block => movesFacings(block.command, facingBlocks)) : undefined;
+    const turned = turn && compileJoined(index, joined);
+    const runsTurn = turned?.whole;
+    if (turn && !runsTurn && reports) results.get(key(turn.dimension, turn.pos))!.entry.issues.push({severity: "warning",
+      message: `${untrackedFacing}（${turned?.result && "reason" in turned.result ? turned.result.reason : "チェーンをランタイムで実行できない"}）`});
     const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : undefined);
     if (group.reason) {
-      chains.push({ head, blocks: sites, status: "unsupported", reason: group.reason });
+      chains.push({ ...site, status: "unsupported", reason: group.reason });
     } else if (!needsRuntime) {
-      chains.push({ head, blocks: sites, status: "native", reason: "全コマンドを BE コマンドとして保持できる" });
+      chains.push({ ...site, status: "native", reason: "全コマンドを BE コマンドとして保持できる" });
     } else if (!grammar || !runtime) {
-      chains.push({ head, blocks: sites, status: "unsupported", reason: !grammar
+      chains.push({ ...site, status: "unsupported", reason: !grammar
         ? unavailable.issues[0]!.message
         : packUnavailable });
     } else if (!runtimeDimensions.includes(first.dimension)) {
-      chains.push({ head, blocks: sites, status: "unsupported", reason: "ランタイムで未対応のディメンション" });
+      chains.push({ ...site, status: "unsupported", reason: "ランタイムで未対応のディメンション" });
     } else {
-      const result = pulsed ?? turned ?? compileRuntimeChain(group.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions);
-      if ("reason" in result) {
-        chains.push({ head, blocks: sites, status: "unsupported", reason: result.reason, at: result.at,
-          stops: chainStops(group.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions) });
+      const { from, result } = compileJoined(index, joined);
+      if (!result || "reason" in result) {
+        chains.push({ ...site, status: "unsupported", reason: result?.reason ?? packUnavailable, ...(result ? { at: result.at } : {}),
+          stops: chainStops(groups[from]!.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions) });
         continue;
       }
       const at = { dimension: needsRuntime.dimension, pos: needsRuntime.pos };
       compiled.set(index, { chain: result.chain, at });
       if (result.deferred) deferredSeeds.push(index);
-      chains.push({ head, blocks: sites, status: "runtime", launcherId: `${chainLaunchPrefix}${index}`, ...(result.deferred ? { deferred: true as const } : {}),
+      chains.push({ ...site, status: "runtime", launcherId: `${chainLaunchPrefix}${index}`, ...(result.deferred ? { deferred: true as const } : {}),
         reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
         at, ...(result.skipped.length ? { skipped: result.skipped } : {}), ...(result.unresolved.length ? { unresolved: result.unresolved } : {}) });
     }
@@ -597,7 +623,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     if (!entry || decision.status !== "runtime") continue;
     const launcherId = decision.launcherId!;
     const order = inputOrder.orders.get(index) ?? repeatOrder.get(index);
-    runtimeChains[launcherId] = order ? { ...entry.chain, order } : entry.chain;
+    const chain = markShared(entry.chain, group.blocks, sharedBlocks(groups, group));
+    runtimeChains[launcherId] = order ? { ...chain, order } : chain;
     for (const [position, block] of group.blocks.entries()) {
       const location = key(block.dimension, block.pos);
       const replacement = position === 0 ? `je2be:run "${launcherId}" ~ ~ ~ ^ ^ ^1 ${block.dimension}` : "";

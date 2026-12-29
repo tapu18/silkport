@@ -111,16 +111,22 @@ it("reports native, runtime and unsupported chains at their Java coordinates", (
       { head: site(2, 511), blocks: [[2, 0, 511], [2, 0, 512]], status: "runtime", deferred: true, launcherId: "chain@1",
         reason: deferredSuccess, at: site(2, 512) },
       { head: site(4, 511), blocks: [[4, 0, 511]], status: "native", reason: expect.stringContaining("BE コマンド") },
-      { head: site(6, 511), blocks: [[6, 0, 511], [6, 0, 512], [7, 0, 512]], status: "unsupported", reason: expect.stringContaining("合流") },
+      // Two heads lead into (6, 512), which BE can run, but one of them needs the runtime (#463).
+      { head: site(6, 511), blocks: [[6, 0, 511], [6, 0, 512]], shape: ["join"], status: "runtime",
+        reason: expect.stringContaining("BE コマンド 1 個"), at: site(6, 511), launcherId: "chain@3" },
+      { head: site(7, 512), blocks: [[7, 0, 512], [6, 0, 512]], shape: ["join"], status: "runtime",
+        reason: expect.stringContaining("BE コマンド 1 個"), at: site(6, 511), launcherId: "chain@4" },
       // The runtime reads the value and delegates the resulting rawtext in the writable phase (#840).
-      { head: site(8, 511), blocks: [[8, 0, 511], [8, 0, 512]], status: "runtime", deferred: true, launcherId: "chain@4", reason: deferredNbt, at: site(8, 512) },
+      { head: site(8, 511), blocks: [[8, 0, 511], [8, 0, 512]], status: "runtime", deferred: true, launcherId: "chain@5", reason: deferredNbt, at: site(8, 512) },
       { head: site(10, 512), blocks: [[10, 0, 512], [11, 0, 512]], status: "unsupported", reason: expect.stringContaining("ループ") },
     ]);
     const chain = runtimeChains["chain@0"]!;
-    expect(Object.keys(runtimeChains)).toEqual(["chain@0", "chain@1", "chain@4"]);
+    expect(Object.keys(runtimeChains)).toEqual(["chain@0", "chain@1", "chain@3", "chain@4", "chain@5"]);
     expect(runtimeChains["chain@1"]).toMatchObject({deferred: true, nativeCommands: [["say guarded", "say guarded"]]});
     expect(chain.nativeCommands).toEqual([["say delegated", "say delegated"]]);
     expect(deserializeCommandIR(chain.blocks[0]!.command!)).toMatchObject({ok: true, document: {ir: {source: "return 1"}}});
+    // Only the block that both heads reach is marked.
+    expect(["chain@3", "chain@4"].map(id => runtimeChains[id]!.blocks.map(block => block.shared))).toEqual([[undefined, true], [undefined, true]]);
     const world = new JavaWorld(dir);
     const read = (chunkZ: number) => blockEntities(world.chunk("minecraft:overworld", 0, chunkZ)!).map(nbtToPlain);
     expect(read(31)).toEqual(expect.arrayContaining([
@@ -131,6 +137,64 @@ it("reports native, runtime and unsupported chains at their Java coordinates", (
       expect.objectContaining({x: 0, Command: "", auto: 0, powered: 0, SuccessCount: 0}),
       expect.objectContaining({x: 2, Command: "", auto: 0}),
     ]));
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+it("routes joined and looping chains like the straight ones (#463)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "je2be-chains-"));
+  try {
+    const region = join(dir, "region");
+    mkdirSync(region);
+    writeFileSync(join(dir, "level.dat"), gzipSync(writeNbt({ name: "", tag: nbt.compound({
+      Data: nbt.compound({ DataVersion: nbt.int(fixedJavaDataVersion) }),
+    }) }, "java")));
+    const tree: CommandTreeNode = { type: "root", children: {
+      say: { type: "literal", children: { message: { type: "argument", parser: "minecraft:message", executable: true } } },
+      return: { type: "literal", children: { value: { type: "argument", parser: "brigadier:integer", executable: true } } },
+    } };
+    const commandsJson = join(dir, "commands.json");
+    const blocksJson = join(dir, "blocks.json");
+    writeFileSync(commandsJson, JSON.stringify(tree));
+    writeFileSync(blocksJson, "{}");
+    const south = (x: number, z: number, command: string, rest: Partial<FixtureBlock> = {}): FixtureBlock => ({ x, z, command, facing: "south", ...rest });
+    const chain = (x: number, z: number, command: string, rest: Partial<FixtureBlock> = {}) => south(x, z, command, { chain: true, ...rest });
+    writeRegion(region, 0, [
+      // BE runs every command: both heads stay, although the shared block reads the first head's success.
+      south(0, 0, "say a"), { x: 1, z: 1, command: "say b", facing: "west" }, chain(0, 1, "say joined", { conditional: true }),
+      // A loop makes one lap.
+      south(3, 0, "return 1"), chain(3, 1, "say 1", { facing: "east" }), chain(4, 1, "say 2"),
+      chain(4, 2, "say 3", { facing: "west" }), chain(3, 2, "say 4", { facing: "north" }),
+      // The second head is not behind the conditional block, so neither head can run on the runtime.
+      south(7, 0, "return 1"), { x: 8, z: 1, command: "say b", facing: "west" }, chain(7, 1, "say joined", { conditional: true }),
+    ]);
+    writeRegion(region, 32, [
+      // The first head's own path consumes a delegated success, so both chains are deferred.
+      south(0, 512, "say a"), chain(0, 513, "return 1", { conditional: true }), chain(0, 514, "say joined"),
+      { x: 1, z: 514, command: "say b", facing: "west" },
+      // Nothing launches the chain block that leads into the chain from the side.
+      south(4, 512, "say a"), chain(4, 513, "say b"), chain(5, 513, "say never", { facing: "west" }),
+    ]);
+    const mappings = new MappingLookup({
+      schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, blocks: [], items: [],
+    });
+    const {report, runtimeChains} = prepareWorldCommands(dir, { commandsJson, blocksJson, mappingsJson: "" }, mappings, {
+      datapacks: { schemaVersion: 1, packs: [] }, nativeCommands: [],
+    });
+    const at = (x: number, z: number) => report.chains.find(({ head: { pos } }) => pos[0] === x && pos[2] === z);
+    for (const [x, z] of [[0, 0], [1, 1]] as const) expect(at(x, z)).toMatchObject({ status: "native", shape: ["join"] });
+    expect(at(3, 0)).toMatchObject({ status: "runtime", shape: ["loop"], blocks: [[3, 0, 0], [3, 0, 1], [4, 0, 1], [4, 0, 2], [3, 0, 2]] });
+    expect(runtimeChains[at(3, 0)!.launcherId!]!.blocks.some(block => block.shared)).toBe(false);
+    for (const [x, z] of [[7, 0], [8, 1]] as const) {
+      expect(at(x, z)).toMatchObject({ status: "unsupported", shape: ["join"], at: { pos: [7, 0, 1] }, reason: "条件付きブロックが実行順の直前以外の成否を参照する" });
+    }
+    expect(at(0, 512)).toMatchObject({ status: "runtime", shape: ["join"], deferred: true, reason: deferredSuccess });
+    expect(at(1, 514)).toMatchObject({ status: "runtime", shape: ["join"], deferred: true, reason: expect.stringContaining("合流した先の同じブロック") });
+    expect(runtimeChains[at(1, 514)!.launcherId!]).toMatchObject({ deferred: true, blocks: [{ pos: [1, 0, 514] }, { pos: [0, 0, 514], shared: true }] });
+    expect(at(4, 512)).toMatchObject({ status: "native", blocks: [[4, 0, 512], [4, 0, 513]] });
+    expect(at(4, 512)).not.toHaveProperty("shape");
+    expect(at(5, 513)).toMatchObject({ status: "unsupported", reason: "チェーンの構成が未対応: 起動できる先頭がない" });
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }
