@@ -18,13 +18,25 @@ function decimal(value: number): string {
   return `${mantissa}E${Number(exponent)}`;
 }
 
-/** Java's `Float.toString`: the shortest decimal that reads back as the same float. */
+/**
+ * Java's `Float.toString` (JDK 19+): of the decimals with the fewest digits (at least two) that read back as the same
+ * float, the closest one. A tie goes to the even digit, where `toPrecision` would round up (131072.125 is 131072.12).
+ */
 function floatDecimal(value: number): string {
-  for (let digits = 1; digits < 9; digits++) {
-    const short = Number(value.toPrecision(digits));
-    if (Math.fround(short) === value) return decimal(short);
+  if (value === 0 || !Number.isFinite(value)) return decimal(value);
+  // 31 digits tell a tie from a near miss: a tie at 9 digits or fewer is exact within 10.
+  const [mantissa, exponent] = Math.abs(value).toExponential(30).split("e") as [string, string];
+  const digits = BigInt(mantissa.replace(".", ""));
+  for (let count = 2; count <= 9; count++) {
+    const unit = 10n ** BigInt(31 - count), below = digits / unit, twice = digits % unit * 2n;
+    const up = twice > unit || twice === unit && below % 2n === 1n;
+    // At a power of two the floats below are closer together, so only the farther decimal may read back.
+    for (const candidate of up ? [below + 1n, below] : [below, below + 1n]) {
+      const short = Number(`${candidate}e${Number(exponent) - count + 1}`) * Math.sign(value);
+      if (Math.fround(short) === value) return decimal(short);
+    }
   }
-  return decimal(Number(value.toPrecision(9)));
+  return decimal(value);
 }
 
 const numberText = (tag: Extract<NbtTag, {type: "byte" | "short" | "int" | "long" | "float" | "double"}>): [string, string] => {

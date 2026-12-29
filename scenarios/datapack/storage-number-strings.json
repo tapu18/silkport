@@ -1,0 +1,84 @@
+{
+  "description": "#553 string storage が float・double を Java の SNBT の表記（指数表記・非正規化数・丸めの同点・無限大）にし、切り出しと成否も同じか",
+  "setup": [
+    "scoreboard objectives add probe dummy",
+    "scoreboard players set #two probe 2",
+    "scoreboard players set #minus probe -2",
+    "data merge storage probe:numbers {f_tenth:0.1f,f_third:0.33333334f,f_one:1.0f,f_neg:-2.5f,f_neg_zero:-0.0f,f_low_plain:0.001f,f_low_exp:9.9999994E-4f,f_high_plain:9999999.0f,f_high_exp:1.0E7f,f_1e10:1.0E10f,f_int_limit:16777216.0f,f_max:3.4028235E38f,f_min_normal:1.17549435E-38f,f_min:1.4E-45f,f_min2:2.8E-45f,f_min7:-9.8E-45f,f_tie_even:131072.125f,f_tie_odd:131072.375f,f_power_of_two:1.2621775E-29f,d_tenth:0.1d,d_sum:0.30000000000000004d,d_neg_zero:-0.0d,d_low_plain:0.001d,d_low_exp:9.999999999999998E-4d,d_high_plain:9999999.999999998d,d_high_exp:1.0E7d,d_neg_exp:-1.5E-5d,d_1e23:1.0E23d,d_2e23:2.0E23d,d_max:1.7976931348623157E308d,d_min_normal:2.2250738585072014E-308d,d_min:4.9E-324d,d_min2:9.9E-324d,many:[0.1f,1.0E-5f,-2.5E9f]}"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:numbers": [
+        "execute store result storage probe:infinite f_inf float 1000000000000000000000000000000000000000 run scoreboard players get #two probe",
+        "execute store result storage probe:infinite f_neg_inf float 1000000000000000000000000000000000000000 run scoreboard players get #minus probe",
+        "execute store result storage probe:infinite d_inf double 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 run scoreboard players get #two probe",
+        "execute store result storage probe:infinite d_neg_inf double 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 run scoreboard players get #minus probe",
+        "execute store result storage probe:out results.f_tenth int 1 store success storage probe:out success.f_tenth int 1 run data modify storage probe:out text.f_tenth set string storage probe:numbers f_tenth",
+        "execute store result storage probe:out results.f_third int 1 store success storage probe:out success.f_third int 1 run data modify storage probe:out text.f_third set string storage probe:numbers f_third",
+        "execute store result storage probe:out results.f_one int 1 store success storage probe:out success.f_one int 1 run data modify storage probe:out text.f_one set string storage probe:numbers f_one",
+        "execute store result storage probe:out results.f_neg int 1 store success storage probe:out success.f_neg int 1 run data modify storage probe:out text.f_neg set string storage probe:numbers f_neg",
+        "execute store result storage probe:out results.f_neg_zero int 1 store success storage probe:out success.f_neg_zero int 1 run data modify storage probe:out text.f_neg_zero set string storage probe:numbers f_neg_zero",
+        "execute store result storage probe:out results.f_low_plain int 1 store success storage probe:out success.f_low_plain int 1 run data modify storage probe:out text.f_low_plain set string storage probe:numbers f_low_plain",
+        "execute store result storage probe:out results.f_low_exp int 1 store success storage probe:out success.f_low_exp int 1 run data modify storage probe:out text.f_low_exp set string storage probe:numbers f_low_exp",
+        "execute store result storage probe:out results.f_high_plain int 1 store success storage probe:out success.f_high_plain int 1 run data modify storage probe:out text.f_high_plain set string storage probe:numbers f_high_plain",
+        "execute store result storage probe:out results.f_high_exp int 1 store success storage probe:out success.f_high_exp int 1 run data modify storage probe:out text.f_high_exp set string storage probe:numbers f_high_exp",
+        "execute store result storage probe:out results.f_1e10 int 1 store success storage probe:out success.f_1e10 int 1 run data modify storage probe:out text.f_1e10 set string storage probe:numbers f_1e10",
+        "execute store result storage probe:out results.f_int_limit int 1 store success storage probe:out success.f_int_limit int 1 run data modify storage probe:out text.f_int_limit set string storage probe:numbers f_int_limit",
+        "execute store result storage probe:out results.f_max int 1 store success storage probe:out success.f_max int 1 run data modify storage probe:out text.f_max set string storage probe:numbers f_max",
+        "execute store result storage probe:out results.f_min_normal int 1 store success storage probe:out success.f_min_normal int 1 run data modify storage probe:out text.f_min_normal set string storage probe:numbers f_min_normal",
+        "execute store result storage probe:out results.f_min int 1 store success storage probe:out success.f_min int 1 run data modify storage probe:out text.f_min set string storage probe:numbers f_min",
+        "execute store result storage probe:out results.f_min2 int 1 store success storage probe:out success.f_min2 int 1 run data modify storage probe:out text.f_min2 set string storage probe:numbers f_min2",
+        "execute store result storage probe:out results.f_min7 int 1 store success storage probe:out success.f_min7 int 1 run data modify storage probe:out text.f_min7 set string storage probe:numbers f_min7",
+        "execute store result storage probe:out results.f_tie_even int 1 store success storage probe:out success.f_tie_even int 1 run data modify storage probe:out text.f_tie_even set string storage probe:numbers f_tie_even",
+        "execute store result storage probe:out results.f_tie_odd int 1 store success storage probe:out success.f_tie_odd int 1 run data modify storage probe:out text.f_tie_odd set string storage probe:numbers f_tie_odd",
+        "execute store result storage probe:out results.f_power_of_two int 1 store success storage probe:out success.f_power_of_two int 1 run data modify storage probe:out text.f_power_of_two set string storage probe:numbers f_power_of_two",
+        "execute store result storage probe:out results.d_tenth int 1 store success storage probe:out success.d_tenth int 1 run data modify storage probe:out text.d_tenth set string storage probe:numbers d_tenth",
+        "execute store result storage probe:out results.d_sum int 1 store success storage probe:out success.d_sum int 1 run data modify storage probe:out text.d_sum set string storage probe:numbers d_sum",
+        "execute store result storage probe:out results.d_neg_zero int 1 store success storage probe:out success.d_neg_zero int 1 run data modify storage probe:out text.d_neg_zero set string storage probe:numbers d_neg_zero",
+        "execute store result storage probe:out results.d_low_plain int 1 store success storage probe:out success.d_low_plain int 1 run data modify storage probe:out text.d_low_plain set string storage probe:numbers d_low_plain",
+        "execute store result storage probe:out results.d_low_exp int 1 store success storage probe:out success.d_low_exp int 1 run data modify storage probe:out text.d_low_exp set string storage probe:numbers d_low_exp",
+        "execute store result storage probe:out results.d_high_plain int 1 store success storage probe:out success.d_high_plain int 1 run data modify storage probe:out text.d_high_plain set string storage probe:numbers d_high_plain",
+        "execute store result storage probe:out results.d_high_exp int 1 store success storage probe:out success.d_high_exp int 1 run data modify storage probe:out text.d_high_exp set string storage probe:numbers d_high_exp",
+        "execute store result storage probe:out results.d_neg_exp int 1 store success storage probe:out success.d_neg_exp int 1 run data modify storage probe:out text.d_neg_exp set string storage probe:numbers d_neg_exp",
+        "execute store result storage probe:out results.d_1e23 int 1 store success storage probe:out success.d_1e23 int 1 run data modify storage probe:out text.d_1e23 set string storage probe:numbers d_1e23",
+        "execute store result storage probe:out results.d_2e23 int 1 store success storage probe:out success.d_2e23 int 1 run data modify storage probe:out text.d_2e23 set string storage probe:numbers d_2e23",
+        "execute store result storage probe:out results.d_max int 1 store success storage probe:out success.d_max int 1 run data modify storage probe:out text.d_max set string storage probe:numbers d_max",
+        "execute store result storage probe:out results.d_min_normal int 1 store success storage probe:out success.d_min_normal int 1 run data modify storage probe:out text.d_min_normal set string storage probe:numbers d_min_normal",
+        "execute store result storage probe:out results.d_min int 1 store success storage probe:out success.d_min int 1 run data modify storage probe:out text.d_min set string storage probe:numbers d_min",
+        "execute store result storage probe:out results.d_min2 int 1 store success storage probe:out success.d_min2 int 1 run data modify storage probe:out text.d_min2 set string storage probe:numbers d_min2",
+        "execute store result storage probe:out results.f_inf int 1 store success storage probe:out success.f_inf int 1 run data modify storage probe:out text.f_inf set string storage probe:infinite f_inf",
+        "execute store result storage probe:out results.f_neg_inf int 1 store success storage probe:out success.f_neg_inf int 1 run data modify storage probe:out text.f_neg_inf set string storage probe:infinite f_neg_inf",
+        "execute store result storage probe:out results.d_inf int 1 store success storage probe:out success.d_inf int 1 run data modify storage probe:out text.d_inf set string storage probe:infinite d_inf",
+        "execute store result storage probe:out results.d_neg_inf int 1 store success storage probe:out success.d_neg_inf int 1 run data modify storage probe:out text.d_neg_inf set string storage probe:infinite d_neg_inf",
+        "execute store result storage probe:out results.cut_suffix int 1 store success storage probe:out success.cut_suffix int 1 run data modify storage probe:out text.cut_suffix set string storage probe:numbers f_1e10 0 -1",
+        "execute store result storage probe:out results.cut_last int 1 store success storage probe:out success.cut_last int 1 run data modify storage probe:out text.cut_last set string storage probe:numbers d_min -1",
+        "execute store result storage probe:out results.cut_exponent int 1 store success storage probe:out success.cut_exponent int 1 run data modify storage probe:out text.cut_exponent set string storage probe:numbers d_min -5 -1",
+        "execute store result storage probe:out results.cut_whole int 1 store success storage probe:out success.cut_whole int 1 run data modify storage probe:out text.cut_whole set string storage probe:numbers f_tenth 0 4",
+        "execute store result storage probe:out results.cut_empty int 1 store success storage probe:out success.cut_empty int 1 run data modify storage probe:out text.cut_empty set string storage probe:numbers f_tenth 4",
+        "execute store result storage probe:out results.cut_past_start int 1 store success storage probe:out success.cut_past_start int 1 run data modify storage probe:out text.cut_past_start set string storage probe:numbers f_tenth 5",
+        "execute store result storage probe:out results.cut_past_end int 1 store success storage probe:out success.cut_past_end int 1 run data modify storage probe:out text.cut_past_end set string storage probe:numbers f_tenth 0 5",
+        "execute store result storage probe:out results.cut_neg_past int 1 store success storage probe:out success.cut_neg_past int 1 run data modify storage probe:out text.cut_neg_past set string storage probe:numbers f_tenth -5",
+        "execute store result storage probe:out results.cut_inf int 1 store success storage probe:out success.cut_inf int 1 run data modify storage probe:out text.cut_inf set string storage probe:infinite d_neg_inf 1 -1",
+        "execute store result storage probe:out results.cut_inf_past int 1 store success storage probe:out success.cut_inf_past int 1 run data modify storage probe:out text.cut_inf_past set string storage probe:infinite d_inf 0 10",
+        "execute store result storage probe:out results.cut_reverse int 1 store success storage probe:out success.cut_reverse int 1 run data modify storage probe:out text.cut_reverse set string storage probe:numbers d_max 3 2",
+        "data modify storage probe:out list set value []",
+        "execute store result storage probe:out results.many int 1 store success storage probe:out success.many int 1 run data modify storage probe:out list append string storage probe:numbers many[] 0 -1",
+        "data remove storage probe:infinite f_inf",
+        "data remove storage probe:infinite f_neg_inf",
+        "data remove storage probe:infinite d_inf",
+        "data remove storage probe:infinite d_neg_inf"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function probe:numbers"
+    }
+  ],
+  "observe": {
+    "storage": [
+      "probe:out"
+    ]
+  },
+  "bedrockRuntime": "actions"
+}
