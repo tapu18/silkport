@@ -73,9 +73,9 @@
 
 - `packages/bridge/src/closures.data.test.ts`：固定の行と乱数の関数 300 通りで、結果・成否・報告・書く順（1 行に複数の `store` があるときを含む）・使った量が、クロージャと解釈で一致する
 - `packages/bridge/src/closures.servers.test.ts`（BDS、検証モード）：スコアの結果が解釈と同じ
-- 使い回しの検証モードで、不一致は 0 件。この確認だけは、#1855・#1857 を含む main を取り込んだ後の版で流した。使い回しは足していない
+- 使い回しの検証モードで、不一致は 0 件。この確認だけは、#1855〜#1857 を含む main を取り込んだ後の版で流した。使い回しは足していない
   - `store … entity` を使うシナリオ 8 件（`convert/entity-data-store-chain`・`macro-store-chain`・`macro-lines`、`datapack/entity-nbt-write`・`entity-age`・`copper-golem-state`・`display-nbt`・`execute-summon`）。BE の結果も Java の記録と一致
-  - 2 本目の対局 400 tick：`entities` 77,349 回、ID での解決 66,970 回、`data` 147,304 回
+  - 2 本目の対局 400 tick：`entities` 78,945 回、ID での解決 67,772 回、`data` 148,853 回、マクロの展開 9,958 回
   - 1 本目 400 tick：`entities` 182,106 回、ID での解決 241,602 回、`data` 34,170 回
 
 ## わからないこと
