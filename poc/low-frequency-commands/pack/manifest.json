@@ -1,0 +1,45 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc low frequency commands",
+    "description": "使用頻度の低い命令の BE の受け皿を調べる PoC（#388）",
+    "uuid": "1ec6c1b0-9e88-4398-8882-061cd74b1950",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "d574beeb-5195-42bf-8762-25472589eaf9",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    },
+    {
+      "module_name": "@minecraft/server-gametest",
+      "version": "1.0.0-beta"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.0.0"
+    }
+  ]
+}
