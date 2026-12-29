@@ -461,6 +461,8 @@ export class LineSkips implements LineObserver, SelectionObserver {
 
   /** The record that takes what is read now. One that will not be kept needs nothing. */
   get #reader(): Kept | undefined { const kept = this.#frame?.kept; return kept?.running && kept.quiet ? kept : undefined; }
+  /** The running line, when the storage it asks for is its own. Outside ticks, in chains and inside an operation that writes, nobody tells what becomes of it. */
+  get #telling(): Frame | undefined { return this.#following ? this.#frame : undefined; }
   get #following(): boolean { return this.#ticking && this.#writing === 0; }
 
   enter(ir: CommandIR, context: ExecutionContext, keep: boolean, name: string, number: number): Outcome | undefined {
@@ -779,8 +781,10 @@ export class LineSkips implements LineObserver, SelectionObserver {
     const {storage, advancements} = state, {get, writable} = storage;
     this.#storageOf = id => get.call(storage, id) as NbtTag | undefined;
     storage.get = id => {
-      const frame = this.#frame;
-      if (frame) {
+      const frame = this.#telling;
+      // `data remove` and Bedrock implementations change what they got.
+      if (!frame) this.#tellStorage(id, [""]);
+      else {
         const use = this.#use(frame.ir);
         this.#noteStorage(id, use);
         if (use.target?.id === id && use.target.op === "remove") (frame.storage ??= []).push(id);
@@ -788,7 +792,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
       return get.call(storage, id);
     };
     storage.writable = id => {
-      const frame = this.#frame;
+      const frame = this.#telling;
       if (!frame) this.#tellStorage(id, [""]);
       else {
         const use = this.#use(frame.ir), stored = use.stores.get(id);

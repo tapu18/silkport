@@ -1,7 +1,7 @@
 import * as server from "@minecraft/server";
 import { system, world } from "@minecraft/server";
 import type { ActionSection, ApiCalls, CapacityLevel, HeavyTicks, HostCalls, PlaySection, PlayTicks, ProfileMode, TickLines, TickProfile } from "../../../bridge/src/probe-contract.ts";
-import { probeHooks, session } from "../main.js";
+import { probeHooks, session, usesPosition } from "../main.js";
 import { closureCounts } from "./closure-counts.ts";
 import { exclusiveTime } from "./exclusive-time.ts";
 import { lineShape } from "./line-shape.ts";
@@ -308,7 +308,7 @@ function unchanged(ticks: number): TickProfiler {
   let tracer: LineTracer | undefined;
   probeHooks.closures = false;
   return {
-    start(now) { (tracer ??= lineTracer(session!, Math.floor(ticks / 2) - 1)).start(now); },
+    start(now) { (tracer ??= lineTracer(session!, Math.floor(ticks / 2) - 1, usesPosition)).start(now); },
     end() { tracer!.end(); },
     async finish() {
       session!.halt();
