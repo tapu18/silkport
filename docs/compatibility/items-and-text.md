@@ -98,14 +98,14 @@
 | バンドルの中身のフィルタ `{id:"minecraft:bundle",tag:{Items:[…]}}` | `components."minecraft:bundle_contents"` の部分一致。入れ子も同じ | 同上（`clear` を除く）。`id` を書かないフィルタの `Items` もバンドルの中身として読む |
 | パスの `tag.Items`・`tag.Items[…]`、その先の `Count`・`tag.…` | `components."minecraft:bundle_contents"` の下 | 読み取りと条件だけ。選んだアイテムを storage に写すと[旧い形](#旧形式のアイテムを-storage-に写す)になる |
 | `SelectedItem.tag{key:1b}` | `components."minecraft:custom_data"{key:1b}` | `if\|unless data` と、後ろに独自のキーが続くパス |
-| `CustomModelData` のフィルタ | `custom_model_data` | `clear` と、エンティティの根のフィルタだけ |
+| `CustomModelData` のフィルタ | `custom_model_data` | `clear` と、表示エンティティの根のフィルタ `{item:{…}}` だけ |
 
 次の形は直さず、警告 `CMD_VERSION_UPGRADE`（要対応）を出す。`nbt=` では、読めない条件としてその行が失敗する。
 
 - `Damage`・`display`・`Enchantments` など、バニラが意味を持つほかのキー
 - 空の `tag:{}` と空の `Items:[]`
 - `tag` と一緒に書いた、byte でない `Count`
-- 容器・`Inventory[{…}]`・バンドルの中・`nbt=` の `CustomModelData`
+- `if data`・`nbt=` のアイテムの `CustomModelData`（表示エンティティを除く。[#1891](https://github.com/tapu18/silkport/issues/1891)）
 - 表示エンティティの `item` の中のバンドル
 - JSON テキストの `nbt` に書いた `tag`
 

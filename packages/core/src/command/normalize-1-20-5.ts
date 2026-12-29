@@ -62,10 +62,10 @@ function hasTagPath(path: NbtPathNode[]): boolean {
 
 /**
  * A stack in a condition, with its `tag` as components: keys of the author by a partial match of `custom_data`, and the `Items` of
- * a bundle, whose stacks have the same form (#1427). A string for one whose result could differ. `model` is for the places where
- * the step to 1.21.4 converts the model number.
+ * a bundle, whose stacks have the same form (#1427). A string for one whose result could differ, as with a
+ * model number: stacks that `summon`, `data` and `setblock` write keep the int of 1.20.5, and others have the floats of 1.21.4 (#1891).
  */
-function stackPattern(stack: NbtTag, model = false): NbtTag | string {
+function stackPattern(stack: NbtTag): NbtTag | string {
   if (!containsTagKey(stack)) return normalizeBlockStacks(stack);
   const tag = stack.type === "compound" ? stack.value.get("tag") : undefined;
   if (stack.type !== "compound" || tag?.type !== "compound") return "旧アイテム tag が複合タグではないフィルタを変換できない";
@@ -86,7 +86,7 @@ function stackPattern(stack: NbtTag, model = false): NbtTag | string {
     own.value.delete("Items");
     components.set(bundleContents, { ...items, value: contents });
   }
-  if (own.value.has("CustomModelData") && !model) return "旧アイテム tag の CustomModelData は、この位置のフィルタでは変換できない";
+  if (own.value.has("CustomModelData")) return "旧アイテム tag の CustomModelData を条件にしたフィルタを変換できない";
   if (own.value.size || !items) {
     const converted = normalizeItemTag(own);
     if (typeof converted === "string") return converted;
@@ -110,7 +110,7 @@ function rootPattern(filter: NbtCompound, source: string | undefined): NbtCompou
     if (list ? tag.type !== "list" : source === "entity" ? key !== "Item" && key !== "SelectedItem" : key !== "item") return UNKNOWN_PLACE;
     const stacks: NbtTag[] = [];
     for (const stack of tag.type === "list" ? tag.value : [tag]) {
-      const converted = stackPattern(stack, source === "entity");
+      const converted = stackPattern(stack);
       if (typeof converted === "string") return converted;
       stacks.push(converted);
     }
