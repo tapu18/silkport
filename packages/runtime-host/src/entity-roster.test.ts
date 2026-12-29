@@ -4,16 +4,18 @@ type Fake = {id: string; typeId: string; tags: string[]; getTags(): string[]; is
 const fake = vi.hoisted(() => ({entities: [] as unknown[], queries: 0, tagReads: 0}));
 vi.mock("@minecraft/server", () => ({
   GameMode: {},
+  system: {currentTick: 0},
   world: {
     getEntity: (id: string) => (fake.entities as Fake[]).find(e => e.id === id),
     getDimension: (id: string) => ({id: `minecraft:${id}`, getEntities: ({tags = [], type}: {tags?: string[]; type?: string} = {}) => {
       fake.queries++;
-      return (fake.entities as Fake[]).filter(e => e.dimension.id === `minecraft:${id}` && tags.every(t => e.tags.includes(t)) && (!type || e.typeId === type));
+      return (fake.entities as Fake[]).filter(e => e.dimension.id === `minecraft:${id}` && tags.every(t => e.tags.includes(t)) && (!type || e.typeId.replace("villager_v2", "villager") === type));
     }}),
   },
 }));
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { EntityRoster } from "./entity-roster.ts";
+import { beginPending, dropPending, endPending, holdMarker, spawnPending } from "./pending-markers.ts";
 
 const add = (n: number, typeId: string, ...tags: string[]) => {
   const entity: Fake = {id: String(-(2 ** 32) + n), typeId, tags, getTags: () => { fake.tagReads++; return [...entity.tags]; }, isValid: true, dimension: {id: "minecraft:overworld"}};
@@ -272,6 +274,80 @@ it("lists what a running command has done so far to a selection nested in it", (
     return done;
   });
   expect(roster.select()).toHaveLength(5);
+});
+
+const typed = (type: string) => ({tags: [], playersOnly: false, type: `minecraft:${type}`});
+/** The next selection by type asks BE: nothing is kept, and the last enumeration found enough entities. */
+const unlisted = () => { for (let n = 100; n < 300; n++) add(n, "minecraft:cow"); roster.begin(); roster.select(); roster.native("setblock 0 0 0 air", () => done); };
+
+it("asks BE for the entities of one type while there is no index, in creation order", () => {
+  add(9, "minecraft:villager_v2", "a"); add(8, "minecraft:villager"); add(7, "minecraft:villager_v2").dimension = {id: "minecraft:nether"};
+  unlisted();
+  fake.tagReads = 0;
+  expect(enumerations(() => expect(ids(typed("pig"))).toEqual([2, 3]))).toBe(1);
+  expect(enumerations(() => { expect(ids(typed("pig"))).toEqual([2, 3]); expect(ids({...typed("pig"), without: ["a"]})).toEqual([3]); })).toBe(0);
+  expect(enumerations(() => expect(ids(typed("villager"))).toEqual([8, 9, 7]))).toBe(1);
+  // Two of ceil(206 / 60) queries are left before the whole enumeration, which answers every type, costs no more.
+  expect(enumerations(() => { ids(typed("marker")); ids(typed("cow")); expect(ids(typed("item"))).toEqual([]); expect(ids(typed("text_display"))).toEqual([]); })).toBe(3);
+  expect(enumerations(() => expect(ids(typed("interaction"))).toEqual([]))).toBe(0);
+});
+
+it("answers a type from the index when there is one, and a type that Bedrock lacks from the whole enumeration", () => {
+  unlisted(); roster.select();
+  expect(enumerations(() => expect(ids(typed("pig"))).toEqual([2, 3]))).toBe(0);
+  roster.native("setblock 0 0 0 air", () => done);
+  expect(enumerations(() => { expect(ids(typed("spectral_arrow"))).toEqual([]); roster.select(); })).toBe(1);
+});
+
+it("keeps the entities of a type like any listing", () => {
+  unlisted(); add(300, "je2be:marker", "a");
+  expect(ids(typed("marker"))).toEqual([300]); expect(ids(typed("pig"))).toEqual([2, 3]);
+  expect(enumerations(() => {
+    roster.operation("summonMarker", [], () => ({success: true, entity: add(301, "je2be:marker").id}));
+    expect(ids(typed("marker"))).toEqual([300, 301]); expect(ids(typed("pig"))).toEqual([2, 3]);
+    roster.retag("a", () => { (fake.entities.at(-1) as Fake).tags.push("a"); });
+    expect(roster.select(typed("marker"))[1]!.tags).toEqual(["a"]);
+    roster.removing(new Set([String(-(2 ** 32) + 300)]), () => { fake.entities.splice(fake.entities.length - 2, 1); });
+    expect(ids(typed("marker"))).toEqual([301]);
+  })).toBe(0);
+  roster.native("setblock 0 0 0 air", () => { add(302, "je2be:marker"); return done; });
+  expect(ids(typed("marker"))).toEqual([301, 302]);
+});
+
+it("lists a marker that waits only for its type, and its entity once it is spawned", () => {
+  unlisted(); add(300, "je2be:marker");
+  const dimension = {id: "minecraft:overworld", isChunkLoaded: () => true} as unknown as Parameters<typeof holdMarker>[0];
+  beginPending(() => roster.spawned(), () => {});
+  try {
+    const hold = (n: number) => holdMarker(dimension, {x: 0, y: 0, z: 0}, () => add(n, "je2be:marker") as unknown as ReturnType<Parameters<typeof holdMarker>[2]>)!;
+    const summon = (n: number) => { const marker = hold(n); roster.operation("summonMarker", [], () => ({success: true, entity: marker.id})); return marker; };
+    const first = summon(301), listed = (type: string) => roster.select(typed(type)).map(e => e.id), old = String(-(2 ** 32) + 300);
+    // Asked of BE while the marker waits.
+    expect(enumerations(() => expect(ids(typed("pig"))).toEqual([2, 3]))).toBe(1);
+    expect(enumerations(() => expect(listed("marker")).toEqual([old, first.id]))).toBe(1);
+    // Summoned after both were asked.
+    const second = summon(302);
+    expect(enumerations(() => { expect(listed("marker")).toEqual([old, first.id, second.id]); expect(ids(typed("pig"))).toEqual([2, 3]); })).toBe(0);
+    roster.removing(new Set([first.id]), () => { dropPending(first.id); });
+    expect(enumerations(() => expect(listed("marker")).toEqual([old, second.id]))).toBe(0);
+    spawnPending();
+    expect(ids(typed("marker"))).toEqual([300, 302]);
+  } finally { endPending(); }
+});
+
+it("keeps listings over writes of the counters of a dropped item, but not of the age of a mob", () => {
+  const item = add(4, "minecraft:item", "a");
+  roster.begin(); indexed();
+  const write = (entity: Fake, fields: object) => enumerations(() => { roster.operation("writeEntityFields", [entity.id, fields], () => done); ids(); ids(typed("item")); });
+  for (const fields of [{age: 0}, {pickupDelay: 5}, {thrower: null}, {owner: [1, 2, 3, 4], age: 1}, {invulnerable: true, tags: undefined}]) expect(write(item, fields), JSON.stringify(fields)).toBe(0);
+  for (const fields of [{age: 0, health: 0}, {fire: 1}]) expect(write(item, fields), JSON.stringify(fields)).toBe(1);
+  const pig = fake.entities[0] as Fake;
+  expect(write(pig, {invulnerable: true})).toBe(0);
+  for (const fields of [{age: -1}, {owner: null}]) expect(write(pig, fields), JSON.stringify(fields)).toBe(1);
+  // What an entity looked up by its ID has read is read again.
+  const found = vi.fn(() => roster.select()[0]);
+  roster.byId("x", found); write(item, {age: 0}); roster.byId("x", found);
+  expect(found).toHaveBeenCalledTimes(2);
 });
 
 it("keeps an entity looked up by its ID until something may have changed it", () => {

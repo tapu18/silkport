@@ -8,7 +8,7 @@ vi.mock("@minecraft/server", () => ({
   world: {
     getEntity: (id: string) => (fake.entities as Fake[]).find(e => e.id === id),
     getDimension: (id: string) => ({id: `minecraft:${id}`, getEntities: ({tags = [], type}: {tags?: string[]; type?: string} = {}) =>
-      (fake.entities as Fake[]).filter(e => e.dimension.id === `minecraft:${id}` && tags.every(tag => e.tags.includes(tag)) && (!type || e.typeId === type))}),
+      (fake.entities as Fake[]).filter(e => e.dimension.id === `minecraft:${id}` && tags.every(tag => e.tags.includes(tag)) && (!type || e.typeId.replace("villager_v2", "villager") === type))}),
   },
 }));
 import { executeCommand, defaultExecutionBudget, functionCall, LineClosures, RuntimeState, type CommandIR, type ExecutionContext, type ExecutionHost, type Position } from "@je2be/core/host";
@@ -136,7 +136,7 @@ it("chooses the same after any mixture of changes", () => {
   const n = (below: number) => (seed = (seed * 1103515245 + 12345) % 2 ** 31) % below, pick = <T>(of: readonly T[]): T => of[n(of.length)]!;
   const at = (): Position => [n(9) / 2 - 2, n(3) / 2 - .5, n(9) / 2 - 2], place = () => { const [x, y, z] = at(); return {x, y, z}; };
   const tags = () => ["a", "b"].filter(() => n(2)), entities = () => fake.entities as Fake[];
-  const summon = () => add(at(), tags(), pick(["overworld", "overworld", "nether"]), pick(["je2be:marker", "minecraft:pig"]));
+  const summon = () => add(at(), tags(), pick(["overworld", "overworld", "nether"]), pick(["je2be:marker", "minecraft:pig", "minecraft:item", "minecraft:villager", "minecraft:villager_v2"]));
   for (let i = 0; i < 40; i++) summon();
   let taken = 0;
   for (let i = 0; i < 1500; i++) {
@@ -148,10 +148,14 @@ it("chooses the same after any mixture of changes", () => {
       () => { if (entities().length > 30) roster.removing(new Set([entity.id]), () => { fake.entities = entities().filter(e => e !== entity); }); },
       () => { roster.retag("b", () => { const i = entity.tags.indexOf("b"); if (i < 0) entity.tags.push("b"); else entity.tags.splice(i, 1); }); },
       () => { roster.operation("writeEntityFields", [entity.id, {data: {}}], () => done); },
+      // The event of a mob is taken to change anything.
+      () => { roster.operation("writeEntityFields", [entity.id, {age: 0}], () => { if (entity.typeId !== "minecraft:item") entity.location = place(); return done; }); },
       () => { roster.native("setblock 0 0 0 stone", () => { entity.location = place(); return done; }); },
       () => { roster.end(); entity.location = place(); roster.begin(); },
     ])();
-    const args = [pick(["", "tag=a,", "tag=a,tag=!b,", "type=marker,", "type=marker,tag=b,", "type=!marker,"]), `distance=${pick(["..0.01", "..0.5", "..1", "0.5..1", "..2", "..5"])}`, pick(["", ",sort=nearest", ",sort=furthest", ",limit=2", ",sort=nearest,limit=1"])];
+    const args = [pick(["", "tag=a,", "tag=a,tag=!b,", "type=marker,", "type=marker,tag=b,", "type=!marker,", "type=item,", "type=villager,", "type=villager,tag=!a,"]), `distance=${pick(["..0.01", "..0.5", "..1", "0.5..1", "..2", "..5"])}`, pick(["", ",sort=nearest", ",sort=furthest", ",limit=2", ",sort=nearest,limit=1"])];
+    const type = pick(["item", "villager", "marker", "pig"]);
+    taken += select(`@e[type=${type}${args[2]}]`).length;
     taken += select(`@e[${args.join("")}]`, at(), pick(["minecraft:overworld", "minecraft:overworld", "minecraft:the_nether"])).length;
   }
   expect(taken).toBeGreaterThan(1000);
