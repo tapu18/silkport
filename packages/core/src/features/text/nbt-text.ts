@@ -223,11 +223,11 @@ export function resolveNbtText(state: RuntimeState, ir: CommandIR, context: Exec
 /** Why the runtime cannot resolve a text that a command stores, judged from the line alone. */
 export const commandTextRejection = (value: TextValue): string | undefined => referenceProblem(value.value);
 
-/** A text with its nbt components, scores and selectors replaced by what they show now, as Java stores it. */
-export function commandText(state: RuntimeState, value: TextValue, context: ExecutionContext): {text: NbtTag} | {error: string; /** Java gives up as well, and keeps the text as it was. */ kept?: true} {
+/** A text with its nbt components, scores and selectors replaced by what they show now, as Java stores it. The score holder `*` is the `viewer`. */
+export function commandText(state: RuntimeState, value: TextValue, context: ExecutionContext, viewer?: RuntimeEntity): {text: NbtTag} | {error: string; /** Java gives up as well, and keeps the text as it was. */ kept?: true} {
   try {
     const text = resolveText(value, component => readReference(state, context, component, value.format));
-    return {text: normalizeComponent(resolveComponent(text, {...runtimeTextSource(state, context), summoning: false}))};
+    return {text: normalizeComponent(resolveComponent(text, {...runtimeTextSource(state, context), summoning: false, ...(viewer && {viewer})}))};
   } catch (error) {
     if (error instanceof Unreadable) return {error: `unsupported nbt text component: ${error.message}`};
     if (error instanceof UnresolvableText) return {error: error.message, kept: true};
