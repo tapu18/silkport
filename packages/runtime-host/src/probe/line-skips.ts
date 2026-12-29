@@ -856,7 +856,9 @@ export class LineSkips implements LineSkipper {
   #followHost(host: Record<string, unknown>): void {
     const {entities, entityById, takeRewards} = host as unknown as Required<Pick<ExecutionHost, "entities" | "entityById" | "takeRewards">>;
     this.#related = host.relatedEntities as (id: string, relation: "passengers") => readonly string[] | undefined;
-    host.entities = (hint?: EntityHint) => {
+    host.entities = (asked?: EntityHint) => {
+      // The line depends on where the entities out of range are too, so it has to look at them.
+      const {near, ...rest} = asked ?? {}, hint = near && this.#reader ? rest as EntityHint : asked;
       const found = entities(hint);
       if (!this.#reader) return found;
       this.#settle(LISTS);

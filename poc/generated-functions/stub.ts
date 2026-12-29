@@ -51,7 +51,9 @@ export function stubState(datapacks: Datapacks, {entities: count, log, chain}: S
   } as Partial<ExecutionHost> as ExecutionHost;
   if (log) {
     for (const [name, operation] of Object.entries(host)) (host as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => {
-      if (name !== "takeRewards") log.push(`${name} ${stable(name === "runNative" ? args.slice(1) : args)}`);
+      // `near`（#1855）は候補を先に絞る手がかりで、選ぶ結果を変えない。生成コードと PoC のクロージャは渡さないので、比べない。
+      const shown = name === "runNative" ? args.slice(1) : name === "entities" && args[0] ? [{...args[0] as EntityHint, near: undefined}] : args;
+      if (name !== "takeRewards") log.push(`${name} ${stable(shown)}`);
       return (operation as (...args: unknown[]) => unknown)(...args);
     };
     host.functionFailure = (...args) => { log.push(`failure ${JSON.stringify(args)}`); };

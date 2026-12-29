@@ -71,6 +71,22 @@ it("reports a stale answer of the tag index and stale tags", () => {
   expect(counts.mismatches).toBe(2);
 });
 
+it("reports a stale position and a stale answer of the cells", () => {
+  const listed = roster(), entity = add(1);
+  add(9);
+  const near = () => listed.select({tags: [], playersOnly: false, near: {position: [1, 0, 0], dimension: "minecraft:overworld", max: 0.5}});
+  near(); near();
+  expect(near().map(e => e.position)).toEqual([[1, 0, 0]]);
+  expect(reports).toEqual([]);
+  entity.location = {x: 1.25, y: 0, z: 0};
+  near();
+  expect(reports[0]).toMatch(/^entities .*: \.0\.position\.0 kept 1, read again 1\.25$/);
+  entity.location = {x: 5, y: 0, z: 0};
+  const {mismatches} = counts;
+  near();
+  expect(counts.mismatches).toBe(mismatches + 1);
+});
+
 it("reports an entity looked up by its ID that has moved, but only for what has been read", () => {
   const listed = roster(), entity = add(1);
   const find = () => runtimeEntity(entity as never, "overworld");

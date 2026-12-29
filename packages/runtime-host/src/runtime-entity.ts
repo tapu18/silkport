@@ -57,8 +57,14 @@ const javaEyeHeights: Readonly<Record<string, number>> = {"minecraft:armor_stand
 /** Java's place of an entity that Bedrock has elsewhere. */
 const shownElsewhere = (entity: Entity, id: string): Vector3 | undefined => riderLocation(entity, id) ?? raisedLocation(entity, id);
 
-/** What the roster has read of an entity and keeps current (#1505). */
-export interface KnownEntity { readonly type: string; readonly tags: string[] }
+/** What the roster has read of an entity and keeps current (#1505, #1855). */
+export interface KnownEntity { readonly type: string; readonly tags: string[]; readonly position: Position }
+
+/** Java's position of an entity. */
+export function javaPosition(entity: Entity, id: string, location?: Vector3): Position {
+  const {x, y, z} = shownElsewhere(entity, id) ?? location ?? entity.location;
+  return [x, y, z];
+}
 
 /**
  * Each attribute is read from BE when a selector or modifier first uses it, then kept for the object (#675). Reading every
@@ -94,11 +100,7 @@ class LazyEntity implements RuntimeEntity {
   get type() { return this.#type ??= this.#known?.type ?? javaEntityType(this.#typeId ??= this.#entity.typeId); }
   get tags() { return this.#tags ??= this.#known?.tags ?? this.#entity.getTags(); }
   get position(): Position {
-    if (!this.#position) {
-      const {x, y, z} = shownElsewhere(this.#entity, this.id) ?? this.#location ?? this.#entity.location;
-      this.#position = [x, y, z];
-    }
-    return this.#position;
+    return this.#position ??= this.#known?.position ?? javaPosition(this.#entity, this.id, this.#location);
   }
   get rotation(): Rotation {
     if (!this.#rotation) {
