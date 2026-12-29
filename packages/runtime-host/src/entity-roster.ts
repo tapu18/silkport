@@ -1,5 +1,5 @@
 import type { EntityHint, EntityRange, Position, RuntimeEntity } from "@je2be/core/host";
-import { dimensionId, javaEntityType } from "@je2be/core/host";
+import { bedrockEntityType, dimensionId, javaEntityType } from "@je2be/core/host";
 import { world, type Entity, type EntityQueryOptions } from "@minecraft/server";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
@@ -11,9 +11,10 @@ import { orderId, presentEntity } from "./replaced-entities.ts";
 import { dimensions, javaPosition, keptAttributes, runtimeEntity } from "./runtime-entity.ts";
 import { sortBySpawnOrder } from "./spawn-order.ts";
 
-// `@e` の列挙（#736、#1281）と `@s` などの ID での解決の、同じ tick の中での使い回し（#1321、#1507）、種類とタグの索引（#1505）、位置の索引（#1855）。
+// `@e` の列挙（#736、#1281）と `@s` などの ID での解決の、同じ tick の中での使い回し（#1321、#1507）、種類とタグの索引（#1505）、位置の索引（#1855）、種類だけの問い合わせ（#1879）。
 
-type Listing = {readonly tags: readonly string[]; readonly playersOnly: boolean; readonly entities: Listed[]};
+/** With a Java `type`, only the entities of that type. */
+type Listing = {readonly tags: readonly string[]; readonly playersOnly: boolean; readonly type?: string; readonly entities: Listed[]};
 
 /**
  * Host operations that cannot add, remove, move, turn or tag an entity, nor change the game mode or level of a player.
@@ -45,9 +46,11 @@ const movesOne: ReadonlySet<string> = new Set(["writeEntityTransform", "settleTe
 const replaceable: ReadonlySet<string> = new Set(["minecraft:painting", "minecraft:item"]);
 
 /** Fields that `writeEntityFields` can write without adding, removing, moving or replacing an entity. */
-const passiveFields: ReadonlySet<string> = new Set(["tags", "name", "data", "display", "interactionFields"]);
+const passiveFields: ReadonlySet<string> = new Set(["tags", "name", "data", "invulnerable", "display", "interactionFields"]);
 /** Those of them that leave Java's position of every entity as it is. The others are taken to change it: a box can lift an entity off a plate. */
-const stillFields: ReadonlySet<string> = new Set(["tags", "name", "data"]);
+const stillFields: ReadonlySet<string> = new Set(["tags", "name", "data", "invulnerable"]);
+/** Fields that are only counters and properties of the runtime on a dropped item (#1879). On a mob, `age` and `owner` raise events. */
+const itemFields: ReadonlySet<string> = new Set(["age", "pickupDelay", "thrower", "owner"]);
 /** Whether a host operation summons one entity and touches no other. A mob can bring riders or llamas, or replace one. */
 const summonsOne = (name: string, args: readonly unknown[]): boolean =>
   name === "summonMarker" || name === "summonInteraction" || name === "summonDisplay" && args[5] === undefined;
@@ -117,7 +120,7 @@ function within(listed: Listed, {position: [x, y, z], dimension, max}: EntityRan
 type Index = {readonly all: Listed[]; tags?: Map<string, Listed[]> | undefined; readonly changed: Set<string>};
 
 /**
- * One tag query to BE is taken to cost as much as reading this many entities for the index: an estimate, not tuned (#1505).
+ * One query by tag or type to BE is taken to cost as much as reading this many entities for the index: an estimate, not tuned (#1505).
  * After a change, the roster asks BE until that has cost as much as the index would, so that a tick which changes entities
  * after every few selections does not build an index each time.
  */
@@ -134,7 +137,7 @@ export class EntityRoster {
   private kept: Map<string, Listing> | undefined;
   private index: Index | undefined;
   private readonly found = new Map<string, RuntimeEntity>();
-  /** Tag queries sent to BE since the last change. */
+  /** Queries by tag or type sent to BE since the last change. */
   private queries = 0;
   /** Entities at the last full enumeration. */
   private size = 0;
@@ -211,10 +214,12 @@ export class EntityRoster {
     if (!this.kept || this.changes) return this.changing(run);
     if (name === "writeEntityFields") {
       const fields = Object.entries(args[1] as object).flatMap(([key, value]) => value === undefined ? [] : [key]);
-      if (!fields.every(key => passiveFields.has(key))) return this.changing(run);
+      const counters = fields.some(key => itemFields.has(key)) && presentEntity(String(args[0]))?.typeId === "minecraft:item";
+      const only = (known: ReadonlySet<string>) => fields.every(key => known.has(key) || counters && itemFields.has(key));
+      if (!only(passiveFields)) return this.changing(run);
       try { return this.during(run); } finally {
         // The width and height of an interaction change its box.
-        if (fields.every(key => stillFields.has(key))) this.found.clear(); else this.forgetPlaces();
+        if (only(stillFields)) this.found.clear(); else this.forgetPlaces();
         if (fields.includes("tags")) this.forgetTags();
       }
     }
@@ -245,7 +250,7 @@ export class EntityRoster {
       this.append(index.all, listed);
       if (index.tags) for (const tag of tags) addTo(index.tags, tag, listed);
     }
-    for (const [key, listing] of this.kept!) if (!listing.playersOnly && listing.tags.every(tag => tags.includes(tag))) {
+    for (const [key, listing] of this.kept!) if (!listing.playersOnly && listing.tags.every(tag => tags.includes(tag)) && (listing.type === undefined || listing.type === listed.type)) {
       const last = listing.entities.at(-1);
       if (last && !follows(listed, last)) this.kept!.delete(key); else this.append(listing.entities, listed);
     }
@@ -323,7 +328,7 @@ export class EntityRoster {
   select(hint?: EntityHint): RuntimeEntity[] {
     const {reuse} = probeHooks, chosen: Listed[] | undefined = reuse && [], before = this.enumerations;
     const type = hint?.type, without = hint?.without, near = hint?.near;
-    const listing = this.listing(hint?.tags ?? [], hint?.playersOnly ?? false), entities = near && this.inCells(listing, type, near) || listing;
+    const listing = this.listing(hint?.tags ?? [], hint?.playersOnly ?? false, type), entities = near && this.inCells(listing, type, near) || listing;
     const out: RuntimeEntity[] = [];
     for (const listed of entities) {
       if (type !== undefined && listed.type !== type) continue;
@@ -382,16 +387,33 @@ export class EntityRoster {
     return entity;
   }
 
-  private listing(tags: readonly string[], playersOnly: boolean): readonly Listed[] {
+  /** What the selection chooses from: all with the tags. `type` can leave out the others, and is still to be checked. */
+  private listing(tags: readonly string[], playersOnly: boolean, type?: string): readonly Listed[] {
     const kept = this.changes ? undefined : this.kept;
     if (!kept) return this.enumerate(tags, playersOnly);
-    if (!tags.length && !playersOnly) return this.all().all;
+    if (!tags.length && !playersOnly) return type !== undefined && this.ofType(kept, type) || this.all().all;
     const key = JSON.stringify([playersOnly, ...tags]);
     let entities = kept.get(key)?.entities;
     if (!entities) {
       entities = tags.length ? this.tagged(tags, playersOnly) : this.enumerate(tags, playersOnly);
       kept.set(key, {tags, playersOnly, entities});
     }
+    return entities;
+  }
+
+  /**
+   * The entities of a type, from a query for it while there is no index and BE is the cheaper one to ask (#1879). Undefined
+   * when the index is to answer.
+   */
+  private ofType(kept: Map<string, Listing>, type: string): Listed[] | undefined {
+    const key = `type ${type}`, known = kept.get(key)?.entities;
+    if (known || this.index || this.queries * QUERY_COST >= this.size) return known;
+    // BE answers for a villager with those of either of its two identifiers, and so for a zombie villager.
+    const asked = bedrockEntityType(type);
+    if (!asked) return;
+    this.queries++;
+    const entities = this.enumerate([], false, asked.includes(":") ? asked : `minecraft:${asked}`);
+    kept.set(key, {tags: [], playersOnly: false, type, entities});
     return entities;
   }
 
@@ -422,12 +444,14 @@ export class EntityRoster {
     return shortest.filter(listed => tags.every(tag => listed.tags.includes(tag)) && (!playersOnly || listed.type === "minecraft:player"));
   }
 
-  private enumerate(tags: readonly string[], playersOnly: boolean): Listed[] {
+  /** `type` is a Bedrock identifier. */
+  private enumerate(tags: readonly string[], playersOnly: boolean, type?: string): Listed[] {
     this.enumerations++;
-    const pending = playersOnly ? [] : pendingMarkers().filter(marker => tags.every(tag => marker.tags.has(tag)));
+    const pending = playersOnly ? [] : pendingMarkers().filter(marker => (type === undefined || marker.typeId === type) && tags.every(tag => marker.tags.has(tag)));
     const query: EntityQueryOptions = {};
     if (tags.length) query.tags = [...tags];
     if (playersOnly) query.type = "minecraft:player";
+    else if (type !== undefined) query.type = type;
     // Java goes through the levels one by one, so the creation order holds within each dimension.
     return dimensions.flatMap(dimension => {
       const source = dimensionOf(dimension), loaded: Listed[] = [];

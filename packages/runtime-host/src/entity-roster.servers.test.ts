@@ -1,13 +1,17 @@
-import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BedrockServer } from "@je2be/bridge";
 import { writeInitPack } from "@je2be/converter";
+import { bedrockEntityType } from "@je2be/core/host";
 import { expect, it } from "vitest";
+import { paths } from "../../bridge/src/paths.ts";
 import { jsonLines, waitForLog } from "../../bridge/src/poc-kit.ts";
 
 // Inside a tick the host keeps its enumerations and an index of tags until something may have changed them (#1321, #1505). After each operation of one
 // tick, the kept answer must equal that of a second session outside a tick, which enumerates every time.
+
+const javaTypes = Object.keys((JSON.parse(readFileSync(join(paths.commandsReport, "..", "registries.json"), "utf8")) as Record<string, {entries: object}>)["minecraft:entity_type"]!.entries);
 
 it("shows spawns, tags, moves and removals of the same tick in the next enumeration in BDS", async () => {
   const root = mkdtempSync(join(tmpdir(), "je2be-entity-roster-"));
@@ -17,7 +21,7 @@ it("shows spawns, tags, moves and removals of the same tick in the next enumerat
     const main = join(pack, "scripts", "main.js");
     renameSync(main, join(pack, "scripts", "runtime.js"));
     writeFileSync(main, `
-import { system, world } from "@minecraft/server";
+import { Dimension, EntityTypes, ItemStack, system, world } from "@minecraft/server";
 import { RuntimeSession } from "./runtime.js";
 system.afterEvents.scriptEventReceive.subscribe(({id}) => {
   if (id !== "je2be:entity_roster") return;
@@ -105,7 +109,32 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
     host.entities();
     overworld.spawnEntity("minecraft:pig", {x: 5.5, y: 100, z: 5.5});
     report.kept = fresh.entities().length - host.entities().length;
+    // Selections by type alone, while nothing is listed (#1879).
+    const asked = [], {getEntities} = Dimension.prototype;
+    Dimension.prototype.getEntities = function (query) { asked.push(query?.type ?? null); return getEntities.call(this, query); };
+    overworld.spawnItem(new ItemStack("minecraft:stick"), {x: 6.5, y: 100, z: 6.5});
+    for (const type of ["minecraft:villager_v2", "minecraft:villager", "minecraft:villager_v2"]) overworld.spawnEntity(type, {x: 7.5, y: 100, z: 5.5});
+    report.typed = ["item", "villager", "marker", "pig", "text_display"].map(name => {
+      const hint = {tags: [], playersOnly: false, type: "minecraft:" + name};
+      run("setblock 8 99 8 stone");
+      host.entities();
+      run("setblock 8 99 8 stone");
+      asked.length = 0;
+      const [now, again] = [list(host, hint), list(host, hint)], types = [...asked], expected = list(fresh, hint);
+      return {name, count: now.length, same: JSON.stringify(now) === JSON.stringify(expected) && JSON.stringify(now) === JSON.stringify(again), types: [...new Set(types)], queries: types.length};
+    });
+    const item = host.entities({tags: [], playersOnly: false, type: "minecraft:item"})[0].id;
+    asked.length = 0;
+    report.age = [host.writeEntityFields(item, {age: 7}), host.entities({tags: [], playersOnly: false, type: "minecraft:item"}).map(e => e.id === item), host.readEntityField(item, "Age")?.value?.value, asked.length];
+    Dimension.prototype.getEntities = getEntities;
     session.endTick();
+    // What BE gives for a type is what has the Java type. The entities stay for this tick only.
+    for (const {id} of EntityTypes.getAll()) if (id !== "minecraft:player") try { overworld.spawnEntity(id, {x: 8.5, y: 100, z: 8.5}); } catch { /* not for scripts */ }
+    const loaded = overworld.getEntities(), java = fresh.entities().filter(e => e.dimension === "minecraft:overworld"), ids = of => of.map(e => e.id).sort().join();
+    report.types = ${JSON.stringify(javaTypes.flatMap(type => { const asked = bedrockEntityType(type); return asked ? [[type, asked]] : []; }))}.map(([type, asked]) => {
+      try { const of = java.filter(e => e.type === type); return [type, of.length, ids(of) === ids(overworld.getEntities({type: asked}))]; } catch (error) { return [type, 0, String(error)]; }
+    });
+    for (const entity of loaded) if (entity.isValid && entity.typeId !== "minecraft:player") entity.remove();
     report.after = fresh.entities().length - host.entities().length;
     console.warn("ENTITY_ROSTER " + JSON.stringify(report));
   } catch (error) {
@@ -124,7 +153,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
       }
       bds.console("scriptevent je2be:entity_roster");
       await waitForLog(bds.log, line => line.includes("ENTITY_ROSTER ")).catch(() => { throw Error(bds.log.join("\n")); });
-      const [report] = jsonLines(bds.log, "ENTITY_ROSTER") as [{steps: {name: string; result: {success: boolean}; changed: boolean; same: boolean; pigs: boolean}[]; dimensions: string[]; killed: unknown[][]; kept: number; after: number}];
+      const [report] = jsonLines(bds.log, "ENTITY_ROSTER") as [{steps: {name: string; result: {success: boolean}; changed: boolean; same: boolean; pigs: boolean}[]; dimensions: string[]; killed: unknown[][]; kept: number; after: number; typed: {name: string; count: number; same: boolean; types: string[]; queries: number}[]; age: unknown[]; types: [string, number, true | string][]}];
       expect(report).not.toHaveProperty("error");
       for (const {name, same, pigs} of report.steps) expect({name, same, pigs}).toEqual({name, same: true, pigs: true});
       // A native command counts no success only when no executor found a target.
@@ -139,6 +168,12 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
       expect(report.killed).toEqual([killed("e"), killed("f")]);
       expect(report.kept).toBe(1);
       expect(report.after).toBe(0);
+      expect(report.typed.map(({name, same}) => ({name, same}))).toEqual(["item", "villager", "marker", "pig", "text_display"].map(name => ({name, same: true})));
+      expect(report.typed[1]).toMatchObject({count: 3, types: ["minecraft:villager"], queries: 3});
+      expect(report.typed[0]).toMatchObject({count: 1, types: ["minecraft:item"], queries: 3});
+      expect(report.age).toEqual([{success: true, result: 1}, [true], 7, 0]);
+      expect(report.types.filter(([, , same]) => same !== true)).toEqual([]);
+      expect(report.types.filter(([, count]) => count).length).toBeGreaterThan(100);
     } finally { await bds.stop(); }
   } finally { rmSync(root, {recursive: true, force: true}); }
 });

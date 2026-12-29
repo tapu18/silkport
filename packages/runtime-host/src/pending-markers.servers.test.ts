@@ -89,7 +89,7 @@ beforeAll(() => {
     if (!parsed.ok) throw Error(`${source}: ${parsed.error.message}`);
     return serializeCommandIR({grammarVersion: "26.3", textFormat: "snbt", ir: toCommandIR(source, parsed.nodes)});
   };
-  wire = JSON.stringify({compared: compared.map(encode), shown: shown.map(([line]) => encode(line)), functions: Object.fromEntries(Object.entries(functions).map(([id, lines]) => [id, lines.map(encode)]))});
+  wire = JSON.stringify({typed: encode('summon marker 6.5 100 5.5 {Tags:["typed"]}'), compared: compared.map(encode), shown: shown.map(([line]) => encode(line)), functions: Object.fromEntries(Object.entries(functions).map(([id, lines]) => [id, lines.map(encode)]))});
 });
 
 it("answers for a marker that waits as for its entity, and spawns it before Bedrock can look", async () => {
@@ -163,6 +163,17 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
     const direct = start(), saved = markers("s1")[0], before = [properties(saved), saved.getTags().sort(), saved.nameTag, saved.location, saved.getRotation()];
     direct.execute(decode(wire.shown[0]));
     const other = markers("s1").find(entity => entity.id !== saved.id);
+    // By type alone (#1879), asked of Bedrock while a marker waits. Many entities make that cheaper than an index.
+    for (let n = 0; n < 70; n++) overworld.spawnEntity("minecraft:armor_stand", {x: 4.5, y: 100, z: 8.5});
+    const chosen = one => ["marker", "armor_stand"].map(type => one.state.host.entities({tags: [], playersOnly: false, type: "minecraft:" + type}).map(e => [e.id, e.type]));
+    const typed = start();
+    typed.beginTick();
+    typed.state.host.entities();
+    run(typed, wire.typed);
+    const waited = chosen(typed), waiting = waited[0].at(-1)[0];
+    typed.endTick();
+    const after = chosen(typed);
+    report.typed = {waits: waiting.length === 19, markers: [waited[0].length, after[0].length], others: waited[1].length, same: JSON.stringify([waited[0].slice(0, -1), waited[1]]) === JSON.stringify([after[0].slice(0, -1), after[1]]), last: world.getEntity(after[0].at(-1)[0]).hasTag("typed")};
     report.saved = [before, [properties(other), other.getTags().sort(), other.nameTag, other.location, other.getRotation()]];
     console.warn("PENDING " + JSON.stringify(report));
   } catch (error) { console.warn("PENDING " + JSON.stringify({error: String(error), stack: error.stack})); }
@@ -175,7 +186,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
       bds.console("scriptevent je2be:pending");
       await waitForLog(bds.log, line => line.includes("PENDING ")).catch(() => { throw Error(bds.log.join("\n")); });
       type Step = {result: unknown[]; all?: unknown; real: number};
-      const [report] = jsonLines(bds.log, "PENDING") as [{entity: Step[]; waiting: Step[]; left: number; shown: Step[]; order: string[][]; kept: boolean; seen: unknown; scores: unknown; board: unknown; holders: string[]; saved: unknown[]}];
+      const [report] = jsonLines(bds.log, "PENDING") as [{entity: Step[]; waiting: Step[]; left: number; shown: Step[]; order: string[][]; kept: boolean; seen: unknown; scores: unknown; board: unknown; holders: string[]; saved: unknown[]; typed: {markers: number[]}}];
       expect(report).not.toHaveProperty("error");
       for (const [i, line] of compared.entries()) {
         const {real: entities, ...entity} = report.entity[i]!, {real, ...waiting} = report.waiting[i]!;
@@ -196,6 +207,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
       expect(report.board).toEqual({s1: 5, s12: 12});
       expect(report.holders).toEqual([]);
       expect(report.saved[0]).toEqual(report.saved[1]);
+      expect(report.typed).toEqual({waits: true, markers: [report.typed.markers[0], report.typed.markers[0]], others: 70, same: true, last: true});
     } finally { await bds.stop(); }
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
