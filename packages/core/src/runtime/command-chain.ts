@@ -9,6 +9,8 @@ export interface RuntimeChainBlock {
   command?: string;
   /** Full BE command when the runtime cannot evaluate the Java execute context. */
   native?: string;
+  /** Other heads lead here too. Java runs a block once per tick: a later chain that reaches it stops (#463). */
+  shared?: true;
 }
 
 export interface RuntimeChain {

@@ -16,6 +16,8 @@ export type ChainDecision = {
   blocks: CommandBlockInfo["pos"][];
   status: "native" | "runtime" | "unsupported";
   reason: string;
+  /** The path runs in a loop, or leads into blocks that other heads reach too (#463). Both run like in Java. */
+  shape?: ("join" | "loop")[];
   at?: Site;
   launcherId?: string;
   /** The runtime chain runs whole after the tick's command blocks (#236, #370). */
@@ -35,9 +37,20 @@ export type ChainStops = { note: string; total: number; lines: ChainStop[] };
 export const chainStopLimit = 100;
 export const chainStopNote = "見込み。2 件目以降は、前の行を読み飛ばして判定した結果で、前の行を直すと増減することがある";
 
-type ChainGroup = { blocks: NonemptyChain; reason?: string };
+export type ChainGroup = {
+  /** What one head runs, in order. A loop is listed once, up to the block it would run a second time. */
+  blocks: NonemptyChain;
+  reason?: string;
+  loop?: true;
+  /** Every group (by index, this one included) whose path leads into the same blocks, when there is more than one. */
+  joined?: readonly number[];
+};
 
-/** Include orphan components so a loop or a join from an orphan cannot be missed. */
+/**
+ * One group per head (#463). In both editions a block runs at most once per tick, and a chain that reaches a block that
+ * already ran stops there: a loop makes one lap, and of the heads that join in one tick only the first runs the shared blocks.
+ * Chain blocks that no head reaches never run, and are grouped so that the report shows them.
+ */
 export function groupCommandChains(blocks: readonly CommandBlockInfo[]): ChainGroup[] {
   const links = commandBlockLinks(blocks);
   const incoming = new Map<CommandBlockInfo, CommandBlockInfo[]>();
@@ -46,6 +59,17 @@ export function groupCommandChains(blocks: readonly CommandBlockInfo[]): ChainGr
     if (sources) sources.push(from);
     else incoming.set(to, [from]);
   }
+  const follow = (first: CommandBlockInfo): { path: NonemptyChain; loop: boolean } => {
+    const path: NonemptyChain = [first];
+    const seen = new Set(path);
+    let cursor = links.get(first);
+    for (; cursor && !seen.has(cursor); cursor = links.get(cursor)) {
+      seen.add(cursor);
+      path.push(cursor);
+    }
+    return { path, loop: !!cursor };
+  };
+  const rejected = (reasons: readonly string[]) => `チェーンの構成が未対応: ${reasons.join("、")}`;
 
   const visited = new Set<CommandBlockInfo>();
   const groups: ChainGroup[] = [];
@@ -61,30 +85,36 @@ export function groupCommandChains(blocks: readonly CommandBlockInfo[]): ChainGr
         component.push(neighbor);
       }
     }
-    const root = component.find(candidate => candidate.kind !== "chain");
-    const join = component.some(candidate => (incoming.get(candidate)?.length ?? 0) > 1);
-    const noSource = component.every(candidate => incoming.has(candidate));
-    // With at most one outgoing edge, a join can also lead into a cycle.
-    const first = root ?? block;
-    const path = new Set([first]);
-    const ordered: NonemptyChain = [first];
-    let cursor = links.get(first);
-    while (cursor && !path.has(cursor)) {
-      path.add(cursor);
-      ordered.push(cursor);
-      cursor = links.get(cursor);
+    const heads = component.filter(candidate => candidate.kind !== "chain");
+    const unknown = component.some(candidate => !candidate.kind || !candidate.facing);
+    if (unknown || !heads.length) {
+      const { path, loop } = follow(heads[0] ?? block);
+      groups.push({ blocks: [...path, ...component.filter(candidate => !path.includes(candidate))] as NonemptyChain, reason: rejected([
+        ...(component.some(candidate => (incoming.get(candidate)?.length ?? 0) > 1) ? ["合流"] : []),
+        ...(loop ? ["ループ"] : []),
+        ...(heads.length ? [] : ["起動できる先頭がない"]),
+        ...(unknown ? ["種類または向きが不明"] : []),
+      ]) });
+      continue;
     }
-    const reasons = [
-      ...(join ? ["合流"] : []),
-      ...(cursor || noSource ? ["ループ"] : []),
-      ...(!root && !cursor && !noSource ? ["起動できる先頭がない"] : []),
-      ...(component.some(candidate => !candidate.kind || !candidate.facing) ? ["種類または向きが不明"] : []),
-    ];
-    groups.push(reasons.length
-      ? { blocks: [first, ...component.filter(candidate => candidate !== first)], reason: `チェーンの構成が未対応: ${reasons.join("、")}` }
-      : { blocks: ordered });
+    // Each block has one outgoing link, so all paths of a component end in the same blocks.
+    const joined = heads.length > 1 ? heads.map((_, index) => groups.length + index) : undefined;
+    const reached = new Set<CommandBlockInfo>();
+    for (const head of heads) {
+      const { path, loop } = follow(head);
+      for (const member of path) reached.add(member);
+      groups.push({ blocks: path, ...(loop ? { loop: true as const } : {}), ...(joined ? { joined } : {}) });
+    }
+    const [orphan, ...orphans] = component.filter(candidate => !reached.has(candidate));
+    if (orphan) groups.push({ blocks: [orphan, ...orphans], reason: rejected(["起動できる先頭がない"]) });
   }
   return groups;
+}
+
+/** The blocks that other heads reach too. The runtime runs each of them once per tick. */
+export function sharedBlocks(groups: readonly ChainGroup[], group: ChainGroup): Set<CommandBlockInfo> {
+  const others = new Set(group.joined?.flatMap(index => groups[index] === group ? [] : groups[index]!.blocks));
+  return new Set(group.blocks.filter(block => others.has(block)));
 }
 
 /**
@@ -161,6 +191,11 @@ type ChainInput = [
   blockTags?: BlockTags,
   omittedFunctions?: ReadonlySet<string>,
 ];
+
+/** Mark the steps that other heads reach too. */
+export function markShared(chain: RuntimeChain, blocks: NonemptyChain, shared: ReadonlySet<CommandBlockInfo>): RuntimeChain {
+  return shared.size ? { ...chain, blocks: chain.blocks.map((step, index) => shared.has(blocks[index]!) ? { ...step, shared: true as const } : step) } : chain;
+}
 
 export function compileRuntimeChain(...input: ChainInput): CompiledChain | SkippedBlock {
   return judgeChain(input);

@@ -120,6 +120,9 @@ export const sameState = (a: string, b: string): boolean =>
 export const accessesConflict = (a: StateAccess, b: StateAccess): boolean =>
   (a.write || b.write) && (a.holder === undefined || b.holder === undefined || a.holder === b.holder);
 
+/** 合流で共有するブロックの読み書き。1 tick に 1 回しか動かないので、起点どうしの順に関わらない（#463） */
+export const sameBlock = (a: StateAccess, b: StateAccess): boolean => a.site.pos !== undefined && a.site.pos === b.site.pos;
+
 function selectorReads(selector: EntitySelector, add: (state: string, write: boolean, holder?: string) => void) {
   for (const argument of selector.arguments) {
     if (argument.key === "tag" && argument.value.kind === "string" && argument.value.value) add(`tag ${argument.value.value}`, false);
@@ -514,7 +517,7 @@ export function detectChainHazards(input: HazardInput): ChainHazard[] {
     for (const [state, list] of [...byState].sort(([a], [b]) => a.localeCompare(b))) {
       const involved = new Map<string, HazardSite>();
       for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) {
-        if (a.chain === b.chain || !pair(a.chain, b.chain) || !accessesConflict(a.access, b.access)) continue;
+        if (a.chain === b.chain || !pair(a.chain, b.chain) || !accessesConflict(a.access, b.access) || sameBlock(a.access, b.access)) continue;
         // 名前を決められないものどうしは、そのどちらかの状態の組だけで示す
         if (a.access.state !== state && b.access.state !== state) continue;
         for (const s of [a.access.site, b.access.site]) involved.set(JSON.stringify(s), s);
