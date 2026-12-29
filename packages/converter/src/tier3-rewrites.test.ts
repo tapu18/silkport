@@ -277,6 +277,56 @@ it("adopts a Bedrock implementation of a function and leaves the source unchange
   expect(readFileSync(join(world, "datapacks/pack", functionPath("main")), "utf8")).toBe(unsupported);
 });
 
+/** Format 101 is the world's: `current` and `last` are selected in this order, `old` is not. */
+const overlays = JSON.stringify({ pack: { pack_format: 101, min_format: 90, max_format: 101 }, overlays: { entries: [
+  { directory: "current", min_format: 100, max_format: 101 }, { directory: "last", min_format: 101, max_format: 101 }, { directory: "old", min_format: 90, max_format: 99 },
+] } });
+const packFile = (root: string, pack: string, path: string) => {
+  const file = join(root, "datapacks", pack);
+  return pack.endsWith(".zip") ? new AdmZip(file).readAsText(path) : existsSync(join(file, path)) ? readFileSync(join(file, path), "utf8") : "";
+};
+
+it.each(["pack", "pack.zip"].flatMap(name => ["java", "bedrock"].map(side => [name, side] as const)))("rewrites only the overlay file the world uses in %s (%s, #1873)", (name, side) => {
+  const main = functionPath("main");
+  const replacement = side === "java" ? set("a") : "";
+  const entry = (original: string) => side === "java" ? single(functions(name, { main: [original, replacement] })) : inBedrock(single(bedrock(name, { main: original })));
+  const cases: [files: Record<string, string>, used: string][] = [
+    [{ [`current/${main}`]: unsupported }, `current/${main}`],
+    [{ [main]: set("x"), [`current/${main}`]: unsupported, [`old/${main}`]: set("y") }, `current/${main}`],
+    [{ [`last/${main}`]: unsupported, [`current/${main}`]: set("x") }, `last/${main}`],
+    [{ [main]: unsupported, [`old/${main}`]: set("y") }, main],
+  ];
+  for (const [files, used] of cases) {
+    makeWorld({ [name]: { "pack.mcmeta": overlays, ...files } });
+    expect(actions().map(({ where }) => where)).toEqual([expect.stringContaining(`${name} ${main}`)]);
+    const { source, rewrites: [result] } = stage(entry(unsupported));
+    expect(result).toMatchObject({ status: "adopted" });
+    expect(actions(source)).toEqual([]);
+    for (const path of [main, ...["current", "last", "old"].map(directory => `${directory}/${main}`)]) {
+      expect(packFile(source, name, path), path).toBe(path === used ? replacement : files[path] ?? "");
+    }
+    // The hash must be of the file in use, not of another layer.
+    for (const other of [set("x"), set("y")]) expectRejected(entry(other), "元のハッシュが一致しません");
+  }
+});
+
+it("ignores functions in overlays the world does not use when adding or replacing one (#1873)", () => {
+  const main = { [functionPath("main")]: unsupported };
+  const withHelper = () => single(functions("pack", { main: [unsupported, set("a")], helper: [null, set("b")] }));
+  const added = () => inBedrock(single(bedrock("pack", { main: unsupported }, script.replace('return 1; }', 'return 1; }, "demo:helper"() { return 1; }'), ["demo:helper"])));
+  for (const [directory, adopted] of [["old", true], ["current", false]] as const) {
+    makeWorld({ pack: { "pack.mcmeta": overlays, ...main, [`${directory}/${functionPath("helper")}`]: set("x") } });
+    if (adopted) for (const entry of [withHelper(), added()]) expect(stage(entry).rewrites).toMatchObject([{ status: "adopted" }]);
+    else {
+      expectRejected(withHelper(), "元のハッシュが一致しません");
+      expectRejected(added(), "files の項目が必要");
+    }
+    makeWorld({ pack: main, above: { "pack.mcmeta": overlays, [`${directory}/${functionPath("helper")}`]: set("x") } });
+    if (adopted) expect(stage(withHelper()).rewrites).toMatchObject([{ status: "adopted" }]);
+    else expectRejected(withHelper(), "別の有効なデータパックに同じ関数");
+  }
+});
+
 it("adopts rewrites of a function with an empty path (#1637)", () => {
   makeWorld({ pack: { [functionPath("")]: unsupported } });
   const { source, rewrites: [result] } = stage(single(functions("pack", { "": [unsupported, set("a")] })));
