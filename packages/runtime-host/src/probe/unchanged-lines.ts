@@ -1,4 +1,4 @@
-import type { CommandIR, ExecutionContext, ExecutionHost, RuntimeEntity, RuntimeState } from "@je2be/core/host";
+import type { CommandIR, EntityHint, ExecutionContext, ExecutionHost, RuntimeEntity, RuntimeState } from "@je2be/core/host";
 import type { UnchangedLines } from "../../../bridge/src/probe-contract.ts";
 import type { RuntimeSession } from "../main.js";
 import { namedTags, usesPosition } from "./line-source.ts";
@@ -476,6 +476,9 @@ export function lineTracer(session: RuntimeSession, traced: number): LineTracer 
       if (!active || inHost) return run.apply(host, args);
       if (name === "functionFailure") return failure(() => run.apply(host, args));
       if (name === "entities" || name === "entityById") {
+        // The line depends on where the entities out of range are too, so it has to look at them.
+        const [hint] = args;
+        if (name === "entities" && hint) { const {near: _, ...rest} = hint as EntityHint; args = [rest]; }
         const found = probing ? run.apply(host, args) : within(READ, () => run.apply(host, args));
         return aside(() => {
           const wrapped = (name === "entities" ? found as RuntimeEntity[] : found ? [found as RuntimeEntity] : []).map(entity => new Seen(entity));

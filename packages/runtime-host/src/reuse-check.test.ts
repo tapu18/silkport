@@ -15,9 +15,11 @@ vi.mock("@minecraft/server", () => {
     },
   };
 });
+import type { Entity } from "@minecraft/server";
 import { nbt, serializeStorage, type Block } from "@je2be/core/host";
 import { BlockReads } from "./block-reads.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
+import { beginCustomData, endCustomData, keptData, writeCustomData } from "./entity-nbt.ts";
 import { EntityRoster } from "./entity-roster.ts";
 import { RuntimeSession } from "./host.ts";
 import { entityByUuid } from "./java-uuid.ts";
@@ -69,6 +71,22 @@ it("reports a stale answer of the tag index and stale tags", () => {
   expect(counts.mismatches).toBe(2);
 });
 
+it("reports a stale position and a stale answer of the cells", () => {
+  const listed = roster(), entity = add(1);
+  add(9);
+  const near = () => listed.select({tags: [], playersOnly: false, near: {position: [1, 0, 0], dimension: "minecraft:overworld", max: 0.5}});
+  near(); near();
+  expect(near().map(e => e.position)).toEqual([[1, 0, 0]]);
+  expect(reports).toEqual([]);
+  entity.location = {x: 1.25, y: 0, z: 0};
+  near();
+  expect(reports[0]).toMatch(/^entities .*: \.0\.position\.0 kept 1, read again 1\.25$/);
+  entity.location = {x: 5, y: 0, z: 0};
+  const {mismatches} = counts;
+  near();
+  expect(counts.mismatches).toBe(mismatches + 1);
+});
+
 it("reports an entity looked up by its ID that has moved, but only for what has been read", () => {
   const listed = roster(), entity = add(1);
   const find = () => runtimeEntity(entity as never, "overworld");
@@ -100,6 +118,19 @@ it("reports a decoded value that is not what its text says", () => {
   decoded.read("e", encoded).value.set("a", nbt.int(2));
   decoded.read("e", encoded);
   expect(reports).toEqual([expect.stringMatching(/^decoded nbt e at .*: \.value\.a\.value kept 2, read again 1$/)]);
+});
+
+it("reports kept entity data that the properties no longer say", () => {
+  const entity = add(1), properties = new Map<string, unknown>();
+  Object.assign(entity, {typeId: "je2be:marker", getDynamicProperty: (key: string) => properties.get(key), setDynamicProperty: (key: string, value: unknown) => { properties.set(key, value); }});
+  beginCustomData();
+  writeCustomData(entity as unknown as Entity, nbt.compound({a: nbt.int(1)}));
+  keptData(entity.id);
+  expect([reports, counts]).toEqual([[], {hits: {"entity data": 1}, mismatches: 0}]);
+  properties.set("je2be:marker:1:0", serializeStorage(nbt.compound({data: nbt.compound({a: nbt.int(2)})})));
+  keptData(entity.id);
+  endCustomData();
+  expect(reports).toEqual([expect.stringMatching(/^entity data \S+ at .*: \.value\.a\.value kept 1, read again 2$/)]);
 });
 
 it("reports a remembered Java UUID that a search answers differently", () => {

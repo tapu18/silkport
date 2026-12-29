@@ -11,6 +11,7 @@ import { settleAbovePlates } from "./above-plates.ts";
 import { frameRotation, settleFrame } from "./frames.ts";
 import { forgetOnGround, keepOnGround, onGround } from "./on-ground.ts";
 import { readPaintingField, settlePainting, writePaintingVariant } from "./paintings.ts";
+import { probeHooks } from "./probe-hooks.ts";
 import { system, world, type Entity } from "@minecraft/server";
 
 export const javaUuidProperty = "je2be:java_uuid";
@@ -181,14 +182,8 @@ export function readEntityField(entity: Entity, key: EntityField): FieldRead {
       const value = entity.typeId === "je2be:interaction" ? readInteraction(entity).value.get(key) : undefined;
       return value ? {value} : {};
     }
-    case "data": {
-      if (entity.typeId === "je2be:marker") return {value: readCustomData(entity)};
-      if (entity.typeId === "je2be:interaction") {
-        const value = readCustomData(entity);
-        return value.value.size ? {value} : {};
-      }
-      return {error: customDataUnavailable};
-    }
+    case "data":
+      return entity.typeId === "je2be:marker" || entity.typeId === "je2be:interaction" ? dataField(entity, readCustomData(entity)) : {error: customDataUnavailable};
     case "CustomName": {
       const display = entity.nameTag;
       const stored = entity.getDynamicProperty(nameProperty);
@@ -340,11 +335,47 @@ const customDataUnavailable = "data is available for marker and interaction enti
 // Keep the existing marker keys so worlds saved before interaction data support still load.
 const customDataPrefix = (entity: Entity) => entity.typeId === "je2be:marker" ? "je2be:marker" : "je2be:interaction_data";
 const decodedData = new DecodedNbt();
-/** Callers must not change the returned value. The commit alone repeats after two writes, so the kept value goes by the whole text. */
-function readCustomData(entity: Entity): NbtCompound {
+/** A marker without data has an empty compound, an interaction has none. */
+const dataField = (entity: Entity, data: NbtCompound): FieldRead => entity.typeId === "je2be:marker" || data.value.size ? {value: data} : {};
+
+/**
+ * The `data` of the entities read or written since the tick began (#1857). Inside a tick nothing but `writeCustomData` and
+ * Bedrock implementations changes it, so it is not read from the dynamic properties again.
+ */
+const kept = new Map<string, {entity: Entity; data: NbtCompound; field: FieldRead}>();
+let keeping = false;
+/** Start keeping, until `endCustomData`. */
+export function beginCustomData(): void { kept.clear(); keeping = true; }
+export function endCustomData(): void { kept.clear(); keeping = false; }
+/** Run a Bedrock implementation, which can write dynamic properties itself at any point. Nothing is kept meanwhile. */
+export function changingCustomData<T>(run: () => T): T {
+  const outer = keeping;
+  endCustomData();
+  try { return run(); } finally { keeping = outer; }
+}
+function keepData(entity: Entity, data: NbtCompound): void {
+  if (keeping) kept.set(entity.id, {entity, data, field: dataField(entity, data)});
+}
+/** What `readEntityField` gives for the `data` of the entity with this ID, when it is kept and the entity is still there. */
+export function keptData(id: string): FieldRead | undefined {
+  const known = kept.get(id);
+  if (!known) return;
+  const {entity, data, field} = known;
+  if (!entity.isValid) { kept.delete(id); return; }
+  probeHooks.reuse?.hit("entity data", id, data, () => {
+    const again = world.getEntity(id);
+    if (!again?.isValid) return;
+    const encoded = encodedData(again);
+    return encoded === undefined ? nbt.compound({}) : dataOf(deserializeStorage(encoded));
+  });
+  return field;
+}
+
+/** The whole text. The commit alone repeats after two writes, so a decoded value goes by this. Undefined without a record. */
+function encodedData(entity: Entity): string | undefined {
   const prefix = customDataPrefix(entity);
   const commit = entity.getDynamicProperty(`${prefix}_nbt`);
-  if (typeof commit !== "string") return nbt.compound({});
+  if (typeof commit !== "string") return;
   const {version, generation, chunks} = JSON.parse(commit);
   if (version !== 1 || (generation !== 0 && generation !== 1) || !Number.isSafeInteger(chunks) || chunks < 1) throw Error("invalid entity data commit");
   let encoded = "";
@@ -353,11 +384,23 @@ function readCustomData(entity: Entity): NbtCompound {
     if (typeof chunk !== "string") throw Error("missing entity data chunk");
     encoded += chunk;
   }
-  const data = decodedData.read(entity.id, encoded).value.get("data");
+  return encoded;
+}
+function dataOf(record: NbtCompound): NbtCompound {
+  const data = record.value.get("data");
   if (data?.type !== "compound") throw Error("invalid entity data");
   return data;
 }
+/** Callers must not change the returned value. */
+function readCustomData(entity: Entity): NbtCompound {
+  const encoded = encodedData(entity);
+  const data = encoded === undefined ? nbt.compound({}) : dataOf(decodedData.read(entity.id, encoded));
+  keepData(entity, data);
+  return data;
+}
 export function writeCustomData(entity: Entity, data: NbtCompound): void {
+  // A write that stops halfway leaves nothing kept.
+  kept.delete(entity.id);
   const prefix = customDataPrefix(entity);
   const commitKey = `${prefix}_nbt`;
   const previous = entity.getDynamicProperty(commitKey);
@@ -368,6 +411,7 @@ export function writeCustomData(entity: Entity, data: NbtCompound): void {
   entity.setDynamicProperty(commitKey, JSON.stringify({version: 1, generation, chunks: chunks.length}));
   if (old) for (let i = 0; i < old.chunks; i++) entity.setDynamicProperty(`${prefix}:${old.generation}:${i}`, undefined);
   decodedData.keep(entity.id, encoded, value);
+  keepData(entity, data);
 }
 /** Parts of at most 7,000 UTF-16 units, each up to 3 bytes in UTF-8, without splitting a surrogate pair. */
 export function dataChunks(text: string): string[] {

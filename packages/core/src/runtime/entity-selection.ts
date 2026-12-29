@@ -79,22 +79,6 @@ export function selectEntities(host: ExecutionHost | undefined, context: Executi
   if (!scores && args.some(({value}) => value.kind === "scores" && Object.keys(value.scores).length > 0)) return unsupportedSelection;
   if (!advancements && args.some(({value}) => value.kind === "advancements" && Object.keys(value.advancements).length > 0)) return unsupportedSelection;
   playersOnly ||= ["a", "p", "r"].includes(variable);
-  let entities: readonly RuntimeEntity[];
-  if (variable === "s") {
-    const id = context.executor;
-    const executor = id === undefined ? undefined : findEntity(host, id);
-    if (!executor || (playersOnly && executor.type !== "minecraft:player")) return [];
-    if (args.length === 0) return [executor];
-    entities = [executor];
-  } else {
-    // Narrow the enumeration to what the filter below requires anyway (#1281).
-    const tags: string[] = [], without: string[] = [];
-    for (const {key, value, negated} of args) if (key === "tag" && value.kind === "string" && value.value) (negated ? without : tags).push(value.value);
-    const type = args.flatMap(({key, value, negated}) => key === "type" && value.kind === "resource" && !value.tag && !negated ? [value.id] : [])[0];
-    const players = playersOnly || type === "minecraft:player";
-    entities = host?.entities(players || tags.length || without.length || type !== undefined
-      ? {tags, playersOnly: players, ...(type !== undefined && !players && {type}), ...(without.length && {without})} : undefined) ?? [];
-  }
   const origin = [...context.position] as Position;
   let worldLimited = false;
   const deltas: (number | undefined)[] = [undefined, undefined, undefined];
@@ -110,6 +94,25 @@ export function selectEntities(host: ExecutionHost | undefined, context: Executi
     for (const [axis, name] of positionKeys.entries()) {
       if (key === name && value.kind === "number") { origin[axis] = value.value; worldLimited = true; }
     }
+  }
+
+  let entities: readonly RuntimeEntity[];
+  if (variable === "s") {
+    const id = context.executor;
+    const executor = id === undefined ? undefined : findEntity(host, id);
+    if (!executor || (playersOnly && executor.type !== "minecraft:player")) return [];
+    if (args.length === 0) return [executor];
+    entities = [executor];
+  } else {
+    // Narrow the enumeration to what the filter below requires anyway (#1281).
+    const tags: string[] = [], without: string[] = [];
+    for (const {key, value, negated} of args) if (key === "tag" && value.kind === "string" && value.value) (negated ? without : tags).push(value.value);
+    const type = args.flatMap(({key, value, negated}) => key === "type" && value.kind === "resource" && !value.tag && !negated ? [value.id] : [])[0];
+    const players = playersOnly || type === "minecraft:player";
+    const range = args.find(({key}) => key === "distance")?.value, max = range?.kind === "range" ? range.range.max : undefined;
+    entities = host?.entities(players || tags.length || without.length || type !== undefined || max !== undefined
+      ? {tags, playersOnly: players, ...(type !== undefined && !players && {type}), ...(without.length && {without}),
+        ...(max !== undefined && {near: {position: origin, dimension: context.dimension, max}})} : undefined) ?? [];
   }
 
   // Java includes one block beyond either signed extent; omitted axes have extent zero.

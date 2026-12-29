@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { defaultExecutionContext, entityTarget, selectEntities, type EntityHint, type ExecutionHost, type RuntimeEntity } from "./context.ts";
 
-type Argument = {negated: boolean; key: string; value: {kind: "string"; value: string} | {kind: "range"; range: {min?: number; max?: number}} | {kind: "resource"; id: string; tag: boolean}};
+type Argument = {negated: boolean; key: string; value: {kind: "string"; value: string} | {kind: "range"; range: {min?: number; max?: number}} | {kind: "resource"; id: string; tag: boolean} | {kind: "number"; value: number}};
 const tag = (value: string, negated = false): Argument => ({negated, key: "tag", value: {kind: "string", value}});
 const entity = (id: string, type: string, tags: string[]): RuntimeEntity => ({id, type, tags, position: [0, 0, 0], rotation: [0, 0],
   dimension: "minecraft:overworld", eyeHeight: 0});
@@ -38,4 +38,14 @@ it("narrows @e enumeration to a positive type, but not to a negated one or a tag
   expect(select("e", [type("minecraft:player")])).toEqual({hint: {tags: [], playersOnly: true}, ids: ["1", "3"]});
   expect(select("a", [type("minecraft:pig")])).toEqual({hint: {tags: [], playersOnly: true}, ids: []});
   expect(select("e", [type("minecraft:pig", true)])).toEqual({hint: undefined, ids: ["1", "3"]});
+});
+
+it("passes on the upper bound of distance, from where the selection measures it (#1855)", () => {
+  const distance = (range: {min?: number; max?: number}): Argument => ({negated: false, key: "distance", value: {kind: "range", range}});
+  const x: Argument = {negated: false, key: "x", value: {kind: "number", value: 3}};
+  const near = (position: number[], max: number) => ({position, dimension: "minecraft:overworld", max});
+  expect(select("e", [distance({max: 2})])).toEqual({hint: {tags: [], playersOnly: false, near: near([0, 0, 0], 2)}, ids: ["1", "2", "3", "4"]});
+  expect(select("e", [tag("a"), distance({min: 1, max: 2}), x])).toEqual({hint: {tags: ["a"], playersOnly: false, near: near([3, 0, 0], 2)}, ids: []});
+  expect(select("a", [x, distance({max: 3})])).toEqual({hint: {tags: [], playersOnly: true, near: near([3, 0, 0], 3)}, ids: ["1", "3"]});
+  expect(select("e", [distance({min: 0})])).toEqual({hint: undefined, ids: ["1", "2", "3", "4"]});
 });
