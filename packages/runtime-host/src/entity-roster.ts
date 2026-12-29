@@ -1,4 +1,4 @@
-import type { EntityHint, RuntimeEntity } from "@je2be/core/host";
+import type { EntityHint, EntityRange, Position, RuntimeEntity } from "@je2be/core/host";
 import { dimensionId, javaEntityType } from "@je2be/core/host";
 import { world, type Entity, type EntityQueryOptions } from "@minecraft/server";
 import { NATIVE_FAILED } from "./diagnostics.ts";
@@ -7,10 +7,10 @@ import { isDying } from "./entity-state.ts";
 import { isHeldKill } from "./held-kills.ts";
 import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
 import { currentEntity, orderId } from "./replaced-entities.ts";
-import { dimensions, keptAttributes, runtimeEntity } from "./runtime-entity.ts";
+import { dimensions, javaPosition, keptAttributes, runtimeEntity } from "./runtime-entity.ts";
 import { sortBySpawnOrder } from "./spawn-order.ts";
 
-// `@e` の列挙（#736、#1281）と `@s` などの ID での解決の、同じ tick の中での使い回し（#1321、#1507）、種類とタグの索引（#1505）。
+// `@e` の列挙（#736、#1281）と `@s` などの ID での解決の、同じ tick の中での使い回し（#1321、#1507）、種類とタグの索引（#1505）、位置の索引（#1855）。
 
 type Listing = {readonly tags: readonly string[]; readonly playersOnly: boolean; readonly entities: Listed[]};
 
@@ -45,11 +45,13 @@ const replaceable: ReadonlySet<string> = new Set(["minecraft:painting", "minecra
 
 /** Fields that `writeEntityFields` can write without adding, removing, moving or replacing an entity. */
 const passiveFields: ReadonlySet<string> = new Set(["tags", "name", "data", "display", "interactionFields"]);
+/** Those of them that leave Java's position of every entity as it is. The others are taken to change it: a box can lift an entity off a plate. */
+const stillFields: ReadonlySet<string> = new Set(["tags", "name", "data"]);
 /** Whether a host operation summons one entity and touches no other. A mob can bring riders or llamas, or replace one. */
 const summonsOne = (name: string, args: readonly unknown[]): boolean =>
   name === "summonMarker" || name === "summonInteraction" || name === "summonDisplay" && args[5] === undefined;
 
-/** An entity in the roster. Its type never changes; its tags are read once until a command may have changed some. */
+/** An entity in the roster. Its type never changes; its tags and position are read once until something may have changed them. */
 class Listed {
   readonly entity: Entity;
   readonly id: string;
@@ -58,6 +60,8 @@ class Listed {
   private knownType: string | undefined;
   private knownTags: string[] | undefined;
   private readAt = -1;
+  private knownPosition: Position | undefined;
+  private placedAt = -1;
   constructor(roster: EntityRoster, entity: Entity, id: string, dimension: string) {
     this.roster = roster;
     this.entity = entity;
@@ -78,6 +82,34 @@ class Listed {
     }
     return this.knownTags;
   }
+  /** The position that `position` would answer without reading it. */
+  get keptPosition(): Position | undefined { const {places} = this.roster; return places !== undefined && this.placedAt === places ? this.knownPosition : undefined; }
+  get position(): Position {
+    const {places} = this.roster;
+    if (places === undefined) return javaPosition(this.entity, this.id);
+    if (!this.knownPosition || this.placedAt !== places) {
+      this.knownPosition = javaPosition(this.entity, this.id);
+      this.placedAt = places;
+    }
+    return this.knownPosition;
+  }
+}
+
+/** The entities of one listing, and of one type if any, by the block they are in, each with its place in the listing. */
+type Cells = Map<number, {readonly at: number; readonly listed: Listed}[]>;
+/** Different for blocks up to 4,095 apart, and exact within the world. Others may share a cell: the distance is checked as well. */
+const cellOf = (x: number, y: number, z: number): number => Math.floor(x) + Math.floor(y) * 4096 + Math.floor(z) * 16777216;
+/** Added to a range, so that rounding never leaves out what the selection would take. */
+const SLACK = 1e-6;
+/** A range over more blocks than this, and than there are entities, is answered from the whole listing. `distance=..1` mostly spans 27. */
+const MAX_CELLS = 27;
+/** Beyond the world border, where coordinates are too coarse for `SLACK` and `cellOf`. */
+const FAR = 3.1e7;
+
+/** Whether an entity may be in the range. The selection itself measures the distance. */
+function within(listed: Listed, {position: [x, y, z], dimension, max}: EntityRange): boolean {
+  const [a, b, c] = listed.position, reach = max * (1 + SLACK) + SLACK;
+  return Math.abs(a - x) <= reach && Math.abs(b - y) <= reach && Math.abs(c - z) <= reach && dimensionId(listed.dimension) === dimension;
 }
 
 /** All loaded entities, and once `tags` is there, those with each tag. */
@@ -92,7 +124,8 @@ const QUERY_COST = 60;
 
 /**
  * The loaded entities in Java's order. Inside a tick the world changes only through the session, so listings, and an index
- * of the tags of every entity (#1505), are kept until something that may change them runs. Positions and the rest are read
+ * of the tags of every entity (#1505), are kept until something that may change them runs. Positions, and the
+ * blocks they are in for selections of a small range (#1855), are kept until something may move an entity. The rest is read
  * again by the new wrappers that each selection gets. An entity looked up by its ID is kept with what has been read of it
  * (#1507), so it is also forgotten when any tag changes.
  */
@@ -109,9 +142,15 @@ export class EntityRoster {
   /** Depth of running operations that can change entities. */
   private changes = 0;
   private tagVersion = 0;
+  private placeVersion = 0;
+  /** By listing and type. Undefined after the first selection of a range, which is answered without cells: often the only one. */
+  private readonly cells = new Map<readonly Listed[], Map<string | undefined, Cells | undefined>>();
 
   /** Changes whenever tags read before may be old. Undefined while they can change at any point. */
   get version(): number | undefined { return this.kept && !this.changes ? this.tagVersion : undefined; }
+
+  /** Changes whenever positions read before may be old. Undefined while they can change at any point. */
+  get places(): number | undefined { return this.kept && !this.changes ? this.placeVersion : undefined; }
 
   /** Start keeping listings, until `end`. */
   begin(): void { this.kept = new Map(); this.forget(); }
@@ -119,10 +158,16 @@ export class EntityRoster {
 
   private forget(): void {
     this.kept?.clear();
-    this.found.clear();
+    this.forgetPlaces();
     this.index = undefined;
     this.queries = 0;
     this.tagVersion++;
+  }
+  /** Any entity may have moved, but nothing else changed. */
+  private forgetPlaces(): void {
+    this.found.clear();
+    this.cells.clear();
+    this.placeVersion++;
   }
   /** Any tag of any entity may have changed, but nothing else. */
   private forgetTags(): void {
@@ -162,7 +207,7 @@ export class EntityRoster {
       if (!fields.every(key => passiveFields.has(key))) return this.changing(run);
       try { return this.during(run); } finally {
         // The width and height of an interaction change its box.
-        this.found.clear();
+        if (fields.every(key => stillFields.has(key))) this.found.clear(); else this.forgetPlaces();
         if (fields.includes("tags")) this.forgetTags();
       }
     }
@@ -188,21 +233,26 @@ export class EntityRoster {
     if (index) {
       const last = index.all.at(-1);
       if (last && !follows(listed, last)) return false;
-      index.all.push(listed);
+      this.append(index.all, listed);
       if (index.tags) for (const tag of tags) addTo(index.tags, tag, listed);
     }
     for (const [key, listing] of this.kept!) if (!listing.playersOnly && listing.tags.every(tag => tags.includes(tag))) {
       const last = listing.entities.at(-1);
-      if (last && !follows(listed, last)) this.kept!.delete(key); else listing.entities.push(listed);
+      if (last && !follows(listed, last)) this.kept!.delete(key); else this.append(listing.entities, listed);
     }
     return true;
+  }
+
+  private append(entities: Listed[], listed: Listed): void {
+    for (const [type, cells] of this.cells.get(entities) ?? []) if (cells && (type === undefined || type === listed.type)) addTo(cells, cellOf(...listed.position), {at: entities.length, listed});
+    entities.push(listed);
   }
 
   /** Run something that moves entities within their dimensions and changes nothing else. */
   moving<T>(run: () => T): T {
     if (!this.kept || this.changes) return this.changing(run);
     probeHooks.reuse?.ran("move of stand-ins");
-    try { return this.during(run); } finally { this.found.clear(); }
+    try { return this.during(run); } finally { this.forgetPlaces(); }
   }
 
   /** Run something that removes these entities and changes nothing else (#1771). */
@@ -213,7 +263,8 @@ export class EntityRoster {
     try { this.during(run); done = true; } finally {
       if (!done) this.forget();
       else {
-        this.found.clear();
+        // Also the positions: one that rode a killed display is no longer at its place.
+        this.forgetPlaces();
         const {index} = this;
         for (const {entities} of this.kept.values()) removeFrom(entities, ids);
         if (index) {
@@ -251,17 +302,19 @@ export class EntityRoster {
       moved = result.success === true && dimension !== undefined && teleports(command) && this.allIn(dimension);
       return result;
     } finally {
-      if (moved) this.found.clear();
+      if (moved) this.forgetPlaces();
       else if (!unchanged) { if (tag === undefined) this.forget(); else this.forgetTag(tag); }
     }
   }
 
   // Java lists @e in the order entities joined the world; getEntities() does not (#736).
   // With a hint, the rest is left out before any is wrapped: BE's filter and the index keep entities with every tag, as the
-  // selection does, and players are the only entities Java's type maps from BE's player (#1281).
+  // selection does, and players are the only entities Java's type maps from BE's player (#1281). `near` leaves out only
+  // what is too far away (#1855).
   select(hint?: EntityHint): RuntimeEntity[] {
     const {reuse} = probeHooks, chosen: Listed[] | undefined = reuse && [], before = this.enumerations;
-    const entities = this.listing(hint?.tags ?? [], hint?.playersOnly ?? false), type = hint?.type, without = hint?.without;
+    const type = hint?.type, without = hint?.without, near = hint?.near;
+    const listing = this.listing(hint?.tags ?? [], hint?.playersOnly ?? false), entities = near && this.inCells(listing, type, near) || listing;
     const out: RuntimeEntity[] = [];
     for (const listed of entities) {
       if (type !== undefined && listed.type !== type) continue;
@@ -269,6 +322,7 @@ export class EntityRoster {
         const {tags} = listed;
         if (without.some(tag => tags.includes(tag))) continue;
       }
+      if (near && !within(listed, near)) continue;
       out.push(runtimeEntity(listed.entity, listed.dimension, undefined, listed.id, listed));
       chosen?.push(listed);
     }
@@ -276,11 +330,34 @@ export class EntityRoster {
     return out;
   }
 
-  /** Compare a kept selection, its order and the tags already read with those of a roster that keeps nothing (#1517). */
+  /** The listed entities in the blocks that the range touches, in the order of the listing. Undefined when the whole listing has to be looked at. */
+  private inCells(entities: readonly Listed[], type: string | undefined, {position, max}: EntityRange): Listed[] | undefined {
+    if (this.places === undefined || !(max >= 0) || !position.every(n => Math.abs(n) < FAR)) return;
+    const [[x0, x1], [y0, y1], [z0, z1]] = position.map(n => [Math.floor(n - max - SLACK), Math.floor(n + max + SLACK)]) as [[number, number], [number, number], [number, number]];
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) > Math.max(MAX_CELLS, entities.length)) return;
+    let types = this.cells.get(entities);
+    if (!types) this.cells.set(entities, types = new Map());
+    if (!types.has(type)) { types.set(type, undefined); return; }
+    let cells = types.get(type);
+    if (!cells) {
+      types.set(type, cells = new Map());
+      for (const [at, listed] of entities.entries()) if (type === undefined || listed.type === type) addTo(cells, cellOf(...listed.position), {at, listed});
+    }
+    const found: {at: number; listed: Listed}[] = [];
+    let filled = 0;
+    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
+      const cell = cells.get(cellOf(x, y, z));
+      if (cell) { filled++; found.push(...cell); }
+    }
+    if (filled > 1) found.sort((a, b) => a.at - b.at);
+    return found.map(({listed}) => listed);
+  }
+
+  /** Compare a kept selection, its order and the tags and positions already read with those of a roster that keeps nothing (#1517). */
   private check(reuse: ReuseObserver, hint: EntityHint | undefined, chosen: readonly Listed[]): void {
-    const tags = chosen.map(listed => listed.keptTags);
-    reuse.hit("entities", JSON.stringify(hint ?? {}), chosen.map(({id, dimension, type}, i) => ({id, dimension: dimensionId(dimension), type, tags: tags[i]})),
-      () => new EntityRoster().select(hint).map((entity, i) => ({id: entity.id, dimension: entity.dimension, type: entity.type, tags: tags[i] && entity.tags})));
+    const tags = chosen.map(listed => listed.keptTags), positions = chosen.map(listed => listed.keptPosition);
+    reuse.hit("entities", JSON.stringify(hint ?? {}), chosen.map(({id, dimension, type}, i) => ({id, dimension: dimensionId(dimension), type, tags: tags[i], position: positions[i]})),
+      () => new EntityRoster().select(hint).map((entity, i) => ({id: entity.id, dimension: entity.dimension, type: entity.type, tags: tags[i] && entity.tags, position: positions[i] && entity.position})));
   }
 
   /** The entity with this ID, from `find` unless it is kept. An absent one is looked up again. */
@@ -371,7 +448,7 @@ function removeFrom(list: Listed[], ids: ReadonlySet<string>): Listed[] {
   return removed;
 }
 
-function addTo(lists: Map<string, Listed[]>, tag: string, listed: Listed): void {
-  const list = lists.get(tag);
-  if (list) list.push(listed); else lists.set(tag, [listed]);
+function addTo<K, T>(lists: Map<K, T[]>, key: K, value: T): void {
+  const list = lists.get(key);
+  if (list) list.push(value); else lists.set(key, [value]);
 }

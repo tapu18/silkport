@@ -68,8 +68,13 @@ export type EntityRelation = typeof entityRelations[number];
 export type SummonResult = ExecutionResult & {entity?: string};
 export type BlockNbtRead = NbtCompound | Extract<ExecutionResult, {success: false}> | undefined;
 
-/** What a selection requires of every entity it can match: each of `tags`, none of `without`, being a player with `playersOnly`, and the Java `type`. */
-export interface EntityHint { tags: readonly string[]; playersOnly: boolean; type?: string; without?: readonly string[] }
+/**
+ * What a selection requires of every entity it can match: each of `tags`, none of `without`, being a player with `playersOnly`,
+ * the Java `type`, and a place `near` a position.
+ */
+export interface EntityHint { tags: readonly string[]; playersOnly: boolean; type?: string; without?: readonly string[]; near?: EntityRange }
+/** The upper bound of `distance=`: at most `max` blocks from `position` in `dimension`, which is an ID like that of an entity. */
+export interface EntityRange { position: Position; dimension: string; max: number }
 
 /** The reward function of an advancement that a command achieved, and what it runs as. */
 export type RewardCall = {id: string; context: ExecutionContext};
