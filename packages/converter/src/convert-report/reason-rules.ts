@@ -181,7 +181,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CMD_NOT_NATIVE", pattern: JAPANESE, message: "BE のコマンド 1 個に書き換えられない" },
   ],
   chain: [
-    { code: "CHAIN_SHAPE", pattern: /^チェーンの構成が未対応/, message: "チェーンのつながり方（分岐・合流・ループなど）に未対応のものがある", remedy: "Java 側でチェーンを一本道につなぎ直せるか確かめる" },
+    { code: "CHAIN_SHAPE", pattern: /^チェーンの構成が未対応/, message: "起動する先頭がないか、種類・向きを読めないブロックを含むチェーンがある", remedy: "先頭がないチェーンは Java でも動かない。使っていない仕掛けか確かめる" },
     { code: "CHAIN_DELEGATED_RESULT", pattern: /^BE に任せた命令の結果の値/, message: "BE に任せた命令の結果の値を後ろの命令が使う。BE では成否の数しか得られない", remedy: "Java 側で、命令の結果の値ではなく成否（execute store success や条件付きブロック）を使う形にする" },
     { code: "CHAIN_MACRO_RESULT", pattern: /^マクロ命令が、BE に任せた命令の結果の値を execute store result で使う/, message: "コマンドブロックから呼ぶ関数のマクロの行が、BE に任せた命令の結果の値を execute store result で使う。BE では成否の数しか得られないため、チェーンから呼ぶとこの行は失敗し得る。ほかの行は動く", remedy: "Java 側で、結果の値ではなく成否（execute store success）を使うか、対象を 1 体に決める（limit=1 など）" },
     { code: "CHAIN_MACRO_CALL_RESULT", pattern: /^マクロ命令が、値で決まる関数の結果を execute store result で使う/, message: "コマンドブロックから呼ぶ関数のマクロの行が、マクロの値で決まる関数の結果を execute store result で使う。その関数が BE に任せた命令の結果を return run で返すと、Java と違う値になる", remedy: "呼ぶ関数が、return run で BE に任せる命令（title など）の結果を返していないか確かめる" },
