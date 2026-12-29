@@ -37,19 +37,19 @@
   },
   "written": {
    "int": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}]",
     "active_effects": null
    },
    "byte": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 0b}]",
     "active_effects": null
    },
    "short": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}]",
     "active_effects": null
    },
    "double": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}]",
     "active_effects": null
    },
    "text": {
@@ -61,7 +61,7 @@
     "active_effects": null
    },
    "unknown": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 5, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 5, Amplifier: 0b}]",
     "active_effects": null
    },
    "no_id": {
@@ -73,27 +73,27 @@
     "active_effects": null
    },
    "twice": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 3b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 3b}]",
     "active_effects": null
    },
    "large": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 0b}]",
     "active_effects": null
    },
    "negative": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 0b}]",
     "active_effects": null
    },
    "flags": {
-    "ActiveEffects": "[{Ambient: 1b, ShowIcon: 0b, ShowParticles: 0b, Duration: ~20000, Id: 1, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 1b, ShowIcon: 0b, ShowParticles: 0b, Duration: 20000, Id: 1, Amplifier: 0b}]",
     "active_effects": null
    },
    "icon": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 0b, Duration: ~20000, Id: 1, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 0b, Duration: 20000, Id: 1, Amplifier: 0b}]",
     "active_effects": null
    },
    "hidden": {
-    "ActiveEffects": "[{Ambient: 0b, HiddenEffect: {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~40000, Id: 1, Amplifier: 0b}, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 3b}]",
+    "ActiveEffects": "[{Ambient: 0b, HiddenEffect: {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 40000, Id: 1, Amplifier: 0b}, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 3b}]",
     "active_effects": null
    },
    "compound": {
@@ -113,7 +113,7 @@
     "active_effects": null
    },
    "both": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 0b}]",
     "active_effects": null
    }
   },
@@ -144,7 +144,7 @@
   "paths": {
    "ActiveEffects": {
     "if": true,
-    "get": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 5, Amplifier: 0b}]"
+    "get": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 5, Amplifier: 0b}]"
    },
    "ActiveEffects[]": {
     "if": true,
@@ -152,7 +152,7 @@
    },
    "ActiveEffects[{Id:1}]": {
     "if": true,
-    "get": "{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}"
+    "get": "{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}"
    },
    "ActiveEffects[{Id:1b}]": {
     "if": false,
@@ -192,39 +192,39 @@
   },
   "edits": {
    "merge": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 5, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 5, Amplifier: 0b}]",
     "active_effects": null
    },
    "merge_new": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}]",
     "active_effects": null
    },
    "set": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 5, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 5, Amplifier: 0b}]",
     "active_effects": null
    },
    "append": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 5, Amplifier: 0b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 5, Amplifier: 0b}]",
     "active_effects": null
    },
    "append_new": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}]",
     "active_effects": null
    },
    "field": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 4b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 4b}]",
     "active_effects": null
    },
    "id": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 5, Amplifier: 1b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}, {Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 5, Amplifier: 1b}]",
     "active_effects": null
    },
    "remove": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}]",
     "active_effects": null
    },
    "remove_new": {
-    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: ~20000, Id: 1, Amplifier: 1b}]",
+    "ActiveEffects": "[{Ambient: 0b, ShowIcon: 1b, ShowParticles: 1b, Duration: 20000, Id: 1, Amplifier: 1b}]",
     "active_effects": null
    }
   },
@@ -399,11 +399,11 @@
    },
    "new_form": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "new_bare": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "new_number": {
     "ActiveEffects": null,
@@ -411,7 +411,7 @@
    },
    "both": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:strength\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:strength\", show_particles: 1b}]"
    }
   },
   "compared": {
@@ -469,7 +469,7 @@
    },
    "active_effects": {
     "if": true,
-    "get": "[{duration: ~20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:strength\", show_particles: 1b}, {duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "get": "[{duration: 20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:strength\", show_particles: 1b}, {duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "active_effects[{id:\"minecraft:speed\"}].amplifier": {
     "if": true,
@@ -490,39 +490,39 @@
   "edits": {
    "merge": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "merge_new": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:strength\", show_particles: 1b}, {duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:strength\", show_particles: 1b}, {duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "set": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "append": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "append_new": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:strength\", show_particles: 1b}, {duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 0b, ambient: 0b, id: \"minecraft:strength\", show_particles: 1b}, {duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "field": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "id": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "remove": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    },
    "remove_new": {
     "ActiveEffects": null,
-    "active_effects": "[{duration: ~20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
+    "active_effects": "[{duration: 20000, show_icon: 1b, amplifier: 1b, ambient: 0b, id: \"minecraft:speed\", show_particles: 1b}]"
    }
   },
   "holders": {
