@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { scoreboardView } from "@je2be/core/host";
+import { bossbarNbt, scoreboardView } from "@je2be/core/host";
 
 const fake = vi.hoisted(() => ({
   properties: new Map<string, unknown>(),
@@ -26,6 +26,7 @@ vi.mock("@minecraft/server", () => ({
 vi.mock("./ticking-area.ts", () => ({ loadTickingArea: fake.createArea, forgetReleasedAreas: () => {} }));
 vi.mock("./restore.ts", () => ({ restoreEntities: fake.restore }));
 import { serializeStorage } from "../../core/src/command/ir-codec.ts";
+import { commitState } from "./persistence.ts";
 import { initialize, INIT_PROPERTY } from "./initialize.ts";
 
 beforeEach(() => {
@@ -56,6 +57,16 @@ describe("initialize", () => {
     const restored = await initialize([["points", [["alice", 99]]]], [], []);
     expect(restored.scores.get("alice", "points")).toBe(3);
     expect(restored.storage.get("test:data")).toEqual(value);
+  });
+  it("初期ボスバーを取り込み、次回は確定した値を使う（#657）", async () => {
+    const bar = {name: {type: "string" as const, value: "Boss"}, value: 7, max: 40, visible: false, color: "purple" as const, style: "notched_12" as const, players: new Set<string>()};
+    const saved: [string, string][] = [["a:b", serializeStorage(bossbarNbt(bar))]];
+    const first = await initialize([], [], [], [], saved);
+    expect([...first.bossbars.bars]).toEqual([["a:b", bar]]);
+    first.bossbars.update("a:b", first.bossbars.get("a:b")!, {value: 8});
+    commitState({get: key => fake.properties.get(key), set: (key, value) => { if (value === undefined) fake.properties.delete(key); else fake.properties.set(key, value); }}, first);
+    const restored = await initialize([], [], [], [], saved);
+    expect([...restored.bossbars.bars]).toEqual([["a:b", {...bar, value: 8}]]);
   });
   it("途中で失敗した場合は既存のスコアを再設定せず再開する", async () => {
     fake.restore.mockResolvedValueOnce({failures: 0, pending: 1, missing: 3, loaded: 0, elapsedMs: 0});

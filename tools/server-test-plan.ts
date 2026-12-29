@@ -169,6 +169,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/command/text-nbt-paths.ts",
   "packages/core/src/command/text-values.ts",
   "packages/core/src/command/version.ts",
+  "packages/core/src/features/bossbar/state.ts",
   "packages/core/src/features/effect/ids.ts",
   "packages/core/src/features/entity/display-schema.ts",
   "packages/core/src/features/entity/frame.ts",

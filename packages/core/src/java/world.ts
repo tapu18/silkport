@@ -1,6 +1,9 @@
 import { textFormatFor } from "../command/version.ts";
 import { staticScoreDisplayText } from "../features/score/display.ts";
 import { toRawText } from "../features/text/rawtext.ts";
+import { readBossbarNbt, type Bossbar } from "../features/bossbar/state.ts";
+import { parseText } from "../features/item/name.ts";
+import { normalizeComponent } from "../features/text/component.ts";
 import { readJsonText } from "../command/arguments.ts";
 import { StringReader } from "../command/reader.ts";
 // Java版ワールドの保存データの読み込み（region、チャンク、スコアボード、storage、エンティティ）。
@@ -326,6 +329,20 @@ export function readTeams(root: NbtCompound): SavedTeam[] {
     out.push({ name: name.value, members: players?.type === "list" ? players.value.length : 0, options });
   }
   return out;
+}
+
+/**
+ * 保存済みのカスタムボスバー1本（#657）。形は版によらず同じで、名前だけが 1.21.4 以前は JSON の文字列。名前はランタイムが
+ * `bossbar add` で持つ形にそろえる。登録プレイヤーは UUID で保存され、ランタイムが使う名前に直せないため、人数だけを返す。
+ */
+export function readSavedBossbar(saved: NbtTag, dataVersion: number | undefined): { bar: Bossbar; players: number } {
+  if (saved.type !== "compound") throw new Error("invalid bossbar");
+  const name = saved.value.get("Name");
+  const text = name && parseText(name, textFormatFor(dataVersion) === "json");
+  if (!text) throw new Error("invalid bossbar Name");
+  const bar = readBossbarNbt({ type: "compound", value: new Map([...saved.value, ["Name", normalizeComponent(text)]]) });
+  const players = saved.value.get("Players");
+  return { bar: { ...bar, players: new Set() }, players: players?.type === "list" ? players.value.length : 0 };
 }
 
 /** data/<名前空間>/command_storage.dat（展開済み）を読み、`名前空間:パス` → 値 を返す */

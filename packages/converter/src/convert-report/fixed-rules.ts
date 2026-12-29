@@ -5,7 +5,7 @@ import type { ConvertReport, UnsupportedObjective } from "../convert.ts";
 import type { LoadBlockIssue } from "../load-blocks.ts";
 import type { PlacedItemIssueKind } from "../placed-items.ts";
 import type { SavedBlockIssue } from "../saved-blocks.ts";
-import { classifyReason, CUSTOM_DIMENSION_REMEDY } from "./reason-rules.ts";
+import { BOSSBAR_DISPLAY, BOSSBAR_REMEDY, classifyReason, CUSTOM_DIMENSION_REMEDY } from "./reason-rules.ts";
 import type { FixedRule, WarningSeverity } from "./types.ts";
 
 const DEFERRED_EFFECT = "先頭の比較器は点灯せず、同じ tick の後のコマンドブロックからはこのチェーンの変化が見えない（BE での動作は確認していない）";
@@ -141,6 +141,17 @@ export const WORLD_BORDER_UNSUPPORTED: FixedRule = {
   code: "WORLD_BORDER_UNSUPPORTED",
   message: "Java のワールドボーダーを BE で再現できないため、行動範囲の制限と、境界の外で受けるダメージがなくなる",
   remedy: "プレイヤーが範囲の外に出ると困る場合は、Java 側で、境界の位置をバリアブロックなどの壁で囲む",
+};
+export const WORLD_BOSSBAR_DISPLAY: FixedRule = {
+  code: "WORLD_BOSSBAR_DISPLAY", message: `保存済みの名前・値・最大値・表示の有無・色・区切りは移した。${BOSSBAR_DISPLAY}`, remedy: BOSSBAR_REMEDY,
+};
+export const WORLD_BOSSBAR_PLAYERS: FixedRule = {
+  code: "WORLD_BOSSBAR_PLAYERS",
+  message: "ボスバーに登録済みのプレイヤーは UUID で保存されていて、BE のプレイヤーに対応づけられないため移していない。bossbar set … players を実行するまで、誰にも表示されない",
+  remedy: "登録済みだったプレイヤーが BE で続きを遊ぶ場合は、Java 側で、参加したプレイヤーに bossbar set … players @a を実行する仕掛けを足す",
+};
+export const WORLD_BOSSBAR_UNREADABLE: FixedRule = {
+  code: "WORLD_BOSSBAR_UNREADABLE", message: "保存済みのボスバーを読み取れず、移していない。このボスバーを使う bossbar コマンドは失敗する",
 };
 export const WORLD_CUSTOM_DIMENSION: FixedRule = {
   code: "WORLD_CUSTOM_DIMENSION",
