@@ -14,7 +14,7 @@ import { withRememberedFacing } from "./remembered-blocks.ts";
 import { blockWriteRun, writingBlock } from "./written-blocks.ts";
 import { forgetSavedLoot } from "./saved-loot.ts";
 import { applyEntityInitialState, applyEquipment, applyMannequinMainhand, initialSpawnOptions } from "./entity-initial-state.ts";
-import { applyEntityFields, applyTransform, entityMotion, hasVirtualInvisibility, readEntityField } from "./entity-nbt.ts";
+import { applyEntityFields, applyTransform, entityMotion, hasVirtualInvisibility, keptData, readEntityField } from "./entity-nbt.ts";
 import { settleAbovePlates } from "./above-plates.ts";
 import { settleFrame } from "./frames.ts";
 import { settlePainting } from "./paintings.ts";
@@ -351,6 +351,8 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       return result.ok ? result.value : undefined;
     },
     readEntityField: (id, key) => {
+      const kept = key === "data" ? keptData(currentId(id)) : undefined;
+      if (kept) return kept;
       const result = attempt(() => {
         const entity = currentEntity(id);
         return entity?.isValid ? readEntityField(entity, key) : undefined;
