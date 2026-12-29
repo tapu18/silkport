@@ -18,7 +18,7 @@ vi.mock("@minecraft/server", () => {
     DisplaySlotId: {Sidebar: "Sidebar", List: "List", BelowName: "BelowName"}, ScoreboardIdentityType: {}, GameMode: {}, EquipmentSlot: {}, BlockPermutation: {},
     system: {currentTick: 0},
     world: {
-      getDefaultSpawnLocation: () => ({x: 0, y: 0, z: 0}), getPlayers: () => [], getAllPlayers: () => [],
+      getDefaultSpawnLocation: () => ({x: 0, y: 0, z: 0}), getPlayers: () => [], getAllPlayers: () => [], getDynamicPropertyIds: () => [], getDynamicProperty: () => undefined, setDynamicProperty: () => {},
       scoreboard: {getObjectiveAtDisplaySlot: () => undefined, clearObjectiveAtDisplaySlot: () => undefined,
         getObjective: (id: string) => ({id, getParticipants: () => [], getScores: () => [], getScore: () => undefined, setScore: () => {}, addScore: () => {}, removeParticipant: () => true})},
       getEntity: (id: string) => live().find(e => e.id === id),
@@ -38,6 +38,7 @@ vi.mock("./execution-host.ts", async original => {
 import { functionCall, RuntimeState, type Block, type LineClosures } from "@je2be/core/host";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
 import { probeHooks } from "./probe-hooks.ts";
+import { ageClock } from "./age-clock.ts";
 import type { SkipMode, SkipOptions } from "./line-skips.ts";
 import { RuntimeSession } from "./host.ts";
 
@@ -49,6 +50,12 @@ const add = (...tags: string[]): Fake => {
     getRotation: () => ({x: 0, y: 0}), getHeadLocation: () => entity.location, runCommand: (command: string) => (fake as unknown as {runCommand(command: string): unknown}).runCommand(command)};
   fake.entities.push(entity);
   return entity;
+};
+/** A dropped item, of which the runtime keeps the counters. */
+const addItem = (...tags: string[]): Fake => {
+  const kept = new Map<string, unknown>();
+  return Object.assign(add(...tags), {typeId: "minecraft:item", nameTag: "", dimension: {id: "minecraft:overworld", isChunkLoaded: () => true, getPlayers: () => []}, getDynamicProperty: (key: string) => kept.get(key), getDynamicPropertyIds: () => [...kept.keys()],
+    setDynamicProperty: (key: string, value: unknown) => { if (value === undefined) kept.delete(key); else kept.set(key, value); }});
 };
 Object.assign(fake, {spawn: (at: Fake["location"]) => {
   const entity: Fake = Object.assign(add(), {location: at, setDynamicProperty: () => {}, setRotation: () => {}, teleport: (to: Fake["location"]) => { entity.location = to; }, kill: () => { entity.isValid = false; fake.entities = fake.entities.filter(e => e !== entity); return true; }});
@@ -209,6 +216,51 @@ it("keeps the lines that ask for other tags when one is added and removed", () =
   expect(fake.commands).toEqual([]);
 });
 
+it("compares only a dropped item again after a write of its counters (#1928)", () => {
+  // What each tick writes is taken back in it.
+  const twice = (path: string, a: string, b: string) => [a, b].map(value => `data modify entity @e[type=item,limit=1] ${path} set value ${value}`);
+  const reads = ["execute if entity @e[tag=a,x=0,y=0,z=0,distance=..5] run say near", "execute if data entity @e[tag=a,limit=1] data.x run say data", "execute if block 0 0 0 minecraft:dirt run say dirt",
+    "execute if entity @e[type=item,nbt={Age:7s}] run say old", "execute if data entity @e[type=item,limit=1] {PickupDelay:9s} run say delayed"];
+  const counts = (writes: string[], readers = 0) => {
+    fake.entities = [];
+    add("a").location = {x: 50, y: 0, z: 0};
+    addItem("i");
+    const w = world({"t:main": [...reads, ...writes, ...reads]}, "skip"), {counts} = w.skips();
+    w.run("data merge entity @e[type=item,limit=1] {Age:0s,PickupDelay:3s}");
+    for (let i = 0; i < 3; i++) w.tick();
+    const before = {...counts.kinds, listings: counts.listings};
+    expect(w.tick(), writes[0]).toEqual({ran: writes.length + readers, skipped: 10 - readers});
+    return Object.fromEntries(Object.entries({...counts.kinds, listings: counts.listings}).map(([kind, n]) => [kind, n - (before[kind as keyof typeof before] ?? 0)]));
+  };
+  const rest = counts(["say nothing"]);
+  expect(rest).toMatchObject({listings: 1, position: 1, "field Age": 1, "field PickupDelay": 1});
+  // Only the runtime writes the data of a marker, so a tick at rest does not compare it.
+  expect(rest).not.toHaveProperty("field data");
+  // The second write sees the first one, so the lines that read the same field run again. All the others stay as they are.
+  for (const [writes, readers] of [[twice("Age", "1s", "0s"), 2], [twice("PickupDelay", "4s", "3s"), 2], [twice("Thrower", "[I;1,2,3,4]", "[I;1,2,3,5]"), 0], [twice("Owner", "[I;1,2,3,4]", "[I;1,2,3,5]"), 0]] as const) {
+    const {"field Age": _age, "field PickupDelay": _delay, ...others} = counts(writes, readers), {"field Age": _, "field PickupDelay": __, ...before} = rest;
+    expect(others, writes[0]).toEqual(before);
+  }
+});
+
+it.each(["skip", "check"] as const)("runs the lines that read the counters of an item again after a write in the same tick (%s, #1928)", mode => {
+  const item = "@e[type=item,limit=1]", w = world({"t:main": [
+    `execute if score go o matches 1 run data modify entity ${item} Age set value 7s`, "execute if entity @e[type=item,nbt={Age:7s}] run scoreboard players add nbt o 1", `execute if data entity ${item} {Age:7s} run scoreboard players add data o 1`,
+    `execute if score go o matches 1 run data modify entity ${item} Age set value 0s`, "execute if entity @e[type=item,nbt={Age:7s}] run scoreboard players add wrong o 1",
+    `execute if score go o matches 1 run data merge entity ${item} {PickupDelay:9s,Thrower:[I;1,2,3,4],Owner:[I;5,6,7,8]}`,
+    ...["{PickupDelay:9s}", "{Thrower:[I;1,2,3,4]}", "{Owner:[I;5,6,7,8]}"].map((nbt, i) => `execute if data entity ${item} ${nbt} run scoreboard players add f${i} o 1`)]}, mode);
+  addItem();
+  w.run(`data merge entity ${item} {Age:0s,PickupDelay:0s}`);
+  for (let i = 0; i < 4; i++) w.tick();
+  const names = ["nbt", "data", "wrong", "f0", "f1", "f2"];
+  expect(names.map(w.score)).toEqual(names.map(() => undefined));
+  w.state.scores.set("go", "o", 1);
+  w.tick();
+  w.tick();
+  expect(names.map(w.score)).toEqual([2, 2, undefined, 2, 2, 2]);
+  expect(w.reports).toEqual([]);
+});
+
 it("runs the lines of a macro every time but leaves out a call of it that changed nothing", () => {
   const w = world({"t:main": ["function t:m with storage s:s"], "t:m": ["execute if score x o matches 1 run say m"]}, "skip");
   w.state.storage.writable("s:s");
@@ -284,12 +336,16 @@ it("does not wait for the end of the round when all together cost far more than 
 function randomFunctions(random: () => number): Record<string, string[]> {
   const pick = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)]!;
   const holder = () => pick(["x", "y", "z", "@s"]), tag = () => pick(["a", "b", "c", "d"]), key = () => pick(["k", "l", "m"]), n = () => pick([0, 1, 2]);
+  const age = () => pick([() => `Age:${n()}s`, () => `PickupDelay:${n()}s`])();
+  const counter = () => pick([age, age, () => `Thrower:[I;0,0,0,${n()}]`, () => `Owner:[I;0,0,0,${n()}]`])();
   const select = () => pick([`@e[tag=${tag()}]`, `@e[tag=${tag()},tag=!${tag()}]`, `@e[tag=${tag()},limit=1]`, `@s[tag=${tag()}]`, `@e[tag=${tag()},scores={o=${n()}}]`, `@e[tag=${tag()},distance=..${pick([2, 4])}]`]);
   const condition = () => pick([() => `if score ${holder()} o matches ${n()}`, () => `unless score x o = ${holder()} p`, () => `if entity ${select()}`, () => `unless entity ${select()}`, () => `if data storage s:s ${key()}`,
-    () => `if data storage s:s {${key()}:${n()}}`, () => `if block ${pick([0, 1])} 0 0 minecraft:${pick(["dirt", "stone"])}`, () => `if data storage s:s ${key()}.${key()}`])();
+    () => `if data storage s:s {${key()}:${n()}}`, () => `if block ${pick([0, 1])} 0 0 minecraft:${pick(["dirt", "stone"])}`, () => `if data storage s:s ${key()}.${key()}`,
+    () => `if entity @e[type=item,nbt={${age()}}]`, () => `if data entity @e[type=item,tag=${tag()},limit=1] {${counter()}}`])();
   const command = (deeper: string[]) => pick([() => `scoreboard players set ${holder()} o ${n()}`, () => `scoreboard players operation ${holder()} o = ${holder()} p`, () => `scoreboard players add y p 1`, () => `scoreboard players reset ${holder()} o`,
     () => `tag ${select()} add ${tag()}`, () => `tag ${select()} remove ${tag()}`, () => `data modify storage s:s ${key()} set value ${n()}`, () => `data remove storage s:s ${key()}`, () => `data modify storage s:s ${key()} set from storage s:s ${key()}`,
-    () => `data merge storage s:s {${key()}:{${key()}:${n()}}}`, () => `kill @e[tag=d,tag=c]`, () => `setblock 0 0 0 minecraft:${pick(["dirt", "stone"])}`, () => `return ${n()}`, ...deeper.map(id => () => `function ${id}`), ...deeper.map(id => () => `function ${id}`)])();
+    () => `data merge storage s:s {${key()}:{${key()}:${n()}}}`, () => `kill @e[tag=d,tag=c]`, () => `setblock 0 0 0 minecraft:${pick(["dirt", "stone"])}`, () => `return ${n()}`,
+    () => `data merge entity @e[type=item,limit=1${pick(["", `,tag=${tag()}`])}] {${counter()}}`, () => `execute as @e[type=item] run data merge entity @s {${counter()}}`, ...deeper.map(id => () => `function ${id}`), ...deeper.map(id => () => `function ${id}`)])();
   const line = (deeper: string[]) => {
     let steps = "";
     if (random() < 0.3) steps += pick([` as @e[tag=${tag()}]`, ` as @e[tag=${tag()}] at @s`]);
@@ -310,11 +366,17 @@ it("gives the same scores, storage, tags and blocks as running every line, for r
       fake.entities = []; fake.block = "stone"; next = 0;
       const random = seeded(seed + 1000), w = world(functions, mode, closures, limits), tags = ["a", "b", "c", "d"], history: unknown[] = [];
       for (let i = 0; i < 6; i++) add(...tags.filter(() => random() < 0.4));
+      for (let i = 0; i < 2; i++) {
+        // The runtime still knows an item with this ID from the last play.
+        const {id} = addItem(...tags.filter(() => random() < 0.4));
+        w.state.host!.writeEntityFields!(id, {age: 0, pickupDelay: 0});
+      }
       for (let tick = 0; tick < 12; tick++) {
         const outside = random(), key = "klm"[Math.floor(random() * 3)]!;
         w.tick(outside < 0.1 ? `data remove storage s:s ${key}` : outside < 0.2 ? "function t:c" : undefined);
         history.push([tick, [...w.state.scores.objectives].map(([id, scores]) => [id, [...scores].sort()]), JSON.stringify(w.state.storage.values.get("s:s"), (_, v: unknown) => v instanceof Map ? [...v].sort() : v), fake.block,
-          (fake.entities as Fake[]).map(e => [e.id, [...e.tags].sort()])]);
+          (fake.entities as Fake[]).map(e => [e.id, [...e.tags].sort(), e.typeId === "minecraft:item" && ["Age", "PickupDelay", "Thrower", "Owner"].map(key => JSON.stringify(w.state.host!.readEntityField!(e.id, key as "Age")))])]);
+        ageClock.tick++;
         // What Bedrock and players do between ticks.
         const entity = (fake.entities as Fake[])[Math.floor(random() * 6)], what = random();
         if (what < 0.15) entity?.tags.add("c"); else if (what < 0.3) entity?.tags.delete("a"); else if (what < 0.45) add("a", "b");
@@ -323,7 +385,8 @@ it("gives the same scores, storage, tags and blocks as running every line, for r
       }
       if (mode === "check") expect(w.reports, `seed ${seed}`).toEqual([]);
       if (limits) { const {counts} = w.skips(); paused += counts.pauses; rests += counts.rests; checked += counts.checked; }
-      else if (mode === "skip") { skipped += w.skips().counts.skipped; const {ran, skipped: left} = w.skips().counts; counts.push({ran, left}); }
+      // Comparing NBT costs enough to pause a line, and with closures that can come one run later.
+      else if (mode === "skip") { skipped += w.skips().counts.skipped; const {ran, paused, skipped: left} = w.skips().counts; counts.push({ran: ran + paused, left}); }
       if (closures) entered += (w.state.closures as LineClosures).entered;
       return history;
     };
