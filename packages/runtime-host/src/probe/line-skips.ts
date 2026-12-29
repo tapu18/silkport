@@ -300,6 +300,8 @@ export interface SkipOptions {
   timed?: boolean;
   /** Entities as Bedrock has them, in any order. */
   list: (hint?: EntityHint) => readonly RuntimeEntity[];
+  /** Whether the runtime killed it and lists it no more. Without this, a listing tells. */
+  killed?: (id: string) => boolean;
   report?: (message: string) => void;
   /** For tests: when to stop keeping lines that do not pay. */
   limits?: Partial<typeof LIMITS>;
@@ -341,6 +343,8 @@ export class LineSkips implements LineSkipper {
   #stamp = 0;
   readonly #known = new Map<string, Known>();
   readonly #entities = new Map<string, EntityCells>();
+  /** Those whose riders or vehicle a line has read. */
+  readonly #relations = new Set<string>();
   readonly #queries = new Map<string, QueryCell>();
   readonly #blocks = new Map<string, WorldCell>();
   readonly #others = new Map<string, WorldCell>();
@@ -381,7 +385,7 @@ export class LineSkips implements LineSkipper {
     for (const {target, name, plain, following} of this.#hooks) if (target[name] === following) target[name] = plain;
     // What changes now is not told: begin with nothing known, as at first.
     for (const kept of [...this.#all]) { kept.line.since = this.#restUntil; this.#forget(kept); }
-    for (const known of [this.#known, this.#entities, this.#queries, this.#blocks, this.#others, this.#scores, this.#storage, this.#advancements, this.#byExecutor, this.#doubtful]) known.clear();
+    for (const known of [this.#known, this.#entities, this.#relations, this.#queries, this.#blocks, this.#others, this.#scores, this.#storage, this.#advancements, this.#byExecutor, this.#doubtful]) known.clear();
   }
   #attach(): void {
     this.#state.lines = this;
@@ -905,6 +909,7 @@ export class LineSkips implements LineSkipper {
       const cells = group === FIELDS ? this.#cellsOf(id).world : group === BLOCKS ? this.#blocks : this.#others;
       const key = name === "matchBlock" ? `${id} ${String(args[1])} ${this.#predicate(args[2] as object)}`
         : name === "readEntityField" ? `field ${String(args[1])}` : `${name} ${String(encode(args))}`;
+      if (name === "relatedEntities") this.#relations.add(id);
       let cell = cells.get(key);
       if (!cell) cells.set(key, cell = new WorldCell(name === "readEntityField" ? `field ${String(args[1])}` : name, () => states ? blockStates(run(...args)) : run(...args), name === "readEntityField" && this.#ownField(id, String(args[1])),
         group === BLOCKS && Array.isArray(args[1]) ? [id, ...args[1] as [number, number, number]] : undefined));
@@ -980,7 +985,7 @@ export class LineSkips implements LineSkipper {
     const left = new Map<string, readonly RuntimeEntity[]>();
     for (const id of ids) {
       const known = this.#known.get(id)!, key = known.tags.join("\n");
-      if (this.#entityById(id)) {
+      if (!this.#options.killed?.(id) && this.#entityById(id)) {
         if (!known.tags.length) { this.#soil(ENTITIES); continue; }
         let same = left.get(key);
         if (!same) left.set(key, same = this.#options.list({tags: known.tags, playersOnly: false}));
@@ -989,7 +994,10 @@ export class LineSkips implements LineSkipper {
       this.#remove(id, known);
     }
     // Too late to ask who rode them: compare every entity whose riders or vehicle a line has read.
-    for (const [id, {world}] of this.#entities) if (world.size && [...world.values()].some(cell => cell.kind === "relatedEntities")) this.#doubtful.add(id);
+    for (const id of this.#relations) {
+      const world = this.#entities.get(id)?.world;
+      if (world && [...world.values()].some(cell => cell.kind === "relatedEntities")) this.#doubtful.add(id); else this.#relations.delete(id);
+    }
   }
   #ridersOf(id: string): readonly string[] { return this.#related?.(id, "passengers") ?? []; }
   /** Only the block entity at one place changed. A double chest shows it at the next place too. */

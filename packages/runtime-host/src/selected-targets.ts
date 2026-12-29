@@ -85,6 +85,8 @@ const riderless: ReadonlySet<string> = new Set(["minecraft:marker", "minecraft:i
 /** Farther places are left to Bedrock's own checks. */
 const inWorld = ([x, y, z]: Position): boolean => Math.abs(x) < 29_999_984 && Math.abs(z) < 29_999_984 && y >= -64 && y < 320;
 
+const argumentCount = (target: Target): number => target.kind === "selector" ? target.selector.arguments.length : -1;
+
 /** Hears what `runSelected` did (#1593). */
 export interface SelectionObserver {
   /** The command changed nothing, and what it looked at went through the host. */
@@ -101,18 +103,16 @@ export interface SelectionObserver {
  * can write to the world. `changing` is called before entities are killed or moved.
  */
 export function runSelected(state: RuntimeState, roster: EntityRoster, command: Command, context: ExecutionContext, source: string, changing: () => void, observer?: SelectionObserver): CommandResult | undefined {
-  const reach = observer && reachOf(command);
-  if (reach) {
-    const reached = selectRuntimeEntities(state, context, reach);
-    if (Array.isArray(reached)) observer.reaches(reached.map(entity => entity.id));
-  }
+  const reach = observer && reachOf(command), reached = reach ? selectRuntimeEntities(state, context, reach) : undefined;
+  if (observer && Array.isArray(reached)) observer.reaches(reached.map(entity => entity.id));
   if ((command.name === "tp" || command.name === "teleport") && context.executor !== undefined && isHeldKill(currentId(context.executor))) {
     const left = teleportKilled(state, command, context);
     if (left) { changing(); return left; }
   }
   const plan = readPlan(command);
   if (!plan) return;
-  const entities = selectRuntimeEntities(state, context, plan.target);
+  // Without a limit, that is what the command selects too.
+  const entities = reached && reach && !plan.tag && argumentCount(reach) === argumentCount(plan.target) ? reached : selectRuntimeEntities(state, context, plan.target);
   if (!Array.isArray(entities)) return;
   const none = {success: false, error: NATIVE_FAILED} as const;
   if (plan.to) {

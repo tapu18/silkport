@@ -56,7 +56,7 @@ function world(functions: Record<string, string[]>, mode?: SkipMode, closures = 
   const reports: string[] = [];
   let skips: LineSkips | undefined;
   const blocks = ({host}: RuntimeState) => { host!.readBlockCandidates = () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]; };
-  if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), report: text => reports.push(text), limits}); };
+  if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), killed: id => roster.killed(id), report: text => reports.push(text), limits}); };
   probeHooks.closures = closures;
   const state = new RuntimeState();
   for (const name of ["o", "p"]) state.scores.addObjective(name);

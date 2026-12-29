@@ -201,6 +201,8 @@ export class EntityRoster {
       return this.during(run);
     });
   }
+  /** Whether it is left out of the listings because the runtime killed it in this tick. */
+  killed(id: string): boolean { return isHeldKill(id); }
   /** A marker that waited is an entity now, with another ID (#1877). */
   spawned(): void { this.forget(); }
 
