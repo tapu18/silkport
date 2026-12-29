@@ -1,0 +1,56 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "cs": {
+        "apart.T.last": 2,
+        "late.T.last": 1,
+        "same.J.last": 1,
+        "loop.C.last": 1,
+        "loop.A": 1,
+        "loop.B": 1,
+        "same.seen": 1,
+        "same.J": 1,
+        "same.T.last": 1,
+        "late.heads.last": 2,
+        "both.A.last": 2,
+        "loop.D": 1,
+        "loop.C": 1,
+        "both.H2.last": 1,
+        "loop.D.last": 1,
+        "both.D.last": 2,
+        "late.changed": 1,
+        "both.A": 2,
+        "same.T": 1,
+        "start23": 1,
+        "late.heads": 2,
+        "both.H.last": 1,
+        "both.H": 1,
+        "both.C": 2,
+        "same.heads.last": 2,
+        "late.T": 1,
+        "apart.heads": 2,
+        "both.H2": 1,
+        "late.changed.last": 1,
+        "both.B.last": 2,
+        "both.B": 2,
+        "loop.H.last": 1,
+        "start5": 1,
+        "loop.H": 1,
+        "loop.A.last": 1,
+        "apart.J": 2,
+        "apart.heads.last": 2,
+        "apart.J.last": 2,
+        "apart.T": 2,
+        "loop.B.last": 1,
+        "both.C.last": 2,
+        "both.D": 2,
+        "same.heads": 2,
+        "apart.seen": 2
+      }
+    },
+    "blocks": {
+      "22,-58,12": "minecraft:stone"
+    }
+  }
+}
