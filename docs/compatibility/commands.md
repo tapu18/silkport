@@ -115,7 +115,7 @@
 | 飾り壺の `item` | 読み出しと条件だけ。`id`・`count`・`components` の範囲は容器の `Items` と同じ。書き込みと `setblock decorated_pot{item:…}` は不可（[読み方と制限](#飾り壺の-item)） |
 | 動いているピストン | `blockState`・`progress`・`extending`・`facing`・`source` の条件だけ（[範囲と制限](#動いているピストン)）。書き込みは不可 |
 | ほかのキー（`Lock`・`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
-| 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件では独自のキーと `CustomModelData` だけを直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
+| 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件と読み取りのパスでは[別の範囲](items-and-text.md#条件とパスに書く旧アイテム-tag)を直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
 
 ### 動いているピストン
 

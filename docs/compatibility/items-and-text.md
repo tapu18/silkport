@@ -82,11 +82,32 @@
 | `setblock` の容器の `Items` | 表のキー | その行が失敗する（要対応）。理由にキーの名前を出す |
 | `data modify … set\|append\|prepend\|insert value` と、`data merge` のリスト（`Items` など） | 表のキー | 同上 |
 | 今あるアイテムに混ぜる `data merge entity … {Item:{…}}` と `data modify … merge value` | 表のキー。ただし `Enchantments`・`StoredEnchantments`、ポーションのキー、`title`・`author`・`pages` のそろわない本、`Unbreakable:0b` と空の `CanDestroy`・`CanPlaceOn` は直せない | 同上 |
-| `clear`、`nbt=`、`if data` のフィルタ（条件） | 独自のキーと `CustomModelData` | その行が失敗する（[#1427](https://github.com/tapu18/silkport/issues/1427)） |
+| `clear`、`nbt=`、`if data` のフィルタ（条件） | [下の表](#条件とパスに書く旧アイテム-tag) | その行が失敗する（要対応） |
 
 - 混ぜる書き込みで直せないキーがあるのは、Java 1.20.4 ではリストごと置き換わるか効果が消えるのに、コンポーネントでは前のものが残るため。
 - 直した後にそのコンポーネントを使えるかは[上の表](#アイテムのコンポーネント)に従う。ブロックタグや状態を書いた `CanDestroy`・`CanPlaceOn` は、直した後の行が失敗する。
 - `merge value {tag:{Damage:0}}` は、損傷がもう 0 でも、BE では「変更あり」になる。
+
+### 条件とパスに書く旧アイテム `tag`
+
+1.20.4 以前のワールド・パックで、アイテムを `tag` で選ぶ条件と、`tag` の中を読むパスは、次のとおり直す（[Java 1.20.4 との照合](../findings/09-コマンドの文法-Java-26-3/1427-item-tag-filters.md)）。
+
+| 書き方 | 直した後 | 範囲 |
+| --- | --- | --- |
+| 独自のキーのフィルタ `{tag:{key:1b}}` | `components."minecraft:custom_data"` の部分一致 | エンティティの根のフィルタ `{Item:{…}}`・`{SelectedItem:{…}}`・`{Inventory:[…]}`、容器の `{Items:[…]}`、飾り壺の `{item:{…}}`、パスの途中のフィルタ `Items[{…}]`・`Inventory[{…}]`・`SelectedItem{…}`、`nbt=`、`clear` |
+| バンドルの中身のフィルタ `{id:"minecraft:bundle",tag:{Items:[…]}}` | `components."minecraft:bundle_contents"` の部分一致。入れ子も同じ | 同上（`clear` を除く）。`id` を書かないフィルタの `Items` もバンドルの中身として読む |
+| パスの `tag.Items`・`tag.Items[…]`、その先の `Count`・`tag.…` | `components."minecraft:bundle_contents"` の下 | 読み取りと条件だけ。選んだアイテムを storage に写すと[旧い形](#旧形式のアイテムを-storage-に写す)になる |
+| `SelectedItem.tag{key:1b}` | `components."minecraft:custom_data"{key:1b}` | `if\|unless data` と、後ろに独自のキーが続くパス |
+| `CustomModelData` のフィルタ | `custom_model_data` | `clear` と、エンティティの根のフィルタだけ |
+
+次の形は直さず、警告 `CMD_VERSION_UPGRADE`（要対応）を出す。`nbt=` では、読めない条件としてその行が失敗する。
+
+- `Damage`・`display`・`Enchantments` など、バニラが意味を持つほかのキー
+- 空の `tag:{}` と空の `Items:[]`
+- `tag` と一緒に書いた、byte でない `Count`
+- 容器・`Inventory[{…}]`・バンドルの中・`nbt=` の `CustomModelData`
+- 表示エンティティの `item` の中のバンドル
+- JSON テキストの `nbt` に書いた `tag`
 
 ### 旧アイテム `tag` への書き込み
 
@@ -116,7 +137,7 @@
 
 - 損傷 0 の道具から写した値には `tag.Damage` が付かない。
 - `id` は、名前が変わったアイテムでは今の名前になる。
-- storage を通さず、容器やエンティティのパス・フィルタに `tag.Items` を書く行は直せない（要対応、[#1427](https://github.com/tapu18/silkport/issues/1427)）。
+- storage を通さず、容器やエンティティのパス・フィルタに `tag.Items` を書く行の範囲は[別の表](#条件とパスに書く旧アイテム-tag)。
 
 ### 数だけのリスト
 

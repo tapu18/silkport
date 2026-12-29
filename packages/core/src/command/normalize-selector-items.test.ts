@@ -54,8 +54,10 @@ it("rewrites the stacks in the root filter of a data condition (#1424)", () => {
   expect(conditionPath('{SelectedItem:{id:"a",Count:2b}}', "1.20.4"))
     .toEqual([filter(nbt.compound({SelectedItem: nbt.compound({id: nbt.string("a"), count: nbt.int(2)})}))]);
   expect(conditionPath("{Item:{Count:2b}}", "1.20.5")).toEqual([filter(nbt.compound({Item: nbt.compound({Count: nbt.byte(2)})}))]);
-  // Paths with an old `tag` are #1427's.
-  expect(() => conditionPath("{Item:{tag:{a:1}}}", "1.20.4")).toThrow("旧アイテム tag");
+  // The old `tag`, with the model number as 1.21.4 holds it (#1427).
+  expect(conditionPath("{Item:{tag:{forge:1,CustomModelData:3}}}", "1.20.4")).toEqual([filter(nbt.compound({Item: nbt.compound({components: nbt.compound({
+    "minecraft:custom_model_data": nbt.compound({floats: nbt.list("float", [nbt.float(3)])}), "minecraft:custom_data": nbt.compound({forge: nbt.int(1)})})})}))]);
+  for (const tag of ["{}", "{RepairCost:1}"]) expect(() => conditionPath(`{Item:{tag:${tag}}}`, "1.20.4"), tag).toThrow("旧アイテム");
   expect(conditionPath('{Item:{components:{"minecraft:custom_model_data":3}}}', "1.21.3")).toEqual([filter(nbt.compound({Item: nbt.compound({
     components: nbt.compound({"minecraft:custom_model_data": nbt.compound({floats: nbt.list("float", [nbt.float(3)])})})})}))]);
   expect(conditionPath("{Inventory:[{Slot:103b}]}.Inventory", "1.21.4")).toEqual([

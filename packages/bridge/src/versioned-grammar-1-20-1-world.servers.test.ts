@@ -19,7 +19,7 @@ import type { ScenarioDatapack } from "./scenario/types.ts";
 const add = (name: string) => `scoreboard players add ${name} t 1`;
 /** Lines that do nothing in BE. The report has to name each of them, and only them. */
 const REPORTED = [
-  `execute if data block 12 -60 10 Items[{tag:{key:1b}}] run ${add("#key_filter")}`,
+  `execute if data block 12 -60 10 Items[{tag:{Unbreakable:1b}}] run ${add("#vanilla_filter")}`,
   "particle dust 1 0 0 1 20 -58 10",
   "give @a suspicious_stew{Effects:[{EffectId:1}]}",
 ];
@@ -41,6 +41,7 @@ const datapack: ScenarioDatapack = {
       "execute as @e[tag=mob,predicate=w:slow] run " + add("#predicate"),
       `execute if data block 12 -60 10 Items[{id:"minecraft:grass",Count:3b}] run ${add("#chest")}`,
       `execute if data block 12 -60 10 Items[{Slot:4b}].tag.key run ${add("#key")}`,
+      `execute if data block 12 -60 10 Items[{tag:{key:1b}}] run ${add("#key_filter")}`,
       'tellraw @a {"text":"a","color":"nocolor"}', add("#after_text"),
       ...REPORTED, add("#end"),
     ],
@@ -154,7 +155,7 @@ it("converts a world of Java 1.20.1 with convert:world as Java 1.20.1 plays it",
     } finally { await java.stop(); }
     // What the world is for: Java itself reached every part.
     expect(expected.scores).toEqual({
-      "#kept": 42, "#load": 1, "#ticked": 1, "#five": 5, "#result": 5, "#tag": 1, "#effect": 1, "#predicate": 1, "#chest": 1, "#key": 1, "#key_filter": 1, "#after_text": 1, "#end": 1, "#block": 1, "#chain": 1,
+      "#kept": 42, "#load": 1, "#ticked": 1, "#five": 5, "#result": 5, "#tag": 1, "#effect": 1, "#predicate": 1, "#chest": 1, "#key": 1, "#key_filter": 1, "#vanilla_filter": 1, "#after_text": 1, "#end": 1, "#block": 1, "#chain": 1,
     });
     expect(expected.placed).toEqual(["minecraft:short_grass", "minecraft:short_grass"]);
 
