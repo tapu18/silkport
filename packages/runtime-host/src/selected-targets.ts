@@ -6,7 +6,8 @@ import { isHeldKill } from "./held-kills.ts";
 import { attempt } from "./host-result.ts";
 import { killEntity } from "./kill.ts";
 import { bedrockDimension } from "./native.ts";
-import { currentEntity } from "./replaced-entities.ts";
+import { canMove, pendingMarker } from "./pending-markers.ts";
+import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
 
 // 対象をランタイムで選ぶ `tag … add|remove` と、対象が 0 体の `kill`（#1506）、対象がスタンドインだけの `kill` と `tp <対象> <座標>`（#1771）。
 // どれも BE のコマンドを呼ばない。
@@ -84,6 +85,8 @@ const riderless: ReadonlySet<string> = new Set(["minecraft:marker", "minecraft:i
 /** Farther places are left to Bedrock's own checks. */
 const inWorld = ([x, y, z]: Position): boolean => Math.abs(x) < 29_999_984 && Math.abs(z) < 29_999_984 && y >= -64 && y < 320;
 
+const argumentCount = (target: Target): number => target.kind === "selector" ? target.selector.arguments.length : -1;
+
 /** Hears what `runSelected` did (#1593). */
 export interface SelectionObserver {
   /** The command changed nothing, and what it looked at went through the host. */
@@ -100,18 +103,16 @@ export interface SelectionObserver {
  * can write to the world. `changing` is called before entities are killed or moved.
  */
 export function runSelected(state: RuntimeState, roster: EntityRoster, command: Command, context: ExecutionContext, source: string, changing: () => void, observer?: SelectionObserver): CommandResult | undefined {
-  const reach = observer && reachOf(command);
-  if (reach) {
-    const reached = selectRuntimeEntities(state, context, reach);
-    if (Array.isArray(reached)) observer.reaches(reached.map(entity => entity.id));
-  }
-  if ((command.name === "tp" || command.name === "teleport") && context.executor !== undefined && isHeldKill(context.executor)) {
+  const reach = observer && reachOf(command), reached = reach ? selectRuntimeEntities(state, context, reach) : undefined;
+  if (observer && Array.isArray(reached)) observer.reaches(reached.map(entity => entity.id));
+  if ((command.name === "tp" || command.name === "teleport") && context.executor !== undefined && isHeldKill(currentId(context.executor))) {
     const left = teleportKilled(state, command, context);
     if (left) { changing(); return left; }
   }
   const plan = readPlan(command);
   if (!plan) return;
-  const entities = selectRuntimeEntities(state, context, plan.target);
+  // Without a limit, that is what the command selects too.
+  const entities = reached && reach && !plan.tag && argumentCount(reach) === argumentCount(plan.target) ? reached : selectRuntimeEntities(state, context, plan.target);
   if (!Array.isArray(entities)) return;
   const none = {success: false, error: NATIVE_FAILED} as const;
   if (plan.to) {
@@ -123,8 +124,13 @@ export function runSelected(state: RuntimeState, roster: EntityRoster, command: 
     const [x, y, z] = position, at = {x, y, z};
     changing();
     const result = attempt(() => roster.moving(() => {
-      for (const {id} of entities) currentEntity(id)?.teleport(at);
-      settleMoved(bedrockDimension(dimension), at);
+      let moved = 0;
+      for (const {id} of entities) {
+        const marker = pendingMarker(currentId(id));
+        if (marker && canMove(marker, at)) marker.teleport(at);
+        else { currentEntity(id)?.teleport(at); moved++; }
+      }
+      if (moved) settleMoved(bedrockDimension(dimension), at);
     }));
     return result.ok ? {success: true, result: entities.length} : {success: false, error: result.error.message};
   }
@@ -133,7 +139,7 @@ export function runSelected(state: RuntimeState, roster: EntityRoster, command: 
     if (!entities.every(({type}) => standIns.has(type))) return;
     changing();
     let killed = 0;
-    const result = attempt(() => roster.removing(new Set(entities.map(({id}) => id)), () => { for (const {id} of entities) { const entity = currentEntity(id); if (entity && killEntity(entity)) killed++; } }));
+    const result = attempt(() => roster.removing(new Set(entities.map(({id}) => id)), () => { for (const {id} of entities) { const entity = presentEntity(id); if (entity && killEntity(entity)) killed++; } }));
     if (!result.ok) return {success: false, error: result.error.message};
     return killed ? {success: true, result: killed} : none;
   }
@@ -144,7 +150,7 @@ export function runSelected(state: RuntimeState, roster: EntityRoster, command: 
   let changed = 0;
   const result = attempt(() => roster.retag(name, () => {
     for (const {id} of retagged) {
-      const entity = currentEntity(id);
+      const entity = presentEntity(id);
       if (entity && (add ? entity.addTag(name) : entity.removeTag(name))) changed++;
     }
   }));

@@ -11,7 +11,9 @@ import { settleAbovePlates } from "./above-plates.ts";
 import { frameRotation, settleFrame } from "./frames.ts";
 import { forgetOnGround, keepOnGround, onGround } from "./on-ground.ts";
 import { readPaintingField, settlePainting, writePaintingVariant } from "./paintings.ts";
+import { isPendingId, whenGone } from "./pending-markers.ts";
 import { probeHooks } from "./probe-hooks.ts";
+import { presentEntity } from "./replaced-entities.ts";
 import { system, world, type Entity } from "@minecraft/server";
 
 export const javaUuidProperty = "je2be:java_uuid";
@@ -359,6 +361,8 @@ export function endCustomData(failed: (message: string) => void): void {
  */
 export function flushCustomData(failed: (message: string) => void): void {
   for (const known of unwritten) {
+    // `copyCustomData` writes it if the marker is spawned.
+    if (isPendingId(known.entity.id)) continue;
     unwritten.delete(known);
     const {entity, data} = known;
     try {
@@ -372,6 +376,7 @@ export function flushCustomData(failed: (message: string) => void): void {
     }
   }
 }
+whenGone(id => { const known = kept.get(id); if (known) { kept.delete(id); unwritten.delete(known); } });
 /** Run a Bedrock implementation, which can write dynamic properties itself at any point. Nothing is kept meanwhile. */
 export function changingCustomData<T>(run: () => T, failed: (message: string) => void): T {
   const outer = keeping;
@@ -384,10 +389,12 @@ function keepData(entity: Entity, data: NbtCompound): Kept {
   return known;
 }
 /** Compare with the properties, or with the text of a write that waits, which a later edit of the same value would leave behind. */
-function check({entity: {id}, data, text}: Kept): void {
+function check({entity, data, text}: Kept): void {
+  const {id} = entity;
   probeHooks.reuse?.hit("entity data", id, data, () => {
     if (text !== undefined) return dataOf(deserializeStorage(text));
-    const again = world.getEntity(id);
+    // A marker that is being spawned is found by neither ID.
+    const again = isPendingId(id) ? entity : presentEntity(id);
     if (!again?.isValid) return;
     const encoded = encodedData(again);
     return encoded === undefined ? nbt.compound({}) : dataOf(deserializeStorage(encoded));
@@ -459,6 +466,11 @@ function storeCustomData(entity: Entity, data: NbtCompound): void {
   entity.setDynamicProperty(commitKey, JSON.stringify({version: 1, generation, chunks: chunks.length}));
   if (old) for (let i = 0; i < old.chunks; i++) entity.setDynamicProperty(`${prefix}:${old.generation}:${i}`, undefined);
   decodedData.keep(entity.id, encoded, value);
+}
+/** `to` takes over from a marker that waited for its spawn. */
+export function copyCustomData(from: Entity, to: Entity): void {
+  const data = readCustomData(from);
+  if (data.value.size) writeCustomData(to, data);
 }
 /** Parts of at most 7,000 UTF-16 units, each up to 3 bytes in UTF-8, without splitting a surrogate pair. */
 export function dataChunks(text: string): string[] {

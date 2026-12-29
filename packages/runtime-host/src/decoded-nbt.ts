@@ -1,5 +1,6 @@
 import { world } from "@minecraft/server";
 import { deserializeStorage, type NbtCompound } from "@je2be/core/host";
+import { whenGone } from "./pending-markers.ts";
 import { probeHooks } from "./probe-hooks.ts";
 
 const caches: DecodedNbt[] = [];
@@ -26,7 +27,9 @@ export class DecodedNbt {
   forget(id: string): void { this.#kept.delete(id); }
 }
 
+const forget = (id: string): void => { for (const cache of caches) cache.forget(id); };
+whenGone(forget);
 /** Drop the values of entities that were removed or unloaded. */
 export function trackDecodedNbt(): void {
-  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { for (const cache of caches) cache.forget(removedEntityId); });
+  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { forget(removedEntityId); });
 }

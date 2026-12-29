@@ -45,7 +45,7 @@ export const probeHooks: {
    * False runs every function line, also those that would change nothing (#1593, #1881). Options add to those of the
    * product, to compare such lines or to time the parts. Read once by each session.
    */
-  skips?: false | Partial<Omit<SkipOptions, "list">>;
+  skips?: false | Partial<Omit<SkipOptions, "list" | "killed">>;
   /** False interprets functions instead of running them as closures (#1627, #1718). Read once by each session. */
   closures?: boolean;
 } = {};

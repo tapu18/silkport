@@ -2,6 +2,7 @@ import type { RuntimeState, ScoreChanges } from "@je2be/core/host";
 import { world, type Player } from "@minecraft/server";
 import { FakePlayers, labeledObjective, onlinePlayers, projectDisplaySlots, projectHolder } from "./holders.ts";
 import { attempt, type HostError } from "./host-result.ts";
+import { isPendingId } from "./pending-markers.ts";
 
 // コアのスコアを BE のスコアボードへ射影する（#634 で host.ts から分割）。
 
@@ -44,6 +45,8 @@ export function project(changes: ScoreChanges, after: Scores, deferred: Set<stri
     for (const [holder, previous] of changes.scores.get(id) ?? []) if (previous !== scores.get(holder)) changed.add(holder);
     let fakes: FakePlayers | undefined;
     for (const holder of ordered(changed)) {
+      // `moveScores` writes them when the marker is spawned.
+      if (isPendingId(holder)) continue;
       const result = perform(`${id}/${holder}`, () => {
         const objective = world.scoreboard.getObjective(id);
         if (!objective) throw Error("objective missing");

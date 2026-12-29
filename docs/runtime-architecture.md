@@ -234,6 +234,14 @@ BDS のホストは、tick の中では列挙したエンティティの並び�
 
 倒したスタンドインは、その場では取り除かない（#1816、`packages/runtime-host/src/held-kills.ts`）。Java では `kill @s` の後の行も同じ実行者で続くが、BE は mob として動かさない個体を `kill` で即座に消し、ID でも引けなくなるため。列挙と UUID の照合からは外し、tick の終わり（tick の外の実行では、その実行の終わり）に消す。BE が自分でエンティティを選ぶ命令（`@e`・`@n`・`@r`、関数）と Tier3 の実装の前には、先に消す。`getEntities` を直接使うコードを足すときは、`isHeldKill` のものを除く。
 
+tick の中で召喚した marker は、すぐには BE のエンティティにせず、ランタイムの中の代役（`PendingMarker`）として持つ（#1877、`packages/runtime-host/src/pending-markers.ts`、[実測](findings/08-性能/1877-pending-markers.md)）。座標の計算のために召喚し、同じ tick で消す marker が多いため。選択・タグ・`data`・名前・位置・向き・スコア・`tp`・`kill` には代役のまま答え、`kill` したものは BE に一度も現れない。
+
+- **実体にする時点**：tick の終わり。それより前でも、次の前には、待っている代役を召喚の順に全部実体にする。対象は、BE が `@e`・`@n`・`@r` で選ぶ命令と BE の関数（`findsEntities`）、`rosterBlindHost` にないホスト操作、Tier3 の実装、marker 以外の召喚、marker 自身を実行者として BE に渡す命令、代役が答えを持たない項目の読み書き（`Motion`・エフェクト・装備など）、向きを指定した `tp`
+- **待たせない召喚**：tick の外、読み込まれていないチャンク、高さの範囲の外。今までどおり、その場で召喚して BE の結果を使う
+- **ID**：代役の ID は 19 桁で、BE の ID より大きい。実体にすると ID が変わるので、実行中の行が持つ古い ID は `replaced-entities.ts` が新しい ID に読み替え、スコアも移す。`@e` の順は、どちらでも召喚の順
+- **コードを足すときの注意**：エンティティを ID で引くときは `currentEntity` を使う。代役なら先に実体にするので、何も知らないコードでも正しく動く。`presentEntity` は代役のまま返す。`PendingMarker` にある項目だけを使う、費用が問題になる所に限る。`getEntities` を直接使うコードには代役が見えないので、`pendingMarkers()` も見るか、先に `spawnPending()` を呼ぶ
+- **保存形式は変わらない**：tick の終わりに残る marker は、すぐ召喚したときと同じ動的プロパティとタグを持つ
+
 索引を作る費用はエンティティの数に比例する。そのため変更の後は、BE への問い合わせが索引を作る費用と同じくらいになるまで、今までどおりタグで絞って BE に問い合わせる。エンティティのタグを変えるコードを足すときは、tick の中では必ず `EntityRoster` を通す。
 
 `distance=` に上限のある選択は、中核が測る中心・次元・上限を `EntityHint.near` で渡し、ホストが遠いエンティティを包む前に落とす（#1855、[実測](findings/08-性能/1855-entity-range.md)）。ホストが返すのは候補で、距離・`sort`・`limit` は今までどおり中核が評価する。
@@ -339,8 +347,9 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 - 指定したときは、停止時に数を `JE2BE_SKIP_COUNTS` として出し、飛ばすかどうかが指定と違えば停止が失敗する
 - `bedrockRuntime: "actions"` のシナリオは、ふだんは操作を tick の外で呼ぶので行を飛ばさない。`check` と `skip` では、使い回しの検証モードと同じく 1 つの tick の中で呼ぶ
 - 1 tick の費用は `npm run profile:tick` の `skip`（製品）・`plain`（飛ばさない）・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
+- 代役の marker（#1877）が実体になると ID が変わる。その ID を実行者とする行は、その tick の間は記録しない（`LineSkips.replaced`）。ランタイムが倒したスタンドインは、一覧を取り直さずに消えたとみなす（`EntityRoster.killed`）
 - `line-skips.ts` を変えるときは `line-skips.data.test.ts` を流す。乱数の関数を、飛ばす・比べる・飛ばさないで動かし、tick ごとの状態を比べる
-- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` と `1832-line-skips-pay.md`、既定にした後は `1881-line-skips-default.md`
+- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` ・`1832-line-skips-pay.md`・`1877-pending-markers.md`、既定にした後は `1881-line-skips-default.md`
 
 ### 関数の行をクロージャに組み立てる切り替え（#1627）
 
@@ -353,11 +362,12 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 | 範囲 | 対象 |
 | --- | --- |
 | 関数ごと | マクロの関数のうち、展開を持たない引数での呼び出し（下記）、BE 側の実装（Tier3）に置き換えた関数、32 段より深い呼び出し、`return` の行を組み立てられない関数 |
-| 行ごと | 扱わない段や終端（`facing`・`in`・`summon`・`on`、`^` の座標、NBT のあるブロック条件、`store storage` など）、`store` の後に委譲する行、Java 1.20.3 より前のパックの関数の呼び出し |
+| 行ごと | 扱わない段や終端（`facing`・`in`・`summon`・`on`、`^` の座標、NBT のあるブロック条件、`score`・`entity` 以外への `store` など）、`store` の後に委譲する行、Java 1.20.3 より前のパックの関数の呼び出し |
 | 終端だけ | マクロ・タグの関数の呼び出し、`plainNative` にない委譲コマンド |
 | 実行ごと | 結果が後で決まる委譲を許すチェーン（`continueAfterUnknownNative`）、`unsupportedLine` のないホスト |
 
 - Java 1.20.3 より前のパックでは、呼び出し元の `store` が呼んだ関数の行ごとの結果を受け取り、実行した行の数も結果になる（#1666）。クロージャはどちらも渡さないので、この呼び出しと呼ばれた関数は解釈する。効果があるのは、tick・load のタグや予約から直接動く関数の行だけになる
+- `store … entity`（#1859、[実測](findings/08-性能/1859-store-entity-closures.md)）は、段で選んだ 1 体の ID を覚え、終端の後に取り直して書く。いなくなっていれば書かない。書き込みそのものは解釈と同じ `storeInEntity`（`execute-steps.ts`）を使う。結果のない関数の扱いと、複数の `store` の書く順（#1651・#1652）を直すときは、`applyStores` とクロージャの `finish` の両方を変える
 - 32 段の上限は、段ごとに JS の呼び出しが 1 つ深くなるため。BDS のスタックは、段の多い再帰で 80 段までしか持たなかった（#1594）
 
 **上限と報告**
