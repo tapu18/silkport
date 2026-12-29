@@ -41,3 +41,13 @@
 
 下の 3 つは、行を飛ばす試作（変換したワールドには入らない）の中の費用。
 
+## 正しさ
+
+- `scenarios/datapack/marker-same-tick`：召喚・選択・タグ・`data`・`tp`・`kill`・スコアと、tick をまたいで残る marker。BE の結果は Java 26.3 の記録と一致した。使い回しの検証モード（`JE2BE_VERIFY_REUSE=1`）と、飛ばす行の照合（`JE2BE_SKIP_LINES=check`）でも一致し、不一致は 0 件
+- `packages/runtime-host/src/pending-markers.servers.test.ts`（BDS）：同じ行を代役と実体で動かして 1 行ごとに比べ、実体にする条件ごとに、BE にあるエンティティの数を確かめる
+- `packages/runtime-host/src/java-uuid.servers.test.ts`（BDS）：待っている marker の UUID も、使用中として断る
+- 許諾作品 1 本目、400 tick の `skipCheck`：違う結果になった行は、プレイヤーなし・ありとも 0 件
+
+## 根拠
+
+計測の `report.json` と手順（`measure.sh`）は、このホストの `~/.local/share/silkport/h1877/`（関数名を含むため、リポジトリに入れない）。
