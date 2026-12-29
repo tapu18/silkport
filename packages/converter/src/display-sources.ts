@@ -56,7 +56,7 @@ export function copySource({name, nodes}: NonNullable<CommandIR["command"]>, mac
 export const mayWriteSource = (serialized: string): boolean => serialized.includes('"data"') || serialized.includes('"summon"')
   || serialized.includes('"nbt"') && (serialized.includes('"setblock"') || serialized.includes('"fill"'));
 
-export interface FoundSources {
+interface FoundSources {
   /** Each value the place can hold, with a test for the IDs in it that a macro did not make up. */
   values: { tag: NbtTag; known?: (id: string) => boolean }[];
   /** What else can be there, which conversion cannot tell. */

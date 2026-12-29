@@ -6,7 +6,7 @@ import {
   type CommandIR, type Datapacks, type DisplayModel, type ItemModelNode, type ItemModels, type ModelPlacement, type NbtCompound, type NbtTag, type PackDisplayModel, type PlacedEntity, type RuntimeChain,
 } from "@je2be/core";
 import { MIN_ENGINE_VERSION } from "./bedrock-target.ts";
-import { copySource, DisplaySources, mayWriteSource, namedTags, writtenIds, type FoundSources } from "./display-sources.ts";
+import { copySource, DisplaySources, mayWriteSource, namedTags, writtenIds } from "./display-sources.ts";
 import type { PackGeometry, ResourcePackModels } from "./resource-pack.ts";
 import { registerWorldPack, stableUuid } from "./world-packs.ts";
 
@@ -187,11 +187,9 @@ export function collectDisplayModels(entities: readonly Pick<PlacedEntity, "type
       const decoded = deserializeCommandIR(line);
       if (decoded.ok) read(decoded.document.ir);
     }
-    const found = new Map<string, FoundSources>();
-    for (const {kinds, part, from, warn} of copies) {
-      const id = JSON.stringify(from), {values, unresolved} = found.get(id) ?? sources.find(from);
-      found.set(id, {values, unresolved});
-      firstWrite ??= warn;
+    /** Keep what a copy can write, and say what is missing. */
+    const collect = ({kinds, part, from}: typeof copies[number]): string[] => {
+      const {values, unresolved} = sources.find(from), missing: string[] = [];
       const reasons = new Set(unresolved), unsupported = new Set<string>(), seen = new Set<string>();
       let any = false;
       for (const {tag, known} of values) for (const candidate of namedTags(tag)) {
@@ -212,13 +210,22 @@ export function collectDisplayModels(entities: readonly Pick<PlacedEntity, "type
           else if (part !== "root" && !/^(minecraft:)?(cave_|void_)?air$/.test(named.value) && (candidate.type === "compound" || named.value.startsWith("minecraft:"))) unsupported.add(named.value);
         }
       }
-      if (part === "root" && !any) continue;
-      if (reasons.size) warn(`モデルを集められない: 写し元に${[...reasons].join("・")}が入り得るため、変換時に見つかったアイテム・ブロックだけを描画する`);
-      else if (!any && !unsupported.size) warn("モデルを集められない: 写し元に入るアイテム・ブロックが見つからない");
+      if (part === "root" && !any) return [];
+      if (reasons.size) missing.push(`モデルを集められない: 写し元に${[...reasons].join("・")}が入り得るため、変換時に見つかったアイテム・ブロックだけを描画する`);
+      else if (!any && !unsupported.size) missing.push("モデルを集められない: 写し元に入るアイテム・ブロックが見つからない");
       if (unsupported.size) {
         const ids = [...unsupported].sort();
-        warn(`写し元に入り得る ${ids.slice(0, 5).join("、")}${ids.length > 5 ? ` など ${ids.length} 種` : ""} のモデルは生成対象外`);
+        missing.push(`写し元に入り得る ${ids.slice(0, 5).join("、")}${ids.length > 5 ? ` など ${ids.length} 種` : ""} のモデルは生成対象外`);
       }
+      return missing;
+    };
+    // Lines often read the same place, one for each display.
+    const collected = new Map<string, string[]>();
+    for (const copy of copies) {
+      const id = JSON.stringify([copy.kinds, copy.part, copy.from]), missing = collected.get(id) ?? collect(copy);
+      collected.set(id, missing);
+      firstWrite ??= copy.warn;
+      for (const reason of missing) copy.warn(reason);
     }
   }
 

@@ -1,0 +1,71 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "r": {
+        "#cleared": 0,
+        "#changed0": 0,
+        "#missing": 0,
+        "#changed1": 0
+      }
+    },
+    "storage": {
+      "demo:q": {
+        "all": [
+          {
+            "name": "a",
+            "parts": {
+              "0": {
+                "count": 1,
+                "id": "minecraft:iron_ingot"
+              },
+              "1": {
+                "count": 1,
+                "id": "minecraft:stick"
+              }
+            },
+            "base": "minecraft:stone"
+          },
+          {
+            "name": "b",
+            "parts": {
+              "0": {
+                "count": 1,
+                "id": "minecraft:diamond"
+              },
+              "1": {
+                "count": 1,
+                "id": "minecraft:iron_ingot"
+              }
+            },
+            "base": "minecraft:dirt"
+          },
+          {
+            "name": "c",
+            "parts": {
+              "1": {
+                "id": "minecraft:diamond"
+              }
+            },
+            "base": "minecraft:gold_block"
+          }
+        ]
+      },
+      "demo:out": {
+        "shown": {
+          "count": 1,
+          "id": "minecraft:diamond"
+        },
+        "copied": {
+          "count": 1,
+          "id": "minecraft:diamond"
+        },
+        "kept": {
+          "count": 1,
+          "id": "minecraft:apple"
+        },
+        "base": "minecraft:gold_block"
+      }
+    }
+  }
+}
