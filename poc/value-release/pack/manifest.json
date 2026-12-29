@@ -1,0 +1,37 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc value release",
+    "description": "エンジンが参照の切れた値をいつ放すかを調べる PoC（#1927）",
+    "uuid": "07851b33-f5a6-44ef-a48c-1abd0a33b6b0",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "4d2b003a-d5b0-4fce-93c2-404a0e26ab36",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    }
+  ]
+}

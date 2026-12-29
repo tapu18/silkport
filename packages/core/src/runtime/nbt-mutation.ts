@@ -5,10 +5,17 @@ import { arrayElements, getNbtPath, isNbtArray, matchesNbt, type NbtArray } from
 /**
  * The host object an item compound was read from. Copies keep it, so that moving an item between containers in one
  * command also moves what the NBT projection leaves out (#889). It is never saved.
+ *
+ * The tag itself holds it, where spreads, comparisons and savers do not see it. Bedrock's engine keeps the value of a
+ * WeakMap entry after its key is gone, until the next collection of cycles, and an item stack is large outside the
+ * script heap, which is what decides when that collection runs (#1927).
  */
-const origins = new WeakMap<NbtTag, object>();
-export const nbtOrigin = (tag: NbtTag): object | undefined => origins.get(tag);
-export const setNbtOrigin = (tag: NbtTag, origin: object): void => { origins.set(tag, origin); };
+const originKey = Symbol("origin");
+type WithOrigin = NbtTag & {[originKey]?: object};
+export const nbtOrigin = (tag: NbtTag): object | undefined => (tag as WithOrigin)[originKey];
+export const setNbtOrigin = (tag: NbtTag, origin: object): void => {
+  Object.defineProperty(tag, originKey, {value: origin, enumerable: false, configurable: true, writable: true});
+};
 
 /** A copy for storage, where an origin would be lost by a restart. */
 export function copyPlainNbt(tag: NbtTag): NbtTag {
@@ -21,8 +28,8 @@ export function copyNbt(tag: NbtTag): NbtTag {
   switch (tag.type) {
     case "compound": {
       const copy: NbtTag = { type: "compound", value: new Map([...tag.value].map(([key, value]) => [key, copyNbt(value)])) };
-      const origin = origins.get(tag);
-      if (origin !== undefined) origins.set(copy, origin);
+      const origin = nbtOrigin(tag);
+      if (origin !== undefined) setNbtOrigin(copy, origin);
       return copy;
     }
     case "list": return { ...tag, value: tag.value.map(copyNbt) };

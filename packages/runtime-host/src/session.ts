@@ -195,8 +195,9 @@ export class RuntimeSession {
   /** Inside `executeWritable`: what projects the scores changed so far before a native command. */
   private writing: {
     flush: () => Projection; beforeNative: Parameters<typeof executeCommand>[4]; timeExpired: () => boolean;
-    /** A budget stop inside a Bedrock implementation, which cannot pass it on. It stops the execution around it (#1364). */
-    overrun?: CommandResult;
+    /** A budget stop inside a Bedrock implementation, which cannot pass it on. It stops the execution around it (#1364).
+     * Apart from the functions here, so that none of them refers to the object that holds it: such a cycle stays until the engine's next collection (#1927). */
+    stop: {overrun?: CommandResult};
   } | undefined;
   private rewriteDepth = 0;
   /** Chains moved to the writable phase (#93 decision 2), in launch order. */
@@ -287,7 +288,7 @@ export class RuntimeSession {
           const {writing} = this;
           if (writing) {
             const result = executeCommand(this.state, functionCall(id), undefined, context, writing.beforeNative, false, writing.timeExpired);
-            if (budgetFailure(result) !== undefined) writing.overrun ??= result;
+            if (budgetFailure(result) !== undefined) writing.stop.overrun ??= result;
             return known(result);
           }
           // From an event handler or interval of `Rewrite.start`: the budgets of a function launched directly (#1109, #1173).
@@ -619,8 +620,9 @@ export class RuntimeSession {
     };
     const outer = this.writing;
     const expired = this.timeExpired ?? limits?.timeExpired ?? launchDeadline(Date.now());
+    const stop: {overrun?: CommandResult} = {};
     const writing: NonNullable<RuntimeSession["writing"]> = this.writing = {
-      flush, timeExpired: () => writing.overrun !== undefined || expired(),
+      flush, stop, timeExpired: () => stop.overrun !== undefined || expired(),
       beforeNative: request => request.kind === "native" && (scoreBlindTerminal(request.command, request.context) || blockConditionSource(request.source)) || flush().ok ? undefined
         : {success: false, error: "score projection failed before native command"},
     };
@@ -634,7 +636,7 @@ export class RuntimeSession {
       if (!this.ticking && !outer) endKills();
     }
     if ("status" in core) this.unknownNative = true;
-    core = writing.overrun ?? core;
+    core = stop.overrun ?? core;
     return { status: "executed" as const, core, projection };
   }
 }
