@@ -42,7 +42,7 @@ const supportedPaths: NbtPathNode[][] = [[key("Pos"), {kind: "index", index: 0}]
 function read(argument: MacroArgument, sample: string, template: MacroTemplate): ArgumentValue | undefined {
   const reader = new StringReader(argument.parts.map(part => typeof part === "string" ? part : sample).join(""));
   try {
-    const value = ARGUMENT_PARSERS[argument.parser]!(reader, argument.properties, template);
+    const value = ARGUMENT_PARSERS[argument.parser]!(reader, argument.properties, {...template, macroSample: true});
     return reader.canRead() ? undefined : value;
   } catch (error) {
     if (error instanceof CommandSyntaxError) return;
