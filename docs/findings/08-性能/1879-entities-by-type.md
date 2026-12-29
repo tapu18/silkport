@@ -77,6 +77,7 @@
   - 1 本目で、上のアイテムを投げる手順の全部（約 590 tick）：`entities` 269,129 回、ID での解決 380,468 回
   - 1 本目の待機中：`entities` 151,979 回。400 tick を流すつもりだったが、比べ直しで tick が長くなり、観測の時間切れで途中まで
   - アイテム・種類の選択・召喚・`kill` を使うシナリオ 8 件（`datapack/entity-age`・`dropped-item-write`・`entity-nbt-fields`・`summon-types`・`tag-kill-results`・`execute-summon`・`display-passenger`、`convert/marker`）。BE の結果も Java の記録と一致
+  - #1877 を取り込んだ後：上の 8 件に `datapack/marker-same-tick` を足した 9 件で、不一致 0 件、BE の結果も Java の記録と一致
 
 ## 根拠
 
