@@ -342,6 +342,8 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       return result.ok ? result.value : undefined;
     }),
     relatedEntities: (id, relation) => {
+      // A ride needs the entity, and nothing else relates a marker to another one.
+      if (pendingMarker(currentId(id))) return [];
       const result = attempt(() => {
         const entity = currentEntity(id);
         return entity?.isValid ? relatedEntities(entity, relation)?.flatMap(target => target?.isValid ? [target.id] : []) : [];
