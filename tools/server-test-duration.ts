@@ -3,7 +3,7 @@ import { appendFileSync } from "node:fs";
 
 export type TimedJob = { name: string; created_at: string; started_at: string | null; completed_at: string | null; html_url: string };
 export const jobBudgetSeconds = 12 * 60;
-/** 定期の全件のジョブの目安。1 ジョブの見積もりを 13 分まで使うので（server-test-plan.ts の maxTargetSeconds）、打ち切りの 20 分に近づいたら知らせる */
+/** 定期の全件のジョブの目安。1 ジョブの見積もりは 11 分ほどまで（server-test-plan.ts の maxTargetSeconds）。遅いランナーで打ち切りの 20 分に近づいたら知らせる */
 export const scheduledJobBudgetSeconds = 18 * 60;
 /** 1 波で始まれば数秒〜数十秒。これを超えたら同時実行枠が足りていない */
 export const queueBudgetSeconds = 60;
