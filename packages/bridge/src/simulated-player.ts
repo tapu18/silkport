@@ -44,7 +44,7 @@ function simulatedPlayerManifest(pack: string): { header: { uuid: string; versio
 /**
  * A pack that puts one simulated player at `spawn` in `gameMode` when a converted world loads (#1300), like a player
  * who joins at the world spawn. If a solid block is there, the player stands on top of it. `scriptevent je2be:smoke_sim {"name","id"}` makes it right-click the entity `id`. With
- * `op` "press", "break" (`block`), "attack" (`id`), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
+ * `op` "press", "press_ray" (by the line of sight, answers with "ray"), "break" (`block`), "attack" (`id`), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
  * So do "look" (`to`), "walk" (`to`), "stop_walking", "crawl" (`on`), "throw" (`count`), "use_item", "use" (`block`, `face`, `at` on the block) and "hit"
  * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732). With `toward`, it looks
  * there and waits until the target crosses the line of sight (#1607). "respawn" puts a dead player where a real one would return (#1745).
@@ -87,6 +87,11 @@ async function respawn() {
   player.teleport(to, {dimension: own?.dimension ?? world.getDimension("overworld")});
   await leaveFloor(to);
   return true;
+}
+// interact() also returns true for an entity that it clicks instead. A button that is still pressed keeps its state.
+function pressByRay(at) {
+  const states = () => player.dimension.getBlock(at)?.permutation.getAllStates(), before = states();
+  return player.interact() && (before?.button_pressed_bit === true || JSON.stringify(states()) !== JSON.stringify(before));
 }
 // The whole selected stack leaves the hand, so the rest waits outside it.
 function throwItems(count) {
@@ -162,9 +167,10 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
     if (player?.isValid && target) player.interactWithEntity(target);
     return;
   }
-  let ok = false, error;
+  let ok = false, error, ray;
   try {
-    if (request.op === "press") { player.lookAtBlock(request.block); ok = player.interactWithBlock(request.block); }
+    if (request.op === "press_ray") { ray = pressByRay(request.block); ok = true; }
+    else if (request.op === "press") { player.lookAtBlock(request.block); ok = player.interactWithBlock(request.block); }
     else if (request.op === "attack") ok = player.attackEntity(world.getEntity(request.id));
     else if (request.op === "break") { player.lookAtBlock(request.block); ok = player.breakBlock(request.block); }
     else if (request.op === "stop_breaking") { player.stopBreakingBlock(); ok = true; }
@@ -180,7 +186,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
     else if (request.op === "respawn") ok = await respawn();
     else error = "unknown op " + request.op;
   } catch (e) { error = String(e).replace(/^Error: /, ""); }
-  system.sendScriptEvent("je2be:smoke_sim_done", JSON.stringify({ok, error}));
+  system.sendScriptEvent("je2be:smoke_sim_done", JSON.stringify({ok, error, ray}));
 });
 `);
   return { pack_id: manifest.header.uuid, version: manifest.header.version };

@@ -1,5 +1,5 @@
-import { BlockVolume, GameMode, ItemStack, system, world, type Container, type Entity, type Player, type Vector3 } from "@minecraft/server";
-import type { ActionResult, BlockFace, BlockSpot, MoveRoute, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages, WorkState } from "../../../bridge/src/probe-contract.ts";
+import { BlockVolume, GameMode, ItemStack, system, world, type Block, type Container, type Entity, type Player, type Vector3 } from "@minecraft/server";
+import type { ActionInput, ActionResult, BlockFace, BlockSpot, MoveRoute, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages, WorkState } from "../../../bridge/src/probe-contract.ts";
 import { entities } from "../data.js";
 import { dispatchEntityInteraction, entityBox, isLockedFor, probeHooks, RuntimeSession, session } from "../main.js";
 import { failureReason } from "./failure-reasons.ts";
@@ -109,18 +109,18 @@ const changed = (before: Set<string>) => [...completedAdvancements()].filter(key
  * The GameTest click comes first; when it changes no advancement, the click is injected into the event's handler, as
  * the server tests do (#409/#732).
  */
-async function rightClick(player: Player, target: Entity): Promise<{via: SmokeClick["via"]; fresh: string[]}> {
+async function rightClick(player: Player, target: Entity): Promise<{via: SmokeClick["via"]; injected: boolean; fresh: string[]}> {
   const before = completedAdvancements();
   player.dimension.runCommand(`scriptevent je2be:smoke_sim ${JSON.stringify({name: playerName, id: target.id})}`);
   await system.waitTicks(3);
   let fresh = changed(before);
-  if (fresh.length) return {via: "gametest", fresh};
-  if (!session || !target.isValid) return {via: null, fresh};
+  if (fresh.length) return {via: "gametest", injected: false, fresh};
+  if (!session || !target.isValid) return {via: null, injected: false, fresh};
   // As the event's handler does: a reward over a budget stops the runtime.
   try { dispatchEntityInteraction(session, player, target); } catch (error) { session.halt(); throw error; }
   await system.waitTicks(2);
   fresh = changed(before);
-  return {via: fresh.length ? "injected" : null, fresh};
+  return {via: fresh.length ? "injected" : null, injected: true, fresh};
 }
 
 type Position = readonly [number, number, number];
@@ -135,8 +135,10 @@ function blockAt(player: Player, at: Position) {
 }
 
 /** Ask the simulated player's pack for an input. */
-async function simulate(request: object, ticks = 20): Promise<void> {
-  let answer: {ok: boolean; error?: string} | undefined;
+async function simulate(request: object, ticks = 20): Promise<void> { await ask(request, ticks); }
+/** The same, for what the pack answers. */
+async function ask(request: object, ticks = 20): Promise<{ray?: boolean}> {
+  let answer: {ok: boolean; error?: string; ray?: boolean} | undefined;
   const handler = system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
     if (id === "je2be:smoke_sim_done") answer = JSON.parse(message) as typeof answer;
   });
@@ -145,6 +147,7 @@ async function simulate(request: object, ticks = 20): Promise<void> {
     for (let wait = 0; wait < ticks && !answer; wait++) await system.waitTicks(1);
   } finally { system.afterEvents.scriptEventReceive.unsubscribe(handler); }
   if (!answer?.ok) throw Error(answer ? answer.error ?? "the game refused the input" : "the simulated player did not answer");
+  return answer;
 }
 
 /** A real player cannot reach farther, and GameTest does not check it. */
@@ -159,6 +162,55 @@ const headDistance = (player: Player, {x, y, z}: {x: number; y: number; z: numbe
   const head = player.getHeadLocation();
   return Math.hypot(x - head.x, y - head.y, z - head.z);
 };
+
+/** Entities that the ray query finds and a click passes through (#1837). */
+const unclickable = ["minecraft:arrow"];
+/**
+ * What the line of sight to `aim` meets before `target`: the type of the entity or block, or undefined. The queries found
+ * what `SimulatedPlayer.interact` hits, except for a boat (docs/findings/04-Script-API/1837-line-of-sight.md).
+ */
+function inTheWay(player: Player, aim: Vector3, target: Block | Entity): string | undefined {
+  const from = player.getHeadLocation(), to = {x: aim.x - from.x, y: aim.y - from.y, z: aim.z - from.z}, length = Math.hypot(to.x, to.y, to.z);
+  if (!length) return undefined;
+  const maxDistance = length + 1, {dimension} = player;
+  const entities = dimension.getEntitiesFromRay(from, to, {maxDistance, ignoreBlockCollision: true, excludeTypes: unclickable})
+    .filter(({entity}) => entity.id !== player.id).sort((a, b) => a.distance - b.distance);
+  const hit = dimension.getBlockFromRay(from, to, {maxDistance, includePassableBlocks: true, includeLiquidBlocks: false});
+  const block = hit && {type: hit.block.typeId, distance: headDistance(player, {x: hit.block.x + hit.faceLocation.x, y: hit.block.y + hit.faceLocation.y, z: hit.block.z + hit.faceLocation.z})};
+  const other = entities.find(({entity}) => !("nameTag" in target) || entity.id !== target.id);
+  const first = other && !(block && block.distance <= other.distance) ? {type: other.entity.typeId, distance: other.distance} : block;
+  if (!("nameTag" in target)) {
+    const isTarget = hit && first === block && hit.block.x === target.x && hit.block.y === target.y && hit.block.z === target.z;
+    return isTarget ? undefined : first?.type;
+  }
+  const {center: middle, extent} = entityBox(target);
+  if ((["x", "y", "z"] as const).every(axis => Math.abs(from[axis] - middle[axis]) <= extent[axis])) return undefined;
+  // A menu's text and wall are flush with the front of its interactions (#1864).
+  const reached = (entities.find(({entity}) => entity.id === target.id)?.distance ?? length) - 0.01;
+  return first && first.distance < reached ? first.type : undefined;
+}
+
+/** From the middle of its block to the side that a button or a lever is on. */
+const sides: Record<string, Position> = {
+  0: [0, 1, 0], 1: [0, -1, 0], 2: [0, 0, 1], 3: [0, 0, -1], 4: [1, 0, 0], 5: [-1, 0, 0],
+  down: [0, 1, 0], up: [0, -1, 0], north: [0, 0, 1], south: [0, 0, -1], west: [1, 0, 0], east: [-1, 0, 0],
+};
+/**
+ * Look at the button or lever and press it by the line of sight, as a client does. When that does not press it, GameTest's
+ * own input does, which nothing stops. With something in the way the ray is not tried: it would click that instead.
+ */
+async function press(player: Player, block: Block): Promise<ActionInput> {
+  const states = block.permutation.getAllStates(), at: Position = [block.x, block.y, block.z];
+  // Such as "south" and "up_north_south"
+  const side = sides[String(states.facing_direction ?? states.lever_direction).split("_")[0]!] ?? [0, 0, 0], middle = center(at);
+  const aim = {x: middle[0] + side[0] * 0.4, y: middle[1] + side[1] * 0.4, z: middle[2] + side[2] * 0.4};
+  // The tick that the answer takes also turns the head, which a steep view needs.
+  await simulate({op: "look", to: aim});
+  const blocked = inTheWay(player, aim, block);
+  if (!blocked && (await ask({op: "press_ray", block: vector(at)})).ray) return {ray: true};
+  await simulate({op: "press", block: vector(at)});
+  return {ray: false, ...(blocked && {blocked})};
+}
 
 /** The nearest block of the type between two corners. A button that is still pressed is passed over: nobody can press it. */
 function findBlock(player: Player, {block, from, to}: Extract<BlockSpot, {block: string}>): Position {
@@ -378,7 +430,7 @@ async function craft(player: Player, at: Position, {uses, item, count}: Extract<
   own.addItem(made);
 }
 
-async function perform(player: Player, action: PlayerAction): Promise<void> {
+async function perform(player: Player, action: PlayerAction): Promise<ActionInput | void> {
   if (action.do === "wait") return;
   if (action.do === "jump") return simulate({op: "jump"});
   if (action.do === "sneak") {
@@ -453,8 +505,7 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
       const target = interactionAt(player, location);
       if (!target) continue;
       checkReach(player, [location.x, location.y, location.z]);
-      await rightClick(player, target);
-      return;
+      return click(player, target);
     }
     throw Error("no interaction entity within 1 block of an entity with the tag");
   }
@@ -475,10 +526,10 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
     return;
   }
   if (action.do === "press") {
-    const type = blockAt(player, at)?.typeId;
-    if (!type || !/_button$|:lever$/.test(type)) throw Error(`not a button or a lever: ${type ?? "unloaded"}`);
+    const block = blockAt(player, at);
+    if (!block || !/_button$|:lever$/.test(block.typeId)) throw Error(`not a button or a lever: ${block?.typeId ?? "unloaded"}`);
     checkReach(player, center(at));
-    return simulate({op: "press", block: vector(at)});
+    return press(player, block);
   }
   if (action.do === "break") {
     const type = blockAt(player, at)?.typeId;
@@ -517,8 +568,15 @@ async function perform(player: Player, action: PlayerAction): Promise<void> {
   const target = interactionAt(player, vector(at));
   if (!target) throw Error("no interaction entity within 1 block");
   checkReach(player, at);
-  if (action.do === "left_click") return simulate({op: "attack", id: target.id});
-  await rightClick(player, target);
+  return click(player, target, action.do === "left_click");
+}
+
+/** GameTest clicks an entity through anything, so what is in the way is only told. */
+async function click(player: Player, target: Entity, left = false): Promise<ActionInput> {
+  const blocked = inTheWay(player, entityBox(target).center, target), input = blocked === undefined ? {} : {blocked};
+  if (!left) return {...input, injected: (await rightClick(player, target)).injected};
+  await simulate({op: "attack", id: target.id});
+  return input;
 }
 
 const isDead = (player: Player) => player.getComponent("minecraft:health")?.currentValue === 0;
@@ -599,12 +657,12 @@ async function runSteps(player: Player | undefined): Promise<void> {
   for (const [index, action] of actions.entries()) {
     if (halted()) return;
     const watch = watching = {times: [] as number[], started: new Set<string>(), lines: new Map<string, Set<string>>()};
-    let error: string | undefined, skipped = false;
+    let error: string | undefined, skipped = false, input: ActionInput | void = undefined;
     try {
       if (!player?.isValid) throw Error("the simulated player is not in the world");
       if (action.do !== "respawn" && isDead(player)) throw Error("the simulated player is dead");
       skipped = !!action.when && !action.when.every(state => holds(player, state));
-      if (!skipped) await perform(player, action);
+      if (!skipped) input = await perform(player, action);
     } catch (e) { error = String(e); }
     for (let tick = 0; tick < action.ticks && !skipped && !halted(); tick++) {
       if (tick === action.ticks - 1 && player?.isValid && !isDead(player)) askRoutes(player, index);
@@ -616,7 +674,7 @@ async function runSteps(player: Player | undefined): Promise<void> {
     const result: ActionResult = {index, done: error === undefined, ...(error !== undefined && {error}), ...(skipped && {skipped}), stopped: halted(),
       runTick: {ticks: times.ticks, max: times.max, over50: times.over50}, started: watch.started.size,
       failedLines: Object.fromEntries([...watch.lines].map(([code, lines]) => [code, lines.size])),
-      ...(at && {position: rounded(at)}), ...(!skipped && routes.has(index) && {route: routes.get(index)!})};
+      ...(at && {position: rounded(at)}), ...(!skipped && routes.has(index) && {route: routes.get(index)!}), ...(input && {input})};
     send("action", JSON.stringify(result));
   }
 }
