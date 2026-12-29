@@ -164,7 +164,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `EnderItems`・`HandItems`・`ArmorItems` | 未対応 |
 
 - 比べられる中身は `nbt=` セレクタと同じ（[セレクタ](commands.md#セレクタ)）。`{…}.Item.count` のように、フィルタの後にパスを続けられる。
-- 1.20.4 以前のパックの `Count` は `count` に直す。旧形式の `tag` を含むフィルタは未対応（[#1427](https://github.com/tapu18/silkport/issues/1427)）。
+- 1.20.4 以前のパックの `Count` は `count` に直す。旧形式の `tag` を含むフィルタの範囲は[別の表](items-and-text.md#条件とパスに書く旧アイテム-tag)。
 
 | 対象 | Java との差 | 根拠 |
 | --- | --- | --- |
