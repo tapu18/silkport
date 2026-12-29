@@ -1,5 +1,6 @@
 import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsFilledBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, functionCall, LineClosures, readsResult, resolvePosition, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch } from "@je2be/core/host";
 import { world, type Player } from "@minecraft/server";
+import { shownActionBar } from "./bossbars.ts";
 import { BlockReads } from "./block-reads.ts";
 import { Diagnostics, failureCode, UNDELEGATED } from "./diagnostics.ts";
 import { CommandEvents } from "./command-events.ts";
@@ -205,7 +206,7 @@ export class RuntimeSession {
     });
     this.diagnostics = options.diagnostics ?? new Diagnostics(options.warn);
     state.host ??= executionHost((terminal, context, source, origin) => {
-      const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host)});
+      const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...shownActionBar(terminal, context, state)});
       const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, source, () => { this.observed = false; this.skips?.worldChanged(); }, state.lines && this.skips) ?? this.native(context, withArea(native));
       const defer = (command: string) => this.deferChainCommand(source, withArea({command, completion: "synchronous"}), context);
       // A command-block chain delegates what the converter planned. In the launcher callback, other global delegates

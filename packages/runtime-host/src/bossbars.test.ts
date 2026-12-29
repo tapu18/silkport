@@ -2,8 +2,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const players = vi.hoisted(() => [] as {name: string; onScreenDisplay: {setActionBar(text: unknown): void}}[]);
 vi.mock("@minecraft/server", () => ({world: {getAllPlayers: () => players}}));
-import { RuntimeState } from "@je2be/core/host";
-import { BossbarDisplay, yieldActionBar } from "./bossbars.ts";
+import { RuntimeState, type ExecutionHost, type RuntimeEntity } from "@je2be/core/host";
+import { CommandParser, defaultExecutionContext, toCommandIR, type CommandTreeNode } from "@je2be/core";
+import { BossbarDisplay, noteActionBar, shownActionBar, yieldActionBar } from "./bossbars.ts";
 
 const text = (value: string) => ({type: "string" as const, value});
 let sent: [string, string][];
@@ -71,4 +72,88 @@ it("keeps running when BE refuses a text, with one warning", () => {
   expect(take().map(([name]) => name)).toEqual(["Bob", "Bob"]);
   expect(warn.mock.calls).toEqual([["[je2be] bossbar display failed: Error: refused"]]);
   warn.mockRestore();
+});
+
+const withBar = (player = "Alice") => {
+  const state = new RuntimeState(), display = new BossbarDisplay();
+  state.bossbars.add("a:b", text("Boss"));
+  const set = (change: object) => state.bossbars.update("a:b", state.bossbars.get("a:b")!, change);
+  set({value: 5, max: 10, style: "notched_10", players: new Set([player])});
+  return {state, set, tick: (count = 1) => { for (let i = 0; i < count; i++) display.tick(state); }};
+};
+const bar = (filled: number) => `Boss§r\n§f${"█".repeat(filled)}§8${"█".repeat(10 - filled)}§r`;
+const note = (value: string, sent = false, player = "Alice") => noteActionBar([{player, text: value ? [{text: value}] : []}], sent);
+
+it("shows a converted command's text below the bars, also when it comes every tick (#1847)", () => {
+  const {set, tick} = withBar();
+  for (let value = 5; value > 2; value--) {
+    set({value});
+    note("hint");
+    tick();
+  }
+  expect(take()).toEqual([5, 4, 3].map(value => ["Alice", `${bar(value)}\nhint`]));
+  // The same text and bars are sent again only to keep them on the screen.
+  for (let i = 0; i < 19; i++) { note("hint"); tick(); }
+  expect(take()).toEqual([]);
+  note("hint");
+  tick();
+  expect(take()).toHaveLength(1);
+  note("");
+  tick();
+  expect(take()).toEqual([["Alice", bar(3)]]);
+});
+
+it("goes back to the bars when the text ends, after Java's 60 ticks", () => {
+  const {tick} = withBar();
+  note("hint");
+  tick(60);
+  expect(new Set(take().map(([, shown]) => shown))).toEqual(new Set([`${bar(5)}\nhint`]));
+  tick();
+  expect(take()).toEqual([["Alice", bar(5)]]);
+});
+
+it("goes back to the text when the bars go, and clears it when it ends", () => {
+  const {set, tick} = withBar();
+  // Bedrock's own command showed the text before the bar came.
+  note("hint", true);
+  tick(10);
+  set({visible: false});
+  tick(50);
+  const shown = take().map(([, shown]) => shown);
+  expect(shown).toEqual([`${bar(5)}\nhint`, "hint", "hint", "hint"]);
+  tick(30);
+  expect(take()).toEqual([["Alice", ""]]);
+});
+
+it("leaves a text that Bedrock's own command showed to a player without bars", () => {
+  const {tick} = withBar();
+  note("hint", true, "Bob");
+  tick(100);
+  expect(take().filter(([name]) => name === "Bob")).toEqual([]);
+});
+
+const component: CommandTreeNode = {type: "argument", parser: "minecraft:component", executable: true};
+const parser = new CommandParser({type: "root", children: {title: {type: "literal", children: {
+  targets: {type: "argument", parser: "minecraft:entity", properties: {type: "players", amount: "multiple"}, children: Object.fromEntries(["title", "actionbar"].map(name => [name, {type: "literal", children: {title: component}}]))},
+}}}}, {textFormat: "snbt"});
+const parse = (source: string) => {
+  const parsed = parser.parse(source);
+  if (!parsed.ok) throw Error(parsed.error.message);
+  return toCommandIR(source, parsed.nodes);
+};
+
+it("resolves who reads a title's text and what it says when it runs", () => {
+  const {state, set} = withBar();
+  const entities: RuntimeEntity[] = players.map(({name}) => ({id: name, name, type: "minecraft:player", tags: [], eyeHeight: 1.62, position: [0, 0, 0], rotation: [0, 0], dimension: "minecraft:overworld"}));
+  state.host = {entities: () => entities} as unknown as ExecutionHost;
+  state.scores.addObjective("t");
+  state.scores.set("Alice", "t", 7);
+  const shown = (source: string) => shownActionBar(parse(source).command!, defaultExecutionContext(), state).actionBar;
+  expect(shown('title @a actionbar [{"score":{"name":"*","objective":"t"}}," s"]')).toEqual({withBars: true, texts: [{player: "Alice", text: [{text: "7 s"}]}, {player: "Bob", text: [{text: " s"}]}]});
+  expect(shown('title Bob actionbar {"text":"","color":"red"}')).toEqual({withBars: false, texts: [{player: "Bob", text: []}]});
+  expect(shown('title @a title "x"')).toBeUndefined();
+  set({visible: false});
+  expect(shown('title Alice actionbar "x"')).toMatchObject({withBars: false});
+  state.bossbars.remove("a:b");
+  expect(shown('title Alice actionbar "x"')).toBeUndefined();
 });
