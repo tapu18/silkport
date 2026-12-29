@@ -3,7 +3,7 @@ import { system, world } from "@minecraft/server";
 import type { ActionSection, ApiCalls, CapacityLevel, HeavyTicks, HostCalls, PlaySection, PlayTicks, ProfileMode, TickLines, TickProfile } from "../../../bridge/src/probe-contract.ts";
 import { probeHooks, session, usesPosition } from "../main.js";
 import { closureCounts } from "./closure-counts.ts";
-import { exclusiveTime } from "./exclusive-time.ts";
+import { exclusiveTime, type ExclusiveTime } from "./exclusive-time.ts";
 import { lineShape } from "./line-shape.ts";
 import type { LineSkips, SkipCounts } from "../line-skips.ts";
 import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
@@ -22,7 +22,8 @@ import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 // - "skip", "skipTimed", "skipCheck": what line-skips.ts left out (#1593); with the time of its parts; or lines that would
 //   be left out run anyway and compared
 // - "play": the time of the ticks while the player does the operations, by section, and in a random half of the ticks the
-//   exclusive time by line (#1836). "playSkip": only the time, with the lines left out as in "skip"
+//   exclusive time by line (#1836). "playSkip": only the time, with the lines left out as in "skip". "playSkipTimed": the
+//   lines left out and the exclusive time of the others, with the comparing apart (#1886)
 // - "capacity": the tick rate when a script callback takes a given time, with the runtime stopped
 
 export interface TickProfiler {
@@ -372,9 +373,19 @@ const peakLimit = 150;
 /** Which step of the operations runs now. Set by smoke-corpus.ts. */
 export const playing = {step: 0};
 
-function play(sections: readonly ActionSection[], leaveOut: boolean): TickProfiler {
+/** Takes the comparing of `line-skips.ts` out of the line that happened to ask for it. */
+function compareApart(times: ExclusiveTime): void {
+  const {ms} = session!.skips!.counts;
+  for (const key of ["start", "settle"] as const) {
+    let value = ms[key]!;
+    Object.defineProperty(ms, key, {enumerable: true, configurable: true, get: () => value, set(next: number) { times.move(`compare:${key}`, next - value); value = next; }});
+  }
+}
+
+function play(sections: readonly ActionSection[], leaveOut: boolean, breakdown: boolean): TickProfiler {
   let before: SkipCounts | undefined;
-  const times = leaveOut ? undefined : exclusiveTime({operation, divideCore: true});
+  if (leaveOut && breakdown) probeHooks.skips = {mode: "skip", timed: true};
+  const times = breakdown ? exclusiveTime({operation, divideCore: true}) : undefined;
   const result: PlayTicks = {peak: peakLimit, sections: [], shapes: {}};
   let current: PlaySection | undefined, at = -1, since0 = 0, began = 0, timing = false, watched = false, instructions = 0;
   // Not Math.random, which the functions of the work may use.
@@ -390,6 +401,7 @@ function play(sections: readonly ActionSection[], leaveOut: boolean): TickProfil
       if (!watched) {
         watched = true;
         if (times) countInstructions(commands => { instructions += commands; });
+        if (leaveOut && times) compareApart(times);
         if (leaveOut) before = structuredCopy(session!.skips!.result());
       }
       if (at + 1 < sections.length && playing.step >= sections[at + 1]!.from) {
@@ -450,10 +462,10 @@ function capacity(): TickProfiler {
 
 export function tickProfiler(mode: ProfileMode, ticks: number, sections: readonly ActionSection[] = []): TickProfiler {
   if (!/skip/i.test(mode)) probeHooks.skips = false;
-  const profiler = mode === "play" || mode === "playSkip" ? play(sections, mode === "playSkip") : profilerOf(mode, ticks);
+  const profiler = mode === "play" || mode === "playSkip" || mode === "playSkipTimed" ? play(sections, mode !== "play", mode !== "playSkip") : profilerOf(mode, ticks);
   return {...profiler, finish: async () => ({closures: closureCounts(session!.state), ...await profiler.finish()})};
 }
-function profilerOf(mode: Exclude<ProfileMode, "play" | "playSkip">, ticks: number): TickProfiler {
+function profilerOf(mode: Exclude<ProfileMode, "play" | "playSkip" | "playSkipTimed">, ticks: number): TickProfiler {
   switch (mode) {
     case "interpreted": probeHooks.closures = false; // falls through
     case "plain": return {start() {}, end() {}, finish: async () => ({})};

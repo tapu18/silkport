@@ -34,7 +34,7 @@ export interface SmokeConfig {
   clicks?: number;
   /** After the window, the player does these in order until the runtime stops (#1520). */
   actions?: PlayerAction[];
-  /** The parts of `actions` that "play" and "playSkip" tell apart, in order (#1836). */
+  /** The parts of `actions` that "play", "playSkip" and "playSkipTimed" tell apart, in order (#1836). */
   sections?: ActionSection[];
   /** Replaces the stage timing by one measurement of `tools/tick-profile.ts` (#1443). */
   profile?: ProfileMode;
@@ -44,7 +44,7 @@ export interface SmokeConfig {
 export interface ReuseConfig { mismatch: string; counts: string; request: string }
 
 /** The measurements of `packages/runtime-host/src/probe/tick-profile.ts`. */
-export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "interpreted" | "heavy" | "play" | "playSkip";
+export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "interpreted" | "heavy" | "play" | "playSkip" | "playSkipTimed";
 /** Steps of the operations from the 0-based `from` up to the next section. */
 export interface ActionSection { name: string; from: number }
 /** Leaving out function lines that would change nothing (#1593): the counts of `line-skips.ts`, and mismatches of a check. */
@@ -134,7 +134,7 @@ export interface PlaySection {
   peaks: TickLines;
   /** Commands the core ran in the timed ticks, likewise. */
   instructions: [usual: number, peaks: number];
-  /** "playSkip": the counts of `line-skips.ts`. */
+  /** "playSkip", "playSkipTimed": the counts of `line-skips.ts`. */
   skipped?: Record<string, unknown>;
 }
 export interface PlayTicks {
@@ -145,7 +145,7 @@ export interface PlayTicks {
   shapes: Record<string, string>;
 }
 export interface TickProfile {
-  /** "play", "playSkip" */
+  /** "play", "playSkip", "playSkipTimed" */
   play?: PlayTicks;
   /** "heavy" */
   heavy?: HeavyTicks;

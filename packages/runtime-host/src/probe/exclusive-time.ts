@@ -22,6 +22,8 @@ export interface ExclusiveTime {
   /** Start of runTick, with its Date.now(). */
   start(now: number): void;
   end(): void;
+  /** The last `ms` of the running part went to `name`, which belongs to no line. */
+  move(name: string, ms: number): void;
   /** What was measured since the last call. */
   take(): TickLines;
 }
@@ -84,6 +86,13 @@ export function exclusiveTime({line: lineOf = origin => `${origin.function}:${or
   return {
     start(now) { watch(); part = "session"; line = "-"; mark = now; inTick = true; },
     end() { markLine(); inTick = false; },
+    move(name, ms) {
+      if (!inTick || !ms) return;
+      markLine();
+      entryOf(part)[0] -= ms;
+      const entry = times[`- ${name}`] ??= [0, 0];
+      entry[0] += ms; entry[1]++;
+    },
     take() { const taken = times; times = {}; return taken; },
   };
 }
