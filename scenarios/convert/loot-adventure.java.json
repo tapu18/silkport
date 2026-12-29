@@ -1,0 +1,28 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "n": {
+        "#phase": 1
+      }
+    },
+    "blocks": {
+      "20,-60,20": "minecraft:blue_concrete",
+      "20,-59,20": "minecraft:yellow_candle[candles=1,lit=false,waterlogged=false]",
+      "21,-60,20": "minecraft:lime_concrete",
+      "21,-59,20": "minecraft:air",
+      "22,-60,20": "minecraft:red_concrete",
+      "22,-59,20": "minecraft:air"
+    },
+    "players": {
+      "Probe": {
+        "inventory": {
+          "minecraft:yellow_candle": 1
+        },
+        "level": 0,
+        "points": 0,
+        "spawn": null
+      }
+    }
+  }
+}
