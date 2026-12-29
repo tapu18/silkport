@@ -62,6 +62,7 @@ import { blocksJsonFor, overriddenGrammarVersion, type GrammarOverrides } from "
 import { BEDROCK_DIMENSIONS, decompress, JavaWorld, REGION_NAME } from "./java-world.ts";
 import type { BlockTags } from "./block-tags.ts";
 import { chainStops, compileRuntimeChain, deferredBedrock, deferredMacro, deferredNbt, deferredReads, deferredRepeatOrder, deferredReward, deferredSuccess, deferredTrigger, groupCommandChains, sharedStateReason, type ChainDecision } from "./command-chains.ts";
+import { effectOnly, type EffectOnly } from "./effect-only.ts";
 import { executorDiagnostics, type FunctionSites } from "./executor-lines.ts";
 import type { TaggedEntity } from "./stoppable-tags.ts";
 import type { Diagnostic } from "./datapacks.ts";
@@ -70,7 +71,7 @@ import { savedRepeatOrder } from "./repeat-order.ts";
 import { savedTicksInChunk } from "./saved-ticks.ts";
 import type { PendingTick } from "./bedrock-db.ts";
 import { commandMappings } from "./chunker-block-mappings.ts";
-import { accessesConflict, chainStateAccesses, sameState, chainsReadOutside, comparatorsInChunk, detectChainHazards, type ChainHazard, type Comparator, type StateAccess } from "./chain-hazards.ts";
+import { accessesConflict, chainStateAccesses, sameState, chainsReadOutside, comparatorsInChunk, detectChainHazards, successReadBlocks, type ChainHazard, type Comparator, type StateAccess } from "./chain-hazards.ts";
 
 export interface RewriteResources {
   /** 固定サーバー（tools/servers.json）の commands.json */
@@ -138,6 +139,8 @@ export interface CommandBlockRewrite {
   issues: RewriteIssue[];
   /** invalid のときの Java の文法の誤り */
   error?: string;
+  /** 粒子・音だけを出し、成否を条件付きブロックや比較器も読まない（#1798） */
+  effectOnly?: EffectOnly;
 }
 
 export interface CommandRewriteReport {
@@ -483,6 +486,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   }
   const results = new Map<string, { entry: CommandBlockRewrite; replacement?: string; disable?: boolean }>();
   const rewritten = new Map<string, RewriteResult>();
+  const successRead = successReadBlocks(blocks, comparators);
   for (const block of blocks) {
     if (!block.command.trim()) continue;
     const source = block.command;
@@ -495,7 +499,10 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     const entry: CommandBlockRewrite = { dimension: block.dimension, pos: block.pos, java: block.command, status: r.status, issues: r.status === "invalid" ? [] : [...r.issues] };
     if (ctx) {
       const parsed = ctx.parser.parse(source);
-      const normalized = parsed.ok ? normalizeCommandIR(toCommandIR(source, parsed.nodes), ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults) : undefined;
+      const ir = parsed.ok ? toCommandIR(source, parsed.nodes) : undefined;
+      const shown = ir && !successRead.has(key(block.dimension, block.pos)) ? effectOnly(ir) : undefined;
+      if (shown) entry.effectOnly = shown;
+      const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
       if (normalized?.ok) {
         for (const message of prepareClickText(normalized.ir, ctx)) entry.issues.push({severity: "warning", message});
         for (const message of assessEntityNbt({status: "parsed", ir: normalized.ir}).warnings) entry.issues.push({severity: "warning", message});

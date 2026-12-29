@@ -45,17 +45,17 @@ export function resolveNativeDelegation({ pendingNative }: DatapackCollection, b
 export function reportNativeDelegation({ commands, sites, candidates }: NativeDelegation, { diagnostics }: DatapackCollection): { delegated: number; undelegated: number } {
   const counts = { delegated: 0, undelegated: 0 };
   for (const site of sites) {
-    const { pack, path, start, end, line: command } = site;
+    const { pack, path, start, end, line: command } = site, effect = site.effectOnly && { effectOnly: site.effectOnly };
     if (commands.get(command) !== null) {
       counts.delegated++;
-      for (const error of site.warnings) diagnostics.push({ pack, path, reason: "native rewrite changed", start, end, command, error });
+      for (const error of site.warnings) diagnostics.push({ pack, path, reason: "native rewrite changed", start, end, command, error, ...effect });
       continue;
     }
     counts.undelegated++;
-    if (site.reason) diagnostics.push({ pack, path, reason: site.reason, start, end, command, ...(site.error ? { error: site.error } : {}) });
+    if (site.reason) diagnostics.push({ pack, path, reason: site.reason, start, end, command, ...(site.error ? { error: site.error } : {}), ...effect });
     else {
       const versions = [...candidates.get(command)!].map(([version, candidate]) => `${version}: ${candidate ?? "unsupported"}`).join("; ");
-      diagnostics.push({ pack, path, reason: "native rewrite differs across grammar versions", start, end, command, error: versions });
+      diagnostics.push({ pack, path, reason: "native rewrite differs across grammar versions", start, end, command, error: versions, ...effect });
     }
   }
   return counts;
