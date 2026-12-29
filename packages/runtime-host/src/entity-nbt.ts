@@ -389,10 +389,12 @@ function keepData(entity: Entity, data: NbtCompound): Kept {
   return known;
 }
 /** Compare with the properties, or with the text of a write that waits, which a later edit of the same value would leave behind. */
-function check({entity: {id}, data, text}: Kept): void {
+function check({entity, data, text}: Kept): void {
+  const {id} = entity;
   probeHooks.reuse?.hit("entity data", id, data, () => {
     if (text !== undefined) return dataOf(deserializeStorage(text));
-    const again = presentEntity(id);
+    // A marker that is being spawned is found by neither ID.
+    const again = isPendingId(id) ? entity : presentEntity(id);
     if (!again?.isValid) return;
     const encoded = encodedData(again);
     return encoded === undefined ? nbt.compound({}) : dataOf(deserializeStorage(encoded));
