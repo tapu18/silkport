@@ -18,7 +18,7 @@ export function probeMacroTemplate(parser: CommandParser, source: string, replac
   const holes = readHoles([...source.matchAll(/\$\(([^()]+)\)/g)]);
   if (!holes.length) return undefined;
   const {concrete, positions} = substituteHoles(source, holes, holes.map(() => replacement));
-  const result = parser.parse(concrete);
+  const result = parser.parseMacroSample(concrete);
   if (!result.ok) return undefined;
   const mapped: MacroProbe["holes"] = [];
   for (const {hole, start, end} of positions) {
@@ -120,7 +120,7 @@ export function compileMacroTemplate(parser: CommandParser, source: string, vers
   const compile = (replacements: readonly string[]): MacroCandidate | MacroDiagnostic | MacroProbeFailure => {
     const {concrete, positions} = substituteHoles(source, holes, replacements);
     const grammar = new Map<number, ParsedArgumentGrammar>();
-    const parsed = parser.parse(concrete, grammar);
+    const parsed = parser.parseMacroSample(concrete, grammar);
     if (!parsed.ok) {
       // Rank failures in source coordinates so a longer sample does not itself count as progress.
       let position = parsed.error.position + 1;

@@ -167,6 +167,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/command/renamed-ids.ts",
   "packages/core/src/command/snbt.ts",
   "packages/core/src/command/text-nbt-paths.ts",
+  "packages/core/src/command/text-values.ts",
   "packages/core/src/command/version.ts",
   "packages/core/src/features/effect/ids.ts",
   "packages/core/src/features/entity/display-schema.ts",

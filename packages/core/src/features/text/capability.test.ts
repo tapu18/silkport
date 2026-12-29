@@ -44,7 +44,7 @@ describe("text components", () => {
     expect(nbt("tellraw @a {nbt:'Brain',entity:'@s'}")).toMatchObject({ status: "unsupported", reason: expect.stringContaining("Brain") });
     expect(nbt("tellraw @a {nbt:'Items[0].components.\"minecraft:custom_name\"',block:'0 0 0'}")).toMatchObject({ status: "unsupported", reason: expect.stringContaining("custom_name") });
     expect(nbt("tellraw @a [{nbt:'p',storage:'a:b'},{keybind:'key.jump'}]")).toMatchObject({ status: "unsupported", reason: expect.stringContaining("keybind") });
-    expect(nbt("tellraw @a {nbt:'p[',storage:'a:b'}")).toMatchObject({ status: "unsupported", reason: expect.stringContaining("invalid NBT path") });
+    expect(() => parse("tellraw @a {nbt:'p[',storage:'a:b'}")).toThrow("NBT のパス 'p[' を読めない");
     expect(assessText({ status: "parsed", ir: parse("tellraw @a {keybind:'key.jump'}") })).toMatchObject({ status: "unsupported", requiredContext: [] });
     expect(assessText({ status: "parsed", ir: parse("title @a clear") })).toMatchObject({ status: "unsupported" });
     expect(assessText({ status: "parsed", ir: parse("return run tellraw @a 'x'") })).toMatchObject({ status: "native", value: { command: "tellraw" } });

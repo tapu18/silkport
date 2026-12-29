@@ -6,6 +6,7 @@ import { isEarlierJavaRelease } from "./java-release.ts";
 import { lenientJsonText, readsLenientText } from "./lenient-text.ts";
 import { CommandSyntaxError, StringReader } from "./reader.ts";
 import { readSnbtCompound, readSnbtValue, uuidToInts, type SnbtFormat } from "./snbt.ts";
+import { textRejection, type TextReaders, type TextSource } from "./text-values.ts";
 
 import type { BedrockBlockCheck, BedrockBlockState } from "../mappings/mappings.ts";
 import type { ContainerState } from "../features/block_nbt/placement.ts";
@@ -18,6 +19,8 @@ export interface ArgumentOptions {
   textFormat: TextFormat;
   /** 文法を生成した Java リリース。省略時は現行のアイテム引数を読む。 */
   version?: string;
+  /** 読む文字列がマクロの穴に見本の値を入れたもので、テキストの値（色の名前など）は展開するまで決まらない（#430） */
+  macroSample?: boolean;
 }
 
 export interface Coordinate {
@@ -663,6 +666,33 @@ export function readJsonText(r: StringReader, version?: string): NbtTag {
   return readSnbtValue(new StringReader(normalized));
 }
 
+const reads = (text: string, whole: boolean, read: (r: StringReader) => void): boolean => {
+  const reader = new StringReader(text);
+  try { read(reader); } catch (error) {
+    if (error instanceof CommandSyntaxError) return false;
+    throw error;
+  }
+  return !whole || !reader.canRead();
+};
+const textReaders = (format: TextFormat): TextReaders => ({
+  selector: (text, whole) => text.startsWith("@") ? reads(text, whole, (r) => readSelector(r, format)) : text !== "" && (!whole || /^["']/.test(text) || !/\s/.test(text)),
+  path: (text, whole) => text === "" || reads(text, whole, (r) => readNbtPath(r, format)),
+  position: (text) => reads(text, true, (r) => readCoordinates(r, 3, { integer: true, local: true })),
+});
+
+/** commands.json の文法は、テキストや書式の中身を決めない。Java が拒否する値を、構文の誤りにする（#430）。 */
+function checkText(r: StringReader, start: number, tag: NbtTag, kind: "component" | "style", { textFormat, version, macroSample }: ArgumentOptions): void {
+  // 1.20.2 以前のテキストは lenientJsonText が確かめている
+  if (macroSample || readsLenientText(version)) return;
+  let source: TextSource = { tag };
+  if (textFormat === "json") {
+    // JSON の真偽値・null は NBT に残らないため、元の文字列から読む
+    try { source = { json: JSON.parse(r.input.slice(start, r.cursor)) }; } catch { return; }
+  }
+  const reason = textRejection(source, kind, textFormat, version, textReaders(textFormat));
+  if (reason !== undefined) throw r.error(`Java が受け付けないテキスト: ${reason}`, start);
+}
+
 export const ARGUMENT_PARSERS: Record<string, ArgumentParser> = {
   "brigadier:bool": (r) => ({ kind: "bool", value: r.readBoolean() }),
   "brigadier:integer": (r, p) => {
@@ -739,10 +769,17 @@ export const ARGUMENT_PARSERS: Record<string, ArgumentParser> = {
   "minecraft:nbt_tag": (r, _p, o) => ({ kind: "nbt", value: readSnbtValue(r, o.textFormat) }),
   "minecraft:nbt_path": (r, _p, o) => ({ kind: "nbtPath", path: readNbtPath(r, o.textFormat) }),
   "minecraft:component": (r, _p, o) => {
+    const start = r.cursor;
     const value = o.textFormat === "json" ? readJsonText(r, o.version) : readSnbtValue(r, o.textFormat);
+    checkText(r, start, value, "component", o);
     return { kind: "text", format: o.textFormat, value };
   },
-  "minecraft:style": (r, _p, o) => ({ kind: "nbt", value: readSnbtCompound(r, o.textFormat) }),
+  "minecraft:style": (r, _p, o) => {
+    const start = r.cursor;
+    const value = readSnbtCompound(r, o.textFormat);
+    checkText(r, start, value, "style", o);
+    return { kind: "nbt", value };
+  },
   "minecraft:message": (r) => {
     const value = r.remaining();
     r.cursor = r.input.length;
