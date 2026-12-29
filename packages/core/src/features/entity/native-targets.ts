@@ -165,7 +165,7 @@ export const nativeTargetsRuntime = {
       if (last.success) {
         total += last.result;
         // BE drops the pitch that `tp` gives an armor stand or a display; the host holds it (#584, #640).
-        if (rotation && findEntity(state.host, executor)?.type !== "minecraft:player") state.host?.writeEntityTransform?.(executor, {rotation});
+        if (rotation && findEntity(state.host, executor)?.type !== "minecraft:player") state.host?.writeEntityTransform?.(executor, {rotation, byTeleport: true});
       }
     }
     return total ? {success: true, result: total} : last;

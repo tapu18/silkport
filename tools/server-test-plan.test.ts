@@ -8,8 +8,8 @@ import { repoRoot } from "../packages/bridge/src/paths.ts";
 import { assign, MEASUREMENT_TESTS } from "./server-test-groups.ts";
 import { traceImports } from "./import-trace.ts";
 import {
-  balance, changedPaths, estimateRunSeconds, estimateSeconds, hasFullLabel, includesQuarantine, JAVA_SCENARIO_SOURCES, javaScenarioBasis, javaScenarioChanges,
-  javaScenarioRuns, lastFullRunHead, maxServerJobs, maxTargetSeconds, nightlyCron, planServerTests, scheduledParallel, selectChanges, setupSeconds, SMOKE,
+  balance, changedPaths, estimateRunSeconds, estimateSeconds, hasFullLabel, includesQuarantine, jobTimeoutMinutes, JAVA_SCENARIO_SOURCES, javaScenarioBasis, javaScenarioChanges,
+  javaScenarioRuns, lastFullRunHead, maxServerJobs, maxTargetSeconds, nightlyCron, planServerTests, scheduledParallel, selectChanges, setupSeconds, slowRunnerFactor, SMOKE,
   type DurationTable, type Trigger, fullLabel, fullQueue,
 } from "./server-test-plan.ts";
 import { fullPrLabel } from "./agent-runner/policy.ts";
@@ -200,6 +200,7 @@ describe("server-test matrix", () => {
       const workflow = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
       expect([...workflow.matchAll(/- cron: "(.+)"/g)].map(([, cron]) => cron)).toEqual([nightlyCron, periodic]);
       expect(workflow).toContain(`max-parallel: \${{ (github.event_name == 'schedule' || inputs.periodic) && ${scheduledParallel} || 20 }}`);
+      expect(/^ {4}name: servers \/ \$\{\{[\s\S]*?^ {4}timeout-minutes: (\d+)$/m.exec(workflow)?.[1]).toBe(String(jobTimeoutMinutes));
       expect(workflow).toContain("SCHEDULE: ${{ github.event.schedule }}");
       expect(workflow).toContain("PERIODIC: ${{ inputs.periodic }}");
       // 使い回しの検証モード（#1517）は定期だけ。夜間は製品と同じ動きで流す
@@ -401,8 +402,8 @@ describe("server-test matrix", () => {
       // 定期の間隔 3 時間の半分。残りは失敗ジョブの再実行と、ほかの実行とのランナーの取り合いに空ける
       expect(estimateRunSeconds(plan, scheduledParallel), "定期の全件が長すぎる。所要時間表を更新し、テストの短縮か間隔・並列数の見直しを Issue で相談する")
         .toBeLessThanOrEqual(3 * 3600 / 2);
-      // 見積もりからのずれは実測で最大 1.21 倍（#1226）。ジョブの打ち切りは 20 分
-      const over = plan.filter((job) => estimateSeconds(job) * 1.21 + setupSeconds > 20 * 60).map((job) => `${job.name}: ${estimateSeconds(job)}s`);
+      // 実測で最も遅かったランナー（#1852）に当たっても、打ち切りに当たらない
+      const over = plan.filter((job) => estimateSeconds(job) * slowRunnerFactor + setupSeconds > jobTimeoutMinutes * 60).map((job) => `${job.name}: ${estimateSeconds(job)}s`);
       expect(over, "1 ジョブが打ち切りの 20 分を超えうる。長いテストのファイルを分ける").toEqual([]);
     }
     // ID を渡さずにスイートを走らせると全件が動くため、ファイルと ID は必ず組にする

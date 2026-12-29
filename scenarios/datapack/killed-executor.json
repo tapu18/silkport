@@ -195,22 +195,16 @@
   "knownDiffs": {
     "scores.r.#marker_own": "BE は kill したエンティティのスコアを消さない（#1162）",
     "scores.r.#marker_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
-    "scores.r.#marker_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
     "scores.r.#marker_other_own": "BE は kill したエンティティのスコアを消さない（#1162）",
     "scores.r.#marker_other_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
-    "scores.r.#marker_other_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
     "scores.r.#interaction_own": "BE は kill したエンティティのスコアを消さない（#1162）",
     "scores.r.#interaction_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
-    "scores.r.#interaction_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
     "scores.r.#interaction_other_own": "BE は kill したエンティティのスコアを消さない（#1162）",
     "scores.r.#interaction_other_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
-    "scores.r.#interaction_other_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
     "scores.r.#text_own": "BE は kill したエンティティのスコアを消さない（#1162）",
     "scores.r.#text_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
-    "scores.r.#text_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
     "scores.r.#text_other_own": "BE は kill したエンティティのスコアを消さない（#1162）",
     "scores.r.#text_other_own_after": "BE は kill したエンティティのスコアを消さない（#1162）",
-    "scores.r.#text_other_y_tp": "Java では kill した後の tp で動かないが、BE では動く（#1844）",
     "scores.r.#released_self": "BE の @e の命令の前に、kill した代わりのエンティティを取り除くため、その後は @s で引けない（#1816）"
   }
 }

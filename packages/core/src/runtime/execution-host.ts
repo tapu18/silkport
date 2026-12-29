@@ -21,6 +21,8 @@ export interface EntityTransform {
   position?: Position;
   rotation?: Rotation;
   motion?: Position;
+  /** Part of a `tp`, which leaves an entity that is already killed as it is. NBT writes and `rotate` still change one (#1844). */
+  byTeleport?: true;
 }
 
 /** Execution source carried independently through function and return frames. */
