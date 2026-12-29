@@ -24,6 +24,7 @@ import { isDying } from "./entity-state.ts";
 import { ensureJavaUuid } from "./java-uuid.ts";
 import { isBaby, removeRiders, spawnAged } from "./mob-age.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
+import { isHeldKill } from "./held-kills.ts";
 import { attempt } from "./host-result.ts";
 import { spawnInteraction } from "./interaction.ts";
 import { itemCommands } from "./item-command.ts";
@@ -394,12 +395,12 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       const result = attempt(() => {
         const entity = currentEntity(id);
         if (!entity?.isValid) throw Error("entity is unavailable");
-        applyTransform(entity, transform);
+        if (!transform.byTeleport || !isHeldKill(entity.id)) applyTransform(entity, transform);
       });
       return result.ok ? {success: true, result: 1} : {success: false, error: result.error.message};
     },
     settleTeleport: (id, moved) => {
-      const result = attempt(() => { const entity = currentEntity(id); if (entity?.isValid) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); if (moved) groundTeleported(entity); } });
+      const result = attempt(() => { const entity = currentEntity(id); if (entity?.isValid && !isHeldKill(entity.id)) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); if (moved) groundTeleported(entity); } });
       if (!result.ok) console.warn(`[je2be] entity after tp: ${result.error.message}`);
     },
     spectate: (player, target) => {

@@ -288,7 +288,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 
 この表の 5 種類のあるマスには、Java と同じくブロックを置ける。`marker`・表示の向こうのボタンも押せる（[実測](../findings/04-Script-API/1816-press-and-place.md)）。どちらも擬似プレイヤーでの結果で、実クライアントは未確認。ワールドの下（下限より 16 ブロックを超えて下）にいる個体は、BE では 16 ブロック下に留め、コマンドには Java の座標で答える。BE のコマンドのまま動く行は、留めた座標で見る。
 
-この 5 種類は、`kill @s` の後も同じ関数の中では Java と同じく `@s` として使える（`marker`・`interaction`・`text_display` で実測）。ただし、間に BE のコマンドのまま動く `@e`・`@n`・`@r` の行（`effect` など）があると、その後の `@s` は見つからない。スコアは消えず（[#1162](https://github.com/tapu18/silkport/issues/1162)）、`kill` の後の `tp` でも動く（[#1844](https://github.com/tapu18/silkport/issues/1844)）。
+この 5 種類は、`kill @s` の後も同じ関数の中では Java と同じく `@s` として使える（`marker`・`interaction`・`text_display` で実測）。ただし、間に BE のコマンドのまま動く `@e`・`@n`・`@r` の行（`effect` など）があると、その後の `@s` は見つからない。スコアは消えない（[#1162](https://github.com/tapu18/silkport/issues/1162)）。`kill` の後の `tp` は、Java と同じく成功するが動かさない（[実測](../findings/04-Script-API/1844-killed-executor-tp.md)）。
 
 次の場面では、Java なら何も起きないが、BE では代わりのエンティティが世界に関わる（[実測](../findings/04-Script-API/1768-stand-in-contact.md)）。警告は出ない。
 
