@@ -1,0 +1,423 @@
+{
+ "heads": {
+  "worldborder get": "Syntax error: Unexpected \"worldborder\": at \">>worldborder<< get\"",
+  "tick query": "Syntax error: Unexpected \"tick\": at \">>tick<< query\"",
+  "tick freeze": "Syntax error: Unexpected \"tick\": at \">>tick<< freeze\"",
+  "trigger x": "Syntax error: Unexpected \"trigger\": at \">>trigger<< x\"",
+  "dialog show @a a:b": "Syntax error: Unexpected \"dialog\": at \">>dialog<< show @a a\"",
+  "waypoint list": "Syntax error: Unexpected \"waypoint\": at \">>waypoint<< list\"",
+  "swing @a": "Syntax error: Unexpected \"swing\": at \">>swing<< @a\"",
+  "stopwatch create a:b": "Syntax error: Unexpected \"stopwatch\": at \">>stopwatch<< create a:\"",
+  "fillbiome 0 -60 0 1 -60 1 plains": "Syntax error: Unexpected \"fillbiome\": at \">>fillbiome<< 0 -60 0 1\"",
+  "posteffect list @p": "Syntax error: Unexpected \"posteffect\": at \">>posteffect<< list @p\"",
+  "defaultgamemode survival": "Syntax error: Unexpected \"defaultgamemode\": at \">>defaultgamemode<< survival\"",
+  "teammsg hi": "Syntax error: Unexpected \"teammsg\": at \">>teammsg<< hi\"",
+  "tm hi": "Syntax error: Unexpected \"tm\": at \">>tm<< hi\"",
+  "difficulty": "Syntax error: Unexpected \"\": at \"difficulty>><<\""
+ },
+ "time": {
+  "time set 1000": 1,
+  "time set day": 1,
+  "time set minecraft:day": 1,
+  "time set noon": 1,
+  "time set night": 1,
+  "time set midnight": 1,
+  "time add 100": 1,
+  "time add -100": 1,
+  "time query time": 1,
+  "time query daytime": 1,
+  "time query gametime": 1,
+  "time query day": 1,
+  "time query minecraft:day": "Syntax error: Unexpected \"minecraft:day\": at \"ime query >>minecraft:day<<\"",
+  "time pause": 1,
+  "time resume": 1,
+  "time rate 2": "Syntax error: Unexpected \"rate\": at \"time >>rate<< 2\"",
+  "time of minecraft:overworld add 1": 1,
+  "time of minecraft:overworld pause": 1,
+  "time of minecraft:overworld resume": 1,
+  "time of minecraft:overworld query time": 1,
+  "time of minecraft:the_end query time": 0,
+  "time set no:marker": 0
+ },
+ "clocks": {
+  "minecraft:overworld": {
+   "ok": true,
+   "value": {
+    "name": "minecraft:overworld",
+    "paused": false,
+    "markers": [
+     {
+      "name": "minecraft:sunrise",
+      "time": 23000,
+      "period": 24000
+     },
+     {
+      "name": "minecraft:night",
+      "time": 13000,
+      "period": 24000
+     },
+     {
+      "name": "minecraft:noon",
+      "time": 6000,
+      "period": 24000
+     },
+     {
+      "name": "minecraft:midnight",
+      "time": 18000,
+      "period": 24000
+     },
+     {
+      "name": "minecraft:day",
+      "time": 1000,
+      "period": 24000
+     },
+     {
+      "name": "minecraft:sunset",
+      "time": 12000,
+      "period": 24000
+     }
+    ]
+   }
+  },
+  "minecraft:the_end": {
+   "ok": false,
+   "error": "WorldClockNotFoundError: Failed to find world clock 'minecraft:the_end'."
+  },
+  "minecraft:the_nether": {
+   "ok": false,
+   "error": "WorldClockNotFoundError: Failed to find world clock 'minecraft:the_nether'."
+  },
+  "minecraft:day": {
+   "ok": false,
+   "error": "WorldClockNotFoundError: Failed to find world clock 'minecraft:day'."
+  }
+ },
+ "daytime": {
+  "set": {
+   "absolute": 30000,
+   "timeOfDay": 6000,
+   "day": 1
+  },
+  "markers": {
+   "minecraft:noon": [
+    1,
+    30000
+   ],
+   "minecraft:day": [
+    1,
+    49000
+   ],
+   "minecraft:midnight": [
+    1,
+    42000
+   ],
+   "day": [
+    1,
+    49000
+   ],
+   "noon": [
+    1,
+    30000
+   ]
+  },
+  "ruleDelta": 0,
+  "runDelta": 10
+ },
+ "clockPause": {
+  "minecraft:overworld": {
+   "paused": true,
+   "clockDelta": 0,
+   "absoluteDelta": 0
+  },
+  "minecraft:the_end": "WorldClockNotFoundError: Failed to find world clock 'minecraft:the_end'."
+ },
+ "weather": {
+  "weather rain": 1,
+  "weather rain 100": 1,
+  "weather thunder 100": 1,
+  "weather clear 100": 1,
+  "weather clear": 1,
+  "weather query": 1
+ },
+ "difficulty": [
+  [
+   "peaceful",
+   1,
+   1,
+   "Peaceful"
+  ],
+  [
+   "easy",
+   1,
+   1,
+   "Easy"
+  ],
+  [
+   "normal",
+   1,
+   1,
+   "Normal"
+  ],
+  [
+   "hard",
+   1,
+   1,
+   "Hard"
+  ]
+ ],
+ "stopsound": {
+  "stopsound Probe": 1,
+  "stopsound Probe random.orb": 1,
+  "stopsound Probe no.such.sound": 1,
+  "stopsound Probe minecraft:block.note_block.bell": 1,
+  "stopsound Probe master": 1,
+  "stopsound Probe * random.orb": "Syntax error: Unexpected \"random.orb\": at \"d Probe * >>random.orb<<\"",
+  "stopsound @a[name=nobody]": 0,
+  "stopsound @e[tag=spread]": "Selector must be player-type"
+ },
+ "soundInstance": {
+  "ok": true,
+  "value": {
+   "event": "random.orb"
+  }
+ },
+ "stopMusic": {
+  "ok": true,
+  "value": null
+ },
+ "messages": {
+  "msg Probe hi": 1,
+  "tell Probe hi": 1,
+  "w Probe hi": 1,
+  "msg Probe pigs @e[tag=spread]": 1,
+  "msg @a[name=nobody] hi": 0,
+  "msg @e[tag=spread] hi": "Selector must be player-type",
+  "me hi": 1,
+  "me sees @e[tag=spread]": 1
+ },
+ "spreadplayers": {
+  "spreadplayers 24 24 3 10 @e[tag=spread]": {
+   "result": 1,
+   "at": {
+    "inRange": true,
+    "apart": true,
+    "stacked": false,
+    "centered": true,
+    "y": [
+     -59
+    ]
+   }
+  },
+  "spreadplayers 24 24 3 10 false @e[tag=spread]": "Syntax error: Unexpected \"@e\": at \" 10 false >>@e<<[tag=sprea\"",
+  "spreadplayers 24 24 3 10 under 0 false @e[tag=spread]": "Syntax error: Unexpected \"false\": at \"0 under 0 >>false<< @e[tag=sp\"",
+  "spreadplayers 24 24 3 10 @e[tag=spread] 0": {
+   "result": 1,
+   "at": {
+    "inRange": true,
+    "apart": true,
+    "stacked": false,
+    "centered": true,
+    "y": [
+     -59
+    ]
+   }
+  },
+  "spreadplayers 24.5 24.5 0.5 5.5 @e[tag=spread]": {
+   "result": 1,
+   "at": {
+    "inRange": true,
+    "apart": true,
+    "stacked": false,
+    "centered": true,
+    "y": [
+     -59
+    ]
+   }
+  },
+  "spreadplayers 24 24 0 5 @e[tag=spread]": {
+   "result": 1,
+   "at": {
+    "inRange": true,
+    "apart": true,
+    "stacked": false,
+    "centered": true,
+    "y": [
+     -59
+    ]
+   }
+  },
+  "spreadplayers 24 24 5 5 @e[tag=spread]": 0,
+  "spreadplayers 24 24 9 10 @e[tag=spread]": 1,
+  "spreadplayers 24 24 0 1 @e[tag=nobody]": 0,
+  "roof": {
+   "result": 1,
+   "at": {
+    "inRange": true,
+    "apart": true,
+    "stacked": false,
+    "centered": true,
+    "y": [
+     -48
+    ]
+   }
+  },
+  "roofMaxHeight": {
+   "result": 1,
+   "at": {
+    "inRange": true,
+    "apart": true,
+    "stacked": false,
+    "centered": true,
+    "y": [
+     -59
+    ]
+   }
+  }
+ },
+ "topmost": {
+  "ok": true,
+  "value": [
+   -50,
+   -61
+  ]
+ },
+ "enchant": {
+  "enchant Probe sharpness 3": {
+   "result": 1,
+   "item": [
+    [
+     "sharpness",
+     3
+    ]
+   ]
+  },
+  "enchant Probe minecraft:sharpness 3": {
+   "result": "Syntax error: Unexpected \"minecraft:sharpness\": at \"ant Probe >>minecraft:sharpness<< 3\"",
+   "item": []
+  },
+  "enchant Probe sharpness": {
+   "result": 1,
+   "item": [
+    [
+     "sharpness",
+     1
+    ]
+   ]
+  },
+  "enchant Probe sharpness 6": {
+   "result": 0,
+   "item": []
+  },
+  "enchant Probe protection 1": {
+   "result": 0,
+   "item": []
+  },
+  "enchant Probe sweeping_edge 1": {
+   "result": "Syntax error: Unexpected \"sweeping_edge\": at \"ant Probe >>sweeping_edge<< 1\"",
+   "item": []
+  },
+  "enchant Probe sweeping 1": {
+   "result": "Syntax error: Unexpected \"sweeping\": at \"ant Probe >>sweeping<< 1\"",
+   "item": []
+  },
+  "enchant @e[tag=z] sharpness 1": {
+   "result": 0,
+   "item": []
+  },
+  "emptyHand": 0,
+  "zombieWithSword": 1,
+  "zombieEquippable": {
+   "ok": true,
+   "value": false
+  }
+ },
+ "locate": {
+  "locate biome plains": "Syntax error: Unexpected \"plains\": at \"ate biome >>plains<<\"",
+  "locate biome minecraft:plains": 1,
+  "locate biome desert": "Syntax error: Unexpected \"desert\": at \"ate biome >>desert<<\"",
+  "locate structure village": 0,
+  "locate structure minecraft:village": 0,
+  "locate structure minecraft:village_plains": 0,
+  "locate structure stronghold": 0,
+  "locate poi minecraft:home": 0
+ },
+ "biome": {
+  "ok": true,
+  "value": {
+   "at": "minecraft:plains",
+   "contains": true
+  }
+ },
+ "place": {
+  "place feature minecraft:oak 4 -60 30": "Syntax error: Unexpected \"minecraft:oak\": at \"e feature >>minecraft:oak<< 4 -60 30\"",
+  "place feature oak_tree_feature 4 -60 30": "Syntax error: Unexpected \"oak_tree_feature\": at \"e feature >>oak_tree_feature<< 4 -60 30\"",
+  "place feature minecraft:oak_tree_feature 4 -60 30": 0,
+  "place featurerule minecraft:overworld_surface_oak_tree_feature_rule 4 -60 30": "Syntax error: Unexpected \"minecraft:overworld_surface_oak_tree_feature_rule\": at \"aturerule >>minecraft:overworld_surface_oak_tree_feature_rule<< 4 -60 30\"",
+  "place structure minecraft:village_plains 100 -60 100": 0,
+  "place structure minecraft:trial_chambers 32 -40 32": 0,
+  "place structure minecraft:igloo 4 -60 30": 0,
+  "place jigsaw minecraft:trial_chambers/chamber/end minecraft:entrance 1 20 -60 60": 0,
+  "place template minecraft:igloo/top 4 -60 40": "Syntax error: Unexpected \"template\": at \"place >>template<< minecraft\""
+ },
+ "placeApi": {
+  "java": {
+   "ok": false,
+   "error": "InvalidArgumentError: Invalid value passed to argument [0]. Feature name minecraft:oak cannot be found in the registry"
+  },
+  "unknown": {
+   "ok": false,
+   "error": "InvalidArgumentError: Invalid value passed to argument [0]. Feature name minecraft:no_such cannot be found in the registry"
+  },
+  "jigsaw": {
+   "ok": true,
+   "value": {
+    "max": {
+     "z": 84,
+     "y": 13,
+     "x": 113
+    },
+    "min": {
+     "z": -36,
+     "y": -36,
+     "x": 2
+    }
+   }
+  },
+  "jigsawUnknown": {
+   "ok": false,
+   "error": "PlaceJigsawError: Invalid structure name."
+  }
+ },
+ "waypoint": {
+  "ok": true,
+  "value": {
+   "count": 2,
+   "max": 256,
+   "color": {
+    "blue": 0,
+    "green": 1,
+    "red": 0
+   }
+  }
+ },
+ "playAnimation": {
+  "ok": true,
+  "value": null
+ },
+ "playanimation": {
+  "playanimation @e[tag=z] animation.zombie.attack_bare_hand": 1,
+  "playanimation Probe animation.player.attack.rotations": 1
+ },
+ "form": {
+  "open": "pending",
+  "close": {
+   "ok": true,
+   "value": null
+  },
+  "after": "pending"
+ },
+ "gameMode": {
+  "ok": true,
+  "value": "Adventure"
+ }
+}

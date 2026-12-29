@@ -48,7 +48,7 @@ Java 版のどの要素が統合版（BE）に移るかを、マップ作者・�
 | 初期ゲームルール | 一部対応 | BE に相当するルールを移し、止めてあるスポナーも再現する。`raids`・`max_entity_cramming` などは対応先がなく、Java の既定値から変えた場合に、進行への影響で要対応と注意に分けて理由を出す | 段階2 [#1017] | [ゲームルールの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/638-初期ゲームルール.md)、[判定](compatibility-ledger.md#ゲームルールの判定318) |
 | 初期ゲームモード・難易度・時刻・天候 | 対応済み | 難易度のロックは移らない（警告あり）。専用サーバーでは `server.properties` の難易度が優先された | — | [ワールド設定の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/654-初期ワールド設定.md) |
 | 初期スポーン | 対応済み | 固体ブロックの中を指すときは、Java で立つ高さに上げる（レポートの情報に出す） | — | [Java で立つ高さの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/1766-initial-spawn-in-floor.md) |
-| ワールドボーダー | 未対応 | 保存された範囲の制限は失われる。既定から変えてあれば警告する（段階的な縮小・拡大の途中も含む） | `worldborder` コマンド：段階2 [#388] | [保存形式の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/867-ワールドボーダー.md) |
+| ワールドボーダー | 未対応 | 保存された範囲の制限は失われる。既定から変えてあれば警告する（段階的な縮小・拡大の途中も含む） | `worldborder` コマンドと保存値：段階2 [#1945] | [保存形式の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/867-ワールドボーダー.md) |
 | カスタムボスバー（保存済み） | 未対応 | 失われる。警告なし | 段階2 [#657] | [#657] |
 | 同梱リソースパック | 一部対応 | `item_display` が見せるアイテムのモデルとテクスチャだけを移す。ほかの独自のテクスチャ・モデル・フォント・音は移らない（警告あり）。見た目は未確認 | 段階2 以降 | [同梱パックのモデル](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/1639-resource-pack-models.md)、[設計 5.8](design.md#58-代替エンティティ) |
 | ワールドに保存した構造物 | 一部対応 | LOAD ストラクチャーブロックの名前の切り替え・赤石での起動と、`place template` で配置できる。LOAD では構造物の中のエンティティ、容器の中身と鍵、書見台の本も復元する。`place template` ではこれらが、どちらでも水が失われる（警告あり） | 段階2 [#1071] | [#908] |
@@ -93,7 +93,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `data`（ブロック） | 一部対応 | [容器の `Items`](compatibility/commands.md#容器の中身) を読み書きし、`execute if data block`・`execute store … block` にも使える。飾り壺の `item` は読むだけ。つながった大きいチェスト、名前や説明の読み取り、容器以外の NBT は未対応 | 段階2 [#607] | [容器の実測](findings/04-Script-API/889-container-nbt.md)、[ブロックエンティティの調査](research/block-entity-nbt.md) |
 | アイテム操作（`give`・`clear`・`item`） | 一部対応 | 名前・説明・エンチャント・署名済みの本・独自データ・損傷・`unbreakable`・`can_break`・`can_place_on` は使える。`custom_model_data`・光沢の指定は見た目を変えず、条件で比べる値だけ残す。属性・食べ物などの働きは失われるが、アイテムは渡る（警告あり）。積み重なるアイテムの独自データは説明の見えない部分に入れる（実クライアントでの見え方は未確認）。`clear` の除去数と所持数（上限 0）は `execute store result`・`return run` で Java と同じ値を返す。`item modify` は失敗する | 段階2 [#180] | [アイテム命令](findings/04-Script-API/417-item-commands.md)、[`clear` の結果](findings/05-コマンドの意味の違い/1316-clear-result.md)、[コンポーネント](findings/04-Script-API/895-item-components.md) |
 | ブロック操作（`setblock`・`fill`・`clone`） | 一部対応 | 文のある看板、本を載せた書見台、中身入りの容器は置ける。ほかの NBT 付きの設置は未対応。`strict` も未対応。床・天井のボタンとレバーの向きは、条件と `fill … replace`・`clone … filtered` で区別できる（[対応しない状態](compatibility/commands.md#be-のブロックに残らない状態)） | 段階2 [#574]、[#607] | [3コマンドの調査](findings/05-コマンドの意味の違い/clone-fill-setblock-387.md)、[看板](findings/51-コマンドで設置した看板の文-494/01-コマンドで設置した看板の文-494.md)、[書見台](findings/50-コマンドで置く書見台-495/01-コマンドで置く書見台-495.md) |
-| `tp`・`kill`・`tag`・`effect`・`gamemode`・`time`・`weather`・`difficulty`・`spawnpoint` | 一部対応 | 基本の形は動く。リスポーン時の向き、一部の効果は未対応。粒子の表示だけが変わる `effect give` や、コマンドブロックに残る `effect give` の成否が Java と違う | 段階2 [#1119]、[#1120] | [`kill`・`tag`・`tp`](findings/27-地形とコマンドのブロック状態の対応差-111/17-kill-tag-teleport-をコマンドブロックに残す経路-346.md)、[`effect`](findings/27-地形とコマンドのブロック状態の対応差-111/07-ステータス効果の付与-解除-319.md) |
+| `tp`・`kill`・`tag`・`effect`・`gamemode`・`time`・`weather`・`difficulty`・`spawnpoint` | 一部対応 | 基本の形は動く。リスポーン時の向き、一部の効果は未対応。粒子の表示だけが変わる `effect give` や、コマンドブロックに残る `effect give` の成否が Java と違う | 段階2 [#1119]、[#1120]、[#1942] | [`kill`・`tag`・`tp`](findings/27-地形とコマンドのブロック状態の対応差-111/17-kill-tag-teleport-をコマンドブロックに残す経路-346.md)、[`effect`](findings/27-地形とコマンドのブロック状態の対応差-111/07-ステータス効果の付与-解除-319.md) |
 | `gamerule`・`forceload` | 一部対応 | BE に相当するルールを変更・照会できる（`locator_bar` の照会を除く）。相当するルールがなく影響の小さい設定は成功だけさせる。`forceload` は絶対座標で 100 チャンク未満、最大 10 領域 | 段階2 [#684]・[#1017] | [判定](compatibility-ledger.md#ゲームルールの判定318)、[`forceload`](findings/05-コマンドの意味の違い/462-forceload.md) |
 | `attribute` | 一部対応 | 全部の形と 40 属性の成否・結果値・保存は動く。最大体力・移動速度・攻撃力・防具・落下ダメージなど 9 属性はゲームの動きにも反映する（届く距離は短くする方、安全な落下距離は長くする方だけ）。残り 31 属性は値だけを保持し、レポートに出る。召喚・保存データの `attributes` は未対応 | 段階2 [#1205]、[#1206] | [成否・結果値・反映](findings/05-コマンドの意味の違い/961-attribute.md) |
 | `experience`・`xp` | 一部対応 | `add`・`set`・`query` と負の points は、Java の float の進捗まで含めて Java と同じ値・結果になる。BE は 24791 レベルまでしか持てず、超える行は失敗する。全部のブロックを BE で実行できるチェーンの `add` は BE の `xp` のままで、レベルの増減でレベル内のポイントが四捨五入になる | — | [Java と BE の値](findings/05-コマンドの意味の違い/550-experience.md) |
@@ -102,7 +102,10 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `rotate` | 対応済み | 角度・`facing <位置>`・`facing entity` が動く。mob と marker のピッチは保てない。防具立ては、後から `tp` で向きを変えるとピッチが戻る | 段階2 [#603]、[#604] | [実測](findings/05-コマンドの意味の違い/948-rotate-and-random-selection.md) |
 | `bossbar` | 一部対応 | 全部の形と `execute store … bossbar` の成否・結果値・保存は Java と同じ。表示は、名前と █ を並べた文字をアクションバーに出す近似。`title … actionbar` の文は、ボスバーの下の行に並べる（#1847） | — | [成否・結果値・保存・表示](findings/05-コマンドの意味の違い/949-bossbar.md) |
 | `spectate` | 一部対応 | 成否・追従・解除とプレイヤーの位置は Java と同じ。視点は、対象の目の位置に置いたカメラで近似する。モブ固有の画面効果と、操作による対象の切り替えは再現しない。実クライアントでの見え方は未確認 | — | [成否・追従・解除・カメラ](findings/05-コマンドの意味の違い/1137-spectate.md) |
-| `team`・`ride`・`spreadplayers`・`worldborder`・`enchant`・`msg` など | 未対応 | 実行すると失敗する | 段階2 [#388]、[#179] | [台帳](compatibility-ledger.md) |
+| `spreadplayers`・`enchant`・`msg`・`me` | 未対応 | 実行すると失敗する。BE に近い命令があり、書き換えで対応する予定 | 段階2 [#1941]、[#1943]、[#1944] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
+| `worldborder`・`stopwatch`・`dialog`・`waypoint`・`swing`・`defaultgamemode`・`locate`・`place`（`template` 以外） | 未対応 | 実行すると失敗する。同じ働きの命令が BE にないか、結果が大きく違うため、近似の候補だけを決めた | 段階2 [#1945]、[#1946]、[#1947] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
+| `tick`・`fillbiome`・`posteffect` | 未対応 | 実行すると失敗する。BE に手段がないため、対応する予定はない | — | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
+| `team`・`ride`・`teammsg` など | 未対応 | 実行すると失敗する | 段階2 [#179] | [台帳](compatibility-ledger.md) |
 | サーバー管理用のコマンド（`ban`・`op` など） | 未対応 | 実行すると失敗する | 段階2 [#389] | [#389] |
 | 実行量の上限 | 一部対応 | 1 tick の処理が 4,000 ms（`load` は 5,000 ms）か、1 回の実行で分岐 10,000 を超えると止まる。大量のエンティティを毎 tick 回すマップは遅くなり、上限を超えると止まる | 段階2 [#1008] | [上限の実測](findings/08-性能/1242-branch-budget.md) |
 
@@ -132,7 +135,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `/trigger` の入力 | 一部対応 | BE では `/je2be:trigger <名前>` と入力する。マップ内の案内は自動では直らない（警告あり） | 段階1 [#421]、段階2 [#884] | [入力の実測](findings/04-Script-API/724-player-trigger-input.md) |
 | ホバー | 未対応 | 文字は出るが、重ねたときの説明は落とす（警告あり） | 段階2 [#184] | [テキスト成分](text-components.md#成分ごとの扱い) |
 | サイドバーなどのスコア表示 | 一部対応 | 目的名と数値を出せる。チーム別の表示欄、ハート表示、保持者の別名は反映しない | 段階2 [#787]、[#810] | [表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
-| 音 | 一部対応 | バニラの音の多くを対応表で置き換える。音のカテゴリは落とす。独自の音と `stopsound` は未対応。聞こえ方は未確認 | 段階2 [#189]、[#388] | [ID 対応表の出典](id-mapping-sources.md)、[台帳](compatibility-ledger.md) |
+| 音 | 一部対応 | バニラの音の多くを対応表で置き換える。音のカテゴリは落とす。独自の音と `stopsound` は未対応。聞こえ方は未確認 | 段階2 [#189]、[#1940] | [ID 対応表の出典](id-mapping-sources.md)、[台帳](compatibility-ledger.md) |
 | 粒子 | 一部対応 | 1 個をその場に出す形だけ近い粒子に置き換える。色・個数・拡散・速度・表示対象のどれかを指定した行は失敗する | 段階2 [#135]、[#147]、[#188] | [#135] |
 | 変換レポート | 一部対応 | 移せない箇所を Java の座標・ファイル・行と理由つきで Markdown と JSON に出す。この一覧で「警告なし」とした欠落は出ない。警告がないことは動作の保証ではない | — | [設計 5.11](design.md#511-変換レポート)、[集計の実測](findings/10-変換の通し-Java-26-3-Chunker-1-21-0-BDS-1-26-63-1/643-report-summary.md) |
 
@@ -150,7 +153,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#187]: https://github.com/tapu18/silkport/issues/187
 [#188]: https://github.com/tapu18/silkport/issues/188
 [#189]: https://github.com/tapu18/silkport/issues/189
-[#388]: https://github.com/tapu18/silkport/issues/388
 [#389]: https://github.com/tapu18/silkport/issues/389
 [#392]: https://github.com/tapu18/silkport/issues/392
 [#421]: https://github.com/tapu18/silkport/issues/421
@@ -198,3 +200,11 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1206]: https://github.com/tapu18/silkport/issues/1206
 [#1207]: https://github.com/tapu18/silkport/issues/1207
 [#1213]: https://github.com/tapu18/silkport/issues/1213
+[#1940]: https://github.com/tapu18/silkport/issues/1940
+[#1941]: https://github.com/tapu18/silkport/issues/1941
+[#1942]: https://github.com/tapu18/silkport/issues/1942
+[#1943]: https://github.com/tapu18/silkport/issues/1943
+[#1944]: https://github.com/tapu18/silkport/issues/1944
+[#1945]: https://github.com/tapu18/silkport/issues/1945
+[#1946]: https://github.com/tapu18/silkport/issues/1946
+[#1947]: https://github.com/tapu18/silkport/issues/1947

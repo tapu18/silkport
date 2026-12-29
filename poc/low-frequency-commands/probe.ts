@@ -26,7 +26,6 @@ async function probe(): Promise<void> {
   const player = spawnSimulatedPlayer({ x: 8.5, y: -59, z: 8.5, dimension: dim() }, P, GameMode.Creative) as unknown as Player;
   await system.waitTicks(40);
   const pigs = [0, 1, 2].map(i => summon("minecraft:pig", "spread", 2.5 + i * 2, 2.5));
-  const zombie = summon("minecraft:zombie", "z", 12.5, 2.5);
 
   // 1. Java の命令名が BE にあるか
   commands("heads", [
@@ -38,13 +37,19 @@ async function probe(): Promise<void> {
   commands("time", [
     "time set 1000", "time set day", "time set minecraft:day", "time set noon", "time set night", "time set midnight", "time add 100", "time add -100",
     "time query time", "time query daytime", "time query gametime", "time query day", "time query minecraft:day", "time pause", "time resume", "time rate 2",
-    "time of minecraft:overworld add 1", "time of minecraft:overworld pause", "time of minecraft:overworld query time",
+    "time of minecraft:overworld add 1", "time of minecraft:overworld pause", "time of minecraft:overworld resume", "time of minecraft:overworld query time", "time of minecraft:the_end query time", "time set no:marker",
   ]);
   const clock = (name: string) => attempt(() => { const c = world.getClock(name); return { name: c.name, paused: c.isPaused, markers: c.timeMarkers.map(m => ({ name: m.name, time: m.time, period: m.period })) }; });
   say("clocks", Object.fromEntries(["minecraft:overworld", "minecraft:the_end", "minecraft:the_nether", "minecraft:day"].map(n => [n, clock(n)])));
   const daytime = () => ({ absolute: world.getAbsoluteTime(), timeOfDay: world.getTimeOfDay(), day: world.getDay() });
   world.setAbsoluteTime(30_000);
   const set = daytime();
+  // Java と同じ起点（30000 = 2 日目の noon ちょうど）から、時刻名で設定した後の合計時刻
+  const markers = Object.fromEntries(["minecraft:noon", "minecraft:day", "minecraft:midnight", "day", "noon"].map(marker => {
+    world.setAbsoluteTime(30_000);
+    return [marker, [run(`time set ${marker}`), world.getAbsoluteTime()]];
+  }));
+  world.setAbsoluteTime(30_000);
   // 時計を止める：gamerule と WorldClock.isPaused
   world.gameRules.doDayLightCycle = false;
   await system.waitTicks(1);
@@ -56,7 +61,7 @@ async function probe(): Promise<void> {
   const runBefore = world.getAbsoluteTime();
   await system.waitTicks(10);
   const runDelta = world.getAbsoluteTime() - runBefore;
-  say("daytime", { set, ruleDelta, runDelta });
+  say("daytime", { set, markers, ruleDelta, runDelta });
   const paused: Record<string, unknown> = {};
   for (const name of ["minecraft:overworld", "minecraft:the_end"]) {
     try {
@@ -73,6 +78,9 @@ async function probe(): Promise<void> {
   commands("weather", ["weather rain", "weather rain 100", "weather thunder 100", "weather clear 100", "weather clear", "weather query"]);
   say("difficulty", (["peaceful", "easy", "normal", "hard"] as const).map(d => [d, run(`difficulty ${d}`), run(`difficulty ${d}`), world.getDifficulty()]));
   run("difficulty easy");
+  // peaceful で消えるので、難易度を試した後に出す
+  const zombie = summon("minecraft:zombie", "z", 12.5, 2.5);
+  await system.waitTicks(5);
 
   // 3. stopsound
   commands("stopsound", [
@@ -129,7 +137,7 @@ async function probe(): Promise<void> {
   // 8. place
   commands("place", [
     "place feature minecraft:oak 4 -60 30", "place feature oak_tree_feature 4 -60 30", "place feature minecraft:oak_tree_feature 4 -60 30", "place featurerule minecraft:overworld_surface_oak_tree_feature_rule 4 -60 30",
-    "place structure minecraft:village_plains 100 -60 100", "place structure minecraft:trial_chambers 100 -60 100", "place structure minecraft:igloo 4 -60 30",
+    "place structure minecraft:village_plains 100 -60 100", "place structure minecraft:trial_chambers 32 -40 32", "place structure minecraft:igloo 4 -60 30",
     "place jigsaw minecraft:trial_chambers/chamber/end minecraft:entrance 1 20 -60 60", "place template minecraft:igloo/top 4 -60 40",
   ]);
   say("placeApi", {

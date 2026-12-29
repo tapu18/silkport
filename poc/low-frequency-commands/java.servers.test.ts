@@ -9,7 +9,7 @@ const file = new URL("./results.java.json", import.meta.url);
 
 it("records the results of the low-frequency commands", async () => {
   const java = await startScenarioJava(undefined, undefined, options => JavaServer.startCarpet(options));
-  const results: Record<string, Record<string, unknown>> = {};
+  const results: Record<string, [string, number, number, string][]> = {};
   try {
     const exec = async (command: string) => (await java.exec(command)).trim();
     await exec("scoreboard objectives add r dummy");
@@ -19,19 +19,19 @@ it("records the results of the low-frequency commands", async () => {
     for (let i = 0; i < 3; i++) await exec(`summon pig ${2.5 + i * 2} -60 2.5 {Tags:["spread"],NoAI:1b}`);
     await exec('summon zombie 12.5 -60 2.5 {Tags:["z"],NoAI:1b,PersistenceRequired:1b}');
     const score = async (name: string) => Number(/has (-?\d+)/.exec(await exec(`scoreboard players get ${name} r`))?.[1] ?? NaN);
-    /** [成否, 結果の値, メッセージ] */
+    /** [命令, 成否, 結果の値, メッセージ]。同じ命令を続けて打つことがあるので配列にする。乱数・計測値を含む部分は落とす */
     const record = async (group: string, commands: string[]) => {
-      results[group] = {};
+      results[group] = [];
       for (const command of commands) {
         await exec("scoreboard players set s r -99");
         await exec("scoreboard players set v r -99");
         const message = await exec(`execute store success score s r store result score v r run ${command}`);
-        results[group][command] = [await score("s"), await score("v"), message.replace(/[\d.]+ ms/g, "<ms>").slice(0, 160)];
+        results[group].push([command, await score("s"), await score("v"), message.replace(/ with an average distance.*| \(too many entities.*|Average time per tick.*/s, "").slice(0, 160)]);
       }
     };
     await record("time", [
-      "time set 30000", "time query time", "time query minecraft:day", "time query minecraft:day repetition", "time query gametime".replace("gametime", "minecraft:moon"),
-      "time set minecraft:noon", "time query time", "time add 100", "time add -100", "time set minecraft:day", "time query time", "time pause", "time pause", "time resume", "time resume", "time rate 2", "time rate 1",
+      "time set 30000", "time query time", "time query minecraft:day", "time query minecraft:day repetition", "time query minecraft:moon",
+      "time set minecraft:noon", "time query time", "time add 100", "time add -100", "time set minecraft:day", "time query time", "time set 30000", "time set minecraft:midnight", "time query time", "time pause", "time pause", "time resume", "time resume", "time rate 2", "time rate 1",
       "time of minecraft:the_end set 5", "time of minecraft:the_end query time", "time of minecraft:overworld query time",
     ]);
     await record("weatherAndDifficulty", ["weather rain", "weather rain 100", "weather clear", "difficulty hard", "difficulty hard", "difficulty", "difficulty easy", "difficulty", "defaultgamemode adventure", "defaultgamemode adventure"]);
@@ -57,6 +57,6 @@ it("records the results of the low-frequency commands", async () => {
       "posteffect list Probe", "posteffect add Probe minecraft:invert", "posteffect add Probe minecraft:invert", "posteffect list Probe", "posteffect remove Probe minecraft:invert", "posteffect clear Probe",
     ]);
   } finally { await java.stop(); }
-  if (process.env.JE2BE_LOW_FREQUENCY_RECORD) writeFileSync(file, `${JSON.stringify(results).replace(/"([a-zA-Z]+)":\{/g, '\n "$1": {').replace(/\],"/g, '],\n  "')}\n`);
+  if (process.env.JE2BE_LOW_FREQUENCY_RECORD) writeFileSync(file, `{\n${Object.entries(results).map(([group, rows]) => ` "${group}": [\n${rows.map(row => `  ${JSON.stringify(row)}`).join(",\n")}\n ]`).join(",\n")}\n}\n`);
   expect(results).toEqual(JSON.parse(readFileSync(file, "utf8")));
 }, 180_000);
