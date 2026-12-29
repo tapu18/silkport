@@ -170,6 +170,10 @@ const unclickable = ["minecraft:arrow"];
  * what `SimulatedPlayer.interact` hits, except for a boat (docs/findings/04-Script-API/1837-line-of-sight.md).
  */
 function inTheWay(player: Player, aim: Vector3, target: Block | Entity): string | undefined {
+  // What is only told must not fail the operation, such as at the edge of the loaded chunks.
+  try { return firstOnSight(player, aim, target); } catch { return undefined; }
+}
+function firstOnSight(player: Player, aim: Vector3, target: Block | Entity): string | undefined {
   const from = player.getHeadLocation(), to = {x: aim.x - from.x, y: aim.y - from.y, z: aim.z - from.z}, length = Math.hypot(to.x, to.y, to.z);
   if (!length) return undefined;
   const maxDistance = length + 1, {dimension} = player;

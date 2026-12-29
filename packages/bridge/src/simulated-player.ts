@@ -169,7 +169,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
   }
   let ok = false, error, ray;
   try {
-    if (request.op === "press_ray") { ray = pressByRay(request.block); ok = true; }
+    if (request.op === "press_ray") { ok = true; ray = false; ray = pressByRay(request.block); }
     else if (request.op === "press") { player.lookAtBlock(request.block); ok = player.interactWithBlock(request.block); }
     else if (request.op === "attack") ok = player.attackEntity(world.getEntity(request.id));
     else if (request.op === "break") { player.lookAtBlock(request.block); ok = player.breakBlock(request.block); }
