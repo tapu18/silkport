@@ -47,6 +47,9 @@ const compared = [
 const shown: readonly (readonly [line: string, real: number])[] = [
   ['summon marker 5.5 100 5.5 {Tags:["s","s1"],data:{n:1},Rotation:[90f,0f],CustomName:"kept"}', 0],
   ["scoreboard players set @e[tag=s1] o 5", 0],
+  // Nothing rides it, and it rides nothing.
+  ["execute as @e[tag=s1] on passengers run tag @s add never", 0],
+  ["execute as @e[tag=s1] on vehicle run tag @s add never", 0],
   ['summon marker 6.5 100 5.5 {Tags:["s","s2","dead"]}', 0],
   ["kill @e[tag=dead]", 0],
   // Bedrock selects.
