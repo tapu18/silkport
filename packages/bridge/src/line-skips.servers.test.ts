@@ -14,14 +14,16 @@ beforeAll(async () => {
   const { java } = JSON.parse(readFileSync(join(repoRoot, "tools/servers.json"), "utf8")) as { java: { version: string } };
   await setupJavaGrammar(javaGrammarSources().find(({ version }) => version === java.version)!);
   converted = await buildConvertedWorld({
-    id: "test/line-skips", description: "line skips", setup: ["scoreboard objectives add skips dummy", "setblock 2 -60 2 minecraft:stone", "summon minecraft:armor_stand 4 -60 4 {NoGravity:1b,Tags:[\"stand\"]}"], actions: [], observe: {},
+    id: "test/line-skips", description: "line skips", setup: ["scoreboard objectives add skips dummy", "setblock 2 -60 2 minecraft:stone", "summon minecraft:armor_stand 4 -60 4 {NoGravity:1b,Tags:[\"stand\"]}",
+      "setblock 6 -60 6 minecraft:stone_pressure_plate", "summon minecraft:marker 6.5 -60 6.5 {Tags:[\"plate\"]}"], actions: [], observe: {},
     datapack: {
       functions: {
-        "skips:tick": ["scoreboard players add #ticks skips 1", "say skips", "function skips:quiet"],
+        "skips:tick": ["scoreboard players add #ticks skips 1", "say skips", "execute if score #lift skips matches 1 run tp @e[type=minecraft:marker,tag=plate] 6.5 -59.8 6.5", "function skips:quiet"],
         "skips:quiet": [
           "execute if block 2 -60 2 minecraft:dirt run scoreboard players set #block skips 1",
           "execute if entity @e[type=minecraft:armor_stand,tag=stand,x=8,y=-60,z=4,distance=..1] run scoreboard players set #moved skips 1",
           "execute if entity @e[type=minecraft:armor_stand,tag=other] run scoreboard players set #tagged skips 1",
+          "execute if entity @e[type=minecraft:marker,tag=plate,x=6.5,y=-59.8,z=6.5,distance=..0.05] run scoreboard players set #lifted skips 1",
           "execute if score #tampered skips matches 1 run scoreboard players set #seen skips 1",
         ],
       },
@@ -49,7 +51,9 @@ const run = async (skipLines: SkipSwitch, change?: (bds: BedrockServer) => Promi
 /** The probe of "skip" only reads the counts, so it shows what a converted world does by itself. */
 it.each(["skip", "off"] as const)("sees what Bedrock changes, with the lines that change nothing left out unless switched off: %s", async mode => {
   const { counts, failure } = await run(mode, async bds => {
-    for (const [command, holder] of [["setblock 2 -60 2 dirt", "#block"], ["tp @e[type=armor_stand,tag=stand] 8 -60 4", "#moved"], ["tag @e[type=armor_stand,tag=stand] add other", "#tagged"]] as const) {
+    for (const [command, holder] of [["setblock 2 -60 2 dirt", "#block"], ["tp @e[type=armor_stand,tag=stand] 8 -60 4", "#moved"], ["tag @e[type=armor_stand,tag=stand] add other", "#tagged"],
+      // Bedrock has the marker above the plate at the same height for both of its heights in Java (#1878).
+      ["scoreboard players set #lift skips 1", "#lifted"]] as const) {
       const seen = async () => (await bds.exec(`scoreboard players test ${holder} skips 1 1`)).result?.successCount === 1;
       expect(await seen(), holder).toBe(false);
       await bds.exec(command);

@@ -30,6 +30,9 @@ export function vehicleOf(entity: Entity): Entity | undefined {
   return isDisplayType(vehicle.typeId) && vehicle.getComponent("minecraft:health")?.currentValue === 0 ? undefined : vehicle;
 }
 
+/** Whether the entity may ride a display. */
+export const isDisplayRider = (id: string): boolean => riders.size > 0 && riders.has(id);
+
 /**
  * Java moves a passenger at once with its vehicle, Bedrock in the next tick. The position of a rider is that of its
  * display. Undefined for everything else, which costs a set lookup for the entities a selector lists.
