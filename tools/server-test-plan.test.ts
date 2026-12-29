@@ -205,6 +205,8 @@ describe("server-test matrix", () => {
       expect(workflow).toContain("PERIODIC: ${{ inputs.periodic }}");
       // 使い回しの検証モード（#1517）は定期だけ。夜間は製品と同じ動きで流す
       expect(workflow).toContain(`JE2BE_VERIFY_REUSE: \${{ (inputs.periodic || (github.event_name == 'schedule' && github.event.schedule != '${nightlyCron}')) && '1' || '' }}`);
+      // 定期では、飛ばすはずの行も動かして比べる（#1881）
+      expect(workflow).toContain(`JE2BE_SKIP_LINES: \${{ inputs.skip_lines || (inputs.periodic || (github.event_name == 'schedule' && github.event.schedule != '${nightlyCron}')) && 'check' || '' }}`);
       expect(workflow).toContain("PR_NUMBER: ${{ github.event.pull_request.number }}");
     });
   });

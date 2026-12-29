@@ -1,7 +1,7 @@
 import type { CommandIR, EntityHint, ExecutionContext, ExecutionHost, RuntimeEntity, RuntimeState } from "@je2be/core/host";
 import type { UnchangedLines } from "../../../bridge/src/probe-contract.ts";
-import type { RuntimeSession } from "../main.js";
-import { namedTags, usesPosition } from "./line-source.ts";
+import type { usesPosition as UsesPosition, RuntimeSession } from "../main.js";
+import { namedTags } from "./named-tags.ts";
 import { encodeNbt } from "./snapshot.ts";
 
 // How many function lines read the same state as in the previous tick (#1518). Nothing is skipped: every line runs, and
@@ -104,9 +104,9 @@ export interface LineTracer {
 /**
  * Recording what a line reads costs more than the line, and some of that cost cannot be told from the line's own time. So
  * after `traced` ticks the recording stops, and the following ticks only take the time of each line. The result shares
- * that time among the classes that the same line had while it was recorded.
+ * that time among the classes that the same line had while it was recorded. `usesPosition` is the one of the runtime.
  */
-export function lineTracer(session: RuntimeSession, traced: number): LineTracer {
+export function lineTracer(session: RuntimeSession, traced: number, usesPosition: typeof UsesPosition): LineTracer {
   const {state} = session, host = state.host as unknown as Record<string, unknown>;
   const core = (globalThis as unknown as {je2beCore?: Core}).je2beCore;
   if (!core) throw Error("the runtime has no line hooks (packages/bridge/src/line-hooks.ts)");

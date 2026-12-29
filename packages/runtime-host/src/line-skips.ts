@@ -1,8 +1,8 @@
-import type { CommandIR, EntityHint, ExecutionContext, ExecutionHost, NbtTag, Outcome, RuntimeEntity, RuntimeState } from "@je2be/core/host";
-import type { LineSkipper } from "../probe-hooks.ts";
+import type { CommandIR, EntityHint, ExecutionContext, ExecutionHost, LineObserver, NbtTag, Outcome, RuntimeEntity, RuntimeState } from "@je2be/core/host";
 import { usesPosition } from "./line-source.ts";
+import type { SelectionObserver } from "./selected-targets.ts";
 
-// Leave out function lines that would change nothing (#1593, an experiment that converted worlds do not have).
+// Leave out function lines that would change nothing (#1593). On in every converted world (#1881).
 //
 // A line that changed nothing is kept with everything it read. A write drops the lines that read what it changed, and the
 // lines that called them, so a kept line costs one lookup. Whether a line is left out is decided when its turn comes: the
@@ -307,7 +307,8 @@ export interface SkipOptions {
   limits?: Partial<typeof LIMITS>;
 }
 
-export class LineSkips implements LineSkipper {
+/** Works between `begin` and `end` of a tick. */
+export class LineSkips implements LineObserver, SelectionObserver {
   readonly counts: SkipCounts = {ticks: 0, ran: 0, unkept: 0, paused: 0, pauses: 0, rests: 0, rested: 0, skipped: 0, checked: 0, mismatches: 0, reads: 0, linked: 0, changes: 0, dropped: 0, spelled: 0, compared: 0, listings: 0, settles: 0,
     kept: 0, valid: 0, cells: 0, links: 0, ms: {start: 0, settle: 0, tell: 0, list: 0}, reasons: {}, causes: {}, kinds: {}, spent: {}};
   readonly #options: SkipOptions;
@@ -408,12 +409,15 @@ export class LineSkips implements LineSkipper {
     for (const line of this.#suspects) if (this.counts.ticks - line.since > this.#limits.tried) { this.#suspects.delete(line); this.#judge(line); }
   }
   end(): void { this.#ticking = false; this.#frame = undefined; }
+  /** Run work of the session that is not the running line's, such as projecting scores. */
   aside<T>(run: () => T): T {
     const frame = this.#frame;
     this.#frame = undefined;
     try { return run(); } finally { this.#frame = frame; }
   }
+  /** Something outside the host operations may have changed the world. */
   worldChanged(): void { if (!this.#writing) this.#soil(ALL); }
+  /** The entity with this ID has another one now (#1877), also while a host operation runs. */
   replaced(id: string): void {
     this.#replaced.add(id);
     // What the running lines read of the old ID tells them nothing any more.
@@ -471,6 +475,8 @@ export class LineSkips implements LineSkipper {
 
   /** The record that takes what is read now. One that will not be kept needs nothing. */
   get #reader(): Kept | undefined { const kept = this.#frame?.kept; return kept?.running && kept.quiet ? kept : undefined; }
+  /** The running line, when the storage it asks for is its own. Outside ticks, in chains and inside an operation that writes, nobody tells what becomes of it. */
+  get #telling(): Frame | undefined { return this.#following ? this.#frame : undefined; }
   get #following(): boolean { return this.#ticking && this.#writing === 0; }
 
   enter(ir: CommandIR, context: ExecutionContext, keep: boolean, name: string, number: number): Outcome | undefined {
@@ -790,8 +796,10 @@ export class LineSkips implements LineSkipper {
     const {storage, advancements} = state, {get, writable} = storage;
     this.#storageOf = id => get.call(storage, id) as NbtTag | undefined;
     storage.get = id => {
-      const frame = this.#frame;
-      if (frame) {
+      const frame = this.#telling;
+      // `data remove` and Bedrock implementations change what they got.
+      if (!frame) this.#tellStorage(id, [""]);
+      else {
         const use = this.#use(frame.ir);
         this.#noteStorage(id, use);
         if (use.target?.id === id && use.target.op === "remove") (frame.storage ??= []).push(id);
@@ -799,7 +807,7 @@ export class LineSkips implements LineSkipper {
       return get.call(storage, id);
     };
     storage.writable = id => {
-      const frame = this.#frame;
+      const frame = this.#telling;
       if (!frame) this.#tellStorage(id, [""]);
       else {
         const use = this.#use(frame.ir), stored = use.stores.get(id);

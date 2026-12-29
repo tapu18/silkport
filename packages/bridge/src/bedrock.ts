@@ -5,7 +5,7 @@ import { SCRIPT_API_VERSION } from "@je2be/converter";
 import { nbt, readBedrockLevelDat, writeBedrockLevelDat } from "@je2be/core";
 import { installPackProbe } from "./pack-probe.ts";
 import { paths } from "./paths.ts";
-import type { ClosureCounts } from "./probe-contract.ts";
+import type { ClosureCounts, SkipAnswer, SkipSwitch } from "./probe-contract.ts";
 import { ServerProcess } from "./process.ts";
 import { DirLock, freeBedrockPorts } from "./resources.ts";
 
@@ -28,10 +28,10 @@ export interface BedrockStartOptions {
    */
   verifyReuse?: boolean;
   /**
-   * 変換したワールドのランタイムで、何も変えない関数の行を飛ばす（"skip"）か、飛ばすはずの行も動かして比べる（"check"）（#1593 の試作）。
-   * "check" で違いがあれば stop と restart が失敗する
+   * 変換したワールドのランタイムは、何も変えない関数の行を飛ばす（#1593、既定で有効 #1881）。"off" は全部の行を動かし、"check" は飛ばすはずの行も
+   * 動かして比べる。"skip" は既定のまま。どれも停止時に数を出し、指定と違う動き方か、"check" で違いがあれば stop と restart が失敗する
    */
-  skipLines?: "skip" | "check" | undefined;
+  skipLines?: SkipSwitch | undefined;
   /**
    * 変換したワールドのランタイムは、関数の行をクロージャに組み立てて動かす（#1627、既定で有効 #1718）。false は解釈に戻す。
    * true は既定のまま、停止時に組み立てた行の数を出し、クロージャが入っていなければ stop と restart が失敗する
@@ -41,11 +41,11 @@ export interface BedrockStartOptions {
 
 /** 使い回しの検証モードで流す指定か（定期の全件。docs/runtime-architecture.md「使い回しの検証モード」） */
 export const verifyReuse = (): boolean => process.env.JE2BE_VERIFY_REUSE === "1";
-/** #1593 の切り替えを入れて流す指定。JE2BE_SKIP_LINES=skip か check */
-export const skipLines = (): "skip" | "check" | undefined => {
+/** 何も変えない行を飛ばすのをやめる（JE2BE_SKIP_LINES=off）、飛ばすはずの行も動かして比べる（check）、数だけを出す（skip）の指定。なければ製品の既定のまま */
+export const skipLines = (): SkipSwitch | undefined => {
   const value = process.env.JE2BE_SKIP_LINES;
-  if (value && value !== "skip" && value !== "check") throw new Error("JE2BE_SKIP_LINES は skip か check");
-  return value ? value as "skip" | "check" : undefined;
+  if (value && value !== "off" && value !== "skip" && value !== "check") throw new Error("JE2BE_SKIP_LINES は off か skip か check");
+  return value ? value as SkipSwitch : undefined;
 };
 /** 関数を解釈に戻すか（JE2BE_CLOSURES=0）、クロージャの件数を出すか（1）の指定。なければ製品の既定のまま */
 export const closures = (): boolean | undefined => {
@@ -53,8 +53,8 @@ export const closures = (): boolean | undefined => {
   if (value && value !== "0" && value !== "1") throw new Error("JE2BE_CLOSURES は 0 か 1");
   return value ? value === "1" : undefined;
 };
-/** 使い回しの検証か行を飛ばす切り替えのために、続けて行う操作を 1 つの tick の中で呼ぶか */
-export const reusesInTick = (): boolean => verifyReuse() || skipLines() !== undefined;
+/** 使い回しか、飛ばす行の検証のために、続けて行う操作を 1 つの tick の中で呼ぶか */
+export const reusesInTick = (): boolean => verifyReuse() || skipLines() === "skip" || skipLines() === "check";
 const SKIPS = { mismatch: "JE2BE_SKIP_MISMATCH ", counts: "JE2BE_SKIP_COUNTS ", request: "je2be:skips" };
 const CLOSURES = { counts: "JE2BE_CLOSURE_COUNTS ", request: "je2be:closures" };
 const REUSE = { mismatch: "JE2BE_REUSE_MISMATCH ", counts: "JE2BE_REUSE_COUNTS ", request: "je2be:reuse" };
@@ -371,16 +371,28 @@ export class BedrockServer {
   /** 検証モード（#1517・#1593）の結果を読む。比べた回数を記録し、不一致か、回数を読めなかった理由を返す。 */
   private async reuseProblem(): Promise<string | undefined> {
     return await this.probeProblem(this.opts.verifyReuse, REUSE, "使い回した値が取り直した値と違う（#1517）")
-      ?? await this.probeProblem(this.opts.skipLines !== undefined, SKIPS, "飛ばすはずの行が、覚えた結果と違った（#1593）")
+      ?? await this.skipProblem()
       ?? await this.closureProblem();
   }
   private async probeProblem(on: boolean | undefined, marks: typeof REUSE, message: string): Promise<string | undefined> {
     if (!on) return undefined;
     try { await this.probeCounts(marks); } catch (error) { return `検証の結果を読めない: ${error}`; }
+    return this.mismatches(marks, message);
+  }
+  private mismatches(marks: { mismatch: string }, message: string): string | undefined {
     const found = this.proc.lines.filter((l) => l.includes(marks.mismatch)).map((l) => l.slice(l.indexOf(marks.mismatch) + marks.mismatch.length));
     return found.length ? `${message}\n${found.join("\n")}` : undefined;
   }
 
+  /** 行を飛ばすか（#1881）が、起動したランタイムで指定どおりだったか。"check" では違いもなかったか。 */
+  private async skipProblem(): Promise<string | undefined> {
+    const { skipLines } = this.opts;
+    if (skipLines === undefined) return undefined;
+    try {
+      if ((JSON.parse(await this.probeCounts(SKIPS)) as SkipAnswer).on !== (skipLines !== "off")) return `行を飛ばすかが指定（${skipLines}）と違う（#1881）`;
+    } catch (error) { return `飛ばした行の数を読めない: ${error}`; }
+    return this.mismatches(SKIPS, "飛ばすはずの行が、覚えた結果と違った（#1593）");
+  }
   /** クロージャ（#1627）の有無が、起動したランタイムで指定どおりだったか。 */
   private async closureProblem(): Promise<string | undefined> {
     const { closures } = this.opts;
