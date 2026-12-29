@@ -327,6 +327,8 @@ export class LineSkips implements LineSkipper {
   /** Stands for the record of a line that has none. */
   readonly #none = new Kept(newLine(false, 0, LIMITS), {position: [0, 0, 0], rotation: [0, 0], anchor: "feet", dimension: ""}, false);
   #ticking = false;
+  /** IDs of this tick that now belong to another ID. Lines that still run as one are not kept: their records would follow the old ID. */
+  readonly #replaced = new Set<string>();
   /** Depth of running host operations that write. Lines inside one are not followed. */
   #writing = 0;
   /** What may have changed since it was compared, as in `effects`, and the part of it that the runtime itself may have changed. */
@@ -390,6 +392,7 @@ export class LineSkips implements LineSkipper {
 
   begin(): void {
     this.#ticking = true;
+    this.#replaced.clear();
     this.#frame = undefined;
     this.#writing = 0;
     this.#dirty = ALL;
@@ -407,6 +410,12 @@ export class LineSkips implements LineSkipper {
     try { return run(); } finally { this.#frame = frame; }
   }
   worldChanged(): void { if (!this.#writing) this.#soil(ALL); }
+  replaced(id: string): void {
+    this.#replaced.add(id);
+    // What the running lines read of the old ID tells them nothing any more.
+    for (let frame = this.#frame; frame; frame = frame.caller) frame.kept.quiet = false;
+    this.#soil(ENTITIES);
+  }
   #soil(groups: number): void { this.#dirty |= groups; this.#soiled |= groups; }
 
   // Whether keeping a line pays
@@ -464,10 +473,11 @@ export class LineSkips implements LineSkipper {
     if (!this.#following) return;
     const caller = this.#frame, line = keep ? this.#line(ir) : undefined;
     // Below a line that is verified, every line is followed.
-    if (line && line.until > this.counts.ticks && !caller?.hidden) {
-      this.counts.paused++;
+    const replaced = context.executor !== undefined && this.#replaced.has(context.executor);
+    if (replaced || line && line.until > this.counts.ticks && !caller?.hidden) {
+      if (!replaced) this.counts.paused++;
       if (caller) caller.kept.quiet = false;
-      this.#frame = {kept: this.#none, ir, caller, storage: undefined, hidden: false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: "paused"};
+      this.#frame = {kept: this.#none, ir, caller, storage: undefined, hidden: caller?.hidden ?? false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: replaced ? "replaced executor" : "paused"};
       return;
     }
     if (line?.until) { line.until = 0; line.since = this.counts.ticks; }

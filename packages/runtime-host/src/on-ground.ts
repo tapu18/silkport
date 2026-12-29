@@ -1,6 +1,7 @@
 import type { Entity, Vector3 } from "@minecraft/server";
 import { isDisplayType } from "@je2be/core/host";
 import { javaLocation } from "./above-plates.ts";
+import { whenGone } from "./pending-markers.ts";
 
 // Java's `OnGround` of the entities without physics (#1481). They never look at the ground: the flag keeps its saved
 // value until a `tp` sets it. Bedrock reports `isOnGround` for the stand-ins even in the air.
@@ -43,3 +44,4 @@ export function keepOnGround(entity: Entity, move: () => void): void {
 }
 
 export const forgetOnGround = (id: string): void => { grounded.delete(id); };
+whenGone(forgetOnGround);

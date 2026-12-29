@@ -11,7 +11,9 @@ import { settleAbovePlates } from "./above-plates.ts";
 import { frameRotation, settleFrame } from "./frames.ts";
 import { forgetOnGround, keepOnGround, onGround } from "./on-ground.ts";
 import { readPaintingField, settlePainting, writePaintingVariant } from "./paintings.ts";
+import { whenGone } from "./pending-markers.ts";
 import { probeHooks } from "./probe-hooks.ts";
+import { presentEntity } from "./replaced-entities.ts";
 import { system, world, type Entity } from "@minecraft/server";
 
 export const javaUuidProperty = "je2be:java_uuid";
@@ -347,6 +349,7 @@ let keeping = false;
 /** Start keeping, until `endCustomData`. */
 export function beginCustomData(): void { kept.clear(); keeping = true; }
 export function endCustomData(): void { kept.clear(); keeping = false; }
+whenGone(id => { kept.delete(id); });
 /** Run a Bedrock implementation, which can write dynamic properties itself at any point. Nothing is kept meanwhile. */
 export function changingCustomData<T>(run: () => T): T {
   const outer = keeping;
@@ -363,7 +366,7 @@ export function keptData(id: string): FieldRead | undefined {
   const {entity, data, field} = known;
   if (!entity.isValid) { kept.delete(id); return; }
   probeHooks.reuse?.hit("entity data", id, data, () => {
-    const again = world.getEntity(id);
+    const again = presentEntity(id);
     if (!again?.isValid) return;
     const encoded = encodedData(again);
     return encoded === undefined ? nbt.compound({}) : dataOf(deserializeStorage(encoded));
@@ -412,6 +415,11 @@ export function writeCustomData(entity: Entity, data: NbtCompound): void {
   if (old) for (let i = 0; i < old.chunks; i++) entity.setDynamicProperty(`${prefix}:${old.generation}:${i}`, undefined);
   decodedData.keep(entity.id, encoded, value);
   keepData(entity, data);
+}
+/** `to` takes over from a marker that waited for its spawn. */
+export function copyCustomData(from: Entity, to: Entity): void {
+  const data = readCustomData(from);
+  if (data.value.size) writeCustomData(to, data);
 }
 /** Parts of at most 7,000 UTF-16 units, each up to 3 bytes in UTF-8, without splitting a surrogate pair. */
 export function dataChunks(text: string): string[] {

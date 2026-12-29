@@ -46,6 +46,8 @@ export interface LineSkipper extends LineObserver, SelectionObserver {
   end(): void;
   /** Something outside the host operations may have changed the world. */
   worldChanged(): void;
+  /** The entity with this ID has another one now (#1877), also while a host operation runs. */
+  replaced(id: string): void;
   /** Run work of the session that is not the running line's, such as projecting scores. */
   aside<T>(run: () => T): T;
 }

@@ -18,7 +18,8 @@ import { applyEntityFields, applyTransform, entityMotion, hasVirtualInvisibility
 import { settleAbovePlates } from "./above-plates.ts";
 import { settleFrame } from "./frames.ts";
 import { settlePainting } from "./paintings.ts";
-import { currentEntity, currentId } from "./replaced-entities.ts";
+import { canMove, pendingMarker } from "./pending-markers.ts";
+import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
 import type { EntityRoster } from "./entity-roster.ts";
 import { isDying } from "./entity-state.ts";
 import { ensureJavaUuid } from "./java-uuid.ts";
@@ -47,6 +48,10 @@ import { lookedAtEntity } from "./view.ts";
 
 /** Bedrock replaces what spawnEntity makes of the old IDs a tick later, without its tags and properties (#1029). */
 const scriptTypes = new Map([["minecraft:villager", "minecraft:villager_v2"], ["minecraft:zombie_villager", "minecraft:zombie_villager_v2"]]);
+
+/** What a marker answers and takes while it waits for its spawn (#1877). Anything else spawns it. */
+const markerFields: ReadonlySet<string> = new Set(["data", "CustomName", "Tags", "OnGround"]);
+const markerWrites: ReadonlySet<string> = new Set(["data", "name", "tags"]);
 
 export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>, options: SessionOptions, chainCommands: () => ReadonlyMap<string, string> | undefined, scores: RuntimeState["scores"], reads: BlockReads, roster: EntityRoster): ExecutionHost {
   const itemIds = new Map(options.itemIds ?? []);
@@ -196,7 +201,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     },
     entityPredicateFlag: (id, flag) => {
       const result = attempt(() => {
-        const e = currentEntity(id);
+        const e = (flag === "is_on_ground" ? presentEntity : currentEntity)(id);
         if (!e?.isValid) return undefined;
         switch (flag) {
           case "is_on_ground": return onGround(e);
@@ -301,7 +306,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     },
     killEntity: id => {
       const result = attempt(() => {
-        const entity = currentEntity(id);
+        const entity = presentEntity(id);
         if (!entity?.isValid) throw Error(`entity ${id} is unavailable`);
         return killEntity(entity);
       });
@@ -321,9 +326,10 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       const id = currentId(requested);
       if (isDying(id)) return undefined;
       const result = attempt(() => {
-        const entity = world.getEntity(id);
+        const entity = presentEntity(id);
         if (!entity?.isValid) return undefined;
         const dimension = entity.dimension;
+        if (pendingMarker(id)) return runtimeEntity(entity, dimension.id, undefined, id);
         const location = entity.location;
         if (!dimensions.includes(bedrockDimension(dimension.id))) return undefined;
         if (!dimension.isChunkLoaded(location)) {
@@ -347,14 +353,14 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       return result.ok ? result.value : undefined;
     },
     entityUuid: id => {
-      const result = attempt(() => { const entity = currentEntity(id); return entity && ensureJavaUuid(entity); });
+      const result = attempt(() => { const entity = presentEntity(id); return entity && ensureJavaUuid(entity); });
       return result.ok ? result.value : undefined;
     },
     readEntityField: (id, key) => {
       const kept = key === "data" ? keptData(currentId(id)) : undefined;
       if (kept) return kept;
       const result = attempt(() => {
-        const entity = currentEntity(id);
+        const entity = (markerFields.has(key) ? presentEntity : currentEntity)(id);
         return entity?.isValid ? readEntityField(entity, key) : undefined;
       });
       return result.ok ? result.value : undefined;
@@ -377,7 +383,8 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     },
     writeEntityFields: (id, fields) => {
       const result = attempt(() => {
-        const entity = currentEntity(id);
+        const waits = pendingMarker(currentId(id)) && Object.entries(fields).every(([key, value]) => value === undefined || markerWrites.has(key));
+        const entity = (waits ? presentEntity : currentEntity)(id);
         if (!entity?.isValid) throw Error("entity is unavailable");
         const {mannequinMainhand, mannequinPose} = fields;
         if (mannequinMainhand !== undefined) {
@@ -395,14 +402,16 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     },
     writeEntityTransform: (id, transform) => {
       const result = attempt(() => {
-        const entity = currentEntity(id);
+        const marker = pendingMarker(currentId(id)), {position, motion} = transform;
+        const waits = marker && !motion && (!position || canMove(marker, {x: position[0], y: position[1], z: position[2]}));
+        const entity = (waits ? presentEntity : currentEntity)(id);
         if (!entity?.isValid) throw Error("entity is unavailable");
         if (!transform.byTeleport || !isHeldKill(entity.id)) applyTransform(entity, transform);
       });
       return result.ok ? {success: true, result: 1} : {success: false, error: result.error.message};
     },
     settleTeleport: (id, moved) => {
-      const result = attempt(() => { const entity = currentEntity(id); if (entity?.isValid && !isHeldKill(entity.id)) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); if (moved) groundTeleported(entity); } });
+      const result = attempt(() => { const entity = presentEntity(id); if (entity?.isValid && !isHeldKill(entity.id)) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); if (moved) groundTeleported(entity); } });
       if (!result.ok) console.warn(`[je2be] entity after tp: ${result.error.message}`);
     },
     spectate: (player, target) => {
