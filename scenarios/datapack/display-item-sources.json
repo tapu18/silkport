@@ -1,0 +1,56 @@
+{
+  "description": "#1905: storage に並べたアイテム・ブロックを乱数とマクロで選んで item_display・block_display に写し、空に戻す。乱数の結果は、写した値が選んだ値と同じかで比べる",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "summon item_display 8 -50 8 {Tags:[\"slot\",\"0\"],transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.5f,0.5f,0.5f]}}",
+    "summon item_display 9 -50 8 {Tags:[\"slot\",\"1\"],transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.5f,0.5f,0.5f]}}",
+    "summon block_display 10 -50 8 {Tags:[\"base\"]}",
+    "summon marker 11 -50 8 {Tags:[\"kept\"],data:{item:{id:\"minecraft:apple\",count:1}}}"
+  ],
+  "datapack": {
+    "functions": {
+      "demo:list": [
+        "data modify storage demo:q all set value []",
+        "data modify storage demo:q all append value {name:\"a\",parts:{0:{id:\"minecraft:iron_ingot\",count:1},1:{id:\"minecraft:stick\",count:1}},base:\"minecraft:stone\"}",
+        "data modify storage demo:q all append value {name:\"b\",parts:{0:{id:\"minecraft:diamond\",count:1},1:{id:\"minecraft:iron_ingot\",count:1}},base:\"minecraft:dirt\"}",
+        "data modify storage demo:q all append value {name:\"c\",parts:{1:{id:\"minecraft:diamond\"}},base:\"minecraft:gold_block\"}"
+      ],
+      "demo:random": [
+        "execute store result storage demo:q pick.index int 1 run random value 0..1",
+        "function demo:show with storage demo:q pick",
+        "data modify storage demo:q seen0 set from entity @e[tag=slot,tag=0,limit=1] item",
+        "data modify storage demo:q seen1 set from entity @e[tag=slot,tag=1,limit=1] item",
+        "function demo:compare with storage demo:q pick",
+        "data remove storage demo:q pick",
+        "data remove storage demo:q seen0",
+        "data remove storage demo:q seen1"
+      ],
+      "demo:show": [
+        "$execute as @e[tag=slot,tag=0] run data modify entity @s item set from storage demo:q all[$(index)].parts.0",
+        "$execute as @e[tag=slot,tag=1] run data modify entity @s item set from storage demo:q all[$(index)].parts.1",
+        "$data modify entity @e[tag=base,limit=1] block_state set from storage demo:q all[$(index)].base"
+      ],
+      "demo:compare": [
+        "$execute store success score #changed0 r run data modify storage demo:q seen0 set from storage demo:q all[$(index)].parts.0",
+        "$execute store success score #changed1 r run data modify storage demo:q seen1 set from storage demo:q all[$(index)].parts.1"
+      ],
+      "demo:clear": ["execute as @e[tag=slot] run data modify entity @s item set value {}"]
+    }
+  },
+  "actions": [
+    { "run": "function demo:list" },
+    { "run": "function demo:random" },
+    { "run": "function demo:clear" },
+    { "run": "execute store success score #cleared r run data get entity @e[tag=slot,tag=0,limit=1] item" },
+    { "run": "function demo:show {index:2}" },
+    { "run": "execute store success score #missing r run data get entity @e[tag=slot,tag=0,limit=1] item" },
+    { "run": "data modify storage demo:out shown set from entity @e[tag=slot,tag=1,limit=1] item" },
+    { "run": "data modify storage demo:out base set from entity @e[tag=base,limit=1] block_state" },
+    { "run": "data modify entity @e[tag=slot,tag=0,limit=1] item set from entity @e[tag=kept,limit=1] data.item" },
+    { "run": "data modify storage demo:out kept set from entity @e[tag=slot,tag=0,limit=1] item" },
+    { "run": "data modify entity @e[tag=slot,tag=0,limit=1] item set from entity @e[tag=slot,tag=1,limit=1] item" },
+    { "run": "data modify storage demo:out copied set from entity @e[tag=slot,tag=0,limit=1] item" }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": { "scores": ["r"], "storage": ["demo:q", "demo:out"] }
+}

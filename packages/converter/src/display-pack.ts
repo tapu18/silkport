@@ -2,10 +2,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
   child, deserializeCommandIR, deserializeStorage, displayModel, displayModelProperty, displaySummonInput,
-  irTextFormat, modelDisplayKinds, nbt, prepareDisplay,
-  type CommandIR, type Datapacks, type DisplayModel, type ItemModelNode, type ItemModels, type ModelPlacement, type NbtCompound, type PackDisplayModel, type PlacedEntity, type RuntimeChain,
+  irTextFormat, modelDisplayKinds, nbt, prepareDisplay, serializeStorage,
+  type CommandIR, type Datapacks, type DisplayModel, type ItemModelNode, type ItemModels, type ModelPlacement, type NbtCompound, type NbtTag, type PackDisplayModel, type PlacedEntity, type RuntimeChain,
 } from "@je2be/core";
 import { MIN_ENGINE_VERSION } from "./bedrock-target.ts";
+import { copySource, DisplaySources, mayWriteSource, namedTags, writtenIds } from "./display-sources.ts";
 import type { PackGeometry, ResourcePackModels } from "./resource-pack.ts";
 import { registerWorldPack, stableUuid } from "./world-packs.ts";
 
@@ -17,35 +18,43 @@ export interface DisplayCommandWarning {
   reason: string;
 }
 
+type Command = NonNullable<CommandIR["command"]>;
+type Shown = "item" | "block_state";
+const shownKeys: Record<Kind, Shown> = {item_display: "item", block_display: "block_state"};
+
 /**
- * Items and blocks that `data` commands write into displays. The transformation of the target is not known here, so its
- * model is generated untransformed, which the host falls back to (#890).
+ * The part of a display that a `data` command writes: the whole item or block, or only the string that names it, as in
+ * `item.id`. `root` is a merge into the entity itself.
  */
-function displayWrites(ir: CommandIR): [string, NbtCompound][] {
-  const nodes = ir.command!.nodes, value = nodes.find(node => node.value?.kind === "nbt")?.value;
-  if (nodes[1]?.name !== "entity" || value?.kind !== "nbt") return [];
-  const path = nodes[0]?.name === "modify" && nodes[3]?.value?.kind === "nbtPath" ? nodes[3].value.path : [];
-  const [first] = path;
-  const written = (key: string) => first?.kind === "key" ? first.key === key && path.length === 1 ? value.value : undefined
-    : value.value.type === "compound" ? value.value.value.get(key) : undefined;
-  return ([["minecraft:item_display", "item"], ["minecraft:block_display", "block_state"]] as const).flatMap(([type, key]) => {
-    const tag = written(key);
-    return tag ? [[type, nbt.compound({[key]: tag})] as [string, NbtCompound]] : [];
-  });
+function displayTarget({name, nodes}: Command): { kinds: Kind[]; part: "whole" | "name" | "root" } | undefined {
+  if (name !== "data" || nodes[1]?.name !== "entity" || nodes[0]?.name !== "modify" && nodes[0]?.name !== "merge") return;
+  const path = nodes[3]?.value?.kind === "nbtPath" ? nodes[3].value.path : [];
+  const [first, ...rest] = path;
+  if (!first || first.kind === "filter" && !rest.length) return {kinds: [...modelDisplayKinds], part: "root"};
+  const kind = modelDisplayKinds.find(kind => first.kind === "key" && first.key === shownKeys[kind]);
+  if (!kind) return;
+  if (!rest.length) return {kinds: [kind], part: "whole"};
+  const last = rest.at(-1)!;
+  const named = last.kind === "key" && (rest.length === 1 ? last.key === "id"
+    : kind === "item_display" && rest.length === 2 && rest[0]!.kind === "key" && rest[0]!.key === "components" && /^(minecraft:)?item_model$/.test(last.key));
+  return named ? {kinds: [kind], part: "name"} : undefined;
 }
 
 /**
  * Necessary words of the commands read below, as `serializeCommandIR` writes them: `summon`, and `data` writing an item
- * or block state. Decoding the other lines took seconds on the largest map (#936).
+ * or block state, or merging a copy into the entity itself (`{}`). Decoding the other lines took seconds on the largest map (#936).
  */
 const mayShowModel = (serialized: string): boolean => serialized.includes('"summon"')
-  || serialized.includes('"data"') && (serialized.includes('"item"') || serialized.includes('"block_state"'));
+  || serialized.includes('"data"') && (serialized.includes('"item"') || serialized.includes('"block_state"') || serialized.includes('"from"') && serialized.includes('["compound",true]'));
 
 /** Whether a line can change the item of a display that exists, model data included (#1639). */
 const mayWriteItem = (serialized: string): boolean => serialized.includes('"item"') && (serialized.includes('"data"') || serialized.includes('"store"'));
 
 /** Elements of the models generated only for values that commands may write. */
 const MAX_WRITTEN_ELEMENTS = 100_000;
+
+/** Models generated for the items and blocks that `data` commands write, each in the places of the world's displays (#1905). */
+const MAX_WRITTEN_MODELS = 4096;
 
 /** Every pack model that model data can select. */
 function* packModels(node: ItemModelNode): Generator<string> {
@@ -57,9 +66,14 @@ function* packModels(node: ItemModelNode): Generator<string> {
 }
 
 /** Use the same normalized NBT and model definition as the host, including inside execute ... run. */
-export function collectDisplayModels(entities: readonly Pick<PlacedEntity, "type" | "displayNbt">[], chains: Record<string, RuntimeChain>, datapacks?: Datapacks, resources?: ResourcePackModels) {
+export function collectDisplayModels(entities: readonly Pick<PlacedEntity, "type" | "displayNbt" | "markerNbt" | "interactionNbt">[], chains: Record<string, RuntimeChain>, datapacks?: Datapacks, resources?: ResourcePackModels, savedStorage: () => [id: string, value: NbtCompound][] = () => []) {
   const models = new Map<Kind, Map<string, DisplayModel | PackDisplayModel>>(modelDisplayKinds.map(kind => [kind, new Map()]));
   const shown = new Map<string, Map<string, ModelPlacement>>();
+  // The displays without their item or block, one for each position and size that a model can have.
+  const places = new Map<Kind, Map<string, NbtCompound>>(modelDisplayKinds.map(kind => [kind, new Map()]));
+  const written = new Map<Kind, Map<string, NbtCompound>>(modelDisplayKinds.map(kind => [kind, new Map()]));
+  const copies: { kinds: Kind[]; part: "whole" | "name" | "root"; from: NonNullable<ReturnType<typeof copySource>>; warn: (reason: string) => void }[] = [];
+  let firstWrite: ((reason: string) => void) | undefined;
   let writesItem = false;
   const warnings: DisplayCommandWarning[] = [];
   function add(type: string, display: NbtCompound) {
@@ -74,17 +88,47 @@ export function collectDisplayModels(entities: readonly Pick<PlacedEntity, "type
     return projection;
   }
 
-  for (const entity of entities) if (entity.displayNbt && entity.type !== "je2be:text_display") {
-    add(entity.type, deserializeStorage(entity.displayNbt));
+  /** Also keep where the display is, for the items and blocks that commands write into it. */
+  function addDisplay(type: string, display: NbtCompound) {
+    const kind = type.split(":")[1] as Kind, transform = child(display, "transformation");
+    const key = JSON.stringify([child(display, "item_display")?.value, child(transform, "translation"), child(transform, "scale")]);
+    if (!places.get(kind)!.has(key)) places.get(kind)!.set(key, nbt.compound(new Map([...display.value].filter(([key]) => key !== shownKeys[kind]))));
+    return add(type, display);
   }
+  /** Keep an item or block that a command can write. Returns the model without the transformation. */
+  function addWritten(kind: Kind, tag: NbtTag) {
+    const type = `minecraft:${kind}`, display = prepareDisplay(type, nbt.compound({[shownKeys[kind]]: tag}));
+    const value = display.value.get(shownKeys[kind]);
+    const projection = displayModel(type, display, resources?.items);
+    if (value && (projection.model || projection.packed || projection.item)) written.get(kind)!.set(JSON.stringify([projection.model, projection.item?.id, projection.packed]), nbt.compound({[shownKeys[kind]]: value}));
+    return projection;
+  }
+
+  const displays = entities.flatMap(({type, displayNbt}) => displayNbt && type !== "je2be:text_display" ? [{type, display: deserializeStorage(displayNbt)}] : []);
+  for (const {type, display} of displays) addDisplay(type, display);
   function visit(ir: CommandIR, area: DisplayCommandWarning["area"], where: string, macro = ir.macro): void {
     if (ir.command?.run) visit(ir.command.run, area, where, macro);
     const entry = displaySummonInput(ir);
     const warn = (reason: string) => warnings.push({area, where, command: ir.source, reason});
     if (ir.command?.name === "data") {
-      for (const [type, initial] of displayWrites(ir)) {
-        const projection = add(type, prepareDisplay(type, initial));
-        if (!macro) for (const reason of projection?.warnings ?? []) warn(reason);
+      const target = displayTarget(ir.command);
+      if (!target) return;
+      const from = copySource(ir.command, macro);
+      if (from) copies.push({...target, from, warn});
+      const node = ir.command.nodes.find(node => node.value?.kind === "nbt");
+      if (!node || node.value?.kind !== "nbt") return;
+      const known = writtenIds(node, macro);
+      for (const kind of target.kinds) {
+        const tag = target.part === "root" ? child(node.value.value, shownKeys[kind]) : node.value.value;
+        if (!tag) continue;
+        const named = target.part === "name" || tag.type === "string" ? tag : child(tag, "id");
+        if (known && !(tag.type === "compound" && !tag.value.size) && !(named?.type === "string" && known(named.value))) {
+          warn("モデルを集められない: 書き込む値がマクロで決まる。同じアイテム・ブロックのモデルがほかで集まった場合だけ描画する");
+          continue;
+        }
+        if (target.part === "name" && tag.type !== "string") continue;
+        firstWrite ??= warn;
+        for (const reason of addWritten(kind, target.part === "name" ? nbt.compound({id: tag}) : tag).warnings) warn(reason);
       }
       return;
     }
@@ -104,7 +148,7 @@ export function collectDisplayModels(entities: readonly Pick<PlacedEntity, "type
     } catch {
       return; // The summon capability reports rejected initial NBT.
     }
-    const projection = add(entry.type, normalized);
+    const projection = addDisplay(entry.type, normalized);
     for (const reason of projection?.warnings ?? []) warn(reason);
     const rotation = child(entry.initial, "Rotation");
     if ((projection?.model ?? projection?.packed) && rotation?.type === "list" && Number(rotation.value[1]?.value ?? 0)) {
@@ -128,6 +172,74 @@ export function collectDisplayModels(entities: readonly Pick<PlacedEntity, "type
     const decoded = deserializeCommandIR(line);
     if (decoded.ok) visit(decoded.document.ir, "datapack", `function ${id}`);
   }
+
+  if (copies.length) {
+    const sources = new DisplaySources();
+    for (const [id, value] of savedStorage()) sources.add(`storage:${id}`, value);
+    for (const {display} of displays) sources.add("entity", display);
+    for (const {markerNbt, interactionNbt} of entities) for (const saved of [markerNbt, interactionNbt]) if (saved) sources.add("entity", deserializeStorage(saved));
+    const read = (ir: CommandIR, macro = ir.macro): void => {
+      if (ir.command?.run) read(ir.command.run, macro);
+      if (ir.command) sources.read(ir.command, macro);
+    };
+    const lines = [...Object.values(chains).flatMap(({blocks}) => blocks.flatMap(({command}) => command ? [command] : [])), ...[...functions.values()].flat()];
+    for (const line of lines) if (mayWriteSource(line)) {
+      const decoded = deserializeCommandIR(line);
+      if (decoded.ok) read(decoded.document.ir);
+    }
+    /** Keep what a copy can write, and say what is missing. */
+    const collect = ({kinds, part, from}: typeof copies[number]): string[] => {
+      const {values, unresolved} = sources.find(from), missing: string[] = [];
+      const reasons = new Set(unresolved), unsupported = new Set<string>(), seen = new Set<string>();
+      let any = false;
+      for (const {tag, known} of values) for (const candidate of namedTags(tag)) {
+        const named = candidate.type === "string" ? candidate : child(candidate, "id") as Extract<NbtTag, {type: "string"}>;
+        // Only a block state can be a plain string. Others are text, unless the command writes a name.
+        if (part === "name" ? candidate.type !== "string" : candidate.type === "string" && !kinds.includes("block_display")) continue;
+        if (known && !known(named.value)) {
+          if (candidate.type === "compound") reasons.add("マクロで決まる値");
+          continue;
+        }
+        const key = serializeStorage(nbt.compound({v: candidate}));
+        if (seen.has(key)) continue;
+        seen.add(key);
+        for (const kind of kinds) {
+          if (candidate.type === "string" && part !== "name" && kind === "item_display") continue;
+          const {model, packed, item} = addWritten(kind, part === "name" ? nbt.compound({id: candidate}) : candidate);
+          if (model || packed || item) any = true;
+          else if (part !== "root" && !/^(minecraft:)?(cave_|void_)?air$/.test(named.value) && (candidate.type === "compound" || named.value.startsWith("minecraft:"))) unsupported.add(named.value);
+        }
+      }
+      if (part === "root" && !any) return [];
+      if (reasons.size) missing.push(`モデルを集められない: 写し元に${[...reasons].join("・")}が入り得るため、変換時に見つかったアイテム・ブロックだけを描画する`);
+      else if (!any && !unsupported.size) missing.push("モデルを集められない: 写し元に入るアイテム・ブロックが見つからない");
+      if (unsupported.size) {
+        const ids = [...unsupported].sort();
+        missing.push(`写し元に入り得る ${ids.slice(0, 5).join("、")}${ids.length > 5 ? ` など ${ids.length} 種` : ""} のモデルは生成対象外`);
+      }
+      return missing;
+    };
+    // Lines often read the same place, one for each display.
+    const collected = new Map<string, string[]>();
+    for (const copy of copies) {
+      const id = JSON.stringify([copy.kinds, copy.part, copy.from]), missing = collected.get(id) ?? collect(copy);
+      collected.set(id, missing);
+      firstWrite ??= copy.warn;
+      for (const reason of missing) copy.warn(reason);
+    }
+  }
+
+  // Which display a command writes to is not known here, so each item and block needs the place of each display. The
+  // host falls back to the untransformed model, so those come first.
+  let left = MAX_WRITTEN_MODELS;
+  for (const kind of modelDisplayKinds) {
+    const type = `minecraft:${kind}`, values = [...written.get(kind)!.values()];
+    for (const value of values) add(type, prepareDisplay(type, value));
+    for (const place of places.get(kind)!.values()) for (const value of values) {
+      if (left-- > 0) add(type, nbt.compound(new Map([...place.value, ...value.value])));
+    }
+  }
+  if (left < 0) firstWrite!(`コマンドで書き込むアイテム・ブロックと表示の大きさ・位置の組が ${MAX_WRITTEN_MODELS} を超えるため、残りは既定の位置・大きさで描画する`);
 
   // A command can write other model data into a display that has its place already, so each model needs that place too.
   let limited = false;
