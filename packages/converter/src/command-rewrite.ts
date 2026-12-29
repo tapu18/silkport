@@ -1,5 +1,6 @@
 import { assessEntityNbt } from "@je2be/core";
 import type { LecternStructures } from "./lectern-structures.ts";
+import { losesStandPitch, lostStandPitch, standPitchChain } from "./stand-turns.ts";
 import { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
 import { containerLocksInChunk, type ContainerLockIssue } from "./container-locks.ts";
 import { movesFacings, rememberedTypes, savedFacings, testedFacings } from "./remembered-blocks.ts";
@@ -486,7 +487,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   }
   const results = new Map<string, { entry: CommandBlockRewrite; replacement?: string; disable?: boolean }>();
   const rewritten = new Map<string, RewriteResult>();
-  const successRead = successReadBlocks(blocks, comparators);
+  const successRead = successReadBlocks(blocks, comparators), compared = successReadBlocks([], comparators);
+  const standTurns = new Map<string, NonNullable<ReturnType<typeof losesStandPitch>>>();
   for (const block of blocks) {
     if (!block.command.trim()) continue;
     const source = block.command;
@@ -502,6 +504,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       const ir = parsed.ok ? toCommandIR(source, parsed.nodes) : undefined;
       const shown = ir && !successRead.has(key(block.dimension, block.pos)) ? effectOnly(ir) : undefined;
       if (shown) entry.effectOnly = shown;
+      const turns = ir && losesStandPitch(ir);
+      if (turns) standTurns.set(source, turns);
       const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
       if (normalized?.ok) {
         for (const message of prepareClickText(normalized.ir, ctx)) entry.issues.push({severity: "warning", message});
@@ -557,7 +561,14 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     const runsTurn = turned && !("reason" in turned) && !turned.skipped.length;
     if (turn && !runsTurn) results.get(key(turn.dimension, turn.pos))!.entry.issues.push({severity: "warning",
       message: `${untrackedFacing}（${turned && "reason" in turned ? turned.reason : "チェーンをランタイムで実行できない"}）`});
-    const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : undefined);
+    // Bedrock would run these too, but the runtime would not learn a small pitch of an armor stand (#603). A comparator needs Bedrock's success.
+    const kept = !unsupported && !runsPulse && !runsTurn && !group.reason && standTurns.size ? group.blocks.filter(block => standTurns.has(block.command)) : [];
+    const tilt = group.blocks.some(block => compared.has(key(block.dimension, block.pos))) ? undefined : kept.find(block => standTurns.get(block.command) === "always");
+    const tilted = tilt && grammar && runtime && runtimeDimensions.includes(first.dimension)
+      ? pulsed ?? turned ?? compileRuntimeChain(group.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions) : undefined;
+    const runsTilt = tilted && !("reason" in tilted) && !tilted.skipped.length;
+    if (!runsTilt) for (const block of kept) results.get(key(block.dimension, block.pos))!.entry.issues.push({severity: "warning", message: lostStandPitch});
+    const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : runsTilt ? tilt : undefined);
     if (group.reason) {
       chains.push({ head, blocks: sites, status: "unsupported", reason: group.reason });
     } else if (!needsRuntime) {
@@ -569,7 +580,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     } else if (!runtimeDimensions.includes(first.dimension)) {
       chains.push({ head, blocks: sites, status: "unsupported", reason: "ランタイムで未対応のディメンション" });
     } else {
-      const result = pulsed ?? turned ?? compileRuntimeChain(group.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions);
+      const result = pulsed ?? turned ?? tilted ?? compileRuntimeChain(group.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions);
       if ("reason" in result) {
         chains.push({ head, blocks: sites, status: "unsupported", reason: result.reason, at: result.at,
           stops: chainStops(group.blocks, grammar.ctx, grammar.version, textFormat, functions, datapackNative, lecterns, blockTags, omittedFunctions) });
@@ -579,7 +590,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       compiled.set(index, { chain: result.chain, at });
       if (result.deferred) deferredSeeds.push(index);
       chains.push({ head, blocks: sites, status: "runtime", launcherId: `${chainLaunchPrefix}${index}`, ...(result.deferred ? { deferred: true as const } : {}),
-        reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
+        reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : runsTilt ? standPitchChain : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
         at, ...(result.skipped.length ? { skipped: result.skipped } : {}), ...(result.unresolved.length ? { unresolved: result.unresolved } : {}) });
     }
   }
