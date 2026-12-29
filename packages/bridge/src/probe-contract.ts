@@ -34,6 +34,8 @@ export interface SmokeConfig {
   clicks?: number;
   /** After the window, the player does these in order until the runtime stops (#1520). */
   actions?: PlayerAction[];
+  /** The parts of `actions` that "play" and "playSkip" tell apart, in order (#1836). */
+  sections?: ActionSection[];
   /** Replaces the stage timing by one measurement of `tools/tick-profile.ts` (#1443). */
   profile?: ProfileMode;
 }
@@ -42,7 +44,9 @@ export interface SmokeConfig {
 export interface ReuseConfig { mismatch: string; counts: string; request: string }
 
 /** The measurements of `packages/runtime-host/src/probe/tick-profile.ts`. */
-export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "interpreted" | "heavy";
+export type ProfileMode = "plain" | "lines" | "calls" | "capacity" | "unchanged" | "skip" | "skipTimed" | "skipCheck" | "interpreted" | "heavy" | "play" | "playSkip";
+/** Steps of the operations from the 0-based `from` up to the next section. */
+export interface ActionSection { name: string; from: number }
 /** Leaving out function lines that would change nothing (#1593): the counts of `probe/line-skips.ts`, and mismatches of a check. */
 export interface SkippedLines { counts: Record<string, unknown>; mismatches: string[]; /** Mean µs of single steps, measured after the window. */ steps?: Record<string, number> }
 /** `check` runs every line and compares those that would be left out. */
@@ -114,7 +118,32 @@ export interface HeavyTicks {
   /** Commands the core ran in the heavy ticks, and in the others. */
   instructions: [heavy: number, others: number];
 }
+/** The ticks of one section of the operations (#1836). */
+export interface PlaySection {
+  name: string;
+  /** From the first runTick of the section to the first of the next one. */
+  ms: number;
+  /** runTick in ms of the ticks without timing, and of those with it. They are chosen at random, half of each. */
+  plain: number[];
+  timed: number[];
+  /** Exclusive ms and calls by "<function>:<line> <part>", summed over the timed ticks up to the peak limit, and over the others. */
+  usual: TickLines;
+  peaks: TickLines;
+  /** Commands the core ran in the timed ticks, likewise. */
+  instructions: [usual: number, peaks: number];
+  /** "playSkip": the counts of `probe/line-skips.ts`. */
+  skipped?: Record<string, unknown>;
+}
+export interface PlayTicks {
+  /** Ticks over this many ms are peaks. */
+  peak: number;
+  sections: PlaySection[];
+  /** As in `HeavyTicks`. */
+  shapes: Record<string, string>;
+}
 export interface TickProfile {
+  /** "play", "playSkip" */
+  play?: PlayTicks;
   /** "heavy" */
   heavy?: HeavyTicks;
   /** "lines": exclusive ms and calls by "<function> <part>", summed over the window. */
