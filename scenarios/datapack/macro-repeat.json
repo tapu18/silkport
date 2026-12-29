@@ -1,0 +1,90 @@
+{
+  "description": "マクロの関数を、同じ引数・違う引数・型だけ違う引数・展開できない引数で繰り返し呼ぶ（#1856）",
+  "setup": [
+    "scoreboard objectives add macro dummy",
+    "scoreboard players set #i macro 0",
+    "data modify storage mr:out texts set value []"
+  ],
+  "datapack": {
+    "functions": {
+      "mr:main": [
+        "function mr:add {n:1,k:\"a\"}",
+        "function mr:add {n:1,k:\"a\"}",
+        "function mr:add {n:2,k:\"a\"}",
+        "function mr:add {n:1b,k:\"a\"}",
+        "function mr:add {n:1s,k:\"a\"}",
+        "function mr:add {n:1L,k:\"a\"}",
+        "function mr:add {n:1.0f,k:\"a\"}",
+        "function mr:add {n:1.0d,k:\"a\"}",
+        "function mr:add {n:\"1\",k:\"a\"}",
+        "function mr:add {n:1,k:\"a\"}",
+        "function mr:add {n:1,k:\"b\",unused:5}",
+        "function mr:add {n:1,k:\"b\",unused:6}",
+        "function mr:add {n:1}",
+        "function mr:add {n:\"x\",k:\"a\"}",
+        "function mr:add {n:1}",
+        "function mr:add {n:1,k:\"a\"}",
+        "function mr:text {x:1.0d}",
+        "function mr:text {x:1.0f}",
+        "function mr:text {x:1.5d}",
+        "function mr:text {x:1.1f}",
+        "function mr:text {x:1.1d}",
+        "function mr:text {x:1.1f}",
+        "function mr:text {x:1e20d}",
+        "function mr:text {x:1}",
+        "function mr:text {x:\"1\"}",
+        "function mr:text {x:\"1.0\"}",
+        "function mr:text {x:1.5d}",
+        "execute store result score #returned macro run function mr:back {n:4}",
+        "execute store result score #returned_again macro run function mr:back {n:4}",
+        "execute store result score #returned_other macro run function mr:back {n:9}",
+        "scoreboard players set #i macro 0",
+        "function mr:loop",
+        "scoreboard players set #i macro 0",
+        "function mr:loop"
+      ],
+      "mr:add": [
+        "scoreboard players add #calls macro 1",
+        "$scoreboard players add #$(k) macro $(n)",
+        "$execute if score #calls macro matches $(n).. run scoreboard players add #passed macro 1"
+      ],
+      "mr:text": [
+        "$data modify storage mr:out texts append value \"$(x)\""
+      ],
+      "mr:back": [
+        "$execute if score #calls macro matches 1.. run return $(n)",
+        "scoreboard players add #unreached macro 1"
+      ],
+      "mr:loop": [
+        "execute store result storage mr:args i int 1 run scoreboard players add #i macro 1",
+        "function mr:put with storage mr:args",
+        "execute if score #i macro matches ..49 run function mr:loop"
+      ],
+      "mr:put": [
+        "$scoreboard players add #k$(i) macro $(i)",
+        "$execute if score #i macro matches $(i) run scoreboard players add #same macro 1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function mr:main"
+    },
+    {
+      "run": "function mr:main"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "macro"
+    ],
+    "storage": [
+      "mr:out"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.macro",
+    "storage.mr:out"
+  ]
+}

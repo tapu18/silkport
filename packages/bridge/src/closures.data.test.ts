@@ -1,14 +1,23 @@
+import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
+import { CommandParser, compileMacroTemplate, type CommandTreeNode } from "@je2be/core";
 import { defaultExecutionBudget, executeCommand, functionCall, LineClosures, nbt, RuntimeState, type NbtCompound, type CommandIR, type CommandResult, type EntityHint, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type Outcome, type RewardCall, type RuntimeEntity } from "@je2be/core/host";
+import { paths } from "./paths.ts";
 import { selectorParser } from "./scenario/entity-nbt-selector.ts";
 
-// 関数をクロージャに組み立てる切り替え（#1627）が、解釈と同じ結果・報告・変更の順・残量・止まる場所になること。Script API のないホストで比べる。
+// 関数をクロージャに組み立てる切り替え（#1627）と、マクロの展開の使い回し（#1856）が、毎回展開して解釈したときと同じ結果・報告・変更の順・残量・止まる場所になること。Script API のないホストで比べる。
 
 const parse = selectorParser();
+const templates = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});
+function template(source: string): CommandIR {
+  const compiled = compileMacroTemplate(templates, source, "26.3");
+  if (!compiled.ok) throw new Error(`${source}: ${compiled.reason}`);
+  return compiled.ir;
+}
 const parsed = new Map<string, CommandIR>();
 /** 行の IR。実行は IR を変えないので使い回す。 */
-const line = (source: string): CommandIR => { let ir = parsed.get(source); if (!ir) parsed.set(source, ir = parse(source)); return ir; };
+const line = (source: string): CommandIR => { let ir = parsed.get(source); if (!ir) parsed.set(source, ir = source.startsWith("$") ? template(source) : parse(source)); return ir; };
 
 type Functions = Record<string, readonly string[]>;
 interface Setup {
@@ -26,6 +35,10 @@ interface Setup {
   depth?: number;
   /** 関数の呼び出しを、Java 1.20.3 より前のパックのものにする（#1666）。 */
   legacy?: boolean;
+  /** 新しい値がこれだけ続いた関数では、2 度目に見た値の展開だけを持つ。 */
+  doubt?: number;
+  /** 展開した行を持つ上限。 */
+  limit?: number;
   prepare?: (state: RuntimeState, host: ExecutionHost) => void;
 }
 
@@ -43,8 +56,9 @@ function legacyLine(ir: CommandIR): CommandIR {
 const place = ({executor, position, rotation, anchor, dimension}: ExecutionContext) => JSON.stringify([executor ?? "server", position, rotation, anchor, dimension]);
 const plain = (value: unknown): unknown => JSON.parse(JSON.stringify(value ?? null, (_, part: unknown) => part instanceof Map ? [...part] : typeof part === "bigint" ? `${part}` : part));
 
-function run(setup: Setup, mode: "interpreted" | "closures") {
-  const {functions, id = "t:main", times = 2, budget, chain, slowAfter = Infinity, slowReads, observe, replay, depth, legacy, prepare} = setup;
+/** `interpreted` はマクロを毎回展開する。`reused` は展開を使い回して解釈する。 */
+function run(setup: Setup, mode: "interpreted" | "reused" | "closures") {
+  const {functions, id = "t:main", times = 2, budget, chain, slowAfter = Infinity, slowReads, observe, replay, depth, legacy, doubt, limit, prepare} = setup;
   const changes: string[] = [], reads: string[] = [], lines: string[] = [], used: number[][] = [];
   let clock = 0;
   const own = Array.from({length: 6}, (_, i): string[] => ["bench", ...(i < 3 ? ["few"] : []), ...(i === 0 ? ["one"] : []), ...(i % 2 ? ["odd"] : [])]);
@@ -87,6 +101,8 @@ function run(setup: Setup, mode: "interpreted" | "closures") {
   for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(source => legacy ? legacyLine(line(source)) : line(source)));
   prepare?.(state, host);
   const closures = mode === "closures" ? state.closures = new LineClosures(state, depth) : undefined;
+  if (doubt !== undefined) state.macros.doubt = doubt;
+  if (mode === "interpreted") state.macros.limit = 0; else if (limit !== undefined) state.macros.limit = limit;
   if (observe) {
     const kept = new Map<string, Outcome>(), stack: string[] = [];
     state.lines = {
@@ -103,7 +119,7 @@ function run(setup: Setup, mode: "interpreted" | "closures") {
   for (let i = 0; i < times; i++) {
     results.push(executeCommand(state, functionCall(id), {...defaultExecutionBudget, ...budget}, undefined, request => { changes.push(`before ${request.kind}`); return undefined; }, false, () => clock >= slowAfter));
   }
-  return {closures, reads: reads.length, seen: {results, used, changes, lines, scores: [...state.scores.objectives].map(([name, scores]) => [name, [...scores].sort()]), storage: plain(state.storage.values), tags: own, data: plain(data), positions: entities.map(({position}) => position)}};
+  return {state, closures, reads: reads.length, seen: {results, used, changes, lines, scores: [...state.scores.objectives].map(([name, scores]) => [name, [...scores].sort()]), storage: plain(state.storage.values), tags: own, data: plain(data), positions: entities.map(({position}) => position)}};
 }
 /** 項目ごとの最初の違い。全体の差分は長すぎて読めない。 */
 function difference(closures: Record<string, unknown>, interpreted: Record<string, unknown>) {
@@ -266,7 +282,7 @@ it("assembles these lines, and leaves the others to the interpreter", () => {
   expect(closures!.kinds).toMatchInlineSnapshot(`
     {
       "family": 3,
-      "full": 108,
+      "full": 109,
       "line": 5,
       "native": 13,
       "term": 18,
@@ -371,8 +387,80 @@ it("leaves a chain whose commands run later, and a host that stops at unsupporte
   expect(closures!.entered).toBe(entered);
 });
 
+const macroWork: Functions = {
+  "t:calls": [
+    // 同じ引数、違う引数、型だけ違う引数、足りない引数、使わない引数、展開できない値。
+    ...["{n:1,k:\"a\"}", "{n:1,k:\"a\"}", "{n:2,k:\"a\"}", "{n:1b,k:\"a\"}", "{n:1.0d,k:\"a\"}", "{n:1.0f,k:\"a\"}", "{n:\"1\",k:\"a\"}", "{n:1L,k:\"b\"}", "{n:1,k:\"a\",unused:7}", "{k:\"a\",n:1}", "{n:1}", "{n:[1],k:\"a\"}", "{n:\"1 2\",k:\"a\"}", "{n:3000000000L,k:\"a\"}", "{n:1,k:\"a b\"}"]
+      .flatMap((args, i) => [`function t:fill ${args}`, `execute store result score #r${i} o store success score #s${i} p run function t:fill ${args}`]),
+    "function t:fill", "function t:fill with storage s:s none", "function t:fill with storage s:s args", "data modify storage s:s args set value {n:4,k:\"c\"}", "function t:fill with storage s:s args",
+    "data modify storage s:s args.n set value 5", "function t:fill with storage s:s args", "function t:fill with storage s:s args",
+    "execute as @e[tag=few] run function t:fill {n:6,k:\"d\"}", "function #t:fills {n:1,k:\"a\"}", "function t:plain {n:1}", "return run function t:fill {n:7,k:\"e\"}",
+  ],
+  "t:fill": [
+    "scoreboard players add #runs o 1", "$scoreboard players set #$(k) o $(n)", "$execute as @e[tag=few] if score @s o matches ..$(n) run data modify storage s:s $(k) set value {got:$(n),name:\"$(k)\"}",
+    "$say $(k) $(n)", "$execute if score #runs o matches 5.. run return $(n)", "$execute facing 0 0 0 run scoreboard players add #$(k) o $(n)", "$function t:$(k)", "$execute as @e[tag=one] run function t:deeper {k:\"$(k)\",n:$(n)}",
+  ],
+  "t:deeper": ["$scoreboard players add @s o $(n)", "$execute if score @s o matches ..20 run return run function t:deeper {k:\"x$(k)\",n:$(n)}", "$tag @s add $(k)"],
+  // 小数は文字にした形で置き換わる。-0.0 と 0.0 は違う文字になる。
+  "t:decimals": ["{x:0.0d}", "{x:-0.0d}", "{x:-0.0f}", "{x:0}", "{x:0.1f}", "{x:0.1d}", "{x:1e20d}", "{x:\"0\"}", "{x:\"-0\"}"].flatMap(args => [`function t:decimal ${args}`, `function t:decimal ${args}`]),
+  "t:decimal": ["$say $(x)", "$data modify storage s:s x set value \"$(x)\""],
+  // 値の区切りが動いただけの引数。
+  "t:borders": ["{a:\"1:x\",b:\"y\"}", "{a:\"1\",b:\"x1:y\"}", "{a:\"1,\",b:\"2\"}", "{a:1,b:\",2\"}", "{a:12,b:3}", "{a:1,b:23}"].flatMap(args => [`function t:border ${args}`, `function t:border ${args}`]),
+  "t:border": ["$say $(a)|$(b)"],
+  "t:a": ["scoreboard players add #a_ran o 1"], "t:plain": ["scoreboard players add #plain o 1"],
+};
+const macroTags = (state: RuntimeState) => { state.functionTags.set("t:fills", ["t:plain", "t:fill", "t:fill"]); };
+
+it("reuses expanded macros with the results, reports and budget use of expanding them for every call (#1856)", () => {
+  for (const id of ["t:calls", "t:decimals", "t:borders"]) for (const limit of [undefined, 8, 20]) for (const observe of [false, true]) for (const legacy of [false, true]) {
+    const setup: Setup = {functions: macroWork, id, observe, legacy, times: 3, prepare: macroTags, ...(limit !== undefined && {limit})};
+    const interpreted = run(setup, "interpreted"), reused = run(setup, "reused");
+    expect(difference(reused.seen, interpreted.seen)).toBeUndefined();
+    expect(interpreted.state.macros.counts.reused).toBe(0);
+    if (limit !== 8) expect(reused.state.macros.counts.reused).toBeGreaterThan(5);
+    for (const doubt of [0, 2, 32]) {
+      const {closures} = same({...setup, doubt}, !legacy);
+      if (!legacy && limit === undefined) expect(closures!.expansions).toBeGreaterThan(1);
+    }
+    for (const mode of ["reused", "closures"] as const) same({...setup, replay: true, observe: true}, mode === "closures" && !legacy);
+  }
+  const {closures} = run({functions: macroWork, id: "t:calls", prepare: macroTags}, "closures");
+  expect(closures!.reasons).toEqual({"execute facing": closures!.reasons["execute facing"]});
+  expect(run({functions: macroWork, id: "t:decimals", prepare: macroTags}, "closures").seen.changes.filter(text => / say /.test(text)).map(text => / say (\S+)/.exec(text)![1]))
+    .toEqual(Array.from({length: 2}, () => ["0", "-0", "-0", "0", "0.100000001490116", "0.1", "100000000000000000000", "0", "-0"].flatMap(text => [text, text])).flat());
+});
+
+it("stops expanded macros where the interpreter does", () => {
+  const functions: Functions = {"t:main": ["function t:rec {n:1}", "function t:rec {n:1}"], "t:rec": ["$scoreboard players add #n o $(n)", "$execute if score #n o matches ..400 as @e[tag=one] run function t:rec {n:$(n)}", "$say $(n)"]};
+  for (const budget of [{}, {depth: 5}, {depth: 32}, {depth: 33}, {depth: 1}, {instructions: 7}, {instructions: 20}, {branches: 3}]) for (const doubt of [0, 32]) for (const depth of [3, 32]) {
+    const closures = same({functions, times: 2, budget, doubt, depth}, false);
+    expect(stops(closures)[0]).toBeDefined();
+  }
+  for (let slowAfter = 0; slowAfter < 12; slowAfter++) same({functions: macroWork, id: "t:calls", prepare: macroTags, times: 2, slowAfter}, false);
+});
+
+it("expands again after a reload or a change of the function", () => {
+  const {state, closures} = run({functions: {"t:main": ["function t:m {n:1}", "function t:m {n:1}"], "t:m": ["$scoreboard players add #n o $(n)"]}}, "closures");
+  expect(state.scores.get("#n", "o")).toBe(4);
+  expect([state.macros.counts, state.macros.lines, closures!.expansions]).toEqual([{reused: 3, made: 1}, 1, 1]);
+  state.functions.set("t:m", [line("$scoreboard players set #n o 5$(n)")]);
+  executeCommand(state, functionCall("t:main"));
+  expect(state.scores.get("#n", "o")).toBe(51);
+  // `/reload` のように、全部を読み直す。
+  state.functions.clear();
+  state.functions.set("t:main", [line("function t:m {n:1}")]).set("t:m", [line("$scoreboard players set #n o 6$(n)")]);
+  executeCommand(state, functionCall("t:main"));
+  expect(state.scores.get("#n", "o")).toBe(61);
+  expect([state.macros.counts, state.macros.lines, closures!.expansions]).toEqual([{reused: 4, made: 3}, 1, 3]);
+  // ホストが変わると、組み立てたものだけを捨てる。
+  const said: string[] = [];
+  state.host = {...state.host!, functionStarted: id => { said.push(id); }};
+  executeCommand(state, functionCall("t:main"));
+  expect([said, state.macros.counts, closures!.expansions]).toEqual([["t:main", "t:m"], {reused: 5, made: 3}, 4]);
+});
+
 /** 少ない種類の状態を読み書きする行でできた関数。 */
-function randomFunctions(random: () => number): Functions {
+function randomFunctions(random: () => number, macros = false): Functions {
   const pick = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)]!;
   const n = () => pick([0, 1, 2]), key = () => pick(["k", "l", "m"]), tag = () => pick(["few", "one", "odd", "a", "b"]), objective = () => random() < 0.03 ? "missing" : pick(["o", "p"]);
   const one = () => pick(["#x", "#y", "@s", "@s", `@e[tag=${tag()},limit=1]`]), holder = () => pick([one, one, () => `@e[tag=${tag()}]`])();
@@ -393,6 +481,16 @@ function randomFunctions(random: () => number): Functions {
     return `${steps ? `execute${steps} run ` : ""}${last}`;
   };
   const lines = (count: number, deeper: string[]) => Array.from({length: count}, () => line(deeper));
+  if (macros) {
+    const args = () => pick([() => `{n:${n()},k:"${key()}"}`, () => `{n:${n()},k:"${key()}"}`, () => `{n:${n()}${pick(["b", "L", ".0d", ".5d"])},k:"${key()}"}`, () => `{n:"${n()}",k:"${key()}",other:${n()}}`, () => `{n:${n()}}`, () => "with storage s:s k"])();
+    // 自分を呼ぶ関数は、多くが深さの上限で全体を止める。
+    const again = random() < 0.15 ? "t:m" : "t:n";
+    const hole = () => pick([() => `$scoreboard players ${pick(["set", "add"])} ${one()} o $(n)`, () => "$scoreboard players set #$(k) o $(n)", () => `$execute as ${select()} if score @s o matches $(n).. run ${command(["t:c"])}`, () => "$data modify storage s:s $(k) set value $(n)", () => "$execute if data storage s:s {$(k):$(n)} run say $(k)",
+      () => `$execute ${pick(["if", "unless"])} data storage s:s $(k) run return $(n)`, () => `$execute as ${select()} run function ${again} {n:$(n),k:"$(k)"}`, () => "$tag @s add $(k)", () => `$execute store result score ${holder()} o run data get storage s:s $(k) $(n)`, () => line(["t:c"])])();
+    const call = (id: string) => `${pick(["", "", `execute as ${select()} run `, "execute store result score #x o run ", random() < 0.2 ? "return run " : ""])}function ${id} ${args()}`;
+    const some = Array.from({length: 3}, () => call("t:m"));
+    return {"t:main": [...some, ...lines(2, ["t:a"]), ...some, call("t:b"), ...some], "t:m": [hole(), ...lines(1, ["t:c"]), hole(), hole(), hole()], "t:a": [...some, ...lines(2, ["t:c"])], "t:b": [...lines(2, ["t:c"]), call("t:m")], "t:n": [hole(), line(["t:c"])].map(text => text.replace("function t:n", "function t:c")), "t:c": lines(3, [])};
+  }
   return {"t:main": [...lines(5, ["t:a", "t:b"]), "function t:a", "execute as @e[tag=few] run function t:b", "execute as @e at @s run function t:a"], "t:a": lines(5, ["t:b", "t:c"]), "t:b": lines(4, ["t:c", "t:b"]), "t:c": lines(3, [])};
 }
 const seeded = (seed: number) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -409,4 +507,18 @@ it("does what the interpreter does for random functions, also when a budget stop
     same({functions, times: 1, budget, slowAfter: Math.floor(random() * 30)}, false);
   }
   expect(Math.min(...Object.values(kinds))).toBeGreaterThan(100);
+});
+
+it("does what expanding and interpreting every macro call does for random functions", () => {
+  const first = Number(process.env.JE2BE_CLOSURE_FIRST_SEED ?? 1), total = {reused: 0, made: 0, expansions: 0};
+  for (let seed = first; seed < first + Number(process.env.JE2BE_CLOSURE_SEEDS ?? 300); seed++) {
+    const random = seeded(seed), functions = randomFunctions(random, true), budget = {instructions: 3_000, branches: 2_000, depth: 12};
+    const setup: Setup = {functions, budget, times: 3, chain: seed % 5 === 0, observe: seed % 2 === 0, replay: seed % 4 === 0, depth: seed % 3 ? 32 : 4, legacy: seed % 7 === 0, doubt: [0, 2, 32][seed % 3]!, limit: seed % 4 ? 2048 : 12};
+    const {state, closures, seen} = same(setup, false);
+    expect(difference(run(setup, "reused").seen, seen), JSON.stringify({seed})).toBeUndefined();
+    total.reused += state.macros.counts.reused; total.made += state.macros.counts.made; total.expansions += closures!.expansions;
+    same({...setup, times: 1, budget: {...budget, instructions: Math.floor(random() * seen.used[0]![0]!)}}, false);
+    same({...setup, times: 2, slowAfter: Math.floor(random() * 30)}, false);
+  }
+  expect(Math.min(...Object.values(total))).toBeGreaterThan(300);
 });
