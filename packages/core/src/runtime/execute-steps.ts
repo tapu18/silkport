@@ -4,7 +4,7 @@ import { countItems, itemConditionRejection } from "../features/item/command.ts"
 import { blockStepRejection } from "../features/block_nbt/capability.ts";
 import { countBlockItems, editContainer, leastItems, readBlockRoot } from "../features/block_nbt/registration.ts";
 import { endsAtLegacyCount, writtenLegacyCount } from "../features/item/legacy-count.ts";
-import type { ArgumentValue, TextFormat } from "../command/arguments.ts";
+import type { ArgumentValue, NbtPathNode, TextFormat } from "../command/arguments.ts";
 import type { CommandIR, ExecuteStep, ParsedNode } from "../command/parser.ts";
 import {
   anchoredPosition, dimensionId, dimensionScale, entityRelations, entityTarget, facingRotation, findEntity, hasBedrockDimension, inRange, resolvePosition, scoreHolder, selectEntities, selectRuntimeEntities,
@@ -298,16 +298,24 @@ function storeValue(success: boolean, outcome: ExecutionResult): number {
   return outcome.success ? (success ? 1 : outcome.result) : 0;
 }
 
-function numericStore(step: ExecuteStep) {
+/** Where a store writes, and the number it writes there for an outcome or for what `storeValue` gives. */
+export function numericStore(step: ExecuteStep) {
   const [mode, , , path, type, scale] = step.nodes;
   const convert = storedNumbers.get(type?.name ?? "");
   if (path?.value?.kind !== "nbtPath" || !convert || scale?.value?.kind !== "number") return;
   const multiplier = scale.value.value;
-  return {path: path.value.path, value: (outcome: ExecutionResult) => convert(storeValue(mode?.name === "success", outcome) * multiplier)};
+  const number = (stored: number): NbtTag => convert(stored * multiplier);
+  return {path: path.value.path, number, value: (outcome: ExecutionResult) => number(storeValue(mode?.name === "success", outcome))};
 }
 
 function reportStoreFailure(host: ExecutionHost, result: ExecutionResult) {
   if (!result.success && result.error !== "nothing changed") host.diagnostic?.(`execute store: ${result.error}`);
+}
+
+/** The command can have moved, rotated, or removed the target since the store was registered. */
+export function storeInEntity(host: ExecutionHost, id: string, path: NbtPathNode[], value: NbtTag, textFormat: TextFormat | undefined): void {
+  const entity = findEntity(host, id);
+  if (entity) reportStoreFailure(host, writeVirtualEntity(host, entity, [{path, value}], false, textFormat));
 }
 
 /** `execute in` a dimension BE does not have. The line fails before any host call receives the unknown ID (#656). */
@@ -408,11 +416,7 @@ const stores = new Map<string, Compile>([
       if (!Array.isArray(entities)) return entities;
       if (entities.length !== 1) return {success: false, error: entities.length ? "only one entity is allowed" : "no entity was found"};
       const id = entities[0]!.id;
-      const apply: Store = outcome => {
-        // The command can have moved, rotated, or removed the target since the store was registered.
-        const entity = findEntity(host, id);
-        if (entity) reportStoreFailure(host, writeVirtualEntity(host, entity, [{path: store.path, value: store.value(outcome)}], false, textFormat));
-      };
+      const apply: Store = outcome => { storeInEntity(host, id, store.path, store.value(outcome), textFormat); };
       return [{...branch, stores: [...branch.stores, apply]}];
     };
   }],

@@ -10,7 +10,7 @@ import {
   type Execution, type FunctionClosures, type Outcome, type RuntimeState,
 } from "./command.ts";
 import { dimensionId, entityTarget, findEntity, hasTag, scoreHolder, selectRuntimeEntities, type EntityHint, type ExecutionContext, type ExecutionHost, type FunctionLine, type Position, type Rotation, type RuntimeEntity } from "./context.ts";
-import { nativeBlockConditionSource } from "./execute-steps.ts";
+import { nativeBlockConditionSource, numericStore, storeInEntity } from "./execute-steps.ts";
 import type { ExecutionResult } from "./index.ts";
 import type { Expansion } from "./macro-expansions.ts";
 import { copyPlainNbt, setNbtPath, type ListOptions } from "./nbt-mutation.ts";
@@ -30,7 +30,7 @@ import { ambiguousBlock, blockCandidates, isRuntimeSetblock, namesBlock } from "
 type R = number | string | undefined | null;
 type C = ExecutionContext;
 type FunctionBody = (context: C, depth: number) => R;
-/** The holders that the selector stores of a line chose, in the order of the steps. */
+/** What the stores of a line chose, in the order of the steps: the holders of a selector, or the ID of an entity. */
 type Held = readonly (readonly string[])[] | undefined;
 /** The rest of the steps and the command. The steps of a line with branches give a reason only when one failed the whole line. */
 type Next = (c: C, d: number, h: Held) => R;
@@ -38,7 +38,12 @@ type Value = (c: C, d: number) => R;
 type Test = (entity: RuntimeEntity, c: C) => boolean;
 type Pick = (c: C) => readonly RuntimeEntity[] | string;
 type Abort = (error: string) => R;
-interface Store { key: string; success: boolean; /** Known in advance unless a selector chooses them: then `index` tells which. */ names?: readonly string[]; index: number }
+interface Store {
+  success: boolean;
+  write: (chosen: readonly string[], stored: number) => void;
+  /** Known in advance unless a step chooses them: then `index` tells which. */
+  names?: readonly string[]; index: number;
+}
 /** One command that counts as an instruction: a line, or what its `return run` runs. */
 interface Site { origin: FunctionLine; ir: CommandIR; source: string; writes: boolean }
 interface Terminal { kind: LineKind; run: Value; /** Its command may have earned rewards that nothing has run yet. */ rewards?: true }
@@ -252,6 +257,8 @@ const selectorOf = (node: ParsedNode | undefined): EntitySelector | undefined =>
 const bounds = ({min = -Infinity, max = Infinity}: Range): [number, number] => [min, max];
 /** `@s`, which keeps its branch. */
 const single = (node: ParsedNode | undefined): boolean => { const selector = selectorOf(node); return selector?.variable === "s" && inline(selector); };
+/** Whether the step of a store chooses where it writes. */
+const choosing = ({kind, nodes}: ExecuteStep): boolean => kind === "store" && (nodes[1]?.name === "entity" || nodes[2]?.value?.kind === "selector");
 /** The entities that a step makes branches of. */
 const selecting = (step: ExecuteStep): ParsedNode | undefined => step.kind === "as" || step.kind === "at" ? step.nodes[0]
   : (step.kind === "positioned" || step.kind === "rotated") && step.nodes[0]?.name === "as" ? step.nodes[1] : undefined;
@@ -353,11 +360,21 @@ class Assembler {
     const stores: Store[] = [];
     let dynamic = 0;
     for (const step of ir.context) if (step.kind === "store") {
-      const [how, kind, target, objective] = step.nodes;
+      const [how, kind, target, objective] = step.nodes, success = how?.name === "success";
+      if (kind?.name === "entity") {
+        const {path, number} = numericStore(step) ?? no("store entity"), format = irTextFormat(ir), {state} = rt;
+        stores.push({success, index: dynamic++, write: ([id], stored) => {
+          // A called function has set its own line, and the host names this one when the write fails.
+          state.executing = site.origin;
+          storeInEntity(rt.host, id!, path, number(stored), format);
+        }});
+        continue;
+      }
       if (kind?.name !== "score") no(`store ${kind?.name}`);
       const value = target?.value, name = value?.kind === "name" && value.value !== "*" ? value.value : undefined;
       if (name === undefined && value?.kind !== "selector") no("store holder");
-      stores.push({key: word(objective), success: how?.name === "success", ...(name === undefined ? {index: dynamic++} : {index: -1, names: [name]})});
+      const key = word(objective), {scores} = rt.state;
+      stores.push({success, write: (holders, stored) => { for (const holder of holders) scores.set(holder, key, stored); }, ...(name === undefined ? {index: dynamic++} : {index: -1, names: [name]})});
     }
 
     const returning = command.name === "return";
@@ -409,13 +426,12 @@ class Assembler {
   private finish(run: Value, stores: readonly Store[], rewards: boolean, site: Site): Next {
     const {rt} = this;
     if (!stores.length) return rewards ? (c, d) => { const result = run(c, d); rt.rewards(d, site); return result; } : run;
-    const {scores} = rt.state, reversed = [...stores].reverse();
+    const reversed = [...stores].reverse();
     return (c, d, h) => {
       const result = run(c, d);
       // A function without a result stores nothing.
-      if (result !== undefined && result !== null) for (const {key, success, names, index} of reversed) {
-        const value = typeof result === "number" ? success ? 1 : result : 0;
-        for (const holder of names ?? h![index]!) scores.set(holder, key, value);
+      if (result !== undefined && result !== null) for (const {success, write, names, index} of reversed) {
+        write(names ?? h![index]!, typeof result === "number" ? success ? 1 : result : 0);
       }
       if (rewards) rt.rewards(d, site);
       return result;
@@ -449,7 +465,7 @@ class Assembler {
 
   /** Chain the steps from the last one. */
   private steps(ir: CommandIR, last: Next, abort: Abort, drop: (step: number) => Abort): Next {
-    let next = last, held = ir.context.filter(step => step.kind === "store" && step.nodes[2]?.value?.kind === "selector").length;
+    let next = last, held = ir.context.filter(choosing).length;
     for (let i = ir.context.length - 1; i >= 0; i--) {
       this.drop = drop(i);
       next = this.step(ir.context[i]!, ir, next, abort, () => --held);
@@ -487,6 +503,13 @@ class Assembler {
       }
       case "if": case "unless": return this.condition(step, ir, next, abort);
       case "store": {
+        if (step.nodes[1]?.name === "entity") {
+          const one = this.one(step.nodes[2]), index = held();
+          return (c, d, h) => {
+            const entity = one(c);
+            return typeof entity === "string" ? abort(entity) : next(c, d, index ? [...h!, [entity.id]] : [[entity.id]]);
+          };
+        }
         const {rt} = this, {scores} = rt.state, key = word(step.nodes[3]);
         if (step.nodes[2]?.value?.kind === "name") return (c, d, h) => scores.objectives.has(key) ? next(c, d, h) : abort("unknown objective");
         const pick = this.select(step.nodes[2]), index = held();
