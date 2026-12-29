@@ -29,8 +29,6 @@ function onlyUnderflowInArrays([java, core]: readonly [string, string]): boolean
 }
 
 export const KNOWN_DIFFERENCES: readonly KnownDifference[] = [
-  // 小数の `string` の表記。中核は未対応と知らせる
-  { issue: 553, plan: "fix", matches: d => d.kind === "unsupported" && d.detail.startsWith("unsupported floating-point string source") },
   // int の下限を下回る `data get` が 2147483647 になる
   { issue: 1645, plan: "fix", legacy: true, matches: d => d.kind === "silent" && d.fields.result?.[0] === "2147483647" && d.fields.result[1] === "-2147483648" },
   // 同じ丸めの値を byte・int の配列の要素に書く

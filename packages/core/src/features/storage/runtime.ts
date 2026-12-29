@@ -6,6 +6,7 @@ import type { ExecutionResult } from "../../runtime/index.ts";
 import { copyNbt, copyPlainNbt, ensureNbtPath, insertNbtPath, mergeNbt, removeNbtPath, setNbtPath, type ListOptions } from "../../runtime/nbt-mutation.ts";
 import { getNbtPath } from "../../runtime/nbt-path.ts";
 import { copyStacks } from "../item/legacy-stack.ts";
+import { compactText } from "../text/nbt-format.ts";
 
 const fail = (error: string): Extract<ExecutionResult, {success: false}> => ({success: false, error});
 const result = (count: number): ExecutionResult => count ? {success: true, result: count} : fail("nothing changed");
@@ -14,23 +15,6 @@ const resource = (nodes: ParsedNode[], name: string): string | undefined => { co
 const path = (nodes: ParsedNode[], name: string): NbtPathNode[] | undefined => { const v = argument(nodes, name); return v?.kind === "nbtPath" ? v.path : undefined; };
 const number = (nodes: ParsedNode[], name: string): number | undefined => { const v = argument(nodes, name); return v?.kind === "number" ? v.value : undefined; };
 const value = (nodes: ParsedNode[], name: string): NbtTag | undefined => { const v = argument(nodes, name); return v?.kind === "nbt" ? v.value : undefined; };
-
-/** Primitive SNBT strings. Floating-point exponent/float formatting needs Java-specific rounding. */
-function stringSource(tag: NbtTag): string | undefined {
-  switch (tag.type) {
-    case "string": return tag.value;
-    case "byte": return `${tag.value}b`;
-    case "short": return `${tag.value}s`;
-    case "int": return String(tag.value);
-    case "long": return `${tag.value}L`;
-    case "double": {
-      if (!Number.isFinite(tag.value) || (tag.value !== 0 && (Math.abs(tag.value) < 0.001 || Math.abs(tag.value) >= 1e7))) return;
-      const text = String(tag.value);
-      return text + (Number.isInteger(tag.value) ? ".0" : "") + "d";
-    }
-    default: return;
-  }
-}
 
 /** Whether NBT lists (storage, block and entity NBT) hold mixed types: since 1.21.5, the version that brought the SNBT text format (#1533, #1577). */
 export const storageLists = (textFormat: TextFormat | undefined): ListOptions => ({mixed: textFormat !== "json"});
@@ -69,8 +53,7 @@ function stringValues(nodes: ParsedNode[], source: readonly NbtTag[]): NbtTag[] 
   const values: NbtTag[] = [];
   for (const tag of source) {
     if (tag.type !== "string" && typeof tag.value !== "number" && typeof tag.value !== "bigint") return fail("string source must be a string or number");
-    const text = stringSource(tag);
-    if (text === undefined) return fail("unsupported floating-point string source: Java SNBT formatting required");
+    const text = compactText(tag, false);
     const length = text.length;
     const startArg = number(nodes, "start") ?? 0, endArg = number(nodes, "end") ?? length;
     const start = startArg < 0 ? length + startArg : startArg;
