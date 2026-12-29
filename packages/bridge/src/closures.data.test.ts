@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { expect, it } from "vitest";
-import { defaultExecutionBudget, executeCommand, functionCall, LineClosures, nbt, RuntimeState, type CommandIR, type CommandResult, type EntityHint, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type Outcome, type RewardCall, type RuntimeEntity } from "@je2be/core/host";
+import { defaultExecutionBudget, executeCommand, functionCall, LineClosures, nbt, RuntimeState, type NbtCompound, type CommandIR, type CommandResult, type EntityHint, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type Outcome, type RewardCall, type RuntimeEntity } from "@je2be/core/host";
 import { selectorParser } from "./scenario/entity-nbt-selector.ts";
 
 // 関数をクロージャに組み立てる切り替え（#1627）が、解釈と同じ結果・報告・変更の順・残量・止まる場所になること。Script API のないホストで比べる。
@@ -49,12 +49,16 @@ function run(setup: Setup, mode: "interpreted" | "closures") {
   let clock = 0;
   const own = Array.from({length: 6}, (_, i): string[] => ["bench", ...(i < 3 ? ["few"] : []), ...(i === 0 ? ["one"] : []), ...(i % 2 ? ["odd"] : [])]);
   const entities = own.map((tags, i): RuntimeEntity => ({id: `e${i}`, type: i === 5 ? "minecraft:player" : "minecraft:armor_stand", ...(i === 5 && {name: "Alice"}), get tags() { return [...tags]; }, position: [i + .5, -59, .5], rotation: [i * 10, 0], dimension: "minecraft:overworld", eyeHeight: 1.7}));
+  const data = new Map<string, NbtCompound>();
   const matching = (hint?: EntityHint) => entities.filter(e => !hint || (!hint.playersOnly || e.type === "minecraft:player") && (!hint.type || e.type === hint.type) && hint.tags.every(tag => e.tags.includes(tag)) && !hint.without?.some(tag => e.tags.includes(tag)));
   const host = {
     entities: (hint?: EntityHint) => { reads.push(`entities ${JSON.stringify(hint)}`); return matching(hint); },
     entityById: (id: string) => entities.find(e => e.id === id),
     readBlockCandidates: (_: string, [x, y]: readonly number[]) => { reads.push(`block ${x} ${y}`); if (slowReads) clock++; return x! > 90 ? {success: false, error: "block position not loaded"} : [{kind: "block", id: y! < -59 ? "minecraft:stone" : "minecraft:air", tag: false, states: {}}]; },
-    readEntityField: (_: string, key: string) => key === "Invisible" ? {value: nbt.byte(0)} : {error: "no elements match the path"},
+    readEntityField: (id: string, key: string) => key === "data" ? {value: data.get(id) ?? nbt.compound({})} : key === "Invisible" ? {value: nbt.byte(0)} : {error: "no elements match the path"},
+    writeEntityFields: (id: string, fields: {data?: NbtCompound}) => { changes.push(`write ${id} ${JSON.stringify(plain(fields))}`); clock++; if (fields.data) data.set(id, fields.data); return {success: true, result: 1}; },
+    writeEntityTransform: (id: string, transform: {position?: RuntimeEntity["position"]}) => { changes.push(`move ${id} ${JSON.stringify(transform)}`); clock++; if (transform.position) entities.find(e => e.id === id)!.position = transform.position; return {success: true, result: 1}; },
+    diagnostic: (message: string) => { changes.push(`diagnostic ${message} ${JSON.stringify(state.executing)}`); },
     runNative: (command: {name: string}, context: ExecutionContext, source: string, origin: unknown) => {
       changes.push(`${place(context)} ${source} ${JSON.stringify(origin)}`);
       clock++;
@@ -99,7 +103,7 @@ function run(setup: Setup, mode: "interpreted" | "closures") {
   for (let i = 0; i < times; i++) {
     results.push(executeCommand(state, functionCall(id), {...defaultExecutionBudget, ...budget}, undefined, request => { changes.push(`before ${request.kind}`); return undefined; }, false, () => clock >= slowAfter));
   }
-  return {closures, reads: reads.length, seen: {results, used, changes, lines, scores: [...state.scores.objectives].map(([name, scores]) => [name, [...scores].sort()]), storage: plain(state.storage.values), tags: own}};
+  return {closures, reads: reads.length, seen: {results, used, changes, lines, scores: [...state.scores.objectives].map(([name, scores]) => [name, [...scores].sort()]), storage: plain(state.storage.values), tags: own, data: plain(data), positions: entities.map(({position}) => position)}};
 }
 /** 項目ごとの最初の違い。全体の差分は長すぎて読めない。 */
 function difference(closures: Record<string, unknown>, interpreted: Record<string, unknown>) {
@@ -198,6 +202,30 @@ const workload: Functions = {
     "execute as @e[tag=few] if score @s o matches 1.. run return run scoreboard players get @s o",
     "scoreboard players add #unreached o 1",
   ],
+  "t:entity_stores": [
+    "execute as @e[tag=few] store result entity @s data.k int 2 run scoreboard players get #three o",
+    "execute as @e[tag=few] store success entity @s data.ok byte 1 run scoreboard players get @s nothing",
+    // 同じ書き込み先と、選んだ物の並び。
+    "execute as @e[tag=few] store result entity @s data.k int 1 store success entity @s data.k int 1 run scoreboard players get #three o",
+    "execute as @e[tag=few] store result score @s o store result entity @e[tag=one,limit=1] data.first int 1 store result score @e[tag=odd] p store result entity @s data.last short 1.5 run data get entity @s data.k 5",
+    "execute as @e[tag=few] store result entity @s data.calls int 1 store result score @s p run function t:give_back",
+    "execute as @e[tag=few] store result entity @s data.none int 1 run function t:leaf",
+    "execute as @e[tag=few] store result entity @s data.none int 1 run function t:abandoned",
+    "execute as @e[tag=few] store result entity @s data.missing int 1 run function t:none",
+    "execute as @e[tag=few] store result entity @s data.macro int 1 run function t:macro {a:1}",
+    // 書き込み先を選べない行と、書けずに終わる書き込み。
+    "execute store result entity @s data.k int 1 run say a",
+    "execute as @e[tag=few] store result entity @e[tag=none,limit=1] data.k int 1 run scoreboard players add #n o 1",
+    "execute as @e[tag=few] store result entity @s data.k.under int 1 run scoreboard players get #three o",
+    "execute as @e store result entity @s data.p int 1 run function t:give_back", "execute store result entity @p data.k int 1 run scoreboard players get #three o",
+    "execute as @e[tag=few] store result entity @s Fire short 1 run scoreboard players get #three o",
+    // 段が分岐を落とす行、位置を変える行、行全体を解釈に戻す終端。
+    "execute as @e[tag=few] store result entity @s data.near int 1 at @s if entity @e[tag=one,distance=..0.5] run scoreboard players get #three o",
+    "execute as @e[tag=few] if data entity @s data.none store result entity @s data.never int 1 run scoreboard players get #three o",
+    "execute as @e[tag=few] at @s store result entity @s Pos[1] double 0.5 run data get entity @s Pos[1] 3",
+    "execute as @e[tag=few] store success entity @s data.said byte 1 run say b", "execute as @e[tag=few] store success entity @s data.tagged byte 1 run tag @s add stored",
+    "execute as @e[tag=one] run return run execute store result entity @s data.back int 1 run function t:give_back",
+  ],
   "t:writes": ["setblock 1 0 0 minecraft:stone", "clone 0 0 0 1 1 1 5 5 5", "return run setblock 1 0 0 minecraft:stone"],
   "t:give_back": ["execute if entity @s[tag=one] run return 3", "execute unless entity @s[tag=one] run return fail"],
   "t:back": ["execute store result score #ret o run function t:variety", "execute store success score #ret2 o run function t:return_fan", "execute store result score #ret3 o run function t:abandoned", "execute as @e[tag=few] run function t:return_line",
@@ -238,17 +266,17 @@ it("assembles these lines, and leaves the others to the interpreter", () => {
   expect(closures!.kinds).toMatchInlineSnapshot(`
     {
       "family": 3,
-      "full": 91,
-      "line": 3,
-      "native": 12,
-      "term": 16,
+      "full": 108,
+      "line": 5,
+      "native": 13,
+      "term": 18,
     }
   `);
   expect(closures!.reasons).toMatchInlineSnapshot(`
     {
       "execute facing": 1,
       "execute in": 1,
-      "store of say": 1,
+      "store of say": 3,
     }
   `);
   expect([...closures!.refused]).toMatchInlineSnapshot(`
@@ -309,6 +337,19 @@ it("runs the functions that a command earned after its stores, as the interprete
   same({functions, prepare});
 });
 
+it("stores nothing in an entity that the command removed, and finds the others after it", () => {
+  const functions: Functions = {"t:main": ["execute as @e[tag=few] store result entity @s data.k int 1 store result entity @e[tag=few,tag=!one,limit=1] data.l int 1 run function t:kills"], "t:kills": ["execute if entity @s[tag=one] run kill @s", "return 4"]};
+  const prepare = (_: RuntimeState, host: ExecutionHost) => {
+    const removed = new Set<string>(), {entities, entityById, runNative} = host;
+    host.entities = hint => entities(hint).filter(({id}) => !removed.has(id));
+    host.entityById = id => removed.has(id) ? undefined : entityById!(id);
+    host.runNative = (...args) => { if (args[0].name === "kill") removed.add(args[1].executor!); return runNative!(...args); };
+  };
+  const {closures, seen} = same({functions, prepare, times: 1});
+  expect(closures!.kinds.line).toBe(0);
+  expect((seen.data as [string, unknown][]).map(([id]) => id).sort()).toEqual(["e1", "e2"]);
+});
+
 it("drops what it assembled when a function or the host is replaced", () => {
   const {closures} = run({functions: {"t:main": ["function t:a"], "t:a": ["scoreboard players add #n o 1"]}}, "closures");
   const state = (closures as unknown as {state: RuntimeState}).state;
@@ -337,13 +378,14 @@ function randomFunctions(random: () => number): Functions {
   const one = () => pick(["#x", "#y", "@s", "@s", `@e[tag=${tag()},limit=1]`]), holder = () => pick([one, one, () => `@e[tag=${tag()}]`])();
   const select = () => pick([`@e[tag=${tag()}]`, `@e[tag=${tag()},tag=!${tag()}]`, `@e[tag=${tag()},limit=1]`, `@s[tag=${tag()}]`, "@s", `@e[tag=${tag()},scores={o=${n()}..}]`, `@e[distance=..${pick([2, 4])}]`, "@e[sort=furthest,limit=2]", "@a", "@p", `@e[type=!minecraft:player,tag=!${tag()}]`, `@e[name=Alice]`]);
   const at = () => pick(["~ ~ ~", "~ ~-1 ~", "1 -60 1", "~1 -59 ~", "99 0 0"]);
+  const entityStore = () => ` store ${pick(["result", "success"])} entity ${pick(["@s", "@s", `@e[tag=${tag()},limit=1]`, "@e[distance=..2,limit=1,sort=nearest]", "@e[name=Alice,limit=1]", "@p"])} ${pick([`data.${key()}`, `data.${key()}`, `data.${key()}.${key()}`, "Pos[1]", "Fire"])} ${pick(["int 1", "byte 100", "double 0.5"])}`;
   const condition = () => pick([() => `score ${one()} ${objective()} matches ${n()}..`, () => `score ${one()} o ${pick(["=", "<", "<=", ">", ">="])} ${one()} ${objective()}`, () => `entity ${select()}`, () => `entity ${select()}`, () => `data storage s:s ${key()}`,
-    () => `data storage s:s {${key()}:${n()}}`, () => `data storage s:s ${key()}.${key()}`, () => `block ${at()} minecraft:${pick(["air", "stone"])}`, () => `data entity ${pick(["@s", `@e[tag=${tag()},limit=1]`])} ${pick(["Pos[0]", "{Invisible:0b}", "Fire"])}`, () => "dimension minecraft:overworld", () => `function t:c`])();
+    () => `data storage s:s {${key()}:${n()}}`, () => `data storage s:s ${key()}.${key()}`, () => `block ${at()} minecraft:${pick(["air", "stone"])}`, () => `data entity ${pick(["@s", `@e[tag=${tag()},limit=1]`])} ${pick(["Pos[0]", "{Invisible:0b}", "Fire", `data.${key()}`])}`, () => "dimension minecraft:overworld", () => `function t:c`])();
   const step = () => pick([() => ` as ${select()}`, () => ` as ${select()}`, () => ` at ${select()}`, () => ` positioned ${at()}`, () => ` positioned as ${select()}`, () => " align xz", () => " anchored eyes", () => " rotated ~5 10", () => ` rotated as ${select()}`, () => " facing 0 0 0", () => " in minecraft:the_nether",
-    () => ` store ${pick(["result", "success"])} score ${holder()} ${objective()}`, () => ` store result storage s:s ${key()} int 1`, () => ` ${pick(["if", "unless"])} ${condition()}`, () => ` ${pick(["if", "unless"])} ${condition()}`, () => ` ${pick(["if", "unless"])} ${condition()}`])();
+    () => ` store ${pick(["result", "success"])} score ${holder()} ${objective()}`, () => ` store result storage s:s ${key()} int 1`, entityStore, entityStore, () => ` ${pick(["if", "unless"])} ${condition()}`, () => ` ${pick(["if", "unless"])} ${condition()}`, () => ` ${pick(["if", "unless"])} ${condition()}`])();
   const command = (deeper: string[]): string => pick([() => `scoreboard players set ${holder()} ${objective()} ${n()}`, () => `scoreboard players ${pick(["add", "remove"])} ${holder()} o ${n()}`, () => `scoreboard players operation ${holder()} o ${pick(["=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><"])} ${holder()} ${objective()}`, () => `scoreboard players get ${one()} o`, () => `scoreboard players reset ${holder()} o`,
     () => `tag @s ${pick(["add", "remove"])} ${pick(["a", "b"])}`, () => `data modify storage s:s ${key()} set value ${pick(["1", "2b", '"x"', "{k:1}", "[1,2]", "[1,{k:2}]"])}`, () => `data modify storage s:s ${key()}.${key()} set value ${n()}`, () => `data get storage s:s ${key()} ${n()}`, () => `data remove storage s:s ${key()}`, () => `data modify storage s:s ${key()} set from storage s:s ${key()}`,
-    () => `data get entity @s ${pick(["Pos[1]", "Pos", "Fire", "Invisible"])}`, () => "say x", () => "setblock 0 0 0 minecraft:stone", () => "fill 0 0 0 1 1 1 minecraft:stone", () => "kill @s", () => "effect clear @s", ...deeper.map(id => () => `function ${id}`), ...deeper.map(id => () => `function ${id}`), ...deeper.map(id => () => `function ${id}`)])();
+    () => `data get entity @s ${pick(["Pos[1]", "Pos", "Fire", "Invisible", `data.${key()}`])}`, () => "say x", () => "setblock 0 0 0 minecraft:stone", () => "fill 0 0 0 1 1 1 minecraft:stone", () => "kill @s", () => "effect clear @s", ...deeper.map(id => () => `function ${id}`), ...deeper.map(id => () => `function ${id}`), ...deeper.map(id => () => `function ${id}`)])();
   const line = (deeper: string[], returns = true): string => {
     let steps = "";
     for (let i = random() < 0.75 ? 1 + Math.floor(random() * 3) : 0; i; i--) steps += step();
