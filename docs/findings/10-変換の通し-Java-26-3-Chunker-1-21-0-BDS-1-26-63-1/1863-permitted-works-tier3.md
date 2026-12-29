@@ -123,18 +123,18 @@
 - エントリーした人の名前が、「CPU」の文字と入れ替わって出た（2・3 回目）
 - 書き直しの前の一式で操作の間に出た失敗行 `UNSUPPORTED`・`NO_BE_COMMAND`（2・2 件）は 0 件になった
 - 開始の画面は、視線を通す入力（`interact()`。測り方は [#1864](../04-Script-API/1864-interaction-hit-box.md)）でも、黒の参加、白の参加と取り消し、CPU との対局の開始が、狙ったボタンに当たった（1 回）
+- CPU との対局（黒が人、白が CPU）も、60 手で終局した（19 対 45 で白の勝ち、停止・時間予算の超過 0、1 回）。CPU の番は重いままで、50 ms を超えた tick は 2,874 のうち 390、最大 1,458 ms。書き直しの前の変換では 2,709 のうち 341、最大 1,262 ms（[#1716](../08-性能/1716-permitted-work-2-full-game.md)。CPU の手は乱数で、対局が違う）
 - 手番の重さは、前の一式（最大 280〜284 ms）より大きく出た。同じ操作を、ほかの負荷の少ないときに 2 回足すと、どちらも 311 / 311 で、最大は 309・381 ms、50 ms を超えた tick は 59・58。50 ms を超えた手番ごとの最大の中央値は、前の 135・136 ms に対し 146・142 ms。前の一式を今の観測の道具で流すと操作が 1 件も始まらず、同じ条件では比べられていない。変換器の変更、測り方の変更、開発機の負荷のどれによる差かはわからない
 
 ### わからないこと
 
 - 実クライアントで、目印の粒子と、名前の文字が見えるか
 - 結果の画面の見え方（#1760）
-- 書き直しを入れた一式での、CPU との対局の終局まで。書き直しの前の変換では終局まで進んだ（[#1716](../08-性能/1716-permitted-work-2-full-game.md)）
 
 ### 根拠
 
 このホストだけに置く。
 
 - 一式と 1 回目：`~/.local/share/silkport/handoff/20261229-99f01e6/`（`reversi.mcworld` の SHA-256 は `c0498549f0363ea9832ffbc48ae70b4eb6c6c5c32b39c947c3cfb9de79d53f2e`）
-- 書き直し・シナリオ・照合の結果・2 と 3 回目・開始の画面：`~/.local/share/silkport/h1863/reversi/`（`rewrites/`、`scenarios/`、`verify-1〜3.json`、`ops-99f01e6-2.json`・`-3.json`、`start-99f01e6.json`、`tools/`）
+- 書き直し・シナリオ・照合の結果・2 と 3 回目・開始の画面：`~/.local/share/silkport/h1863/reversi/`（`rewrites/`、`scenarios/`、`verify-1〜3.json`、`ops-99f01e6-2.json`・`-3.json`、`cpu-99f01e6.json`、`start-99f01e6.json`、`tools/`）
 - 全件の CI（`99f01e6d`）：<https://github.com/tapu18/silkport/actions/runs/52441884074>
