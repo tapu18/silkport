@@ -1,0 +1,103 @@
+{
+  "description": "#1864: 1.20.4 の text_display の text に、引用符のない語などの緩い JSON を書く。表示中の文を `set string` で切り出し、引用符なしでマクロに渡して下線を付け外しする形を含む。#changed_* は、読み出した文が期待と違えば 1（Java では全部 0）",
+  "java": {
+    "version": "1.20.4"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "p:make": [
+        "summon text_display 8.5 -58 8.5 {Tags:[\"label\"],text:'{\"text\":\"Start\",\"underlined\":false}'}"
+      ],
+      "p:forms": [
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"text\":Entry,\"underlined\":true}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_word t run data modify storage p:out v set value '{\"text\":\"Entry\",\"underlined\":true}'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"text\":開始,\"underlined\":true}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_japanese t run data modify storage p:out v set value '{\"text\":\"開始\",\"underlined\":true}'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\\'text\\':\\'a b\\'}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_single t run data modify storage p:out v set value '\"a b\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '{text:\"c\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_key t run data modify storage p:out v set value '\"c\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"text\"=\"d\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_equals t run data modify storage p:out v set value '\"d\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"text\":\"e\",}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_trailing t run data modify storage p:out v set value '\"d\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"text\":\"f\",\"underlined\":false}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_strict t run data modify storage p:out v set value '{\"text\":\"f\",\"underlined\":false}'",
+        "scoreboard players set #end t 1"
+      ],
+      "p:on": [
+        "data modify storage p:in text set string entity @s text 9 -21",
+        "function p:write_on with storage p:in"
+      ],
+      "p:write_on": [
+        "$data modify entity @s text set value '{\"text\":$(text),\"underlined\":true}'"
+      ],
+      "p:off": [
+        "data modify storage p:in text set string entity @s text 9 -20",
+        "function p:write_off with storage p:in"
+      ],
+      "p:write_off": [
+        "$data modify entity @s text set value '{\"text\":$(text),\"underlined\":false}'"
+      ],
+      "p:hover": [
+        "execute as @e[type=text_display,tag=label,limit=1] run function p:on",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_hovered t run data modify storage p:out v set value '{\"text\":\"Start\",\"underlined\":true}'",
+        "execute as @e[type=text_display,tag=label,limit=1] run function p:off",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_left t run data modify storage p:out v set value '{\"text\":\"Start\",\"underlined\":false}'"
+      ],
+      "p:go": [
+        "function p:make",
+        "function p:hover",
+        "function p:forms"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function p:go"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 2 -60 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#changed_hovered",
+    "scores.t.#changed_left",
+    "scores.t.#changed_word",
+    "scores.t.#end"
+  ]
+}

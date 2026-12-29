@@ -1,7 +1,7 @@
 import { BlockVolume, GameMode, ItemStack, system, world, type Container, type Entity, type Player, type Vector3 } from "@minecraft/server";
 import type { ActionResult, BlockFace, BlockSpot, MoveRoute, PlayerAction, ProbeConfigs, SmokeClick, SmokeItem, SmokeStats, TickStages, WorkState } from "../../../bridge/src/probe-contract.ts";
 import { entities } from "../data.js";
-import { dispatchEntityInteraction, isLockedFor, probeHooks, RuntimeSession, session } from "../main.js";
+import { dispatchEntityInteraction, entityBox, isLockedFor, probeHooks, RuntimeSession, session } from "../main.js";
 import { failureReason } from "./failure-reasons.ts";
 import { entitiesShape, playing, tickProfiler } from "./tick-profile.ts";
 
@@ -187,7 +187,7 @@ async function findEntity(player: Player, selector: string): Promise<Position> {
     await system.waitTicks(1);
   } finally { system.afterEvents.scriptEventReceive.unsubscribe(handler); }
   const middles = found.filter(entity => entity.isValid && entity.id !== player.id && entity.dimension.id === player.dimension.id)
-    .map(entity => entity.getAABB().center).sort((a, b) => headDistance(player, a) - headDistance(player, b));
+    .map(entity => entityBox(entity).center).sort((a, b) => headDistance(player, a) - headDistance(player, b));
   if (!middles[0]) throw Error("no entity matches the selector");
   return [middles[0].x, middles[0].y, middles[0].z];
 }

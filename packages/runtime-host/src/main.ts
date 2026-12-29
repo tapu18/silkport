@@ -50,6 +50,7 @@ import { tickSpectators } from "./spectators.ts";
 import { restoreBookshelves, trackBookshelves } from "./bookshelf.ts";
 import { setMovingBlocks, trackPistons } from "./moving-pistons.ts";
 import { trackBlockEvents } from "./written-blocks.ts";
+import { trackPlacedRest } from "./placed-rest.ts";
 
 export const DATAPACKS_LOG_MARK = "[je2be] datapacks loaded:";
 export let session: RuntimeSession | undefined;
@@ -81,6 +82,7 @@ registerSignClicks(() => session, startup);
 registerContainerLocks(new Map(data.itemIds));
 registerSavedLoot();
 trackBlockEvents();
+trackPlacedRest();
 trackPistons();
 world.afterEvents.worldLoad.subscribe(() => {
   // Ordinary converted packs have no observer.
@@ -180,7 +182,7 @@ export { RuntimeSession, candidates, entity, readBlock, writeBlock, nativeComman
 export { RuntimeState, deserializeCommandIR } from "@je2be/core/host";
 export { probeHooks } from "./probe-hooks.ts";
 export { registerRewrite } from "./rewrites.ts";
-export { recordInteraction } from "./interaction.ts";
+export { entityBox, recordInteraction } from "./interaction.ts";
 export { SignClickRegistry, setSignClickRegistry, runSignClick } from "./sign-clicks.ts";
 export { isLockedFor } from "./container-locks.ts";
 export { dispatchAdvancement, dispatchEntityInteraction } from "./advancement-triggers.ts";
