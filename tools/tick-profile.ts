@@ -5,33 +5,46 @@
 //   npm run profile:tick -- --input <配布ZIP> --out … --modes plain,skip,skipTimed,skipCheck   何も変えない行を飛ばす（#1593）
 //   npm run profile:tick -- --input <配布ZIP> --out … --modes plain,interpreted   既定のクロージャと、解釈に戻したとき（#1627・#1718）
 //   npm run profile:tick -- --converted <…> --out … --modes plain,heavy --ticks 400   50 ms を超えた tick だけの内訳（#1833）
+//   npm run profile:tick -- --converted <…> --out … --modes play,playSkip --actions <操作の手順> --sections 始め:1,前半:13,後半:200   操作の間（#1836）
 //   npm run profile:tick -- --converted <変換済みワールドのディレクトリ> --out …
 //
 // 変換は 1 回だけ行い、計測の種類ごとに BDS を起動し直す。calls・capacity・skipCheck は 1 回ずつ、
 // ほかはプレイヤーなし・ありを交互に --runs 回ずつ。計測以外のプロセスの CPU 時間が多かった回は --retries 回まで測り直す（#1560）。
+// play・playSkip はプレイヤーありの 1 回だけで、測り直さない。手順が 1,000 件を超えるときは --actions を分けて何度も書く。
 // 出力は作品の関数名を含むため、リポジトリに入れない。
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { loadavg, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import type { HeavyTicks, LineTotals, ProfileMode, SkippedLines, TickLines, TickProfile, UnchangedLines } from "../packages/bridge/src/probe-contract.ts";
+import type { ActionSection, HeavyTicks, LineTotals, PlaySection, PlayerAction, ProfileMode, SkippedLines, TickLines, TickProfile, UnchangedLines } from "../packages/bridge/src/probe-contract.ts";
 import { paths, repoRoot } from "../packages/bridge/src/paths.ts";
 import { DirLock } from "../packages/bridge/src/resources.ts";
 import { acquireServerTestLock } from "../packages/bridge/src/server-test-lock.ts";
+import { parseActions } from "./handoff-actions.ts";
 import { otherCores, remeasure, type OtherCpu } from "./other-cpu.ts";
-import { convert, observe, prepareBedrockDir, type Observation } from "./smoke-corpus.ts";
+import { convert, observe, prepareBedrockDir, type Observation, type Profiled } from "./smoke-corpus.ts";
 
 /** 計測以外の CPU 時間が平均でこれを超えたら、ほかの作業と重なったとみなすコア数。根拠は docs/findings/08-性能/1560-overlap-detection.md */
 export const OVERLAP_CORES = 1;
-export interface ProfileRun { mode: ProfileMode; player: boolean; round: number; load: string; observation: Observation & { profile?: TickProfile; otherCpu?: OtherCpu };
+export interface ProfileRun { mode: ProfileMode; player: boolean; round: number; load: string; observation: Observation & Profiled;
   /** 測り直しの上限まで、ほかのプロセスの CPU 時間がしきい値を超えた（#1560） */
   overlapped: boolean;
   /** 採らなかった回も含む、測った順の CPU 時間。測れなかった回は null */
   attempts: (OtherCpu | null)[] }
-const modes: readonly ProfileMode[] = ["plain", "lines", "calls", "capacity"], knownModes: readonly ProfileMode[] = [...modes, "unchanged", "skip", "skipTimed", "skipCheck", "interpreted", "heavy"];
+const modes: readonly ProfileMode[] = ["plain", "lines", "calls", "capacity"], knownModes: readonly ProfileMode[] = [...modes, "unchanged", "skip", "skipTimed", "skipCheck", "interpreted", "heavy", "play", "playSkip"];
 /** Measured once: their numbers are counts. */
-const onceModes: ReadonlySet<ProfileMode> = new Set(["calls", "capacity", "skipCheck"]);
+const onceModes: ReadonlySet<ProfileMode> = new Set(["calls", "capacity", "skipCheck", "play", "playSkip"]);
+const playModes: ReadonlySet<ProfileMode> = new Set(["play", "playSkip"]);
+
+/** `name:first step` with the first step counted from 1. The first section starts with the first step. */
+export function parseSections(text: string, steps: number): ActionSection[] {
+  const sections = text.split(",").map(part => ({ name: part.slice(0, Math.max(0, part.lastIndexOf(":"))), from: Number(part.slice(part.lastIndexOf(":") + 1)) - 1 }));
+  if (sections[0]!.from !== 0 || sections.some(({ name, from }, i) => !name || !Number.isInteger(from) || from >= steps || (i > 0 && from <= sections[i - 1]!.from))) {
+    throw new Error("--sections は <名前>:<最初の手順の番号> を「,」でつなぎ、1 から始めて増える順に書いてください");
+  }
+  return sections;
+}
 
 /** Sums per tick by part, and by function: the parts of every function add up to runTick. */
 export function splitLines(lines: TickLines, ticks: number) {
@@ -104,35 +117,73 @@ export function skippedMarkdown(mode: ProfileMode, name: string, runs: readonly 
     ...runs.flatMap(run => run.mismatches.map(text => `- 違った行：${text}`))];
 }
 
+type Breakdown = { ticks: number; total: number; sums: Record<"parts" | "forms" | "functions", Map<string, number[]>> };
+/** One tick on average: ms, calls, interpretation, reads and the rest, writes. */
+function breakdown(lines: TickLines, shapes: Record<string, string>, ticks: number, total: number): Breakdown {
+  const sums: Breakdown["sums"] = { parts: new Map(), forms: new Map(), functions: new Map() };
+  const add = (map: Map<string, number[]>, key: string, values: number[]) => map.set(key, (map.get(key) ?? [0, 0, 0, 0, 0]).map((n, i) => n + values[i]! / ticks));
+  for (const [key, [ms, calls]] of Object.entries(lines)) {
+    const at = key.indexOf(" "), line = key.slice(0, at), part = key.slice(at + 1), core = part.startsWith("core");
+    const write = /^(?:project|host:(?:runNative|write|edit|summon|settle))/.test(part);
+    const own = [ms, part === "core" ? calls : 0, core ? ms : 0, core || write ? 0 : ms, write ? ms : 0];
+    add(sums.parts, part, [ms, calls, 0, 0, 0]);
+    add(sums.forms, shapes[line] ?? "（行の外）", own);
+    add(sums.functions, line.slice(0, Math.max(0, line.lastIndexOf(":"))) || "（行の外）", own);
+  }
+  return { ticks, total, sums };
+}
+/** The heaviest parts, forms of lines and functions. One column for each run. */
+function breakdownTables(of: readonly Breakdown[]): string[] {
+  const table = (kind: keyof Breakdown["sums"], limit: number) => {
+    const at = (key: string, i: number) => of.map(one => one.sums[kind].get(key)?.[i] ?? 0), mean = (key: string) => at(key, 0).reduce((n, ms) => n + ms, 0);
+    const keys = [...new Set(of.flatMap(one => [...one.sums[kind].keys()]))].sort((a, b) => mean(b) - mean(a)).slice(0, limit);
+    return keys.map(key => `| ${key.replaceAll("|", "\\|")} | ${range(at(key, 0))} | ${range(at(key, 0).map((ms, i) => ms * of[i]!.ticks / of[i]!.total * 100))} | ${(kind === "parts" ? [1] : [1, 2, 3, 4]).map(i => range(at(key, i))).join(" | ")} |`);
+  };
+  const lineHead = ["| 行の形 | ms | % | 始まり・再開 | 解釈 | 読み取りほか | 書き込み |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"];
+  return ["", "| 部分 | ms | % | 回 |", "| --- | ---: | ---: | ---: |", ...table("parts", 30), "", ...lineHead, ...table("forms", 40), "", ...lineHead.map(row => row.replace("行の形", "関数")), ...table("functions", 25)];
+}
+
+/** The ticks of the operations, by section (#1836). */
+export function playMarkdown({ mode, observation: { profile, sectionCpu } }: ProfileRun): string[] {
+  if (!profile?.play) return [];
+  const { sections, shapes, peak } = profile.play, sum = (values: readonly number[]) => values.reduce((n, ms) => n + ms, 0);
+  const row = (name: string, of: readonly PlaySection[], cpu: string) => {
+    const plain = of.flatMap(one => one.plain).sort((a, b) => a - b), timed = of.flatMap(one => one.timed).sort((a, b) => a - b);
+    const at = (list: readonly number[], q: number) => list[Math.max(0, Math.ceil(q * list.length) - 1)] ?? "—";
+    const share = (limit: number) => plain.length ? (plain.filter(ms => ms > limit).length / plain.length * 100).toFixed(1) : "—";
+    const ticks = plain.length + timed.length;
+    return `| ${name} | ${ticks} | ${at(plain, 0.5)} | ${at(plain, 0.95)} | ${Math.max(0, ...plain, ...timed)} | ${plain.length ? (sum(plain) / plain.length).toFixed(1) : "—"} | ${share(37)} | ${share(50)} | ${share(peak)} | ${at(timed, 0.5)} | ${(ticks * 1000 / sum(of.map(one => one.ms))).toFixed(1)} | ${cpu} |`;
+  };
+  const out = ["", `## 操作の間の runTick（${mode}）`, "", "中央値・95%・平均・割合は、内訳を計時しなかった tick だけの値。最大は全部の tick。", "",
+    `| 範囲 | tick | 中央値 | 95% | 最大 | 平均 | 37 ms 超 % | 50 ms 超 % | ${peak} ms 超 % | 計時した tick の中央値 | TPS | 計測以外の CPU（コア数） |`, "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...sections.map((section, i) => row(section.name, [section], sectionCpu?.[i] ? otherCores(sectionCpu[i]).toFixed(2) : "—")), row("全体", sections, "—")];
+  const usual = (section: PlaySection) => section.timed.filter(ms => ms <= peak), peaks = (section: PlaySection) => section.timed.filter(ms => ms > peak);
+  const merged: PlaySection = { name: "全体", ms: 0, plain: [], timed: sections.flatMap(one => one.timed), usual: {}, peaks: {}, instructions: [0, 0] };
+  for (const kind of ["usual", "peaks"] as const) for (const section of sections) for (const [key, [ms, calls]] of Object.entries(section[kind])) {
+    const entry = merged[kind][key] ??= [0, 0];
+    entry[0] += ms; entry[1] += calls;
+  }
+  for (const [kind, pick, title] of [["usual", usual, `${peak} ms 以下の tick`], ["peaks", peaks, `${peak} ms を超えた tick`]] as const) for (const section of [merged, ...sections]) {
+    const ticks = pick(section);
+    if (ticks.length) out.push("", `### ${section.name}：${title}（${ticks.length} tick の平均、平均 ${(sum(ticks) / ticks.length).toFixed(1)} ms）`, ...breakdownTables([breakdown(section[kind], shapes, ticks.length, sum(ticks))]));
+  }
+  for (const { name, skipped } of sections) if (skipped) out.push(...skippedMarkdown(mode, `あり、${name}`, [{ counts: skipped, mismatches: [] }]));
+  return out;
+}
+
 /** One heavy tick on average, by part, form of the line and function (#1833). One column for each run. */
 export function heavyMarkdown(name: string, measured: readonly HeavyTicks[]): string[] {
   const runs = measured.filter(run => run.series.some(ms => ms > run.limit));
   if (!measured.length) return [];
   if (!runs.length) return ["", `プレイヤー${name}：${measured[0]!.limit} ms を超えた tick はなかった（${measured.length} 回）。`];
   const of = runs.map(run => {
-    const slow = run.series.filter(ms => ms > run.limit), sums = { parts: new Map<string, number[]>(), forms: new Map<string, number[]>(), functions: new Map<string, number[]>() };
-    const add = (map: Map<string, number[]>, key: string, values: number[]) => map.set(key, (map.get(key) ?? [0, 0, 0, 0, 0]).map((n, i) => n + values[i]! / slow.length));
-    for (const [key, [ms, calls]] of Object.entries(run.lines)) {
-      const at = key.indexOf(" "), line = key.slice(0, at), part = key.slice(at + 1), core = part.startsWith("core");
-      const write = /^(?:project|host:(?:runNative|write|edit|summon|settle))/.test(part);
-      // Total, calls, interpretation, reads and the rest, writes.
-      const own = [ms, part === "core" ? calls : 0, core ? ms : 0, core || write ? 0 : ms, write ? ms : 0];
-      add(sums.parts, part, [ms, calls, 0, 0, 0]);
-      add(sums.forms, run.shapes[line] ?? "（行の外）", own);
-      add(sums.functions, line.slice(0, Math.max(0, line.lastIndexOf(":"))) || "（行の外）", own);
-    }
-    return { slow, total: slow.reduce((n, ms) => n + ms, 0), all: run.series.reduce((n, ms) => n + ms, 0), sums, run };
+    const slow = run.series.filter(ms => ms > run.limit), total = slow.reduce((n, ms) => n + ms, 0);
+    return { ...breakdown(run.lines, run.shapes, slow.length, total), all: run.series.reduce((n, ms) => n + ms, 0), run };
   });
-  const table = (kind: keyof typeof of[number]["sums"], limit: number) => {
-    const at = (key: string, i: number) => of.map(one => one.sums[kind].get(key)?.[i] ?? 0), mean = (key: string) => at(key, 0).reduce((n, ms) => n + ms, 0);
-    const keys = [...new Set(of.flatMap(one => [...one.sums[kind].keys()]))].sort((a, b) => mean(b) - mean(a)).slice(0, limit);
-    return keys.map(key => `| ${key.replaceAll("|", "\\|")} | ${range(at(key, 0))} | ${range(at(key, 0).map((ms, i) => ms * of[i]!.slow.length / of[i]!.total * 100))} | ${(kind === "parts" ? [1] : [1, 2, 3, 4]).map(i => range(at(key, i))).join(" | ")} |`);
-  };
-  const lineHead = ["| 行の形 | ms | % | 始まり・再開 | 解釈 | 読み取りほか | 書き込み |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"];
   return ["", `## ${runs[0]!.limit} ms を超えた tick（プレイヤー${name}、その 1 tick の平均）`, "",
-    `- tick：${of.map(one => `${one.slow.length} / ${one.run.series.length}`).join("、")}。runTick の合計に占める割合：${range(of.map(one => one.total / one.all * 100))} %`,
-    `- 平均 ${range(of.map(one => one.total / one.slow.length))} ms。コアが実行したコマンド：${range(of.map(one => one.run.instructions[0] / one.slow.length), 0)}（ほかの tick は ${range(of.map(one => one.run.instructions[1] / Math.max(1, one.run.series.length - one.slow.length)), 0)}）`,
-    "", "| 部分 | ms | % | 回 |", "| --- | ---: | ---: | ---: |", ...table("parts", 30), "", ...lineHead, ...table("forms", 40), "", ...lineHead.map(row => row.replace("行の形", "関数")), ...table("functions", 25)];
+    `- tick：${of.map(one => `${one.ticks} / ${one.run.series.length}`).join("、")}。runTick の合計に占める割合：${range(of.map(one => one.total / one.all * 100))} %`,
+    `- 平均 ${range(of.map(one => one.total / one.ticks))} ms。コアが実行したコマンド：${range(of.map(one => one.run.instructions[0] / one.ticks), 0)}（ほかの tick は ${range(of.map(one => one.run.instructions[1] / Math.max(1, one.run.series.length - one.ticks)), 0)}）`,
+...breakdownTables(of)];
 }
 
 /** Functions run as closures (#1627): what was assembled, in each run. */
@@ -170,6 +221,7 @@ export function markdown(runs: readonly ProfileRun[]): string {
   for (const mode of ["skip", "skipTimed", "skipCheck"] as const) for (const player of [false, true]) {
     out.push(...skippedMarkdown(mode, label(player), runs.flatMap(run => run.mode === mode && run.player === player && run.observation.profile?.skipped || [])));
   }
+  for (const run of runs) out.push(...playMarkdown(run));
   out.push(...closuresMarkdown(runs));
   for (const { mode, player, observation: { profile, stats } } of runs) {
     if (mode === "calls" && profile?.host && profile.api && stats) {
@@ -199,11 +251,15 @@ export function markdown(runs: readonly ProfileRun[]): string {
 
 async function main() {
   const { values } = parseArgs({ options: { input: { type: "string" }, converted: { type: "string" }, out: { type: "string" },
-    runs: { type: "string", default: "3" }, ticks: { type: "string", default: "100" }, modes: { type: "string", default: modes.join(",") }, retries: { type: "string", default: "2" } } });
+    runs: { type: "string", default: "3" }, ticks: { type: "string", default: "100" }, modes: { type: "string", default: modes.join(",") }, retries: { type: "string", default: "2" },
+    actions: { type: "string", multiple: true }, sections: { type: "string" } } });
   const rounds = Number(values.runs), ticks = Number(values.ticks), retries = Number(values.retries), chosen = values.modes.split(",") as ProfileMode[];
   if (!values.out || !values.input === !values.converted || !(rounds >= 1) || !(ticks >= 1) || !(Number.isInteger(retries) && retries >= 0) || chosen.some(mode => !knownModes.includes(mode))) {
-    throw new Error("--out と、--input か --converted のどちらか一方が要ります。--modes は plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,interpreted,heavy から選びます。--retries は 0 以上の整数です");
+    throw new Error("--out と、--input か --converted のどちらか一方が要ります。--modes は plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,interpreted,heavy,play,playSkip から選びます。--retries は 0 以上の整数です");
   }
+  const actions: PlayerAction[] = (values.actions ?? []).flatMap(file => parseActions(readFileSync(file, "utf8")));
+  if (chosen.some(mode => playModes.has(mode)) !== actions.length > 0) throw new Error("play・playSkip には --actions が要ります。ほかの種類だけなら書けません");
+  const sections = actions.length ? parseSections(values.sections ?? "全部:1", actions.length) : [];
   const out = resolve(values.out), temp = mkdtempSync(join(tmpdir(), "je2be-profile-"));
   let release: (() => void) | undefined, lock: DirLock | undefined;
   try {
@@ -226,14 +282,14 @@ async function main() {
     const bds = join(temp, "bds"), runs: ProfileRun[] = [];
     prepareBedrockDir(bds);
     const plan = [...Array(rounds).keys()].flatMap(i => chosen.filter(mode => i === 0 || !onceModes.has(mode)).map(mode => ({ mode, round: i + 1 })));
-    for (const { mode, round } of plan) for (const player of [false, true]) {
+    for (const { mode, round } of plan) for (const player of playModes.has(mode) ? [true] : [false, true]) {
       const { value, overlapped, attempts } = await remeasure(async () => {
         const world = join(temp, "world");
         cpSync(converted, world, { recursive: true });
         const load = loadavg()[0]!.toFixed(1);
-        const observation = await observe(world, bds, ticks, player ? { clicks: 0 } : undefined, mode);
+        const observation = await observe(world, bds, ticks, player ? { clicks: 0, ...(playModes.has(mode) && { actions, sections }) } : undefined, mode);
         return { value: { load, observation }, other: observation.otherCpu };
-      }, retries, OVERLAP_CORES);
+      }, playModes.has(mode) ? 0 : retries, OVERLAP_CORES);
       const { observation } = value;
       runs.push({ mode, player, round, ...value, overlapped, attempts: attempts.map(one => one ?? null) });
       writeFileSync(join(out, "report.json"), JSON.stringify(runs, null, 1), { mode: 0o600 });

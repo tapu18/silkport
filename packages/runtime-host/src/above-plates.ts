@@ -3,6 +3,7 @@ import { isDisplayType, type Position } from "@je2be/core/host";
 import { position, writtenBounds } from "./block-writes.ts";
 import { placeText } from "./display.ts";
 import { attempt } from "./host-result.ts";
+import { entityBox } from "./interaction.ts";
 
 // Java's markers, displays, interactions and item frames press no pressure plate and trip no wire. In Bedrock every entity
 // does, whatever its definition says (#1763, docs/findings/04-Script-API/1763-pressure-plates.md). So a stand-in whose place is in
@@ -52,7 +53,7 @@ export const javaLocation = (entity: Entity): Vector3 => raisedLocation(entity) 
 export const raisedBy = (entity: Entity): number => raised.size ? entity.location.y - javaLocation(entity).y : 0;
 
 function liftAt(entity: Entity, {x, y, z}: Vector3): number {
-  const {dimension} = entity, reach = entity.typeId === "je2be:interaction" ? entity.getAABB().extent : {x: 0, z: 0};
+  const {dimension} = entity, reach = entity.typeId === "je2be:interaction" ? entityBox(entity).extent : {x: 0, z: 0};
   // A plate looks for entities a sixteenth inside its block.
   const [dx, dz] = [reach.x, reach.z].map(n => n - Math.min(n, 0.0625)) as [number, number];
   let lift = 0;

@@ -1,0 +1,121 @@
+{
+  "description": "#1864: 大きさを決めた interaction を、中心から離れた範囲（dx・dy・dz）で選ぶ。関数とコマンドブロックの両方で、選択・タグ・移動・削除と、大きさを変えた後を見る。視線の先を dx=0 で探す作品の形",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add t dummy",
+    "summon interaction 8.5 -58 8.5 {Tags:[\"big\"],width:3f,height:2f}",
+    "summon interaction 19.5 -58 8.5 {Tags:[\"small\"],width:0.5f,height:0.5f}",
+    "summon interaction 8.5 -58 20.5 {Tags:[\"block\"],width:3f,height:2f}"
+  ],
+  "datapack": {
+    "functions": {
+      "p:go": [
+        "execute store result score #in t if entity @e[type=interaction,x=9,y=-57,z=8,dx=0,dy=0,dz=0]",
+        "execute store result score #out t if entity @e[type=interaction,x=11,y=-57,z=8,dx=0,dy=0,dz=0]",
+        "execute as @e[type=interaction,x=9,y=-57,z=8,dx=0,dy=0,dz=0] run scoreboard players add #as t 1",
+        "execute positioned 9.5 -56.5 8.5 as @e[type=interaction,dx=0] run scoreboard players add #ray t 1",
+        "tag @e[type=interaction,x=9,y=-57,z=8,dx=0,dy=0,dz=0] add tagged",
+        "execute store result score #tagged t if entity @e[type=interaction,tag=tagged]",
+        "execute store result score #small_before t if entity @e[type=interaction,x=20,y=-57,z=8,dx=0,dy=0,dz=0]",
+        "data modify entity @e[type=interaction,tag=small,limit=1] width set value 3f",
+        "data modify entity @e[type=interaction,tag=small,limit=1] height set value 2f",
+        "execute store result score #small_after t if entity @e[type=interaction,x=20,y=-57,z=8,dx=0,dy=0,dz=0]",
+        "tp @e[type=interaction,x=9,y=-57,z=8,dx=0,dy=0,dz=0] 8.5 -58 12.5",
+        "execute store result score #left t if entity @e[type=interaction,x=9,y=-57,z=8,dx=0,dy=0,dz=0]",
+        "execute store result score #moved t if entity @e[type=interaction,x=9,y=-57,z=12,dx=0,dy=0,dz=0]",
+        "kill @e[type=interaction,x=9,y=-57,z=12,dx=0,dy=0,dz=0]",
+        "execute store result score #killed t if entity @e[type=interaction,tag=big]",
+        "scoreboard players set #end t 1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "execute store result score #cb_in t if entity @e[type=interaction,x=9,y=-57,z=20,dx=0,dy=0,dz=0]",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "tag @e[type=interaction,x=9,y=-57,z=20,dx=0,dy=0,dz=0] add cb_tagged"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #cb_tagged t if entity @e[type=interaction,tag=cb_tagged]"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "kill @e[type=interaction,x=9,y=-57,z=20,dx=0,dy=0,dz=0]"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #cb_left t if entity @e[type=interaction,tag=block]"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "function p:go"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 2 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#in",
+    "scores.t.#ray",
+    "scores.t.#tagged",
+    "scores.t.#small_after",
+    "scores.t.#moved",
+    "scores.t.#cb_tagged",
+    "scores.t.#end"
+  ]
+}

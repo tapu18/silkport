@@ -2,6 +2,7 @@
 import type { TextFormat } from "../../command/arguments.ts";
 import { parseSnbt } from "../../command/snbt.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
+import { lenientJson } from "./lenient-json.ts";
 
 /** 1.21.5+ wraps each element of a mixed-type list as `{"": value}`. */
 export const unwrapElement = (tag: NbtTag): NbtTag => tag.type === "compound" && tag.value.size === 1 ? tag.value.get("") ?? tag : tag;
@@ -64,7 +65,8 @@ export function parseComponent(tag: NbtTag, textFormat: TextFormat | undefined):
   try {
     return parseSnbt(JSON.stringify(JSON.parse(tag.value)));
   } catch {
-    return;
+    // Such as a word without quotes, which macros often leave (#1864).
+    return lenientJson(tag.value);
   }
 }
 
