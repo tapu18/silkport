@@ -33,7 +33,7 @@ vi.mock("./score-projection.ts", async original => ({...await original<object>()
 import { functionCall, RuntimeState, type Block, type LineClosures } from "@je2be/core/host";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
 import { probeHooks } from "./probe-hooks.ts";
-import { LineSkips, type SkipMode } from "./probe/line-skips.ts";
+import { LineSkips, type SkipMode, type SkipOptions } from "./probe/line-skips.ts";
 import { RuntimeSession } from "./host.ts";
 
 const parse = selectorParser();
@@ -48,11 +48,11 @@ const add = (...tags: string[]): Fake => {
 beforeEach(() => { fake.entities = []; fake.commands.length = 0; fake.block = "stone"; next = 0; });
 
 /** A world whose tick runs `t:main`. */
-function world(functions: Record<string, string[]>, mode?: SkipMode, closures = false) {
+function world(functions: Record<string, string[]>, mode?: SkipMode, closures = false, limits: NonNullable<SkipOptions["limits"]> = {}) {
   const reports: string[] = [];
   let skips: LineSkips | undefined;
   const blocks = ({host}: RuntimeState) => { host!.readBlockCandidates = () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]; };
-  if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), report: text => reports.push(text)}); };
+  if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), report: text => reports.push(text), limits}); };
   probeHooks.closures = closures;
   const state = new RuntimeState();
   for (const name of ["o", "p"]) state.scores.addObjective(name);
@@ -175,6 +175,46 @@ it("reports a line whose kept outcome is old when checking, and changes nothing 
   expect(w.reports[0]).toMatch(/^execute if score x o matches 1 .* as server: kept .*condition failed.*, ran .*, changed something \(score\)/);
 });
 
+it("stops keeping a line whose records do not pay, but not the others, and tries it again later", () => {
+  const w = world({"t:main": ["scoreboard players add n o 1", "execute if score n o matches ..0 run say n", "execute if score x o matches 1 run scoreboard players add hit o 1"]}, "skip", false, {trial: 12, pause: 10, round: 1000});
+  for (let i = 0; i < 9; i++) w.tick();
+  const {counts} = w.skips();
+  expect(counts.pauses).toBe(2);
+  const before = counts.paused;
+  expect(w.tick()).toEqual({ran: 0, skipped: 1});
+  expect(counts.paused - before).toBe(2);
+  w.state.scores.set("x", "o", 1);
+  w.tick();
+  // A line without a record still changes what the others read.
+  expect([w.score("n"), w.score("hit")]).toEqual([11, 1]);
+  let ran = 0;
+  for (let i = 0; i < 10; i++) ran = Math.max(ran, w.tick().ran);
+  expect(ran).toBe(3);
+});
+
+it("stops keeping any line when all together do not pay for listing the entities, and tries them again later", () => {
+  for (let i = 0; i < 30; i++) add("other");
+  const w = world({"t:main": ["execute if entity @e[tag=a] run scoreboard players add a o 1"]}, "skip", false, {round: 5, pause: 10});
+  for (let i = 0; i < 5; i++) w.tick();
+  const {counts} = w.skips(), listings = counts.listings;
+  expect(counts.skipped).toBe(4);
+  add("a");
+  for (let i = 0; i < 10; i++) w.tick();
+  expect([counts.rests, counts.rested, counts.listings - listings, w.score("a")]).toEqual([1, 10, 0, 10]);
+  w.tick();
+  expect([counts.listings - listings, w.score("a")]).toEqual([1, 11]);
+});
+
+it("does not wait for the end of the round when all together cost far more than they save", () => {
+  for (let i = 0; i < 30; i++) add("other");
+  const w = world({"t:main": ["execute if entity @e[tag=a] run scoreboard players add a o 1"]}, "skip", false, {round: 1000, debt: 1000, pause: 10});
+  for (let i = 0; i < 5; i++) w.tick();
+  const {counts} = w.skips();
+  expect(counts.rests).toBe(0);
+  w.tick();
+  expect([counts.rests, counts.rested]).toEqual([1, 1]);
+});
+
 /** Functions out of lines that read and write a few shared things. */
 function randomFunctions(random: () => number): Record<string, string[]> {
   const pick = <T>(values: readonly T[]): T => values[Math.floor(random() * values.length)]!;
@@ -198,12 +238,12 @@ function randomFunctions(random: () => number): Record<string, string[]> {
 const seeded = (seed: number) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 it("gives the same scores, storage, tags and blocks as running every line, for random functions and changes between ticks", () => {
-  let skipped = 0, entered = 0;
+  let skipped = 0, entered = 0, paused = 0, rests = 0, checked = 0;
   for (let seed = 1; seed <= 150; seed++) {
     const functions = randomFunctions(seeded(seed)), counts: object[] = [];
-    const play = (mode?: SkipMode, closures = false) => {
+    const play = (mode?: SkipMode, closures = false, limits?: SkipOptions["limits"]) => {
       fake.entities = []; fake.block = "stone"; next = 0;
-      const random = seeded(seed + 1000), w = world(functions, mode, closures), tags = ["a", "b", "c", "d"], history: unknown[] = [];
+      const random = seeded(seed + 1000), w = world(functions, mode, closures, limits), tags = ["a", "b", "c", "d"], history: unknown[] = [];
       for (let i = 0; i < 6; i++) add(...tags.filter(() => random() < 0.4));
       for (let tick = 0; tick < 12; tick++) {
         w.tick();
@@ -215,7 +255,8 @@ it("gives the same scores, storage, tags and blocks as running every line, for r
         else if (what < 0.55 && entity) entity.location = {...entity.location, x: 1 + random() * 4}; else if (what < 0.65) w.state.scores.set("x", "o", 1); else if (what < 0.7) fake.block = "dirt";
       }
       if (mode === "check") expect(w.reports, `seed ${seed}`).toEqual([]);
-      if (mode === "skip") { skipped += w.skips().counts.skipped; const {ran, skipped: left} = w.skips().counts; counts.push({ran, left}); }
+      if (limits) { const {counts} = w.skips(); paused += counts.pauses; rests += counts.rests; checked += counts.checked; }
+      else if (mode === "skip") { skipped += w.skips().counts.skipped; const {ran, skipped: left} = w.skips().counts; counts.push({ran, left}); }
       if (closures) entered += (w.state.closures as LineClosures).entered;
       return history;
     };
@@ -226,8 +267,14 @@ it("gives the same scores, storage, tags and blocks as running every line, for r
     expect(play(undefined, true), `seed ${seed}`).toEqual(all);
     expect(play("skip", true), `seed ${seed}`).toEqual(all);
     expect(play("check", true), `seed ${seed}`).toEqual(all);
+    // Lines and whole ticks that stop being kept and are tried again.
+    for (const mode of ["skip", "check"] as const) expect(play(mode, true, {trial: 20, tried: 1, pause: 2, round: 1000}), `seed ${seed}`).toEqual(all);
+    for (const mode of ["skip", "check"] as const) expect(play(mode, true, {trial: 100, tried: 1, pause: 2, round: 3}), `seed ${seed}`).toEqual(all);
     expect(counts[1], `seed ${seed}`).toEqual(counts[0]);
   }
   expect(skipped).toBeGreaterThan(10_000);
   expect(entered).toBeGreaterThan(5_000);
+  expect(paused).toBeGreaterThan(1_000);
+  expect(rests).toBeGreaterThan(100);
+  expect(checked).toBeGreaterThan(5_000);
 }, 60_000);
