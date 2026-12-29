@@ -187,7 +187,7 @@ export function lineTracer(session: RuntimeSession, traced: number): LineTracer 
     else if (kind === "score" || kind === "storage") uses.add(`${kind} ${id}`);
     else if (kind === "readEntityField" || kind === "readEntityItemNbt" || kind === "readDisplayNbt") uses.add(`fields ${(JSON.parse(id) as [string])[0]}`);
     else if (kind === "matchBlock" || kind === "readBlockCandidates" || kind === "readBlock") uses.add("blocks");
-    else if (kind === "readBlockNbt") { uses.add("blocks"); uses.add(`block ${text((JSON.parse(id) as unknown[]).slice(0, 2))}`); }
+    else if (kind === "readBlockNbt" || kind === "countBlockItems") { uses.add("blocks"); uses.add(`block ${text((JSON.parse(id) as unknown[]).slice(0, 2))}`); }
     else if (kind === "score holders") uses.add("holders");
   }
   /** The first thing that the line read and that was written after `at`. */

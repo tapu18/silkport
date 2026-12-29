@@ -449,6 +449,10 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       const result = attempt(() => reads.readNbt(dimension, position, shared, () => containers.read(dimension, position)));
       return result.ok ? result.value : undefined;
     },
+    countBlockItems: (dimension, position) => {
+      const result = attempt(() => containers.count(dimension, position));
+      return result.ok ? result.value : undefined;
+    },
     editBlockNbt: (dimension, position, edit, textFormat, blocks) => {
       const result = attempt(() => reads.changingAt(dimension, position, () => containers.edit(dimension, position, edit, textFormat, blocks)));
       return result.ok ? result.value : thrown(result.error.message);
