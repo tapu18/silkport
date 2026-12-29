@@ -1,4 +1,4 @@
-import { world, type Entity, type Player } from "@minecraft/server";
+import { system, world, type AABB, type Entity, type Player } from "@minecraft/server";
 import { serializeStorage, savedOnGround, nbt, interactionSizeEvent, type NbtCompound, type EntityFieldUpdate } from "@je2be/core/host";
 import { settleAbovePlates } from "./above-plates.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
@@ -34,6 +34,22 @@ export function readInteraction(entity: Entity): NbtCompound {
   return decoded.read(entity.id, encoded);
 }
 
+/**
+ * Bedrock lets every click through an entity whose hit box changed until it is teleported in a later tick, or loaded again
+ * (#1864). `system.run` may still run in this tick.
+ */
+function refreshHitBox(entity: Entity): void {
+  system.runTimeout(() => { if (entity.isValid && !entity.getComponent("minecraft:riding")) entity.teleport(entity.location); }, 1);
+}
+
+/** The box of an entity. `getAABB` answers for the vanilla type that an interaction runs as, whatever its definition says (#1864). */
+export function entityBox(entity: Entity): AABB {
+  if (entity.typeId !== "je2be:interaction" || typeof entity.getDynamicProperty(property) !== "string") return entity.getAABB();
+  const {value} = readInteraction(entity), {x, y, z} = entity.location;
+  const half = Number(value.get("width")?.value) / 2, tall = Number(value.get("height")?.value) / 2;
+  return {center: {x, y: y + tall, z}, extent: {x: half, y: tall, z: half}};
+}
+
 export function writeInteractionFields(entity: Entity, update: NonNullable<EntityFieldUpdate["interactionFields"]>): void {
   const previous = readInteraction(entity);
   const next = nbt.compound(new Map(previous.value));
@@ -46,13 +62,15 @@ export function writeInteractionFields(entity: Entity, update: NonNullable<Entit
   if (Array.from(encoded).reduce((n, c) => n + (c.codePointAt(0)! > 0xffff ? 4 : c.charCodeAt(0) > 0x7ff ? 3 : c.charCodeAt(0) > 0x7f ? 2 : 1), 0) > 32767) throw Error("interaction NBT exceeds dynamic property capacity");
   const width = next.value.get("width"), height = next.value.get("height");
   if (width?.type !== "float" || height?.type !== "float" || !Number.isFinite(width.value) || !Number.isFinite(height.value) || width.value < 0 || height.value < 0) throw Error("invalid interaction dimensions");
-  if (width.value !== previous.value.get("width")?.value || height.value !== previous.value.get("height")?.value) {
-    // Missing generated events throw rather than silently keeping a different collision box.
-    entity.triggerEvent(interactionSizeEvent(width.value, height.value));
+  const changed = width.value !== previous.value.get("width")?.value || height.value !== previous.value.get("height")?.value;
+  // Missing generated events throw rather than silently keeping a different collision box.
+  if (changed) entity.triggerEvent(interactionSizeEvent(width.value, height.value));
+  entity.setDynamicProperty(property, encoded);
+  if (changed) {
+    refreshHitBox(entity);
     settleAbovePlates(entity);
     resized.add(entity.id);
   }
-  entity.setDynamicProperty(property, encoded);
 }
 
 /** Summon an interaction, whose Java UUID must be unused in every dimension. */

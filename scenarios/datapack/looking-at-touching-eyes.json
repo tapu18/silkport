@@ -1,5 +1,5 @@
 {
-  "description": "looking_at で、目（1×1 の interaction の足元）がブロックの面にちょうど接する置き方（床・壁・床と壁の両方）と、どこにも接しない置き方を、12 か所ずつから見る（#1824）。面に接するだけでは隠れない。ブロックの6つの面それぞれで、面の上（on）・0.01 内側（just_in）・0.3 内側（in）の目も見る",
+  "description": "looking_at で、目（1×1 の interaction の足元）がブロックの面にちょうど接する置き方（床・壁・床と壁の両方）と、どこにも接しない置き方を、12 か所ずつから見る（#1824）。面に接するだけでは隠れない。ブロックの6つの面それぞれで、面の上（on）・0.01 内側（just_in）・0.3 内側（in）の目も見る。下の面は見上げるので、tp と同じ tick に見る（BE の擬似プレイヤーの縦の向きは毎 tick 10° ずつ 0 に戻る。#1864）",
   "players": [
     "Probe"
   ],
@@ -240,12 +240,15 @@
         "execute as @a[limit=1] at @s store success score #up_in r if predicate t:look"
       ],
       "t:look/down_on": [
+        "tp @a[limit=1] 54.5 -60 23.3 0 -55",
         "execute as @a[limit=1] at @s store success score #down_on r if predicate t:look"
       ],
       "t:look/down_just_in": [
+        "tp @a[limit=1] 54.5 -60 35.3 0 -55",
         "execute as @a[limit=1] at @s store success score #down_just_in r if predicate t:look"
       ],
       "t:look/down_in": [
+        "tp @a[limit=1] 54.5 -60 47.3 0 -55",
         "execute as @a[limit=1] at @s store success score #down_in r if predicate t:look"
       ]
     },
@@ -830,28 +833,10 @@
       "run": "function t:look/up_in"
     },
     {
-      "run": "tp @a[limit=1] 54.5 -60 23.3 0 -55"
-    },
-    {
-      "ticks": 2
-    },
-    {
       "run": "function t:look/down_on"
     },
     {
-      "run": "tp @a[limit=1] 54.5 -60 35.3 0 -55"
-    },
-    {
-      "ticks": 2
-    },
-    {
       "run": "function t:look/down_just_in"
-    },
-    {
-      "run": "tp @a[limit=1] 54.5 -60 47.3 0 -55"
-    },
-    {
-      "ticks": 2
     },
     {
       "run": "function t:look/down_in"
