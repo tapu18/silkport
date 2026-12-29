@@ -182,7 +182,7 @@ it("converts a world of Java 1.20.1 with convert:world as Java 1.20.1 plays it",
       actual = await bedrockState(bds);
     } finally { await bds.stop(); }
     const { chest, barrel, ...rest } = expected;
-    const { "#key_filter": _reported, ...scores } = expected.scores;
+    const { "#vanilla_filter": _reported, ...scores } = expected.scores;
     expect(actual).toEqual({ ...rest, scores });
     const saved = savedContainers();
     expect({ chest: slots(saved[12]!), barrel: slots(saved[14]!) }).toEqual({ chest, barrel });
