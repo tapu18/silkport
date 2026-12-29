@@ -14,6 +14,12 @@ import type { RuntimeSession } from "./session.ts";
 
 const isItem = (entity: Entity) => entity.typeId === "minecraft:item";
 
+/**
+ * Fields of `writeEntityFields` that are only counters and properties of the runtime on a dropped item: writing them changes
+ * nothing but what is read of that item (#1879, #1928). On a mob, `age` and `owner` raise events.
+ */
+export const itemFields: ReadonlySet<string> = new Set(["age", "pickupDelay", "thrower", "owner"]);
+
 // ---- Pickup delay ----
 
 const pickupProperty = "je2be:pickup_delay";

@@ -64,13 +64,18 @@ export class CommandParser {
     return node;
   }
 
+  /** Parse a macro line whose holes hold sample values. Values that only the expansion decides are not checked. */
+  parseMacroSample(command: string, grammar?: Map<number, ParsedArgumentGrammar>): ParseResult {
+    return this.parse(command, grammar, { ...this.options, macroSample: true });
+  }
+
   /** 先頭の `/` は取り除く（コマンドブロックでは書いてもよい） */
-  parse(command: string, grammar?: Map<number, ParsedArgumentGrammar>): ParseResult {
+  parse(command: string, grammar?: Map<number, ParsedArgumentGrammar>, options: ParseOptions = this.options): ParseResult {
     const input = command.startsWith("/") ? command.slice(1) : command;
     const offset = command.length - input.length;
     const best: { error: ParseError | undefined } = { error: undefined };
     const trace = grammar && new Map<ParsedNode, ParsedArgumentGrammar>();
-    const nodes = this.walk(new StringReader(input), this.root, [], best, undefined, trace);
+    const nodes = this.walk(new StringReader(input), this.root, [], best, undefined, trace, options);
     if (nodes && trace) for (const node of nodes) {
       const entry = trace.get(node);
       if (entry) grammar!.set(node.start + offset, entry);
@@ -93,6 +98,7 @@ export class CommandParser {
     best: { error: ParseError | undefined },
     jump: ParsedNode["jump"],
     trace: Map<ParsedNode, ParsedArgumentGrammar> | undefined,
+    options: ParseOptions,
   ): ParsedNode[] | undefined {
     const children = node.children ?? {};
     const start = r.cursor;
@@ -116,7 +122,7 @@ export class CommandParser {
           continue;
         }
         try {
-          const value = parser(r, child.properties, this.options);
+          const value = parser(r, child.properties, options);
           parsed = { kind: "argument", name, parser: child.parser as string, start, end: r.cursor, value };
         } catch (e) {
           if (!(e instanceof CommandSyntaxError)) throw e;
@@ -154,7 +160,7 @@ export class CommandParser {
         next = this.root;
         nextJump = "root";
       }
-      const result = this.walk(r, next, here, best, nextJump, trace);
+      const result = this.walk(r, next, here, best, nextJump, trace, options);
       if (result) return result;
     }
     return undefined;
