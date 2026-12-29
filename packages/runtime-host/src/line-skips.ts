@@ -229,7 +229,7 @@ const ignored = new Set(["blockWriteRun", "diagnostic", "unsupportedLine", "func
 /** Entities without drops, riders or a body: nothing else changes with them. */
 const inert = /^minecraft:(?:marker|interaction|\w+_display)$/;
 const DISPLAY_FIELDS = new Set(["teleport_duration"]);
-/** Fields that `writeEntityFields` can write without changing anything but that entity. On a dropped item, \`itemFields\` too. */
+/** Fields that `writeEntityFields` can write without changing anything but that entity. On a dropped item, `itemFields` too. */
 const ownFields: ReadonlySet<string> = new Set(["data", "name", "display", "interactionFields"]);
 const NATIVE_FAILED = "native command failed";
 
