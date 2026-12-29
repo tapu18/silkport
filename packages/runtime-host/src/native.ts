@@ -1,4 +1,4 @@
-import { dimensionId, hasBedrockDimension, type CommandIR, nativeCommandLines, plainNumber, type CommandResult, type ExecutionContext, type Position } from "@je2be/core/host";
+import { dimensionId, hasBedrockDimension, type ActionBarText, type CommandIR, nativeCommandLines, plainNumber, type CommandResult, type ExecutionContext, type Position } from "@je2be/core/host";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
 import { countHeld, heldTotal } from "./clear-count.ts";
@@ -10,7 +10,7 @@ import { findsEntities, isReleasedKill, releaseKills } from "./held-kills.ts";
 import { attempt } from "./host-result.ts";
 import { mayHaveWritten, runNative } from "./host-api.ts";
 import { droplessKillTarget, killTargets } from "./kill.ts";
-import { yieldActionBar } from "./bossbars.ts";
+import { noteActionBar, yieldActionBar } from "./bossbars.ts";
 import { currentEntity } from "./replaced-entities.ts";
 import { mixesSharedIds, watchRemembered, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
 import { watchSpectators } from "./spectators.ts";
@@ -32,6 +32,8 @@ export type NativeCommand = {
   written?: string;
   /** A write that places, moves or selects blocks whose facing the pack remembers (#1341), or a `clone` with an inexact filter (#1547). */
   remembered?: RememberedWrite;
+  /** A `title … actionbar` while there are boss bars: who reads what (#1847). */
+  actionBar?: {texts: readonly ActionBarText[]; /** One of them sees a boss bar, so the display sends the texts together with the bars. */ withBars: boolean};
   /** A `clone` that Java refuses and Bedrock would run (`refusedOverlap`). */
   refusedOverlap?: true;
 };
@@ -58,6 +60,11 @@ const contextFreeRecipe = (command: string): boolean => /^recipe (?:give|take) (
 export function executeNative(context: ExecutionContext, native: NativeCommand): CommandResult {
   if (!hasBedrockDimension(context.dimension)) return {success: false, error: `unsupported dimension: ${context.dimension}`};
   if (native.refusedOverlap) return {success: false, error: "the source and destination areas of the clone overlap"};
+  const {actionBar} = native;
+  if (actionBar?.withBars) {
+    noteActionBar(actionBar.texts, false);
+    return {success: true, result: actionBar.texts.length};
+  }
   const dimension = bedrockDimension(context.dimension);
   let lines = nativeCommandLines(native.command);
   const box = native.fill && blockBox(native.fill.corners);
@@ -122,7 +129,8 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
     if (hasFrames()) settleFrames();
     settleTeleported(dimension, context.position, native.command);
   }
-  yieldActionBar(native.command);
+  if (actionBar && result.ok) noteActionBar(actionBar.texts, true);
+  else yieldActionBar(native.command);
   if (!result.ok) return {success: false, error: result.error.message};
   if (result.value.status === "unknown") return result.value;
   if (turned) return {success: true, result: remembered!.name === "clone" ? result.value.successCount || turned : turned};

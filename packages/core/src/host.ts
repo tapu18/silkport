@@ -69,9 +69,10 @@ export { itemComponentsProperty, joinLore, splitLore } from "./features/item/lor
 export { scatterStacks } from "./features/loot/scatter.ts";
 export { bedrockTriggerCommand, triggerInputIR } from "./features/score/trigger-input.ts";
 export type { TriggerOperation } from "./features/score/trigger-input.ts";
+export { actionBarTexts, type ActionBarText } from "./features/text/action-bar.ts";
 export { clickCaption, clickText } from "./features/text/click.ts";
 export type { ClickChoice } from "./features/text/click.ts";
-export { toRawText } from "./features/text/rawtext.ts";
+export { toRawText, type RawTextPart } from "./features/text/rawtext.ts";
 export { bedrockSignFacing, signClickKey, signSideFacing } from "./features/text/sign-click-table.ts";
 export type { SignClickTable, SignClicks } from "./features/text/sign-click-table.ts";
 export type { SignPlacement } from "./features/text/sign.ts";
