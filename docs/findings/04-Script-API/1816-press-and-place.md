@@ -1,5 +1,7 @@
 # 代わりのエンティティの向こうの操作と、同じマスへの設置（#1816）
 
+**`interaction` の `llama_spit` は、当たり判定が約 1 ブロック広がるため、[#1864](1864-interaction-hit-box.md) で `shulker_bullet` に替えた。** 下の記録は替える前のもの。
+
 BDS 1.26.71.1 で 2026-12-28 に測った。Java 26.3 の結果は [#1768 の記録](1768-stand-in-contact.md)。根拠の欄の意味は次のとおり。
 
 - **テスト**：[stand-in-contact.servers.test.ts](../../../poc/stand-in-contact/stand-in-contact.servers.test.ts) と [BE の記録](../../../poc/stand-in-contact/results.bedrock.json)（3 回）、[explosions.servers.test.ts](../../../packages/runtime-host/src/explosions.servers.test.ts)、[interaction.servers.test.ts](../../../packages/runtime-host/src/interaction.servers.test.ts)

@@ -6,6 +6,7 @@ import { EntityDamageCause, GameMode, system, world, type Block, type Entity, ty
 import { isStopped } from "./no-ai.ts";
 import { hurtByCommand } from "./damage.ts";
 import { attempt } from "./host-result.ts";
+import { entityBox } from "./interaction.ts";
 
 // Java attributes that commands changed (#961). The entity keeps them, like the other Java state BE has no place for.
 // What BE lets scripts change was measured in poc/attribute-command and by #1197 in poc/attribute.
@@ -209,7 +210,7 @@ function setDamage(event: EntityHurtBeforeEvent, damage: number): void {
 
 type Box = {min: Position; max: Position};
 function boxOf(entity: Entity): Box {
-  const {center: {x, y, z}, extent} = entity.getAABB();
+  const {center: {x, y, z}, extent} = entityBox(entity);
   return {min: [x - extent.x, y - extent.y, z - extent.z], max: [x + extent.x, y + extent.y, z + extent.z]};
 }
 const blockBox = ({location: {x, y, z}}: Block): Box => ({min: [x, y, z], max: [x + 1, y + 1, z + 1]});

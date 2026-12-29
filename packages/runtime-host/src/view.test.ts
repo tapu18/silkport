@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({remove: undefined as ((event: {removedEntityId: string}) => void) | undefined}));
 vi.mock("@minecraft/server", () => ({
-  system: {}, TextPrimitive: class {},
+  system: {runTimeout: () => {}}, TextPrimitive: class {},
   world: {
     beforeEvents: {entityHurt: {subscribe: () => {}}},
     afterEvents: {entityHitEntity: {subscribe: () => {}}, entityRemove: {subscribe: (handler: typeof fake.remove) => { fake.remove = handler; }}},

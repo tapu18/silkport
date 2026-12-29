@@ -1,0 +1,23 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "t": {
+        "#cb_in": 1,
+        "#as": 1,
+        "#ray": 1,
+        "#tagged": 1,
+        "#left": 0,
+        "#end": 1,
+        "#killed": 0,
+        "#moved": 1,
+        "#cb_left": 0,
+        "#small_after": 1,
+        "#in": 1,
+        "#small_before": 0,
+        "#out": 0,
+        "#cb_tagged": 1
+      }
+    }
+  }
+}

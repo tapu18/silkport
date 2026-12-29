@@ -185,6 +185,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/features/text/click.ts",
   "packages/core/src/features/text/component.ts",
   "packages/core/src/features/text/components.ts",
+  "packages/core/src/features/text/lenient-json.ts",
   "packages/core/src/features/text/nbt-format.ts",
   "packages/core/src/features/text/rawtext.ts",
   "packages/core/src/java/world.ts",
