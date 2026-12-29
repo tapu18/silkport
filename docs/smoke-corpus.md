@@ -55,7 +55,7 @@ npm run profile:tick -- --converted <変換済みワールドのディレクト�
 | `calls` | ホスト操作と Script API の回数、同じ tick の中の繰り返し、委譲したコマンドの形、marker の費用、操作 1 回の費用。遅くなるので、`runTick` の時間は使わない | 1 |
 | `capacity` | ランタイムを止め、コールバックが一定時間を使うときの tick の間隔 | 1 |
 | `unchanged` | 前の tick と同じ状態を読んだ行の数と時間（#1518）。`--modes` に書いたときだけ流す。前半の tick で行ごとに読んだ値・結果・書き込みを記録し、後半は行の時間だけを測って、前半の区分で分ける。区分の意味は [`poc/unchanged-lines`](../poc/unchanged-lines/README.md) | `--runs` |
-| `skip`・`skipTimed`・`skipCheck` | 何も変えない行を飛ばす試作（#1593）。`skip` は飛ばした数と `runTick`、`skipTimed` はさらに比べ直しなどの部分の時間と、走らせた行の時間を理由ごとに、`skipCheck` は飛ばすはずの行も動かして結果の違いを出す。`--modes` に書いたときだけ流す。`plain` と比べるのは `skip` | `--runs`（`skipCheck` は 1） |
+| `skip`・`skipTimed`・`skipCheck` | 何も変えない行を飛ばしたとき（#1593）。**`skip` が製品の既定（#1881）**で、飛ばした数と `runTick` を出す。`skipTimed` はさらに比べ直しなどの部分の時間と、走らせた行の時間を理由ごとに、`skipCheck` は飛ばすはずの行も動かして結果の違いを出す。`--modes` に書いたときだけ流す。`plain` と比べるのは `skip` | `--runs`（`skipCheck` は 1） |
 | `interpreted` | 関数を、既定のクロージャ（#1627・#1718）でなく解釈で動かしたときの `runTick`。`plain` と比べる。`--modes` に書いたときだけ流す | `--runs` |
 | `heavy` | `runTick` が 50 ms を超えた tick だけの排他時間（#1833）。部分（解釈は、直前に終わったホスト操作でさらに分ける）、名前を除いた行の形、関数ごとに、重い tick 1 回の平均で出す。中央値が小さく、一部の tick だけが重い作品に使う。`report.json` には全 tick の `runTick` も残る。`--modes` に書いたときだけ流す | `--runs` |
 | `play`・`playSkip` | 操作の手順を流している間の `runTick`（#1836）。`--actions` に手順、`--sections` に範囲（`<名前>:<最初の手順の番号>` を「,」でつなぐ）を書く。範囲ごとに中央値・95%・50 ms を超えた割合・TPS を出す。`play` は、乱数で選んだ半分の tick だけ `heavy` と同じ内訳を計時し、時間の分布は残りの半分から出す。内訳は 150 ms 以下の tick と超えた tick に分ける。`playSkip` は `skip` と同じく行を飛ばし、分布と飛ばした数だけを出す | 1（プレイヤーありだけ。測り直さない） |
@@ -65,6 +65,8 @@ npm run profile:tick -- --converted <変換済みワールドのディレクト�
 ```sh
 npm run profile:tick -- --converted <変換済みワールド> --out <新しいディレクトリ> --modes play --actions <手順1.json> --actions <手順2.json> --sections "始め:1,前半:13,後半:1200"
 ```
+
+名前に `skip` の付かない種類は、行を飛ばさずに全部動かす。#1881 で行を飛ばす動きが既定になった後も、前の記録と比べられるように、名前と意味を変えていない。製品の `runTick` は `skip` で見て、`plain` は飛ばさないときの比較に使う。
 
 `unchanged` と `interpreted` のほかは、製品と同じくクロージャで動かす。`unchanged` は、行の境界を解釈の側に差し込むので解釈で動かす。組み立てた関数と行の数は、どの種類でも `report.md` に出る。#1718 より前の `plain`・`skip`・`skipTimed` は解釈の値で、当時の `closures`・`closuresSkip`・`closuresSkipTimed` が今のこの 3 つに当たる。
 

@@ -30,10 +30,15 @@ vi.mock("@minecraft/server", () => {
 });
 // Nor scores to write to.
 vi.mock("./score-projection.ts", async original => ({...await original<object>(), project: () => ({ok: true})}));
+// The block that every position has.
+vi.mock("./execution-host.ts", async original => {
+  const actual = await original<typeof import("./execution-host.ts")>();
+  return {...actual, executionHost: (...args: Parameters<typeof actual.executionHost>) => ({...actual.executionHost(...args), readBlockCandidates: () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]})};
+});
 import { functionCall, RuntimeState, type Block, type LineClosures } from "@je2be/core/host";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
 import { probeHooks } from "./probe-hooks.ts";
-import { LineSkips, type SkipMode, type SkipOptions } from "./probe/line-skips.ts";
+import type { SkipMode, SkipOptions } from "./line-skips.ts";
 import { RuntimeSession } from "./host.ts";
 
 const parse = selectorParser();
@@ -50,17 +55,15 @@ beforeEach(() => { fake.entities = []; fake.commands.length = 0; fake.block = "s
 /** A world whose tick runs `t:main`. */
 function world(functions: Record<string, string[]>, mode?: SkipMode, closures = false, limits: NonNullable<SkipOptions["limits"]> = {}) {
   const reports: string[] = [];
-  let skips: LineSkips | undefined;
-  const blocks = ({host}: RuntimeState) => { host!.readBlockCandidates = () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]; };
-  if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), report: text => reports.push(text), limits}); };
+  probeHooks.skips = mode ? {mode, report: text => reports.push(text), limits} : false;
   probeHooks.closures = closures;
   const state = new RuntimeState();
   for (const name of ["o", "p"]) state.scores.addObjective(name);
   for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(line => parse(line)));
   const session = new RuntimeSession(state, command => ({command, completion: "synchronous"}), {continueOnUnsupported: true});
-  delete probeHooks.skip;
+  delete probeHooks.skips;
   delete probeHooks.closures;
-  if (!mode) blocks(state);
+  const {skips} = session;
   // The fake world keeps no scores to read back.
   session.syncScores = () => {};
   const tick = () => {
@@ -72,6 +75,17 @@ function world(functions: Record<string, string[]>, mode?: SkipMode, closures = 
   const score = (name: string) => state.scores.get(name, "o");
   return {state, session, tick, score, reports, skips: () => skips!};
 }
+
+it("is on in a session unless switched off, which leaves no trace in what the lines go through", () => {
+  const functions = {"t:main": ["execute if score x o matches 1 run say x"]};
+  const plain = new RuntimeSession(), off = world(functions), on = world(functions, "skip");
+  expect(plain.skips).toBeDefined();
+  expect(plain.state.lines).toBe(plain.skips);
+  expect([off.session.skips, off.state.lines]).toEqual([undefined, undefined]);
+  expect(Object.hasOwn(off.state.scores, "get")).toBe(false);
+  expect(Object.hasOwn(on.state.scores, "get")).toBe(true);
+});
+
 const quietTwice = (it: {tick(): {ran: number; skipped: number}}) => { it.tick(); it.tick(); return it.tick(); };
 
 it("leaves out a call whose lines all changed nothing, and runs it again when a score it read changes", () => {

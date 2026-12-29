@@ -5,12 +5,13 @@ import { probeHooks, session } from "../main.js";
 import { closureCounts } from "./closure-counts.ts";
 import { exclusiveTime } from "./exclusive-time.ts";
 import { lineShape } from "./line-shape.ts";
-import { LineSkips, type SkipCounts } from "./line-skips.ts";
+import type { LineSkips, SkipCounts } from "../line-skips.ts";
 import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 
 // What a tick of `smoke:corpus` spends its time on (#1443, tools/tick-profile.ts). Each mode runs in its own observation,
 // so the cost of one measurement is not in another:
-// Functions run as closures, as in the product, and every mode tells which were assembled (#1718).
+// Functions run as closures, as in the product, and every mode tells which were assembled (#1718). Only the modes with
+// "skip" in their name leave out lines that would change nothing, as the product does since #1881: "skip" is the product.
 // - "plain": nothing but runTick itself
 // - "interpreted": the same with every function interpreted (#1627)
 // - "lines": exclusive time by function and part, which adds up to runTick
@@ -18,8 +19,8 @@ import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 // - "calls": Script API calls, repeated reads and the share of markers. Slow; read its counts, not its runTick
 // - "unchanged": lines that read the same as one tick before (#1518, unchanged-lines.ts). Interpreted, because the borders
 //   of the lines are found in the interpreter
-// - "skip", "skipTimed", "skipCheck": lines that would change nothing are left out (#1593, line-skips.ts); with the time of
-//   its parts; or run anyway and compared
+// - "skip", "skipTimed", "skipCheck": what line-skips.ts left out (#1593); with the time of its parts; or lines that would
+//   be left out run anyway and compared
 // - "play": the time of the ticks while the player does the operations, by section, and in a random half of the ticks the
 //   exclusive time by line (#1836). "playSkip": only the time, with the lines left out as in "skip"
 // - "capacity": the tick rate when a script callback takes a given time, with the runtime stopped
@@ -350,19 +351,17 @@ function skipSteps(skips: LineSkips): Record<string, number> {
 }
 
 function skip(mode: ProfileMode): TickProfiler {
-  let skips: LineSkips | undefined, before: SkipCounts | undefined;
+  let before: SkipCounts | undefined;
   const mismatches: string[] = [];
-  probeHooks.skip = (state, roster) => skips = new LineSkips(state, {
-    mode: mode === "skipCheck" ? "check" : "skip", timed: mode === "skipTimed", list: hint => roster.select(hint), report: message => { if (mismatches.length < 50) mismatches.push(message); },
-  });
+  probeHooks.skips = {mode: mode === "skipCheck" ? "check" : "skip", timed: mode === "skipTimed", report: message => { if (mismatches.length < 50) mismatches.push(message); }};
   return {
-    start() { before ??= structuredCopy(skips!.result()); },
+    start() { before ??= structuredCopy(session!.skips!.result()); },
     end() {},
     async finish() {
-      const counts = since(before!, skips!.result());
+      const skips = session!.skips!, counts = since(before!, skips.result());
       session!.halt();
       await system.waitTicks(5);
-      return {skipped: {counts, mismatches, steps: {...skips!.rereads(20), ...skipSteps(skips!)}}};
+      return {skipped: {counts, mismatches, steps: {...skips.rereads(20), ...skipSteps(skips)}}};
     },
   };
 }
@@ -374,8 +373,7 @@ const peakLimit = 150;
 export const playing = {step: 0};
 
 function play(sections: readonly ActionSection[], leaveOut: boolean): TickProfiler {
-  let skips: LineSkips | undefined, before: SkipCounts | undefined;
-  if (leaveOut) probeHooks.skip = (state, roster) => skips = new LineSkips(state, {mode: "skip", timed: false, list: hint => roster.select(hint), report: () => {}});
+  let before: SkipCounts | undefined;
   const times = leaveOut ? undefined : exclusiveTime({operation, divideCore: true});
   const result: PlayTicks = {peak: peakLimit, sections: [], shapes: {}};
   let current: PlaySection | undefined, at = -1, since0 = 0, began = 0, timing = false, watched = false, instructions = 0;
@@ -385,14 +383,14 @@ function play(sections: readonly ActionSection[], leaveOut: boolean): TickProfil
   const close = (now: number) => {
     if (!current) return;
     current.ms = now - since0;
-    if (skips) { const after = structuredCopy(skips.result()); current.skipped = since(before!, after); before = after; }
+    if (leaveOut) { const after = structuredCopy(session!.skips!.result()); current.skipped = since(before!, after); before = after; }
   };
   return {
     start(now) {
       if (!watched) {
         watched = true;
         if (times) countInstructions(commands => { instructions += commands; });
-        if (skips) before = structuredCopy(skips.result());
+        if (leaveOut) before = structuredCopy(session!.skips!.result());
       }
       if (at + 1 < sections.length && playing.step >= sections[at + 1]!.from) {
         close(now);
@@ -451,6 +449,7 @@ function capacity(): TickProfiler {
 }
 
 export function tickProfiler(mode: ProfileMode, ticks: number, sections: readonly ActionSection[] = []): TickProfiler {
+  if (!/skip/i.test(mode)) probeHooks.skips = false;
   const profiler = mode === "play" || mode === "playSkip" ? play(sections, mode === "playSkip") : profilerOf(mode, ticks);
   return {...profiler, finish: async () => ({closures: closureCounts(session!.state), ...await profiler.finish()})};
 }

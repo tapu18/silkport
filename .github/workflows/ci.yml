@@ -15,9 +15,9 @@ on:
         type: boolean
         default: false
       skip_lines:
-        description: Leave out function lines that would change nothing (#1593, experiment)
+        description: Run every function line (off), or also compare those that would be left out (check). Empty is the product (#1593, #1881)
         type: choice
-        options: ["", skip, check]
+        options: ["", "off", check]
         default: ""
       interpret:
         description: Interpret functions instead of running them as closures (#1627, #1718)
@@ -187,8 +187,9 @@ jobs:
           JE2BE_RETRY_REPORT: servers/test-retries.jsonl
           # 定期の全件は使い回しの検証モード（#1517）。夜間・手動・PR は製品と同じ動きで流す
           JE2BE_VERIFY_REUSE: ${{ (inputs.periodic || (github.event_name == 'schedule' && github.event.schedule != '23 18 * * *')) && '1' || '' }}
-          # 手動の指定だけで入れる試作（#1593）
-          JE2BE_SKIP_LINES: ${{ inputs.skip_lines }}
+          # 手動の指定で、何も変えない行を飛ばすのをやめる（off）か、飛ばすはずの行も動かして比べる（check）（#1593、#1881）。
+          # 定期の全件は比べる。飛ばすと、使い回しに届く読み取りが減って上の検証が薄くなるため
+          JE2BE_SKIP_LINES: ${{ inputs.skip_lines || (inputs.periodic || (github.event_name == 'schedule' && github.event.schedule != '23 18 * * *')) && 'check' || '' }}
           # 手動の指定だけで、既定のクロージャを解釈に戻す（#1627、#1718）
           JE2BE_CLOSURES: ${{ inputs.interpret && '0' || '' }}
         run: node tools/run-server-test-job.ts

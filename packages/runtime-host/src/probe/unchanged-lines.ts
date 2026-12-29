@@ -1,7 +1,7 @@
 import type { CommandIR, EntityHint, ExecutionContext, ExecutionHost, RuntimeEntity, RuntimeState } from "@je2be/core/host";
 import type { UnchangedLines } from "../../../bridge/src/probe-contract.ts";
-import type { RuntimeSession } from "../main.js";
-import { namedTags, usesPosition } from "./line-source.ts";
+import { usesPosition, type RuntimeSession } from "../main.js";
+import { namedTags } from "./named-tags.ts";
 import { encodeNbt } from "./snapshot.ts";
 
 // How many function lines read the same state as in the previous tick (#1518). Nothing is skipped: every line runs, and

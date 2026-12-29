@@ -35,7 +35,7 @@ vi.mock("@minecraft/server", () => ({
     },
     getPlayers: () => [],
     getEntity: (id: string) => fake.entities.get(id),
-    getDimension: () => ({runCommand: (command: string) => {
+    getDimension: () => ({getEntities: () => [], runCommand: (command: string) => {
       fake.commands.push({command, seen: fake.objectives.get("clock")?.scores.get("#a")});
       return {successCount: 1};
     }}),

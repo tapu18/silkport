@@ -243,7 +243,7 @@ BDS のホストは、tick の中では列挙したエンティティの並び�
 - 位置と表を捨てるのは、一覧を全部捨てるとき、`tp`・`Pos` の書き込みとその後始末、スタンドインを動かす・倒すとき（倒した表示エンティティの乗り手は位置が変わる）、`display`・interaction の項目の書き込み。タグ・`data`・`name` の書き込みでは残す。召喚した 1 体は表に足す
 - Tier3 の実装と委譲した命令の中では、位置も表も使わない
 
-エンティティの位置を変えるコードを足すときは、tick の中では必ず `EntityRoster` を通す。行を飛ばす試作（#1593）は、範囲の外のエンティティの位置にも行が依存するため、記録中は `near` を外して列挙する。
+エンティティの位置を変えるコードを足すときは、tick の中では必ず `EntityRoster` を通す。行を飛ばす動き（#1593）は、範囲の外のエンティティの位置にも行が依存するため、記録中は `near` を外して列挙する。
 
 marker・interaction の `data`、interaction の欄、表示エンティティの NBT は、動的プロパティの文字列を毎回読み、前と同じ間だけ復号した値を使い回す（#1508、`packages/runtime-host/src/decoded-nbt.ts`）。書き込みの後に捨てる処理は要らない。ランタイムが書いた値は、書いた文字列と共に覚え、復号し直さない（#1771）。`data` の書き込みの記録（`…_nbt`）は 2 回書くと同じ文字列に戻るので、本文の文字列全体で比べる。返す値は写しではないため、呼び出し側は書き換えない。書き換えるときは `copyNbt` で写しを取る。
 
@@ -293,8 +293,8 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 | `macro lines` | 引数の値ごとに持つ、マクロの関数の展開した行（`MacroExpansions`、#1856） | 同じ引数でもう一度展開した行 |
 
 - 比較は `packages/runtime-host/src/probe/reuse-check.ts`（比べ方は `reuse-compare.ts`）がパックの外から足す。`BedrockServer.start` の `verifyReuse: true` で入り、停止・再起動のときに比べた回数を `JE2BE_REUSE_COUNTS` の行に出す。不一致があれば停止が失敗し、種類・対象・関数と行・直前の書き込みの操作・最初に違った場所と両方の値を示す
-- 環境変数 `JE2BE_VERIFY_REUSE=1` で、シナリオの BE の照合と代表マップの通しがこのモードになる。`bedrockRuntime: "actions"` のシナリオは、ふだんは操作を tick の外で呼ぶので使い回しを通らない。このモードでは、続けて行う操作を 1 つの tick の中（`beginTick`〜`endTick`）で呼ぶ。CI では定期の全件だけで有効にする。取り直しで tick が長くなるため、時間を測るテストでは使わない
-- `npm run handoff:worlds` と `npm run smoke:corpus` の BDS の観測も、`JE2BE_VERIFY_REUSE=1` を付けるとこのモードになる（#1596）。回ごとの `reuse` に、比べた回数（`counts`。読めなければ `null`）と不一致（`mismatches`）が入る。`handoff:worlds` は、不一致があるか回数を読めないと「要確認」にする。取り直しで遅くなるので、速さの記録と所有者に渡す一式には使わない
+- 環境変数 `JE2BE_VERIFY_REUSE=1` で、シナリオの BE の照合と代表マップの通しがこのモードになる。`bedrockRuntime: "actions"` のシナリオは、ふだんは操作を tick の外で呼ぶので使い回しを通らない。このモードでは、続けて行う操作を 1 つの tick の中（`beginTick`〜`endTick`）で呼ぶ。CI では定期の全件だけで有効にする。製品は何も変えない行を飛ばす（#1881）ので、そのままでは使い回しに届く読み取りが減る。定期の全件では `JE2BE_SKIP_LINES=check` も付けて、飛ばすはずの行も動かし、両方を比べる。取り直しで tick が長くなるため、時間を測るテストでは使わない
+- `npm run handoff:worlds` と `npm run smoke:corpus` の BDS の観測も、`JE2BE_VERIFY_REUSE=1` を付けるとこのモードになる（#1596）。行は製品のまま飛ばすので、比べるのは動かした行の分だけになる（#1881）。回ごとの `reuse` に、比べた回数（`counts`。読めなければ `null`）と不一致（`mismatches`）が入る。`handoff:worlds` は、不一致があるか回数を読めないと「要確認」にする。取り直しで遅くなるので、速さの記録と所有者に渡す一式には使わない
 - 手元では `JE2BE_VERIFY_REUSE=1 JE2BE_SCENARIO_IDS='["datapack/entity-nbt-write"]' npm run test:servers -- packages/bridge/src/scenario/scenarios.servers.test.ts` のように、変更が触るシナリオだけ流す
 
 使い回しを足すときの手順：
@@ -306,13 +306,15 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 
 全件を流した結果と時間の増分は `docs/findings/08-性能/1517-reuse-check.md`。
 
-### 何も変えない行を飛ばす試作（#1593）
+### 何も変えない行を飛ばす（#1593）
 
-前の実行で何も変えず、読んだ物がそのままの関数の行を、動かさずに覚えた結果で答える試作。**変換したワールドには入らない。** 製品側にあるのは空のフック（`RuntimeState.lines` と `probeHooks.skip`）だけで、中身は `packages/runtime-host/src/probe/line-skips.ts`。
+前の実行で何も変えず、読んだ物がそのままの関数の行を、動かさずに覚えた結果で答える。**変換したワールドでは既定で有効**（[#1881 の決定](https://github.com/tapu18/silkport/issues/1881)）。`RuntimeSession` が `RuntimeState.lines` に `LineSkips`（`packages/runtime-host/src/line-skips.ts`）を入れる。覚えるのは動いている間だけで、保存データにもパックの形式にも出ない。働くのは tick の中（`beginTick`〜`endTick`）だけ。
+
+全部の行を動かす形に戻す切り替えは、検証と切り分けのために残してある。検証用のプローブが、ワールドの読み込み前に `probeHooks.skips = false` を入れる。変換したワールドを遊ぶ人が切り替える手段はない。
 
 **費用が見合わない行と tick では記録をやめる（#1832）**
 
-毎 tick 違う値を読む行は、記録しても使えず、記録と比べ直しの費用だけがかかる。プローブは、おおよその費用（µs の定数と、読み取り・比べ直しの数）で収支をつけ、赤字なら記録をやめる。計時はしない（BE の `Date.now()` は 1 ms 単位で、1 行の費用には粗い）。
+毎 tick 違う値を読む行は、記録しても使えず、記録と比べ直しの費用だけがかかる。そこで、おおよその費用（µs の定数と、読み取り・比べ直しの数）で収支をつけ、赤字なら記録をやめる。計時はしない（BE の `Date.now()` は 1 ms 単位で、1 行の費用には粗い）。
 
 | 単位 | 払う費用 | 得た分 | 赤字のとき |
 | --- | --- | --- | --- |
@@ -324,10 +326,21 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 - 全部を休む間は、行の通知（`RuntimeState.lines`）、対象の選択の通知（`SelectionObserver`）、読み取り・書き込みを見張る包みを外す。その間の変化はわからないので、覚えたものをすべて捨て、休みの後は何も知らないところから始める
 - 記録が無効になったら、読んだ物との結びつきも外す。何かを変えた後の行の読み取りは記録しない
 
-- `BedrockServer.start` の `skipLines` で入れる。`"skip"` は飛ばす。`"check"` は飛ばすはずの行も動かし、覚えた結果と違うか何かを変えた行があれば、停止が失敗する
-- シナリオの BE の照合と代表マップの通しは、環境変数 `JE2BE_SKIP_LINES=skip` か `check` で入る。CI では手動実行の `skip_lines` で選ぶ
-- 1 tick の費用は `npm run profile:tick` の `skip`・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
-- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` と `1832-line-skips-pay.md`
+**使い方**
+
+| `BedrockServer.start` の `skipLines`・環境変数 `JE2BE_SKIP_LINES` | 動き |
+| --- | --- |
+| 指定なし | 製品のまま飛ばす。プローブは入らない |
+| `off` | 飛ばさず、全部の行を動かす |
+| `check` | 飛ばすはずの行も動かして比べる。覚えた結果と違うか何かを変えた行があれば、停止が失敗する |
+| `skip` | 製品のまま飛ばし、数だけを見る |
+
+- 環境変数は、シナリオの BE の照合と代表マップの通しで効く。CI は手動実行の `skip_lines` で `off` か `check` を選ぶ（`gh workflow run ci.yml --ref <ブランチ> -f skip_lines=check`）
+- 指定したときは、停止時に数を `JE2BE_SKIP_COUNTS` として出し、飛ばすかどうかが指定と違えば停止が失敗する
+- `bedrockRuntime: "actions"` のシナリオは、ふだんは操作を tick の外で呼ぶので行を飛ばさない。`check` と `skip` では、使い回しの検証モードと同じく 1 つの tick の中で呼ぶ
+- 1 tick の費用は `npm run profile:tick` の `skip`（製品）・`plain`（飛ばさない）・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
+- `line-skips.ts` を変えるときは `line-skips.data.test.ts` を流す。乱数の関数を、飛ばす・比べる・飛ばさないで動かし、tick ごとの状態を比べる
+- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` と `1832-line-skips-pay.md`、既定にした後は `1881-line-skips-default.md`
 
 ### 関数の行をクロージャに組み立てる切り替え（#1627）
 
@@ -353,9 +366,9 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 - 解釈は 1 つの段を全部の分岐に通してから次の段へ進み、クロージャは分岐を 1 本ずつ最後の段まで通す。どちらも、終端を動かす前に全部の分岐を選び終える。違うのは読む順だけで、変更の順は同じ
 - 段で行全体が失敗したか、分岐数の上限を超えたときは、分岐数を行の始めに戻してその行を解釈し直す。段は何も変えないのでやり直せる。これで数と止まる場所が解釈と同じになる。チェーンが BE に条件を聞く行は聞き直せないので、分岐を選ぶ段があれば始めから解釈する
 
-**行を飛ばす切り替え（#1593）との組み合わせ**
+**行を飛ばす動き（#1593）との組み合わせ**
 
-同時に有効にできる。クロージャも行の前後で `RuntimeState.lines` の `enter`・`leave` を呼び、解釈と同じ結果を渡す。覚えた結果があればクロージャを動かさずに答える。動かした行と飛ばした行の数も、解釈のときと同じになる（`line-skips.data.test.ts`）。
+どちらも既定で有効。クロージャも行の前後で `RuntimeState.lines` の `enter`・`leave` を呼び、解釈と同じ結果を渡す。覚えた結果があればクロージャを動かさずに答える。動かした行と飛ばした行の数も、解釈のときと同じになる（`line-skips.data.test.ts`）。
 
 **マクロの関数（#1856）**
 
