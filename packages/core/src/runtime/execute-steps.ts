@@ -2,7 +2,7 @@ import { executeSummoner } from "../features/entity/execute-summon.ts";
 import { isDisplayField } from "../features/entity/display-schema.ts";
 import { countItems, itemConditionRejection } from "../features/item/command.ts";
 import { blockStepRejection } from "../features/block_nbt/capability.ts";
-import { editContainer, readBlockRoot } from "../features/block_nbt/registration.ts";
+import { countBlockItems, editContainer, leastItems, readBlockRoot } from "../features/block_nbt/registration.ts";
 import { endsAtLegacyCount, writtenLegacyCount } from "../features/item/legacy-count.ts";
 import type { ArgumentValue, TextFormat } from "../command/arguments.ts";
 import type { CommandIR, ExecuteStep, ParsedNode } from "../command/parser.ts";
@@ -166,7 +166,10 @@ const conditions = new Map<string, Compile>([
     if (kind?.name === "block" && host?.readBlockNbt && coordinates(id, 3) && path?.value?.kind === "nbtPath") {
       const blockPath = path.value.path;
       if (blockStepRejection(step)) return;
+      const least = leastItems(blockPath);
       return condition(step, function* (state, context, _depth, source) {
+        const items = least === undefined ? undefined : countBlockItems(state, context, id, source);
+        if (items !== undefined) return items >= least!;
         const root = readBlockRoot(state, context, id, source, true);
         if ("success" in root) return root;
         const count = getNbtPath(root, blockPath).length;

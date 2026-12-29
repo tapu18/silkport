@@ -11,7 +11,7 @@ vi.mock("@minecraft/server", () => {
     getBlock({x, y, z}: {x: number; y: number; z: number}) {
       fake.blocks++;
       const items = fake.chests.get(`${id} ${x} ${y} ${z}`);
-      const container = items && {size: 27, getItem: (slot: number) => { fake.slots++; return items[slot] && stack(items[slot]); }, setItem: (slot: number, item: Stack | undefined) => { items[slot] = item && {typeId: item.typeId, amount: item.amount}; }};
+      const container = items && {size: 27, get emptySlotsCount() { return 27 - items.filter(Boolean).length; }, getItem: (slot: number) => { fake.slots++; return items[slot] && stack(items[slot]); }, setItem: (slot: number, item: Stack | undefined) => { items[slot] = item && {typeId: item.typeId, amount: item.amount}; }};
       return {
         typeId: items ? "minecraft:chest" : "minecraft:stone", x, y, z, location: {x, y, z}, dimension: dimension(id), isWaterlogged: false,
         permutation: {getAllStates: () => ({}), getState: () => undefined}, getComponent: (name: string) => name === "minecraft:inventory" && container ? {container} : undefined,
@@ -27,12 +27,13 @@ vi.mock("@minecraft/server", () => {
     DisplaySlotId: {}, ScoreboardIdentityType: {}, BlockPermutation: {}, GameMode: {}, EquipmentSlot: {}, DyeColor: {}, SignSide: {}, ItemStack: class {},
     system: {currentTick: 1, run: () => {}},
     world: {
-      getDimension: dimension, getPlayers: () => [], getAllPlayers: () => [], getEntity: () => undefined, structureManager: {get: () => undefined},
+      getDefaultSpawnLocation: () => ({x: 0, y: 0, z: 0}), getDimension: dimension, getPlayers: () => [], getAllPlayers: () => [], getEntity: () => undefined, structureManager: {get: () => undefined},
       scoreboard: {getObjectiveAtDisplaySlot: () => undefined, clearObjectiveAtDisplaySlot: () => undefined, getObjective: () => undefined},
     },
   };
 });
-import { nbt, type NbtCompound, type Position } from "@je2be/core/host";
+import { executeCommand, type CommandIR, type NbtPathNode, type ParsedNode } from "@je2be/core";
+import { nbt, type NbtCompound, type NbtTag, type Position } from "@je2be/core/host";
 import { RuntimeSession } from "./host.ts";
 import { blockBlindNative } from "./session.ts";
 
@@ -60,6 +61,28 @@ it("reads a container from Bedrock once in a tick, and every time outside a tick
     session.endTick();
   }
   expect(slots(read)).toBe(27);
+});
+
+it("answers how many items there are, and an empty write to an empty container, without reading a slot (#1876)", () => {
+  const {session, host, slots} = setup();
+  put("overworld 1 2 4", 2); fake.chests.set("overworld 1 2 5", []);
+  const literal = (value: NbtTag): ParsedNode => ({kind: "argument", name: "value", value: {kind: "nbt", value}, start: 0, end: 0});
+  const name = (text: string): ParsedNode => ({kind: "literal", name: text, start: 0, end: 0});
+  const block = (z: number, nodeName: string): ParsedNode => ({kind: "argument", name: nodeName, start: 0, end: 0,
+    value: {kind: "coordinates", coordinates: [1, 2, z].map(value => ({kind: "absolute", value}))}} as unknown as ParsedNode);
+  const path = (nodeName: string, ...rest: NbtPathNode[]): ParsedNode => ({kind: "argument", name: nodeName, start: 0, end: 0, value: {kind: "nbtPath", path: [{kind: "key", key: "Items"}, ...rest]}} as unknown as ParsedNode);
+  const run = (ir: CommandIR) => executeCommand(session.state, ir);
+  const exists = (z: number, ...rest: NbtPathNode[]) => run({source: "", context: [{kind: "if", nodes: [name("data"), name("block"), block(z, "sourcePos"), path("path", ...rest)]}]} as unknown as CommandIR).success;
+  const set = (z: number, value: NbtTag) => run({source: "", context: [], command: {name: "data", nodes: [name("modify"), name("block"), block(z, "targetPos"), path("targetPath"), name("set"), name("value"), literal(value)]}} as unknown as CommandIR);
+  expect(slots(() => {
+    expect([host.countBlockItems!(overworld, [1, 2, 4]), host.countBlockItems!(overworld, [1, 2, 5]), host.countBlockItems!(overworld, [9, 9, 9])]).toEqual([1, 0, undefined]);
+    expect([exists(4), exists(4, {kind: "index", index: 0}), exists(4, {kind: "index", index: 1}), exists(5), exists(5, {kind: "index", index: 0})]).toEqual([true, true, false, true, false]);
+    expect(set(5, nbt.list("end", []))).toEqual({success: false, error: "nothing changed"});
+  })).toBe(0);
+  // The other forms still read the items.
+  expect(slots(() => { expect([exists(4, {kind: "index", index: -1}), exists(4, {kind: "all"})]).toEqual([true, true]); })).toBeGreaterThan(0);
+  expect(slots(() => { expect(set(4, nbt.list("end", [])).success).toBe(true); })).toBeGreaterThan(0);
+  expect(host.countBlockItems!(overworld, [1, 2, 4])).toBe(0);
 });
 
 it("keeps positions and dimensions apart", () => {
