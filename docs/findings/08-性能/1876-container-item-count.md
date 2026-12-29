@@ -53,7 +53,7 @@
 ## 正しさ
 
 - **Java の記録と一致**：シナリオ `datapack/container-item-count`。枠の数 5・9・27 の容器の空・一部・満杯、かまど・醸造台・彫刻入り本棚・飾り壺・レコードプレーヤー・書見台・`lock` 付きの樽で、条件と空への書き込みの成否と結果を比べる。`container-nbt`・`container-lock` も一致。3 つとも検証モード（`JE2BE_VERIFY_REUSE=1`）の不一致は 0
-- **BDS の数え方**：`packages/runtime-host/src/item-count.servers.test.ts`。19 種類のブロックと二重チェストで確かめた。数を返す 14 種類は、`emptySlotsCount` から出した数が枠を 1 つずつ読んだ数と一致し、残りは数を返さず今までの読み取りに回る。**読み取り専用の実行（before event）の中でも読めた**
+- **BDS の数え方**：`packages/runtime-host/src/item-count.servers.test.ts`。19 種類のブロックと二重チェストで確かめた。数を返す 13 種類は、`emptySlotsCount` から出した数が枠を 1 つずつ読んだ数と一致し、残りは数を返さず今までの読み取りに回る。**読み取り専用の実行（before event）の中でも読めた**
 - クラフターは、BDS では中身の容器を取れない（`minecraft:inventory` がない）ので、前後とも NBT を読めない
 - 作品で失敗した行は、`plain` では前後の 3 巡とも、関数ごとの件数まで同じ。`skip` では、飛ばして報告しない行が増えた分だけ減った。飛ばすはずの行も動かす `skipCheck` の不一致は、前後とも 0
 
