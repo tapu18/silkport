@@ -56,13 +56,13 @@ export const blockNbtStore: NonNullable<ExecutionHost["blockNbtStore"]> = (dimen
   return value => { sign.setWaxed(Number(value.value) !== 0); return saved; };
 };
 
-/** The length of the `Items` that `virtual` below gives, or undefined where it gives none or reads them another way (#1876). */
-function countItems(dimension: string, position: Position): number | undefined {
+/** The length of the `Items` that `virtual` below gives, false where it leaves out the list of an empty container (#1876). */
+function countItems(dimension: string, position: Position): number | false | undefined {
   const block = at(dimension, position);
   const container = block && block.typeId !== bookshelfType ? itemContainer(block) : undefined;
   if (!container || awaitsLoot(block!)) return;
   const count = container.size - container.emptySlotsCount;
-  return count || !omitsEmptyItems(block!) ? count : undefined;
+  return count || !omitsEmptyItems(block!) ? count : false;
 }
 
 export function blockNbt(itemIds: ReadonlyMap<string, string>) {

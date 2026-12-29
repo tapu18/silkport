@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 type Stack = {typeId: string; amount: number};
 // Chests by "dimension x y z", with the number of slot reads and block lookups.
 const fake = vi.hoisted(() => ({
-  chests: new Map<string, ({typeId: string; amount: number} | undefined)[]>(), slots: 0, blocks: 0, command: (_command: string): void => {},
+  chests: new Map<string, ({typeId: string; amount: number} | undefined)[]>(), shulkers: new Set<string>(), slots: 0, blocks: 0, command: (_command: string): void => {},
 }));
 vi.mock("@minecraft/server", () => {
   const dimension = (id: string) => ({
@@ -13,7 +13,7 @@ vi.mock("@minecraft/server", () => {
       const items = fake.chests.get(`${id} ${x} ${y} ${z}`);
       const container = items && {size: 27, get emptySlotsCount() { return 27 - items.filter(Boolean).length; }, getItem: (slot: number) => { fake.slots++; return items[slot] && stack(items[slot]); }, setItem: (slot: number, item: Stack | undefined) => { items[slot] = item && {typeId: item.typeId, amount: item.amount}; }};
       return {
-        typeId: items ? "minecraft:chest" : "minecraft:stone", x, y, z, location: {x, y, z}, dimension: dimension(id), isWaterlogged: false,
+        typeId: items ? fake.shulkers.has(`${id} ${x} ${y} ${z}`) ? "minecraft:white_shulker_box" : "minecraft:chest" : "minecraft:stone", x, y, z, location: {x, y, z}, dimension: dimension(id), isWaterlogged: false,
         permutation: {getAllStates: () => ({}), getState: () => undefined}, getComponent: (name: string) => name === "minecraft:inventory" && container ? {container} : undefined,
       };
     },
@@ -50,7 +50,7 @@ const setup = () => {
   const native = (command: string) => session.rewriteHost.runCommand(command, {position: [0, 0, 0], rotation: [0, 0], anchor: "feet", dimension: overworld});
   return {session, host, read, items, count, slots, native};
 };
-beforeEach(() => { fake.chests.clear(); fake.command = () => {}; put("overworld 1 2 3", 1); });
+beforeEach(() => { fake.chests.clear(); fake.shulkers.clear(); fake.command = () => {}; put("overworld 1 2 3", 1); });
 
 it("reads a container from Bedrock once in a tick, and every time outside a tick (#1320)", () => {
   const {session, read, slots} = setup();
@@ -65,7 +65,7 @@ it("reads a container from Bedrock once in a tick, and every time outside a tick
 
 it("answers how many items there are, and an empty write to an empty container, without reading a slot (#1876)", () => {
   const {session, host, slots} = setup();
-  put("overworld 1 2 4", 2); fake.chests.set("overworld 1 2 5", []);
+  put("overworld 1 2 4", 2); fake.chests.set("overworld 1 2 5", []); fake.chests.set("overworld 1 2 6", []); fake.shulkers.add("overworld 1 2 6");
   const literal = (value: NbtTag): ParsedNode => ({kind: "argument", name: "value", value: {kind: "nbt", value}, start: 0, end: 0});
   const name = (text: string): ParsedNode => ({kind: "literal", name: text, start: 0, end: 0});
   const block = (z: number, nodeName: string): ParsedNode => ({kind: "argument", name: nodeName, start: 0, end: 0,
@@ -78,6 +78,9 @@ it("answers how many items there are, and an empty write to an empty container, 
     expect([host.countBlockItems!(overworld, [1, 2, 4]), host.countBlockItems!(overworld, [1, 2, 5]), host.countBlockItems!(overworld, [9, 9, 9])]).toEqual([1, 0, undefined]);
     expect([exists(4), exists(4, {kind: "index", index: 0}), exists(4, {kind: "index", index: 1}), exists(5), exists(5, {kind: "index", index: 0})]).toEqual([true, true, false, true, false]);
     expect(set(5, nbt.list("end", []))).toEqual({success: false, error: "nothing changed"});
+    // An empty shulker box has no list in Java, so adding an empty one is a change each time.
+    expect([host.countBlockItems!(overworld, [1, 2, 6]), exists(6), exists(6, {kind: "index", index: 0})]).toEqual([false, false, false]);
+    for (let i = 0; i < 2; i++) expect(set(6, nbt.list("end", []))).toEqual({success: true, result: 1});
   })).toBe(0);
   // The other forms still read the items.
   expect(slots(() => { expect([exists(4, {kind: "index", index: -1}), exists(4, {kind: "all"})]).toEqual([true, true]); })).toBeGreaterThan(0);

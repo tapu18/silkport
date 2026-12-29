@@ -169,7 +169,7 @@ const conditions = new Map<string, Compile>([
       const least = leastItems(blockPath);
       return condition(step, function* (state, context, _depth, source) {
         const items = least === undefined ? undefined : countBlockItems(state, context, id, source);
-        if (items !== undefined) return items >= least!;
+        if (items !== undefined) return items !== false && items >= least!;
         const root = readBlockRoot(state, context, id, source, true);
         if ("success" in root) return root;
         const count = getNbtPath(root, blockPath).length;

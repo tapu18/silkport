@@ -205,10 +205,10 @@ export interface ExecutionHost {
    */
   readBlockNbt?(dimension: string, position: Position, shared?: boolean): BlockNbtRead;
   /**
-   * How many elements the `Items` list from `readBlockNbt` has, found without reading a stack (#1876). Undefined when there
-   * is no such list or the host cannot tell; then only `readBlockNbt` answers.
+   * How many elements the `Items` list from `readBlockNbt` has, found without reading a stack (#1876). False for a
+   * container without the list, as an empty shulker box; undefined when only `readBlockNbt` can tell.
    */
-  countBlockItems?(dimension: string, position: Position): number | undefined;
+  countBlockItems?(dimension: string, position: Position): number | false | undefined;
   /**
    * Let `edit` change the NBT of a container, then write the changed slots. A failed edit or an item the host cannot
    * represent leaves the container as it was. `blocks` are those that `can_break` and `can_place_on` of written items name.

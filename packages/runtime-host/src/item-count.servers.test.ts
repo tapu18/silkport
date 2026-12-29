@@ -14,7 +14,7 @@ const blocks = [
 ];
 /** Blocks whose `Items` are missing or read another way. Bedrock shows no inventory of a crafter. */
 const uncounted = new Set(["crafter", "jukebox", "lectern", "chiseled_bookshelf", "decorated_pot", "stone"]);
-type Row = {block: string; fill: string; size: number; used: number; count: number | null; items: number | null; inEvent: number | string | null};
+type Row = {block: string; fill: string; size: number; used: number; count: number | false | null; items: number | null; inEvent: number | string | null};
 
 it("counts the items of each container like a full read in BDS, also in a read-only event", async () => {
   const root = mkdtempSync(join(tmpdir(), "je2be-item-count-"));
@@ -79,10 +79,10 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
       expect(rows).toHaveLength(blocks.length * 3 + 1);
       for (const row of rows) {
         const name = `${row.block} ${row.fill}`;
-        if (row.count !== null) expect(row.count, name).toBe(row.items);
         // An empty shulker box has no `Items`.
-        const none = uncounted.has(row.block) || row.block === "double" || row.block.endsWith("shulker_box") && row.fill === "empty";
-        expect(row.count, name).toBe(none ? null : row.used);
+        const none = row.block.endsWith("shulker_box") && row.fill === "empty";
+        expect(row.count, name).toBe(uncounted.has(row.block) || row.block === "double" ? null : none ? false : row.used);
+        if (row.count !== null) expect(row.items, name).toBe(row.count === false ? null : row.count);
         expect(row.inEvent, name).toBe(row.size ? row.size - row.used : null);
       }
       expect(rows.find(row => row.block === "double")).toMatchObject({size: 54, items: null});
