@@ -25,6 +25,17 @@ const placed = [
   'summon item_display 14 -50 8 {Tags:["slot"],transformation:{translation:[0f,0f,0f],scale:[0.5f,0.5f,0.5f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}',
 ];
 
+// The Bedrock texture of each concrete, from Mojang's bedrock-samples (#1906).
+const concrete: Record<string, string> = {
+  white: "white", orange: "orange", magenta: "magenta", light_blue: "light_blue", yellow: "yellow", lime: "lime", pink: "pink", gray: "gray",
+  light_gray: "silver", cyan: "cyan", purple: "purple", blue: "blue", brown: "brown", green: "green", red: "red", black: "black",
+};
+const concreteTags = Object.keys(concrete).map(color => `concrete_${color}`);
+placed.push(...Object.keys(concrete).map((color, i) =>
+  `summon item_display ${i % 8 * 2} -50 ${i < 8 ? 4 : 12} {Tags:["concrete_${color}"],item:{id:"minecraft:${color}_concrete",count:1},transformation:{translation:[0f,0f,0f],scale:[0.5f,0.5f,0.125f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}`));
+const contentErrors = (bds: BedrockServer) =>
+  bds.log.filter(line => /^\[[^\]]+ ERROR\]\s+\[[^\]]+\]/.test(line) || /^\[[^\]]+\]\s*\[error\]/i.test(line));
+
 interface Snapshot { id: string; tag: string; type: string; model: number | null; nbt: string }
 
 it("converts saved and summoned display models and reads back model selections and typed NBT after BDS restart", async () => {
@@ -69,7 +80,7 @@ it("converts saved and summoned display models and reads back model selections a
           normalized.set(first.value, prepareDisplay(type.value, entity));
         }
       }
-      expect([...normalized.keys()].sort()).toEqual(["as_apple", "log", "slot", "sword", "unsupported", "upper"]);
+      expect([...normalized.keys()].sort()).toEqual([...concreteTags, "as_apple", "log", "slot", "sword", "unsupported", "upper"].sort());
       for (const tag of ["upper", "unsupported"]) expect(await java.exec(`kill @e[tag=${tag}]`)).toContain("Killed");
       expect(await java.exec(`setblock 10 -60 8 minecraft:command_block{Command:'summon block_display ~ ~ ~ {block_state:"minecraft:dirt"}'}`))
         .toContain("Changed the block");
@@ -124,7 +135,8 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
     bds = await BedrockServer.start({world: out, worldSettings: "preserve", betaApis: false});
     await bds.waitForLog(line => line.includes("[je2be] initialized"), 30_000, "converted world initialized");
     expect(await probe(bds, "run", {command: functionCommand})).toMatchObject({success: true});
-    const before = await probe<Snapshot[]>(bds, "snapshot");
+    const all = await probe<Snapshot[]>(bds, "snapshot");
+    const slabs = all.filter(({tag}) => concreteTags.includes(tag)), before = all.filter(saved => !slabs.includes(saved));
     expect(before.map(({tag, type}) => [tag, type])).toEqual([
       ["as_apple", "je2be:item_display"], ["log", "je2be:block_display"], ["slot", "je2be:item_display"], ["sword", "je2be:item_display"],
       ["unsupported", "je2be:item_display"], ["upper", "je2be:block_display"],
@@ -143,9 +155,15 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
     const cubes = (key: string) => cubesOf("block_display", key);
     expect(Object.keys(cubes(`model_${log.model}_1`)[0].uv)).toEqual(["east", "west"]);
     expect(cubes(`model_${upper.model}`)).toMatchObject([{origin: [-20, 24, 0], size: [16, 16, 16]}]);
+    expect(slabs.map(({tag}) => tag).sort()).toEqual([...concreteTags].sort());
+    for (const {tag, model} of slabs) {
+      expect(model, tag).toBeGreaterThan(0);
+      expect(refs("item_display")[`model_${model}`], tag).toBe(`textures/blocks/concrete_${concrete[tag.replace("concrete_", "")]}`);
+      expect(cubesOf("item_display", `model_${model}`), tag).toMatchObject([{origin: [-4, -4, -1], size: [8, 8, 2]}]);
+    }
     expect(unsupported.model).toBe(0);
     expect(slot.model).toBe(0);
-    for (const saved of before) expect(deserializeStorage(saved.nbt), saved.tag).toEqual(normalized.get(saved.tag));
+    for (const saved of all) expect(deserializeStorage(saved.nbt), saved.tag).toEqual(normalized.get(saved.tag));
 
     // Writes select the models collected from the written values (#890).
     expect(await probe(bds, "run", {command: changeCommand})).toMatchObject({success: true});
@@ -168,10 +186,12 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
       expect((await probe<Snapshot[]>(bds, "snapshot")).find(saved => saved.tag === "slot")!.model).toBe(0);
     }
 
+    expect(contentErrors(bds)).toEqual([]);
     bds = await bds.restart();
     await expect.poll(() => probe(bds!, "snapshot"), {timeout: 30_000}).toEqual(changed);
     expect(await probe(bds, "run", {command: hideCommand})).toMatchObject({success: true});
     expect((await probe<Snapshot[]>(bds, "snapshot")).find(saved => saved.tag === "as_apple")!.model).toBe(0);
+    expect(contentErrors(bds)).toEqual([]);
   } finally {
     await bds?.stop();
     rmSync(dir, {recursive: true, force: true});

@@ -5,10 +5,16 @@ import { selectItemModel, type ItemModels, type ModelPlacement, type PackDisplay
 export const displayModelProperty = "je2be:display_model";
 export const modelDisplayKinds = ["item_display", "block_display"] as const;
 
+const concreteColors = [
+  "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+  "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black",
+];
 const blockTextures = new Map([
   ["stone", "stone"], ["cobblestone", "cobblestone"], ["dirt", "dirt"],
   ["oak_planks", "planks_oak"], ["oak_slab", "planks_oak"], ["oak_log", "log_oak"],
   ["gold_block", "gold_block"], ["emerald_block", "emerald_block"],
+  // Bedrock names the texture of light gray "silver" (#1906).
+  ...concreteColors.map((color): [string, string] => [`${color}_concrete`, `concrete_${color === "light_gray" ? "silver" : color}`]),
 ]);
 const itemTextures = new Map([
   ["diamond", "diamond"], ["diamond_sword", "diamond_sword"], ["apple", "apple"],
