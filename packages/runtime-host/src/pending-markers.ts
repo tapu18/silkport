@@ -14,8 +14,6 @@ function wrapped(angle: number): number {
   const turned = Math.fround(Math.fround(angle) + 180) % 360;
   return Math.fround((turned < 0 ? Math.fround(turned + 360) : turned) - 180);
 }
-/** `teleport` also limits the pitch. */
-const tilted = (pitch: number): number => Math.max(-89, Math.min(89, wrapped(pitch)));
 
 /** The part of `Entity` that the runtime uses of a marker, with the answers that Bedrock gives for `je2be:marker`. */
 export class PendingMarker {
@@ -50,10 +48,13 @@ export class PendingMarker {
   }
   teleport(at: Vector3, options?: {rotation?: Vector2}): void {
     this.#at = rounded(at);
-    if (options?.rotation) this.#rotation = {x: tilted(options.rotation.x), y: wrapped(options.rotation.y)};
+    if (options?.rotation) this.setRotation(options.rotation);
+    // Bedrock limits the pitch here, also one from before.
+    this.#rotation.x = Math.max(-89, Math.min(89, this.#rotation.x));
   }
   tryTeleport(at: Vector3, options?: {rotation?: Vector2}): boolean { this.teleport(at, options); return true; }
 
+  /** In the order of adding. Bedrock's order depends on the tags of the whole world, and Java has none. */
   getTags(): string[] { return this.entity ? this.entity.getTags() : [...this.tags]; }
   hasTag(tag: string): boolean { return this.tags.has(tag); }
   addTag(tag: string): boolean {
