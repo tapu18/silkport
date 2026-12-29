@@ -14,13 +14,13 @@
 | text・translate（`with`・`fallback` を含む）・score（名前、`*`、`@s`、`@p`、偽プレイヤー、値のない名前、ない目的）・selector と、各書式・`extra` の深さ 2 を書き換えた `tellraw`・`titleraw` は、試験用プレイヤー 1 人に対して BDS の successCount が 1 | 実測 | `packages/bridge/src/text.servers.test.ts`（3 回連続で通過） |
 | BDS の successCount は受け取ったプレイヤーの数で、rawtext の中身では変わらない。未知のキー（`keybind`・`nbt`・`color`）、空の `rawtext`、ない目的の score でも 1。`rawtext` のない Java 形式の JSON は 0、対象がいなければ失敗 | 実測 | 同テストの `BEDROCK_PROBES` と対照 |
 | そのため、成分が BE で表示されるか（落ちるか）は successCount では区別できない。BE が成分を黙って捨てるかは未確認 | 推定（上の実測から） | 表示の比較は #114 |
-| Java 26.3 は `tellraw @a 12`（数だけのテキスト）と `color:"reset"` を拒否する。変換器の文法はどちらも読む | 実測 | 同テストの `uses inputs that Java 26.3 accepts` |
+| Java 26.3 は `tellraw @a 12`（数だけのテキスト）と `color:"reset"` を拒否する。変換器も構文の誤りとして報告する（#430。版ごとの表は[実測](findings/09-コマンドの文法-Java-26-3/430-text-values.md)） | 実測 | 同テストの `uses inputs that Java 26.3 accepts` |
 
 ## 成分ごとの扱い
 
 | 成分・書式 | 書き換え | 理由 |
 | --- | --- | --- |
-| `text`・文字列・数・真偽値 | rawtext の `text` | — |
+| `text`・文字列 | rawtext の `text` | 数・真偽値だけのテキストは Java が拒否する。`with` の引数の数・真偽値は文字にする |
 | `translate`（`with`） | rawtext の `translate`・`with`。警告 | 翻訳キーが BE で同じ文になるとは限らない。引数に書式つきの複数の部分（score・selector を含む）があると unsupported |
 | `fallback` | 落とす（警告なし） | BE の rawtext にない。未知の翻訳キーの代わりの文は出ない |
 | `score` | rawtext の `score`。名前のセレクタは BE の書き方に変える | BE で書けないセレクタ（`team=` など）は unsupported |

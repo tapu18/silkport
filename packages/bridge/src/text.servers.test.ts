@@ -51,7 +51,7 @@ const CASES: [string, string, string[]][] = [
   ["extra: mixed list", `tellraw @a ["",{text:"a",color:"red"},{selector:"@a"}," ",{score:{name:"${P}",objective:"t"}}]`, []],
 ];
 
-/** 変換器の文法では読めるが、Java 26.3 のサーバーが拒否するもの */
+/** Java 26.3 のサーバーが拒否し、変換器も構文の誤りにするもの（ほかの値と版は text-values.servers.test.ts、#430） */
 const JAVA_REJECTED = [`tellraw @a 12`, `tellraw @a {text:"c",color:"reset"}`];
 
 /** BE の rawtext に移せないもの（理由の一部） */
@@ -81,6 +81,7 @@ describe("text components on BDS", () => {
   it("uses inputs that Java 26.3 accepts", async () => {
     const inputs = [...CASES, ...UNSUPPORTED].map(([, java]) => java);
     expect((await checkJavaSyntax([...inputs, ...JAVA_REJECTED])).filter(r => !r.ok).map(r => r.command)).toEqual(JAVA_REJECTED);
+    for (const command of JAVA_REJECTED) expect(rewriteCommand(command, ctx), command).toMatchObject({ status: "invalid" });
   });
 
   it("rewrites each kind and style, and BDS succeeds once for the one player", async () => {

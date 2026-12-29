@@ -28,7 +28,7 @@ const grammars = loadJavaGrammars();
 if (!grammars.length) throw new Error("Run npm run setup:grammars first");
 const contexts = new Map<string, RewriteContext>();
 
-const tallies = { shape: new Map(), kind: new Map(), kindOutput: new Map(), style: new Map(), depth: new Map(), issue: new Map(), nbtSource: new Map(), outcome: new Map(), lineIssue: new Map() } satisfies Record<string, Tally>;
+const tallies = { shape: new Map(), kind: new Map(), kindOutput: new Map(), style: new Map(), depth: new Map(), issue: new Map(), nbtSource: new Map(), outcome: new Map(), rejected: new Map(), lineIssue: new Map() } satisfies Record<string, Tally>;
 const bump = (tally: Tally, key: string, map: number) => {
   const c = tally.get(key) ?? { lines: 0, maps: new Set<number>() };
   c.lines++;
@@ -60,7 +60,11 @@ try {
     const context = chosen.context;
     if (!context || chosen.different) { if (/^(execute .* run )?(tellraw|title) /.test(text)) totals.skipped++; continue; }
     const parsed = context.parser.parse(text);
-    if (!parsed.ok) continue;
+    if (!parsed.ok) {
+      const reason = /^Java が受け付けないテキスト: (.*)$/s.exec(parsed.error.message)?.[1];
+      if (reason) bump(tallies.rejected, bucket(reason), row.map);
+      continue;
+    }
     const plan = textCommandPlan(toCommandIR(text, parsed.nodes));
     if (!plan || plan.text.value?.kind !== "text") continue;
     totals.lines++;
@@ -116,6 +120,8 @@ console.log([
   table("rawtext への書き換えの結果（テキスト単体／行全体）", "結果", tallies.outcome),
   "",
   table("テキストの書き換えの問題（文面と ID を伏せた分類）", "分類", tallies.issue),
+  "",
+  tallies.rejected.size ? table("Java が受け付けないテキスト（上の行数に含まない）", "分類", tallies.rejected) : "Java が受け付けない値を持つテキストの行：0 行",
   "",
   table("テキストは出せたが行全体が unsupported になった理由（テキスト以外）", "理由", tallies.lineIssue),
 ].join("\n"));

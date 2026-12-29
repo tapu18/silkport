@@ -105,7 +105,8 @@ it("reads the texts of commands by their release", () => {
   const text = (source: string, version: string) => values(parse(source, version)).find(value => value?.kind === "text");
   const line = 'tellraw @a {"text":"a","color":"nocolor","bold":"true","italic":1}';
   expect(text(line, "1.20.2")).toEqual(text('tellraw @a {"text":"a","bold":true,"italic":false}', "1.20.4"));
-  expect(text(line, "1.20.4")).not.toEqual(text(line, "1.20.2"));
+  // Java 1.20.4 rejects it (#430).
+  expect(() => text(line, "1.20.4")).toThrow("色 'nocolor' がない");
   // Java 1.20.2 does not load a function with this line.
   expect(new CommandParser(tree, { version: "1.20.2", textFormat: "json" }).parse('tellraw @a {"text":null}').ok).toBe(false);
 });
