@@ -779,11 +779,14 @@ class Assembler {
     const onlyPlayers = ["a", "p", "r"].includes(variable), players = onlyPlayers || type === "minecraft:player";
     const hint: EntityHint | undefined = players || tags.length || without.length || type !== undefined
       ? {tags, playersOnly: players, ...(type !== undefined && !players && {type}), ...(without.length && {without})} : undefined;
+    const range = args.find(({key}) => key === "distance")?.value, max = range?.kind === "range" ? range.range.max : undefined;
+    const wide = hint ?? {tags, playersOnly: false};
+    const hinted: (c: C) => EntityHint | undefined = max === undefined ? () => hint : c => ({...wide, near: {position: c.position, dimension: c.dimension, max}});
     const player = (entity: RuntimeEntity) => entity.type === "minecraft:player";
     const keep: Test | undefined = !onlyPlayers ? test : test ? (e, c) => player(e) && test(e, c) : player;
     const list = keep ? (c: C): readonly RuntimeEntity[] => {
       const found: RuntimeEntity[] = [];
-      for (const entity of host.entities(hint)) if (keep(entity, c)) found.push(entity);
+      for (const entity of host.entities(hinted(c))) if (keep(entity, c)) found.push(entity);
       return found;
     } : () => host.entities(hint);
     if (sort !== "arbitrary") {
