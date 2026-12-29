@@ -35,6 +35,38 @@ const REMEDY_KIND: Record<RemedyKind, { label: string; heading: string; note: st
   converter: { label: "変換器の対応待ち", heading: "変換器の対応待ち（対処は未定）", note: "変換器が対応していない項目です。Java 側で直す内容は決まっていません。該当の仕掛けが BE で動かない、または変わり得る箇所の確認に使ってください。" },
   none: { label: "対処不要", heading: "対処が不要な項目（処理の記録）", note: "変換の処理の記録です。" },
 };
+type Subject = NonNullable<ReportWarning["subject"]>;
+const SUBJECT_KIND: Record<Subject["kind"], string> = { particle: "粒子", model: "表示エンティティのモデル" };
+/** 人に見えないものの表に、種類ごとに出す場所の数 */
+export const MARKDOWN_INVISIBLE_SITES = 3;
+
+/** 人に見えなくなるもの。進行の手がかりのことがあるため、種類ごとに場所を付けて出す（#1798）。 */
+function renderInvisible(warnings: readonly ReportWarning[]): string[] {
+  if (!warnings.length) return [];
+  const lines = [`### 人に見えないもの（${warnings.length} 件）`, "", "人には見えない。手がかりや押す場所を示していないか確かめる。変換時に決まらないものは、見えないことがある。", "",
+    "| 種類 | 件数 | どこが（先頭の 3 箇所） | コード |", "| --- | --- | --- | --- |"];
+  const kinds = [...groupBy(warnings, ({ subject }) => subject ? `${SUBJECT_KIND[subject.kind]} ${subject.id}` : "不明")]
+    .sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b));
+  for (const [kind, group] of kinds) {
+    const sites = [...new Set(group.map(({ where }) => where))], codes = [...new Set(group.map(w => w.code))];
+    const more = sites.length - MARKDOWN_INVISIBLE_SITES;
+    lines.push(`| ${cell(kind)} | ${group.length} | ${sites.slice(0, MARKDOWN_INVISIBLE_SITES).map(cell).join("<br>")}${more > 0 ? `<br>ほか ${more} 箇所` : ""} | ${codes.join("、")} |`);
+  }
+  return [...lines, ""];
+}
+
+/** 見え方・聞こえ方だけが変わるもの。件数だけを出す。 */
+function renderCosmetic(warnings: readonly ReportWarning[]): string[] {
+  if (!warnings.length) return [];
+  const lines = [`### 見た目・音だけが変わるもの（${warnings.length} 件）`, "", "見え方・聞こえ方だけが変わり、ほかの動きは変わらない項目です。件数だけを示します。全件は JSON レポートの `warnings` にあります。", "",
+    "| 重大度 | コード | 件数 | 理由 |", "| --- | --- | --- | --- |"];
+  for (const severity of SEVERITIES) {
+    const byCode = [...groupBy(warnings.filter(w => w.severity === severity), w => w.code)].sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b));
+    for (const [c, group] of byCode) lines.push(`| ${SEVERITY[severity]} | ${c} | ${group.length} | ${cell(summaryMessage(group))} |`);
+  }
+  return [...lines, ""];
+}
+
 const SEVERITIES = ["action", "caution", "info"] as const;
 const REMEDY_KINDS = ["java", "converter", "none"] as const;
 
@@ -101,14 +133,17 @@ export function renderMarkdownReport(report: ConvertReport, warnings: readonly R
   lines.push(`- 入力の版: DataVersion ${ctx.dataVersion ?? "不明"}`);
   lines.push(`- 変換器の版: ${ctx.converterVersion}（地形変換器 Chunker ${ctx.chunkerVersion}、ID の対応表 Java ${ctx.mappingJavaVersion}）`);
   lines.push(`- 要対応: ${count("action")} 件、注意: ${count("caution")} 件、情報: ${count("info")} 件`);
+  const effects = (effect: ReportWarning["effect"]) => warnings.filter(w => w.severity !== "info" && w.effect === effect).length;
+  lines.push(`- 要対応と注意の内訳: 動きが変わり得るもの ${effects(undefined)} 件、人に見えないもの ${effects("invisible")} 件、見た目・音だけが変わるもの ${effects("cosmetic")} 件`);
   lines.push("", "### 検査した範囲", "");
   for (const p of processed) lines.push(`- ${p}`);
   lines.push("", "### 検査していない範囲", "");
   for (const n of notChecked) lines.push(`- ${n}`);
-  const kinds = (kind: RemedyKind) => warnings.filter(w => remedyKind(w) === kind);
+  const invisible = warnings.filter(w => w.effect === "invisible"), cosmetic = warnings.filter(w => w.effect === "cosmetic");
+  const kinds = (kind: RemedyKind) => warnings.filter(w => !w.effect && remedyKind(w) === kind);
   if (warnings.length) {
     lines.push("", "### 警告コード別の件数", "");
-    lines.push(`要対応と注意のうち、Java 側で対処できるものは ${kinds("java").length} 件、変換器の対応待ちは ${kinds("converter").length} 件です。`, "");
+    lines.push(`見た目・音だけの項目と人に見えないものを除く要対応と注意のうち、Java 側で対処できるものは ${kinds("java").length} 件、変換器の対応待ちは ${kinds("converter").length} 件です。`, "");
     lines.push("| 対処の区分 | 重大度 | コード | 件数 | 理由 |", "| --- | --- | --- | --- | --- |");
     for (const kind of REMEDY_KINDS) for (const severity of SEVERITIES) {
       const byCode = [...groupBy(kinds(kind).filter(w => w.severity === severity), w => w.code)]
@@ -135,6 +170,8 @@ export function renderMarkdownReport(report: ConvertReport, warnings: readonly R
   if (!warnings.length) lines.push("警告はありません。");
   else lines.push(`同じ分野・重大度・コードの警告が ${MARKDOWN_ROWS_PER_CODE} 件を超える場合は、先頭の ${MARKDOWN_ROWS_PER_CODE} 件だけを示します。全件は JSON レポートの \`warnings\` にあります。`, "");
   for (const kind of REMEDY_KINDS) {
+    // 直す・確かめる項目を先に、処理の記録を最後に出す。
+    if (kind === "none") lines.push(...renderInvisible(invisible), ...renderCosmetic(cosmetic));
     const ofKind = kinds(kind);
     if (!ofKind.length) continue;
     lines.push(`### ${REMEDY_KIND[kind].heading}（${ofKind.length} 件）`, "", REMEDY_KIND[kind].note, "");

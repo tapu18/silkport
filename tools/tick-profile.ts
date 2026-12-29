@@ -10,7 +10,7 @@
 //
 // 変換は 1 回だけ行い、計測の種類ごとに BDS を起動し直す。calls・capacity・skipCheck は 1 回ずつ、
 // ほかはプレイヤーなし・ありを交互に --runs 回ずつ。計測以外のプロセスの CPU 時間が多かった回は --retries 回まで測り直す（#1560）。
-// play・playSkip はプレイヤーありの 1 回だけで、測り直さない。手順が 1,000 件を超えるときは --actions を分けて何度も書く。
+// play・playSkip・playSkipTimed はプレイヤーありの 1 回だけで、測り直さない。手順が 1,000 件を超えるときは --actions を分けて何度も書く。
 // 出力は作品の関数名を含むため、リポジトリに入れない。
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -32,10 +32,10 @@ export interface ProfileRun { mode: ProfileMode; player: boolean; round: number;
   overlapped: boolean;
   /** 採らなかった回も含む、測った順の CPU 時間。測れなかった回は null */
   attempts: (OtherCpu | null)[] }
-const modes: readonly ProfileMode[] = ["plain", "lines", "calls", "capacity"], knownModes: readonly ProfileMode[] = [...modes, "unchanged", "skip", "skipTimed", "skipCheck", "interpreted", "heavy", "play", "playSkip"];
+const modes: readonly ProfileMode[] = ["plain", "lines", "calls", "capacity"], knownModes: readonly ProfileMode[] = [...modes, "unchanged", "skip", "skipTimed", "skipCheck", "interpreted", "heavy", "play", "playSkip", "playSkipTimed"];
 /** Measured once: their numbers are counts. */
-const onceModes: ReadonlySet<ProfileMode> = new Set(["calls", "capacity", "skipCheck", "play", "playSkip"]);
-const playModes: ReadonlySet<ProfileMode> = new Set(["play", "playSkip"]);
+const onceModes: ReadonlySet<ProfileMode> = new Set(["calls", "capacity", "skipCheck", "play", "playSkip", "playSkipTimed"]);
+const playModes: ReadonlySet<ProfileMode> = new Set(["play", "playSkip", "playSkipTimed"]);
 
 /** `name:first step` with the first step counted from 1. The first section starts with the first step. */
 export function parseSections(text: string, steps: number): ActionSection[] {
@@ -255,10 +255,10 @@ async function main() {
     actions: { type: "string", multiple: true }, sections: { type: "string" } } });
   const rounds = Number(values.runs), ticks = Number(values.ticks), retries = Number(values.retries), chosen = values.modes.split(",") as ProfileMode[];
   if (!values.out || !values.input === !values.converted || !(rounds >= 1) || !(ticks >= 1) || !(Number.isInteger(retries) && retries >= 0) || chosen.some(mode => !knownModes.includes(mode))) {
-    throw new Error("--out と、--input か --converted のどちらか一方が要ります。--modes は plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,interpreted,heavy,play,playSkip から選びます。--retries は 0 以上の整数です");
+    throw new Error("--out と、--input か --converted のどちらか一方が要ります。--modes は plain,lines,calls,capacity,unchanged,skip,skipTimed,skipCheck,interpreted,heavy,play,playSkip,playSkipTimed から選びます。--retries は 0 以上の整数です");
   }
   const actions: PlayerAction[] = (values.actions ?? []).flatMap(file => parseActions(readFileSync(file, "utf8")));
-  if (chosen.some(mode => playModes.has(mode)) !== actions.length > 0) throw new Error("play・playSkip には --actions が要ります。ほかの種類だけなら書けません");
+  if (chosen.some(mode => playModes.has(mode)) !== actions.length > 0) throw new Error("play・playSkip・playSkipTimed には --actions が要ります。ほかの種類だけなら書けません");
   const sections = actions.length ? parseSections(values.sections ?? "全部:1", actions.length) : [];
   const out = resolve(values.out), temp = mkdtempSync(join(tmpdir(), "je2be-profile-"));
   let release: (() => void) | undefined, lock: DirLock | undefined;

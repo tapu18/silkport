@@ -785,3 +785,81 @@ it("既定から変えられたワールドボーダーを、ディメンショ�
   expect(markdown).toContain("DIM-1/data/world_border.dat");
   expect(collectWarnings(empty)).toEqual([]);
 });
+
+describe("見た目の区分（#1798）", () => {
+  const field = (x: number, name: string, reason: string) => ({ type: "minecraft:item_display", dimension: "minecraft:overworld", uuid: `u${x}`, pos: { x, y: 64, z: 0 }, field: name, reason });
+  const line = (n: number, reason: string, command: string, error?: string, effectOnly?: { command: "particle" | "playsound"; id: string }) =>
+    ({ pack: "p", path: `data/p/function/a.mcfunction:${n}`, reason, command, ...(error ? { error } : {}), ...(effectOnly ? { effectOnly } : {}) });
+  const dust = { command: "particle" as const, id: "minecraft:dust" }, sound = { command: "playsound" as const, id: "demo:a" };
+  const failed = lineRejectionReasons.runtimeCommand, unwritten = "native rewrite unsupported", changed = "native rewrite changed";
+  const input: ConvertReport = {
+    ...empty,
+    entities: { scheduled: 1, skipped: [], fields: [
+      ...[1, 2, 3, 4].map(x => field(x, "display", "表示エンティティの見た目: demo:board のモデルは生成対象外")),
+      field(5, "display", "表示エンティティの見た目: demo:pack のリソースパックのモデルは生成対象外: x"),
+      field(6, "display", "表示エンティティの見た目: 対応するアイテム・ブロックを生成リソースパックで近似する。補間・明るさ・影・カリングは再現しない"),
+      field(7, "Silent", "保存値の復元は未対応"), field(8, "Invisible", "保存値の復元は未対応"), field(9, "NoGravity", "保存値の復元は未対応"),
+    ] },
+    displayCommands: [
+      { area: "datapack", where: "function p:a", command: "x", reason: "写し元に入り得る demo:a、demo:b のモデルは生成対象外" },
+      { area: "datapack", where: "function p:b", command: "x", reason: "モデルを集められない: 写し元に入るアイテム・ブロックが見つからない" },
+      { area: "datapack", where: "function p:c", command: "x", reason: "マクロで決まるモデルは変換時に収集できない。同じモデルを使う静的な召喚または保存個体がある場合に描画する" },
+      { area: "datapack", where: "function p:d", command: "x", reason: "個体の pitch は保持するが描画には反映しない" },
+    ],
+    datapacks: { ...empty.datapacks, diagnostics: [
+      line(1, unwritten, "particle dust", "BE に対応のないパーティクル minecraft:dust", dust),
+      line(2, changed, "particle flame", "BE のパーティクルはエミッターを使うため、粒子の数や見た目が変わり得る", { command: "particle", id: "minecraft:flame" }),
+      line(3, unwritten, "playsound demo:a", "x", sound),
+      line(4, unwritten, "execute store success score a b run particle dust", "BE に対応のないパーティクル minecraft:dust"),
+      line(5, "summon NBT approximated", "summon", "summon NBT 未対応キー: Silent (no initial-state mapping)"),
+      line(6, "summon NBT approximated", "summon", "display: typed NBT retained"),
+      line(7, "summon NBT approximated", "summon", "summon NBT 未対応キー: Health (no initial-state mapping)"),
+      line(8, "item appearance approximated", "give", "アイテムの見た目: x"),
+      line(9, "custom dimension condition never matches", "execute if dimension demo:room run particle dust", "demo:room", dust),
+      line(10, failed, "scoreboard", "unsupported runtime command: scoreboard: unsupported score form"),
+    ] },
+  };
+  const warnings = collectWarnings(input);
+  const at = (part: string) => warnings.find(w => w.where.endsWith(part))!;
+  const saved = (x: number) => at(`(${x}, 64, 0)`);
+  const md = renderMarkdownReport(input, warnings, ctx);
+
+  it("規則 1 の条件ごとに区分を付ける", () => {
+    expect([1, 5, 6, 7, 8, 9].map(x => saved(x).effect)).toEqual(["invisible", "invisible", "cosmetic", "cosmetic", "cosmetic", undefined]);
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => at(`mcfunction:${n}`).effect))
+      .toEqual(["invisible", "cosmetic", "cosmetic", undefined, "cosmetic", "cosmetic", undefined, "cosmetic", undefined, undefined]);
+    expect(["a", "b", "c", "d"].map(id => at(`function p:${id}`).effect)).toEqual(["invisible", "invisible", "invisible", "cosmetic"]);
+    expect([saved(1), saved(5), at("mcfunction:1"), at("function p:a")].map(w => w.subject)).toEqual([
+      { kind: "model", id: "demo:board" }, { kind: "model", id: "demo:pack" }, { kind: "particle", id: "minecraft:dust" }, { kind: "model", id: "demo:a、demo:b" }]);
+    expect(warnings.filter(w => (w.effect === "invisible") !== (w.subject !== undefined))).toEqual([]);
+  });
+
+  it("情報には区分を付けない", () => {
+    const [entry] = report.commands!.commandBlocks.filter(block => block.dimension === "minecraft:the_nether");
+    const runtime = { ...report, commands: { ...report.commands!, commandBlocks: [{ ...entry!, effectOnly: dust }] } };
+    expect(collectWarnings(runtime).find(w => w.where === "minecraft:the_nether (0, 70, 0)")).not.toHaveProperty("effect");
+  });
+
+  it("動かないチェーンは、全ブロックが粒子・音だけのときに区分を付ける", () => {
+    const [first] = report.commands!.commandBlocks, pos = [[60, 64, 0], [60, 64, 1]] as [number, number, number][];
+    const chain = (second: typeof sound | undefined) => collectWarnings({ ...report, commands: { ...report.commands!, hazards: [],
+      commandBlocks: [{ ...first!, pos: pos[0]!, effectOnly: dust }, { ...first!, pos: pos[1]!, ...(second ? { effectOnly: second } : {}) }],
+      chains: [{ head: { dimension: "minecraft:overworld", pos: pos[0]! }, blocks: pos, status: "unsupported", reason: delegatedResult }] } }).find(w => w.area === "chain")!;
+    expect(chain(sound)).toMatchObject({ effect: "invisible", subject: { kind: "particle", id: "minecraft:dust" } });
+    expect(chain(undefined)).not.toHaveProperty("effect");
+  });
+
+  it("区分のない警告、人に見えないものの種類ごとの表、見た目・音だけのものの件数の順に出す", () => {
+    const counts = [undefined, "invisible", "cosmetic"].map(effect => warnings.filter(w => w.effect === effect).length);
+    expect(md).toContain(`- 要対応と注意の内訳: 動きが変わり得るもの ${counts[0]} 件、人に見えないもの ${counts[1]} 件、見た目・音だけが変わるもの ${counts[2]} 件`);
+    const heads = ["### 変換器の対応待ち（対処は未定）", "### 人に見えないもの（9 件）", "### 見た目・音だけが変わるもの"].map(head => md.indexOf(head));
+    expect(heads.every(index => index > 0)).toBe(true);
+    expect(heads).toEqual([...heads].sort((a, b) => a - b));
+    expect(md).toContain("人には見えない。手がかりや押す場所を示していないか確かめる");
+    expect(md).toContain("| 表示エンティティのモデル demo:board | 4 | minecraft:overworld (1, 64, 0)<br>minecraft:overworld (2, 64, 0)<br>minecraft:overworld (3, 64, 0)<br>ほか 1 箇所 | ENTITY_DISPLAY_APPEARANCE |");
+    expect(md).toContain("| 粒子 minecraft:dust | 1 | p data/p/function/a.mcfunction:1 | DP_NATIVE_UNSUPPORTED |");
+    // 見た目・音だけのものは場所を出さず、成否を使う粒子は区分のない警告として場所を出す。
+    expect(md).not.toContain("data/p/function/a.mcfunction:2 ");
+    expect(md.slice(0, heads[1])).toContain("data/p/function/a.mcfunction:4 ");
+  });
+});
