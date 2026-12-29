@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { ProfileMode, SmokeStats, TickProfile } from "../packages/bridge/src/probe-contract.ts";
-import { markdown, splitLines, type ProfileRun } from "./tick-profile.ts";
+import { markdown, parseSections, splitLines, type ProfileRun } from "./tick-profile.ts";
 
 const run = (mode: ProfileMode, round: number, profile: TickProfile): ProfileRun => ({
   mode, round, player: false, load: "0.1", overlapped: false, attempts: [null],
@@ -76,4 +76,22 @@ it("breaks down only the ticks over the limit, by part, form and function (#1833
 it("says so when no tick was over the limit (#1833)", () => {
   const text = markdown([run("heavy", 1, { heavy: { limit: 50, series: [2, 3], instructions: [0, 8], shapes: {}, lines: {} } })]);
   expect(text).toContain("プレイヤーなし：50 ms を超えた tick はなかった（1 回）。");
+});
+
+it("reports the ticks of the operations by section, and breaks down only the timed ones (#1836)", () => {
+  const text = markdown([run("play", 1, { play: { peak: 150, shapes: { "a:b:1": "kill @e" }, sections: [
+    { name: "first", ms: 400, plain: [30, 60], timed: [40, 200], usual: { "a:b:1 host:runNative:kill": [40, 4] }, peaks: { "a:b:1 core": [200, 1] }, instructions: [10, 20] },
+    { name: "second", ms: 200, plain: [40], timed: [80], usual: { "a:b:1 host:runNative:kill": [80, 2] }, peaks: {}, instructions: [10, 0] },
+  ] } })]);
+  expect(text).toContain("| first | 4 | 30 | 60 | 200 | 45.0 | 50.0 | 50.0 | 0.0 | 40 | 10.0 | — |");
+  expect(text).toContain("| 全体 | 6 | 40 | 60 | 200 | 43.3 | 66.7 | 33.3 | 0.0 | 80 | 10.0 | — |");
+  expect(text).toContain("### 全体：150 ms 以下の tick（2 tick の平均、平均 60.0 ms）");
+  expect(text).toContain("| host:runNative:kill | 60.0 | 100.0 | 3.0 |");
+  expect(text).toContain("### first：150 ms を超えた tick（1 tick の平均、平均 200.0 ms）");
+  expect(text).toContain("| kill @e | 200.0 | 100.0 | 1.0 | 200.0 | 0.0 | 0.0 |");
+});
+
+it("reads the sections of the operations (#1836)", () => {
+  expect(parseSections("始め:1,a:b:4", 5)).toEqual([{ name: "始め", from: 0 }, { name: "a:b", from: 3 }]);
+  for (const text of ["a:2", "a:1,b:1", "a:1,b:6", ":1", "a", "a:1,b:x"]) expect(() => parseSections(text, 5)).toThrow("--sections");
 });
