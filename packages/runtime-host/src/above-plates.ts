@@ -50,6 +50,8 @@ export function raisedLocation(entity: Entity, id = entity.id): Vector3 | undefi
   const {x, y, z} = entity.location, {at} = known;
   return x === at.x && y === at.y && z === at.z ? {x, y: known.y, z} : undefined;
 }
+/** Whether Java's place of the entity may differ. */
+export const isRaised = (id: string): boolean => raised.size > 0 && raised.has(id);
 export const javaLocation = (entity: Entity): Vector3 => raisedLocation(entity) ?? entity.location;
 export const raisedBy = (entity: Entity): number => raised.size ? entity.location.y - javaLocation(entity).y : 0;
 

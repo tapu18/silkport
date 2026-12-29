@@ -336,6 +336,20 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 - 全部を休む間は、行の通知（`RuntimeState.lines`）、対象の選択の通知（`SelectionObserver`）、読み取り・書き込みを見張る包みを外す。その間の変化はわからないので、覚えたものをすべて捨て、休みの後は何も知らないところから始める
 - 記録が無効になったら、読んだ物との結びつきも外す。何かを変えた後の行の読み取りは記録しない
 
+**比べ直しは BE に直接聞く（#1878）**
+
+tick の始めなどに読んだ物を比べ直すとき、数の多い 2 つは、ホストの包みを通さずに Script API で比べる（`packages/runtime-host/src/direct-reads.ts`）。変わっていたか、直接ではわからないときだけ、ホストの読み方で値を取り直す。覚える値は、いつもホストの答え。
+
+| 読んだ物 | 比べ方 |
+| --- | --- |
+| ブロックの条件（`matchBlock`） | `matchBlock` と同じ判定（`blockIs`）を直接呼ぶ。1 回の比べ直しの間は、同じ場所の `Block` を使い回す |
+| エンティティの位置 | 前にホストが答えたときの `Entity` の `location` の 3 つの数を比べる |
+
+- **BE の位置が Java の位置を表さないものは、いつもホストに聞く。** 感圧板や糸の上へずらした代わりのエンティティ、表示エンティティに乗った mob、置き換えて ID が変わったもの、死亡の動きの途中のもの。上へずらしたものは、Java の高さだけが変わって BE の位置が同じことがある
+- 次元の移動と、一覧から消えたことは、位置の比較では見ない。位置を読む行は必ず一覧にも依存し、一覧の比べ直しが先に見つける
+- Java の位置と BE の位置がずれる仕組みを足すときは、`direct-reads.ts` の `placedElsewhere` にも足す
+- セッションに外からホストを渡したとき（テスト）は、直接は聞かない
+
 **使い方**
 
 | `BedrockServer.start` の `skipLines`・環境変数 `JE2BE_SKIP_LINES` | 動き |
@@ -351,7 +365,7 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 - 1 tick の費用は `npm run profile:tick` の `skip`（製品）・`plain`（飛ばさない）・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
 - 代役の marker（#1877）が実体になると ID が変わる。その ID を実行者とする行は、その tick の間は記録しない（`LineSkips.replaced`）。ランタイムが倒したスタンドインは、一覧を取り直さずに消えたとみなす（`EntityRoster.killed`）
 - `line-skips.ts` を変えるときは `line-skips.data.test.ts` を流す。乱数の関数を、飛ばす・比べる・飛ばさないで動かし、tick ごとの状態を比べる
-- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` ・`1832-line-skips-pay.md`・`1877-pending-markers.md`、既定にした後は `1881-line-skips-default.md`
+- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` ・`1832-line-skips-pay.md`・`1877-pending-markers.md`、既定にした後は `1881-line-skips-default.md`、直接の比べ直しは `1878-compare-directly.md`
 
 ### 関数の行をクロージャに組み立てる切り替え（#1627）
 
