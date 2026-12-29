@@ -5,7 +5,6 @@ import { lootCommandRejection, lootRuntime } from "../features/loot/command.ts";
 import type { LootTable } from "../features/loot/table.ts";
 import { lecternJavaVersion, lecternPlacement } from "../features/lectern/placement.ts";
 import type { CommandIR } from "../command/parser.ts";
-import type { NbtCompound } from "../nbt/nbt.ts";
 import type { CommandResult, ExecutionResult } from "./index.ts";
 import { blockNbtRuntime } from "../features/block_nbt/registration.ts";
 import { clickRuntime, clickText } from "../features/text/click.ts";
@@ -23,9 +22,8 @@ import { applyStores, compileModifier, type ExecuteBranch, type Store } from "./
 import { staticExecuteRejection } from "./line-capability.ts";
 import { runtimeCommandRejection } from "./runtime-command.ts";
 import { executeWorldCommand, isRuntimeSetblock } from "./world.ts";
-import { irGrammarVersion, irTextFormat, setIrTextFormat } from "../command/ir-codec.ts";
+import { irGrammarVersion, irTextFormat } from "../command/ir-codec.ts";
 import type { TextFormat } from "../command/arguments.ts";
-import { expandMacro } from "../command/macro-arguments.ts";
 import { readFunctionArguments } from "./function-arguments.ts";
 import type { EntityTypeTags } from "./datapacks.ts";
 
@@ -34,6 +32,7 @@ export { defaultExecutionContext } from "./context.ts";
 
 import { PredicateState } from "./predicates.ts";
 import { FunctionTable } from "./function-table.ts";
+import { MacroExpansions, type Expansion } from "./macro-expansions.ts";
 import { AdvancementState } from "../features/advancement/state.ts";
 import { advancementRuntime, readAdvancementCommand } from "../features/advancement/command.ts";
 
@@ -85,6 +84,8 @@ export class RuntimeState {
   readonly predicates = new PredicateState(this.scores);
   readonly lootTables = new Map<string, LootTable>();
   readonly functions = new FunctionTable();
+  /** Functions with their macro arguments filled in (#1856). Not saved. */
+  readonly macros = new MacroExpansions(this.functions);
   readonly functionTags = new Map<string, string[]>();
   /** Functions the host runs with a Bedrock implementation (#1152). `functions` also has them, without lines. */
   readonly bedrockFunctions = new Set<string>();
@@ -120,8 +121,11 @@ export interface LineObserver {
 
 /** Runs a function whose lines were assembled into closures (#1627). */
 export interface FunctionClosures {
-  /** Run the function with its lines at `depth`, or give undefined when the interpreter has to. Throws `ExecutionStop`. */
-  run(id: string, execution: Execution, context: ExecutionContext, depth: number): Outcome | undefined;
+  /**
+   * Run the function, or this expansion of it, with its lines at `depth`. Gives undefined when the interpreter has to.
+   * Throws `ExecutionStop`.
+   */
+  run(id: string, execution: Execution, context: ExecutionContext, depth: number, expansion?: Expansion): Outcome | undefined;
 }
 
 /** Advance one tick and yield its callbacks in registration order. */
@@ -187,7 +191,7 @@ export type Outcome = ExecutionResult & {
 };
 type NativeRequest = {kind: "native"; command: NonNullable<CommandIR["command"]>; context: ExecutionContext; source: string};
 type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller that also take this line's results (#1666). */ stores?: readonly Store[] | undefined} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
-  | {kind: "closures"; id: string; depth: number; context: ExecutionContext};
+  | {kind: "closures"; id: string; depth: number; context: ExecutionContext; expansion?: Expansion | undefined};
 export type Frame<T = Outcome> = Generator<Request, T, Outcome>;
 /** Called before each delegated command or click display, with the request, so a host can project state the command may read. */
 type BeforeNative = (request: NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}) => Extract<ExecutionResult, {success: false}> | undefined;
@@ -289,7 +293,7 @@ export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execut
       }
     } else if (request.kind === "closures") {
       // A chain whose delegated commands run later evaluates branches that a closure would stop at.
-      value = !continueAfterUnknownNative && state.closures!.run(request.id, execution, request.context, request.depth) || INTERPRET;
+      value = !continueAfterUnknownNative && state.closures!.run(request.id, execution, request.context, request.depth, request.expansion) || INTERPRET;
     } else if (request.kind === "native" || request.kind === "click") {
       const failure = beforeNative?.(request);
       if (failure) throw new ExecutionStop(failure, false);
@@ -508,30 +512,32 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
             if (!isNoResult(single)) { results++; if (single.success) total += single.result; }
             continue;
           }
+          // Lines are decoded on the first call (#774); a pack the converter did not write could still fail here.
+          const stored = state.functions.read(name)!;
+          const expansion = stored.ok ? state.macros.expand(name, stored.lines, stored.numbers, input.value) : {error: stored.error};
+          if (!stored.ok || expansion && "error" in expansion) {
+            const {error} = expansion as {error: string};
+            single = fail(error);
+            state.host?.functionFailure?.(name, 0, error);
+            continue;
+          }
           // Closures neither count their commands nor give each result to the stores of a caller, as a legacy call needs.
-          if (state.closures && !input.value && !legacy) {
-            const ran = yield {kind: "closures", id: name, depth: depth + 1, context};
+          if (state.closures && !legacy) {
+            const ran = yield {kind: "closures", id: name, depth: depth + 1, context, expansion: expansion ?? undefined};
             if (ran !== INTERPRET) {
               single = ran;
               if (!isNoResult(ran)) { results++; if (ran.success) total += ran.result; }
               continue;
             }
           }
-          // Lines are decoded on the first call (#774); a pack the converter did not write could still fail here.
-          const stored = state.functions.read(name)!;
-          const expanded = stored.ok ? instantiateFunction(stored.lines, input.value) : {success: false as const, error: stored.error};
-          if (!Array.isArray(expanded)) {
-            state.host?.functionFailure?.(name, 0, expanded.error);
-            single = expanded; continue;
-          }
-          const numbers = stored.ok ? stored.numbers : undefined;
+          const {numbers} = stored;
           let returned: Outcome | undefined;
           let ran = 0;
-          for (const [index, line] of expanded.entries()) {
+          for (const [index, line] of (expansion?.lines ?? stored.lines).entries()) {
             const number = numbers?.[index] ?? index + 1;
             const {lines} = state;
             // A line whose result the caller's stores take writes to them, unlike in a call without stores (#1666).
-            const kept = stored.ok && !lineStores && stored.lines[index] === line;
+            const kept = !lineStores && stored.lines[index] === line;
             let result = lines?.enter(line, context, kept, name, number);
             if (!result) {
               const finished = yield {kind: "command", ir: line, depth: depth + 1, context, origin: {function: name, line: number}, stores: lineStores};
@@ -588,17 +594,4 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
     if (setting && outcome.success) outcome = setting;
   }
   return outcome;
-}
-
-function instantiateFunction(lines: CommandIR[], args: NbtCompound | undefined): CommandIR[] | Extract<ExecutionResult, {success: false}> {
-  if (!lines.some(line => line.macro)) return lines;
-  // Java instantiates all macro lines before the function can have side effects.
-  const expanded: CommandIR[] = [];
-  for (const line of lines) {
-    const result = expandMacro(line, args);
-    if (!result.ok) return {success: false, error: result.reason};
-    if (result.ir !== line) setIrTextFormat(result.ir, irTextFormat(line));
-    expanded.push(result.ir);
-  }
-  return expanded;
 }

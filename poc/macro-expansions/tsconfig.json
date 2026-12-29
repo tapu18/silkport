@@ -1,0 +1,5 @@
+{
+  "extends": "../../packages/runtime-host/tsconfig.json",
+  "include": ["probe.ts", "fixture.d.ts", "../../packages/runtime-host/src/*.d.ts"],
+  "exclude": []
+}

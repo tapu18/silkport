@@ -191,8 +191,8 @@ export function closuresMarkdown(runs: readonly ProfileRun[]): string[] {
   const seen = runs.flatMap(({ mode, player, round, observation }) => observation.profile?.closures ? [{ name: `${mode} ${label(player)} ${round}`, ...observation.profile.closures }] : []);
   if (!seen.length) return [];
   const list = (counts: Record<string, number>) => Object.entries(counts).sort(([, a], [, b]) => b - a).map(([key, n]) => `${key} ${n}`).join("、") || "—";
-  return ["", "## クロージャに組み立てた関数（計測窓の終わりまでの合計）", "", "| 種類・プレイヤー・回 | 関数 | 解釈からの呼び出し | 行の種類 | 行ごと解釈する理由 | 関数ごと解釈する理由 |", "| --- | ---: | ---: | --- | --- | --- |",
-    ...seen.map(({ name, on, assembled, entered, kinds, reasons, refused }) => `| ${name}${on ? "" : "（解釈）"} | ${assembled} | ${entered} | ${list(kinds)} | ${list(reasons)} | ${list(refused)} |`)];
+  return ["", "## クロージャに組み立てた関数（計測窓の終わりまでの合計）", "", "| 種類・プレイヤー・回 | 関数 | マクロの展開 | 展開の使い回し・新規・持っている行 | 解釈からの呼び出し | 行の種類 | 行ごと解釈する理由 | 関数ごと解釈する理由 |", "| --- | ---: | ---: | --- | ---: | --- | --- | --- |",
+    ...seen.map(({ name, on, assembled, expansions, macros, entered, kinds, reasons, refused }) => `| ${name}${on ? "" : "（解釈）"} | ${assembled} | ${expansions} | ${macros.reused}・${macros.made}・${macros.lines} | ${entered} | ${list(kinds)} | ${list(reasons)} | ${list(refused)} |`)];
 }
 
 export function markdown(runs: readonly ProfileRun[]): string {
