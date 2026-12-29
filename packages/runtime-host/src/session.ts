@@ -323,6 +323,8 @@ export class RuntimeSession {
     };
     state.lines = this.skips = probeHooks.skip?.(state, this.roster);
     if (probeHooks.closures !== false) state.closures = new LineClosures(state);
+    const {reuse} = probeHooks;
+    if (reuse) state.macros.verify = (id, kept, again) => reuse.hit("macro lines", id, kept, again);
   }
   /** Data that Bedrock did not take after the command that wrote it was over (#1858). */
   private readonly dataLost = (message: string): void => this.diagnostics.report("STORE_FAILED", this.state.executing, undefined, message);

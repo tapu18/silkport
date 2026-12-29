@@ -87,6 +87,7 @@ export type { ChainOrder, RuntimeChain, RuntimeChainBlock } from "./runtime/comm
 export { RuntimeState, SKIPPED, defaultExecutionBudget, describeBudget, executeCommand, functionCall, isNoResult, noResult, scheduledFunctionCalls } from "./runtime/command.ts";
 export type { BudgetDiagnostic, BudgetExceeded, ExecutionBudget, LineObserver, Outcome } from "./runtime/command.ts";
 export { CLOSURE_DEPTH, LineClosures } from "./runtime/closures.ts";
+export { MacroExpansions, type Expansion } from "./runtime/macro-expansions.ts";
 export type { LineKind } from "./runtime/closures.ts";
 export { dimensionId, entityTarget, facingRotation, hasBedrockDimension, hasTag, selectEntities, selectRuntimeEntities, resolvePosition } from "./runtime/context.ts";
 export type { Block, BlockNbtRead, EntityHint, EntityRange, EntityRelation, EntityTransform, ExecutionContext, ExecutionHost, FunctionLine, ItemNbtWrite, Position, RewardCall, Rotation, RuntimeEntity } from "./runtime/context.ts";
