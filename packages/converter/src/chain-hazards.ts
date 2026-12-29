@@ -421,6 +421,17 @@ export function chainsReadOutside(
   return read;
 }
 
+/** 成否を条件付きブロックか比較器が読むコマンドブロック（`<次元> <x,y,z>`）。チェーンの中の次のブロックを含む（#135） */
+export function successReadBlocks(blocks: readonly CommandBlockInfo[], comparators: readonly Comparator[]): Set<string> {
+  const read = new Set<string>();
+  for (const { dimension, pos, facing } of comparators) if (facing) read.add(key(dimension, pos.map((v, i) => v + DIRS[facing][i]!)));
+  for (const block of blocks) {
+    const behind = block.conditional ? commandBlockBehind(block) : undefined;
+    if (behind) read.add(key(block.dimension, behind));
+  }
+  return read;
+}
+
 export function detectChainHazards(input: HazardInput): ChainHazard[] {
   const hazards: ChainHazard[] = [];
   const parsed = new Map<string, CommandIR | undefined>();

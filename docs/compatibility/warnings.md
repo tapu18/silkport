@@ -3,6 +3,10 @@
 変換レポート（Markdown・JSON）に出る `code` の意味と対処。表の部分は [`npm run docs:compatibility`](README.md#再生成) が作る。
 
 - 「対処は未定」は、変換器の対応を待つ項目。「不要」は処理の記録。
+- 状態を変えない差の警告には、JSON に `effect` が付く。同じコードでも、警告ごとに付くかどうかが変わる（[規則](../proposals/report-impact.md#規則-1見た目だけの区分effect)）。
+  - `invisible`：人には見えない（変換時に決まらず、見えないことがあるものを含む）。手がかりや押す場所を示していないか確かめる。何が見えないかは `subject` にある。
+  - `cosmetic`：見え方・聞こえ方だけが変わる。Markdown には件数だけを出す。
+  - `effect` がない：動きが変わり得るか、区分を判定していない。
 - 警告がないことは、Java と同じに動く保証ではない。警告の出ない欠落は[対応状況の概要](../feature-status.md)に「警告なし」と書く。
 
 <!-- generated:warning-codes -->

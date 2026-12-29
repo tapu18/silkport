@@ -93,6 +93,9 @@ it("keeps the origin of an item through copies, but not in storage", () => {
   expect(nbtOrigin(moved)).toBe(stack);
   expect(nbtOrigin(copyPlainNbt(moved))).toBeUndefined();
   expect(copyPlainNbt(moved)).toEqual(item);
+  // The origin is on the tag itself (#1927), where savers and spreads must not find it.
+  expect(Reflect.ownKeys({...moved})).toEqual(["type", "value"]);
+  expect(JSON.stringify(moved)).not.toContain("origin");
 });
 // Recorded on Java 26.3 (#1534, scenarios/datapack/storage-arrays.json).
 it("edits the elements of numeric arrays like those of a list", () => {

@@ -754,7 +754,12 @@ it("keeps 1.20.4 functions with particle options and runs their other lines (#11
     // Every particle line is still reported as unsupported on its own.
     expect(result.report.diagnostics.filter(d => d.path.includes("/a.mcfunction")).map(d => [d.command, d.reason === "command parse failed"]))
       .toEqual(expect.arrayContaining([...particles, macro].map(command => [command, false])));
-    expect(result.report.diagnostics.filter(d => d.path.includes("/invalid.mcfunction"))).toMatchObject([{reason: "command parse failed"}]);
+    const invalid = result.report.diagnostics.filter(d => d.path.includes("/invalid.mcfunction"));
+    expect(invalid).toMatchObject([{reason: "command parse failed"}]);
+    // The report shows what the lines fail to show; Java drops the other function whole (#1798).
+    const shown = new Map(result.report.diagnostics.map(d => [d.command, d.effectOnly?.id]));
+    expect([...particles, macro].map(command => shown.get(command))).toEqual(["dust", "block", "item", "vibration", "dust"].map(id => `minecraft:${id}`));
+    expect(invalid[0]).not.toHaveProperty("effectOnly");
 
     const ran: string[] = [];
     const unsupportedLine = vi.fn();

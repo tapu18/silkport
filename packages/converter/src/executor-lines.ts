@@ -1,6 +1,7 @@
 // Data pack lines that only some executors can run: `execute on target|attacker` needs an interaction (#1064), and
 // `NoAI` a mob that Bedrock can stop (#1179, #1295).
 import { executorKinds, executorRejections, followExecutor, functionExecutors, type CommandIR, type ExecutorEntry, type RuntimeState } from "@je2be/core";
+import { effectOnly } from "./effect-only.ts";
 import { lineRejectionReasons } from "./datapack-diagnostics.ts";
 import type { Diagnostic } from "./datapacks.ts";
 import { stoppableTags, type TaggedEntity } from "./stoppable-tags.ts";
@@ -41,12 +42,12 @@ export function executorDiagnostics(state: RuntimeState, sites: FunctionSites, r
     const site = sites.get(id);
     if (!stored?.ok || !site) return [];
     return stored.lines.flatMap((line, index) => {
-      const at = {pack: site.pack, path: `${site.path}:${stored.numbers?.[index] ?? index + 1}`, command: line.source};
+      const at = {pack: site.pack, path: `${site.path}:${stored.numbers?.[index] ?? index + 1}`, command: line.source}, effect = effectOnly(line);
       const executor = executors.get(id)!, rejections = executorRejections(line, executor, tags);
       if (!rejections.length && noAi.has(id) && stopsGolem(line) && followExecutor(line, executor, tags).noAiTargets & executorKinds.copperGolem) {
         return [{...at, reason: "copper golem stop approximated", error: golemStop}];
       }
-      return rejections.map(({kind, error}): Diagnostic => ({...at, reason: lineRejectionReasons[kind], error}));
+      return rejections.map(({kind, error}): Diagnostic => ({...at, reason: lineRejectionReasons[kind], error, ...(effect && {effectOnly: effect})}));
     });
   });
 }

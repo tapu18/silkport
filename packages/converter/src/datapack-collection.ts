@@ -1,5 +1,6 @@
 import type { AdvancementDefinition, BlockDefaults, CommandIR, CommandParser, LineJumps, LootTable, MappingLookup, Predicate, RewriteContext } from "@je2be/core";
 import type { Diagnostic } from "./datapack-diagnostics.ts";
+import type { EffectOnly } from "./effect-only.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import type { ConvertedRecipes, RecipeSource } from "./recipes.ts";
 import type { TemplateStructures } from "./template-structures.ts";
@@ -10,7 +11,7 @@ export type DatapackRewrite = {mappings: MappingLookup; blocksJson: string; over
 export type CollectedPack = { name: string; grammar?: string; functions: Record<string, string[]>; functionLines?: Record<string, LineJumps>; tags: Record<string, unknown>; advancements?: Record<string, AdvancementDefinition>; predicates?: Record<string, Predicate>; lootTables?: Record<string, LootTable> };
 
 /** A function line offered for delegation to BE. */
-export type NativeLine = {line: string; path: string; start: number; end: number};
+export type NativeLine = {line: string; path: string; start: number; end: number; effectOnly?: EffectOnly};
 
 export type FunctionCall = {pack: string; path: string; command: string; /** The function the line is in. */ caller: string; id: string};
 
@@ -21,7 +22,7 @@ export function newCollection() {
     /** The registry tags of each pack, in the pack order that `packOrder` indexes. */
     tagPacks: [] as {name: string; entityTypeTags: Record<string, unknown>; blockTags: Record<string, unknown>}[],
     /** Lines with block conditions, whose tags resolve once every pack is read (#1275). */
-    blockTagSites: [] as {pack: string; path: string; command: string; ir: CommandIR}[],
+    blockTagSites: [] as {pack: string; path: string; command: string; effectOnly?: EffectOnly; ir: CommandIR}[],
     diagnostics: [] as Diagnostic[],
     functionSites: new Map<string, {pack: string; path: string}>(),
     predicateSites: [] as {pack: string; path: string; id: string}[],

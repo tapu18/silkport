@@ -19,6 +19,13 @@ export interface ReportWarning {
   remedy: string;
   /** 元の reason・issue。日本語のときだけ Markdown に詳細として出す */
   detail?: string;
+  /**
+   * 状態を変えない差。cosmetic：見え方・聞こえ方だけが変わる。invisible：人に見えなくなる（変換時に決まらず、見えないことがあるものを含む）。
+   * 重大度とは別で、進行に関わらないという意味ではない（#1798）。ないときは、状態が変わり得るか、判定していない。
+   */
+  effect?: "cosmetic" | "invisible";
+  /** effect が invisible のとき、見えないものの種類。model：表示エンティティが見せるアイテム・ブロック */
+  subject?: { kind: "particle" | "model"; id: string };
 }
 
 /** 値で文が変わる規則は、一覧（reportCodes）に載せる文を summary に書く。 */

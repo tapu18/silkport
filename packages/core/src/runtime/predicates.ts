@@ -291,14 +291,17 @@ export class PredicateState {
     const inRange = (value: number, {min, max}: ScoreRange, holder: string | undefined) =>
       (min === undefined || value >= limit(min, holder)) && (max === undefined || value <= limit(max, holder));
     const holderOf = (e: RuntimeEntity | undefined) => e && scoreHolder(e);
-    const test = (p: Predicate): Result => {
+    // Called with itself: a closure that refers to itself is a cycle, and would keep the entity and the host's objects
+    // until the engine's next collection (#1927).
+    type Test = (p: Predicate, again: Test) => Result;
+    const test: Test = (p, again) => {
       switch (p.kind) {
         case "unsupported": return p.reason;
-        case "reference": return test(this.definitions.get(p.name)!);
-        case "not": { const r = test(p.term); return typeof r === "string" ? r : !r; }
+        case "reference": return again(this.definitions.get(p.name)!, again);
+        case "not": { const r = again(p.term, again); return typeof r === "string" ? r : !r; }
         case "all": case "any": {
           for (const term of p.terms) {
-            const r = test(term); if (typeof r === "string") return r;
+            const r = again(term, again); if (typeof r === "string") return r;
             if (p.kind === "all" && !r) return false;
             if (p.kind === "any" && r) return true;
           }
@@ -335,7 +338,7 @@ export class PredicateState {
         }
       }
     };
-    return test(p);
+    return test(p, test);
   }
 
   private matchesType(types: string[], type: string): Result {
