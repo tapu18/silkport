@@ -3,6 +3,7 @@ import { bedrockEntityType, dimensionId, javaEntityType } from "@je2be/core/host
 import { world, type Entity, type EntityQueryOptions } from "@minecraft/server";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
+import { itemFields } from "./dropped-item.ts";
 import { isDying } from "./entity-state.ts";
 import { isHeldKill } from "./held-kills.ts";
 import { pendingMarkers, spawnPending, withoutPending } from "./pending-markers.ts";
@@ -49,8 +50,6 @@ const replaceable: ReadonlySet<string> = new Set(["minecraft:painting", "minecra
 const passiveFields: ReadonlySet<string> = new Set(["tags", "name", "data", "invulnerable", "display", "interactionFields"]);
 /** Those of them that leave Java's position of every entity as it is. The others are taken to change it: a box can lift an entity off a plate. */
 const stillFields: ReadonlySet<string> = new Set(["tags", "name", "data", "invulnerable"]);
-/** Fields that are only counters and properties of the runtime on a dropped item (#1879). On a mob, `age` and `owner` raise events. */
-const itemFields: ReadonlySet<string> = new Set(["age", "pickupDelay", "thrower", "owner"]);
 /** Whether a host operation summons one entity and touches no other. A mob can bring riders or llamas, or replace one. */
 const summonsOne = (name: string, args: readonly unknown[]): boolean =>
   name === "summonMarker" || name === "summonInteraction" || name === "summonDisplay" && args[5] === undefined;

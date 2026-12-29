@@ -336,6 +336,15 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 - 全部を休む間は、行の通知（`RuntimeState.lines`）、対象の選択の通知（`SelectionObserver`）、読み取り・書き込みを見張る包みを外す。その間の変化はわからないので、覚えたものをすべて捨て、休みの後は何も知らないところから始める
 - 記録が無効になったら、読んだ物との結びつきも外す。何かを変えた後の行の読み取りは記録しない
 
+**エンティティの欄の書き込みで比べ直す範囲（#1928）**
+
+`writeEntityFields` の後は、ふつう世界の全部が変わりうるとして、tick の途中で全部を比べ直す。次の欄だけの書き込みは、そのエンティティだけの変化として扱い、そのエンティティから読んだ物だけを比べ直す。
+
+- `data`・`name`・`display`・interaction の項目（`line-skips.ts` の `ownFields`）
+- 落ちているアイテムの `Age`・`PickupDelay`・`Thrower`・`Owner`（`dropped-item.ts` の `itemFields`）。エンティティの索引（#1879）と同じ定義を使う。mob の `Age`・`Owner` は BE のイベントを起こすので、全部を比べ直す
+
+アイテムの欄の書き込みがほかの物も変えるようになったら、`itemFields` から外す。
+
 **比べ直しは BE に直接聞く（#1878）**
 
 tick の始めなどに読んだ物を比べ直すとき、数の多い 2 つは、ホストの包みを通さずに Script API で比べる（`packages/runtime-host/src/direct-reads.ts`）。変わっていたか、直接ではわからないときだけ、ホストの読み方で値を取り直す。覚える値は、いつもホストの答え。
@@ -365,7 +374,7 @@ tick の始めなどに読んだ物を比べ直すとき、数の多い 2 つは
 - 1 tick の費用は `npm run profile:tick` の `skip`（製品）・`plain`（飛ばさない）・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
 - 代役の marker（#1877）が実体になると ID が変わる。その ID を実行者とする行は、その tick の間は記録しない（`LineSkips.replaced`）。ランタイムが倒したスタンドインは、一覧を取り直さずに消えたとみなす（`EntityRoster.killed`）
 - `line-skips.ts` を変えるときは `line-skips.data.test.ts` を流す。乱数の関数を、飛ばす・比べる・飛ばさないで動かし、tick ごとの状態を比べる
-- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` ・`1832-line-skips-pay.md`・`1877-pending-markers.md`、既定にした後は `1881-line-skips-default.md`、直接の比べ直しは `1878-compare-directly.md`
+- 実測は `docs/findings/08-性能/1593-skip-unchanged-lines.md` ・`1832-line-skips-pay.md`・`1877-pending-markers.md`、既定にした後は `1881-line-skips-default.md`、直接の比べ直しは `1878-compare-directly.md`、アイテムの欄の書き込みは `1928-item-counter-writes.md`
 
 ### 関数の行をクロージャに組み立てる切り替え（#1627）
 

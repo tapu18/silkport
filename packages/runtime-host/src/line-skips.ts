@@ -1,4 +1,5 @@
 import type { BedrockBlockCheck, CommandIR, EntityHint, ExecutionContext, ExecutionHost, LineObserver, NbtTag, Outcome, RuntimeEntity, RuntimeState } from "@je2be/core/host";
+import { itemFields } from "./dropped-item.ts";
 import { usesPosition } from "./line-source.ts";
 import type { DirectReads, PositionWatch } from "./direct-reads.ts";
 import type { SelectionObserver } from "./selected-targets.ts";
@@ -228,6 +229,8 @@ const ignored = new Set(["blockWriteRun", "diagnostic", "unsupportedLine", "func
 /** Entities without drops, riders or a body: nothing else changes with them. */
 const inert = /^minecraft:(?:marker|interaction|\w+_display)$/;
 const DISPLAY_FIELDS = new Set(["teleport_duration"]);
+/** Fields that `writeEntityFields` can write without changing anything but that entity. On a dropped item, `itemFields` too. */
+const ownFields: ReadonlySet<string> = new Set(["data", "name", "display", "interactionFields"]);
 const NATIVE_FAILED = "native command failed";
 
 const encode = (value: unknown): unknown => typeof value !== "object" || value === null ? value
@@ -1053,7 +1056,8 @@ export class LineSkips implements LineObserver, SelectionObserver {
     } else if (name === "writeEntityFields") {
       const fields = Object.entries(args[1] as object).flatMap(([key, value]) => value === undefined ? [] : [key]);
       this.#doubtful.add(id);
-      if (fields.some(key => key !== "data" && key !== "name" && key !== "display" && key !== "interactionFields")) this.#soil(ALL);
+      const item = this.#known.get(id)?.type === "minecraft:item";
+      if (!fields.every(key => ownFields.has(key) || item && itemFields.has(key))) this.#soil(ALL);
     } else if (name === "writeEntityTransform") this.#moved(id);
     else if (name === "killEntity") this.#killed([id]);
     else if (name === "editBlockNbt") this.#blockChanged(args[0], args[1]);

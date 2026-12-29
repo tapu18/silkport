@@ -30,6 +30,7 @@ export const runtimeScenarios: readonly RuntimeScenario[] = [
   // The test loads no datapack, so m2:probe/noop is not exercised.
   { id: "storage-paths", test: "packages/bridge/src/runtime-storage-ir.data.test.ts", lines: scenario => [...scenario.setup, ...actions(scenario)] },
   { id: "storage-forms", test: "packages/bridge/src/runtime-storage-ir.data.test.ts", lines: whole },
+  { id: "storage-number-strings", test: "packages/bridge/src/runtime-storage-ir.data.test.ts", lines: whole },
   { id: "snbt-unsigned", test: "packages/bridge/src/runtime-storage-ir.data.test.ts", lines: whole },
   { id: "snbt-number-syntax", test: "packages/bridge/src/runtime-storage-ir.data.test.ts", lines: scenario => whole(scenario).filter(line => !line.startsWith("$")) },
   ...["bossbar", "execute-context", "execute-anchor", "execute-dimension", "calls", "execute-order", "execute-order-reload", "execute-extra", "score-selector-conditions", "entity-nbt-read", "execute-conditions"]
