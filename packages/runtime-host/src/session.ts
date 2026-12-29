@@ -15,6 +15,7 @@ import { probeHooks, type LineSkipper, type ReuseObserver } from "./probe-hooks.
 import { refusedOverlap } from "./clone-area.ts";
 import { rememberedWrite } from "./remembered-blocks.ts";
 import { forgetPots } from "./decorated-pot.ts";
+import { beginCustomData, changingCustomData, endCustomData } from "./entity-nbt.ts";
 import { runRewrite, type RewriteHost } from "./rewrites.ts";
 import { runSelected } from "./selected-targets.ts";
 import { project, snapshot, type Projection, type Scores } from "./score-projection.ts";
@@ -297,7 +298,7 @@ export class RuntimeSession {
       if (!this.writing) return {success: false, error: "unsupported Bedrock implementation in a command callback"};
       // It can change blocks without a command.
       releaseKills();
-      try { return this.roster.changing(() => this.blockReads.changing(() => runRewrite(this.rewriteHost, id, context, args))); } finally { forgetPots(); }
+      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args)))); } finally { forgetPots(); }
     };
     if (options.continueOnUnsupported) state.host.unsupportedLine = (error, source, origin) => {
       this.unsupportedLines.add(`${origin.function}:${origin.line}`);
@@ -329,6 +330,7 @@ export class RuntimeSession {
     this.ticking = true;
     this.observed = false;
     this.roster.begin();
+    beginCustomData();
     this.timeExpired = timeExpired;
     forgetPots();
     this.blockReads.begin();
@@ -341,6 +343,7 @@ export class RuntimeSession {
     this.ticking = false;
     this.observed = false;
     this.roster.end();
+    endCustomData();
     endKills();
     this.timeExpired = undefined;
   }
