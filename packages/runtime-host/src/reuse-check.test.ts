@@ -19,7 +19,7 @@ import type { Entity } from "@minecraft/server";
 import { nbt, serializeStorage, type Block } from "@je2be/core/host";
 import { BlockReads } from "./block-reads.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
-import { beginCustomData, endCustomData, keptData, writeCustomData } from "./entity-nbt.ts";
+import { beginCustomData, endCustomData, flushCustomData, keptData, writeCustomData } from "./entity-nbt.ts";
 import { EntityRoster } from "./entity-roster.ts";
 import { RuntimeSession } from "./host.ts";
 import { entityByUuid } from "./java-uuid.ts";
@@ -107,13 +107,14 @@ it("reports a decoded value that is not what its text says", () => {
 it("reports kept entity data that the properties no longer say", () => {
   const entity = add(1), properties = new Map<string, unknown>();
   Object.assign(entity, {typeId: "je2be:marker", getDynamicProperty: (key: string) => properties.get(key), setDynamicProperty: (key: string, value: unknown) => { properties.set(key, value); }});
-  beginCustomData();
+  const failed = (message: string) => { throw Error(message); };
+  beginCustomData(failed);
   writeCustomData(entity as unknown as Entity, nbt.compound({a: nbt.int(1)}));
-  keptData(entity.id);
+  flushCustomData(failed);
   expect([reports, counts]).toEqual([[], {hits: {"entity data": 1}, mismatches: 0}]);
   properties.set("je2be:marker:1:0", serializeStorage(nbt.compound({data: nbt.compound({a: nbt.int(2)})})));
   keptData(entity.id);
-  endCustomData();
+  endCustomData(failed);
   expect(reports).toEqual([expect.stringMatching(/^entity data \S+ at .*: \.value\.a\.value kept 1, read again 2$/)]);
 });
 
