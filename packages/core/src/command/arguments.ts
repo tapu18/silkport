@@ -675,7 +675,12 @@ const reads = (text: string, whole: boolean, read: (r: StringReader) => void): b
   return !whole || !reader.canRead();
 };
 const textReaders = (format: TextFormat): TextReaders => ({
-  selector: (text, whole) => text.startsWith("@") ? reads(text, whole, (r) => readSelector(r, format)) : text !== "" && (!whole || /^["']/.test(text) || !/\s/.test(text)),
+  selector: (text, whole) => reads(text, whole, (r) => {
+    if (r.peek() === "@") return void readSelector(r, format);
+    // 名前は 16 文字まで。それより長い語は UUID だけ
+    const name = r.readString();
+    if (!name || name.length > 16 && !uuidToInts(name)) throw r.error("名前か UUID が必要");
+  }),
   path: (text, whole) => text === "" || reads(text, whole, (r) => readNbtPath(r, format)),
   position: (text) => reads(text, true, (r) => readCoordinates(r, 3, { integer: true, local: true })),
 });
