@@ -91,6 +91,16 @@ it("reports the ticks of the operations by section, and breaks down only the tim
   expect(text).toContain("| kill @e | 200.0 | 100.0 | 1.0 | 200.0 | 0.0 | 0.0 |");
 });
 
+it("shows the comparing of left out lines apart from the lines (#1886)", () => {
+  const text = markdown([run("playSkipTimed", 1, { play: { peak: 150, shapes: { "a:b:1": "kill @e" }, sections: [
+    { name: "first", ms: 100, plain: [30], timed: [40], usual: { "a:b:1 core": [30, 1], "- compare:start": [10, 1] }, peaks: {}, instructions: [10, 0], skipped: { ticks: 2, skipped: 300 } },
+  ] } })]);
+  expect(text).toContain("## 操作の間の runTick（playSkipTimed）");
+  expect(text).toContain("| compare:start | 10.0 | 25.0 | 1.0 |");
+  expect(text).toContain("| kill @e | 30.0 | 75.0 | 1.0 | 30.0 | 0.0 | 0.0 |");
+  expect(text).toContain("| skipped | 150.0 |");
+});
+
 it("reads the sections of the operations (#1836)", () => {
   expect(parseSections("始め:1,a:b:4", 5)).toEqual([{ name: "始め", from: 0 }, { name: "a:b", from: 3 }]);
   for (const text of ["a:2", "a:1,b:1", "a:1,b:6", ":1", "a", "a:1,b:x"]) expect(() => parseSections(text, 5)).toThrow("--sections");
