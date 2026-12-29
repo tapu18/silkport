@@ -143,7 +143,11 @@ async function probe(): Promise<void> {
   say("placeApi", {
     java: attempt(() => dim().placeFeature("minecraft:oak", { x: 4, y: -60, z: 30 }, true)),
     unknown: attempt(() => dim().placeFeature("minecraft:no_such", { x: 4, y: -60, z: 30 }, true)),
-    jigsaw: attempt(() => world.structureManager.placeJigsawStructure("minecraft:trial_chambers", dim(), { x: 32, y: -40, z: 32 })),
+    // 部品の選び方と向きは乱数で決まり、置いた範囲は実行ごとに変わる。座標ではなく、広がりのある範囲が返ったかを記録する
+    jigsaw: attempt(() => {
+      const { min, max } = world.structureManager.placeJigsawStructure("minecraft:trial_chambers", dim(), { x: 32, y: -40, z: 32 });
+      return { placed: max.x > min.x && max.y > min.y && max.z > min.z };
+    }),
     jigsawUnknown: attempt(() => world.structureManager.placeJigsawStructure("minecraft:village_plains", dim(), { x: 32, y: -40, z: 32 })),
   });
 

@@ -47,7 +47,7 @@ BE の `runCommand` から得られるのは成功件数だけで、下の「結
 - `locate biome` は、BE では名前空間が要る（`minecraft:plains` は成功、`plains` は構文エラー）。Java の結果の値は距離で、BE からは取れない。
 - `place template` は BE にない（データパックの構造物は [#950](950-place-template.md) で書き換え済み）。
 - `minecraft:oak` は BE のフィーチャーにない。Java では成功する。
-- `place structure minecraft:trial_chambers` は BE の命令では成功件数 0、同じ位置の `StructureManager.placeJigsawStructure` では置けた。`minecraft:village_plains` は API でも「Invalid structure name」になる。
+- `place structure minecraft:trial_chambers` は BE の命令では成功件数 0、同じ位置の `StructureManager.placeJigsawStructure` では置けた。置かれる範囲は実行ごとに変わる（同じ位置でも、手元と CI で範囲が違った）。`minecraft:village_plains` は API でも「Invalid structure name」になる。
 
 ### API だけの受け皿
 

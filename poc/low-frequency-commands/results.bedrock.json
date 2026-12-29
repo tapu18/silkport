@@ -371,16 +371,7 @@
   "jigsaw": {
    "ok": true,
    "value": {
-    "max": {
-     "z": 84,
-     "y": 13,
-     "x": 113
-    },
-    "min": {
-     "z": -36,
-     "y": -36,
-     "x": 2
-    }
+    "placed": true
    }
   },
   "jigsawUnknown": {
