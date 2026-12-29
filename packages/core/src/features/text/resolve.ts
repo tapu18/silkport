@@ -13,6 +13,8 @@ type Target = NonNullable<ReturnType<typeof entityTarget>>;
 export interface TextSource {
   /** The display does not exist yet: its own scores are unset, and its name cannot be read. */
   summoning?: boolean;
+  /** Who reads the text, for the score holder `*`. Without one it is the executor. */
+  viewer?: RuntimeEntity;
   select(target: Target): readonly RuntimeEntity[];
   score(holder: string | RuntimeEntity, objective: string): number | undefined;
   /** The name Java shows for an entity, and its Java UUID when the host holds one. */
@@ -79,7 +81,8 @@ function resolvedContent(tag: NbtCompound, source: TextSource, resolve: (part: N
   if (score?.type === "compound" && !tag.value.has("text") && !tag.value.has("translate")) {
     const name = stringOf(score.value.get("name"));
     let holder: string | RuntimeEntity | undefined = name;
-    if (name.startsWith("@") || name === "*") {
+    if (name === "*" && source.viewer) holder = source.viewer;
+    else if (name.startsWith("@") || name === "*") {
       const found = source.select(selectorTarget(name === "*" ? "@s" : name, "text.score"));
       if (found.length > 1) throw new UnresolvableText("only one entity is allowed");
       holder = found[0];
