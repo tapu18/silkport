@@ -10,6 +10,7 @@ import { executionHost } from "./execution-host.ts";
 import { endKills, releaseKills } from "./held-kills.ts";
 import { holderTarget, FakePlayers, onlinePlayers, projectHolder, readDisplaySlots, readScores } from "./holders.ts";
 import { nativeCommand } from "./host-api.ts";
+import { directReads } from "./direct-reads.ts";
 import { LineSkips } from "./line-skips.ts";
 import { bedrockDimension, executeNative, scoreBlindTerminal, type NativeCommand, type NativeCommandResolver } from "./native.ts";
 import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
@@ -213,6 +214,7 @@ export class RuntimeSession {
       else this.recordScoreEvent(holder, criteria);
     });
     this.diagnostics = options.diagnostics ?? new Diagnostics(options.warn);
+    const direct = state.host ? undefined : directReads;
     state.host ??= executionHost((terminal, context, source, origin) => {
       const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...shownActionBar(terminal, context, state)});
       const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, source, () => { this.observed = false; this.skips?.worldChanged(); flushCustomData(this.dataLost); }, state.lines && this.skips) ?? this.native(context, withArea(native));
@@ -327,7 +329,7 @@ export class RuntimeSession {
     };
     const {skips} = probeHooks;
     // A host given to the session, as in tests, may have no entities to follow.
-    if (skips !== false && state.host.entityById) state.lines = this.skips = new LineSkips(state, {mode: "skip", list: hint => this.roster.select(hint), killed: id => this.roster.killed(id), ...skips});
+    if (skips !== false && state.host.entityById) state.lines = this.skips = new LineSkips(state, {mode: "skip", list: hint => this.roster.select(hint), killed: id => this.roster.killed(id), ...(direct && {direct}), ...skips});
     if (probeHooks.closures !== false) state.closures = new LineClosures(state);
     const {reuse} = probeHooks;
     if (reuse) state.macros.verify = (id, kept, again) => reuse.hit("macro lines", id, kept, again);
