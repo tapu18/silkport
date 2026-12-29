@@ -1,0 +1,1481 @@
+{
+  "description": "容器の Items の数だけで決まる条件（Items・Items[n]）と、空の容器への Items set value []（#1876）",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "setblock 1 90 1 hopper[enabled=false]",
+    "setblock 4 90 1 hopper[enabled=false]{Items:[{Slot:1b,id:\"minecraft:stick\",count:2},{Slot:4b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 7 90 1 hopper[enabled=false]{Items:[{Slot:0b,id:\"minecraft:apple\",count:1},{Slot:1b,id:\"minecraft:apple\",count:2},{Slot:2b,id:\"minecraft:apple\",count:3},{Slot:3b,id:\"minecraft:apple\",count:4},{Slot:4b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 1 90 4 dispenser",
+    "setblock 4 90 4 dispenser{Items:[{Slot:2b,id:\"minecraft:stick\",count:2},{Slot:5b,id:\"minecraft:stick\",count:2},{Slot:8b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 7 90 4 dispenser{Items:[{Slot:0b,id:\"minecraft:apple\",count:1},{Slot:1b,id:\"minecraft:apple\",count:2},{Slot:2b,id:\"minecraft:apple\",count:3},{Slot:3b,id:\"minecraft:apple\",count:4},{Slot:4b,id:\"minecraft:apple\",count:5},{Slot:5b,id:\"minecraft:apple\",count:1},{Slot:6b,id:\"minecraft:apple\",count:2},{Slot:7b,id:\"minecraft:apple\",count:3},{Slot:8b,id:\"minecraft:apple\",count:4}]}",
+    "setblock 1 90 7 dropper",
+    "setblock 4 90 7 dropper{Items:[{Slot:0b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 7 90 7 dropper{Items:[{Slot:0b,id:\"minecraft:apple\",count:1},{Slot:1b,id:\"minecraft:apple\",count:2},{Slot:2b,id:\"minecraft:apple\",count:3},{Slot:3b,id:\"minecraft:apple\",count:4},{Slot:4b,id:\"minecraft:apple\",count:5},{Slot:5b,id:\"minecraft:apple\",count:1},{Slot:6b,id:\"minecraft:apple\",count:2},{Slot:7b,id:\"minecraft:apple\",count:3},{Slot:8b,id:\"minecraft:apple\",count:4}]}",
+    "setblock 1 90 10 barrel",
+    "setblock 4 90 10 barrel{Items:[{Slot:0b,id:\"minecraft:stick\",count:2},{Slot:13b,id:\"minecraft:stick\",count:2},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 7 90 10 barrel{Items:[{Slot:0b,id:\"minecraft:apple\",count:1},{Slot:1b,id:\"minecraft:apple\",count:2},{Slot:2b,id:\"minecraft:apple\",count:3},{Slot:3b,id:\"minecraft:apple\",count:4},{Slot:4b,id:\"minecraft:apple\",count:5},{Slot:5b,id:\"minecraft:apple\",count:1},{Slot:6b,id:\"minecraft:apple\",count:2},{Slot:7b,id:\"minecraft:apple\",count:3},{Slot:8b,id:\"minecraft:apple\",count:4},{Slot:9b,id:\"minecraft:apple\",count:5},{Slot:10b,id:\"minecraft:apple\",count:1},{Slot:11b,id:\"minecraft:apple\",count:2},{Slot:12b,id:\"minecraft:apple\",count:3},{Slot:13b,id:\"minecraft:apple\",count:4},{Slot:14b,id:\"minecraft:apple\",count:5},{Slot:15b,id:\"minecraft:apple\",count:1},{Slot:16b,id:\"minecraft:apple\",count:2},{Slot:17b,id:\"minecraft:apple\",count:3},{Slot:18b,id:\"minecraft:apple\",count:4},{Slot:19b,id:\"minecraft:apple\",count:5},{Slot:20b,id:\"minecraft:apple\",count:1},{Slot:21b,id:\"minecraft:apple\",count:2},{Slot:22b,id:\"minecraft:apple\",count:3},{Slot:23b,id:\"minecraft:apple\",count:4},{Slot:24b,id:\"minecraft:apple\",count:5},{Slot:25b,id:\"minecraft:apple\",count:1},{Slot:26b,id:\"minecraft:apple\",count:2}]}",
+    "setblock 1 90 13 chest",
+    "setblock 4 90 13 chest{Items:[{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 7 90 13 chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:1},{Slot:1b,id:\"minecraft:apple\",count:2},{Slot:2b,id:\"minecraft:apple\",count:3},{Slot:3b,id:\"minecraft:apple\",count:4},{Slot:4b,id:\"minecraft:apple\",count:5},{Slot:5b,id:\"minecraft:apple\",count:1},{Slot:6b,id:\"minecraft:apple\",count:2},{Slot:7b,id:\"minecraft:apple\",count:3},{Slot:8b,id:\"minecraft:apple\",count:4},{Slot:9b,id:\"minecraft:apple\",count:5},{Slot:10b,id:\"minecraft:apple\",count:1},{Slot:11b,id:\"minecraft:apple\",count:2},{Slot:12b,id:\"minecraft:apple\",count:3},{Slot:13b,id:\"minecraft:apple\",count:4},{Slot:14b,id:\"minecraft:apple\",count:5},{Slot:15b,id:\"minecraft:apple\",count:1},{Slot:16b,id:\"minecraft:apple\",count:2},{Slot:17b,id:\"minecraft:apple\",count:3},{Slot:18b,id:\"minecraft:apple\",count:4},{Slot:19b,id:\"minecraft:apple\",count:5},{Slot:20b,id:\"minecraft:apple\",count:1},{Slot:21b,id:\"minecraft:apple\",count:2},{Slot:22b,id:\"minecraft:apple\",count:3},{Slot:23b,id:\"minecraft:apple\",count:4},{Slot:24b,id:\"minecraft:apple\",count:5},{Slot:25b,id:\"minecraft:apple\",count:1},{Slot:26b,id:\"minecraft:apple\",count:2}]}",
+    "setblock 1 90 16 white_shulker_box",
+    "setblock 4 90 16 white_shulker_box{Items:[{Slot:3b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 7 90 16 white_shulker_box{Items:[{Slot:0b,id:\"minecraft:apple\",count:1},{Slot:1b,id:\"minecraft:apple\",count:2},{Slot:2b,id:\"minecraft:apple\",count:3},{Slot:3b,id:\"minecraft:apple\",count:4},{Slot:4b,id:\"minecraft:apple\",count:5},{Slot:5b,id:\"minecraft:apple\",count:1},{Slot:6b,id:\"minecraft:apple\",count:2},{Slot:7b,id:\"minecraft:apple\",count:3},{Slot:8b,id:\"minecraft:apple\",count:4},{Slot:9b,id:\"minecraft:apple\",count:5},{Slot:10b,id:\"minecraft:apple\",count:1},{Slot:11b,id:\"minecraft:apple\",count:2},{Slot:12b,id:\"minecraft:apple\",count:3},{Slot:13b,id:\"minecraft:apple\",count:4},{Slot:14b,id:\"minecraft:apple\",count:5},{Slot:15b,id:\"minecraft:apple\",count:1},{Slot:16b,id:\"minecraft:apple\",count:2},{Slot:17b,id:\"minecraft:apple\",count:3},{Slot:18b,id:\"minecraft:apple\",count:4},{Slot:19b,id:\"minecraft:apple\",count:5},{Slot:20b,id:\"minecraft:apple\",count:1},{Slot:21b,id:\"minecraft:apple\",count:2},{Slot:22b,id:\"minecraft:apple\",count:3},{Slot:23b,id:\"minecraft:apple\",count:4},{Slot:24b,id:\"minecraft:apple\",count:5},{Slot:25b,id:\"minecraft:apple\",count:1},{Slot:26b,id:\"minecraft:apple\",count:2}]}",
+    "setblock 1 90 19 furnace",
+    "setblock 4 90 19 furnace{Items:[{Slot:2b,id:\"minecraft:iron_ingot\",count:3}]}",
+    "setblock 7 90 19 furnace{Items:[{Slot:0b,id:\"minecraft:dirt\",count:1},{Slot:1b,id:\"minecraft:stone\",count:2},{Slot:2b,id:\"minecraft:iron_ingot\",count:3}]}",
+    "setblock 10 90 19 brewing_stand{Items:[{Slot:0b,id:\"minecraft:glass_bottle\",count:1},{Slot:3b,id:\"minecraft:nether_wart\",count:3}]}",
+    "setblock 13 90 19 brewing_stand",
+    "setblock 16 90 19 jukebox",
+    "setblock 19 90 19 lectern",
+    "setblock 22 90 19 decorated_pot",
+    "setblock 25 90 19 stone",
+    "setblock 28 90 19 chiseled_bookshelf",
+    "setblock 31 90 19 barrel{lock:{items:\"minecraft:stick\"}}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:unused": [
+        "scoreboard players set #unused t 0"
+      ]
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "execute store success score #i001_hopper_empty t store result score #r001_hopper_empty t if data block 1 90 1 Items"
+    },
+    {
+      "run": "execute store success score #u001_hopper_empty t unless data block 1 90 1 Items"
+    },
+    {
+      "run": "execute store success score #i002_hopper_empty t store result score #r002_hopper_empty t if data block 1 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #u002_hopper_empty t unless data block 1 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #i003_hopper_empty t store result score #r003_hopper_empty t if data block 1 90 1 Items[1]"
+    },
+    {
+      "run": "execute store success score #u003_hopper_empty t unless data block 1 90 1 Items[1]"
+    },
+    {
+      "run": "execute store success score #i004_hopper_empty t store result score #r004_hopper_empty t if data block 1 90 1 Items[4]"
+    },
+    {
+      "run": "execute store success score #u004_hopper_empty t unless data block 1 90 1 Items[4]"
+    },
+    {
+      "run": "execute store success score #i005_hopper_empty t store result score #r005_hopper_empty t if data block 1 90 1 Items[5]"
+    },
+    {
+      "run": "execute store success score #u005_hopper_empty t unless data block 1 90 1 Items[5]"
+    },
+    {
+      "run": "execute store success score #i006_hopper_some t store result score #r006_hopper_some t if data block 4 90 1 Items"
+    },
+    {
+      "run": "execute store success score #u006_hopper_some t unless data block 4 90 1 Items"
+    },
+    {
+      "run": "execute store success score #i007_hopper_some t store result score #r007_hopper_some t if data block 4 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #u007_hopper_some t unless data block 4 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #i008_hopper_some t store result score #r008_hopper_some t if data block 4 90 1 Items[1]"
+    },
+    {
+      "run": "execute store success score #u008_hopper_some t unless data block 4 90 1 Items[1]"
+    },
+    {
+      "run": "execute store success score #i009_hopper_some t store result score #r009_hopper_some t if data block 4 90 1 Items[4]"
+    },
+    {
+      "run": "execute store success score #u009_hopper_some t unless data block 4 90 1 Items[4]"
+    },
+    {
+      "run": "execute store success score #i010_hopper_some t store result score #r010_hopper_some t if data block 4 90 1 Items[5]"
+    },
+    {
+      "run": "execute store success score #u010_hopper_some t unless data block 4 90 1 Items[5]"
+    },
+    {
+      "run": "execute store success score #i011_hopper_full t store result score #r011_hopper_full t if data block 7 90 1 Items"
+    },
+    {
+      "run": "execute store success score #u011_hopper_full t unless data block 7 90 1 Items"
+    },
+    {
+      "run": "execute store success score #i012_hopper_full t store result score #r012_hopper_full t if data block 7 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #u012_hopper_full t unless data block 7 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #i013_hopper_full t store result score #r013_hopper_full t if data block 7 90 1 Items[1]"
+    },
+    {
+      "run": "execute store success score #u013_hopper_full t unless data block 7 90 1 Items[1]"
+    },
+    {
+      "run": "execute store success score #i014_hopper_full t store result score #r014_hopper_full t if data block 7 90 1 Items[4]"
+    },
+    {
+      "run": "execute store success score #u014_hopper_full t unless data block 7 90 1 Items[4]"
+    },
+    {
+      "run": "execute store success score #i015_hopper_full t store result score #r015_hopper_full t if data block 7 90 1 Items[5]"
+    },
+    {
+      "run": "execute store success score #u015_hopper_full t unless data block 7 90 1 Items[5]"
+    },
+    {
+      "run": "execute store success score #i016_dispenser_empty t store result score #r016_dispenser_empty t if data block 1 90 4 Items"
+    },
+    {
+      "run": "execute store success score #u016_dispenser_empty t unless data block 1 90 4 Items"
+    },
+    {
+      "run": "execute store success score #i017_dispenser_empty t store result score #r017_dispenser_empty t if data block 1 90 4 Items[0]"
+    },
+    {
+      "run": "execute store success score #u017_dispenser_empty t unless data block 1 90 4 Items[0]"
+    },
+    {
+      "run": "execute store success score #i018_dispenser_empty t store result score #r018_dispenser_empty t if data block 1 90 4 Items[1]"
+    },
+    {
+      "run": "execute store success score #u018_dispenser_empty t unless data block 1 90 4 Items[1]"
+    },
+    {
+      "run": "execute store success score #i019_dispenser_empty t store result score #r019_dispenser_empty t if data block 1 90 4 Items[8]"
+    },
+    {
+      "run": "execute store success score #u019_dispenser_empty t unless data block 1 90 4 Items[8]"
+    },
+    {
+      "run": "execute store success score #i020_dispenser_empty t store result score #r020_dispenser_empty t if data block 1 90 4 Items[9]"
+    },
+    {
+      "run": "execute store success score #u020_dispenser_empty t unless data block 1 90 4 Items[9]"
+    },
+    {
+      "run": "execute store success score #i021_dispenser_some t store result score #r021_dispenser_some t if data block 4 90 4 Items"
+    },
+    {
+      "run": "execute store success score #u021_dispenser_some t unless data block 4 90 4 Items"
+    },
+    {
+      "run": "execute store success score #i022_dispenser_some t store result score #r022_dispenser_some t if data block 4 90 4 Items[0]"
+    },
+    {
+      "run": "execute store success score #u022_dispenser_some t unless data block 4 90 4 Items[0]"
+    },
+    {
+      "run": "execute store success score #i023_dispenser_some t store result score #r023_dispenser_some t if data block 4 90 4 Items[1]"
+    },
+    {
+      "run": "execute store success score #u023_dispenser_some t unless data block 4 90 4 Items[1]"
+    },
+    {
+      "run": "execute store success score #i024_dispenser_some t store result score #r024_dispenser_some t if data block 4 90 4 Items[8]"
+    },
+    {
+      "run": "execute store success score #u024_dispenser_some t unless data block 4 90 4 Items[8]"
+    },
+    {
+      "run": "execute store success score #i025_dispenser_some t store result score #r025_dispenser_some t if data block 4 90 4 Items[9]"
+    },
+    {
+      "run": "execute store success score #u025_dispenser_some t unless data block 4 90 4 Items[9]"
+    },
+    {
+      "run": "execute store success score #i026_dispenser_full t store result score #r026_dispenser_full t if data block 7 90 4 Items"
+    },
+    {
+      "run": "execute store success score #u026_dispenser_full t unless data block 7 90 4 Items"
+    },
+    {
+      "run": "execute store success score #i027_dispenser_full t store result score #r027_dispenser_full t if data block 7 90 4 Items[0]"
+    },
+    {
+      "run": "execute store success score #u027_dispenser_full t unless data block 7 90 4 Items[0]"
+    },
+    {
+      "run": "execute store success score #i028_dispenser_full t store result score #r028_dispenser_full t if data block 7 90 4 Items[1]"
+    },
+    {
+      "run": "execute store success score #u028_dispenser_full t unless data block 7 90 4 Items[1]"
+    },
+    {
+      "run": "execute store success score #i029_dispenser_full t store result score #r029_dispenser_full t if data block 7 90 4 Items[8]"
+    },
+    {
+      "run": "execute store success score #u029_dispenser_full t unless data block 7 90 4 Items[8]"
+    },
+    {
+      "run": "execute store success score #i030_dispenser_full t store result score #r030_dispenser_full t if data block 7 90 4 Items[9]"
+    },
+    {
+      "run": "execute store success score #u030_dispenser_full t unless data block 7 90 4 Items[9]"
+    },
+    {
+      "run": "execute store success score #i031_dropper_empty t store result score #r031_dropper_empty t if data block 1 90 7 Items"
+    },
+    {
+      "run": "execute store success score #u031_dropper_empty t unless data block 1 90 7 Items"
+    },
+    {
+      "run": "execute store success score #i032_dropper_empty t store result score #r032_dropper_empty t if data block 1 90 7 Items[0]"
+    },
+    {
+      "run": "execute store success score #u032_dropper_empty t unless data block 1 90 7 Items[0]"
+    },
+    {
+      "run": "execute store success score #i033_dropper_empty t store result score #r033_dropper_empty t if data block 1 90 7 Items[1]"
+    },
+    {
+      "run": "execute store success score #u033_dropper_empty t unless data block 1 90 7 Items[1]"
+    },
+    {
+      "run": "execute store success score #i034_dropper_empty t store result score #r034_dropper_empty t if data block 1 90 7 Items[8]"
+    },
+    {
+      "run": "execute store success score #u034_dropper_empty t unless data block 1 90 7 Items[8]"
+    },
+    {
+      "run": "execute store success score #i035_dropper_empty t store result score #r035_dropper_empty t if data block 1 90 7 Items[9]"
+    },
+    {
+      "run": "execute store success score #u035_dropper_empty t unless data block 1 90 7 Items[9]"
+    },
+    {
+      "run": "execute store success score #i036_dropper_some t store result score #r036_dropper_some t if data block 4 90 7 Items"
+    },
+    {
+      "run": "execute store success score #u036_dropper_some t unless data block 4 90 7 Items"
+    },
+    {
+      "run": "execute store success score #i037_dropper_some t store result score #r037_dropper_some t if data block 4 90 7 Items[0]"
+    },
+    {
+      "run": "execute store success score #u037_dropper_some t unless data block 4 90 7 Items[0]"
+    },
+    {
+      "run": "execute store success score #i038_dropper_some t store result score #r038_dropper_some t if data block 4 90 7 Items[1]"
+    },
+    {
+      "run": "execute store success score #u038_dropper_some t unless data block 4 90 7 Items[1]"
+    },
+    {
+      "run": "execute store success score #i039_dropper_some t store result score #r039_dropper_some t if data block 4 90 7 Items[8]"
+    },
+    {
+      "run": "execute store success score #u039_dropper_some t unless data block 4 90 7 Items[8]"
+    },
+    {
+      "run": "execute store success score #i040_dropper_some t store result score #r040_dropper_some t if data block 4 90 7 Items[9]"
+    },
+    {
+      "run": "execute store success score #u040_dropper_some t unless data block 4 90 7 Items[9]"
+    },
+    {
+      "run": "execute store success score #i041_dropper_full t store result score #r041_dropper_full t if data block 7 90 7 Items"
+    },
+    {
+      "run": "execute store success score #u041_dropper_full t unless data block 7 90 7 Items"
+    },
+    {
+      "run": "execute store success score #i042_dropper_full t store result score #r042_dropper_full t if data block 7 90 7 Items[0]"
+    },
+    {
+      "run": "execute store success score #u042_dropper_full t unless data block 7 90 7 Items[0]"
+    },
+    {
+      "run": "execute store success score #i043_dropper_full t store result score #r043_dropper_full t if data block 7 90 7 Items[1]"
+    },
+    {
+      "run": "execute store success score #u043_dropper_full t unless data block 7 90 7 Items[1]"
+    },
+    {
+      "run": "execute store success score #i044_dropper_full t store result score #r044_dropper_full t if data block 7 90 7 Items[8]"
+    },
+    {
+      "run": "execute store success score #u044_dropper_full t unless data block 7 90 7 Items[8]"
+    },
+    {
+      "run": "execute store success score #i045_dropper_full t store result score #r045_dropper_full t if data block 7 90 7 Items[9]"
+    },
+    {
+      "run": "execute store success score #u045_dropper_full t unless data block 7 90 7 Items[9]"
+    },
+    {
+      "run": "execute store success score #i046_barrel_empty t store result score #r046_barrel_empty t if data block 1 90 10 Items"
+    },
+    {
+      "run": "execute store success score #u046_barrel_empty t unless data block 1 90 10 Items"
+    },
+    {
+      "run": "execute store success score #i047_barrel_empty t store result score #r047_barrel_empty t if data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u047_barrel_empty t unless data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #i048_barrel_empty t store result score #r048_barrel_empty t if data block 1 90 10 Items[1]"
+    },
+    {
+      "run": "execute store success score #u048_barrel_empty t unless data block 1 90 10 Items[1]"
+    },
+    {
+      "run": "execute store success score #i049_barrel_empty t store result score #r049_barrel_empty t if data block 1 90 10 Items[26]"
+    },
+    {
+      "run": "execute store success score #u049_barrel_empty t unless data block 1 90 10 Items[26]"
+    },
+    {
+      "run": "execute store success score #i050_barrel_empty t store result score #r050_barrel_empty t if data block 1 90 10 Items[27]"
+    },
+    {
+      "run": "execute store success score #u050_barrel_empty t unless data block 1 90 10 Items[27]"
+    },
+    {
+      "run": "execute store success score #i051_barrel_some t store result score #r051_barrel_some t if data block 4 90 10 Items"
+    },
+    {
+      "run": "execute store success score #u051_barrel_some t unless data block 4 90 10 Items"
+    },
+    {
+      "run": "execute store success score #i052_barrel_some t store result score #r052_barrel_some t if data block 4 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u052_barrel_some t unless data block 4 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #i053_barrel_some t store result score #r053_barrel_some t if data block 4 90 10 Items[1]"
+    },
+    {
+      "run": "execute store success score #u053_barrel_some t unless data block 4 90 10 Items[1]"
+    },
+    {
+      "run": "execute store success score #i054_barrel_some t store result score #r054_barrel_some t if data block 4 90 10 Items[26]"
+    },
+    {
+      "run": "execute store success score #u054_barrel_some t unless data block 4 90 10 Items[26]"
+    },
+    {
+      "run": "execute store success score #i055_barrel_some t store result score #r055_barrel_some t if data block 4 90 10 Items[27]"
+    },
+    {
+      "run": "execute store success score #u055_barrel_some t unless data block 4 90 10 Items[27]"
+    },
+    {
+      "run": "execute store success score #i056_barrel_full t store result score #r056_barrel_full t if data block 7 90 10 Items"
+    },
+    {
+      "run": "execute store success score #u056_barrel_full t unless data block 7 90 10 Items"
+    },
+    {
+      "run": "execute store success score #i057_barrel_full t store result score #r057_barrel_full t if data block 7 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u057_barrel_full t unless data block 7 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #i058_barrel_full t store result score #r058_barrel_full t if data block 7 90 10 Items[1]"
+    },
+    {
+      "run": "execute store success score #u058_barrel_full t unless data block 7 90 10 Items[1]"
+    },
+    {
+      "run": "execute store success score #i059_barrel_full t store result score #r059_barrel_full t if data block 7 90 10 Items[26]"
+    },
+    {
+      "run": "execute store success score #u059_barrel_full t unless data block 7 90 10 Items[26]"
+    },
+    {
+      "run": "execute store success score #i060_barrel_full t store result score #r060_barrel_full t if data block 7 90 10 Items[27]"
+    },
+    {
+      "run": "execute store success score #u060_barrel_full t unless data block 7 90 10 Items[27]"
+    },
+    {
+      "run": "execute store success score #i061_chest_empty t store result score #r061_chest_empty t if data block 1 90 13 Items"
+    },
+    {
+      "run": "execute store success score #u061_chest_empty t unless data block 1 90 13 Items"
+    },
+    {
+      "run": "execute store success score #i062_chest_empty t store result score #r062_chest_empty t if data block 1 90 13 Items[0]"
+    },
+    {
+      "run": "execute store success score #u062_chest_empty t unless data block 1 90 13 Items[0]"
+    },
+    {
+      "run": "execute store success score #i063_chest_empty t store result score #r063_chest_empty t if data block 1 90 13 Items[1]"
+    },
+    {
+      "run": "execute store success score #u063_chest_empty t unless data block 1 90 13 Items[1]"
+    },
+    {
+      "run": "execute store success score #i064_chest_empty t store result score #r064_chest_empty t if data block 1 90 13 Items[26]"
+    },
+    {
+      "run": "execute store success score #u064_chest_empty t unless data block 1 90 13 Items[26]"
+    },
+    {
+      "run": "execute store success score #i065_chest_empty t store result score #r065_chest_empty t if data block 1 90 13 Items[27]"
+    },
+    {
+      "run": "execute store success score #u065_chest_empty t unless data block 1 90 13 Items[27]"
+    },
+    {
+      "run": "execute store success score #i066_chest_some t store result score #r066_chest_some t if data block 4 90 13 Items"
+    },
+    {
+      "run": "execute store success score #u066_chest_some t unless data block 4 90 13 Items"
+    },
+    {
+      "run": "execute store success score #i067_chest_some t store result score #r067_chest_some t if data block 4 90 13 Items[0]"
+    },
+    {
+      "run": "execute store success score #u067_chest_some t unless data block 4 90 13 Items[0]"
+    },
+    {
+      "run": "execute store success score #i068_chest_some t store result score #r068_chest_some t if data block 4 90 13 Items[1]"
+    },
+    {
+      "run": "execute store success score #u068_chest_some t unless data block 4 90 13 Items[1]"
+    },
+    {
+      "run": "execute store success score #i069_chest_some t store result score #r069_chest_some t if data block 4 90 13 Items[26]"
+    },
+    {
+      "run": "execute store success score #u069_chest_some t unless data block 4 90 13 Items[26]"
+    },
+    {
+      "run": "execute store success score #i070_chest_some t store result score #r070_chest_some t if data block 4 90 13 Items[27]"
+    },
+    {
+      "run": "execute store success score #u070_chest_some t unless data block 4 90 13 Items[27]"
+    },
+    {
+      "run": "execute store success score #i071_chest_full t store result score #r071_chest_full t if data block 7 90 13 Items"
+    },
+    {
+      "run": "execute store success score #u071_chest_full t unless data block 7 90 13 Items"
+    },
+    {
+      "run": "execute store success score #i072_chest_full t store result score #r072_chest_full t if data block 7 90 13 Items[0]"
+    },
+    {
+      "run": "execute store success score #u072_chest_full t unless data block 7 90 13 Items[0]"
+    },
+    {
+      "run": "execute store success score #i073_chest_full t store result score #r073_chest_full t if data block 7 90 13 Items[1]"
+    },
+    {
+      "run": "execute store success score #u073_chest_full t unless data block 7 90 13 Items[1]"
+    },
+    {
+      "run": "execute store success score #i074_chest_full t store result score #r074_chest_full t if data block 7 90 13 Items[26]"
+    },
+    {
+      "run": "execute store success score #u074_chest_full t unless data block 7 90 13 Items[26]"
+    },
+    {
+      "run": "execute store success score #i075_chest_full t store result score #r075_chest_full t if data block 7 90 13 Items[27]"
+    },
+    {
+      "run": "execute store success score #u075_chest_full t unless data block 7 90 13 Items[27]"
+    },
+    {
+      "run": "execute store success score #i076_shulker_empty t store result score #r076_shulker_empty t if data block 1 90 16 Items"
+    },
+    {
+      "run": "execute store success score #u076_shulker_empty t unless data block 1 90 16 Items"
+    },
+    {
+      "run": "execute store success score #i077_shulker_empty t store result score #r077_shulker_empty t if data block 1 90 16 Items[0]"
+    },
+    {
+      "run": "execute store success score #u077_shulker_empty t unless data block 1 90 16 Items[0]"
+    },
+    {
+      "run": "execute store success score #i078_shulker_empty t store result score #r078_shulker_empty t if data block 1 90 16 Items[1]"
+    },
+    {
+      "run": "execute store success score #u078_shulker_empty t unless data block 1 90 16 Items[1]"
+    },
+    {
+      "run": "execute store success score #i079_shulker_empty t store result score #r079_shulker_empty t if data block 1 90 16 Items[26]"
+    },
+    {
+      "run": "execute store success score #u079_shulker_empty t unless data block 1 90 16 Items[26]"
+    },
+    {
+      "run": "execute store success score #i080_shulker_empty t store result score #r080_shulker_empty t if data block 1 90 16 Items[27]"
+    },
+    {
+      "run": "execute store success score #u080_shulker_empty t unless data block 1 90 16 Items[27]"
+    },
+    {
+      "run": "execute store success score #i081_shulker_some t store result score #r081_shulker_some t if data block 4 90 16 Items"
+    },
+    {
+      "run": "execute store success score #u081_shulker_some t unless data block 4 90 16 Items"
+    },
+    {
+      "run": "execute store success score #i082_shulker_some t store result score #r082_shulker_some t if data block 4 90 16 Items[0]"
+    },
+    {
+      "run": "execute store success score #u082_shulker_some t unless data block 4 90 16 Items[0]"
+    },
+    {
+      "run": "execute store success score #i083_shulker_some t store result score #r083_shulker_some t if data block 4 90 16 Items[1]"
+    },
+    {
+      "run": "execute store success score #u083_shulker_some t unless data block 4 90 16 Items[1]"
+    },
+    {
+      "run": "execute store success score #i084_shulker_some t store result score #r084_shulker_some t if data block 4 90 16 Items[26]"
+    },
+    {
+      "run": "execute store success score #u084_shulker_some t unless data block 4 90 16 Items[26]"
+    },
+    {
+      "run": "execute store success score #i085_shulker_some t store result score #r085_shulker_some t if data block 4 90 16 Items[27]"
+    },
+    {
+      "run": "execute store success score #u085_shulker_some t unless data block 4 90 16 Items[27]"
+    },
+    {
+      "run": "execute store success score #i086_shulker_full t store result score #r086_shulker_full t if data block 7 90 16 Items"
+    },
+    {
+      "run": "execute store success score #u086_shulker_full t unless data block 7 90 16 Items"
+    },
+    {
+      "run": "execute store success score #i087_shulker_full t store result score #r087_shulker_full t if data block 7 90 16 Items[0]"
+    },
+    {
+      "run": "execute store success score #u087_shulker_full t unless data block 7 90 16 Items[0]"
+    },
+    {
+      "run": "execute store success score #i088_shulker_full t store result score #r088_shulker_full t if data block 7 90 16 Items[1]"
+    },
+    {
+      "run": "execute store success score #u088_shulker_full t unless data block 7 90 16 Items[1]"
+    },
+    {
+      "run": "execute store success score #i089_shulker_full t store result score #r089_shulker_full t if data block 7 90 16 Items[26]"
+    },
+    {
+      "run": "execute store success score #u089_shulker_full t unless data block 7 90 16 Items[26]"
+    },
+    {
+      "run": "execute store success score #i090_shulker_full t store result score #r090_shulker_full t if data block 7 90 16 Items[27]"
+    },
+    {
+      "run": "execute store success score #u090_shulker_full t unless data block 7 90 16 Items[27]"
+    },
+    {
+      "run": "execute store success score #i091_furnace_empty t store result score #r091_furnace_empty t if data block 1 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u091_furnace_empty t unless data block 1 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i092_furnace_empty t store result score #r092_furnace_empty t if data block 1 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u092_furnace_empty t unless data block 1 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i093_furnace_empty t store result score #r093_furnace_empty t if data block 1 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u093_furnace_empty t unless data block 1 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i094_furnace_empty t store result score #r094_furnace_empty t if data block 1 90 19 Items[2]"
+    },
+    {
+      "run": "execute store success score #u094_furnace_empty t unless data block 1 90 19 Items[2]"
+    },
+    {
+      "run": "execute store success score #i095_furnace_empty t store result score #r095_furnace_empty t if data block 1 90 19 Items[3]"
+    },
+    {
+      "run": "execute store success score #u095_furnace_empty t unless data block 1 90 19 Items[3]"
+    },
+    {
+      "run": "execute store success score #i096_furnace_some t store result score #r096_furnace_some t if data block 4 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u096_furnace_some t unless data block 4 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i097_furnace_some t store result score #r097_furnace_some t if data block 4 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u097_furnace_some t unless data block 4 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i098_furnace_some t store result score #r098_furnace_some t if data block 4 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u098_furnace_some t unless data block 4 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i099_furnace_some t store result score #r099_furnace_some t if data block 4 90 19 Items[2]"
+    },
+    {
+      "run": "execute store success score #u099_furnace_some t unless data block 4 90 19 Items[2]"
+    },
+    {
+      "run": "execute store success score #i100_furnace_some t store result score #r100_furnace_some t if data block 4 90 19 Items[3]"
+    },
+    {
+      "run": "execute store success score #u100_furnace_some t unless data block 4 90 19 Items[3]"
+    },
+    {
+      "run": "execute store success score #i101_furnace_full t store result score #r101_furnace_full t if data block 7 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u101_furnace_full t unless data block 7 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i102_furnace_full t store result score #r102_furnace_full t if data block 7 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u102_furnace_full t unless data block 7 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i103_furnace_full t store result score #r103_furnace_full t if data block 7 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u103_furnace_full t unless data block 7 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i104_furnace_full t store result score #r104_furnace_full t if data block 7 90 19 Items[2]"
+    },
+    {
+      "run": "execute store success score #u104_furnace_full t unless data block 7 90 19 Items[2]"
+    },
+    {
+      "run": "execute store success score #i105_furnace_full t store result score #r105_furnace_full t if data block 7 90 19 Items[3]"
+    },
+    {
+      "run": "execute store success score #u105_furnace_full t unless data block 7 90 19 Items[3]"
+    },
+    {
+      "run": "execute store success score #i106_brewing_some t store result score #r106_brewing_some t if data block 10 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u106_brewing_some t unless data block 10 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i107_brewing_some t store result score #r107_brewing_some t if data block 10 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u107_brewing_some t unless data block 10 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i108_brewing_some t store result score #r108_brewing_some t if data block 10 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u108_brewing_some t unless data block 10 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i109_brewing_some t store result score #r109_brewing_some t if data block 10 90 19 Items[4]"
+    },
+    {
+      "run": "execute store success score #u109_brewing_some t unless data block 10 90 19 Items[4]"
+    },
+    {
+      "run": "execute store success score #i110_brewing_some t store result score #r110_brewing_some t if data block 10 90 19 Items[5]"
+    },
+    {
+      "run": "execute store success score #u110_brewing_some t unless data block 10 90 19 Items[5]"
+    },
+    {
+      "run": "execute store success score #i111_brewing_empty t store result score #r111_brewing_empty t if data block 13 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u111_brewing_empty t unless data block 13 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i112_brewing_empty t store result score #r112_brewing_empty t if data block 13 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u112_brewing_empty t unless data block 13 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i113_brewing_empty t store result score #r113_brewing_empty t if data block 13 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u113_brewing_empty t unless data block 13 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i114_brewing_empty t store result score #r114_brewing_empty t if data block 13 90 19 Items[4]"
+    },
+    {
+      "run": "execute store success score #u114_brewing_empty t unless data block 13 90 19 Items[4]"
+    },
+    {
+      "run": "execute store success score #i115_brewing_empty t store result score #r115_brewing_empty t if data block 13 90 19 Items[5]"
+    },
+    {
+      "run": "execute store success score #u115_brewing_empty t unless data block 13 90 19 Items[5]"
+    },
+    {
+      "run": "execute store success score #i116_jukebox t store result score #r116_jukebox t if data block 16 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u116_jukebox t unless data block 16 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i117_jukebox t store result score #r117_jukebox t if data block 16 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u117_jukebox t unless data block 16 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i118_jukebox t store result score #r118_jukebox t if data block 16 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u118_jukebox t unless data block 16 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i119_lectern t store result score #r119_lectern t if data block 19 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u119_lectern t unless data block 19 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i120_lectern t store result score #r120_lectern t if data block 19 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u120_lectern t unless data block 19 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i121_lectern t store result score #r121_lectern t if data block 19 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u121_lectern t unless data block 19 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i122_pot t store result score #r122_pot t if data block 22 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u122_pot t unless data block 22 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i123_pot t store result score #r123_pot t if data block 22 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u123_pot t unless data block 22 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i124_pot t store result score #r124_pot t if data block 22 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u124_pot t unless data block 22 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i125_stone t store result score #r125_stone t if data block 25 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u125_stone t unless data block 25 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i126_stone t store result score #r126_stone t if data block 25 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u126_stone t unless data block 25 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i127_stone t store result score #r127_stone t if data block 25 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u127_stone t unless data block 25 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i128_bookshelf t store result score #r128_bookshelf t if data block 28 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u128_bookshelf t unless data block 28 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i129_bookshelf t store result score #r129_bookshelf t if data block 28 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u129_bookshelf t unless data block 28 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i130_bookshelf t store result score #r130_bookshelf t if data block 28 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u130_bookshelf t unless data block 28 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i131_bookshelf t store result score #r131_bookshelf t if data block 28 90 19 Items[5]"
+    },
+    {
+      "run": "execute store success score #u131_bookshelf t unless data block 28 90 19 Items[5]"
+    },
+    {
+      "run": "execute store success score #i132_bookshelf t store result score #r132_bookshelf t if data block 28 90 19 Items[6]"
+    },
+    {
+      "run": "execute store success score #u132_bookshelf t unless data block 28 90 19 Items[6]"
+    },
+    {
+      "run": "execute store success score #i133_locked t store result score #r133_locked t if data block 31 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u133_locked t unless data block 31 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i134_locked t store result score #r134_locked t if data block 31 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u134_locked t unless data block 31 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i135_locked t store result score #r135_locked t if data block 31 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #u135_locked t unless data block 31 90 19 Items[1]"
+    },
+    {
+      "run": "execute store success score #i136_locked t store result score #r136_locked t if data block 31 90 19 Items[26]"
+    },
+    {
+      "run": "execute store success score #u136_locked t unless data block 31 90 19 Items[26]"
+    },
+    {
+      "run": "execute store success score #i137_locked t store result score #r137_locked t if data block 31 90 19 Items[27]"
+    },
+    {
+      "run": "execute store success score #u137_locked t unless data block 31 90 19 Items[27]"
+    },
+    {
+      "run": "execute store success score #i138_hopper_empty t store result score #r138_hopper_empty t if data block 1 90 1 Items[-1]"
+    },
+    {
+      "run": "execute store success score #u138_hopper_empty t unless data block 1 90 1 Items[-1]"
+    },
+    {
+      "run": "execute store success score #i139_hopper_empty t store result score #r139_hopper_empty t if data block 1 90 1 Items[-5]"
+    },
+    {
+      "run": "execute store success score #u139_hopper_empty t unless data block 1 90 1 Items[-5]"
+    },
+    {
+      "run": "execute store success score #i140_hopper_empty t store result score #r140_hopper_empty t if data block 1 90 1 Items[]"
+    },
+    {
+      "run": "execute store success score #u140_hopper_empty t unless data block 1 90 1 Items[]"
+    },
+    {
+      "run": "execute store success score #i141_hopper_empty t store result score #r141_hopper_empty t if data block 1 90 1 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #u141_hopper_empty t unless data block 1 90 1 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #i142_hopper_empty t store result score #r142_hopper_empty t if data block 1 90 1 Items[0].id"
+    },
+    {
+      "run": "execute store success score #u142_hopper_empty t unless data block 1 90 1 Items[0].id"
+    },
+    {
+      "run": "execute store success score #i143_hopper_empty t store result score #r143_hopper_empty t if data block 1 90 1 Items[0].components"
+    },
+    {
+      "run": "execute store success score #u143_hopper_empty t unless data block 1 90 1 Items[0].components"
+    },
+    {
+      "run": "execute store success score #i144_hopper_empty t store result score #r144_hopper_empty t if data block 1 90 1 lock"
+    },
+    {
+      "run": "execute store success score #u144_hopper_empty t unless data block 1 90 1 lock"
+    },
+    {
+      "run": "execute store success score #i145_hopper_some t store result score #r145_hopper_some t if data block 4 90 1 Items[-1]"
+    },
+    {
+      "run": "execute store success score #u145_hopper_some t unless data block 4 90 1 Items[-1]"
+    },
+    {
+      "run": "execute store success score #i146_hopper_some t store result score #r146_hopper_some t if data block 4 90 1 Items[-5]"
+    },
+    {
+      "run": "execute store success score #u146_hopper_some t unless data block 4 90 1 Items[-5]"
+    },
+    {
+      "run": "execute store success score #i147_hopper_some t store result score #r147_hopper_some t if data block 4 90 1 Items[]"
+    },
+    {
+      "run": "execute store success score #u147_hopper_some t unless data block 4 90 1 Items[]"
+    },
+    {
+      "run": "execute store success score #i148_hopper_some t store result score #r148_hopper_some t if data block 4 90 1 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #u148_hopper_some t unless data block 4 90 1 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #i149_hopper_some t store result score #r149_hopper_some t if data block 4 90 1 Items[0].id"
+    },
+    {
+      "run": "execute store success score #u149_hopper_some t unless data block 4 90 1 Items[0].id"
+    },
+    {
+      "run": "execute store success score #i150_hopper_some t store result score #r150_hopper_some t if data block 4 90 1 Items[0].components"
+    },
+    {
+      "run": "execute store success score #u150_hopper_some t unless data block 4 90 1 Items[0].components"
+    },
+    {
+      "run": "execute store success score #i151_hopper_some t store result score #r151_hopper_some t if data block 4 90 1 lock"
+    },
+    {
+      "run": "execute store success score #u151_hopper_some t unless data block 4 90 1 lock"
+    },
+    {
+      "run": "execute store success score #i152_hopper_full t store result score #r152_hopper_full t if data block 7 90 1 Items[-1]"
+    },
+    {
+      "run": "execute store success score #u152_hopper_full t unless data block 7 90 1 Items[-1]"
+    },
+    {
+      "run": "execute store success score #i153_hopper_full t store result score #r153_hopper_full t if data block 7 90 1 Items[-5]"
+    },
+    {
+      "run": "execute store success score #u153_hopper_full t unless data block 7 90 1 Items[-5]"
+    },
+    {
+      "run": "execute store success score #i154_hopper_full t store result score #r154_hopper_full t if data block 7 90 1 Items[]"
+    },
+    {
+      "run": "execute store success score #u154_hopper_full t unless data block 7 90 1 Items[]"
+    },
+    {
+      "run": "execute store success score #i155_hopper_full t store result score #r155_hopper_full t if data block 7 90 1 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #u155_hopper_full t unless data block 7 90 1 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #i156_hopper_full t store result score #r156_hopper_full t if data block 7 90 1 Items[0].id"
+    },
+    {
+      "run": "execute store success score #u156_hopper_full t unless data block 7 90 1 Items[0].id"
+    },
+    {
+      "run": "execute store success score #i157_hopper_full t store result score #r157_hopper_full t if data block 7 90 1 Items[0].components"
+    },
+    {
+      "run": "execute store success score #u157_hopper_full t unless data block 7 90 1 Items[0].components"
+    },
+    {
+      "run": "execute store success score #i158_hopper_full t store result score #r158_hopper_full t if data block 7 90 1 lock"
+    },
+    {
+      "run": "execute store success score #u158_hopper_full t unless data block 7 90 1 lock"
+    },
+    {
+      "run": "execute store success score #i159_barrel_empty t store result score #r159_barrel_empty t if data block 1 90 10 Items[-1]"
+    },
+    {
+      "run": "execute store success score #u159_barrel_empty t unless data block 1 90 10 Items[-1]"
+    },
+    {
+      "run": "execute store success score #i160_barrel_empty t store result score #r160_barrel_empty t if data block 1 90 10 Items[-27]"
+    },
+    {
+      "run": "execute store success score #u160_barrel_empty t unless data block 1 90 10 Items[-27]"
+    },
+    {
+      "run": "execute store success score #i161_barrel_empty t store result score #r161_barrel_empty t if data block 1 90 10 Items[]"
+    },
+    {
+      "run": "execute store success score #u161_barrel_empty t unless data block 1 90 10 Items[]"
+    },
+    {
+      "run": "execute store success score #i162_barrel_empty t store result score #r162_barrel_empty t if data block 1 90 10 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #u162_barrel_empty t unless data block 1 90 10 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #i163_barrel_empty t store result score #r163_barrel_empty t if data block 1 90 10 Items[0].id"
+    },
+    {
+      "run": "execute store success score #u163_barrel_empty t unless data block 1 90 10 Items[0].id"
+    },
+    {
+      "run": "execute store success score #i164_barrel_empty t store result score #r164_barrel_empty t if data block 1 90 10 Items[0].components"
+    },
+    {
+      "run": "execute store success score #u164_barrel_empty t unless data block 1 90 10 Items[0].components"
+    },
+    {
+      "run": "execute store success score #i165_barrel_empty t store result score #r165_barrel_empty t if data block 1 90 10 lock"
+    },
+    {
+      "run": "execute store success score #u165_barrel_empty t unless data block 1 90 10 lock"
+    },
+    {
+      "run": "execute store success score #i166_barrel_some t store result score #r166_barrel_some t if data block 4 90 10 Items[-1]"
+    },
+    {
+      "run": "execute store success score #u166_barrel_some t unless data block 4 90 10 Items[-1]"
+    },
+    {
+      "run": "execute store success score #i167_barrel_some t store result score #r167_barrel_some t if data block 4 90 10 Items[-27]"
+    },
+    {
+      "run": "execute store success score #u167_barrel_some t unless data block 4 90 10 Items[-27]"
+    },
+    {
+      "run": "execute store success score #i168_barrel_some t store result score #r168_barrel_some t if data block 4 90 10 Items[]"
+    },
+    {
+      "run": "execute store success score #u168_barrel_some t unless data block 4 90 10 Items[]"
+    },
+    {
+      "run": "execute store success score #i169_barrel_some t store result score #r169_barrel_some t if data block 4 90 10 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #u169_barrel_some t unless data block 4 90 10 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #i170_barrel_some t store result score #r170_barrel_some t if data block 4 90 10 Items[0].id"
+    },
+    {
+      "run": "execute store success score #u170_barrel_some t unless data block 4 90 10 Items[0].id"
+    },
+    {
+      "run": "execute store success score #i171_barrel_some t store result score #r171_barrel_some t if data block 4 90 10 Items[0].components"
+    },
+    {
+      "run": "execute store success score #u171_barrel_some t unless data block 4 90 10 Items[0].components"
+    },
+    {
+      "run": "execute store success score #i172_barrel_some t store result score #r172_barrel_some t if data block 4 90 10 lock"
+    },
+    {
+      "run": "execute store success score #u172_barrel_some t unless data block 4 90 10 lock"
+    },
+    {
+      "run": "execute store success score #i173_barrel_full t store result score #r173_barrel_full t if data block 7 90 10 Items[-1]"
+    },
+    {
+      "run": "execute store success score #u173_barrel_full t unless data block 7 90 10 Items[-1]"
+    },
+    {
+      "run": "execute store success score #i174_barrel_full t store result score #r174_barrel_full t if data block 7 90 10 Items[-27]"
+    },
+    {
+      "run": "execute store success score #u174_barrel_full t unless data block 7 90 10 Items[-27]"
+    },
+    {
+      "run": "execute store success score #i175_barrel_full t store result score #r175_barrel_full t if data block 7 90 10 Items[]"
+    },
+    {
+      "run": "execute store success score #u175_barrel_full t unless data block 7 90 10 Items[]"
+    },
+    {
+      "run": "execute store success score #i176_barrel_full t store result score #r176_barrel_full t if data block 7 90 10 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #u176_barrel_full t unless data block 7 90 10 Items[{Slot:4b}]"
+    },
+    {
+      "run": "execute store success score #i177_barrel_full t store result score #r177_barrel_full t if data block 7 90 10 Items[0].id"
+    },
+    {
+      "run": "execute store success score #u177_barrel_full t unless data block 7 90 10 Items[0].id"
+    },
+    {
+      "run": "execute store success score #i178_barrel_full t store result score #r178_barrel_full t if data block 7 90 10 Items[0].components"
+    },
+    {
+      "run": "execute store success score #u178_barrel_full t unless data block 7 90 10 Items[0].components"
+    },
+    {
+      "run": "execute store success score #i179_barrel_full t store result score #r179_barrel_full t if data block 7 90 10 lock"
+    },
+    {
+      "run": "execute store success score #u179_barrel_full t unless data block 7 90 10 lock"
+    },
+    {
+      "run": "scoreboard players set #r180_hopper_empty t -9"
+    },
+    {
+      "run": "execute store success score #w180_hopper_empty t store result score #r180_hopper_empty t run data modify block 1 90 1 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r181_hopper_empty t -9"
+    },
+    {
+      "run": "execute store success score #w181_hopper_empty t store result score #r181_hopper_empty t run data modify block 1 90 1 Items set value []"
+    },
+    {
+      "run": "execute store success score #i182_hopper_empty t store result score #r182_hopper_empty t if data block 1 90 1 Items"
+    },
+    {
+      "run": "execute store success score #u182_hopper_empty t unless data block 1 90 1 Items"
+    },
+    {
+      "run": "execute store success score #i183_hopper_empty t store result score #r183_hopper_empty t if data block 1 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #u183_hopper_empty t unless data block 1 90 1 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r184_hopper_some t -9"
+    },
+    {
+      "run": "execute store success score #w184_hopper_some t store result score #r184_hopper_some t run data modify block 4 90 1 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r185_hopper_some t -9"
+    },
+    {
+      "run": "execute store success score #w185_hopper_some t store result score #r185_hopper_some t run data modify block 4 90 1 Items set value []"
+    },
+    {
+      "run": "execute store success score #i186_hopper_some t store result score #r186_hopper_some t if data block 4 90 1 Items"
+    },
+    {
+      "run": "execute store success score #u186_hopper_some t unless data block 4 90 1 Items"
+    },
+    {
+      "run": "execute store success score #i187_hopper_some t store result score #r187_hopper_some t if data block 4 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #u187_hopper_some t unless data block 4 90 1 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r188_hopper_full t -9"
+    },
+    {
+      "run": "execute store success score #w188_hopper_full t store result score #r188_hopper_full t run data modify block 7 90 1 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r189_hopper_full t -9"
+    },
+    {
+      "run": "execute store success score #w189_hopper_full t store result score #r189_hopper_full t run data modify block 7 90 1 Items set value []"
+    },
+    {
+      "run": "execute store success score #i190_hopper_full t store result score #r190_hopper_full t if data block 7 90 1 Items"
+    },
+    {
+      "run": "execute store success score #u190_hopper_full t unless data block 7 90 1 Items"
+    },
+    {
+      "run": "execute store success score #i191_hopper_full t store result score #r191_hopper_full t if data block 7 90 1 Items[0]"
+    },
+    {
+      "run": "execute store success score #u191_hopper_full t unless data block 7 90 1 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r192_dispenser_empty t -9"
+    },
+    {
+      "run": "execute store success score #w192_dispenser_empty t store result score #r192_dispenser_empty t run data modify block 1 90 4 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r193_dispenser_empty t -9"
+    },
+    {
+      "run": "execute store success score #w193_dispenser_empty t store result score #r193_dispenser_empty t run data modify block 1 90 4 Items set value []"
+    },
+    {
+      "run": "execute store success score #i194_dispenser_empty t store result score #r194_dispenser_empty t if data block 1 90 4 Items"
+    },
+    {
+      "run": "execute store success score #u194_dispenser_empty t unless data block 1 90 4 Items"
+    },
+    {
+      "run": "execute store success score #i195_dispenser_empty t store result score #r195_dispenser_empty t if data block 1 90 4 Items[0]"
+    },
+    {
+      "run": "execute store success score #u195_dispenser_empty t unless data block 1 90 4 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r196_dispenser_some t -9"
+    },
+    {
+      "run": "execute store success score #w196_dispenser_some t store result score #r196_dispenser_some t run data modify block 4 90 4 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r197_dispenser_some t -9"
+    },
+    {
+      "run": "execute store success score #w197_dispenser_some t store result score #r197_dispenser_some t run data modify block 4 90 4 Items set value []"
+    },
+    {
+      "run": "execute store success score #i198_dispenser_some t store result score #r198_dispenser_some t if data block 4 90 4 Items"
+    },
+    {
+      "run": "execute store success score #u198_dispenser_some t unless data block 4 90 4 Items"
+    },
+    {
+      "run": "execute store success score #i199_dispenser_some t store result score #r199_dispenser_some t if data block 4 90 4 Items[0]"
+    },
+    {
+      "run": "execute store success score #u199_dispenser_some t unless data block 4 90 4 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r200_barrel_empty t -9"
+    },
+    {
+      "run": "execute store success score #w200_barrel_empty t store result score #r200_barrel_empty t run data modify block 1 90 10 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r201_barrel_empty t -9"
+    },
+    {
+      "run": "execute store success score #w201_barrel_empty t store result score #r201_barrel_empty t run data modify block 1 90 10 Items set value []"
+    },
+    {
+      "run": "execute store success score #i202_barrel_empty t store result score #r202_barrel_empty t if data block 1 90 10 Items"
+    },
+    {
+      "run": "execute store success score #u202_barrel_empty t unless data block 1 90 10 Items"
+    },
+    {
+      "run": "execute store success score #i203_barrel_empty t store result score #r203_barrel_empty t if data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u203_barrel_empty t unless data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r204_barrel_full t -9"
+    },
+    {
+      "run": "execute store success score #w204_barrel_full t store result score #r204_barrel_full t run data modify block 7 90 10 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r205_barrel_full t -9"
+    },
+    {
+      "run": "execute store success score #w205_barrel_full t store result score #r205_barrel_full t run data modify block 7 90 10 Items set value []"
+    },
+    {
+      "run": "execute store success score #i206_barrel_full t store result score #r206_barrel_full t if data block 7 90 10 Items"
+    },
+    {
+      "run": "execute store success score #u206_barrel_full t unless data block 7 90 10 Items"
+    },
+    {
+      "run": "execute store success score #i207_barrel_full t store result score #r207_barrel_full t if data block 7 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u207_barrel_full t unless data block 7 90 10 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r208_shulker_empty t -9"
+    },
+    {
+      "run": "execute store success score #w208_shulker_empty t store result score #r208_shulker_empty t run data modify block 1 90 16 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r209_shulker_empty t -9"
+    },
+    {
+      "run": "execute store success score #w209_shulker_empty t store result score #r209_shulker_empty t run data modify block 1 90 16 Items set value []"
+    },
+    {
+      "run": "execute store success score #i210_shulker_empty t store result score #r210_shulker_empty t if data block 1 90 16 Items"
+    },
+    {
+      "run": "execute store success score #u210_shulker_empty t unless data block 1 90 16 Items"
+    },
+    {
+      "run": "execute store success score #i211_shulker_empty t store result score #r211_shulker_empty t if data block 1 90 16 Items[0]"
+    },
+    {
+      "run": "execute store success score #u211_shulker_empty t unless data block 1 90 16 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r212_shulker_some t -9"
+    },
+    {
+      "run": "execute store success score #w212_shulker_some t store result score #r212_shulker_some t run data modify block 4 90 16 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r213_shulker_some t -9"
+    },
+    {
+      "run": "execute store success score #w213_shulker_some t store result score #r213_shulker_some t run data modify block 4 90 16 Items set value []"
+    },
+    {
+      "run": "execute store success score #i214_shulker_some t store result score #r214_shulker_some t if data block 4 90 16 Items"
+    },
+    {
+      "run": "execute store success score #u214_shulker_some t unless data block 4 90 16 Items"
+    },
+    {
+      "run": "execute store success score #i215_shulker_some t store result score #r215_shulker_some t if data block 4 90 16 Items[0]"
+    },
+    {
+      "run": "execute store success score #u215_shulker_some t unless data block 4 90 16 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r216_furnace_empty t -9"
+    },
+    {
+      "run": "execute store success score #w216_furnace_empty t store result score #r216_furnace_empty t run data modify block 1 90 19 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r217_furnace_empty t -9"
+    },
+    {
+      "run": "execute store success score #w217_furnace_empty t store result score #r217_furnace_empty t run data modify block 1 90 19 Items set value []"
+    },
+    {
+      "run": "execute store success score #i218_furnace_empty t store result score #r218_furnace_empty t if data block 1 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u218_furnace_empty t unless data block 1 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i219_furnace_empty t store result score #r219_furnace_empty t if data block 1 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u219_furnace_empty t unless data block 1 90 19 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r220_brewing_some t -9"
+    },
+    {
+      "run": "execute store success score #w220_brewing_some t store result score #r220_brewing_some t run data modify block 10 90 19 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r221_brewing_some t -9"
+    },
+    {
+      "run": "execute store success score #w221_brewing_some t store result score #r221_brewing_some t run data modify block 10 90 19 Items set value []"
+    },
+    {
+      "run": "execute store success score #i222_brewing_some t store result score #r222_brewing_some t if data block 10 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u222_brewing_some t unless data block 10 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i223_brewing_some t store result score #r223_brewing_some t if data block 10 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u223_brewing_some t unless data block 10 90 19 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r224_locked t -9"
+    },
+    {
+      "run": "execute store success score #w224_locked t store result score #r224_locked t run data modify block 31 90 19 Items set value []"
+    },
+    {
+      "run": "scoreboard players set #r225_locked t -9"
+    },
+    {
+      "run": "execute store success score #w225_locked t store result score #r225_locked t run data modify block 31 90 19 Items set value []"
+    },
+    {
+      "run": "execute store success score #i226_locked t store result score #r226_locked t if data block 31 90 19 Items"
+    },
+    {
+      "run": "execute store success score #u226_locked t unless data block 31 90 19 Items"
+    },
+    {
+      "run": "execute store success score #i227_locked t store result score #r227_locked t if data block 31 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #u227_locked t unless data block 31 90 19 Items[0]"
+    },
+    {
+      "run": "execute store success score #i228_locked t store result score #r228_locked t if data block 31 90 19 lock"
+    },
+    {
+      "run": "execute store success score #u228_locked t unless data block 31 90 19 lock"
+    },
+    {
+      "run": "scoreboard players set #r229_other t -9"
+    },
+    {
+      "run": "execute store success score #w229_other t store result score #r229_other t run data modify block 1 90 10 Items append value {Slot:3b,id:\"minecraft:apple\",count:1}"
+    },
+    {
+      "run": "execute store success score #i230_other t store result score #r230_other t if data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u230_other t unless data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #i231_other t store result score #r231_other t if data block 1 90 10 Items[1]"
+    },
+    {
+      "run": "execute store success score #u231_other t unless data block 1 90 10 Items[1]"
+    },
+    {
+      "run": "scoreboard players set #r232_other t -9"
+    },
+    {
+      "run": "execute store success score #w232_other t store result score #r232_other t run data modify block 1 90 10 Items set value []"
+    },
+    {
+      "run": "execute store success score #i233_other t store result score #r233_other t if data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u233_other t unless data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r234_other t -9"
+    },
+    {
+      "run": "execute store success score #w234_other t store result score #r234_other t run data modify block 1 90 10 Items set value [{Slot:3b,id:\"minecraft:apple\",count:1}]"
+    },
+    {
+      "run": "execute store success score #i235_other t store result score #r235_other t if data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u235_other t unless data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r236_other t -9"
+    },
+    {
+      "run": "execute store success score #w236_other t store result score #r236_other t run data remove block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #i237_other t store result score #r237_other t if data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "execute store success score #u237_other t unless data block 1 90 10 Items[0]"
+    },
+    {
+      "run": "scoreboard players set #r238_stone t -9"
+    },
+    {
+      "run": "execute store success score #w238_stone t store result score #r238_stone t run data modify block 25 90 19 Items set value []"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t"
+  ]
+}

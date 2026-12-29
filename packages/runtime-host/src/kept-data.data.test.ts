@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 type Fake = {id: string; typeId: string; isValid: boolean; properties: Map<string, unknown>; tags: Set<string>; refuse?: string | undefined; [key: string]: unknown};
-const fake = vi.hoisted(() => ({entities: new Map<string, unknown>(), reads: 0}));
+const fake = vi.hoisted(() => ({entities: new Map<string, unknown>(), reads: 0, ran: (): void => {}}));
 vi.mock("@minecraft/server", () => ({
   DisplaySlotId: {}, ScoreboardIdentityType: {}, GameMode: {}, BlockPermutation: {}, TextPrimitive: class {},
   system: {currentTick: 0},
@@ -17,7 +17,7 @@ import type { Entity } from "@minecraft/server";
 import { defaultExecutionBudget, executeCommand, functionCall, nbt, type LineClosures, type CommandIR, type EntityFieldUpdate, type NbtCompound } from "@je2be/core/host";
 import { defaultExecutionContext, parseSnbt } from "@je2be/core";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
-import { writeCustomData } from "./entity-nbt.ts";
+import { readEntityField, writeCustomData } from "./entity-nbt.ts";
 import { RuntimeSession } from "./host.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { reuseChecker, type ReuseCounts } from "./probe/reuse-compare.ts";
@@ -34,7 +34,7 @@ const id = (n: number) => String(-(2 ** 32) + n);
 function add(n: number, typeId: string, data?: string): Fake {
   const properties = new Map<string, unknown>(), tags = new Set(["a"]);
   const entity: Fake = {
-    id: id(n), typeId, properties, tags, isValid: true, location: {x: n, y: 0, z: 0}, dimension: {id: "minecraft:overworld", isChunkLoaded: () => true},
+    id: id(n), typeId, properties, tags, isValid: true, runCommand: () => { fake.ran(); return {successCount: 1}; }, kill: () => { entity.isValid = false; return fake.entities.delete(entity.id); }, location: {x: n, y: 0, z: 0}, dimension: {id: "minecraft:overworld", isChunkLoaded: () => true},
     getComponent: () => undefined, getRotation: () => ({x: 0, y: 0}), getTags: () => [...tags],
     addTag: (tag: string) => entity.refuse !== "tag" && !!tags.add(tag), removeTag: (tag: string) => tags.delete(tag),
     getDynamicProperty: (key: string) => { fake.reads++; return properties.get(key); },
@@ -48,18 +48,20 @@ function add(n: number, typeId: string, data?: string): Fake {
   return entity;
 }
 
-let reports: string[], counts: ReuseCounts;
+let reports: string[], counts: ReuseCounts, warned: string[];
+const open = new Set<RuntimeSession>();
 beforeEach(() => {
-  fake.entities.clear(); fake.reads = 0; reports = [];
+  fake.entities.clear(); fake.reads = 0; reports = []; warned = [];
   const checker = reuseChecker(message => reports.push(message));
   probeHooks.reuse = checker.observer; counts = checker.counts;
 });
-afterEach(() => { delete probeHooks.reuse; delete probeHooks.closures; });
+afterEach(() => { for (const session of open) session.endTick(); open.clear(); delete probeHooks.reuse; delete probeHooks.closures; });
 
 function start(closures: boolean) {
   probeHooks.closures = closures;
-  const session = new RuntimeSession(undefined, undefined, {continueOnUnsupported: true});
+  const session = new RuntimeSession(undefined, command => /^(?:time|say) /.test(command) ? {command, completion: "synchronous"} : undefined, {continueOnUnsupported: true, warn: message => warned.push(message)});
   session.beginTick();
+  open.add(session);
   let ran = 0;
   /** Runs the lines as one function, as the entity `n`. */
   const run = (n: number, ...lines: string[]) => {
@@ -109,24 +111,89 @@ it.each(both)("reads what the lines before wrote to a %s (closures: %s)", (type,
   expect(counts.hits["entity data"]).toBeGreaterThan(5);
 });
 
-it.each(both)("reads the old data of a %s after a write that failed, wherever it stopped (closures: %s)", (type, closures) => {
+it.each(both)("reads the old data of a %s after a write that failed (closures: %s)", (type, closures) => {
   const entity = add(1, type, "{a:1}");
   const {session, read, write} = start(closures);
-  // In the chunks or the commit of the write, or in the tags after it, when the data is put back.
-  for (const refuse of ["tag", ":0:", ":1:", "_nbt"]) for (const warm of [true, false]) {
-    write(1, {data: compound("{a:1}")});
-    if (!warm) { session.endTick(); session.beginTick(); }
-    entity.refuse = refuse;
-    const {success} = write(1, {data: compound("{a:2}"), tags: ["a", "x"]});
+  const infinite = nbt.compound({l: nbt.list("double", [nbt.double(Infinity)])});
+  for (const warm of [true, false]) for (const update of [{data: compound("{a:2}"), tags: ["a", "x"]}, {data: infinite}]) {
+    if (warm) read(1);
+    entity.refuse = "tag";
+    expect(write(1, update)).toMatchObject({success: false});
     entity.refuse = undefined;
-    entity.tags.delete("x");
     const kept = read(1);
     session.endTick();
-    expect(kept, refuse).toEqual(read(1));
+    expect([kept, read(1)]).toEqual([{value: compound("{a:1}")}, {value: compound("{a:1}")}]);
     session.beginTick();
-    if (refuse === "tag" || refuse === "_nbt") expect([success, kept]).toEqual([false, {value: compound("{a:1}")}]);
+  }
+  expect([reports, warned]).toEqual([[], []]);
+});
+
+it.each(both)("keeps the old data of a %s that Bedrock does not take at the end of the tick, and says so once (closures: %s)", (type, closures) => {
+  const entity = add(1, type, "{a:1}"); add(2, type, "{a:1}");
+  const {session, read, write} = start(closures);
+  for (const refuse of [":0:", ":1:", "_nbt"]) {
+    for (const n of [1, 2]) write(n, {data: compound("{a:1}")});
+    session.endTick(); session.beginTick();
+    for (const n of [1, 2]) expect(write(n, {data: compound("{a:2}")})).toMatchObject({success: true});
+    entity.refuse = refuse;
+    session.endTick();
+    entity.refuse = undefined;
+    // One of the two generations is in use, so a refused chunk may not be one that is written.
+    const old = [compound("{a:1}"), compound("{a:2}")].map(value => ({value}));
+    expect(old).toContainEqual(read(1));
+    if (refuse === "_nbt") expect(read(1)).toEqual(old[0]);
+    expect(read(2)).toEqual(old[1]);
+    session.beginTick();
   }
   expect(reports).toEqual([]);
+  expect(warned.length).toBeGreaterThan(0);
+  for (const line of warned) expect(line).toMatch(/^\[je2be\] STORE_FAILED command: data of entity \S+: Error: refused$/);
+});
+
+/** What the properties hold: a new ID each time, for which nothing is kept. */
+let looks = 0;
+const stored = (entity: Fake) => readEntityField({...entity, id: `look ${++looks}`} as unknown as Entity, "data");
+
+it.each(both)("writes the properties of a %s once per tick, and before anything that could miss them (closures: %s)", (type, closures) => {
+  const entity = add(1, type, "{a:1}"), other = add(2, type, "{a:1}");
+  const {session, run} = start(closures), {setDynamicProperty} = entity;
+  let writes = 0;
+  entity.setDynamicProperty = (key: string, value: unknown) => { writes++; (setDynamicProperty as (...args: unknown[]) => void)(key, value); };
+  const set = (a: number) => run(1, `data modify entity @s data.a set value ${a}`), value = (a: number) => ({value: compound(`{a:${a}}`)});
+  for (let a = 2; a < 10; a++) set(a);
+  run(1, "tag @s add b", "scoreboard objectives add o dummy", "scoreboard players set x o 1", "data modify storage t:o v set from entity @s data");
+  expect([writes, stored(entity)]).toEqual([0, value(1)]);
+  session.endTick();
+  expect(stored(entity)).toEqual(value(9));
+  expect(writes).toBe(3);
+  writes = 0;
+  session.beginTick(); session.endTick();
+  expect(writes).toBe(0);
+  session.beginTick();
+  // A host operation that could unload it, or run what reads its properties.
+  set(10);
+  session.state.host!.killEntity!(other.id);
+  expect(stored(entity)).toEqual(value(10));
+  // Commands of Bedrock's: one that says something, and any other.
+  const seen: unknown[] = [];
+  fake.ran = () => { seen.push(stored(entity)); };
+  set(11);
+  run(1, "say a", "time set 1");
+  fake.ran = () => {};
+  expect(seen).toEqual([value(10), value(11)]);
+  set(12);
+  expect(() => { try { throw Error("stopped"); } finally { session.endTick(); } }).toThrow("stopped");
+  expect(stored(entity)).toEqual(value(12));
+  expect(reports).toEqual([]);
+});
+
+it("reports a value that was edited after it was written, and before it reached the properties", () => {
+  add(1, "je2be:marker", "{a:1}");
+  const {session, write} = start(true), data = compound("{a:2}");
+  write(1, {data});
+  data.value.set("a", nbt.int(3));
+  session.endTick();
+  expect(reports).toEqual([expect.stringMatching(/^entity data \S+ at .*: \.value\.a\.value kept 3, read again 2$/)]);
 });
 
 it.each(both)("does not read a %s that is gone, and reads the one that replaced it (closures: %s)", (type, closures) => {

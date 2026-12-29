@@ -25,12 +25,18 @@ const omitsEmptyItems = (block: Block) => block.typeId.endsWith("shulker_box");
 /** The Bedrock slot of each Java slot, where the two editions order them differently. */
 const slotOrder = new Map([["minecraft:brewing_stand", [1, 2, 3, 0, 4]]]);
 
-type Slots = {size: number; get(slot: number): ItemStack | undefined; set(slot: number, stack: ItemStack | undefined): void};
-function javaSlots(block: Block): Slots | undefined {
-  const container: Container | undefined = withoutItems.has(block.typeId) ? undefined : block.getComponent("minecraft:inventory")?.container;
+/** The container that Java shows as `Items`. */
+function itemContainer(block: Block): Container | undefined {
+  const container = withoutItems.has(block.typeId) ? undefined : block.getComponent("minecraft:inventory")?.container;
   // Java stores each half of a double chest separately. Which half Bedrock puts first depends on the order the halves
   // were placed in, which the Script API does not tell (#889).
-  if (!container || container.size > 27) return;
+  return container && container.size <= 27 ? container : undefined;
+}
+
+type Slots = {size: number; get(slot: number): ItemStack | undefined; set(slot: number, stack: ItemStack | undefined): void};
+function javaSlots(block: Block): Slots | undefined {
+  const container = itemContainer(block);
+  if (!container) return;
   const order = slotOrder.get(block.typeId);
   const native = (slot: number) => order?.[slot] ?? slot;
   return {size: container.size, get: slot => container.getItem(native(slot)), set: (slot, stack) => container.setItem(native(slot), stack)};
@@ -49,6 +55,15 @@ export const blockNbtStore: NonNullable<ExecutionHost["blockNbtStore"]> = (dimen
   if (!sign) return fail("block NBT store target is not a sign");
   return value => { sign.setWaxed(Number(value.value) !== 0); return saved; };
 };
+
+/** The length of the `Items` that `virtual` below gives, false where it leaves out the list of an empty container (#1876). */
+function countItems(dimension: string, position: Position): number | false | undefined {
+  const block = at(dimension, position);
+  const container = block && block.typeId !== bookshelfType ? itemContainer(block) : undefined;
+  if (!container || awaitsLoot(block!)) return;
+  const count = container.size - container.emptySlotsCount;
+  return count || !omitsEmptyItems(block!) ? count : false;
+}
 
 export function blockNbt(itemIds: ReadonlyMap<string, string>) {
   const {entry, stackFor} = stackEditor(itemIds, "block");
@@ -179,7 +194,7 @@ export function blockNbt(itemIds: ReadonlyMap<string, string>) {
     return edit(dimension, position, fill, format, placement.bedrockBlocks);
   }
 
-  return {virtual, edit, place, read: (dimension: string, position: Position): BlockNbtRead => {
+  return {virtual, edit, place, count: countItems, read: (dimension: string, position: Position): BlockNbtRead => {
     const block = at(dimension, position);
     try { return block && virtual(block, position); } catch (error) {
       if (error instanceof UnreadablePot || error instanceof UnreadableMovingBlock) return fail(error.message);
