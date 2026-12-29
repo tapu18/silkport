@@ -12,6 +12,7 @@ import {
 import { dimensionId, entityTarget, findEntity, hasTag, scoreHolder, selectRuntimeEntities, type EntityHint, type ExecutionContext, type ExecutionHost, type FunctionLine, type Position, type Rotation, type RuntimeEntity } from "./context.ts";
 import { nativeBlockConditionSource } from "./execute-steps.ts";
 import type { ExecutionResult } from "./index.ts";
+import type { Expansion } from "./macro-expansions.ts";
 import { copyPlainNbt, setNbtPath, type ListOptions } from "./nbt-mutation.ts";
 import { getNbtPath } from "./nbt-path.ts";
 import { ambiguousBlock, blockCandidates, isRuntimeSetblock, namesBlock } from "./world.ts";
@@ -286,7 +287,8 @@ class Assembler {
   private drop!: Abort;
   constructor(owner: LineClosures, rt: ClosureRuntime, id: string) { this.owner = owner; this.rt = rt; this.id = id; }
 
-  function(lines: readonly CommandIR[], numbers: readonly number[] | undefined): FunctionBody {
+  /** `stored` has the lines before macro arguments were filled in, when they were. */
+  function(lines: readonly CommandIR[], numbers: readonly number[] | undefined, stored = lines): FunctionBody {
     const {rt, id} = this, {state} = rt, sites: Site[] = [], body: Value[] = [], interpreted: boolean[] = [], kinds: [LineKind, string?][] = [];
     let returns = false;
     for (const [index, ir] of lines.entries()) {
@@ -310,7 +312,7 @@ class Assembler {
     const count = body.length;
     const observed: FunctionBody = (c, d) => {
       for (let i = 0; i < count; i++) {
-        const site = sites[i]!, observer = state.lines!, kept = observer.enter(site.ir, c, true, id, site.origin.line);
+        const site = sites[i]!, observer = state.lines!, kept = observer.enter(site.ir, c, stored[i] === site.ir, id, site.origin.line);
         let result: R;
         rt.passed = rt.returned = false;
         rt.forget();
@@ -831,6 +833,8 @@ export class LineClosures implements FunctionClosures {
   readonly kinds: Record<LineKind, number> = {full: 0, native: 0, family: 0, term: 0, line: 0};
   readonly reasons: Record<string, number> = {};
   assembled = 0;
+  /** Expansions of macro functions, of which one function can have many. */
+  expansions = 0;
   /** Functions that are always interpreted. */
   readonly refused = new Map<string, string>();
   /** Entries from the interpreter. */
@@ -839,15 +843,17 @@ export class LineClosures implements FunctionClosures {
   private rt: ClosureRuntime | undefined;
   private version = -1;
   private slots = new Map<string, Slot>();
+  /** Null for one that the interpreter has to run. */
+  private bodies = new WeakMap<Expansion, FunctionBody | null>();
 
   constructor(state: RuntimeState, depth = CLOSURE_DEPTH) { this.state = state; this.depth = depth; }
 
-  run(id: string, execution: Execution, context: C, depth: number): Outcome | undefined {
+  run(id: string, execution: Execution, context: C, depth: number, expansion?: Expansion): Outcome | undefined {
     const {state} = this;
     // Without `unsupportedLine`, an unsupported line stops its callers too.
     if (depth > this.depth || !state.host?.unsupportedLine) return;
     if (this.rt?.host !== state.host || this.version !== state.functions.version) this.reset();
-    const rt = this.rt!, body = this.slot(id).body ??= this.assemble(id);
+    const rt = this.rt!, body = expansion ? this.expanded(expansion) : this.slot(id).body ??= this.assemble(id);
     if (!body) return;
     this.entered++;
     // A Bedrock implementation that a closure called can start another execution.
@@ -862,6 +868,7 @@ export class LineClosures implements FunctionClosures {
     this.rt = new ClosureRuntime(this.state);
     this.version = this.state.functions.version;
     this.slots = new Map();
+    this.bodies = new WeakMap();
     this.refused.clear();
   }
   count(kind: LineKind, reason?: string): void { this.kinds[kind]++; if (reason) this.reasons[reason] = (this.reasons[reason] ?? 0) + 1; }
@@ -884,5 +891,22 @@ export class LineClosures implements FunctionClosures {
       return body;
     }
     catch (error) { if (error instanceof Unsupported) return refuse(error.message); throw error; }
+  }
+  private expanded(expansion: Expansion): FunctionBody | undefined {
+    // Assembling costs about as much as the first interpretation, but leaves more behind (docs/findings/08-性能/1856-macro-expansions.md).
+    if (!expansion.kept) return;
+    let body = this.bodies.get(expansion);
+    if (body === undefined) {
+      const {id, lines, numbers, stored} = expansion;
+      try {
+        body = new Assembler(this, this.rt!, id).function(lines, numbers, stored);
+        this.expansions++;
+      } catch (error) {
+        if (!(error instanceof Unsupported)) throw error;
+        body = null;
+      }
+      this.bodies.set(expansion, body);
+    }
+    return body ?? undefined;
   }
 }

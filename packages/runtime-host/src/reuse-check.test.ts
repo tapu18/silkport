@@ -15,7 +15,7 @@ vi.mock("@minecraft/server", () => {
     },
   };
 });
-import { nbt, serializeStorage, type Block } from "@je2be/core/host";
+import { nbt, serializeStorage, type Block, type CommandIR, type Expansion } from "@je2be/core/host";
 import { BlockReads } from "./block-reads.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
 import { EntityRoster } from "./entity-roster.ts";
@@ -129,6 +129,19 @@ it("reports a score that Bedrock changed behind the session", () => {
   session.syncScores();
   expect(reports).toEqual([expect.stringMatching(/^scores o at .*: \.#x kept 1, read again 2$/)]);
   expect(session.state.scores.get("#x", "o")).toBe(1);
+});
+
+it("reports expanded macro lines that a caller changed", () => {
+  const {state} = new RuntimeSession(), source = "$say $(x)", value = {kind: "word", value: "$(x)"} as const;
+  const stored: CommandIR[] = [{source, context: [], command: {name: "say", nodes: [{kind: "argument", name: "message", start: 5, end: 9, value}]},
+    macro: {version: "26.3", textFormat: "snbt", arguments: [{start: 5, end: 9, parser: "brigadier:string", properties: {type: "word"}, parts: [{key: "x"}]}]}} as CommandIR];
+  state.functions.set("a:m", stored);
+  const expand = () => state.macros.expand("a:m", stored, undefined, nbt.compound({x: nbt.string("hi")})) as Expansion;
+  expand(); expand();
+  expect([reports, counts]).toEqual([[], {hits: {"macro lines": 1}, mismatches: 0}]);
+  (expand().lines[0] as {source: string}).source = "say ho";
+  expand();
+  expect(reports).toEqual([expect.stringMatching(/^macro lines a:m at .*: \.0\.source kept "say ho", read again "\$say hi"$/)]);
 });
 
 it("reads nothing again without the observer", () => {

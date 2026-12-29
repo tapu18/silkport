@@ -319,6 +319,8 @@ export class RuntimeSession {
     };
     state.lines = this.skips = probeHooks.skip?.(state, this.roster);
     if (probeHooks.closures !== false) state.closures = new LineClosures(state);
+    const {reuse} = probeHooks;
+    if (reuse) state.macros.verify = (id, kept, again) => reuse.hit("macro lines", id, kept, again);
   }
   get isConsistent(): boolean { return this.consistent; }
   /** Run one tick's work: between `beginTick` and `endTick`, BE changes only through this session (#770). */

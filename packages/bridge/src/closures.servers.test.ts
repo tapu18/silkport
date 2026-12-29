@@ -18,7 +18,10 @@ const recursion: Record<string, (next: string) => string> = {
   steps: next => `execute ${steps} run ${next}`,
   interpreted: next => `execute as @e[tag=one] facing 0 0 0 run ${next}`,
   returning: next => `execute ${steps} run return run execute ${steps} run ${next}`,
+  macro: next => `$execute ${steps} if score #one deep matches $(n) run ${next} {n:$(n)}`,
 };
+/** 引数付きで呼ぶ関数（#1856）。どの段も同じ引数なので、展開は 1 回だけになる。 */
+const args = (name: string, value: string) => name === "macro" ? ` {n:${value}}` : "";
 const names = Object.keys(recursion);
 
 it("gives the scores of the interpreter, also at the depth limit, and is on unless switched off", async () => {
@@ -30,8 +33,8 @@ it("gives the scores of the interpreter, also at the depth limit, and is on unle
       functions: {
         "deep:tick": ["scoreboard players add #ticks deep 1", "scoreboard players set #one deep 1", ...names.map(name => `execute if score #ticks deep matches 20 run function deep:start_${name}`),
           "scoreboard players add #ran deep 1", "execute if score #ticks deep matches 100.. run function deep:forever"],
-        ...Object.fromEntries(names.flatMap(name => [[`deep:start_${name}`, [`function deep:${name}`, `scoreboard players set #after_${name} deep 1`]],
-          [`deep:${name}`, [`scoreboard players add #${name} deep 1`, `execute if score #${name} deep matches ..${DEPTH / 2 - 1} run function deep:next_${name}`]], [`deep:next_${name}`, [recursion[name]!(`function deep:${name}`)]]])),
+        ...Object.fromEntries(names.flatMap(name => [[`deep:start_${name}`, [`function deep:${name}${args(name, "1")}`, `scoreboard players set #after_${name} deep 1`]],
+          [`deep:${name}`, [`scoreboard players add #${name} deep 1`, `${name === "macro" ? "$" : ""}execute if score #${name} deep matches ..${DEPTH / 2 - 1} run function deep:next_${name}${args(name, "$(n)")}`]], [`deep:next_${name}`, [recursion[name]!(`function deep:${name}`)]]])),
         "deep:forever": ["scoreboard players add #forever deep 1", `execute ${steps} run function deep:forever`],
       },
       functionTags: { "minecraft:tick": { values: ["deep:tick"] } },
@@ -61,7 +64,7 @@ it("gives the scores of the interpreter, also at the depth limit, and is on unle
     expect(closures.stopped).toBe(interpreted.stopped);
     // The probe of `closures: true` only reads the counts, so this is what a converted world does by itself.
     const counts = closures.counts as ClosureCounts;
-    expect(counts).toMatchObject({ on: true, assembled: 2 + 3 * names.length, refused: {} });
+    expect(counts).toMatchObject({ on: true, assembled: 2 + 3 * names.length - 2, expansions: 2, macros: { made: 2, reused: DEPTH - 3 }, refused: {} });
     expect(counts.entered).toBeGreaterThan(40);
   } finally {
     logged.mockRestore();
