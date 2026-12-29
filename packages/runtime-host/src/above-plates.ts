@@ -4,6 +4,7 @@ import { position, writtenBounds } from "./block-writes.ts";
 import { placeText } from "./display.ts";
 import { attempt } from "./host-result.ts";
 import { entityBox } from "./interaction.ts";
+import { isPendingId } from "./pending-markers.ts";
 
 // Java's markers, displays, interactions and item frames press no pressure plate and trip no wire. In Bedrock every entity
 // does, whatever its definition says (#1763, docs/findings/04-Script-API/1763-pressure-plates.md). So a stand-in whose place is in
@@ -65,7 +66,8 @@ function liftAt(entity: Entity, {x, y, z}: Vector3): number {
 
 /** Call after something placed or moved the entity, or changed the block it is in. */
 export function settleAbovePlates(entity: Entity): void {
-  if (!isStandIn(entity.typeId)) return;
+  // A marker that waits for its spawn presses nothing, and is settled after it.
+  if (!isStandIn(entity.typeId) || isPendingId(entity.id)) return;
   const at = javaLocation(entity), floor = Math.floor(at.y);
   const sunk = inVoid(entity.dimension, at.y) && !isFrame(entity.typeId);
   const above = sunk ? lowest(entity.dimension) : at.y - floor < lifts.wire ? Math.max(at.y, floor + liftAt(entity, at)) : at.y;

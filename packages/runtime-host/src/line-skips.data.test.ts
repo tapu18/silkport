@@ -22,7 +22,7 @@ vi.mock("@minecraft/server", () => {
       scoreboard: {getObjectiveAtDisplaySlot: () => undefined, clearObjectiveAtDisplaySlot: () => undefined,
         getObjective: (id: string) => ({id, getParticipants: () => [], getScores: () => [], getScore: () => undefined, setScore: () => {}, addScore: () => {}, removeParticipant: () => true})},
       getEntity: (id: string) => live().find(e => e.id === id),
-      getDimension: (id: string) => ({id: `minecraft:${id}`, isChunkLoaded: () => true, runCommand,
+      getDimension: (id: string) => ({id: `minecraft:${id}`, isChunkLoaded: () => true, runCommand, heightRange: {min: -64, max: 320}, spawnEntity: (_: string, at: Fake["location"]) => (fake as unknown as {spawn(at: Fake["location"]): Fake}).spawn(at),
         getBlock: () => ({typeId: `minecraft:${fake.block}`, matches: (name: string) => name.replace("minecraft:", "") === fake.block, isWaterlogged: false, getComponent: () => undefined, permutation: {getAllStates: () => ({})}}),
         getEntities: ({tags = []}: {tags?: string[]} = {}) => live().filter(e => e.dimension.id === `minecraft:${id}` && tags.every(t => e.tags.has(t)))}),
     },
@@ -45,6 +45,10 @@ const add = (...tags: string[]): Fake => {
   fake.entities.push(entity);
   return entity;
 };
+Object.assign(fake, {spawn: (at: Fake["location"]) => {
+  const entity: Fake = Object.assign(add(), {location: at, setDynamicProperty: () => {}, setRotation: () => {}, teleport: (to: Fake["location"]) => { entity.location = to; }, kill: () => { entity.isValid = false; fake.entities = fake.entities.filter(e => e !== entity); return true; }});
+  return entity;
+}});
 beforeEach(() => { fake.entities = []; fake.commands.length = 0; fake.block = "stone"; next = 0; });
 
 /** A world whose tick runs `t:main`. */
@@ -52,7 +56,7 @@ function world(functions: Record<string, string[]>, mode?: SkipMode, closures = 
   const reports: string[] = [];
   let skips: LineSkips | undefined;
   const blocks = ({host}: RuntimeState) => { host!.readBlockCandidates = () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]; };
-  if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), report: text => reports.push(text), limits}); };
+  if (mode) probeHooks.skip = (state, roster) => { blocks(state); return skips = new LineSkips(state, {mode, list: hint => roster.select(hint), killed: id => roster.killed(id), report: text => reports.push(text), limits}); };
   probeHooks.closures = closures;
   const state = new RuntimeState();
   for (const name of ["o", "p"]) state.scores.addObjective(name);
@@ -278,3 +282,21 @@ it("gives the same scores, storage, tags and blocks as running every line, for r
   expect(rests).toBeGreaterThan(100);
   expect(checked).toBeGreaterThan(5_000);
 }, 60_000);
+
+it.each([false, true])("does as without it with markers that wait for their spawn, and with those that become entities halfway (closures: %s, #1877)", closures => {
+  const functions = {
+    "t:main": ["summon marker 1 0 1 {Tags:[m]}", "execute as @e[tag=m] run function t:body", "execute if entity @e[tag=m] run scoreboard players add left o 1", "execute if entity @e[tag=kept] run scoreboard players add kept o 1",
+      "summon marker 2 0 1 {Tags:[n]}", "execute as @e[tag=n] run function t:shown", "execute if entity @e[tag=late] run scoreboard players add late o 1", "kill @e[tag=n]", "execute if entity @e[tag=late] run scoreboard players add wrong o 1"],
+    "t:body": ["execute if entity @s[tag=m] run scoreboard players add body o 1", "tp @s 3.5 0 3.5", "execute if entity @e[tag=m,x=3.5,y=0,z=3.5,distance=..0.5] run scoreboard players add moved o 1", "kill @s"],
+    // Bedrock's own command needs the executor, so the function goes on as an entity.
+    "t:shown": ["execute if entity @s[tag=late] run scoreboard players add wrong o 1", "say here", "execute if entity @s[tag=late] run scoreboard players add wrong o 1", "tag @s add late", "execute if entity @s[tag=late] run scoreboard players add seen o 1"],
+  };
+  const w = world(functions, "skip", closures), checked = world(functions, "check", closures);
+  add("kept");
+  for (const one of [w, checked]) {
+    for (let i = 0; i < 6; i++) one.tick();
+    expect(["left", "kept", "body", "moved", "late", "seen", "wrong"].map(one.score)).toEqual([undefined, 6, 6, 6, 6, 6, undefined]);
+    expect(fake.entities).toHaveLength(1);
+  }
+  expect(checked.reports).toEqual([]);
+});
