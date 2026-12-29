@@ -1,0 +1,78 @@
+{
+  "description": "合流とループのチェーンをランタイムで実行する（#463）。各ブロックが動いた回数を数える。same は 1 つのレッドストーンブロックで 2 つの起点が同じ tick に動き（別のコマンドブロックが置く）、後続は 1 回だけ動く（seen はそのときに動いていた起点の数）。apart は別の tick に動き、後続は 2 回動く。loop は 1 周で止まる。late は委譲した setblock の成否を後続が使うので、tick の最後に回るチェーンの合流。both はループの途中の B にも別の起点から入る",
+  "setup": [
+    "scoreboard objectives add cs dummy"
+  ],
+  "actions": [
+    { "commandBlocks": [
+      {"pos": [4, -58, 16], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "execute store success score start5 cs run setblock 5 -58 4 minecraft:redstone_block"},
+      {"pos": [22, -58, 16], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "execute store success score start23 cs run setblock 23 -58 4 minecraft:redstone_block"},
+      {"pos": [4, -58, 4], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "execute store result score same.heads.last cs run scoreboard players add same.heads cs 1"},
+      {"pos": [5, -58, 5], "kind": "impulse", "facing": "west", "alwaysActive": false, "command": "execute store result score same.heads.last cs run scoreboard players add same.heads cs 1"},
+      {"pos": [4, -58, 5], "kind": "chain", "facing": "south", "command": "execute store result score same.J.last cs run scoreboard players add same.J cs 1"},
+      {"pos": [4, -58, 6], "kind": "chain", "facing": "south", "command": "scoreboard players operation same.seen cs = same.heads cs"},
+      {"pos": [4, -58, 7], "kind": "chain", "facing": "south", "command": "execute store result score same.T.last cs run scoreboard players add same.T cs 1"},
+      {"pos": [10, -58, 4], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "execute store result score apart.heads.last cs run scoreboard players add apart.heads cs 1"},
+      {"pos": [11, -58, 5], "kind": "impulse", "facing": "west", "alwaysActive": false, "command": "execute store result score apart.heads.last cs run scoreboard players add apart.heads cs 1"},
+      {"pos": [10, -58, 5], "kind": "chain", "facing": "south", "command": "execute store result score apart.J.last cs run scoreboard players add apart.J cs 1"},
+      {"pos": [10, -58, 6], "kind": "chain", "facing": "south", "command": "scoreboard players operation apart.seen cs = apart.heads cs"},
+      {"pos": [10, -58, 7], "kind": "chain", "facing": "south", "command": "execute store result score apart.T.last cs run scoreboard players add apart.T cs 1"},
+      {"pos": [16, -58, 4], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "execute store result score loop.H.last cs run scoreboard players add loop.H cs 1"},
+      {"pos": [16, -58, 5], "kind": "chain", "facing": "east", "command": "execute store result score loop.A.last cs run scoreboard players add loop.A cs 1"},
+      {"pos": [17, -58, 5], "kind": "chain", "facing": "south", "command": "execute store result score loop.B.last cs run scoreboard players add loop.B cs 1"},
+      {"pos": [17, -58, 6], "kind": "chain", "facing": "west", "command": "execute store result score loop.C.last cs run scoreboard players add loop.C cs 1"},
+      {"pos": [16, -58, 6], "kind": "chain", "facing": "north", "command": "execute store result score loop.D.last cs run scoreboard players add loop.D cs 1"},
+      {"pos": [22, -58, 4], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "execute store result score late.heads.last cs run scoreboard players add late.heads cs 1"},
+      {"pos": [23, -58, 5], "kind": "impulse", "facing": "west", "alwaysActive": false, "command": "execute store result score late.heads.last cs run scoreboard players add late.heads cs 1"},
+      {"pos": [22, -58, 5], "kind": "chain", "facing": "south", "command": "setblock 22 -58 12 minecraft:stone"},
+      {"pos": [22, -58, 6], "kind": "chain", "facing": "south", "conditional": true, "command": "execute store result score late.changed.last cs run scoreboard players add late.changed cs 1"},
+      {"pos": [22, -58, 7], "kind": "chain", "facing": "south", "command": "execute store result score late.T.last cs run scoreboard players add late.T cs 1"},
+      {"pos": [28, -58, 4], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "execute store result score both.H.last cs run scoreboard players add both.H cs 1"},
+      {"pos": [28, -58, 5], "kind": "chain", "facing": "east", "command": "execute store result score both.A.last cs run scoreboard players add both.A cs 1"},
+      {"pos": [29, -58, 5], "kind": "chain", "facing": "south", "command": "execute store result score both.B.last cs run scoreboard players add both.B cs 1"},
+      {"pos": [29, -58, 6], "kind": "chain", "facing": "west", "command": "execute store result score both.C.last cs run scoreboard players add both.C cs 1"},
+      {"pos": [28, -58, 6], "kind": "chain", "facing": "north", "command": "execute store result score both.D.last cs run scoreboard players add both.D cs 1"},
+      {"pos": [30, -58, 5], "kind": "impulse", "facing": "west", "alwaysActive": false, "command": "execute store result score both.H2.last cs run scoreboard players add both.H2 cs 1"}
+    ] }
+  ],
+  "play": [
+    {"run": "setblock 4 -58 15 minecraft:redstone_block"},
+    {"ticks": 10},
+    {"run": "setblock 10 -58 3 minecraft:redstone_block"},
+    {"ticks": 10},
+    {"run": "setblock 12 -58 5 minecraft:redstone_block"},
+    {"ticks": 10},
+    {"run": "setblock 16 -58 3 minecraft:redstone_block"},
+    {"ticks": 10},
+    {"run": "setblock 22 -58 15 minecraft:redstone_block"},
+    {"ticks": 10},
+    {"run": "setblock 28 -58 3 minecraft:redstone_block"},
+    {"ticks": 10},
+    {"run": "setblock 31 -58 5 minecraft:redstone_block"},
+    {"ticks": 10}
+  ],
+  "chainRoute": "runtime",
+  "observe": {
+    "scores": [
+      "cs"
+    ],
+    "blocks": [
+      {
+        "from": [
+          22,
+          -58,
+          12
+        ],
+        "to": [
+          22,
+          -58,
+          12
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.cs",
+    "blocks"
+  ]
+}

@@ -1,4 +1,4 @@
-import { world } from "@minecraft/server";
+import { system, world } from "@minecraft/server";
 import { deserializeCommandIR, SKIPPED, type CommandIR, type ChainOrder, type RuntimeChain, type RuntimeChainBlock, type ExecutionContext, type Position, type Rotation, type CommandResult } from "@je2be/core/host";
 import { bedrockDimension, type RuntimeSession } from "./host.ts";
 import { throwOnBudget, launchDeadline } from "./tick-budget.ts";
@@ -20,6 +20,17 @@ export function loadChains(data: Record<string, RuntimeChain> | undefined): Map<
     });
     return [id, {dimension: chain.dimension, blocks, commands: new Map(chain.nativeCommands), deferred: chain.deferred === true, ...(chain.order ? {order: chain.order} : {})}];
   }));
+}
+
+/** The shared blocks that ran in `tick`. */
+let ran = {tick: -1, blocks: new Set<string>()};
+/** Whether a block that several heads lead to may run: once per tick, for the first chain that reaches it (#463). */
+function claimShared(dimension: string, pos: Position): boolean {
+  if (ran.tick !== system.currentTick) ran = {tick: system.currentTick, blocks: new Set()};
+  const key = `${dimension} ${pos.join(",")}`;
+  if (ran.blocks.has(key)) return false;
+  ran.blocks.add(key);
+  return true;
 }
 
 /**
@@ -56,6 +67,7 @@ export function executeChain(session: RuntimeSession, chain: LoadedChain, launch
       if (!current || current.typeId !== "minecraft:chain_command_block") break;
       if (!block.auto && !current.getRedstonePower()) { previous = skipped; continue; }
       if (block.conditional && ("status" in previous || !previous.success)) { previous = skipped; continue; }
+      if (block.shared && !claimShared(chain.dimension, block.pos)) break;
     }
     // Each original Java command block has its own center and orientation.
     const position: Position = [x + 0.5, y + 0.5, z + 0.5];
