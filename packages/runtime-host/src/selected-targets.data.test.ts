@@ -80,3 +80,13 @@ it("reports a tag that Bedrock rejects", () => {
   (fake.entities[0] as Fake).addTag = () => { throw Error("invalid tag"); };
   expect(run("tag @e[type=pig] add z")).toEqual({success: false, error: "Error: invalid tag"});
 });
+
+it("counts a killed stand-in that tp names, but leaves it in place (#1844)", () => {
+  const marker = add(4, "je2be:marker", "m"), id = marker.id, moved: unknown[] = [];
+  Object.assign(marker, {teleport: (at: unknown) => { moved.push(at); }});
+  expect(run("kill @s", id)).toEqual({success: true, result: 1});
+  for (const line of ["tp @s ~ ~1 ~", "tp ~ ~1 ~", "tp @s ~ ~1 ~ 90 0", "tp @s @e[type=cow,limit=1]"]) expect(run(line, id), line).toEqual({success: true, result: 1});
+  expect(run("tp @s @e[tag=x,limit=1]", id)).toEqual(none);
+  expect(moved).toEqual([]);
+  expect(fake.commands).toEqual([]);
+});

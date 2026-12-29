@@ -32,8 +32,8 @@ Java 26.3 は `data/minecraft/custom_boss_events.dat` の `data` に、ID ごと
 
 - 再現する：名前の文字と 16 色、値と最大値の比（`progress` は 20 等分、`notched_N` は N 等分）、バーの色、表示の有無、対象のプレイヤー。複数のバーは縦に並べる
 - 再現しない：画面上部の位置、ゲージの絵、`darken_screen` などコマンドで設定できない項目
-- アクションバーは 1 つしかないので、変換したコマンドが `title … actionbar` を出したら 60 tick はボスバーを出さない。毎 tick 出すマップではボスバーは見えない。BE のコマンドのまま動くコマンドブロックの `title … actionbar` はランタイムから見えず、次の更新（最長 20 tick 後）で上書きする
+- アクションバーは 1 つしかないので、変換したコマンドの `title … actionbar` の文は、ボスバーの下の行に並べる（#1847。[実測](1847-bossbar-with-actionbar.md)）。BE のコマンドのまま動くコマンドブロックの `title … actionbar` はランタイムから見えず、次の更新（最長 20 tick 後）で上書きする
 
-`packages/runtime-host/src/bossbars.servers.test.ts`（模擬プレイヤー 2 人）で、BDS が受け取る文字列を確かめた。対象のプレイヤーだけに 20 tick ごとに送り、変換した `title … actionbar` の後は送らず、非表示にすると 1 回だけ空の文字で消す。空の一覧 `{"rawtext":[]}` を `setActionBar` に渡すと BDS は `RawMessageError` を投げるため、消すときは空文字の要素を 1 つ送る。
+`packages/runtime-host/src/bossbars.servers.test.ts`（模擬プレイヤー 2 人）で、BDS が受け取る文字列を確かめた。対象のプレイヤーだけに 20 tick ごとに送り、非表示にすると 1 回だけ空の文字で消す。空の一覧 `{"rawtext":[]}` を `setActionBar` に渡すと BDS は `RawMessageError` を投げるため、消すときは空文字の要素を 1 つ送る。
 
 変換レポートには、`bossbar add` の行ごとに `DP_BOSSBAR_DISPLAY`（関数）・`CMD_BOSSBAR_DISPLAY`（コマンドブロック）を出す。実クライアントでの見え方は確かめていない。
