@@ -1,8 +1,11 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import type { PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 import { describeAction, parseActions, readActions } from "./handoff-actions.ts";
-import { markdown, passes } from "./handoff-worlds.ts";
+import { markdown, passes, resolveRewrites } from "./handoff-worlds.ts";
 
 type Measured = Parameters<typeof passes>[0];
 const run: Measured["bedrock"] = {
@@ -36,6 +39,36 @@ it("検証モードの回は、比べた回数を読めて不一致がないこ�
   expect(reused({ counts: { hits: { scores: 3 }, mismatches: 0 }, mismatches: [] })).toBe(true);
   expect(reused({ counts: { hits: { scores: 3 }, mismatches: 1 }, mismatches: ["scores"] })).toBe(false);
   expect(reused({ counts: null, mismatches: [] })).toBe(false);
+});
+
+it("書き直しは、指定がなければ既定の場所から取り込み、明示の指定で省ける (#1884)", () => {
+  const root = mkdtempSync(join(tmpdir(), "je2be-rewrites-"));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  const standard = join(root, "demo", "rewrites");
+  mkdirSync(standard, { recursive: true });
+  mkdirSync(join(root, "unwritten", "rewrites"), { recursive: true });
+  writeFileSync(join(standard, "rewrites.json"), "{}");
+  const names = ["demo", "unwritten", "other"], none = new Map<string, string>();
+  // 既定の場所に rewrites.json がある仮名だけが取り込まれ、場所がない仮名は今までどおり
+  expect([...resolveRewrites(names, none, [], root)]).toEqual([["demo", standard]]);
+  expect([...resolveRewrites(names, none, ["demo"], root)]).toEqual([]);
+  expect([...resolveRewrites(names, new Map([["demo", "/given"], ["other", "/else"]]), [], root)]).toEqual([["demo", "/given"], ["other", "/else"]]);
+  expect(() => resolveRewrites(names, none, ["typo"], root)).toThrow("--no-rewrites typo に対応する --map がありません");
+  expect(() => resolveRewrites(names, new Map([["typo", "/given"]]), [], root)).toThrow("--rewrites typo に対応する --map がありません");
+  expect(() => resolveRewrites(names, new Map([["demo", "/given"]]), ["demo"], root)).toThrow("両方は指定できません");
+});
+
+it("書き直しの場所と件数を出し、要対応があるのに書き直しがない作品は判定の横に出す (#1884)", () => {
+  const cells = (w: Measured) => { const all = row(w)!.split(" | "); return [all[5], all.at(-1)]; };
+  const left = { ...world({}), warnings: { bySeverity: { action: 2 }, byCode: {} } };
+  expect(cells(left)).toEqual(["—", "通過（書き直しなし） |"]);
+  expect(cells({ ...left, bedrockPlayer: run })).toEqual(["—", "要確認（書き直しなし） |"]);
+  expect(cells({ ...left, rewritesDir: "/srv/demo" })).toEqual(["0 件（`/srv/demo`）", "通過（書き直しなし） |"]);
+  expect(cells({ ...left, rewritesDir: join(homedir(), "demo/rewrites"), rewrites: [{ id: "a", status: "adopted" }, { id: "b", status: "adopted" }] }))
+    .toEqual(["2 件（`~/demo/rewrites`）：a adopted、b adopted", "通過 |"]);
+  expect(cells(world({}))).toEqual(["—", "通過 |"]);
+  // 自作のワールドは書き直しの対象にしない
+  expect(cells({ ...left, name: "crafting-recipes" })).toEqual(["—", "通過 |"]);
 });
 
 it("手順があれば、どの操作の後にも止まらないことを条件に足す (#1520)", () => {
