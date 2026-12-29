@@ -353,7 +353,7 @@ function skip(mode: ProfileMode): TickProfiler {
   let skips: LineSkips | undefined, before: SkipCounts | undefined;
   const mismatches: string[] = [];
   probeHooks.skip = (state, roster) => skips = new LineSkips(state, {
-    mode: mode === "skipCheck" ? "check" : "skip", timed: mode === "skipTimed", list: hint => roster.select(hint), report: message => { if (mismatches.length < 50) mismatches.push(message); },
+    mode: mode === "skipCheck" ? "check" : "skip", timed: mode === "skipTimed", list: hint => roster.select(hint), killed: id => roster.killed(id), report: message => { if (mismatches.length < 50) mismatches.push(message); },
   });
   return {
     start() { before ??= structuredCopy(skips!.result()); },
@@ -375,7 +375,7 @@ export const playing = {step: 0};
 
 function play(sections: readonly ActionSection[], leaveOut: boolean): TickProfiler {
   let skips: LineSkips | undefined, before: SkipCounts | undefined;
-  if (leaveOut) probeHooks.skip = (state, roster) => skips = new LineSkips(state, {mode: "skip", timed: false, list: hint => roster.select(hint), report: () => {}});
+  if (leaveOut) probeHooks.skip = (state, roster) => skips = new LineSkips(state, {mode: "skip", timed: false, list: hint => roster.select(hint), killed: id => roster.killed(id), report: () => {}});
   const times = leaveOut ? undefined : exclusiveTime({operation, divideCore: true});
   const result: PlayTicks = {peak: peakLimit, sections: [], shapes: {}};
   let current: PlaySection | undefined, at = -1, since0 = 0, began = 0, timing = false, watched = false, instructions = 0;

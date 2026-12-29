@@ -1,5 +1,5 @@
 import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsFilledBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, functionCall, LineClosures, readsResult, resolvePosition, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch } from "@je2be/core/host";
-import { world, type Player } from "@minecraft/server";
+import { world, type Entity, type Player } from "@minecraft/server";
 import { shownActionBar } from "./bossbars.ts";
 import { BlockReads } from "./block-reads.ts";
 import { Diagnostics, failureCode, UNDELEGATED } from "./diagnostics.ts";
@@ -18,6 +18,8 @@ import { forgetPots } from "./decorated-pot.ts";
 import { beginCustomData, changingCustomData, endCustomData, flushCustomData } from "./entity-nbt.ts";
 import { runRewrite, type RewriteHost } from "./rewrites.ts";
 import { runSelected } from "./selected-targets.ts";
+import { moveScores } from "./move-scores.ts";
+import { beginPending, endPending } from "./pending-markers.ts";
 import { project, snapshot, type Projection, type Scores } from "./score-projection.ts";
 import { budgetFailure, throwOnBudget, launchDeadline } from "./tick-budget.ts";
 
@@ -326,6 +328,17 @@ export class RuntimeSession {
     const {reuse} = probeHooks;
     if (reuse) state.macros.verify = (id, kept, again) => reuse.hit("macro lines", id, kept, again);
   }
+  /** A marker that waited for its spawn is an entity now (#1877). */
+  private readonly markerSpawned = (id: string, entity: Entity): void => {
+    this.roster.spawned();
+    const move = () => { moveScores(id, [], entity, this.state.scores); };
+    if (this.skips) { this.skips.aside(move); this.skips.replaced(id); } else move();
+  };
+  /** Java forgets the scores of an entity that dies. No later marker has this ID. */
+  private readonly markerDropped = (id: string): void => {
+    const drop = () => { for (const objective of this.state.scores.objectives.keys()) this.state.scores.removeScore(id, objective); };
+    if (this.skips) this.skips.aside(drop); else drop();
+  };
   /** Data that Bedrock did not take after the command that wrote it was over (#1858). */
   private readonly dataLost = (message: string): void => this.diagnostics.report("STORE_FAILED", this.state.executing, undefined, message);
   get isConsistent(): boolean { return this.consistent; }
@@ -335,6 +348,7 @@ export class RuntimeSession {
     this.ticking = true;
     this.observed = false;
     this.roster.begin();
+    beginPending(this.markerSpawned, this.markerDropped);
     beginCustomData(this.dataLost);
     this.timeExpired = timeExpired;
     forgetPots();
@@ -342,6 +356,7 @@ export class RuntimeSession {
     this.skips?.begin();
   }
   endTick(): void {
+    endPending();
     this.skips?.end();
     this.blockReads.end();
     forgetPots();

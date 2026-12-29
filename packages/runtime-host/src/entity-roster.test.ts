@@ -4,6 +4,7 @@ type Fake = {id: string; typeId: string; tags: string[]; getTags(): string[]; is
 const fake = vi.hoisted(() => ({entities: [] as unknown[], queries: 0, tagReads: 0}));
 vi.mock("@minecraft/server", () => ({
   GameMode: {},
+  system: {currentTick: 0},
   world: {
     getEntity: (id: string) => (fake.entities as Fake[]).find(e => e.id === id),
     getDimension: (id: string) => ({id: `minecraft:${id}`, getEntities: ({tags = [], type}: {tags?: string[]; type?: string} = {}) => {
@@ -14,6 +15,7 @@ vi.mock("@minecraft/server", () => ({
 }));
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { EntityRoster } from "./entity-roster.ts";
+import { beginPending, dropPending, endPending, holdMarker, spawnPending } from "./pending-markers.ts";
 
 const add = (n: number, typeId: string, ...tags: string[]) => {
   const entity: Fake = {id: String(-(2 ** 32) + n), typeId, tags, getTags: () => { fake.tagReads++; return [...entity.tags]; }, isValid: true, dimension: {id: "minecraft:overworld"}};
@@ -310,6 +312,27 @@ it("keeps the entities of a type like any listing", () => {
   })).toBe(0);
   roster.native("setblock 0 0 0 air", () => { add(302, "je2be:marker"); return done; });
   expect(ids(typed("marker"))).toEqual([301, 302]);
+});
+
+it("lists a marker that waits only for its type, and its entity once it is spawned", () => {
+  unlisted(); add(300, "je2be:marker");
+  const dimension = {id: "minecraft:overworld", isChunkLoaded: () => true} as unknown as Parameters<typeof holdMarker>[0];
+  beginPending(() => roster.spawned(), () => {});
+  try {
+    const hold = (n: number) => holdMarker(dimension, {x: 0, y: 0, z: 0}, () => add(n, "je2be:marker") as unknown as ReturnType<Parameters<typeof holdMarker>[2]>)!;
+    const summon = (n: number) => { const marker = hold(n); roster.operation("summonMarker", [], () => ({success: true, entity: marker.id})); return marker; };
+    const first = summon(301), listed = (type: string) => roster.select(typed(type)).map(e => e.id), old = String(-(2 ** 32) + 300);
+    // Asked of BE while the marker waits.
+    expect(enumerations(() => expect(ids(typed("pig"))).toEqual([2, 3]))).toBe(1);
+    expect(enumerations(() => expect(listed("marker")).toEqual([old, first.id]))).toBe(1);
+    // Summoned after both were asked.
+    const second = summon(302);
+    expect(enumerations(() => { expect(listed("marker")).toEqual([old, first.id, second.id]); expect(ids(typed("pig"))).toEqual([2, 3]); })).toBe(0);
+    roster.removing(new Set([first.id]), () => { dropPending(first.id); });
+    expect(enumerations(() => expect(listed("marker")).toEqual([old, second.id]))).toBe(0);
+    spawnPending();
+    expect(ids(typed("marker"))).toEqual([300, 302]);
+  } finally { endPending(); }
 });
 
 it("keeps listings over writes of the counters of a dropped item, but not of the age of a mob", () => {

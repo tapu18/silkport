@@ -5,8 +5,9 @@ import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
 import { isDying } from "./entity-state.ts";
 import { isHeldKill } from "./held-kills.ts";
+import { pendingMarkers, spawnPending, withoutPending } from "./pending-markers.ts";
 import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
-import { currentEntity, orderId } from "./replaced-entities.ts";
+import { orderId, presentEntity } from "./replaced-entities.ts";
 import { dimensions, javaPosition, keptAttributes, runtimeEntity } from "./runtime-entity.ts";
 import { sortBySpawnOrder } from "./spawn-order.ts";
 
@@ -198,16 +199,22 @@ export class EntityRoster {
    * a Bedrock function can select entities between its own changes.
    */
   changing<T>(run: () => T): T {
-    this.forget();
-    return this.during(run);
+    return withoutPending(() => {
+      this.forget();
+      return this.during(run);
+    });
   }
+  /** Whether it is left out of the listings because the runtime killed it in this tick. */
+  killed(id: string): boolean { return isHeldKill(id); }
+  /** A marker that waited is an entity now, with another ID (#1877). */
+  spawned(): void { this.forget(); }
 
   /** Run a host operation that is not in `rosterBlindHost`. */
   operation<T>(name: string, args: readonly unknown[], run: () => T): T {
     if (!this.kept || this.changes) return this.changing(run);
     if (name === "writeEntityFields") {
       const fields = Object.entries(args[1] as object).flatMap(([key, value]) => value === undefined ? [] : [key]);
-      const counters = fields.some(key => itemFields.has(key)) && currentEntity(String(args[0]))?.typeId === "minecraft:item";
+      const counters = fields.some(key => itemFields.has(key)) && presentEntity(String(args[0]))?.typeId === "minecraft:item";
       const only = (known: ReadonlySet<string>) => fields.every(key => known.has(key) || counters && itemFields.has(key));
       if (!only(passiveFields)) return this.changing(run);
       try { return this.during(run); } finally {
@@ -217,11 +224,13 @@ export class EntityRoster {
       }
     }
     if (movesOne.has(name)) {
-      const entity = currentEntity(String(args[0]));
+      const entity = presentEntity(String(args[0]));
       if (!entity?.isValid || replaceable.has(entity.typeId)) return this.changing(run);
       return this.moving(run);
     }
     if (!summonsOne(name, args)) return this.changing(run);
+    // Only a marker can wait. Any other entity comes after those that do.
+    if (name !== "summonMarker") spawnPending();
     let added = false;
     try {
       const result = this.during(run), {success, entity} = result as {success: boolean; entity?: string};
@@ -232,7 +241,7 @@ export class EntityRoster {
 
   /** Take a new entity into the index, and forget the listings that lack it. False when its place is not the last. */
   private add(id: string): boolean {
-    const {index} = this, entity = world.getEntity(id);
+    const {index} = this, entity = presentEntity(id);
     if (!entity?.isValid) return false;
     const listed = new Listed(this, entity, id, entity.dimension.id.replace("minecraft:", "")), {tags} = listed;
     if (index) {
@@ -438,6 +447,7 @@ export class EntityRoster {
   /** `type` is a Bedrock identifier. */
   private enumerate(tags: readonly string[], playersOnly: boolean, type?: string): Listed[] {
     this.enumerations++;
+    const pending = playersOnly ? [] : pendingMarkers().filter(marker => (type === undefined || marker.typeId === type) && tags.every(tag => marker.tags.has(tag)));
     const query: EntityQueryOptions = {};
     if (tags.length) query.tags = [...tags];
     if (playersOnly) query.type = "minecraft:player";
@@ -452,7 +462,10 @@ export class EntityRoster {
         const id = entity.id;
         if (!isDying(id) && !isHeldKill(id)) loaded.push(new Listed(this, entity, id, dimension));
       }
-      return sortBySpawnOrder(loaded, listed => orderId(listed.id));
+      const listed = sortBySpawnOrder(loaded, listed => orderId(listed.id));
+      // Everything else was there before they were summoned.
+      for (const marker of pending) if (marker.dimension.id === source.id) listed.push(new Listed(this, marker as unknown as Entity, marker.id, dimension));
+      return listed;
     });
   }
 }

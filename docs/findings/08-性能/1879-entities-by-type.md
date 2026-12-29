@@ -72,6 +72,7 @@
 
 - `packages/runtime-host/src/entity-range.data.test.ts`：乱数で選んだ変更 1,500 回の後ごとに、種類だけの選択と、種類・タグ・距離を合わせた選択が、何も覚えない選択と同じものを同じ順で選ぶ。アイテムと mob の `Age` の書き込みの後も含み、クロージャと解釈の両方で比べる
 - `packages/runtime-host/src/entity-roster.servers.test.ts`（BDS、3 回成功）：上の種類の対応と、`Age` を書いた後の選択が BE に聞き直さずに正しいこと
+- 実体になる前の marker（[#1877](1877-pending-markers.md)）と合わせた形：待っている marker がいる間に種類で選ぶと、`marker` では最後に並び、`armor_stand` には入らない。tick の終わりに実体になった後も、選ぶものと順は同じ（`packages/runtime-host/src/pending-markers.servers.test.ts`、`entity-roster.test.ts`）。上の速さの計測は #1877 を取り込む前のもので、取り込んだ後は測り直していない
 - 使い回しの検証モード（`JE2BE_VERIFY_REUSE=1`）で、不一致は 0 件
   - 1 本目で、上のアイテムを投げる手順の全部（約 590 tick）：`entities` 269,129 回、ID での解決 380,468 回
   - 1 本目の待機中：`entities` 151,979 回。400 tick を流すつもりだったが、比べ直しで tick が長くなり、観測の時間切れで途中まで

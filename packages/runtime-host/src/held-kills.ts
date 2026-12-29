@@ -1,5 +1,6 @@
 import { world, type Entity } from "@minecraft/server";
 import { isDisplayType } from "@je2be/core/host";
+import { dropPending, pendingMarker, whenSpawned } from "./pending-markers.ts";
 
 // In Java, the lines after a `kill @s` still run as the killed entity: `@s`, its position, tags and NBT answer until the function
 // ends, though `@e` no longer lists it. Bedrock does the same for mobs, but takes a stand-in that it does not run as a mob out of
@@ -16,8 +17,12 @@ export const isReleasedKill = (id: string): boolean => released.has(id);
 export function holdKill(entity: Entity): boolean {
   if (entity.typeId !== "je2be:marker" && entity.typeId !== "je2be:interaction" && !isDisplayType(entity.typeId)) return false;
   held.add(entity.id);
+  const marker = pendingMarker(entity.id);
+  if (marker) marker.killed = true;
   return true;
 }
+// A line that runs as a killed marker can still need the entity.
+whenSpawned((old, {id}) => { if (held.delete(old)) held.add(id); });
 
 /** Remove what was killed. Also before anything of Bedrock's own that could find it. */
 export function releaseKills(): void {
@@ -26,6 +31,7 @@ export function releaseKills(): void {
   held.clear();
   for (const id of ids) {
     released.add(id);
+    if (dropPending(id)) continue;
     try { world.getEntity(id)?.kill(); }
     catch (error) { console.warn(`[je2be] killed entity ${id}: ${error instanceof Error ? error.message : String(error)}`); }
   }

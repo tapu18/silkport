@@ -11,7 +11,8 @@ import { attempt } from "./host-result.ts";
 import { mayHaveWritten, runNative } from "./host-api.ts";
 import { droplessKillTarget, killTargets } from "./kill.ts";
 import { noteActionBar, yieldActionBar } from "./bossbars.ts";
-import { currentEntity } from "./replaced-entities.ts";
+import { spawnPending } from "./pending-markers.ts";
+import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
 import { mixesSharedIds, watchRemembered, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
 import { watchSpectators } from "./spectators.ts";
 import { markGive } from "./thrown-items.ts";
@@ -83,13 +84,15 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   const contextFree = lines.every(contextFreeCommand);
   const source = () => {
     if (context.executor === undefined) return dimensionOf(dimension);
-    const executor = currentEntity(context.executor);
+    // Without its prefix, a command needs nothing of the executor but that it is there.
+    const executor = contextFree ? presentEntity(context.executor) : currentEntity(context.executor);
     // Java still runs the line as the killed entity. Without `@s`, the prefix has all that it takes from there.
-    if (!executor?.isValid && isReleasedKill(context.executor) && !native.command.includes("@s")) return dimensionOf(dimension);
+    if (!executor?.isValid && isReleasedKill(currentId(context.executor)) && !native.command.includes("@s")) return dimensionOf(dimension);
     if (!executor?.isValid) throw Error(`executor ${context.executor} is unavailable`);
     return contextFree ? dimensionOf(dimension) : executor;
   };
   const prefix = `execute in ${dimension} positioned ${context.position.map(nativeNumber).join(" ")} rotated ${context.rotation.map(nativeNumber).join(" ")} anchored ${context.anchor}`;
+  if (findsEntities(native.command)) spawnPending();
   const killTarget = droplessKillTarget(native.command, hasFrames());
   if (killTarget !== undefined) {
     const killed = attempt(() => killTargets(source(), prefix, killTarget));
@@ -160,6 +163,6 @@ export function scoreBlindTerminal(command: NonNullable<CommandIR["command"]>, c
 }
 function staysInDimension({executor, dimension}: ExecutionContext): boolean {
   if (executor === undefined) return false;
-  const current = attempt(() => currentEntity(executor)?.dimension.id);
+  const current = attempt(() => presentEntity(executor)?.dimension.id);
   return current.ok && current.value === `minecraft:${bedrockDimension(dimension)}`;
 }

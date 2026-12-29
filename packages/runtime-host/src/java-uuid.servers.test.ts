@@ -30,12 +30,16 @@ const summons = {
 };
 // The runtime removes what it killed when its tick ends (#1816). Its UUID is free before that.
 const killed = new Set();
-const holders = n => ["overworld", "nether", "the_end"].flatMap(id => world.getDimension(id).getEntities())
-  .filter(entity => entity.getDynamicProperty("je2be:java_uuid") === text(n) && !killed.has(entity.id));
+const inWorld = n => ["overworld", "nether", "the_end"].flatMap(id => world.getDimension(id).getEntities())
+  .filter(entity => entity.getDynamicProperty("je2be:java_uuid") === text(n) && !killed.has(entity.id)).map(({id}) => id);
+// Bedrock does not list a marker that waits for its spawn (#1877).
+const waiting = new Map();
+const holders = n => [...inWorld(n), ...[...waiting].filter(([id, used]) => used === n && !killed.has(id)).map(([id]) => id)];
 let steps;
 const step = (name, kind, n, dimension = "minecraft:the_nether") => {
   const used = holders(n).length > 0, {success, entity, error} = summons[kind](dimension, n);
   steps.push({name: kind + " " + name, used, success, error});
+  if (success && !world.getEntity(entity)) waiting.set(entity, n);
   return entity;
 };
 const runs = {
@@ -44,11 +48,19 @@ const runs = {
       const first = step("new", kind, n);
       for (const other of Object.keys(summons)) step("in use, " + kind, other, n);
       step("in use elsewhere", kind, n, "minecraft:overworld");
+      // Another summon can have made an entity of it, with another ID.
+      const ids = holders(n);
       host.killEntity(first);
-      killed.add(first);
+      for (const id of ids) killed.add(id);
       step("after killEntity", kind, n);
       step("in use again", kind, n);
-      world.getEntity(holders(n)[0].id).remove();
+      const [last] = holders(n);
+      if (waiting.delete(last)) {
+        // Bedrock has to tell this.
+        host.entityMotion(last);
+        step("in use as an entity", kind, n);
+      }
+      world.getEntity(inWorld(n)[0]).remove();
       step("after remove", kind, n);
       step("in use at last", kind, n);
     }
@@ -69,7 +81,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
   steps = [];
   session.beginTick();
   try { runs[run](); report = {steps}; } catch (error) { report = {error: String(error), stack: error.stack, steps}; }
-  finally { session.endTick(); killed.clear(); }
+  finally { session.endTick(); killed.clear(); waiting.clear(); }
   console.warn("JAVA_UUID_" + name + " " + JSON.stringify(report));
 });
 `);
@@ -101,6 +113,7 @@ it("rejects a Java UUID exactly while an entity has it, also after kill, unload 
   await area("add 0 100 0 15 100 15 uuid_b", "nether", true);
   const steps = await report<Step>("same_tick");
   check(steps);
+  expect(steps.filter(({name}) => name.endsWith("in use as an entity")).map(({name}) => name)).toEqual(["marker in use as an entity"]);
   // Both answers really occur for every kind: new, after killEntity, after remove.
   for (const kind of ["marker", "interaction", "display"]) expect(steps.filter(({name, success}) => success && name.startsWith(kind)
     && !name.includes("cow")).map(({name}) => name)).toEqual([`${kind} new`, `${kind} after killEntity`, `${kind} after remove`]);

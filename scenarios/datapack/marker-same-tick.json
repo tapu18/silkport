@@ -1,0 +1,159 @@
+{
+  "description": "1 つの tick の中で marker を召喚し、選び、書き、動かして消す計算と、同じ tick の途中でほかの召喚やブロックの書き込みを挟む形、次の tick まで残す形（#1877）。schedule で呼び、BE でもランタイムの tick の中で動かす",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add own dummy",
+    "scoreboard players set #ten r 10"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:calculate": [
+        "summon marker 5.25 -50 5.75 {Tags:[\"t\",\"a\"],data:{x:3},Rotation:[-170f,20f],CustomName:\"first\"}",
+        "summon marker 6.5 -50 5.5 {Tags:[\"t\",\"b\"],OnGround:1b,UUID:[I;1877,1,2,3]}",
+        "execute store result score #listed r if entity @e[tag=t]",
+        "execute store result score #by_type r if entity @e[type=marker,tag=t,tag=!b]",
+        "execute store result score #by_name r if entity @e[name=first,tag=t]",
+        "execute store result score #by_nbt r if entity @e[tag=t,nbt={data:{x:3}}]",
+        "execute store result score #in_range r if entity @e[tag=t,x=5.25,y=-50,z=5.75,distance=..1]",
+        "execute store result score #in_box r if entity @e[tag=t,x=5,y=-51,z=5,dx=0,dy=2,dz=0]",
+        "execute store result score #by_yaw r if entity @e[tag=t,y_rotation=-171..-169]",
+        "scoreboard players set @e[tag=t] own 1",
+        "scoreboard players set @e[tag=t,limit=1] own 5",
+        "execute store result score #by_score r if entity @e[tag=t,scores={own=5}]",
+        "execute as @e[tag=t,scores={own=5}] run tag @s add oldest",
+        "execute store result score #oldest_is_a r if entity @e[tag=a,tag=oldest]",
+        "execute store result score #yaw r run data get entity @e[tag=a,limit=1] Rotation[0]",
+        "execute store result score #pitch r run data get entity @e[tag=a,limit=1] Rotation[1]",
+        "execute store result score #ground_a r run data get entity @e[tag=a,limit=1] OnGround",
+        "execute store result score #ground_b r run data get entity @e[tag=b,limit=1] OnGround",
+        "execute store result score #uuid r run data get entity @e[tag=b,limit=1] UUID[0]",
+        "execute store result score #uuid_twice r run summon marker 1 -50 1 {UUID:[I;1877,1,2,3],Tags:[\"t\"]}",
+        "execute store result score #tagged r run tag @e[tag=t] add c",
+        "execute store result score #tagged_again r run tag @e[tag=t] add c",
+        "execute store result score #untagged r run tag @e[tag=b] remove c",
+        "execute store result score #has_c r if entity @e[tag=c]",
+        "data modify entity @e[tag=a,limit=1] data.y set from entity @e[tag=a,limit=1] Pos[0]",
+        "execute store result score #copied r run data get entity @e[tag=a,limit=1] data.y 100",
+        "execute store result entity @e[tag=a,limit=1] data.z int 2 run data get entity @e[tag=a,limit=1] data.x",
+        "execute store result score #stored r run data get entity @e[tag=a,limit=1] data.z",
+        "data remove entity @e[tag=a,limit=1] data.x",
+        "execute store result score #removed r if data entity @e[tag=a,limit=1] data.x",
+        "data modify entity @e[tag=a,limit=1] Tags append value \"appended\"",
+        "execute store result score #appended r if entity @e[tag=appended]",
+        "tp @e[tag=a] 7.5 -48 8.5",
+        "execute store result score #tp_x r run data get entity @e[tag=a,limit=1] Pos[0] 100",
+        "execute store result score #tp_ground r run data get entity @e[tag=a,limit=1] OnGround",
+        "execute as @e[tag=a] at @s run tp @s ^ ^ ^2",
+        "execute store result score #local_x r run data get entity @e[tag=a,limit=1] Pos[0] 100",
+        "execute store result score #local_y r run data get entity @e[tag=a,limit=1] Pos[1] 100",
+        "execute store result score #local_z r run data get entity @e[tag=a,limit=1] Pos[2] 100",
+        "execute as @e[tag=a] at @s run tp @s ~ ~1 ~ 270 45",
+        "execute store result score #turned r run data get entity @e[tag=a,limit=1] Rotation[0]",
+        "execute store result score #tilted r run data get entity @e[tag=a,limit=1] Rotation[1]",
+        "data modify entity @e[tag=a,limit=1] Pos[1] set value -40.5d",
+        "execute store result score #written_y r run data get entity @e[tag=a,limit=1] Pos[1] 10",
+        "execute at @e[tag=a] facing entity @e[tag=b] feet run tp @e[tag=b] ^ ^ ^1",
+        "execute store result score #faced r run data get entity @e[tag=b,limit=1] Pos[1] 10",
+        "execute store result score #killed r run kill @e[tag=t]",
+        "execute store result score #left r if entity @e[tag=t]",
+        "execute store result score #kill_again r run kill @e[tag=t]",
+        "execute store result score #uuid_free r run summon marker 1 -50 1 {UUID:[I;1877,1,2,3],Tags:[\"u\"]}",
+        "kill @e[tag=u]"
+      ],
+      "probe:own": [
+        "execute summon marker run function probe:own_body",
+        "execute store result score #own_left r if entity @e[tag=own]"
+      ],
+      "probe:own_body": [
+        "tag @s add own",
+        "tp @s 9.5 -50 9.5",
+        "data modify entity @s data.n set value 4",
+        "kill @s",
+        "execute store result score #own_listed r if entity @e[tag=own]",
+        "execute store result score #own_self r if entity @s[tag=own]",
+        "execute store result score #own_x r run data get entity @s Pos[0] 10",
+        "execute store result score #own_data r run data get entity @s data.n",
+        "execute at @s run setblock ~ ~ ~ stone",
+        "execute store result score #own_block r if block 9 -50 9 stone"
+      ],
+      "probe:shown": [
+        "summon marker 20.5 -50 20.5 {Tags:[\"s\",\"s1\"],data:{n:1},Rotation:[90f,0f]}",
+        "scoreboard players set @e[tag=s1] own 11",
+        "execute as @e[tag=s1] at @s run function probe:shown_body",
+        "summon marker 22.5 -50 20.5 {Tags:[\"s\",\"s3\"]}",
+        "summon marker 23.5 -50 20.5 {Tags:[\"s\",\"s4\"]}",
+        "scoreboard players set #order r 0",
+        "execute as @e[tag=s] run function probe:order",
+        "kill @e[tag=s4]"
+      ],
+      "probe:order": [
+        "scoreboard players operation #order r *= #ten r",
+        "execute if entity @s[tag=s1] run scoreboard players add #order r 1",
+        "execute if entity @s[tag=s2] run scoreboard players add #order r 2",
+        "execute if entity @s[tag=s3] run scoreboard players add #order r 3",
+        "execute if entity @s[tag=s4] run scoreboard players add #order r 4"
+      ],
+      "probe:shown_body": [
+        "summon interaction 21.5 -50 20.5 {Tags:[\"s\",\"s2\"]}",
+        "execute store result score #shown_self r if entity @s[tag=s1]",
+        "execute store result score #shown_own r run scoreboard players get @s own",
+        "scoreboard players add @s own 1",
+        "data modify entity @s data.n set value 2",
+        "tag @s add late",
+        "tp @s ~ ~1 ~",
+        "execute store result score #shown_listed r if entity @e[tag=s1,tag=late,scores={own=12},nbt={data:{n:2}}]",
+        "execute store result score #shown_y r run data get entity @s Pos[1] 10"
+      ],
+      "probe:after": [
+        "execute store result score #after_listed r if entity @e[tag=s]",
+        "execute store result score #after_own r run scoreboard players get @e[tag=s1,limit=1] own",
+        "execute store result score #after_n r run data get entity @e[tag=s1,limit=1] data.n",
+        "execute store result score #after_y r run data get entity @e[tag=s1,limit=1] Pos[1] 10",
+        "execute store result score #after_yaw r run data get entity @e[tag=s1,limit=1] Rotation[0]",
+        "scoreboard players set #order_after r 0",
+        "scoreboard players operation #kept r = #order r",
+        "scoreboard players set #order r 0",
+        "execute as @e[tag=s] run function probe:order",
+        "scoreboard players operation #order_after r = #order r",
+        "scoreboard players operation #order r = #kept r",
+        "kill @e[tag=s]"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "schedule function probe:calculate 1t"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "schedule function probe:own 1t"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "schedule function probe:shown 1t"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "schedule function probe:after 1t"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "execute store result score #left_at_end r if entity @e[type=marker]"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ]
+  },
+  "bedrockRuntime": "actions"
+}
