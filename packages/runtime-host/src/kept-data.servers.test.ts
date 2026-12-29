@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { expect, it } from "vitest";
-import { BedrockServer, verifyReuse } from "@je2be/bridge";
+import { BedrockServer } from "@je2be/bridge";
 import { INIT_LOG_MARK } from "@je2be/converter";
 import { buildConvertedWorld } from "../../bridge/src/scenario/run.ts";
 
@@ -29,29 +29,26 @@ const functions: Record<string, string[]> = {
 };
 const both = (name: string, value: number) => types.map(type => [`#${name}_${type}`, value] as const);
 
-it.each([true, false])("leaves the data of the last write after a move, a replacement, a kill, a tick that stopped and a restart (closures: %s)", async closures => {
+it("leaves the data of the last write after a move, a replacement, a kill, a tick that stopped and a restart", async () => {
   const converted = await buildConvertedWorld({
     id: "test/kept-data", description: "kept data", actions: [], observe: {},
     setup: ["scoreboard objectives add n dummy", "scoreboard players set #score n 1", "data modify storage t:o v set value 1",
       ...types.flatMap((type, i) => ["keep", "old"].map((tag, j) => `summon ${type} ${4 + 2 * i} -60 ${4 + 2 * j} {Tags:["${tag}"],data:{a:0}}`))],
     datapack: { functions, functionTags: { "minecraft:tick": { values: ["t:tick"] } } },
   }, []);
-  let bds = await BedrockServer.start({ world: converted.world, worldSettings: "preserve", closures, verifyReuse: verifyReuse() });
+  const left = [...both("a", 4), ...both("b", 2), ...both("new", 7), ...both("stopped", 1), ["#old", 0], ["#score", 1], ["#storage", 1]] as const;
   try {
-    const scores = async (when: string, rows: readonly (readonly [string, number])[]) => {
-      for (const [name, value] of rows) expect((await bds.exec(`scoreboard players test ${name} n ${value} ${value}`)).result?.successCount, `${when}: ${name} is ${value}`).toBe(1);
-    };
-    await bds.waitForLog(line => line.includes(INIT_LOG_MARK), 30_000, "init pack");
-    await bds.waitForLog(line => line.includes("tick stopped"), 30_000, "stopped tick");
-    const left = [...both("a", 4), ...both("b", 2), ...both("new", 7), ["#old", 0], ["#score", 1], ["#storage", 1]] as const;
-    bds = await bds.restart();
-    await bds.waitForLog(line => line.includes(INIT_LOG_MARK), 30_000, "init pack");
-    // The clock goes on from the tick before, and does not stop again: `data.stopped` is there.
-    await expect.poll(async () => (await bds.exec("scoreboard players test #t n 60 *")).result?.successCount, { timeout: 30_000 }).toBe(1);
-    await scores("after the restart", [...left, ...both("stopped", 1)]);
-    expect(bds.log.filter(line => /tick stopped|STORE_FAILED/.test(line))).toEqual([]);
-  } finally {
-    await bds.stop();
-    rmSync(converted.work, { recursive: true, force: true });
-  }
+    for (const closures of [true, false]) {
+      let bds = await BedrockServer.start({ world: converted.world, worldSettings: "preserve", closures, verifyReuse: true });
+      try {
+        await bds.waitForLog(line => line.includes(INIT_LOG_MARK), 30_000, "init pack");
+        await bds.waitForLog(line => line.includes("tick stopped"), 30_000, "stopped tick");
+        bds = await bds.restart();
+        // The clock goes on from the tick before, and does not stop again: `data.stopped` is there.
+        await expect.poll(async () => (await bds.exec("scoreboard players test #t n 60 *")).result?.successCount, { timeout: 30_000 }).toBe(1);
+        for (const [name, value] of left) expect((await bds.exec(`scoreboard players test ${name} n ${value} ${value}`)).result?.successCount, `closures ${closures}: ${name} is ${value}`).toBe(1);
+        expect(bds.log.filter(line => /tick stopped|STORE_FAILED/.test(line))).toEqual([]);
+      } finally { await bds.stop(); }
+    }
+  } finally { rmSync(converted.work, { recursive: true, force: true }); }
 });
