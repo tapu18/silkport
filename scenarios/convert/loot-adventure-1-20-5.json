@@ -1,0 +1,381 @@
+{
+  "description": "loot give で配るアイテムの can_place_on（set_components）が、アドベンチャーモードで置ける・置けないに Java 1.20.5 と同じに効く。違うブロック、can_place_on なし、並べたブロックを試し、全部置くと次の段階へ進んで床が変わる（#1865）",
+  "java": {
+    "version": "1.20.5"
+  },
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "scoreboard objectives add n dummy",
+    "scoreboard players set #phase n 0",
+    "fill 18 -60 16 24 -60 20 stone",
+    "setblock 20 -60 20 red_concrete",
+    "setblock 21 -60 20 lime_concrete",
+    "setblock 22 -60 20 yellow_concrete"
+  ],
+  "datapack": {
+    "lootTables": {
+      "probe:one": {
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:red_candle",
+                "functions": [
+                  {
+                    "function": "minecraft:set_components",
+                    "components": {
+                      "minecraft:can_place_on": {
+                        "blocks": "minecraft:red_concrete"
+                      }
+                    }
+                  },
+                  {
+                    "function": "minecraft:set_custom_data",
+                    "tag": "{color_candle:1b}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "probe:plain": {
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:lime_candle",
+                "functions": [
+                  {
+                    "function": "minecraft:set_custom_data",
+                    "tag": "{color_candle:1b}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "probe:list": {
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:yellow_candle",
+                "functions": [
+                  {
+                    "function": "minecraft:set_components",
+                    "components": {
+                      "minecraft:can_place_on": {
+                        "predicates": [
+                          {
+                            "blocks": [
+                              "minecraft:yellow_concrete"
+                            ]
+                          },
+                          {
+                            "blocks": [
+                              "minecraft:blue_concrete"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "function": "minecraft:set_count",
+                    "count": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "functions": {
+      "probe:one": [
+        "gamemode adventure Probe",
+        "loot give Probe loot probe:one"
+      ],
+      "probe:plain": [
+        "clear Probe",
+        "loot give Probe loot probe:plain"
+      ],
+      "probe:list": [
+        "clear Probe *[minecraft:custom_data={color_candle:1b}]",
+        "loot give Probe loot probe:list"
+      ],
+      "probe:tick": [
+        "execute unless block 20 -59 20 air unless block 22 -59 20 air run function probe:next"
+      ],
+      "probe:next": [
+        "scoreboard players add #phase n 1",
+        "fill 20 -59 20 22 -59 20 air replace",
+        "setblock 20 -60 20 blue_concrete",
+        "setblock 22 -60 20 red_concrete"
+      ]
+    },
+    "functionTags": {
+      "minecraft:tick": {
+        "values": [
+          "probe:tick"
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            30,
+            -58,
+            30
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function probe:one"
+        },
+        {
+          "pos": [
+            34,
+            -58,
+            30
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function probe:plain"
+        },
+        {
+          "pos": [
+            38,
+            -58,
+            30
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function probe:list"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 30 -58 29 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    },
+    {
+      "run": "tp Probe 22.5 -59 19.6"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          22,
+          -60,
+          20
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 12
+    },
+    {
+      "run": "tp Probe 21.5 -59 19.6"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          21,
+          -60,
+          20
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 12
+    },
+    {
+      "run": "tp Probe 20.5 -59 19.6"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          20,
+          -60,
+          20
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 12
+    },
+    {
+      "run": "setblock 34 -58 29 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    },
+    {
+      "run": "tp Probe 21.5 -59 19.6"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          21,
+          -60,
+          20
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 12
+    },
+    {
+      "run": "setblock 38 -58 29 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    },
+    {
+      "run": "tp Probe 21.5 -59 19.6"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          21,
+          -60,
+          20
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 12
+    },
+    {
+      "run": "tp Probe 22.5 -59 19.6"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          22,
+          -60,
+          20
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 12
+    },
+    {
+      "run": "tp Probe 22.5 -59 19.6"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          22,
+          -60,
+          20
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 12
+    },
+    {
+      "run": "tp Probe 20.5 -59 19.6"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          20,
+          -60,
+          20
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 12
+    }
+  ],
+  "observe": {
+    "scores": [
+      "n"
+    ],
+    "players": [
+      "Probe"
+    ],
+    "blocks": [
+      {
+        "from": [
+          20,
+          -60,
+          20
+        ],
+        "to": [
+          22,
+          -59,
+          20
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.n",
+    "blocks",
+    "players.Probe"
+  ]
+}
