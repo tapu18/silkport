@@ -65,7 +65,7 @@ function argumentsKey(names: readonly string[], args: NbtCompound | undefined): 
  * They are kept in two generations. A call moves its expansion to the young one; when that is full, the old one is dropped
  * and the young one takes its place. So arguments that never come back push out only what is not used in the meantime.
  *
- * Keeping an expansion that is not used again costs time as well as memory. When most calls of a function bring new values,
+ * Keeping an expansion that is not used again saves nothing and takes memory. When most calls of a function bring new values,
  * only the values are noted, and an expansion is kept from the second time that its values are seen.
  */
 export class MacroExpansions {
