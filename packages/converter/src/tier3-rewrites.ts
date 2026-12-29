@@ -9,8 +9,9 @@ import { groupCommandChains } from "./command-chains.ts";
 import { readWorldCommandBlocks } from "./command-rewrite.ts";
 import { collectWarnings, reportSite, type ReportWarning } from "./convert-report.ts";
 import { analyzeWorldConversion, type ConvertOptions } from "./convert.ts";
+import { applyOverlays, readPackMetadata } from "./datapack-metadata.ts";
 import { BEDROCK_DIMENSIONS, decompress, JavaWorld } from "./java-world.ts";
-import { loadJavaGrammars } from "./java-grammars.ts";
+import { loadJavaGrammars, type JavaGrammarInstallation } from "./java-grammars.ts";
 import { overriddenGrammarVersion } from "./world-grammar.ts";
 import { readJavaValidationContext } from "./validation-context.ts";
 import { copyWorldTree } from "./world-copy.ts";
@@ -131,31 +132,63 @@ type Patch = {
 /** Whether a data pack diagnostic is at this file, with or without a line or a character range. */
 const atFile = (where: string, file: string): boolean => where === file || where.startsWith(file + ":") || where.startsWith(file + "（");
 
+/** The files of a pack, and those among them that the world's version uses. */
+function readLayers(path: string, grammars: readonly JavaGrammarInstallation[], dataVersion: number | undefined) {
+  const files = lstatSync(path).isFile() ? readDatapackZip(path) : readDatapackDirectory(path);
+  // Laying the overlays keeps the buffers, so each one tells the file it was read from.
+  const origins = new Map([...files].map(([key, bytes]) => [bytes, key]));
+  const used = new Map(files);
+  const diagnostics: Parameters<typeof applyOverlays>[5]["diagnostics"] = [];
+  applyOverlays("", readPackMetadata(files), used, grammars, dataVersion, { diagnostics, omitted: new Set() });
+  const inOverlay = (relative: string) => [...files.keys()].some(key => key.endsWith(`/${relative}`));
+  const inAnyLayer = (relative: string) => files.has(relative) || inOverlay(relative);
+  /** Without a known version, any overlay could be the one Java uses. */
+  const unselected = diagnostics.some(({ reason }) => reason === "overlay selection unavailable");
+  return {
+    inAnyLayer, inOverlay, unselected,
+    /** Whether Java uses, or could use, this file of the pack. */
+    has: (relative: string): boolean => unselected ? inAnyLayer(relative) : used.has(relative),
+    /** The bytes Java uses for a `data/…` path, and the path inside the pack they come from. */
+    find(relative: string): { file: string; bytes: Buffer } | undefined {
+      const bytes = used.get(relative);
+      return bytes && { file: origins.get(bytes)!, bytes };
+    },
+  };
+}
+
 /** The pack a part changes, and the checks that its files are the ones Java uses. */
 function openPack(source: string, opts: ConvertOptions, pack: string) {
   // The context gives the packs under the resolved world, so a relative source must be resolved the same way (#1174).
   const { world, datapacks, dataVersion } = readJavaValidationContext(source);
-  const packPath = join(world, "datapacks", pack);
-  const packIndex = datapacks.indexOf(packPath);
+  const packIndex = datapacks.indexOf(join(world, "datapacks", pack));
   if (packIndex === -1) throw new Error("対象のデータパックが有効ではありません");
   const grammars = loadJavaGrammars();
   const override = opts.rewrite?.overrides?.commandsJson;
   const grammar = override ? overriddenGrammarVersion(grammars, dataVersion, override) : grammars.find(g => g.dataVersion === dataVersion);
   if (!grammar) throw new Error("関数のディレクトリを決める Java 文法がありません");
-  const read = (path: string) => lstatSync(path).isFile() ? readDatapackZip(path) : readDatapackDirectory(path);
-  const entries = read(packPath);
-  const otherFiles = datapacks.map((path, index) => index === packIndex ? [] : [...read(path).keys()]);
+  const layers = datapacks.map(path => readLayers(path, grammars, dataVersion));
+  const own = layers[packIndex]!;
+  const checkHash = (path: string, relative: string, originalSha256: string | null) => {
+    const original = own.find(relative);
+    if ((original ? sha256(original.bytes) : null) !== originalSha256) throw new Error(`元のハッシュが一致しません: ${path}`);
+    return original;
+  };
   return {
     functionDirectory: grammar.source.functionDirectory,
-    /** `exclusive`: no other pack may have the file, below this one either. */
-    check(path: string, relative: string, originalSha256: string | null, exclusive: boolean, label: string): void {
-      const contains = (key: string) => key.endsWith(`/${relative}`);
-      if ([...entries.keys()].some(contains)) throw new Error(`オーバーレイに同じ${label}ファイルがあります: ${path}`);
-      if (otherFiles.some((paths, index) => (exclusive || index > packIndex) && paths.some(key => key === relative || contains(key)))) {
-        throw new Error(`別の有効なデータパックに同じ${label}があります: ${path}`);
+    /** Check a function, and return the file to change: the last selected overlay's, or the pack's own (#1873). */
+    checkFunction(path: string, relative: string, originalSha256: string | null): string {
+      if (own.unselected && own.inOverlay(relative)) throw new Error(`使われるオーバーレイを決められない関数ファイルがあります: ${path}`);
+      // An added function must be new to the packs below as well.
+      if (layers.some((layer, index) => index !== packIndex && (originalSha256 === null || index > packIndex) && layer.has(relative))) {
+        throw new Error(`別の有効なデータパックに同じ関数があります: ${path}`);
       }
-      const original = entries.get(relative);
-      if ((original ? sha256(original) : null) !== originalSha256) throw new Error(`元のハッシュが一致しません: ${path}`);
+      return checkHash(path, relative, originalSha256)?.file ?? relative;
+    },
+    /** Check a definition to remove: no other layer or pack may have it, because that one could take its place. */
+    checkDefinition(path: string, relative: string, originalSha256: string): void {
+      if (own.inOverlay(relative)) throw new Error(`オーバーレイに同じ定義ファイルがあります: ${path}`);
+      if (layers.some((layer, index) => index !== packIndex && layer.inAnyLayer(relative))) throw new Error(`別の有効なデータパックに同じ定義があります: ${path}`);
+      checkHash(path, relative, originalSha256);
     },
   };
 }
@@ -166,8 +199,9 @@ function changePack(copy: string, pack: string, changes: ReadonlyMap<string, Buf
   if (lstatSync(destination).isFile()) {
     const archive = new AdmZip(destination);
     for (const [path, bytes] of changes) {
+      // Setting empty data on an existing entry keeps its old content, so replace the entry itself.
+      if (archive.getEntry(path)) archive.deleteEntry(path);
       if (bytes) archive.addFile(path, bytes);
-      else archive.deleteEntry(path);
     }
     archive.writeZip(destination);
     return;
@@ -188,9 +222,10 @@ const matchesFunctions = (pack: string, paths: readonly string[], ids: readonly 
 function functionPatch(source: string, root: string, opts: ConvertOptions, target: FunctionTarget, raw: unknown): Patch {
   const { pack, functions } = target;
   if (!Array.isArray(raw) || raw.length !== functions.length) throw new Error("対象関数ごとに files の項目が必要です");
-  const { functionDirectory, check } = openPack(source, opts, pack);
+  const { functionDirectory, checkFunction } = openPack(source, opts, pack);
   const remaining = new Set(functions);
   const files: FileEntry[] = [];
+  const paths: string[] = [];
   const replacements = new Map<string, Buffer>();
   for (const value of raw) {
     const { path, originalSha256, sha256: replacementHash } = record(value);
@@ -200,16 +235,17 @@ function functionPatch(source: string, root: string, opts: ConvertOptions, targe
     const match = /^data\/([a-z0-9_.-]+)\/(functions?)\/([a-z0-9_./-]*)\.mcfunction$/.exec(relative);
     if (parts[0] !== "packs" || parts[1] !== pack || !parts.every(segment)
       || !match || match[2] !== functionDirectory || !remaining.delete(`${match[1]}:${match[3]}`)) throw new Error(`対象外の関数パスです: ${path}`);
-    check(path, relative, originalSha256, originalSha256 === null, "関数");
+    const file = checkFunction(path, relative, originalSha256);
     const bytes = readBundleFile(root, parts, 16 * 1024 * 1024);
     if (sha256(bytes) !== replacementHash) throw new Error(`書き直しのハッシュが一致しません: ${path}`);
     files.push({ path, originalSha256, sha256: replacementHash });
-    replacements.set(relative, bytes);
+    paths.push(relative);
+    replacements.set(file, bytes);
   }
   return {
     keys: files.map(({ path }) => path),
     digest: jsonHash([target.kind, pack, functions, files.map(f => [f.path, f.originalSha256, f.sha256])]),
-    matches: matchesFunctions(pack, [...replacements.keys()], functions),
+    matches: matchesFunctions(pack, paths, functions),
     apply: copy => changePack(copy, pack, replacements),
   };
 }
@@ -228,12 +264,12 @@ function bedrockPatch(source: string, root: string, opts: ConvertOptions, target
     const match = string(path) ? /^packs\/([^/]+)\/(data\/([a-z0-9_.-]+)\/(functions?)\/([a-z0-9_./-]*)\.mcfunction)$/.exec(path) : null;
     if (!match || match[1] !== pack || match[4] !== opened!.functionDirectory || !added.delete(`${match[3]}:${match[5]}`)) throw new Error(`対象外の関数パスです: ${String(path)}`);
     if (!hash(originalSha256) || replacementHash !== null) throw new Error(`BE 側で置き換える関数には元のハッシュと null の sha256 が必要です: ${match[0]}`);
-    opened!.check(match[0], match[2]!, originalSha256, false, "関数");
-    return { path: match[0], relative: match[2]!, originalSha256 };
+    const file = opened!.checkFunction(match[0], match[2]!, originalSha256);
+    return { path: match[0], relative: match[2]!, file, originalSha256 };
   });
   if (added.size) {
-    const existing = packFunctions(source);
-    for (const id of added) if (existing.has(id)) throw new Error(`既存の関数を置き換えるには files の項目が必要です: ${id}`);
+    const exists = packFunctions(source);
+    for (const id of added) if (exists(id)) throw new Error(`既存の関数を置き換えるには files の項目が必要です: ${id}`);
   }
   const { path, sha256: scriptHash } = record(script);
   if (path !== scriptPath || !hash(scriptHash)) throw new Error("script のパスまたはハッシュが不正です");
@@ -243,27 +279,26 @@ function bedrockPatch(source: string, root: string, opts: ConvertOptions, target
     keys: [scriptPath, ...files.map(file => file.path), ...[...added].map(id => `関数 ${id}`)],
     digest: jsonHash([target.kind, pack ?? null, functions, files.map(f => [f.path, f.originalSha256]), scriptPath, scriptHash]),
     matches: matchesFunctions(pack ?? "", files.map(file => file.relative), functions),
-    apply: copy => { if (files.length) changePack(copy, pack!, new Map(files.map(file => [file.relative, Buffer.alloc(0)]))); },
+    apply: copy => { if (files.length) changePack(copy, pack!, new Map(files.map(({ file }) => [file, Buffer.alloc(0)]))); },
     bedrock: [{ functions, code: compileBedrockRewrite(bytes.toString("utf8"), functions) }],
   };
 }
 
-/** Every function ID of the enabled packs, overlays included. */
-function packFunctions(source: string): Set<string> {
-  const ids = new Set<string>();
-  for (const path of readJavaValidationContext(source).datapacks) {
-    for (const key of (lstatSync(path).isFile() ? readDatapackZip(path) : readDatapackDirectory(path)).keys()) {
-      const match = /(?:^|\/)data\/([^/]+)\/functions?\/(.*)\.mcfunction$/.exec(key);
-      if (match) ids.add(`${match[1]}:${match[2]}`);
-    }
-  }
-  return ids;
+/** Whether an enabled pack has the function, in the layers the world's version uses. */
+function packFunctions(source: string): (id: string) => boolean {
+  const { datapacks, dataVersion } = readJavaValidationContext(source);
+  const grammars = loadJavaGrammars();
+  const layers = datapacks.map(path => readLayers(path, grammars, dataVersion));
+  return id => {
+    const [namespace, path] = id.split(":");
+    return layers.some(layer => ["function", "functions"].some(directory => layer.has(`data/${namespace}/${directory}/${path}.mcfunction`)));
+  };
 }
 
 function definitionPatch(source: string, opts: ConvertOptions, target: DefinitionTarget, raw: unknown): Patch {
   const { pack, paths } = target;
   if (!Array.isArray(raw) || raw.length !== paths.length) throw new Error("無効化する定義ごとに files の項目が必要です");
-  const { functionDirectory, check } = openPack(source, opts, pack);
+  const { functionDirectory, checkDefinition } = openPack(source, opts, pack);
   const files = raw.map((value, index) => {
     const { path, originalSha256, sha256: replacementHash } = record(value);
     const relative = paths[index]!;
@@ -273,7 +308,7 @@ function definitionPatch(source: string, opts: ConvertOptions, target: Definitio
     if ((plural === "s") !== (functionDirectory === "functions")) throw new Error(`この Java 版が読まない定義パスです: ${path}`);
     // Without the override, Java would use its own definition again.
     if (namespace === "minecraft") throw new Error(`minecraft 名前空間の定義は無効化できません: ${path}`);
-    check(path, relative, originalSha256, true, "定義");
+    checkDefinition(path, relative, originalSha256);
     return { path, originalSha256 };
   });
   const sites = paths.map(path => (where: string) => atFile(where, `${pack} ${path}`));

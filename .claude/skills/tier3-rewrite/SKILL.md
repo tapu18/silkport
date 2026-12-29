@@ -86,7 +86,7 @@ jq '[.commands.chains[]? | select(.status == "unsupported" or .skipped)]' "$WORK
 
 レシピなどの定義を無効化するときは、その ID を参照する箇所（`recipe give`、進捗の `parent`・報酬、`advancement` コマンド、`advancements=`・`predicate=` セレクタ、`loot`）もすべて挙げて直す。参照が残っても警告が出ないことがある。
 
-ZIP のパックは `$WORK` の下に展開して読む。
+ZIP のパックは `$WORK` の下に展開して読む。`pack.mcmeta` に `overlays` があれば、同じ `data/…` のファイルのうち、ワールドの版が選ぶ最後のオーバーレイのものが使われる。
 
 ## 5. 元の仕掛けで、正解の記録と失敗の再現をする
 
@@ -225,7 +225,7 @@ export default {
 
 ## 8. 取り込む
 
-関数を `$WORK/rewrites/packs/<パック名>/data/<名前空間>/function/<パス>.mcfunction` に置く。シナリオと同じ本文にし、変えていない行とコメントは元のまま残す。パック名はワールドの `datapacks/` にある名前を使う（ZIP なら `.zip` まで）。旧版では元のパックと同じ `functions/` を使う。ID のパスが空の関数（`t:`）は `function/.mcfunction` に置く。
+関数を `$WORK/rewrites/packs/<パック名>/data/<名前空間>/function/<パス>.mcfunction` に置く。シナリオと同じ本文にし、変えていない行とコメントは元のまま残す。パック名はワールドの `datapacks/` にある名前を使う（ZIP なら `.zip` まで）。旧版では元のパックと同じ `functions/` を使う。ID のパスが空の関数（`t:`）は `function/.mcfunction` に置く。`pack.mcmeta` の `overlays` の下にある関数も、オーバーレイのディレクトリ名を入れずに `data/…` に置き、`files` の `path` も同じ形にする。元の本文と `originalSha256` は、ワールドの版が選ぶオーバーレイのうち最後に重なるファイル（なければ本体）から取る。
 
 BE 側の実装は `$WORK/scenarios/bedrock/<名前>.ts` を `$WORK/rewrites/bedrock/` に写す。対象は `{ "kind": "bedrock", "pack": …, "functions": […], "script": "bedrock/<名前>.ts" }` とし、置き換えた関数は `files` に元の SHA-256 と `"sha256": null` を書く。`verification.java` は、BE 側の実装を含む項目では `"reference"`、Java のコマンドだけなら `"passed"`。
 
