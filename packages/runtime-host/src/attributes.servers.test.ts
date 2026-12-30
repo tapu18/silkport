@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, paths } from "@je2be/bridge";
 import { writeInitPack } from "@je2be/converter";
-import { CommandParser, serializeCommandIR, toCommandIR, type CommandTreeNode } from "@je2be/core";
+import { CommandParser, parseSnbt, serializeCommandIR, toCommandIR, type CommandTreeNode, type NbtCompound } from "@je2be/core";
 import { createSimulatedPlayerPack, spawnSimulatedPlayers } from "../../bridge/src/simulated-player.ts";
+import { entityCollector } from "../../converter/src/placed-entities.ts";
 import { jsonLines, waitBedrockTicks } from "../../bridge/src/poc-kit.ts";
 
 const player = "AttributeProbe";
@@ -140,4 +141,55 @@ it("applies speed, hits, armor, reach and health to Bedrock entities", async () 
     rmSync(dir, {recursive: true, force: true});
     rmSync(players, {recursive: true, force: true});
   }
+}, 180_000);
+
+// #1206: the speed that a summon and a saved entity start with. BE draws the speed of a horse and a slime itself, in Java's units.
+const started = {
+  zombie: ['attributes:[{id:"minecraft:movement_speed",base:0.115d}],IsBaby:0b', 0.115], horse: ['attributes:[{id:"minecraft:movement_speed",base:0.3d}]', 0.3],
+  panda: ['attributes:[{id:"minecraft:movement_speed",base:0.09d}]', 0.09], slime: ['Size:1,attributes:[{id:"minecraft:movement_speed",base:0.4d},{id:"minecraft:max_health",base:9d}]', 0.4],
+  cow: ['attributes:[{id:"minecraft:movement_speed",base:0.20000000298023224d,modifiers:[{id:"a:b",amount:1d,operation:"add_multiplied_total"}]}]', 0.5],
+} as const;
+const startedProbe = `
+import { system, world } from "@minecraft/server";
+system.afterEvents.scriptEventReceive.subscribe(({id}) => {
+  if (id !== "je2be:started") return;
+  for (const entity of world.getDimension("overworld").getEntities({tags: ["started"]})) {
+    const health = entity.getComponent("minecraft:health"), round = n => Math.round(n * 1000) / 1000;
+    console.warn("STARTED " + JSON.stringify({name: entity.getTags().filter(tag => tag !== "started")[0], speed: round(entity.getComponent("minecraft:movement").currentValue), health: health.currentValue, max: health.effectiveMax}));
+  }
+  console.warn("STARTED_END");
+});
+`;
+
+it("starts summoned and saved entities with the speed and health of their attributes", async () => {
+  const dir = mkdtempSync(join(paths.servers, "attributes-"));
+  try {
+    const nbtOf = (type: string, from: string, more = "") => `{Tags:["${from}_${type}","started"],NoGravity:0b,PersistenceRequired:1b,${more}${started[type as keyof typeof started][0]}}`;
+    const types = Object.keys(started), collector = entityCollector(5023, []);
+    for (const [i, type] of types.entries()) {
+      collector.collect(parseSnbt(nbtOf(type, "saved", `id:"minecraft:${type}",Pos:[${2 + i * 5}.5d,-60d,20.5d],UUID:[I;1,2,3,${i}],`)) as NbtCompound, "minecraft:overworld");
+    }
+    const {entities} = collector.result();
+    expect(entities).toHaveLength(types.length);
+    writeInitPack(dir, {entities, datapacks: {schemaVersion: 1, packs: [{functions: {"t:start": [line("schedule function t:summon 1t")], "t:summon": types.map((type, i) => line(`summon ${type} ${2 + i * 5}.5 -60 10.5 ${nbtOf(type, "new")}`))}, tags: {}}]}});
+    const probePack = createSimulatedPlayerPack([player], true);
+    appendFileSync(join(probePack, "scripts/main.js"), startedProbe.replace(/^import .*$/m, ""));
+    try {
+      const bds = await BedrockServer.start({behaviorPacks: [join(dir, "behavior_packs/je2be_init"), probePack], betaApis: true});
+      try {
+        for (const command of ["gamerule domobspawning false", "difficulty easy", "time set midnight"]) expect(await bds.exec(command), command).toMatchObject({ok: true});
+        expect(await bds.exec("je2be:run t:start 0 0 0 0 0 1 overworld")).toMatchObject({ok: true});
+        for (const wait of [10, 40]) {
+          await waitBedrockTicks(bds, wait);
+          const from = bds.log.length;
+          bds.console("scriptevent je2be:started x");
+          await bds.waitForLog(text => text.includes("STARTED_END") && bds.log.indexOf(text, from) >= 0, 10_000, "started");
+          const rows = jsonLines<{name: string; speed: number; health: number; max: number}>(bds.log, "STARTED", from);
+          expect(Object.fromEntries(rows.map(({name, speed}) => [name, speed]))).toEqual(Object.fromEntries(types.flatMap(type => ["new", "saved"].map(from => [`${from}_${type}`, started[type as keyof typeof started][1]]))));
+          expect(rows.filter(({name}) => name.endsWith("slime")).map(({health}) => health)).toEqual([9, 9]);
+        }
+        expect(bds.log.filter(text => /tick stopped|attributes of/.test(text))).toEqual([]);
+      } finally { await bds.stop(); }
+    } finally { rmSync(probePack, {recursive: true, force: true}); }
+  } finally { rmSync(dir, {recursive: true, force: true}); }
 }, 180_000);

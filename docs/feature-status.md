@@ -95,7 +95,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | ブロック操作（`setblock`・`fill`・`clone`） | 一部対応 | 文のある看板、本を載せた書見台、中身入りの容器は置ける。ほかの NBT 付きの設置は未対応。`strict` も未対応。床・天井のボタンとレバーの向きは、条件と `fill … replace`・`clone … filtered` で区別できる（[対応しない状態](compatibility/commands.md#be-のブロックに残らない状態)） | 段階2 [#574]、[#607] | [3コマンドの調査](findings/05-コマンドの意味の違い/clone-fill-setblock-387.md)、[看板](findings/51-コマンドで設置した看板の文-494/01-コマンドで設置した看板の文-494.md)、[書見台](findings/50-コマンドで置く書見台-495/) |
 | `tp`・`kill`・`tag`・`effect`・`gamemode`・`time`・`weather`・`difficulty`・`spawnpoint` | 一部対応 | 基本の形は動く。リスポーン時の向き、一部の効果は未対応。粒子の表示だけが変わる `effect give` や、コマンドブロックに残る `effect give` の成否が Java と違う | 段階2 [#1119]、[#1120]、[#1942] | [`kill`・`tag`・`tp`](findings/27-地形とコマンドのブロック状態の対応差-111/17-kill-tag-teleport-をコマンドブロックに残す経路-346.md)、[`effect`](findings/27-地形とコマンドのブロック状態の対応差-111/07-ステータス効果の付与-解除-319.md) |
 | `gamerule`・`forceload` | 一部対応 | BE に相当するルールを変更・照会できる（`locator_bar` の照会を除く）。相当するルールがなく影響の小さい設定は成功だけさせる。`forceload` は相対座標も使え、Java の上限の 256 チャンクまで、合計で最大 10 領域（100 チャンク以上は最大 3 領域に分ける）。`query` は未対応 | 段階2 [#1017] | [判定](compatibility-ledger.md#ゲームルールの判定318)、[`forceload`](findings/05-コマンドの意味の違い/684-forceload-relative.md) |
-| `attribute` | 一部対応 | 全部の形と 40 属性の成否・結果値・保存は動く。最大体力・移動速度・攻撃力・防具・落下ダメージなど 9 属性はゲームの動きにも反映する（届く距離は短くする方、安全な落下距離は長くする方だけ）。残り 31 属性は値だけを保持し、レポートに出る。召喚・保存データの `attributes` は未対応 | 段階2 [#1205]、[#1206] | [成否・結果値・反映](findings/05-コマンドの意味の違い/961-attribute.md) |
+| `attribute` | 一部対応 | 全部の形と 40 属性の成否・結果値・保存は動く。最大体力・移動速度・攻撃力・防具・落下ダメージなど 9 属性はゲームの動きにも反映する（届く距離は短くする方、安全な落下距離は長くする方だけ）。残り 31 属性は値だけを保持し、レポートに出る。召喚・保存エンティティの `attributes` も同じ状態に渡す | 段階2 [#1205] | [成否・結果値・反映](findings/05-コマンドの意味の違い/961-attribute.md)、[召喚・保存データ](findings/05-コマンドの意味の違い/1206-attribute-nbt.md) |
 | `experience`・`xp` | 一部対応 | `add`・`set`・`query` と負の points は、Java の float の進捗まで含めて Java と同じ値・結果になる。BE は 24791 レベルまでしか持てず、超える行は失敗する。全部のブロックを BE で実行できるチェーンの `add` は BE の `xp` のままで、レベルの増減でレベル内のポイントが四捨五入になる | — | [Java と BE の値](findings/05-コマンドの意味の違い/550-experience.md) |
 | `damage` | 一部対応 | 標準の 51 種の成否・量・無敵時間・難易度の補正・ノックバックは Java と同じ。`generic` など 5 種は死亡メッセージが変わる。データパック独自の種別は行が失敗する | 段階2 [#1207] | [種別と原因の対応・残る差](findings/05-コマンドの意味の違い/962-damage.md) |
 | `random` | 一部対応 | `random value`・`roll`（範囲だけを指定する形）と `random reset *` が動く。値の並びは Java と違う。乱数列の名前・シードを指定した形は失敗し、レポートに出る | — | [範囲・成否・出力](findings/05-コマンドの意味の違い/947-random.md) |
@@ -187,7 +187,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1120]: https://github.com/tapu18/silkport/issues/1120
 [#1162]: https://github.com/tapu18/silkport/issues/1162
 [#1205]: https://github.com/tapu18/silkport/issues/1205
-[#1206]: https://github.com/tapu18/silkport/issues/1206
 [#1207]: https://github.com/tapu18/silkport/issues/1207
 [#1213]: https://github.com/tapu18/silkport/issues/1213
 [#1940]: https://github.com/tapu18/silkport/issues/1940

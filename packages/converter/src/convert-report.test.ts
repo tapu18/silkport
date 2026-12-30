@@ -473,7 +473,8 @@ it("引き継がない大きさ・ルートテーブル・クッション・ボ�
 describe("エンティティの初期状態の理由（#665）", () => {
   // initialEntityKeys の全キーに、未対応・近似・不正値を作る値を入れ、prepareEntityInitialState が返し得る理由を集める。
   const values: NbtTag[] = [nbt.byte(1), nbt.float(10), nbt.float(0), nbt.string("x"), nbt.string("{bad"), nbt.string('{"selector":"@p"}'),
-    nbt.compound({selector: nbt.string("@p")}), nbt.compound({text: nbt.string("a")})];
+    nbt.compound({selector: nbt.string("@p")}), nbt.compound({text: nbt.string("a")}),
+    nbt.list("compound", [nbt.compound({id: nbt.string("minecraft:follow_range"), base: nbt.double(3)})])];
   const issues = new Map<string, InitialStateIssue>();
   for (const key of Object.keys(initialEntityKeys)) for (const value of values) for (const type of ["minecraft:zombie", "minecraft:armor_stand", "minecraft:tadpole"])
     for (const format of ["snbt", "json"] as const) {

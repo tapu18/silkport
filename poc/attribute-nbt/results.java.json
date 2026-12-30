@@ -1,0 +1,894 @@
+{
+ "1.20.4": {
+  "none": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "raised": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{Base: 40.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "full id": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{Base: 40.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no prefix": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "before 1.16": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "healed": {
+   "health": "33.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{Base: 40.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no base": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{Base: 0.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "text base": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{Base: 0.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation 0": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "12.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 0, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation 1": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "30.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 1, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation 2": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "30.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 2, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation 3": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[{Base: 10.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation -1": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[{Base: 10.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no uuid": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[{Base: 10.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no name": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "12.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 0, UUID: [I; 1, 2, 3, 4], Name: \"\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no operation": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "12.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 0, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "same twice": {
+   "health": "10.0f",
+   "base": "30.0",
+   "max": "30.0",
+   "saved": "[{Base: 30.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "new form": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "health after 5 ticks": {
+   "none": "10.0f",
+   "raised": "10.0f",
+   "full id": "10.0f",
+   "no prefix": "10.0f",
+   "before 1.16": "10.0f",
+   "healed": "33.0f",
+   "no base": "10.0f",
+   "text base": "10.0f",
+   "operation 0": "10.0f",
+   "operation 1": "10.0f",
+   "operation 2": "10.0f",
+   "operation 3": "10.0f",
+   "operation -1": "10.0f",
+   "no uuid": "10.0f",
+   "no name": "10.0f",
+   "no operation": "10.0f",
+   "same twice": "10.0f",
+   "new form": "10.0f"
+  }
+ },
+ "1.20.6": {
+  "none": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "raised": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{Base: 40.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "full id": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{Base: 40.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no prefix": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "before 1.16": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "healed": {
+   "health": "33.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{Base: 40.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no base": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{Base: 0.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "text base": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{Base: 0.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation 0": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "12.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 0, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation 1": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "30.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 1, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation 2": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "30.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 2, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation 3": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "12.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 0, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "operation -1": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "12.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 0, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no uuid": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[{Base: 10.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no name": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "12.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 0, UUID: [I; 1, 2, 3, 4], Name: \"\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "no operation": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "12.0",
+   "saved": "[{Base: 10.0d, Modifiers: [{Amount: 2.0d, Operation: 0, UUID: [I; 1, 2, 3, 4], Name: \"x\"}], Name: \"minecraft:generic.max_health\"}]"
+  },
+  "same twice": {
+   "health": "10.0f",
+   "base": "30.0",
+   "max": "30.0",
+   "saved": "[{Base: 30.0d, Name: \"minecraft:generic.max_health\"}]"
+  },
+  "new form": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "health after 5 ticks": {
+   "none": "10.0f",
+   "raised": "10.0f",
+   "full id": "10.0f",
+   "no prefix": "10.0f",
+   "before 1.16": "10.0f",
+   "healed": "33.0f",
+   "no base": "10.0f",
+   "text base": "10.0f",
+   "operation 0": "10.0f",
+   "operation 1": "10.0f",
+   "operation 2": "10.0f",
+   "operation 3": "10.0f",
+   "operation -1": "10.0f",
+   "no uuid": "10.0f",
+   "no name": "10.0f",
+   "no operation": "10.0f",
+   "same twice": "10.0f",
+   "new form": "10.0f"
+  }
+ },
+ "1.21.1": {
+  "none": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "raised": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "lowered": {
+   "health": "10.0f",
+   "base": "4.0",
+   "max": "4.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 4.0d}]"
+  },
+  "healed": {
+   "health": "33.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "too healthy": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "short id, int base": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "no base": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 0.0d}]"
+  },
+  "no base, modifier": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "5.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", modifiers: [{amount: 5.0d, id: \"a:b\", operation: \"add_value\"}], base: 0.0d}]"
+  },
+  "three modifiers": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "36.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", modifiers: [{amount: 2.0d, id: \"a:b\", operation: \"add_value\"}, {amount: 0.5d, id: \"minecraft:c\", operation: \"add_multiplied_base\"}, {amount: 1.0d, id: \"a:d\", operation: \"add_multiplied_total\"}], base: 10.0d}]"
+  },
+  "same modifier twice": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "15.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", modifiers: [{amount: 5.0d, id: \"a:b\", operation: \"add_value\"}], base: 10.0d}]"
+  },
+  "same attribute twice": {
+   "health": "10.0f",
+   "base": "30.0",
+   "max": "30.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 30.0d}]"
+  },
+  "same twice, modifiers": {
+   "health": "10.0f",
+   "base": "30.0",
+   "max": "32.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", modifiers: [{amount: 2.0d, id: \"a:b\", operation: \"add_value\"}], base: 30.0d}]"
+  },
+  "unknown first": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "unknown last": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "not of the type": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "text base": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:generic.movement_speed\", base: 0.5d}, {id: \"minecraft:generic.max_health\", base: 0.0d}]"
+  },
+  "bad operation": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "no amount": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "out of range": {
+   "health": "10.0f",
+   "base": "-5.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: -5.0d}]"
+  },
+  "a compound": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "prefixed id": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 40.0d}]"
+  },
+  "old form": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "health after 5 ticks": {
+   "none": "10.0f",
+   "raised": "10.0f",
+   "lowered": "4.0f",
+   "healed": "33.0f",
+   "too healthy": "10.0f",
+   "short id, int base": "10.0f",
+   "no base": "1.0f",
+   "no base, modifier": "5.0f",
+   "three modifiers": "10.0f",
+   "same modifier twice": "10.0f",
+   "same attribute twice": "10.0f",
+   "same twice, modifiers": "10.0f",
+   "unknown first": "10.0f",
+   "unknown last": "10.0f",
+   "not of the type": "10.0f",
+   "text base": "1.0f",
+   "bad operation": "10.0f",
+   "no amount": "10.0f",
+   "out of range": "1.0f",
+   "a compound": "10.0f",
+   "prefixed id": "10.0f",
+   "old form": "10.0f"
+  }
+ },
+ "1.21.4": {
+  "none": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "raised": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "lowered": {
+   "health": "10.0f",
+   "base": "4.0",
+   "max": "4.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 4.0d}]"
+  },
+  "healed": {
+   "health": "33.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "too healthy": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "short id, int base": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "no base": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 0.0d}]"
+  },
+  "no base, modifier": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "5.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 5.0d, id: \"a:b\", operation: \"add_value\"}], base: 0.0d}]"
+  },
+  "three modifiers": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "36.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 2.0d, id: \"a:b\", operation: \"add_value\"}, {amount: 0.5d, id: \"minecraft:c\", operation: \"add_multiplied_base\"}, {amount: 1.0d, id: \"a:d\", operation: \"add_multiplied_total\"}], base: 10.0d}]"
+  },
+  "same modifier twice": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "15.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 5.0d, id: \"a:b\", operation: \"add_value\"}], base: 10.0d}]"
+  },
+  "same attribute twice": {
+   "health": "10.0f",
+   "base": "30.0",
+   "max": "30.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 30.0d}]"
+  },
+  "same twice, modifiers": {
+   "health": "10.0f",
+   "base": "30.0",
+   "max": "32.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 2.0d, id: \"a:b\", operation: \"add_value\"}], base: 30.0d}]"
+  },
+  "unknown first": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "unknown last": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "not of the type": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "text base": {
+   "health": "10.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 0.0d}, {id: \"minecraft:movement_speed\", base: 0.5d}]"
+  },
+  "bad operation": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "no amount": {
+   "health": "10.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "out of range": {
+   "health": "10.0f",
+   "base": "-5.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:max_health\", base: -5.0d}]"
+  },
+  "a compound": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "prefixed id": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "old form": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "health after 5 ticks": {
+   "none": "10.0f",
+   "raised": "10.0f",
+   "lowered": "4.0f",
+   "healed": "33.0f",
+   "too healthy": "10.0f",
+   "short id, int base": "10.0f",
+   "no base": "1.0f",
+   "no base, modifier": "5.0f",
+   "three modifiers": "10.0f",
+   "same modifier twice": "10.0f",
+   "same attribute twice": "10.0f",
+   "same twice, modifiers": "10.0f",
+   "unknown first": "10.0f",
+   "unknown last": "10.0f",
+   "not of the type": "10.0f",
+   "text base": "1.0f",
+   "bad operation": "10.0f",
+   "no amount": "10.0f",
+   "out of range": "1.0f",
+   "a compound": "10.0f",
+   "prefixed id": "10.0f",
+   "old form": "10.0f"
+  }
+ },
+ "1.21.5": {
+  "none": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "raised": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "lowered": {
+   "health": "4.0f",
+   "base": "4.0",
+   "max": "4.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 4.0d}]"
+  },
+  "healed": {
+   "health": "33.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "too healthy": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "short id, int base": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "no base": {
+   "health": "1.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 0.0d}]"
+  },
+  "no base, modifier": {
+   "health": "5.0f",
+   "base": "0.0",
+   "max": "5.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 5.0d, id: \"a:b\", operation: \"add_value\"}], base: 0.0d}]"
+  },
+  "three modifiers": {
+   "health": "36.0f",
+   "base": "10.0",
+   "max": "36.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 2.0d, id: \"a:b\", operation: \"add_value\"}, {amount: 0.5d, id: \"minecraft:c\", operation: \"add_multiplied_base\"}, {amount: 1.0d, id: \"a:d\", operation: \"add_multiplied_total\"}], base: 10.0d}]"
+  },
+  "same modifier twice": {
+   "health": "15.0f",
+   "base": "10.0",
+   "max": "15.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 5.0d, id: \"a:b\", operation: \"add_value\"}], base: 10.0d}]"
+  },
+  "same attribute twice": {
+   "health": "30.0f",
+   "base": "30.0",
+   "max": "30.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 30.0d}]"
+  },
+  "same twice, modifiers": {
+   "health": "32.0f",
+   "base": "30.0",
+   "max": "32.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 2.0d, id: \"a:b\", operation: \"add_value\"}], base: 30.0d}]"
+  },
+  "unknown first": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "unknown last": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "not of the type": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "text base": {
+   "health": "1.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:movement_speed\", base: 0.5d}, {id: \"minecraft:max_health\", base: 0.0d}]"
+  },
+  "bad operation": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "no amount": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "out of range": {
+   "health": "1.0f",
+   "base": "-5.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:max_health\", base: -5.0d}]"
+  },
+  "a compound": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "prefixed id": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "old form": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "health after 5 ticks": {
+   "none": "10.0f",
+   "raised": "40.0f",
+   "lowered": "4.0f",
+   "healed": "33.0f",
+   "too healthy": "10.0f",
+   "short id, int base": "40.0f",
+   "no base": "1.0f",
+   "no base, modifier": "5.0f",
+   "three modifiers": "36.0f",
+   "same modifier twice": "15.0f",
+   "same attribute twice": "30.0f",
+   "same twice, modifiers": "32.0f",
+   "unknown first": "40.0f",
+   "unknown last": "40.0f",
+   "not of the type": "40.0f",
+   "text base": "1.0f",
+   "bad operation": "40.0f",
+   "no amount": "40.0f",
+   "out of range": "1.0f",
+   "a compound": "10.0f",
+   "prefixed id": "10.0f",
+   "old form": "10.0f"
+  }
+ },
+ "26.3": {
+  "none": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "raised": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "lowered": {
+   "health": "4.0f",
+   "base": "4.0",
+   "max": "4.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 4.0d}]"
+  },
+  "healed": {
+   "health": "33.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "too healthy": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "short id, int base": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "no base": {
+   "health": "1.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 0.0d}]"
+  },
+  "no base, modifier": {
+   "health": "5.0f",
+   "base": "0.0",
+   "max": "5.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 5.0d, id: \"a:b\", operation: \"add_value\"}], base: 0.0d}]"
+  },
+  "three modifiers": {
+   "health": "36.0f",
+   "base": "10.0",
+   "max": "36.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 2.0d, id: \"a:b\", operation: \"add_value\"}, {amount: 0.5d, id: \"minecraft:c\", operation: \"add_multiplied_base\"}, {amount: 1.0d, id: \"a:d\", operation: \"add_multiplied_total\"}], base: 10.0d}]"
+  },
+  "same modifier twice": {
+   "health": "15.0f",
+   "base": "10.0",
+   "max": "15.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 5.0d, id: \"a:b\", operation: \"add_value\"}], base: 10.0d}]"
+  },
+  "same attribute twice": {
+   "health": "30.0f",
+   "base": "30.0",
+   "max": "30.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 30.0d}]"
+  },
+  "same twice, modifiers": {
+   "health": "32.0f",
+   "base": "30.0",
+   "max": "32.0",
+   "saved": "[{id: \"minecraft:max_health\", modifiers: [{amount: 2.0d, id: \"a:b\", operation: \"add_value\"}], base: 30.0d}]"
+  },
+  "unknown first": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "unknown last": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "not of the type": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "text base": {
+   "health": "1.0f",
+   "base": "0.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 0.0d}, {id: \"minecraft:movement_speed\", base: 0.5d}]"
+  },
+  "bad operation": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "no amount": {
+   "health": "40.0f",
+   "base": "40.0",
+   "max": "40.0",
+   "saved": "[{id: \"minecraft:max_health\", base: 40.0d}]"
+  },
+  "out of range": {
+   "health": "1.0f",
+   "base": "-5.0",
+   "max": "1.0",
+   "saved": "[{id: \"minecraft:max_health\", base: -5.0d}]"
+  },
+  "a compound": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "prefixed id": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "old form": {
+   "health": "10.0f",
+   "base": "10.0",
+   "max": "10.0",
+   "saved": "[]"
+  },
+  "health after 5 ticks": {
+   "none": "10.0f",
+   "raised": "40.0f",
+   "lowered": "4.0f",
+   "healed": "33.0f",
+   "too healthy": "10.0f",
+   "short id, int base": "40.0f",
+   "no base": "1.0f",
+   "no base, modifier": "5.0f",
+   "three modifiers": "36.0f",
+   "same modifier twice": "15.0f",
+   "same attribute twice": "30.0f",
+   "same twice, modifiers": "32.0f",
+   "unknown first": "40.0f",
+   "unknown last": "40.0f",
+   "not of the type": "40.0f",
+   "text base": "1.0f",
+   "bad operation": "40.0f",
+   "no amount": "40.0f",
+   "out of range": "1.0f",
+   "a compound": "10.0f",
+   "prefixed id": "10.0f",
+   "old form": "10.0f"
+  }
+ }
+}

@@ -60,6 +60,7 @@ const initialStateRules: Rule[] = [
   { code: "ENTITY_STATE_INVALID", pattern: /^(\w+): expected an integer boolean$/, summary: "真偽値のキーの値が整数でなく、再現しない", message: (m) => `${m[1]} の値が整数の真偽値でなく、再現しない`, remedy: "Java 側で値を 0b または 1b にする" },
   { code: "ENTITY_INVULNERABLE", pattern: /^Invulnerable: Bedrock (?:breaks armor stands|has no cancelable)/, message: "ダメージを受けない設定（Invulnerable）は mob でだけ再現し、防具立て・乗り物・アイテムなどでは再現しない。BE では攻撃や爆発で壊れることがある", remedy: "防具立てはプレイヤーをアドベンチャーモードにすると殴っても壊れない。爆発は近くで起こさない" },
   { code: "ENTITY_AGE", pattern: /^Age: Bedrock cannot give this type an age$/, message: "成長までの時間（Age）はこの種類の BE のモブに設定できず、引き継がない" },
+  { code: "ENTITY_ATTRIBUTE", pattern: /^attribute (\w+): /, message: "属性（attributes）に、BE で変えられない属性か値がある。コマンドで読み取る値は Java と同じだが、BE の動作は変わらない", remedy: "JSON レポートの詳細で属性と理由を確認する。進行に必要なら、Java 側で BE でも働く効果（effect）などに置き換える" },
   { code: "ENTITY_NAME", pattern: /^(CustomName: |unsupported entity NBT: CustomName )/, message: "名前（CustomName）の一部を再現できない" },
   {
     code: "ENTITY_STATE_UNSUPPORTED", pattern: new RegExp(`^(${Object.keys(UNSUPPORTED_INITIAL_KEYS).join("|")}): `),
