@@ -30,7 +30,9 @@ export function readAdvancementCommand(ir: CommandIR): AdvancementCommand | unde
 
 function change(state: RuntimeState, player: RuntimeEntity, id: string, grant: boolean, criterion?: string): {changed: boolean; reward?: RewardCall} {
   const {changed, completed} = state.advancements.change(scoreHolder(player), id, grant, criterion);
-  const reward = completed && state.advancements.definitions.get(id)?.reward;
+  const {reward, recipes} = completed ? state.advancements.definitions.get(id)! : {};
+  // Java unlocks the recipes at once, before any reward function of the command (#1097).
+  if (recipes) state.host?.unlockRecipes?.(player.id, recipes);
   return {changed, ...(reward && state.functions.has(reward) && {reward: {id: reward, context: {
     ...defaultExecutionContext(), executor: player.id, position: player.position,
     rotation: player.rotation, dimension: dimensionId(player.dimension),

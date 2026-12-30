@@ -175,6 +175,25 @@ it("実行位置によらない recipe は、人数を返すよう execute で�
   for (const command of ["recipe give @s demo:x", "recipe give @a[r=3] demo:x", "recipe give @a[tag=a,c=1] demo:x"]) expect(sent(command)).toMatch(/^execute in overworld .* run recipe give/);
 });
 
+it("進捗の報酬のレシピは達成した本人に解放し、書き込めない段階では次の同期まで待つ (#1097)", () => {
+  const {session, state} = setup();
+  const runCommand = vi.fn(() => ({successCount: 0}));
+  fake.entities.set("7", {id: "7", typeId: "minecraft:player", isValid: true, runCommand});
+  state.host!.unlockRecipes!("7", ["demo:x", "demo:a/b"]);
+  expect(runCommand.mock.calls).toEqual([["recipe give @s demo:x"], ['recipe give @s "demo:a/b"']]);
+  runCommand.mockClear();
+  state.advancements.setDefinitions(new Map([["demo:a", {criteria: ["a"], requirements: [["a"]], recipes: ["demo:x"]}]]));
+  state.host!.entities = () => [{id: "7", name: "Steve", type: "minecraft:player", tags: [], position: [0, 0, 0], rotation: [0, 0], dimension: "minecraft:overworld", eyeHeight: 1.62}];
+  const grant: CommandIR = {source: "", context: [], command: {name: "advancement", nodes: [
+    {kind: "literal", name: "grant", start: 0, end: 0}, {kind: "argument", name: "targets", start: 0, end: 0, value: {kind: "name", value: "Steve"}},
+    {kind: "literal", name: "only", start: 0, end: 0}, {kind: "argument", name: "advancement", start: 0, end: 0, value: {kind: "resource", id: "demo:a", tag: false}},
+  ]}};
+  expect(session.executeRestricted(grant, defaultExecutionContext())).toEqual({success: true, result: 1});
+  expect(runCommand).not.toHaveBeenCalled();
+  session.syncScores();
+  expect(runCommand.mock.calls).toEqual([["recipe give @s demo:x"]]);
+});
+
 it("BE にないディメンションは、Script API に ID を渡さず、例外にせず失敗を返す (#656)", () => {
   const {session} = setup();
   fake.getDimension.mockClear();

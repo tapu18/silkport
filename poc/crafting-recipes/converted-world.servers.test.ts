@@ -64,13 +64,28 @@ const refused: Record<string, (string | null)[]> = {
   named: ["clay_ball", "brick"], water: ["water_bucket", "brick"], choice: ["flint", "bone"],
 };
 
+const impossible = { criteria: { never: { trigger: "minecraft:impossible" } } };
+/** Rewards that unlock recipes (#1097). No pack defines `demo:missing`. */
+const advancements: Record<string, object> = {
+  unlock: { ...impossible, rewards: { recipes: ["demo:missing", "demo:banner", "demo:dir/sla-sh.x"] } },
+  carried: { criteria: { clay: { trigger: "minecraft:inventory_changed", conditions: { items: [{ items: "minecraft:clay_ball" }] } } }, rewards: { recipes: ["demo:planks"] } },
+  block: { ...impossible, rewards: { recipes: ["demo:many"] } },
+  taken: { ...impossible, rewards: { recipes: ["demo:arrow"], function: "demo:taken" } },
+  lost: { ...impossible, rewards: { recipes: ["demo:water", "demo:banner"] } },
+};
+
 /** Each line stores the result of `recipe` in a score, one line per tick: BE applies an unlock only after the tick. */
 const steps: [score: string, command: string][] = [
   ["give", "recipe give @a demo:mirror"], ["again", "recipe give @a demo:mirror"], ["take_one", "recipe take P1 demo:mirror"],
   ["give_rest", "recipe give @a demo:mirror"], ["take", "recipe take @a demo:mirror"], ["take_again", "recipe take @a demo:mirror"],
   ["slash", "recipe give @a demo:dir/sla-sh.x"], ["slash_take", "recipe take @a demo:dir/sla-sh.x"], ["digit", "recipe give @a 1a-b.c:3"], ["missing", "recipe give @a demo:missing"],
+  ["grant", "advancement grant P1 only demo:unlock"], ["unlock_other", "recipe take P2 demo:banner"], ["unlock", "recipe take P1 demo:banner"],
+  ["unlock_slash", "recipe take @a demo:dir/sla-sh.x"], ["grant_rest", "advancement grant @a only demo:unlock"], ["unlock_rest", "recipe take @a demo:banner"],
+  ["carry", "give P1 minecraft:clay_ball"], ["carried_other", "recipe take P2 demo:planks"], ["carried", "recipe take P1 demo:planks"],
+  ["block_other", "recipe take P1 demo:many"], ["block", "recipe take P2 demo:many"],
+  ["grant_taken", "advancement grant P1 only demo:taken"], ["left", "recipe take @a demo:arrow"],
 ];
-const scores = [...steps.map(([score]) => score), "macro", "same", "chain"];
+const scores = [...steps.map(([score]) => score), "macro", "same", "chain", "reward_take"];
 const players = ["P1", "P2"];
 const at = (index: number) => [2 + (index % 6) * 2, 1 + Math.floor(index / 6) * 3] as const;
 const write = (file: string, text: string | object) => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, typeof text === "string" ? text : JSON.stringify(text)); };
@@ -92,11 +107,14 @@ function writePack(pack: string): void {
     // Nothing to take in Java: `take` undid `give`.
     finish: ["execute store result score same r run recipe take @a demo:worn", "scoreboard players set #step r -1", "scoreboard players set #done r 1"],
     macro: ["$execute store result score macro r run recipe give @a demo:$(id)"],
+    // Java unlocks before it runs the function.
+    taken: ["execute store result score reward_take r run recipe take @s demo:arrow"],
     refused: ["recipe give @a demo:named", "recipe take @a demo:water"],
     // The button chain gives `loose`; giving it again finds nothing to change.
     chain: ["execute store result score chain r run recipe give @a demo:loose"],
   };
   for (const [name, lines] of Object.entries(functions)) write(join(pack, `data/demo/function/${name}.mcfunction`), lines.join("\n") + "\n");
+  for (const [name, definition] of Object.entries(advancements)) write(join(pack, `data/demo/advancement/${name}.json`), definition);
   write(join(pack, "data/minecraft/tags/function/tick.json"), { values: ["demo:tick"] });
 }
 
@@ -118,7 +136,8 @@ async function recordJava(java: JavaServer): Promise<{ crafted: Record<string, O
   }
   await java.exec("scoreboard objectives add r dummy");
   await java.exec("setblock 1 -59 14 minecraft:command_block{Command:\"recipe give @a demo:loose\"}");
-  await java.exec("setblock 1 -58 14 redstone_block");
+  await java.exec("setblock 3 -59 14 minecraft:command_block{Command:\"advancement grant P2 only demo:block\"}");
+  for (const x of [1, 3]) await java.exec(`setblock ${x} -58 14 redstone_block`);
   await java.exec("scoreboard players set #step r 0");
   const score = async (name: string) => Number(/has (-?\d+)/.exec(await java.exec(`scoreboard players get ${name} r`))?.[1]);
   await expect.poll(() => score("#done"), { timeout: 20_000 }).toBe(1);
@@ -137,8 +156,8 @@ async function recordJava(java: JavaServer): Promise<{ crafted: Record<string, O
     expect(data, name).toMatch(/has the following block data: \[(?:\{[^{}]*\})?\]$/);
     crafted[name] = id ? { id, amount: Number(amount) } : null;
   }
-  // Leave only the command block for the converted world.
-  await java.exec("setblock 1 -58 14 air");
+  // Leave only the command blocks for the converted world.
+  for (const x of [1, 3]) await java.exec(`setblock ${x} -58 14 air`);
   await java.exec("fill 0 -59 0 15 -58 13 air");
   await java.exec("kill @e[type=item]");
   await java.exec("scoreboard players reset *");
@@ -184,7 +203,9 @@ it("crafts and unlocks converted recipes as Java does, and drops the others with
     const expected = await recordJava(java);
     // The result of each case, so a grid that never crafts cannot pass by being empty in both editions.
     expect(Object.entries(expected.crafted).filter(([, item]) => !item).map(([name]) => name)).toEqual(["mirror, upside down", "mirror, incomplete", "loose, one more", "planks, log", "banner, other color"]);
-    expect(expected.results).toEqual({ give: 2, again: 0, take_one: 1, give_rest: 1, take: 2, take_again: 0, slash: 2, slash_take: 2, digit: 2, missing: 0, macro: 2, same: 0, chain: 0 });
+    expect(expected.results).toEqual({ give: 2, again: 0, take_one: 1, give_rest: 1, take: 2, take_again: 0, slash: 2, slash_take: 2, digit: 2, missing: 0, macro: 2, same: 0, chain: 0,
+      grant: 1, unlock_other: 0, unlock: 1, unlock_slash: 1, grant_rest: 1, unlock_rest: 1, carry: 1, carried_other: 0, carried: 1, block_other: 0, block: 1,
+      grant_taken: 1, reward_take: 1, left: 0 });
     await java.dump({});
     await java.stop();
 
@@ -201,6 +222,8 @@ it("crafts and unlocks converted recipes as Java does, and drops the others with
       .toEqual(Object.keys(unconverted).sort().map(id => ["action", id]));
     expect(warned.filter(warning => warning.code === "DP_RECIPE_UNCONVERTED").map(({ severity, what }) => [severity, what])).toEqual(expect.arrayContaining([
       ["action", "recipe give @a demo:named"], ["action", "recipe take @a demo:water"]]));
+
+    expect(warned.filter(warning => warning.code === "DP_RECIPE_REWARD").map(({ severity, detail }) => [severity, detail])).toEqual([["action", "demo:water"]]);
 
     bds = await BedrockServer.start({ world: out, worldSettings: "preserve", behaviorPacks: [simulated, inspector], betaApis: true });
     const server = bds;
@@ -241,14 +264,14 @@ it("crafts and unlocks converted recipes as Java does, and drops the others with
       if (name === "banner") expect(items[0]!.key).toContain("red");
     }
 
-    expect(await run("setblock 1 -58 14 redstone_block")).toBe(1);
+    for (const x of [1, 3]) expect(await run(`setblock ${x} -58 14 redstone_block`)).toBe(1);
     await waitBedrockTicks(server, 5);
     await run("scoreboard players set #step r 0");
     const read = () => ask("scores", "r", "SCORES") as Promise<Record<string, number>>;
     await expect.poll(async () => (await read())["#done"], { timeout: 20_000 }).toBe(1);
     const { chain: _chain, ...results } = expected.results;
-    // In one tick, BE's `take` still sees the state before `give`, so the recipe stays unlocked.
-    expect(await read()).toEqual({ ...results, same: 2, "#step": -1, "#done": 1 });
+    // In one tick, BE's `take` still sees the state before `give` or the reward, so the recipe stays unlocked (#1687).
+    expect(await read()).toEqual({ ...results, same: 2, reward_take: 0, left: 1, "#step": -1, "#done": 1 });
     // The command block already gave `loose` to both players.
     expect(await run("recipe give @a demo:loose")).toBe(0);
     expect(await run("recipe take @a demo:loose")).toBe(2);

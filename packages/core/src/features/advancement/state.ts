@@ -8,6 +8,8 @@ export interface AdvancementDefinition {
   requirements: string[][];
   parent?: string;
   reward?: string;
+  /** The pack recipes it unlocks. The converter keeps those that the output pack has (#1097). */
+  recipes?: string[];
   triggers?: Record<string, AdvancementTrigger>;
 }
 
@@ -30,6 +32,10 @@ export function readAdvancementDefinition(raw: unknown, mappings?: MappingLookup
   if (raw.rewards !== undefined && !object(raw.rewards)) return;
   const reward = resource(raw.rewards?.function);
   if (raw.rewards?.function !== undefined && reward === undefined) return;
+
+  // Bedrock unlocks its own recipes by itself.
+  const recipes = (Array.isArray(raw.rewards?.recipes) ? raw.rewards.recipes : []).map(resource)
+    .filter(recipe => recipe !== undefined).filter(recipe => !recipe.startsWith("minecraft:"));
 
   const names = new Set(criteria);
   const used = new Set<string>();
@@ -57,7 +63,7 @@ export function readAdvancementDefinition(raw: unknown, mappings?: MappingLookup
     const trigger = readAdvancementTrigger(value, mappings, sourceVersion);
     if (trigger) triggers[name] = trigger;
   }
-  return {criteria, requirements, ...(parent !== undefined && {parent}), ...(reward !== undefined && {reward}),
+  return {criteria, requirements, ...(parent !== undefined && {parent}), ...(reward !== undefined && {reward}), ...(recipes.length && {recipes}),
     ...(Object.keys(triggers).length && {triggers})};
 }
 
