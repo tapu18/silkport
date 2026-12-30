@@ -1,0 +1,1421 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "ok": {
+        "s_itemdisplay.nbt": 1,
+        "n_crystal.nothing": 0,
+        "s_villager.none": 0,
+        "bare": 0,
+        "n_boat.nbt": 1,
+        "s_itemdisplay.nothing": 0,
+        "n_cart.nbt": 1,
+        "n_cart.none": 0,
+        "s_cart.nbt": 1,
+        "n_trident.nothing": 0,
+        "s_stand.wrong": 1,
+        "n_cloud.none": 0,
+        "n_cloud.wrong": 1,
+        "n_villager.none": 0,
+        "n_frame.wrong": 1,
+        "s_text.none": 0,
+        "n_text.none": 0,
+        "n_cart.nothing": 0,
+        "s_item.empty": 1,
+        "n_crystal.nbt": 1,
+        "n_itemdisplay.nbt": 1,
+        "s_mannequin.none": 0,
+        "s_stand.none": 0,
+        "n_stand.none": 0,
+        "s_cart.empty": 1,
+        "n_stand.empty": 1,
+        "s_cow.nbt": 1,
+        "s_husk.wrong": 1,
+        "s_block.nbt": 1,
+        "s_item.nothing": 0,
+        "s_stand.nbt": 1,
+        "s_crystal.nothing": 0,
+        "n_cart.empty": 1,
+        "s_cow.empty": 1,
+        "n_trident.wrong": 1,
+        "s_block.empty": 1,
+        "n_mannequin.wrong": 1,
+        "n_crystal.none": 0,
+        "s_villager.nbt": 1,
+        "n_painting.none": 0,
+        "n_itemdisplay.empty": 1,
+        "n_villager.nothing": 0,
+        "s_cow.nothing": 0,
+        "n_boat.nothing": 0,
+        "n_itemdisplay.wrong": 1,
+        "s_crystal.none": 0,
+        "n_item.nothing": 0,
+        "s_cow.wrong": 1,
+        "s_text.nbt": 1,
+        "n_text.nbt": 1,
+        "n_mannequin.empty": 1,
+        "s_husk.nothing": 0,
+        "n_trident.nbt": 1,
+        "s_mannequin.nothing": 0,
+        "s_text.empty": 1,
+        "s_block.wrong": 1,
+        "s_block.none": 0,
+        "s_item.wrong": 1,
+        "n_stand.wrong": 1,
+        "n_painting.wrong": 1,
+        "s_husk.empty": 1,
+        "s_mannequin.nbt": 1,
+        "n_painting.nbt": 1,
+        "n_itemdisplay.nothing": 0,
+        "n_itemdisplay.none": 0,
+        "n_villager.nbt": 1,
+        "n_painting.empty": 1,
+        "s_text.wrong": 1,
+        "n_cow.empty": 1,
+        "n_frame.nbt": 1,
+        "n_husk.nothing": 0,
+        "n_cloud.nothing": 0,
+        "s_frame.none": 0,
+        "n_cloud.empty": 1,
+        "s_cow.none": 0,
+        "s_itemdisplay.empty": 1,
+        "n_cow.none": 0,
+        "n_boat.wrong": 1,
+        "s_husk.none": 0,
+        "s_stand.empty": 1,
+        "s_cart.nothing": 0,
+        "n_painting.nothing": 0,
+        "s_crystal.nbt": 1,
+        "n_text.empty": 1,
+        "n_cow.wrong": 1,
+        "n_boat.none": 0,
+        "n_trident.none": 0,
+        "n_husk.wrong": 1,
+        "n_cow.nothing": 0,
+        "n_cart.wrong": 1,
+        "s_cart.wrong": 1,
+        "s_stand.nothing": 0,
+        "n_frame.empty": 1,
+        "n_item.none": 0,
+        "n_block.nothing": 0,
+        "s_frame.nbt": 1,
+        "n_mannequin.nbt": 1,
+        "n_villager.empty": 1,
+        "n_frame.none": 0,
+        "s_item.nbt": 1,
+        "n_item.nbt": 1,
+        "n_villager.wrong": 1,
+        "n_crystal.empty": 1,
+        "s_frame.nothing": 0,
+        "n_block.nbt": 1,
+        "n_crystal.wrong": 1,
+        "s_mannequin.wrong": 1,
+        "s_frame.wrong": 1,
+        "s_villager.nothing": 0,
+        "n_trident.empty": 1,
+        "n_item.empty": 1,
+        "s_villager.wrong": 1,
+        "s_crystal.wrong": 1,
+        "n_block.wrong": 1,
+        "n_husk.empty": 1,
+        "n_item.wrong": 1,
+        "s_block.nothing": 0,
+        "n_husk.none": 0,
+        "n_block.none": 0,
+        "n_text.nothing": 0,
+        "s_cart.none": 0,
+        "n_husk.nbt": 1,
+        "s_husk.nbt": 1,
+        "n_cloud.nbt": 1,
+        "s_mannequin.empty": 1,
+        "n_cow.nbt": 1,
+        "s_frame.empty": 1,
+        "n_mannequin.none": 0,
+        "n_stand.nbt": 1,
+        "n_mannequin.nothing": 0,
+        "n_boat.empty": 1,
+        "s_itemdisplay.none": 0,
+        "s_villager.empty": 1,
+        "n_text.wrong": 1,
+        "s_item.none": 0,
+        "s_crystal.empty": 1,
+        "n_frame.nothing": 0,
+        "s_text.nothing": 0,
+        "s_itemdisplay.wrong": 1,
+        "n_block.empty": 1,
+        "n_stand.nothing": 0
+      }
+    },
+    "storage": {
+      "probe:result": {
+        "n_cow": {
+          "macro": "cow",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "cow"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_frame": {
+          "macro": "frame",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "frame"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_crystal": {
+          "macro": "crystal",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "crystal"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "replacedPainting": {
+          "big": "9007199254740993",
+          "extra": 1,
+          "count": 18,
+          "replaced": 1,
+          "list": [
+            1,
+            2
+          ],
+          "nested": {
+            "flag": 1,
+            "more": 2.5
+          },
+          "room": "changed"
+        },
+        "s_cart": {
+          "macro": "cart",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "cart"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_cloud": {
+          "macro": "cloud",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "cloud"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "replacedItem": {
+          "big": "9007199254740993",
+          "extra": 1,
+          "count": 18,
+          "replaced": 1,
+          "list": [
+            1,
+            2
+          ],
+          "nested": {
+            "flag": 1,
+            "more": 2.5
+          },
+          "room": "changed"
+        },
+        "rider": {
+          "room": "rider"
+        },
+        "n_cart": {
+          "macro": "cart",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "cart"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_painting": {
+          "macro": "painting",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "painting"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "replaced": 1,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_stand": {
+          "macro": "stand",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "stand"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_crystal": {
+          "macro": "crystal",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "crystal"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_villager": {
+          "macro": "villager",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "villager"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_text": {
+          "macro": "text",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "text"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_mannequin": {
+          "macro": "mannequin",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "mannequin"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_husk": {
+          "macro": "husk",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "husk"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_stand": {
+          "macro": "stand",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "stand"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_block": {
+          "macro": "block",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "block"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_villager": {
+          "macro": "villager",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "villager"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_block": {
+          "macro": "block",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "block"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_itemdisplay": {
+          "macro": "itemdisplay",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "itemdisplay"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_item": {
+          "macro": "item",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "item"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "replaced": 1,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_mannequin": {
+          "macro": "mannequin",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "mannequin"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_trident": {
+          "macro": "trident",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "trident"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_itemdisplay": {
+          "macro": "itemdisplay",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "itemdisplay"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_boat": {
+          "macro": "boat",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "boat"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_item": {
+          "macro": "item",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "item"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_husk": {
+          "macro": "husk",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "husk"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "n_text": {
+          "macro": "text",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "text"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_frame": {
+          "macro": "frame",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "frame"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_cow": {
+          "macro": "cow",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "cow"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        }
+      }
+    }
+  }
+}

@@ -163,7 +163,7 @@ export function readEntityField(entity: Entity, key: EntityField): FieldRead {
       return value ? {value} : {};
     }
     case "data":
-      return entity.typeId === "je2be:marker" || entity.typeId === "je2be:interaction" ? dataField(entity, readCustomData(entity)) : {error: customDataUnavailable};
+      return dataField(entity, readCustomData(entity));
     case "CustomName": {
       const display = entity.nameTag;
       const stored = entity.getDynamicProperty(nameProperty);
@@ -266,7 +266,6 @@ export function copyFire(from: Entity, to: Entity): void {
 
 export function applyEntityFields(entity: Entity, update: EntityFieldUpdate, scores: RuntimeState["scores"]): void {
   const {tags, name, fire, invisible, noGravity, noAi, weatherState, data, display, interactionFields} = update;
-  if (data && entity.typeId !== "je2be:marker" && entity.typeId !== "je2be:interaction") throw Error(customDataUnavailable);
   if (interactionFields && entity.typeId !== "je2be:interaction") throw Error("interaction fields are available for interaction entities only");
   const beforeDisplay = display && readDisplay(entity);
   const beforeInteraction = interactionFields && readInteraction(entity);
@@ -310,12 +309,10 @@ export function applyEntityFields(entity: Entity, update: EntityFieldUpdate, sco
   }
 }
 
-const customDataUnavailable = "data is available for marker and interaction entities only";
-
 // Keep the existing marker keys so worlds saved before interaction data support still load.
-const customDataPrefix = (entity: Entity) => entity.typeId === "je2be:marker" ? "je2be:marker" : "je2be:interaction_data";
+const customDataPrefix = (entity: Entity) => entity.typeId === "je2be:marker" ? "je2be:marker" : entity.typeId === "je2be:interaction" ? "je2be:interaction_data" : "je2be:entity_data";
 const decodedData = new DecodedNbt();
-/** A marker without data has an empty compound, an interaction has none. */
+/** A marker without data has an empty compound, which the core hides since Java 1.21.5. Other entities have none. */
 const dataField = (entity: Entity, data: NbtCompound): FieldRead => entity.typeId === "je2be:marker" || data.value.size ? {value: data} : {};
 
 type Kept = {entity: Entity; data: NbtCompound; field: FieldRead; /** What waits to be written, for an observer only. */ text?: string};
@@ -444,6 +441,14 @@ function storeCustomData(entity: Entity, data: NbtCompound): void {
   entity.setDynamicProperty(commitKey, JSON.stringify({version: 1, generation, chunks: chunks.length}));
   if (old) for (let i = 0; i < old.chunks; i++) entity.setDynamicProperty(`${prefix}:${old.generation}:${i}`, undefined);
   decodedData.keep(entity.id, encoded, value);
+}
+/** Write what waits for this entity, before its properties are copied to another one. */
+export function settleCustomData(entity: Entity): void {
+  const known = kept.get(entity.id);
+  if (!known || !unwritten.has(known)) return;
+  storeCustomData(entity, known.data);
+  delete known.text;
+  unwritten.delete(known);
 }
 /** `to` takes over from a marker that waited for its spawn. */
 export function copyCustomData(from: Entity, to: Entity): void {
