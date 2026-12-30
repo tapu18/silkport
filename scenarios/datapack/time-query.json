@@ -1,0 +1,53 @@
+{
+  "description": "26.x の time query time と timeline の値（時計の合計 tick・周期内の位置・周期の回数）を、time set・time add の前後とディメンションごとに読む（#829）",
+  "setup": [
+    "gamerule minecraft:advance_time false",
+    "scoreboard objectives add clock dummy",
+    "scoreboard objectives add ok dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:read": [
+        "$execute store success score #$(at)_time ok store result score #$(at)_time clock run time query time",
+        "$execute store success score #$(at)_day ok store result score #$(at)_day clock run time query minecraft:day",
+        "$execute store success score #$(at)_day_rep ok store result score #$(at)_day_rep clock run time query minecraft:day repetition",
+        "$execute store success score #$(at)_moon ok store result score #$(at)_moon clock run time query minecraft:moon",
+        "$execute store success score #$(at)_moon_rep ok store result score #$(at)_moon_rep clock run time query minecraft:moon repetition",
+        "$execute store success score #$(at)_villager ok store result score #$(at)_villager clock run time query minecraft:villager_schedule",
+        "$execute store success score #$(at)_villager_rep ok store result score #$(at)_villager_rep clock run time query minecraft:villager_schedule repetition",
+        "$execute store success score #$(at)_early ok store result score #$(at)_early clock run time query minecraft:early_game",
+        "$execute store success score #$(at)_early_rep ok store result score #$(at)_early_rep clock run time query minecraft:early_game repetition",
+        "$execute store success score #$(at)_of_time ok store result score #$(at)_of_time clock run time of minecraft:overworld query time",
+        "$execute store success score #$(at)_of_day ok store result score #$(at)_of_day clock run time of minecraft:overworld query minecraft:day",
+        "$execute store success score #$(at)_of_moon_rep ok store result score #$(at)_of_moon_rep clock run time of minecraft:overworld query minecraft:moon repetition"
+      ],
+      "m2:zero": ["time set 0", "function m2:read {at:\"zero\"}"],
+      "m2:before_wrap": ["time set 23999", "function m2:read {at:\"before_wrap\"}"],
+      "m2:after_add": ["time add 1", "function m2:read {at:\"after_add\"}"],
+      "m2:later": ["time set 400000", "time add 13000", "function m2:read {at:\"later\"}"],
+      "m2:nether": ["execute in minecraft:the_nether run function m2:read {at:\"nether\"}"],
+      "m2:end": [
+        "execute in minecraft:the_end run function m2:read {at:\"end\"}",
+        "scoreboard players reset #end_time clock"
+      ],
+      "m2:end_clock": [
+        "execute store success score #end_clock_day ok store result score #end_clock_day clock run time of minecraft:the_end query minecraft:day",
+        "execute store success score #end_clock_day_rep ok store result score #end_clock_day_rep clock run time of minecraft:the_end query minecraft:day repetition"
+      ]
+    }
+  },
+  "actions": [
+    { "run": "function m2:zero" },
+    { "run": "function m2:before_wrap" },
+    { "run": "function m2:after_add" },
+    { "run": "function m2:later" },
+    { "run": "function m2:nether" },
+    { "run": "function m2:end" },
+    { "run": "function m2:end_clock" }
+  ],
+  "observe": { "scores": ["clock", "ok"] },
+  "knownDiffs": {
+    "scores.ok.#end_time": "BE にはジ・エンドの時計がなく、ランタイムは推測の値を返さずに失敗する（#829）。値は起動からの tick 数で揺れるので消してある"
+  },
+  "bedrockRuntime": "actions"
+}
