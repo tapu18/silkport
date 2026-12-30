@@ -33,6 +33,7 @@ turned = float(float(angle) + 180) mod 360   （負なら 360 を足して float
 
 - `scenarios/datapack/rotation-float`: marker・防具立て・`item_display`・`interaction` の向きを、保存、`tp`、`rotate`、NBT の書き込み、5 tick 後、再起動の後のそれぞれで storage へ写し、Java と float の全桁で比べた。差分は、`tp` の後の表示エンティティのピッチ（#1991）だけ
 - `scenarios/datapack/entity-nbt-read`: 向きの既知差分なしで通った
+- `scenarios/datapack/execute-extra`: `facing entity` の向きの既知差分なしで通った（#2015）
 
 ## 残る差
 

@@ -115,4 +115,4 @@ export { countsWithTool, minedJavaBlock, type MinedBlockTable } from "./runtime/
 export { eventCriterion } from "./runtime/scores.ts";
 export { scoreboardView } from "./runtime/scoreboard-view.ts";
 export type { EventCriterion, ScoreChanges, ScoreWatch } from "./runtime/scores.ts";
-export type { RecipeTable } from "./features/recipe/rewrite.ts";
+export { recipeArgument, type RecipeTable } from "./features/recipe/rewrite.ts";
