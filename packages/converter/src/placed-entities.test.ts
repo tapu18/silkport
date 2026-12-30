@@ -250,6 +250,10 @@ describe("保存済みの額縁のエンティティ (#1416)", () => {
     expect(kept()).toMatchObject([
       { type: "je2be:glow_item_frame", tags: ["a"], savedFrame: { facing: 3 } }, { tags: [], initialState: { name: { display: "n" } } }, { uuid, scores: [["o", 7]] },
     ]);
+    // Without its entity, players could change a fixed frame (#1848).
+    const fixed = collect(["Fixed:1b", "Fixed:0b"].map((data, i) => `{id:"minecraft:item_frame",Pos:[${i}.5d,2.5d,3.03125d],Facing:3b,${data}}`));
+    expect(keepFrames(fixed, []).map(({ savedFrame }) => savedFrame)).toEqual([{ facing: 3, fixed: true }]);
+    expect(fixed.report.fields).toEqual([]);
     const all = kept(["kill @e[type=item_frame,distance=..3]"]);
     expect(all.map(({ savedFrame }) => savedFrame!.turned)).toEqual([undefined, undefined, undefined, 1]);
   });
