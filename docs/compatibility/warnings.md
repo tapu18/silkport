@@ -235,8 +235,9 @@
 | `ENTITY_HEALTH_INVALID` | 体力（Health）が 0 以下か数でなく、BE では初期化できない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_ARMOR_STAND_ONLY` | 透明化（Invisible）・重力の無効化（NoGravity）は防具立てでだけ再現し、ほかの種類では再現しない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_STATE_INVALID` | 真偽値のキーの値が整数でなく、再現しない | Java 側で値を 0b または 1b にする |
+| `ENTITY_INVULNERABLE` | ダメージを受けない設定（Invulnerable）は mob でだけ再現し、防具立て・乗り物・アイテムなどでは再現しない。BE では攻撃や爆発で壊れることがある | 防具立てはプレイヤーをアドベンチャーモードにすると殴っても壊れない。爆発は近くで起こさない |
 | `ENTITY_AGE` | 成長までの時間（Age）はこの種類の BE のモブに設定できず、引き継がない | 対処は未定（変換器の対応を待つ） |
-| `ENTITY_STATE_UNSUPPORTED` | BE で設定する汎用の方法がない初期状態（Invulnerable・DeathLootTable・Marker・Silent・NoAI・active_effects・Small・ShowArms・NoBasePlate・CustomNameVisible・Pose）は再現しない | 対処は未定（変換器の対応を待つ） |
+| `ENTITY_STATE_UNSUPPORTED` | BE で設定する汎用の方法がない初期状態（DeathLootTable・Marker・Silent・NoAI・active_effects・Small・ShowArms・NoBasePlate・CustomNameVisible・Pose）は再現しない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_MANNEQUIN_EQUIPMENT` | mannequin の装備は、メインハンドのアイテムの種類と個数だけを引き継ぐ。ほかの部位・耐久値と、読み取れない装備は引き継がない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_MANNEQUIN_POSE` | mannequin の姿勢は立ち姿と屈んだ姿だけを再現し、ほかの姿勢は立ち姿にする | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_MANNEQUIN_ATTRIBUTE` | mannequin の属性は大きさ（scale）だけを引き継ぎ、ほかの属性は引き継がない | 対処は未定（変換器の対応を待つ） |
