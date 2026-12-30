@@ -99,6 +99,9 @@ function writeOwner(entity: Entity, parts: readonly number[] | null): void {
   entity.setDynamicProperty(ownerProperty, uuid);
 }
 
+/** Whether a command, not the shot itself, gave a projectile its owner. */
+export const hasGivenOwner = (projectile: Entity): boolean => held(projectile, ownerProperty) !== undefined;
+
 /** Owners that only the Java UUID names: the thrower of an item and a mob that owns another. */
 export function heldRelation(entity: Entity, relation: "origin" | "owner"): Entity | undefined {
   const uuid = relation === "owner" ? tameOwner(entity) && held(entity, ownerProperty)

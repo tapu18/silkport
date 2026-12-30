@@ -33,7 +33,7 @@ Java 26.3、BDS 1.26.70.3（Beta APIs 無効）、安定版 `@minecraft/server` 
 
 ## 止めない種類
 
-警告（`ENTITY_STATE_UNSUPPORTED`・`DP_SUMMON_NBT`、関数の行は `DP_ENTITY_NBT`）を種類つきの理由で残す。ほかの手段は #1306、行商人のラマは #1305 で扱う。下は、同じテストで movement を直接 0 にしたときの 200 tick の水平の移動（3 回）。
+警告（`ENTITY_STATE_UNSUPPORTED`・`DP_SUMMON_NBT`、関数の行は `DP_ENTITY_NBT`）を種類つきの理由で残す。行商人のラマは #1305 で扱う。**多くは #1306 で、毎 tick 位置を戻す方式で反映するようになった（[1306-noai-held-mobs.md](1306-noai-held-mobs.md)）。今も止めないのは `enderman`・`creeper`・`piglin` と、測っていない種類。**下は #1295 の時点の、同じテストで movement を直接 0 にしたときの 200 tick の水平の移動（3 回）。
 
 | 種類 | 移動（ブロック） | 止めない理由 |
 | --- | --- | --- |

@@ -71,7 +71,7 @@
 | `Invisible`、`NoGravity` | △ | 防具立てだけ反映する。`NoGravity` は[落下アイテムなど](#ランタイムが別の方法で召喚する種類)の召喚にも使える |
 | `Invulnerable` | △ | mob だけ反映する。`kill`・奈落・クリエイティブのプレイヤーの攻撃は Java と同じく通る。防具立て・乗り物・エンドクリスタル・落下アイテムなどでは省く（警告あり。[防具立て](#防具立ての-invulnerable)） |
 | `Health` | △ | BE の体力の範囲に収める。最大体力が Java と違う種類では割合が変わる |
-| `NoAI` | △ | 歩くモブの一部（`armadillo`・`cat`・`chicken`・`copper_golem`・`cow`・`fox`・`horse`・`pig`・`polar_bear`・`sheep`・`villager`・`wolf`）だけ反映する。ほかの種類では省く（警告あり） |
+| `NoAI` | △ | モブの一部（`armadillo`・`cat`・`chicken`・`copper_golem`・`cow`・`fox`・`horse`・`pig`・`polar_bear`・`sheep`・`villager`・`wolf`・`allay`・`bat`・`bee`・`blaze`・`camel`・`evoker`・`frog`・`ghast`・`goat`・`guardian`・`iron_golem`・`llama`・`magma_cube`・`panda`・`rabbit`・`shulker`・`skeleton`・`slime`・`vindicator`・`wandering_trader`・`witch`・`zombie`）だけ反映する。ほかの種類では省く（警告あり） |
 | `CustomName` | △ | 固定の文字だけ。翻訳・スコア・セレクタを含む名前は省く |
 | `data` | ○ | `marker` と `interaction` を含む全種類。1.21.4 以前のワールド・パックでは、Java と同じく `marker` だけが持つ |
 | `Age`、`IsBaby` | ○ | 幼体・成体を合わせる。`Age` は幼体を持つ種類、`IsBaby` はゾンビの仲間とピグリン・ゾグリンだけ反映し、ほかの種類では Java と同じく無視する。オタマジャクシと行商人の `Age` は省く（警告あり） |
@@ -131,7 +131,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `Glowing` | × | × | × | × |  |
 | `Invulnerable` | ○ | ○ | ○ | × | mob だけ。防具立て・トロッコ・ボートなど、BE が被ダメージのイベントを出さない種類は不可 |
 | `Silent` | × | × | × | × |  |
-| `NoAI` | ○ | ○ | ○ | × | 歩くモブの一部（召喚・再配置の初期状態と同じ種類）だけ。移動の速さを 0 にしてその場に止め、消すか 0 にすると元の速さに戻す。BE では止めた個体も向きを変える。種類は `type=` と、その種類だけが持つタグから判断し、確かめられない行には警告を出す。銅ゴーレムは、納品を始めた後に止めると BE は納品を終える |
+| `NoAI` | ○ | ○ | ○ | × | モブの一部（召喚・再配置の初期状態と同じ種類）だけ。移動の速さを 0 にしてその場に止め（浮く・跳ねる・攻撃する種類は、毎 tick 元の位置にも戻し、攻撃と弾を取り消す）、消すか 0 にすると元の速さに戻す。BE では止めた個体も向きを変える。種類は `type=` と、その種類だけが持つタグから判断し、確かめられない行には警告を出す。銅ゴーレムは、納品を始めた後に止めると BE は納品を終える |
 | `weather_state` | ○ | ○ | ○ | × | `copper_golem` だけに効く（Java と同じ）。`oxidized` にすると像になり、ほかの段階に戻すと止まる。像になるまでの時間は個体ごとに違う |
 | `PersistenceRequired` | × | × | × | × | 召喚・再配置のときだけ反映する |
 | `CanPickUpLoot` | × | × | × | × |  |

@@ -1,21 +1,21 @@
 // #1295: `NoAI` of the mobs that Bedrock stops by their movement (core features/entity/no-ai.ts), on each type: saved in
 // the Java world, summoned by the runtime, given an effect, over a restart, and released. The types left out are
-// stopped by the movement directly, to record why. The scenario datapack/noai-mobs compares cats and villagers with Java.
+// stopped by the movement directly, to record why. no-ai-held.servers.test.ts has the types that are also put back every tick. The scenario datapack/noai-mobs compares cats and villagers with Java.
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, jsonLines, paths } from "@je2be/bridge";
-import { CommandParser, noAiTypes, serializeCommandIR, toCommandIR, type CommandTreeNode } from "@je2be/core";
+import { CommandParser, isHeldType, noAiTypes, serializeCommandIR, toCommandIR, type CommandTreeNode } from "@je2be/core";
 import { buildConvertedWorld } from "../../bridge/src/scenario/run.ts";
 
 const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});
 const ir = (line: string) => { const parsed = parser.parse(line); if (!parsed.ok) throw Error(`${line}: ${parsed.error.message}`); return serializeCommandIR({grammarVersion: "26.3", textFormat: "snbt", ir: toCommandIR(line, parsed.nodes)}); };
 
-const stoppable = [...noAiTypes].map(id => id.slice("minecraft:".length)).filter(type => type !== "copper_golem");
+const stoppable = [...noAiTypes].filter(id => !isHeldType(id)).map(id => id.slice("minecraft:".length)).filter(type => type !== "copper_golem");
 /** Types whose effect is also tried. */
 const effected = ["cat", "villager", "pig", "wolf"];
 /** Types left out (no-ai.ts). The observer stops them by the movement directly. */
-const excluded = ["wandering_trader", "rabbit", "slime", "frog", "bee", "allay", "enderman", "bat", "goat", "llama", "zombie", "evoker", "camel", "iron_golem", "panda"];
+const excluded = ["enderman", "creeper", "piglin"];
 
 /** `s`: saved with NoAI, `m`: summoned with NoAI by the runtime, `e`: saved with NoAI and given an effect, `c`: saved without, `x`: excluded type. */
 type Pen = {tag: string; type: string; group: "s" | "m" | "e" | "c" | "x"; x: number; z: number};

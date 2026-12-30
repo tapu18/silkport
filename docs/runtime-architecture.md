@@ -506,6 +506,8 @@ predicate が読むタグ・スコア・アイテムは参照先まで走査し�
 
 BE に書けないセレクタ（`nbt=`・`predicate=`・`advancements=`・種別タグ・`@r` 以外の `sort=random,limit=N`）を持つ `tag`・`effect`・`tp`・`tellraw` は、中核（`features/entity/native-targets.ts`）が対象を選び、1体ずつ `@s` の命令として委譲する。`tp … facing entity` は `eyes` の形も含めて中核が角度を求める。角度を付けた `tp` の後は、BE が保てないピッチをホスト（`writeEntityTransform`）に書く。BE に丸ごと委譲した `tp` の後は、ホスト（`runtime-host/src/stand-pitch.ts`）が防具立ての向きを読んで保持中のピッチを更新する。`tp … <個体>` は BE がピッチを 0 にするため、移動先のピッチを `followed-rotation.ts` が書く（#603）。スコア・セレクタ・`nbt` 成分を含む `tellraw` は、`@s` の意味が変わるため展開しない。
 
+`NoAI` で止めた mob のうち、速さを 0 にするだけでは止まらない種類（core の `isHeldType`）は、`no-ai.ts` が毎 tick、コマンドの前に覚えた位置へ戻す（#1306、[実測](findings/04-Script-API/1306-noai-held-mobs.md)）。エンティティを動かす経路を足すときは、直後に `notePlace(entity)` を呼ぶか、`watchPlaces()` で囲む。呼ばないと、1 ブロック以内の移動は次の tick に戻される。Tier3 の実装の関数呼び出しは囲んであるが、`Rewrite.start` のイベントや interval から直接動かす分は囲んでいない。
+
 BE にない `rotate` は `features/entity/rotate.ts` が向きを計算し、同じホストの操作で書く。向きを変えるホストの操作は書き込み可能な時点が必要なので、チェーンでは後の時点に回す。
 
 ### forceload（#684）
