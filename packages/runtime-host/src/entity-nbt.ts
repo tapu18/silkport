@@ -12,16 +12,15 @@ import { frameRotation, settleFrame } from "./frames.ts";
 import { forgetOnGround, keepOnGround, onGround } from "./on-ground.ts";
 import { readPaintingField, settlePainting, writePaintingVariant } from "./paintings.ts";
 import { isPendingId, whenGone } from "./pending-markers.ts";
+import { holdStandPitch, moveOnly, standPitch, trackStandPitch } from "./stand-pitch.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { presentEntity } from "./replaced-entities.ts";
 import { system, world, type Entity } from "@minecraft/server";
 
 export const javaUuidProperty = "je2be:java_uuid";
-const standPitchProperty = "je2be:armor_stand_pitch";
 /** BE keeps no pitch on the display actors; Java Rotation[1] is held here (#640). */
 export const displayPitchProperty = "je2be:display_pitch";
 const mannequinPitchProperty = "je2be:mannequin_pitch";
-const trackedStands = new Map<string, number>();
 type FireAdjustment = {kind: "rounded"; excess: number; last: number} | {kind: "signed"; ticks: number; tick: number};
 const fireAdjustments = new Map<string, FireAdjustment>();
 const pendingMotion = new Map<string, {tick: number; motion: Position}>();
@@ -34,16 +33,9 @@ export function javaUuid(entity: Entity): [number, number, number, number] | und
   return [0, 8, 16, 24].map(offset => parseInt(hex.slice(offset, offset + 8), 16) | 0) as [number, number, number, number];
 }
 
-function trackStand(entity: Entity) {
-  if (entity.typeId !== "minecraft:armor_stand") return;
-  const pitch = entity.getDynamicProperty(standPitchProperty);
-  if (typeof pitch === "number" && pitch !== 0) trackedStands.set(entity.id, pitch);
-}
-
 export function trackEntityNbt() {
-  world.afterEvents.entityLoad.subscribe(({entity}) => trackStand(entity));
+  trackStandPitch();
   world.afterEvents.entityRemove.subscribe(({removedEntityId}) => {
-    trackedStands.delete(removedEntityId);
     pendingMotion.delete(removedEntityId);
     fireAdjustments.delete(removedEntityId);
     forgetOnGround(removedEntityId);
@@ -55,24 +47,7 @@ export function trackEntityNbt() {
       if (entity?.isValid) remainingFire(entity, true);
       else fireAdjustments.delete(id);
     }
-    for (const [id, pitch] of trackedStands) {
-      const entity = world.getEntity(id);
-      if (!entity?.isValid) { trackedStands.delete(id); continue; }
-      const rotation = entity.getRotation();
-      if (rotation.x !== pitch) entity.setRotation({x: pitch, y: rotation.y});
-    }
   }, 1);
-}
-
-/**
- * BDS does not keep an armor stand's pitch as set (a restored stand with Rotation pitch -30.25 read back -20.25, #584).
- * Hold the Java pitch in a dynamic property and restore it every tick.
- */
-export function holdStandPitch(entity: Entity, pitch: number): void {
-  if (entity.typeId !== "minecraft:armor_stand") return;
-  entity.setDynamicProperty(standPitchProperty, pitch || undefined);
-  if (pitch) trackedStands.set(entity.id, pitch);
-  else trackedStands.delete(entity.id);
 }
 
 export function entityRotation(entity: Entity) {
@@ -83,7 +58,7 @@ export function entityRotation(entity: Entity) {
     const pitch = entity.getDynamicProperty(entity.typeId === mannequinType ? mannequinPitchProperty : displayPitchProperty);
     return {x: typeof pitch === "number" ? pitch : 0, y};
   }
-  return {x: trackedStands.get(entity.id) ?? x, y};
+  return {x: entity.typeId === "minecraft:armor_stand" ? standPitch(entity, x) : x, y};
 }
 
 export function entityMotion(entity: Entity): Position {
@@ -96,14 +71,15 @@ export function entityMotion(entity: Entity): Position {
 export function applyTransform(entity: Entity, transform: EntityTransform): void {
   const {position, rotation, motion} = transform;
   const angles = rotation && {x: rotation[1], y: rotation[0]};
-  if (position) keepOnGround(entity, () => {
-    if (!entity.tryTeleport(vector(position), {keepVelocity: true, ...(angles && {rotation: angles})})) throw Error("entity teleport failed");
+  const move = () => keepOnGround(entity, () => {
+    if (!entity.tryTeleport(vector(position!), {keepVelocity: true, ...(angles && {rotation: angles})})) throw Error("entity teleport failed");
   });
+  if (position) { if (angles) move(); else moveOnly(entity, move); }
   if (angles) {
     // Turn a player as `tp` does. BDS rejects keepVelocity for players (#948).
     if (!position && entity.typeId === "minecraft:player") {
       if (!entity.tryTeleport(entity.location, {rotation: angles})) throw Error("player rotation failed");
-    } else if (!position) entity.setRotation(angles);
+    } else if (!position || Math.abs(angles.x) > 89) entity.setRotation(angles);
     if (isDisplayType(entity.typeId)) entity.setDynamicProperty(displayPitchProperty, angles.x || undefined);
     if (entity.typeId === mannequinType) {
       entity.setDynamicProperty(mannequinPitchProperty, angles.x || undefined);

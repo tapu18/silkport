@@ -8,6 +8,7 @@ import { killEntity } from "./kill.ts";
 import { bedrockDimension } from "./native.ts";
 import { canMove, pendingMarker } from "./pending-markers.ts";
 import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
+import { moveOnly } from "./stand-pitch.ts";
 
 // 対象をランタイムで選ぶ `tag … add|remove` と、対象が 0 体の `kill`（#1506）、対象がスタンドインだけの `kill` と `tp <対象> <座標>`（#1771）。
 // どれも BE のコマンドを呼ばない。
@@ -127,8 +128,8 @@ export function runSelected(state: RuntimeState, roster: EntityRoster, command: 
       let moved = 0;
       for (const {id} of entities) {
         const marker = pendingMarker(currentId(id));
-        if (marker && canMove(marker, at)) marker.teleport(at);
-        else { currentEntity(id)?.teleport(at); moved++; }
+        if (marker && canMove(marker, at)) moveOnly(marker, () => marker.teleport(at));
+        else { const entity = currentEntity(id); if (entity) moveOnly(entity, () => entity.teleport(at)); moved++; }
       }
       if (moved) settleMoved(bedrockDimension(dimension), at);
     }));

@@ -12,7 +12,7 @@ Java 26.3、BDS 1.26.66.1、`@minecraft/server` 2.12.0-beta.1.26.66-stable。[�
 
 読み取り直後、別のカスタム個体を `^ ^ ^4` で動かした。`execute at <対象> positioned <移動元>` と `execute … rotated as <対象>` の両方で、その時点の実ピッチ・ヨーから計算する移動量に一致した（誤差0.001ブロック未満）。yaw 30°・pitch −60° では約 `[−1, 3.4641, 1.7321]`、yaw 30°・pitch 0° では約 `[−2, 0, 3.4641]`。明示 `rotated 30 -60` を用いた対照は、全観測 tick で前者の移動量を保った。座標には小数を使い整数の中心寄せを避け、目印自体は移動させていない。
 
-既存ホストの `applyTransform` で pitch −60° を設定し `trackEntityNbt` を動かした防具立ては、全観測 tick で実ピッチ・論理ピッチとも −60° を保ち、ネイティブの上記2種の読み手も同じ移動量になった。40 tick の観測後、その個体へネイティブ `tp … 30 20` を実行すると、同 tick の実ピッチは +20°、`entityRotation` の論理ピッチは −60°。次 tick で実ピッチも −60° に戻った。これは既存補正とネイティブ書き込みを混ぜた合成入力の観測である。
+既存ホストの `applyTransform` で pitch −60° を設定し `trackEntityNbt` を動かした防具立ては、全観測 tick で実ピッチ・論理ピッチとも −60° を保ち、ネイティブの上記2種の読み手も同じ移動量になった。40 tick の観測後、その個体へネイティブ `tp … 30 20` を実行すると、同 tick の実ピッチは +20°、`entityRotation` の論理ピッチは −60°。次 tick で実ピッチも −60° に戻った（#603 で直した。今は +20° を保つ。[実測](603-stand-pitch-order.md)）。これは既存補正とネイティブ書き込みを混ぜた合成入力の観測である。
 
 型定義の根拠は固定版 `node_modules/@minecraft/server/index.d.ts` の `Entity.getRotation`（10651行）、`Entity.setRotation`（11033行）、`System.waitTicks`（24108行）。この観測は Script API の処理時点であり、ネイティブ CB・別パックとの全ての実行順を測ったものではない。
 

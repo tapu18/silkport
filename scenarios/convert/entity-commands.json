@@ -571,14 +571,5 @@
     "entityPoses.keep",
     "entityPoses.tp_pitch_local",
     "entityPoses.tp_pitch_late"
-  ],
-  "knownDiffs": {
-    "entityPoses.tp_rot.rot": "BDS 1.26.66.1 の防具立てはピッチを保たず、数 tick で 0 に戻る（ヨーは一致）。同じ tick の ^ ^ ^ は傾いた向きで動く（tp_pitch_local の座標は一致）",
-    "entityPoses.tp_rot_rel.rot": "BDS 1.26.66.1 の防具立てはピッチを保たず、数 tick で 0 に戻る（ヨーは一致）。同じ tick の ^ ^ ^ は傾いた向きで動く（tp_pitch_local の座標は一致）",
-    "entityPoses.tp_facing.rot": "BDS 1.26.66.1 の防具立てはピッチを保たず、数 tick で 0 に戻る（ヨーは一致）。同じ tick の ^ ^ ^ は傾いた向きで動く（tp_pitch_local の座標は一致）",
-    "entityPoses.tp_to_entity.rot": "BDS 1.26.66.1 の防具立てはピッチを保たず、数 tick で 0 に戻る（ヨーは一致）。同じ tick の ^ ^ ^ は傾いた向きで動く（tp_pitch_local の座標は一致）",
-    "entityPoses.tp_pitch_local.rot": "BDS 1.26.66.1 の防具立てはピッチを保たず、数 tick で 0 に戻る（ヨーは一致）。同じ tick の ^ ^ ^ は傾いた向きで動く（tp_pitch_local の座標は一致）",
-    "entityPoses.tp_pitch_late.rot": "BDS 1.26.66.1 の防具立てはピッチを保たず、数 tick で 0 に戻る（ヨーは一致）。同じ tick の ^ ^ ^ は傾いた向きで動く（tp_pitch_local の座標は一致）",
-    "entityPoses.tp_pitch_late.pos": "40 tick 後の ^ ^ ^4 が、BE では防具立てのピッチが 0 に戻っているため水平に 4 進む（Java は -60 度のまま 2 進む）"
-  }
+  ]
 }

@@ -1,0 +1,75 @@
+{
+  "description": "#684: 相対座標の forceload（関数・マクロ・コマンドブロック）と 100 チャンク以上の forceload。結果の値と、読み込んだチャンクの端にブロックを置けることを比べる。解除と追加を同じ tick に繰り返す形も含む",
+  "setup": ["scoreboard objectives add fl dummy"],
+  "actions": [
+    { "commandBlocks": [
+      { "pos": [2, -58, 2], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "function m2:load" }
+    ] },
+    { "commandBlocks": [
+      { "pos": [5, -58, 2], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "forceload add ~1019 ~1022" }
+    ] },
+    { "commandBlocks": [
+      { "pos": [8, -58, 2], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "function m2:place" }
+    ] },
+    { "commandBlocks": [
+      { "pos": [11, -58, 2], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "function m2:unload" }
+    ] }
+  ],
+  "datapack": {
+    "functions": {
+      "m2:load": [
+        "execute positioned -2000.5 0 31.9 store result score relative fl run forceload add ~ ~",
+        "execute positioned -2000.5 0 31.9 store result score again fl run forceload add ~ ~",
+        "function m2:macro {x: 16, z: -32}",
+        "execute positioned 4096 0 4096 store result score large fl run forceload add ~ ~ ~191 ~303",
+        "execute store result score absolute fl run forceload add 6144 0 6303 159",
+        "execute positioned 4096 0 -4096 store result score refused fl run forceload add ~ ~ ~255 ~256",
+        "execute positioned 29999999 0 0 store result score outside fl run forceload add ~1 ~"
+      ],
+      "m2:macro": ["$execute positioned 3000.5 0 0.5 store result score macro fl run forceload add ~$(x) ~$(z) ~ ~"],
+      "m2:place": [
+        "setblock 3016 -58 -32 minecraft:gold_block",
+        "setblock 1024 -58 1024 minecraft:gold_block",
+        "execute store success score relative_placed fl run setblock -2001 -58 31 minecraft:gold_block",
+        "execute store success score large_start fl run setblock 4096 -58 4096 minecraft:gold_block",
+        "execute store success score large_middle fl run setblock 4200 -58 4250 minecraft:gold_block",
+        "execute store success score large_end fl run setblock 4287 -58 4399 minecraft:gold_block",
+        "execute store success score absolute_start fl run setblock 6144 -58 0 minecraft:gold_block",
+        "execute store success score absolute_end fl run setblock 6303 -58 159 minecraft:gold_block"
+      ],
+      "m2:unload": [
+        "execute positioned -2000.5 0 31.9 store result score unload_relative fl run forceload remove ~ ~",
+        "execute positioned -2000.5 0 31.9 store result score unload_again fl run forceload remove ~ ~",
+        "execute positioned 4096 0 4096 store result score unload_large fl run forceload remove ~ ~ ~191 ~303",
+        "execute store result score unload_absolute fl run forceload remove 6144 0 6303 159",
+        "execute positioned 5000 0 5000 run function m2:move",
+        "execute positioned 5000 0 5000 run function m2:move",
+        "execute positioned 5000 0 5000 run function m2:move",
+        "execute in minecraft:the_nether store success score remove_all fl store result score remove_all_result fl run forceload remove all"
+      ],
+      "m2:move": [
+        "execute store result score move_remove fl run forceload remove ~ ~",
+        "execute store result score move_add fl run forceload add ~ ~"
+      ]
+    }
+  },
+  "play": [
+    { "run": "setblock 2 -58 1 minecraft:redstone_block" },
+    { "ticks": 20 },
+    { "run": "setblock 5 -58 1 minecraft:redstone_block" },
+    { "ticks": 200 },
+    { "run": "setblock 8 -58 1 minecraft:redstone_block" },
+    { "ticks": 20 },
+    { "run": "setblock 11 -58 1 minecraft:redstone_block" },
+    { "ticks": 20 }
+  ],
+  "observe": {
+    "scores": ["fl"],
+    "blocks": [
+      { "from": [3016, -58, -32], "to": [3016, -58, -32] },
+      { "from": [1024, -58, 1024], "to": [1024, -58, 1024] }
+    ]
+  },
+  "requiredObservations": ["scores", "blocks"],
+  "chainRoute": "runtime"
+}

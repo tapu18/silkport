@@ -40,6 +40,7 @@ export function approximationReason(command: string | undefined, warning: string
   if (command === "spectate") return "spectator view approximated";
   if (command === "attribute") return "attribute without effect";
   if (command === "damage") return "damage cause approximated";
+  if (command === "forceload") return "native rewrite changed";
   if (command === "gamerule") return "game rule without effect";
   return losesItemEffect(warning) ? "item effect lost" : "item appearance approximated";
 }

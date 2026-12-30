@@ -16,6 +16,7 @@ class FakeEntity {
   addTag(tag: string) { this.tags.add(tag); return true; }
   hasTag(tag: string) { return this.tags.has(tag); }
   setRotation() {}
+  getRotation() { return {x: 0, y: 0}; }
   getAABB() { return {extent: {x: 0.5, y: 0.5, z: 0.5}}; }
   triggerEvent() {}
   getComponent() { return undefined; }

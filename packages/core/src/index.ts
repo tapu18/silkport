@@ -48,6 +48,7 @@ export { bossbarNbt } from "./features/bossbar/state.ts";
 export { spectateViewLoss } from "./features/spectate/command.ts";
 export { attributeSupport } from "./features/attribute/loss.ts";
 export { damageCauseLoss, damageTypeUnsupported } from "./features/damage/command.ts";
+export { forceloadAreaLoss, forceloadClearLoss } from "./features/forceload/command.ts";
 export { damageType, damageTypeIds, scaleDamage } from "./features/damage/types.ts";
 export { gameRuleSettingResult, isAcceptedGameRule, isGameRuleQuery } from "./features/game_rule/command.ts";
 export * from "./features/score/runtime.ts";
@@ -64,6 +65,8 @@ export { entityTarget, resolvePosition, selectEntities } from "./runtime/context
 export * from "./runtime/datapacks.ts";
 export { lineJumps, type LineJumps } from "./runtime/function-table.ts";
 export * from "./runtime/init-pack.ts";
+export { selfTypeAfter } from "./runtime/self-type.ts";
+export { targetEntityType } from "./features/entity_nbt/virtual.ts";
 export { nativeBlockConditionSource, compileModifier, entityConditionRejection, entityStorePathRejection, executeDimensionRejection, customDimensions } from "./runtime/execute-steps.ts";
 export * from "./runtime/command-chain.ts";
 export * from "./runtime/host-profile.ts";
