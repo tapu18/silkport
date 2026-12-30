@@ -1,11 +1,15 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, paths, rewriteResources } from "@je2be/bridge";
 import { layFloorSource } from "../../bridge/src/poc-kit.ts";
-import { child, parseJsonText, parseSnbt, type MappingTables, type NbtCompound, type NbtTag } from "@je2be/core";
+import { child, drawEnchantments, parseJsonText, parseSnbt, readLootTable, writeNbt, type MappingTables, type NbtCompound, type NbtTag } from "@je2be/core";
 import { fixedJavaVersion, javaGrammarSources, loadRewriteContext, setupJavaGrammar, writeInitPack } from "@je2be/converter";
 import { loadScenarios } from "../../bridge/src/scenario/load.ts";
+import { casesOf, lootTables, ROLLS, SEED } from "../../bridge/src/loot-enchant/cases.ts";
+import { javaDice } from "../../bridge/src/loot-enchant/java-random.ts";
 import { startScenarioJava, loadScenarioDatapack } from "../../bridge/src/scenario/datapack.ts";
 import { compileRuntimeChain } from "../../converter/src/command-chains.ts";
 import { RuntimeState } from "@je2be/core";
@@ -49,8 +53,8 @@ const unsupportedFunction = [
   'item replace entity @s hotbar.1 from entity @s hotbar.0 probe:missing_modifier',
 ];
 
-/** Run a script beside the converted packs' runtime and return the JSON it logs after ITEM_RESULT. */
-async function runInBedrock(converted: ReturnType<typeof collectDatapacks>, items: MappingTables["items"], script: string): Promise<unknown> {
+/** Run a script beside the converted packs' runtime and return the JSON it logs after ITEM_RESULT. `before` runs before the runtime loads. */
+async function runInBedrock(converted: ReturnType<typeof collectDatapacks>, items: MappingTables["items"], script: string, before = ""): Promise<unknown> {
   const folder = mkdtempSync(join(paths.servers, "item-command-"));
   try {
     writeInitPack(folder, {objectives: [{objective: "probe", scores: scoreNames.map(participant => ({participant, score: 0}))}],
@@ -61,9 +65,11 @@ async function runInBedrock(converted: ReturnType<typeof collectDatapacks>, item
     manifest.dependencies.push({module_name: "@minecraft/server-gametest", version: "1.0.0-beta"});
     manifest.modules.find((m: {type: string}) => m.type === "script").entry = "scripts/probe.js";
     writeFileSync(manifestPath, JSON.stringify(manifest));
+    if (before) writeFileSync(join(pack, "scripts", "before.js"), before);
     writeFileSync(join(pack, "scripts", "probe.js"), `
-import { GameMode, ItemStack, system, world } from "@minecraft/server";
+import { EnchantmentTypes, GameMode, ItemStack, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
+${before && 'import "./before.js";'}
 import { session } from "./main.js";
 ${layFloorSource}
 const test = (condition, message) => { if (!condition) throw Error(message); };
@@ -436,4 +442,94 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   } catch (error) { console.warn("ITEM_ERROR " + error + error.stack); }
 });
 `)).toEqual(observed);
+}, 180_000);
+
+/** The random fractions that lead the runtime to what Java drew in a case of loot-enchant.servers.test.ts. */
+function lootFractions(table: unknown, item: string, version: string): number[] {
+  const entry = readLootTable(table, undefined, version).table!.pools[0]!.entries[0]!, fn = "functions" in entry ? entry.functions!.at(-1)! : undefined;
+  if (fn?.kind !== "enchantRandomly" && fn?.kind !== "enchantWithLevels") throw Error("Expected a random enchantment");
+  const java = javaDice(SEED), fractions: number[] = [];
+  const int = (bound: number) => { const drawn = java.int(bound); fractions.push((drawn + 0.5) / bound); return drawn; };
+  const float = () => { const drawn = java.float(); fractions.push(drawn); return drawn; };
+  for (let i = 0; i < ROLLS; i++) drawEnchantments(fn, "minecraft:" + item, {int, float}, n => typeof n === "number" ? n : "min" in n ? n.min + int(n.max - n.min + 1) : NaN);
+  return fractions;
+}
+
+it.each(["1.20.4", "26.3"] as const)("puts the random enchantments of Java %s on Bedrock items (#1040)", async version => {
+  const golden = JSON.parse(readFileSync(new URL("../../bridge/src/loot-enchant/java.json", import.meta.url), "utf8")) as Record<string, Record<string, string>>;
+  const grammar = await setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!);
+  const {functionDirectory, dataVersion} = grammar.source, tables = lootTables(version);
+  // A table that enchants the item twice depends on what Bedrock lets stand together. loot.test.ts has it.
+  const cases = casesOf(version).filter(([, {before}]) => !before?.some(one => one.function === "set_enchantments"));
+  const resources = await rewriteResources();
+  const lookup = loadRewriteContext(resources, "snbt");
+  const mappings = JSON.parse(readFileSync(resources.mappingsJson, "utf8")) as MappingTables;
+  const world = mkdtempSync(join(tmpdir(), "je2be-loot-enchant-"));
+  let converted: ReturnType<typeof collectDatapacks>;
+  try {
+    const data = parseSnbt(`{Data:{DataVersion:${dataVersion},DataPacks:{Enabled:["vanilla","file/probe"],Disabled:[]}}}`) as NbtCompound;
+    const pack = join(world, "datapacks", "probe");
+    const write = (path: string, text: string) => { mkdirSync(dirname(join(pack, path)), {recursive: true}); writeFileSync(join(pack, path), text); };
+    write("pack.mcmeta", JSON.stringify({pack: {description: "", ...(version === "1.20.4" ? {pack_format: grammar.packFormat} : {min_format: grammar.packFormat, max_format: grammar.packFormat})}}));
+    writeFileSync(join(world, "level.dat"), gzipSync(writeNbt({name: "", tag: data}, "java")));
+    for (const [id] of cases) {
+      write(`data/probe/${functionDirectory}/${id}.mcfunction`, `loot replace block ${lootProbe} container.0 loot probe:${id}\n`);
+      write(`data/probe/${functionDirectory === "functions" ? "loot_tables" : "loot_table"}/${id}.json`, JSON.stringify(tables[`probe:${id}`]));
+    }
+    converted = collectDatapacks(world, {mappings: lookup.mappings, blocksJson: resources.blocksJson});
+  } finally { rmSync(world, {recursive: true, force: true}); }
+  // Only what Bedrock lacks is reported.
+  expect(new Set(converted.report.diagnostics.map(({reason}) => reason))).toEqual(new Set(["item effect lost"]));
+
+  const runs = cases.map(([id, {item}]) => ({id, item, fractions: lootFractions(tables[`probe:${id}`], item, version), java: golden[version]![id]!.split("; ")}));
+  const result = await runInBedrock(converted, mappings.items, `
+const runs = ${JSON.stringify(runs)};
+let started = false;
+system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
+  if (id !== "probe:items" || started) return;
+  started = true;
+  try {
+    const dim = world.getDimension("overworld");
+    const pos = {x: 10, y: -59, z: 8};
+    while (!session || !dim.isChunkLoaded(pos)) await system.waitTicks(1);
+    dim.runCommand("setblock ${lootProbe} chest");
+    const inv = dim.getBlock(pos).getComponent("minecraft:inventory").container;
+    const names = {binding: "binding_curse", vanishing: "vanishing_curse"};
+    const wrong = [], lost = new Set();
+    let items = 0, enchanted = 0;
+    for (const {id, item, fractions, java} of runs) {
+      inv.clearAll();
+      let used = 0;
+      globalThis.nextFraction = () => fractions[used++];
+      try { runFunction({}, "probe:" + id); } finally { delete globalThis.nextFraction; }
+      if (used !== fractions.length) wrong.push([id, used, fractions.length]);
+      for (const [slot, text] of java.entries()) {
+        const parts = text.split(", ").filter(part => part), kind = /^(\\d+)x (.+)$/.exec(parts[0] ?? "");
+        if (kind) parts.shift();
+        const type = kind?.[2] ?? item, stack = inv.getItem(slot);
+        // What Bedrock itself lets a new item have.
+        const fresh = new ItemStack(type).getComponent("minecraft:enchantable");
+        const wanted = parts.filter(part => {
+          const [name, level] = part.split(" "), be = Object.keys(names).find(key => names[key] === name) ?? name;
+          const found = EnchantmentTypes.get(be), fits = found !== undefined && fresh !== undefined && fresh.canAddEnchantment({type: found, level: Number(level)});
+          if (!fits) lost.add(name + " on " + type);
+          return fits;
+        });
+        const enchantments = stack?.getComponent("minecraft:enchantable")?.getEnchantments() ?? [];
+        const got = enchantments.map(({type, level}) => (names[type.id] ?? type.id) + " " + level);
+        items++;
+        enchanted += got.length ? 1 : 0;
+        const shown = [stack?.typeId, stack?.amount, stack?.getLore().length, ...got.sort()], expected = ["minecraft:" + type, Number(kind?.[1] ?? 1), 0, ...wanted.sort()];
+        if (JSON.stringify(shown) !== JSON.stringify(expected)) wrong.push([id, slot, shown, expected]);
+      }
+      await system.waitTicks(1);
+    }
+    console.warn("ITEM_RESULT " + JSON.stringify({wrong: wrong.slice(0, 10), items, enchanted: enchanted > items / 2, lost: [...lost].sort()}));
+  } catch (error) { console.warn("ITEM_ERROR " + error + error.stack); }
+});
+`, "const random = Math.random; Math.random = () => globalThis.nextFraction?.() ?? random();");
+  // Java draws these too. The item is then without them.
+  const sweeping = version === "1.20.4" ? ["sweeping on enchanted_book", "sweeping on iron_sword", "sweeping on diamond_sword"]
+    : ["sharpness on stick", "efficiency on stick", ...["copper_sword", "diamond_sword", "enchanted_book", "iron_sword"].map(item => "sweeping_edge on " + item)];
+  expect(result).toEqual({wrong: [], items: cases.length * ROLLS, enchanted: true, lost: ["efficiency on iron_sword", ...sweeping].sort()});
 }, 180_000);

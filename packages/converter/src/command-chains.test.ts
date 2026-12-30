@@ -849,7 +849,7 @@ it("routes supported selector NBT to runtime and reports unsupported keys at the
   expect(compile("tag @e[nbt={OnGround:1b}] list")).toMatchObject({reason: "ランタイム実行・BE への委譲ともに未対応: tag"});
   expect(compile("execute if entity @e[nbt={inGround:1b}]")).toEqual({
     at: {dimension: "minecraft:overworld", pos},
-    reason: "unsupported entity NBT: nbt= cannot read inGround. Supported fields are Item, SelectedItem, player Inventory, equipment and XpLevel, dropped item PickupDelay, Age, OnGround, fall_distance, FallDistance, player SleepTimer, armor stand NoGravity, marker and interaction data, falling block BlockState and the id of active_effects",
+    reason: "unsupported entity NBT: nbt= cannot read inGround. Supported fields are Item, SelectedItem, player Inventory, equipment and XpLevel, dropped item PickupDelay, Age, OnGround, fall_distance, FallDistance, player SleepTimer, armor stand NoGravity, data, falling block BlockState and the id of active_effects",
   });
 });
 
@@ -1266,7 +1266,7 @@ it("runs container NBT in the writable phase and names unsupported paths (#889)"
   for (const line of ["data remove block 1 2 3 Items[0]", "data get block 1 2 3 Items", `execute if data block 1 2 3 Items[0] run ${score}`]) {
     expect(compile(line, score), line).toMatchObject({deferred: "nbt", skipped: []});
   }
-  expect(compile(score, "data remove block 1 2 3 Lock")).toMatchObject({skipped: [{reason: "unsupported block NBT: block key Lock cannot be written"}]});
+  expect(compile(score, "data remove block 1 2 3 Lock")).toMatchObject({skipped: [{reason: "unsupported block NBT: Java 1.21.2 and later have no block key Lock"}]});
   expect(compile(`execute if data block 1 2 3 BurnTime run ${score}`)).toMatchObject({reason: "unsupported block NBT: block key BurnTime is not exposed"});
   expect(compile("data get block 1 2 3 Items[{id:\"a:b\"}]")).toMatchObject({reason: "unsupported block NBT: no unambiguous Bedrock item mapping for a:b"});
 });

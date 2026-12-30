@@ -15,7 +15,7 @@ import { withRememberedFacing } from "./remembered-blocks.ts";
 import { blockWriteRun, writingBlock } from "./written-blocks.ts";
 import { forgetSavedLoot } from "./saved-loot.ts";
 import { applyEntityInitialState, applyEquipment, applyMannequinMainhand, initialSpawnOptions } from "./entity-initial-state.ts";
-import { applyEntityFields, applyTransform, entityMotion, hasVirtualInvisibility, keptData, readEntityField } from "./entity-nbt.ts";
+import { applyEntityFields, applyTransform, entityMotion, hasVirtualInvisibility, keptData, readEntityField, writeCustomData } from "./entity-nbt.ts";
 import { settleAbovePlates } from "./above-plates.ts";
 import { settleFrame } from "./frames.ts";
 import { settlePainting } from "./paintings.ts";
@@ -277,13 +277,14 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       const result = attempt(() => spawnMob(dimension, position, initial)?.id);
       return result.ok ? {success: true, result: 1, ...(result.value !== undefined && {entity: result.value})} : {success: false, error: result.error.message};
     },
-    summonDisplay: (dimension, position, type, initial, textFormat, passenger) => {
+    summonDisplay: (dimension, position, type, initial, textFormat, passenger, data) => {
       const [x, y, z] = position;
       const result = attempt(() => {
         const display = spawnDisplay(bedrockDimension(dimension), {x,y,z}, type, initial, textFormat);
-        if (!passenger) return display.id;
         let rider: Entity | undefined;
         try {
+          if (data) writeCustomData(display, data);
+          if (!passenger) return display.id;
           rider = spawnMob(dimension, position, passenger);
           if (!rider) throw Error("Passengers: Bedrock did not summon the passenger");
           mountDisplay(display, rider);

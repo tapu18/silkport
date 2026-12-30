@@ -454,7 +454,7 @@ it("keeps functions with unsupported selector NBT and warns at the source line",
     expect(result.nativeCommands).toEqual([["say", "say"]]);
     expect(result.report.diagnostics).toEqual([{
       pack: "one", path: "data/demo/function/a.mcfunction:2", reason: "entity NBT selector unsupported", command,
-      error: "unsupported entity NBT: nbt= cannot read Brain. Supported fields are Item, SelectedItem, player Inventory, equipment and XpLevel, dropped item PickupDelay, Age, OnGround, fall_distance, FallDistance, player SleepTimer, armor stand NoGravity, marker and interaction data, falling block BlockState and the id of active_effects",
+      error: "unsupported entity NBT: nbt= cannot read Brain. Supported fields are Item, SelectedItem, player Inventory, equipment and XpLevel, dropped item PickupDelay, Age, OnGround, fall_distance, FallDistance, player SleepTimer, armor stand NoGravity, data, falling block BlockState and the id of active_effects",
     }]);
     expect(classifyReason("datapack", result.report.diagnostics[0]!.reason)).toMatchObject({code: "DP_ENTITY_NBT_SELECTOR"});
   } finally { rmSync(world, {recursive: true, force: true}); }
@@ -1472,7 +1472,7 @@ it("compiles loot tables and reports what they and loot lines cannot do (#894)",
       writeFileSync(file, typeof body === "string" ? body : JSON.stringify(body));
     };
     const item = (rest: object = {}) => ({ pools: [{ rolls: 1, entries: [{ type: "item", name: "stone", ...rest }] }] });
-    write("demo/loot_table/chest.json", item({ functions: [{ function: "enchant_randomly" }, { function: "set_count", count: 2 }] }));
+    write("demo/loot_table/chest.json", item({ functions: [{ function: "exploration_map" }, { function: "set_count", count: 2 }] }));
     write("demo/loot_table/outer.json", { pools: [{ rolls: 1, entries: [{ type: "loot_table", value: "demo:gone" }] }] });
     write("demo/loot_table/broken.json", "{");
     write("demo/loot_tables/old.json", item());
@@ -1487,7 +1487,7 @@ it("compiles loot tables and reports what they and loot lines cannot do (#894)",
       ["demo/function/a.mcfunction:3", "loot command unsupported", "loot の入力 kill は未対応"],
       ["demo/function/a.mcfunction:5", "block NBT unsupported", "バニラのルートテーブル minecraft:chests/b は変換後のワールドにない"],
       ["demo/loot_table/broken.json", "loot table unsupported", expect.stringContaining("定義を読めない")],
-      ["demo/loot_table/chest.json", "loot table unsupported", "アイテム修飾子 minecraft:enchant_randomly は未対応で、適用しない"],
+      ["demo/loot_table/chest.json", "loot table unsupported", "アイテム修飾子 minecraft:exploration_map は未対応で、適用しない"],
       ["demo/loot_table/outer.json", "loot table unsupported", "ルートテーブル demo:gone がデータパックにない"],
       ["minecraft/loot_table/chests/a.json", "vanilla loot table override limited", undefined],
     ]);

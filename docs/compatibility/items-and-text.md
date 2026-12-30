@@ -53,6 +53,7 @@
 - `item replace` と `loot replace` でモブの装備を変えられるのは、防具立て・ゾンビ・スケルトン・ピグリン・村人・銅ゴーレムだけ。書けるのは ID・個数・損傷値で、ほかの成分（名前、エンチャント、`custom_data` など）が付いたアイテムではその行が失敗する。モブの装備は `item replace … from` の取得元と `execute if items` には使えない（[実測](../findings/05-コマンドの意味の違い/1014-item-slots.md)）。
 - BE で 1 対 1 に決まらない ID は失敗する。
 - Java と比べたのは代表的な値だけ（[名前・エンチャント・本・`custom_data`](../findings/04-Script-API/417-item-commands.md)、[損傷・`can_break`・`custom_model_data` など](../findings/04-Script-API/895-item-components.md)）。`predicate` と進捗で使える条件は[別の表](datapacks.md#アイテムの条件)。
+- ルートテーブルの `enchant_randomly`・`enchant_with_levels` は、Java と同じ候補・割合・レベルで抽選する。BE で付かない種類（範囲ダメージ増加など）が選ばれたら、それだけを省いて渡す（警告あり）。データパックで定義したエンチャントは候補から除く（[実測](../findings/05-コマンドの意味の違い/1040-random-enchantments.md)）
 - `can_place_on`・`can_break` は、ルートテーブルの `set_components` から `loot give` で配っても働く。ろうそくとシーピクルスは、BE が 1 つ置くたびに残りのスタックから両方を消すので、ランタイムが戻す（[実測](../findings/04-Script-API/1865-placed-candle-rest.md)）
 - 変換前から容器・書見台・飾り壺・額縁などに入っているアイテムは、地形変換器が落とすデータのうち `custom_data`・`custom_model_data`・`enchantment_glint_override`・`item_name`・`custom_name`・`lore`・`unbreakable`・`can_break`・`can_place_on` と、[ポーションの独自の効果](#独自の効果を付けたポーション)を、`give` と同じ形で変換器が補う。旧 `tag` の同じデータとアイテムの中の中身も同じ（[実測](../findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/906-容器のアイテムの補完.md)）。残りは `ITEM_*` の警告に出る。
 

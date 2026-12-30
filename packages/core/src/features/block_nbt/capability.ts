@@ -2,6 +2,7 @@
 // the texts of signs (#1141), the `item` of decorated pots for reading (#1033), `LootTable` when a command sets it (#1032), and the name of LOAD structure blocks (#1048).
 import type { NbtPathNode } from "../../command/arguments.ts";
 import { irTextFormat } from "../../command/ir-codec.ts";
+import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import type { CommandIR, ExecuteStep, ParsedNode } from "../../command/parser.ts";
 import { VANILLA_ITEM_KEYS } from "../../command/legacy-item-keys.ts";
 import { legacyTagComponents } from "../../command/legacy-item-tag.ts";
@@ -26,12 +27,12 @@ const readable = new Set(["minecraft:damage", "minecraft:custom_data", "minecraf
 const writtenBook = "minecraft:written_book_content";
 /**
  * Single values of a block root. `is_waxed` belongs to signs, those of moving pistons are only read (#1420), and the rest to
- * LOAD structure blocks. Java saves no `block_state` for a moving piston, but maps test it for `blockState`: it never matches.
+ * LOAD structure blocks. `Lock` is for worlds before Java 1.21.2 (`usesLockName`). Java saves no `block_state` for a moving piston, but maps test it for `blockState`: it never matches.
  */
-const rootKeys = new Set<string>(["x", "y", "z", "is_waxed", signOpKey, "block_state", movingBlockKey, ...movingPistonValues, ...loadBlockKeys]);
+const rootKeys = new Set<string>(["x", "y", "z", "is_waxed", signOpKey, "block_state", "Lock", movingBlockKey, ...movingPistonValues, ...loadBlockKeys]);
 const signKeys: ReadonlySet<string> = new Set([...signSides, "is_waxed", signOpKey]);
 /** Keys that commands can write: those of a container or a sign, and the name of a LOAD structure block. */
-const writableKeys = new Set(["Items", "lock", "name", ...signKeys]);
+const writableKeys = new Set(["Items", "lock", "Lock", "name", ...signKeys]);
 const stackKeys = new Set(["id", "count", "Slot", "components"]);
 const modifications = new Set(["set", "merge", "insert", "prepend", "append"]);
 const prefix = "unsupported block NBT: ";
@@ -269,7 +270,7 @@ export function blockNbtNeedsWritablePhase(ir: CommandIR): boolean {
   return blockNbtForm(ir)?.status === "runtime" || ir.context.some(step => isBlockDataStep(step) || comparesMovingBlock(step));
 }
 
-type Check = {mappings: MappingLookup; json: boolean; losses?: Losses};
+type Check = {mappings: MappingLookup; json: boolean; losses?: Losses; lockName?: boolean};
 
 /** The components of one stack. A component written on its own does not say which item receives it. */
 function literalSpec(tag: NbtTag, json: boolean, blocks: (id: string) => readonly string[] | undefined, losses?: Losses): ReturnType<typeof componentStackSpec> | undefined {
@@ -324,7 +325,9 @@ function literalStack(tag: NbtTag, check: Check): string | undefined {
 const belowRoot = (path: readonly NbtPathNode[]) => path[0]?.kind === "filter" ? path.slice(1) : path;
 
 /** A lock written whole, merged or by its first key. The runtime checks other writes when it knows the result. */
-function literalLock(path: readonly NbtPathNode[] | undefined, value: NbtTag, {json, mappings}: Check): string | undefined {
+function literalLock(path: readonly NbtPathNode[] | undefined, value: NbtTag, {json, mappings, lockName}: Check): string | undefined {
+  // Java has no `lock` there and drops it.
+  if (lockName) return;
   if (!path) return value.type === "compound" ? lockRejection(value.value.get("lock"), json, mappings) : undefined;
   const [root, field, ...rest] = belowRoot(path);
   if (root?.kind !== "key" || root.key !== "lock" || rest.length) return;
@@ -416,12 +419,25 @@ export function blockItemWarnings(ir: CommandIR): string[] {
   return lossWarnings(losses);
 }
 
+/** Whether a line reads or writes `Lock`, by a path into a block, a block pattern or `data merge block`. */
+function usesLockName(ir: CommandIR): boolean {
+  const {command} = ir, has = (tag: NbtTag | undefined) => tag?.type === "compound" && tag.value.has("Lock");
+  const paths = [...ir.context.map(step => step.nodes), command?.nodes ?? []].flatMap(nodes => nodes.filter((_, index) => isPosition(nodes[index - 1])).map(pathOf));
+  const merged = command?.name === "data" && command.nodes[0]?.name === "merge" && command.nodes[1]?.name === "block" ? command.nodes[3]?.value : undefined;
+  const named = ([first, second]: readonly NbtPathNode[]) => first?.kind === "filter" ? has(first.filter) || second?.kind === "key" && second.key === "Lock"
+    : first?.kind === "key" && first.key === "Lock";
+  return paths.some(path => path && named(path))
+    || ir.context.some(step => has(blockPredicateNbt(step))) || merged?.kind === "nbt" && has(merged.value);
+}
+
 /**
  * Why the item IDs and components written in a line cannot be represented. Only for lines without macro holes, whose
- * stand-in values would be judged here as if the map had written them.
+ * stand-in values would be judged here as if the map had written them. `sourceVersion` is the Java version of the line.
  */
-export function blockItemValueRejection(ir: CommandIR, mappings: MappingLookup): string | undefined {
-  const check: Check = {mappings, json: irTextFormat(ir) === "json"};
+export function blockItemValueRejection(ir: CommandIR, mappings: MappingLookup, sourceVersion: string): string | undefined {
+  const lockName = isEarlierJavaRelease(sourceVersion, "1.21.2");
+  if (!lockName && usesLockName(ir)) return prefix + "Java 1.21.2 and later have no block key Lock";
+  const check: Check = {mappings, json: irTextFormat(ir) === "json", lockName};
   const reasons = ir.context.filter(isBlockDataStep).map(step => pathIds(pathOf(step.nodes[3]), check));
   for (const step of ir.context) {
     const pattern = blockPredicateNbt(step);
@@ -430,7 +446,7 @@ export function blockItemValueRejection(ir: CommandIR, mappings: MappingLookup):
     reasons.push(literalStacks(pattern.value.get("Items"), check), item && literalStack(item, check));
   }
   const command = ir.command;
-  if (command?.run) reasons.push(blockItemValueRejection(command.run, mappings)?.slice(prefix.length));
+  if (command?.run) reasons.push(blockItemValueRejection(command.run, mappings, sourceVersion)?.slice(prefix.length));
   if (command && blockNbtForm(ir)?.status === "runtime") {
     const {nodes} = command;
     if (nodes[1]?.name === "block") reasons.push(pathIds(pathOf(nodes[3]), check));

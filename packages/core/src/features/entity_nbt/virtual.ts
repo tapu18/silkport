@@ -130,7 +130,7 @@ export function equipmentTargetRejection(path: readonly NbtPathNode[] | undefine
 /** The only type whose whole NBT the runtime puts together (#1497). */
 export const itemType = "minecraft:item";
 /** What the whole NBT of a dropped item holds here. Java also saves keys that the host cannot read, and those are left out. */
-const wholeItemKeys = ["Pos", "Motion", "Rotation", "UUID", "Tags", "CustomName", "Fire", "OnGround", "NoGravity", "Owner", "Thrower", "PickupDelay", "Age"] as const;
+const wholeItemKeys = ["Pos", "Motion", "Rotation", "UUID", "Tags", "CustomName", "data", "Fire", "OnGround", "NoGravity", "Owner", "Thrower", "PickupDelay", "Age"] as const;
 /** Java loads these from a root merge but keeps the UUID of the entity and finds the ground again in the next tick. */
 const settledItemKeys: ReadonlySet<string> = new Set(["UUID", "OnGround"]);
 export const isSettledItemKey = (type: string | undefined, key: string): boolean => type === itemType && settledItemKeys.has(key);

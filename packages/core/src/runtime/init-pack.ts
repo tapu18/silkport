@@ -149,6 +149,8 @@ export interface InitPackData {
   bundlesListOne?: true;
   /** The world comes from a Java version that keeps the eyes of every interaction at its feet (#1738). */
   lowInteractionEyes?: true;
+  /** Containers are locked by the name in `Lock`: up to Java 1.21.1 (#1089). */
+  locksByName?: true;
   /** Which older eye heights of babies and rabbits the Java version of the world has (#801). */
   oldEyeHeights?: OldEyeHeights;
   /** How the Java version of the world spreads thrown potions, unless it is as in the newest (#1790). */
@@ -163,7 +165,7 @@ export interface InitPackData {
   itemModels?: ItemModels;
 }
 
-const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "oldEyeHeights", "potionRules", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
+const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */
 export function initPackDataModule(data: InitPackData): string {

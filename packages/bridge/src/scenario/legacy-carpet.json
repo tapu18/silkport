@@ -1,5 +1,5 @@
 {
-  "$comment": "作品の版（1.20.2・1.20.4・1.20.5）で試験プレイヤーを使うための Fabric + Carpet（#1630、#1667）。26.3 は tools/servers.json。1.20.4 用の配布はなく、1.20.3 用を使う（fabric.mod.json は >1.20.1）。どちらも MIT",
+  "$comment": "作品の版（1.20.2・1.20.4・1.20.5・1.21.1）で試験プレイヤーを使うための Fabric + Carpet（#1630、#1667、#1089）。26.3 は tools/servers.json。1.20.4 用の配布はなく、1.20.3 用を使う（fabric.mod.json は >1.20.1）。1.21.1 用もなく、1.21 用を使う。どちらも MIT",
   "1.20.2": {
     "launcher": {
       "url": "https://meta.fabricmc.net/v2/versions/loader/1.20.2/0.20.1/1.1.2/server/jar",
@@ -28,6 +28,16 @@
     "mod": {
       "url": "https://github.com/gnembon/fabric-carpet/releases/download/1.4.140/fabric-carpet-1.20.5-1.4.140%2Bv240423.jar",
       "sha256": "6ea056119a750d6e713beea460098f79d8344df699873ff03937eb4cebdd6729"
+    }
+  },
+  "1.21.1": {
+    "launcher": {
+      "url": "https://meta.fabricmc.net/v2/versions/loader/1.21.1/0.20.1/1.1.2/server/jar",
+      "sha256": "7638dc69ef2cecb27d1cff1a1b0a6e2c3ced7ece0000d584039a3f4e1386123c"
+    },
+    "mod": {
+      "url": "https://github.com/gnembon/fabric-carpet/releases/download/1.4.147/fabric-carpet-1.21-1.4.147%2Bv240613.jar",
+      "sha256": "079fc8a4e073eb24b010ffcc588e59f93b984143e17d8ef19fbb0b6aff0f19d9"
     }
   }
 }
