@@ -110,6 +110,14 @@ export class Scoreboard {
     return [...holders];
   }
 
+  /** Whether `reset` of the holder would remove anything: a score, an enabled trigger or a display name. */
+  tracks(holder: string): boolean {
+    for (const scores of this.#objectives.values()) if (scores.has(holder)) return true;
+    for (const enabled of this.#triggers.values()) if (enabled.has(holder)) return true;
+    for (const names of this.#playerNames.values()) if (names.has(holder)) return true;
+    return false;
+  }
+
   addObjective(name: string, criterion?: string, displayName = name): boolean {
     if (this.#objectives.has(name)) return false;
     this.#mark(name);

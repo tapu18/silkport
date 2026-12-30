@@ -52,3 +52,15 @@ it("変更した objective だけに印を付ける (#573)", () => {
   expect(scores.removeScore("y", "b")).toBe(true); expect(take()).toEqual(["b"]);
   scores.removeObjective("a"); expect(take()).toEqual(["a"]);
 });
+
+it("tracks a holder for as long as a reset would remove something (#1162)", () => {
+  const scores = new Scoreboard();
+  scores.addObjective("a"); scores.addObjective("t", "trigger");
+  expect(scores.tracks("x")).toBe(false);
+  for (const add of [() => scores.set("x", "a", 0), () => scores.setTriggerEnabled("x", "t", true), () => scores.setPlayerName("x", "a", "X")]) {
+    add();
+    expect(scores.tracks("x")).toBe(true);
+    scores.reset("x");
+    expect(scores.tracks("x")).toBe(false);
+  }
+});
