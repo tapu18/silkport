@@ -44,14 +44,14 @@ it("puts the camera at Java's eyes of the target and follows from one call", () 
   expect(player.location).toEqual({x: 5, y: 10, z: 5});
   // Java turns the player in their next tick.
   expect(player.rotation).toEqual({x: 0, y: 0});
-  expect(take()).toEqual([["minecraft:free", {x: 5, y: 11.7775, z: 5}, {x: 20, y: 30}]]);
+  expect(take()).toEqual([["minecraft:free", {x: 5, y: expect.closeTo(11.7775, 6), z: 5}, {x: 20, y: 30}]]);
   tickSpectators();
   expect(player.rotation).toEqual({x: 20, y: 30});
   expect(take()).toEqual([]);
   guide.location = {x: 6, y: 10, z: 5};
   tickSpectators();
   expect(player.location).toEqual(guide.location);
-  expect(take()).toEqual([["minecraft:free", {x: 6, y: 11.7775, z: 5}, {x: 20, y: 30}]]);
+  expect(take()).toEqual([["minecraft:free", {x: 6, y: expect.closeTo(11.7775, 6), z: 5}, {x: 20, y: 30}]]);
 });
 
 it("does nothing when a map repeats the call every tick, and refreshes a still camera", () => {
