@@ -63,15 +63,15 @@
     { "run": "setblock 4 -60 34 minecraft:redstone_wire" }
   ],
   "play": [
-    { "run": "setblock 4 -59 2 minecraft:redstone_block" },
-    { "run": "setblock 4 -59 7 minecraft:redstone_block" },
-    { "run": "setblock 4 -59 12 minecraft:redstone_block" },
-    { "run": "setblock 4 -59 17 minecraft:redstone_block" },
-    { "run": "setblock 4 -59 22 minecraft:redstone_block" },
-    { "run": "setblock 4 -59 27 minecraft:redstone_block" },
-    { "run": "setblock 4 -59 32 minecraft:redstone_block" },
+    { "run": "setblock 3 -60 2 minecraft:redstone_block" },
+    { "run": "setblock 3 -60 7 minecraft:redstone_block" },
+    { "run": "setblock 3 -60 12 minecraft:redstone_block" },
+    { "run": "setblock 3 -60 17 minecraft:redstone_block" },
+    { "run": "setblock 3 -60 22 minecraft:redstone_block" },
+    { "run": "setblock 3 -60 27 minecraft:redstone_block" },
+    { "run": "setblock 3 -60 32 minecraft:redstone_block" },
     { "ticks": 10 },
-    { "run": "setblock 4 -59 40 minecraft:redstone_block" },
+    { "run": "setblock 3 -60 40 minecraft:redstone_block" },
     { "ticks": 10 }
   ],
   "chainRoute": "native",
