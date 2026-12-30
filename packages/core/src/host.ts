@@ -78,6 +78,10 @@ export type { ClickChoice } from "./features/text/click.ts";
 export { toRawText, type RawTextPart } from "./features/text/rawtext.ts";
 export { bedrockSignFacing, signClickKey, signSideFacing } from "./features/text/sign-click-table.ts";
 export type { SignClickTable, SignClicks } from "./features/text/sign-click-table.ts";
+export {
+  blankSign, equalSignSide, loadSign, shownCharacters, shownExactly, shownSide, signFace, signNbt, signSideNbt, signSides, type KeptSign, type SignData, type SignFace, type SignLineResolver, type SignSideData, type SignSideKey, type SignTextTable,
+} from "./features/block_nbt/sign.ts";
+export { newestSignRules, type SignRules } from "./command/version.ts";
 export type { SignPlacement } from "./features/text/sign.ts";
 export { child, entityUuid, savedOnGround } from "./java/world.ts";
 export type { BlockReadMappings } from "./mappings/mappings.ts";

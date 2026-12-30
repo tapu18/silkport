@@ -51,8 +51,12 @@ describe("types that Bedrock's summon refuses (#964)", () => {
     expect(filled(1)).toMatchObject({type: "je2be:glow_item_frame", tags: ["a"], special: {frame: {facing: 4, glow: true, turned: 3, shown: {stack: {id: "minecraft:clock"}}}}});
     expect(filled(1)).toEqual(filled(1));
     expect(filled(1)).not.toEqual(filled(2));
-    const lost = warnings("summon item_frame ~ ~ ~ {Tags:[a],Fixed:1b,Invisible:1b,Invulnerable:1b}");
-    for (const key of ["Fixed", "Invisible", "Invulnerable"]) expect(lost?.some(text => text.includes(`未対応キー: ${key} `)), key).toBe(true);
+    const lost = warnings("summon item_frame ~ ~ ~ {Tags:[a],Fixed:0b,Invisible:1b,Invulnerable:1b}");
+    expect(lost).toEqual(["Invisible", "Invulnerable"].map(key => expect.stringContaining(`未対応キー: ${key} `)));
+    // The runtime keeps players from changing a fixed frame, which leaves nothing for Invulnerable to add (#1848).
+    const fixed = "summon item_frame ~ ~ ~ {Tags:[a],Fixed:1b,Invulnerable:1b}";
+    expect(summoned(fixed).initial?.special).toMatchObject({frame: {fixed: true}});
+    expect(warnings(fixed)).toEqual([]);
   });
   it("uses Java's defaults for paintings and refuses unknown variants", () => {
     expect(summoned("summon painting ~ ~ ~").initial?.special).toEqual({kind: "painting", variant: "minecraft:alban", facing: 0});

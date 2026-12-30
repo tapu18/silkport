@@ -15,6 +15,8 @@ export interface FrameSpec {
   glow: boolean;
   /** Java's `ItemRotation`, 0 to 7. */
   turned: number;
+  /** Java's `Fixed` (#1848). */
+  fixed?: true;
   /** The item, and its NBT, which names the structure with the block that shows it. No script can put an item into a frame. */
   shown?: {stack: StackSpec; item: NbtTag};
 }
@@ -24,6 +26,8 @@ export interface SavedFrame {
   facing: number;
   /** Java's `ItemRotation`, 0 to 7, unless 0. A write of another item places the frame again with it (#1417). */
   turned?: number;
+  /** Java's `Fixed` (#1848). */
+  fixed?: true;
   /** The item with its Bedrock ID, for conditions and reads. `components` are its `customData` and `compared`, serialized. */
   item?: Omit<StackSpec, "customData" | "compared"> & {components?: string};
 }
@@ -36,10 +40,13 @@ export const frameCenter = (block: Readonly<Position>, facing: number): Position
 /** Yaw and pitch of a frame by `Facing`. */
 export const frameAngles: readonly [yaw: number, pitch: number][] = [[0, 90], [0, -90], [180, 0], [0, 0], [90, 0], [270, 0]];
 
-/** Saved values of a frame that Bedrock's frame block has no place for. They change the look or what players can do. */
+/**
+ * Saved values of a frame that Bedrock's frame block has no place for. They change the look or what players can do. The runtime
+ * keeps `Fixed` of the frames that have its entity (#1848), and a fixed frame takes no hits, so `Invulnerable` adds nothing to it.
+ */
 export const frameLooks = {
   Invisible: "BE の額縁は見えなくできない", Fixed: "BE の額縁は固定できず、プレイヤーが壊したりアイテムを回したりできる",
-  Invulnerable: "BE の額縁は壊されるのを止められない",
+  Invulnerable: "Java ではサバイバル・アドベンチャーのプレイヤーが殴っても変わらないが、BE ではサバイバルのプレイヤーが殴ると中身が落ち、額縁も壊せる",
 } as const;
 
 /** FNV-1a in two halves. The ID only has to differ between the few items that a world's commands name. */

@@ -1,0 +1,80 @@
+{
+  "description": "Java 1.21.4 のワールドの看板の文（JSON 文字列）を data で書き換える。スコアは常に解決され、読めない値では元の文が残る（#1141）",
+  "java": {
+    "version": "1.21.4"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "scoreboard players set #a t 7"
+  ],
+  "datapack": {
+    "functions": {
+      "t:run": [
+        "setblock 10 -58 10 oak_sign",
+        "execute store success score #score0 t run data modify block 10 -58 10 front_text.messages[2] set value '{\"score\":{\"name\":\"#a\",\"objective\":\"t\"}}'",
+        "scoreboard players set #a t 8",
+        "execute store success score #score2 t run data modify block 10 -58 10 front_text.messages[0] set value '{\"score\":{\"name\":\"#a\",\"objective\":\"t\"}}'",
+        "execute store success score #score3 t run data modify block 10 -58 10 front_text.messages[2] set value '{\"score\":{\"name\":\"#a\",\"objective\":\"t\"}}'",
+        "scoreboard players set #a t 7",
+        "execute store success score #scorec0 t if data block 10 -58 10 front_text.messages[0]",
+        "execute store success score #scorec1 t if data block 10 -58 10 {front_text:{messages:['\"8\"','\"\"','\"8\"','\"\"']}}",
+        "setblock 12 -58 10 oak_sign",
+        "execute store success score #style0 t run data modify block 12 -58 10 front_text.messages[1] set value '{\"text\":\"a\",\"bold\":true,\"color\":\"red\",\"extra\":[{\"text\":\"b\"},{\"score\":{\"name\":\"#a\",\"objective\":\"t\"}}]}'",
+        "execute store success score #style1 t run data modify block 12 -58 10 front_text.messages[0] set value '{\"score\":{\"name\":\"#none\",\"objective\":\"t\"},\"color\":\"red\"}'",
+        "execute store success score #stylec0 t if data block 12 -58 10 {front_text:{messages:['{\"bold\":true,\"color\":\"red\",\"extra\":[\"b\",\"7\"],\"text\":\"a\"}']}}",
+        "execute store success score #stylec1 t if data block 12 -58 10 {front_text:{messages:['{\"color\":\"red\",\"text\":\"\"}']}}",
+        "setblock 14 -58 10 oak_sign{front_text:{messages:['\"a\"','{\"text\":\"b\",\"color\":\"red\"}','\"c\"','\"d\"'],color:\"red\"}}",
+        "execute store success score #kept0 t run data modify block 14 -58 10 front_text.messages[0] set value '{'",
+        "execute store success score #kept1 t run data modify block 14 -58 10 front_text.messages set value ['\"x\"']",
+        "execute store success score #kept2 t run data remove block 14 -58 10 front_text",
+        "execute store success score #kept3 t run data modify block 14 -58 10 front_text.messages[0] set value 5",
+        "execute store success score #kept4 t run data modify block 14 -58 10 front_text.messages[0] set value plain",
+        "execute store success score #keptc0 t if data block 14 -58 10 {front_text:{messages:['\"plain\"','{\"color\":\"red\",\"text\":\"b\"}'],color:\"red\"}}",
+        "setblock 16 -58 10 oak_sign{front_text:{messages:['\"a\"','{\"text\":\"b\",\"color\":\"red\"}','\"c\"','\"d\"'],color:\"red\"}}",
+        "execute store success score #copy0 t run data modify block 16 -58 10 back_text.messages[3] set from block 16 -58 10 front_text.messages[1]",
+        "execute store success score #copy1 t run data modify storage t:o line set from block 16 -58 10 front_text.messages[1]",
+        "execute store success score #copyc0 t if data block 16 -58 10 {back_text:{messages:['{\"color\":\"red\",\"text\":\"b\"}']}}",
+        "setblock 18 -58 10 oak_sign",
+        "execute store success score #same0 t run data modify block 18 -58 10 front_text.messages[1] set value '{\"text\":\"a\"}'",
+        "execute store success score #same1 t run data modify block 18 -58 10 front_text.messages[1] set value '{\"text\":\"a\"}'",
+        "execute store success score #same2 t run data modify block 18 -58 10 front_text.messages[1] set value '\"a\"'",
+        "execute store success score #samec0 t if data block 18 -58 10 {front_text:{messages:['\"a\"']}}",
+        "execute store success score #line t if data storage t:o {line:'{\"color\":\"red\",\"text\":\"b\"}'}",
+        "scoreboard players set #done t 1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            5,
+            -60,
+            5
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:run",
+          "alwaysActive": false
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 5 -60 4 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t"
+  ]
+}

@@ -56,7 +56,7 @@ BE の額縁ブロックと、同じブロックに置く専用エンティテ�
 
 ## 差
 
-- `Fixed`・`Invulnerable`・`Invisible`・`ItemDropChance` は再現せず、変換レポートに出す（`CMD_SUMMON_NBT`・`DP_SUMMON_NBT`）。プレイヤーは固定の額縁も回せる。サバイバルでは壊せるが、アドベンチャーでは殴っても中身が落ちない（#1797、`poc/item-frame/fixed.servers.test.ts`）。
+- `Invulnerable`・`Invisible`・`ItemDropChance` は再現せず、変換レポートに出す（`CMD_SUMMON_NBT`・`DP_SUMMON_NBT`）。`Fixed` は [#1848](1848-fixed-frames.md) で対応した。
 - プレイヤーが置いた額縁はブロックだけで、セレクタで選べない（保存済みの額縁は [#1416](1416-saved-frames.md) で選べるようにした）。`tag=` のない `type=item_frame` の行に `CHAIN_FRAME_SELECTOR`・`DP_FRAME_SELECTOR` を出す。
 - `data modify entity … Item`・`item replace entity … contents`・`loot replace entity` での書き込みは、[#1417](1417-write-frame-items.md) で対応した。
 - 召喚したときの `Item` は、プレイヤーが取り出すと、エンチャント・本の中身と、1 個しか重ねられないアイテムの `custom_data` などが残らない。ランタイムの判定には使える。プレイヤーが入れたアイテムは元のまま出てくる。

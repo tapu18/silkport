@@ -163,7 +163,8 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
           frames.push({entity: frame.entity, issues: frame.issues.map(([field, reason]) => ({...source, field, reason}))});
         } else for (const field of ["Tags", "CustomName"]) if (hasNonDefault(child(entity, field))) omit(field, "額縁の位置・向きを読み取れないか UUID が重複していて、タグと名前を引き継げない");
         for (const field of ["Invisible", "Fixed"]) {
-          if (hasNonDefault(child(entity, field))) omit(field, "Chunker の額縁変換ではこの保存値を再現しない");
+          // The entity in the block keeps the frame fixed (#1848).
+          if (hasNonDefault(child(entity, field)) && !(frame && field === "Fixed")) omit(field, "Chunker の額縁変換ではこの保存値を再現しない");
         }
         // 額縁の位置は、支えのブロックとの境目から少し離れた、額縁自身のブロックの中にある。
         if (pos) {
@@ -274,12 +275,12 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
 
 /**
  * The entities of the saved frames that commands can select (#1416): those with a tag, a name or a score, and all of them when a
- * line selects frames without naming a tag. The others stay plain blocks, which cost nothing while the world runs.
+ * line selects frames without naming a tag. Fixed frames need it too, because it keeps players from changing them (#1848). The others stay plain blocks, which cost nothing while the world runs.
  */
 export function keepFrames({ frames, report }: { frames: readonly SavedFrameEntity[]; report: { fields: EntityIssue[]; frames?: number } }, commands: unknown, sources: readonly string[] = []): PlacedEntity[] {
   if (!frames.length) return [];
   const all = selectsAllFrames(commands, sources);
-  const kept = frames.filter(({ entity }) => all || entity.tags.length || entity.initialState?.name || entity.scores.length);
+  const kept = frames.filter(({ entity }) => all || entity.savedFrame?.fixed || entity.tags.length || entity.initialState?.name || entity.scores.length);
   for (const { issues } of kept) report.fields.push(...issues);
   if (kept.length) report.frames = kept.length;
   return kept.map(({ entity }) => entity);

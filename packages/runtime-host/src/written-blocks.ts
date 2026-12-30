@@ -11,6 +11,7 @@ import { forgetLoadBlock, trackLoadBlocks } from "./load-blocks.ts";
 import { forgetFacing, rememberStructure } from "./remembered-blocks.ts";
 import { forgetSavedLoot, trackSavedLoot } from "./saved-loot.ts";
 import { forgetSignClicks, trackSignClicks } from "./sign-clicks.ts";
+import { forgetSignText, trackSignTexts } from "./sign-nbt.ts";
 
 // What the pack knows about single blocks and must follow or forget when something writes them (#1199). Every way to write
 // a block goes through one of these three functions; data kept per position is added here only.
@@ -28,7 +29,7 @@ export function blockWriteRun(open: boolean): void {
 export function trackBlockWrite(dimension: string, origin: Position | undefined, command: string): ((applied: boolean) => void) | undefined {
   if (!writesBlocks(command)) return;
   const settlePots = watchPotsForCommand(dimension, origin, command), places = mayPlacePot(dimension, origin, command);
-  const kept = [trackLockedBlocks, trackSignClicks, trackSavedLoot].map(track => track(dimension, origin, command));
+  const kept = [trackLockedBlocks, trackSignClicks, trackSignTexts, trackSavedLoot].map(track => track(dimension, origin, command));
   const settleLoads = trackLoadBlocks(dimension, origin, command);
   return applied => {
     settlePots?.();
@@ -48,7 +49,7 @@ export function trackBlockWrite(dimension: string, origin: Position | undefined,
 /** For a write of one block through the script API or a command of the host. The write keeps its own new data, such as a lock. */
 export function writingBlock<T>(dimension: string, at: Position, mode: string, write: () => T): T {
   const [x, y, z] = at, command = `setblock ${at.join(" ")} block`;
-  const settles = [trackLockedBlocks, trackSignClicks, trackSavedLoot, trackLoadBlocks].map(track => track(dimension, undefined, command));
+  const settles = [trackLockedBlocks, trackSignClicks, trackSignTexts, trackSavedLoot, trackLoadBlocks].map(track => track(dimension, undefined, command));
   try { return replacingPot(dimension, at, mode, write); } finally {
     forgetPotsForCommand(dimension, undefined, command);
     forgetFacing(dimension, {x, y, z});
@@ -56,13 +57,13 @@ export function writingBlock<T>(dimension: string, at: Position, mode: string, w
     if (type.ok && type.value !== undefined && type.value !== bookshelfType) invalidateBookshelfAt(dimension, {x, y, z});
     for (const settle of settles) settle?.();
     // The type of a block that is not loaded is not known, and a LOAD structure block can have placed others.
-    if (!type.ok || type.value === undefined || type.value === potType || settles[3]) potsMayBeIn(dimension, undefined);
+    if (!type.ok || type.value === undefined || type.value === potType || settles[4]) potsMayBeIn(dimension, undefined);
     followFallableAt(dimension, at);
   }
 }
 
 function forgetBlock(dimension: string, at: Vector3): void {
-  for (const forget of [forgetContainerLock, forgetSignClicks, forgetSavedLoot, forgetLoadBlock, forgetFacing, invalidateBookshelfAt, followFallable]) forget(dimension, at);
+  for (const forget of [forgetContainerLock, forgetSignClicks, forgetSignText, forgetSavedLoot, forgetLoadBlock, forgetFacing, invalidateBookshelfAt, followFallable]) forget(dimension, at);
   forgetPotsForCommand(dimension, undefined, `setblock ${at.x} ${at.y} ${at.z} block`);
 }
 
