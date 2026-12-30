@@ -803,11 +803,13 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
 | `time add <time>` | ○ | BE コマンド |
-| `time of <clock> …` | × | BE に直接対応する時刻の操作がない |
+| `time of <clock> add <time>` | × | BE に直接対応する時刻の操作がない |
+| `time of <clock> (pause\|resume)` | × | BE に直接対応する時刻の操作がない |
+| `time of <clock> query …` | ○ | ランタイム。時計は `minecraft:overworld` だけ。ジ・エンドの時計は BE にない |
+| `time of <clock> rate <rate>` | × | BE に直接対応する時刻の操作がない |
+| `time of <clock> set (<time>\|<timemarker>)` | × | BE に直接対応する時刻の操作がない |
 | `time (pause\|resume)` | × | BE に直接対応する時刻の操作がない |
-| `time query gametime` | ○ | ランタイム |
-| `time query time` | ○ | BE コマンド |
-| `time query <timeline> …` | × | BE に直接対応する時刻の操作がない |
+| `time query …` | ○ | ランタイム。timeline はバニラの 4 種だけ。ジ・エンドで実行した `time query time` は、その時計が BE にないため失敗する |
 | `time rate <rate>` | × | BE に直接対応する時刻の操作がない |
 | `time set <time>` | ○ | BE コマンド |
 | `time set <timemarker>` | △ | 受け付ける値の例: `minecraft:day`。受け付けない理由: BE に直接対応する時刻の操作がない。`day`・`noon`・`night`・`midnight` だけ |
