@@ -1,5 +1,6 @@
 import { tickAttributes, trackAttributes } from "./attributes.ts";
 import { tickStopped, trackStopped } from "./no-ai.ts";
+import { setSingleBoatType } from "./boats.ts";
 import { setPotionRules, tickPotions, trackPotions } from "./potions.ts";
 import { setWindBurstRules, tickWindBursts, trackWindBursts } from "./wind-bursts.ts";
 import { trackPassengers } from "./passengers.ts";
@@ -112,6 +113,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setBundlesListOne(data.bundlesListOne === true);
   setLocksByName(data.locksByName === true);
   setLowInteractionEyes(data.lowInteractionEyes === true);
+  setSingleBoatType(data.singleBoatType === true);
   setOldEyeHeights(data.oldEyeHeights);
   setPotionRules(data.potionRules);
   setTeamMembers(data.teamMembers ?? []);

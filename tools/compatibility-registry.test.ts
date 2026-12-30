@@ -136,7 +136,10 @@ describe("compatibility ledger registry evidence (#585)", () => {
       expect(supportedEntity.evidence.source).toBe(REGISTRY_EVIDENCE_TESTS.rewrite.path);
       expect(supportedEntity.evidence.scope).toContain("BDS 1.26.70.1");
 
-      const rejectedEntity = registryVerdict("entity", "minecraft:oak_boat", context, versions);
+      const boat = registryVerdict("entity", "minecraft:oak_boat", context, versions);
+      expect(boat).toMatchObject({ method: "runtime", implementation: "partial", issue: 879, evidence: { confidence: "measured", source: REGISTRY_EVIDENCE_TESTS.boats.path } });
+
+      const rejectedEntity = registryVerdict("entity", "minecraft:illusioner", context, versions);
       expect(rejectedEntity.method).toBe("uninvestigated");
       expect(rejectedEntity.evidence.confidence).toBe("measured");
       expect(rejectedEntity.evidence.source).toBe(REGISTRY_EVIDENCE_TESTS.rewrite.path);
