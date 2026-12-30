@@ -21,6 +21,7 @@ import { beginCustomData, changingCustomData, endCustomData, flushCustomData } f
 import { runRewrite, type RewriteHost } from "./rewrites.ts";
 import { runSelected } from "./selected-targets.ts";
 import { moveScores } from "./move-scores.ts";
+import { unlockRecipes } from "./recipe-rewards.ts";
 import { followRotation } from "./followed-rotation.ts";
 import { amongCommandBlocks } from "./stand-pitch.ts";
 import { beginPending, endPending } from "./pending-markers.ts";
@@ -322,6 +323,13 @@ export class RuntimeSession {
       if (code !== "UNSUPPORTED" && code !== "NO_BE_COMMAND") this.diagnostics.report(code, {function: id, line}, source, error);
     };
     state.host.diagnostic = message => this.diagnostics.report("STORE_FAILED", state.executing, undefined, message);
+    state.host.unlockRecipes = (id, recipes) => {
+      const source = `recipe reward ${recipes.join(", ")}`;
+      // In order with the `recipe` lines that the callback puts off.
+      if (this.restricted) { this.deferRun(source, () => unlockRecipes(id, recipes)); return; }
+      const result = unlockRecipes(id, recipes);
+      if (!result.success) this.diagnostics.report("STORE_FAILED", state.executing, undefined, `${source}: ${result.error}`);
+    };
     const forms = new ClickForms(this, options.clickForm);
     state.host.showClickText = (ir, context) => {
       if (this.restricted) {
@@ -485,10 +493,14 @@ export class RuntimeSession {
   }
 
   deferChainCommand(source: string, native: NativeCommand, context: ExecutionContext): CommandResult {
+    return this.deferRun(source, () => this.runTracked(context, native));
+  }
+  /** Run a change of BE at the next writable sync, between the score changes before and after it. */
+  private deferRun(source: string, run: () => CommandResult): CommandResult {
     if (!this.consistent) return {success: false, error: "inconsistent session"};
     if (this.unknownNative) return {status: "unknown"};
     this.beginRestricted();
-    this.pendingNative.push({changes: this.pendingScores!.take(), after: snapshot(this.state.scores), source, run: () => this.runTracked(context, native)});
+    this.pendingNative.push({changes: this.pendingScores!.take(), after: snapshot(this.state.scores), source, run});
     return {status: "unknown"};
   }
 
