@@ -18,7 +18,7 @@ vi.mock("@minecraft/server", () => ({
   },
 }));
 import type { Block, Vector3 } from "@minecraft/server";
-import { movingPistonRoot, setMovingBlocks, trackPistons } from "./moving-pistons.ts";
+import { movingPart, movingPartRoot, movingPartStates, movingPistonRoot, setMovingBlocks, trackPistons } from "./moving-pistons.ts";
 
 const key = ({x, y, z}: Vector3) => `${x} ${y} ${z}`;
 const piston = {x: 8, y: 0, z: 8};
@@ -75,4 +75,22 @@ it("fails when no piston moves the block or there is no room to compare it", () 
   fake.tick++;
   setMovingBlocks([]);
   expect(read(10)).toEqual({extending: 1, facing: 5, progress: 0, source: 0});
+});
+
+it("reads the head and the base that Java shows as moving, with the values of the part itself (#1473)", () => {
+  const part = (typeId: string, state: string, facing: number) => {
+    const base = {location: piston, getComponent: () => ({state})}, asked: Vector3[] = [];
+    const found = {...base, typeId: `minecraft:${typeId}`, dimension, permutation: {getState: () => facing}, offset: (by: Vector3) => { asked.push(by); return base; }} as unknown as Block;
+    const moving = movingPart(found);
+    return {asked, states: moving && movingPartStates(moving), root: moving && Object.fromEntries([...movingPartRoot(found, moving).value].map(([name, tag]) => [name, tag.value]))};
+  };
+  // Bedrock counts the horizontal directions of pistons the other way: 4 is east.
+  expect(part("sticky_piston_arm_collision", "Expanding", 4)).toEqual({asked: [{x: -1, y: -0, z: -0}], states: {facing: "east", type: "sticky"},
+    root: {"je2be:moving_block": "minecraft:piston_head", progress: 0, extending: 1, facing: 5, source: 1}});
+  expect(part("piston", "Retracting", 0)).toEqual({asked: [], states: {facing: "down", type: "normal"},
+    root: {"je2be:moving_block": "minecraft:piston", progress: 0, extending: 0, facing: 0, source: 1}});
+  fake.start!({block: {dimension, location: piston}});
+  fake.tick++;
+  expect(part("sticky_piston", "Retracting", 1).root).toMatchObject({"je2be:moving_block": "minecraft:sticky_piston", progress: 0.5});
+  for (const [type, state] of [["piston_arm_collision", "Expanded"], ["piston", "Expanding"], ["stone", "Expanding"]] as const) expect(part(type, state, 1).states).toBeUndefined();
 });

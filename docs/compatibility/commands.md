@@ -131,7 +131,8 @@
 
 - 種類を調べるとき、ランタイムは近くの空いた場所 2 か所にブロックを一瞬だけ置き、その tick のうちに消す。置く場所が見つからないときは `if` も `unless` も成立せず、コンテンツログに位置と理由を 1 回出す。
 - BE の状態が 32 通りを超えるブロックと、BE で別の Java のブロックと同じになるブロックは、種類を調べられない。マクロの行の `blockState` も不可。どちらも変換レポートに `DP_BLOCK_NBT` が出る。
-- Java では、伸びる途中の頭と縮む途中の本体の位置も `moving_piston` になる。BE ではならないので、その位置の条件は Java と結果が違う。
+- 伸びる途中の頭と縮む途中の本体の位置も、Java と同じく `moving_piston` とみなす（[範囲](#be-のブロックに残らない状態)）。`blockState` の種類は `piston_head` かピストン、`source` は `1b`。
+- 26.3 の作品では、状態がすべて既定のブロック（`oak_log[axis=y]` など）の `blockState` を、Java は `{id:"…"}` ではなく文字列で保存する。BE では `{id:"…"}` の条件が成立してしまい、文字列の条件は未対応になる（[#2044](https://github.com/tapu18/silkport/issues/2044)）。
 - BE のピストンは、動力の変化から動き始めるまでが Java より 2 tick 長い。
 
 ### 飾り壺の `item`
@@ -242,7 +243,7 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 | スカルクセンサー、調律されたスカルクセンサー、的 | `power` |
 | 草ブロック、ポドゾル、菌糸 | `snowy` |
 | 焚き火、魂の焚き火 | `signal_fire` |
-| 動いているピストン | `facing`・`type` |
+| ピストンが運んでいるブロックの位置の `moving_piston` | `facing`・`type` |
 | 竹、マングローブの芽 | `stage` |
 | 銅のゴーレム像 | `copper_golem_pose` |
 | 飾り壺、ジュークボックス、ツタ | `cracked`、`has_record`、`up` |
@@ -259,9 +260,14 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 **ピストンの台の `extended`**：BE の状態にはないが、ランタイムがピストンの部品から読んで判定する（[実測](../findings/35-execute-if-unless-の条件-377/08-ピストンの台の-extended-1421.md)）。
 
 - 対応するのは、`if|unless block` の ID（`piston[extended=true]`）とブロックタグ（`#…[extended=true]`）の条件。この条件を書いたコマンドブロックは、チェーンごとランタイムで動かす。
-- 伸び始めから `extended=true` になる。縮む途中の 2 tick は、Java と同じくピストンではないものとして扱い、`extended` のどちらの値の `if` も失敗し、`unless` は成立する。
-- BE のコマンドのまま動くチェーンの `if block … piston`（`extended` なし）は、縮む途中も成立する。
+- 伸び始めから `extended=true` になる。縮む途中の 2 tick は `moving_piston` になるので（下）、`extended` のどちらの値の `if` も失敗し、`unless` は成立する。
 - `fill … replace` と `clone … filtered` の `extended` は未対応として報告する。predicate の location の条件も、変換時に未対応にする。
+
+**伸縮の途中のピストン**：伸びる途中の頭と、縮む途中の本体は、Java と同じく 2 tick の間 `moving_piston` とみなす（[実測](../findings/04-Script-API/1473-moving-piston-parts.md)、[シナリオ](../../scenarios/convert/piston-moving-parts.json)）。
+
+- その間、`piston_head`・`piston`・`sticky_piston` の `if` は失敗し、`unless` は成立する。`moving_piston` の `facing`・`type` も判定できる。
+- 対応するのは、`if|unless block` の ID とブロックタグ、`if|unless data block`、predicate の location の条件。ピストン・頭・`moving_piston` の ID を条件に書いたコマンドブロックは、チェーンごとランタイムで動かす。
+- `fill … replace` と `clone … filtered` は BE のコマンドで選ぶので、途中の頭と本体も、頭とピストンとして選ぶ。
 
 `if|unless block` の行には、変換レポートが状態の名前つきで警告 `DP_BLOCK_STATE_LOST`（関数）・`CHAIN_BLOCK_STATE_LOST`（コマンドブロック）・`SIGN_CLICK_BLOCK_STATE_LOST`（看板）を出す。`fill … replace` と `clone … filtered` の行は未対応として報告する。
 
