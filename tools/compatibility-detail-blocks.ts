@@ -36,7 +36,7 @@ const states = { yes: "○", some: "△", no: "×" } as const;
 
 /** Limits that the form judgement cannot show, because it does not look at the world. Keys must be existing forms. */
 const formNotes: Record<string, string> = {
-  "execute store (result|success) block <target> <path> (byte|double|float|int|long|short) <scale>": "看板のワックス状態（`is_waxed`）と容器の `Items` だけ",
+  "execute store (result|success) block <target> <path> (byte|double|float|int|long|short) <scale>": "[看板の文・色・ワックス](#看板の文)と容器の `Items` だけ",
   "clear <targets> <item> …": "`execute store result` と `return run` が読む除去数・所持数（上限 0）は Java と同じ。カーソルと 2x2 クラフト欄のアイテムは数えない",
   "execute (if|unless) dimension <dimension>": "カスタムディメンションは BE にないため、`if` は常に不成立",
   "execute (if|unless) predicate <predicate>": "条件の JSON をコマンドに直接書く形は未対応。データパックの ID で指定する",
@@ -207,7 +207,7 @@ const initialModes: Record<typeof initialEntityKeys[keyof typeof initialEntityKe
   no_ai: ["△", `歩くモブの一部（${[...noAiTypes].map(id => code(id.slice("minecraft:".length))).join("・")}）だけ反映する。ほかの種類では省く（警告あり）`],
   name: ["△", "固定の文字だけ。翻訳・スコア・セレクタを含む名前は省く"],
   baby: ["○", "幼体・成体を合わせる。`Age` は幼体を持つ種類、`IsBaby` はゾンビの仲間とピグリン・ゾグリンだけ反映し、ほかの種類では Java と同じく無視する。オタマジャクシと行商人の `Age` は省く（警告あり）"],
-  equipment: ["△", "手・頭・胴・脚・足の ID・個数・耐久値だけ。`body`・`saddle` と、耐久値以外のコンポーネントは省く"],
+  equipment: ["△", "手・頭・胴・脚・足の ID・個数・耐久値だけ。`body`・`saddle` と、耐久値以外のコンポーネントは省く。`drop_chances` は使わない"],
   unsupported: ["×", "省いて召喚・再配置する（警告あり）"],
 };
 function initialTable(): string {

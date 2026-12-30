@@ -54,7 +54,7 @@
 | `execute positioned as <targets>` | ○ |  |
 | `execute positioned over <heightmap>` | × | 高さマップを条件に使えない |
 | `execute positioned <pos>` | ○ |  |
-| `execute store (result\|success) block <target> <path> (byte\|double\|float\|int\|long\|short) <scale>` | △ | 受け付ける値の例: `Items[0].count`。受け付けない理由: このブロック NBT に未対応。看板のワックス状態（`is_waxed`）と容器の `Items` だけ |
+| `execute store (result\|success) block <target> <path> (byte\|double\|float\|int\|long\|short) <scale>` | △ | 受け付ける値の例: `Items[0].count`。受け付けない理由: このブロック NBT に未対応。[看板の文・色・ワックス](#看板の文)と容器の `Items` だけ |
 | `execute store (result\|success) bossbar <id> (max\|value)` | ○ |  |
 | `execute store (result\|success) entity <target> <path> (byte\|double\|float\|int\|long\|short) <scale>` | △ | 受け付ける値の例: `Pos[0]`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `execute store (result\|success) score <targets> <objective>` | ○ |  |
@@ -144,6 +144,26 @@ BE のスクリプトは壺の中身を直接読めない。壺を同じチャ�
   - 読み込まれていないチャンクへの構造物の配置（LOAD ストラクチャーブロックを含む）。中身は、後でチャンクが読み込まれたときに落ちる
 - `LootTable` を持ち、まだ中身を作っていない壺は、Java では `item` がなく、BE では読むたびに表から作ったアイテムが見える。
 
+### 看板の文
+
+立て看板・壁看板・吊り看板の `front_text`・`back_text`・`is_waxed`・`allow_op_features` を、上と同じコマンドで読み書きできる（[実測](../findings/04-Script-API/1141-sign-text-nbt.md)、[シナリオ](../../scenarios/datapack/sign-nbt.json)）。
+
+| 項目 | 範囲 |
+| --- | --- |
+| 読み書きできるキー | 各面の `messages`（1 行ずつでも全体でも）・`filtered_messages`・`color`・`has_glowing_text`。変換元で置いてあった看板と、`setblock` で置いた看板のどちらも対象 |
+| 形式 | 1.21.4 以前の作品は JSON 文字列、1.21.5 以降は SNBT のテキスト成分で読み書きする |
+| スコア・セレクタ・`nbt` | Java の版と同じ時点で値に置き換える。**Java 26.3 の作品では `allow_op_features:1b` の看板だけ**で、ほかの看板では置き換えず、BE の看板には何も出ない（`selector` は書いた文字がそのまま出る） |
+| 読めない値 | 3 行以下や数値などを書いた面は、1.21.5 以降は空に戻り、1.21.4 以前は元の文が残る（Java と同じ） |
+
+Java との差は次のとおり。最初の 2 つは変換時に警告 `DP_SIGN_APPROXIMATED` を出す。
+
+- 発光（`has_glowing_text`）は BE で見えない。値は読み返せる。
+- `data` で書いた文のクリック操作は登録されず、押しても動かない。`setblock` で書いた看板と、変換元で置いてあった看板のクリックは動く。その行を `data` で書き換えると、クリックも消える。
+- BE に文のない成分（`keybind`、`object` など）を直接書いた行は変換しない（`DP_BLOCK_NBT`）。storage などから写した場合は実行時に失敗し、看板は変わらない。
+- 1 面の文は書式コードを含めて 512 文字まで。超えると実行時に失敗し、看板は変わらない。
+- プレイヤーが BE で文を書き直した面は、見えている文字と色から読む。発光と、文字に出ない成分は消える。
+- 旧形式の `Text1`〜`Text4` は `setblock` でだけ使える。
+
 ### 容器の `LootTable`
 
 Java は、容器が次に開けられる・ホッパーで抜かれる・壊されるなどの時に中身を作る。BE ではスクリプトから `LootTable` を設定できないので、行を実行した時に作る。入るアイテムの種類と個数、スタックの分け方、あふれた分が消えることは Java と同じ（[実測](../findings/04-Script-API/1032-container-loot-table.md)）。作る時が早いため、次の点が違う。
@@ -168,6 +188,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `fill`・`clone`（32,768 ブロックを超える範囲） | BE は何も変えずに失敗する。`fill` は `max_block_modifications` の値まで、ランタイムが分割して実行する。`clone` と、`fill` の `hollow`・`outline` は実行できず、変換レポートが行ごとに知らせる | 同上 |
 | `effect give`（成否と結果の値） | ランタイムは変わった対象を数えて Java に合わせる。粒子の表示だけが変わる場合は Java が成功、変換後は失敗になる。同じ tick に即時効果を重ねた2回目は Java が失敗、変換後は成功になる（#1119）。コマンドブロックのまま残るチェーンは合わせず、効果が変わらなくても後ろの条件付きブロックが動く（#1120）。残る効果は一致する | [実測](../findings/05-コマンドの意味の違い/917-effect-give-result.md) |
 | `kill`（防具立て） | BE の `kill` は装備だけを落とす。ランタイムの `kill` でも、コマンドブロックに残る `kill` でも、Java と同じく落ちないように直す。成否と比較器の強さも Java と一致した | [ランタイム](../findings/05-コマンドの意味の違い/709-armor-stand-kill-drops.md)、[コマンドブロック](../findings/05-コマンドの意味の違い/741-native-kill-equipment.md) |
+| `kill`（装備を持つ mob） | ゾンビの装備（落下確率が既定か 0）は Java と同じく落ちず、狐がくわえたものは同じく落ちる。確実に落ちる `drop_chances` の装備とアレイの手持ちは、Java だけが落とす。`DeathLootTable` は使えず、種類の戦利品が落ちる（#1972） | [実測](../findings/05-コマンドの意味の違い/742-mob-kill-drops.md) |
 | `tp`（向き） | BE は、ランタイムが管理しない個体の縦の向きを数 tick で 0 に戻す。ランタイムが向きを設定した防具立ては保つ。通常の mob は、`NoAI` なら Java だけが向きを保ち、AI があれば Java でも次の tick に 0 へ戻る | [防具立て](../findings/05-コマンドの意味の違い/427-entity-pitch.md)、[通常の mob](../findings/05-コマンドの意味の違い/604-mob-pitch.md) |
 | `spawnpoint`・`setworldspawn` | リスポーン時の向きを落とす | [形の表](#spawnpoint) |
 | `forceload` | 領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md) |
@@ -185,7 +206,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `execute if block`・`blocks`（空気） | BE の空気は1種類なので、`air`・`cave_air`・`void_air` を同じ空気とみなす | [実測](../findings/35-execute-if-unless-の条件-377/04-空気の条件-1223.md) |
 | `execute if biome`・`loaded` | 読み込み範囲の境界は Java と比べていない | [実測](../findings/35-execute-if-unless-の条件-377/02-ランタイムのワールド読み取り-470.md) |
 | `execute on controller` | プレイヤーが乗った場合は Java と比べていない | [実測](../findings/39-execute-on-の関係参照-378/01-execute-on-の関係参照-378.md) |
-| `execute store … block` | 看板のワックス状態と[容器の `Items`](#容器の中身)だけ | [実測](../findings/04-Script-API/889-container-nbt.md) |
+| `execute store … block` | [看板](#看板の文)と[容器の `Items`](#容器の中身)だけ | [看板](../findings/04-Script-API/1141-sign-text-nbt.md)、[容器](../findings/04-Script-API/889-container-nbt.md) |
 | `setblock`（本を載せた書見台） | Java 1.20.5 以降の `written_book` の題・著者・ページだけを移す。ページは装飾やクリック操作のない文字だけで、ほかのページがある本の行は失敗する。併記した `custom_name`・`custom_data` などは付かない（警告 `DP_ITEM_APPEARANCE`・`DP_ITEM_EFFECT`・`CHAIN_ITEM_APPEARANCE`・`CHAIN_ITEM_EFFECT`）。同じ状態の書見台に置き直すと、1.21.4 以前の Java は失敗して本を消すが、BE では 1.21.5 以降と同じく本が残るか替わる（#1974） | [実測](../findings/50-コマンドで置く書見台-495/749-lectern-book-versions.md) |
 | `setblock`（中身を書かない容器） | 同じ状態の容器に置き直すと、Java は失敗して中身を残し、BE は失敗を返しつつ中身を空にする | [実測](../findings/04-Script-API/889-container-nbt.md) |
 | `damage` | 標準の種別の成否・量・無敵時間・難易度の補正・ノックバックは一致した。`generic`（種別の省略を含む）・`in_wall`・`cramming`・`dragon_breath`・`outside_border` は死亡メッセージが変わる（警告 `DP_DAMAGE_CAUSE`）。データパック独自の種別は行が失敗する（#1207） | [実測](../findings/05-コマンドの意味の違い/962-damage.md) |

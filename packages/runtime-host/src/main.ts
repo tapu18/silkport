@@ -39,6 +39,7 @@ import { trackDamage } from "./damage.ts";
 import { tickEntityAges, trackEntityState } from "./entity-state.ts";
 import { registerAdvancementTriggers } from "./advancement-triggers.ts";
 import { registerSignClicks, setSignClickRegistry, SignClickRegistry, storedSignClicks } from "./sign-clicks.ts";
+import { setSignTexts, SignTextRegistry, storedSignTexts } from "./sign-nbt.ts";
 import { ContainerLockRegistry, registerContainerLocks, setContainerLockRegistry, storedContainerLocks, sweepContainerLocks } from "./container-locks.ts";
 import { LoadBlockRegistry, setLoadBlockRegistry, storedLoadBlocks, sweepLoadBlocks } from "./load-blocks.ts";
 import { RememberedBlockRegistry, setRememberedBlocks, storedFacings } from "./remembered-blocks.ts";
@@ -93,6 +94,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   const properties: Properties = {get: key => world.getDynamicProperty(key), set: (key, value) => world.setDynamicProperty(key, value)};
   // Set before the first wait, so that a click on a converted sign during startup is cancelled and queued (#857).
   setSignClickRegistry(new SignClickRegistry(data.signClicks ?? [], storedSignClicks(), properties.set));
+  setSignTexts(new SignTextRegistry(data.signTexts ?? [], storedSignTexts(), properties.set), data.signRules);
   restoreBlockLimit(properties, data.maxBlockModifications);
   setContainerLockRegistry(new ContainerLockRegistry(data.containerLocks ?? [], storedContainerLocks(), properties.set));
   setRememberedBlocks(data.rememberedBlocks && new RememberedBlockRegistry(data.rememberedBlocks, storedFacings(), properties.set));
