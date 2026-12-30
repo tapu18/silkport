@@ -4,6 +4,7 @@ import { trackCopperGolems } from "./copper-golem.ts";
 import { tickClouds, trackClouds } from "./clouds.ts";
 import { ageClock } from "./age-clock.ts";
 import { pickupDelay, readItemAge, setPickupDelay, tickItems, trackDroppedItems, writeItemAge } from "./dropped-item.ts";
+import { noteDeath } from "./ended-entities.ts";
 import { ensureJavaUuid, entityByUuid, uuidString } from "./java-uuid.ts";
 import { readMobAge, tickMobs, trackMobAge, writeMobAge } from "./mob-age.ts";
 import { markThrowerWritten, settleThrown, throwerProperty, trackThrownItems } from "./thrown-items.ts";
@@ -140,7 +141,7 @@ export function readStateField(entity: Entity, key: StateField): FieldRead {
 /** Mobs whose `Health` was set to 0 play their death for a second on Bedrock. Java selectors skip them at once. */
 const dying = new Set<string>();
 /** Players stay out: they keep their ID when they respawn, and `@a` finds dead ones in Java too. */
-export const markDying = (entity: Entity): void => { if (entity.typeId !== "minecraft:player") dying.add(entity.id); };
+export const markDying = (entity: Entity): void => { if (entity.typeId !== "minecraft:player") { dying.add(entity.id); noteDeath(entity); } };
 export const isDying = (id: string): boolean => dying.size > 0 && dying.has(id);
 
 /** Damage to the mob is then cancelled by the listener below. */

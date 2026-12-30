@@ -1,0 +1,178 @@
+{
+  "description": "#1162: 消えたエンティティのスコアが scoreboard players の * の対象から外れる時点を、* の戻り値で tick ごとに比べる。防具立て・marker・表示・interaction・アイテム・乗り物・エンドクリスタル・TNT は kill の次の行、mob は死んだ tick（kill・damage・Health:0）の 20 tick 後、アイテムは寿命で消えた時。生きている防具立てのスコアは再起動の後も残る",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "scoreboard objectives add v dummy",
+    "scoreboard objectives add w dummy",
+    "scoreboard objectives add k dummy",
+    "scoreboard objectives add m dummy",
+    "scoreboard objectives add trig trigger",
+    "gamerule spawn_mobs false",
+    "gamerule advance_time false",
+    "difficulty easy"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:ended/place": [
+        "summon minecraft:armor_stand 4.5 -59 4.5 {Tags:[\"ended\",\"stand\"],NoGravity:1b}",
+        "summon minecraft:marker 8.5 -59 4.5 {Tags:[\"ended\",\"marker\"],NoGravity:1b}",
+        "summon minecraft:text_display 12.5 -59 4.5 {Tags:[\"ended\",\"display\"],NoGravity:1b}",
+        "summon minecraft:interaction 16.5 -59 4.5 {Tags:[\"ended\",\"interaction\"],NoGravity:1b}",
+        "summon minecraft:item 20.5 -59 4.5 {Tags:[\"ended\",\"item\"],NoGravity:1b,Item:{id:\"minecraft:stick\",count:1}}",
+        "summon minecraft:oak_boat 24.5 -59 4.5 {Tags:[\"ended\",\"boat\"],NoGravity:1b}",
+        "summon minecraft:minecart 28.5 -59 4.5 {Tags:[\"ended\",\"minecart\"],NoGravity:1b}",
+        "summon minecraft:end_crystal 32.5 -59 4.5 {Tags:[\"ended\",\"crystal\"],NoGravity:1b}",
+        "summon minecraft:tnt 4.5 -59 10.5 {Tags:[\"ended\",\"tnt\"],NoGravity:1b,fuse:400s}",
+        "summon minecraft:cow 8.5 -59 10.5 {Tags:[\"ended\",\"cow\"],NoGravity:1b,NoAI:1b}",
+        "summon minecraft:zombie 12.5 -59 10.5 {Tags:[\"ended\",\"zombie\"],NoGravity:1b,NoAI:1b,PersistenceRequired:1b}",
+        "summon minecraft:pig 16.5 -59 10.5 {Tags:[\"ended\",\"hurt\"],NoGravity:1b,NoAI:1b}",
+        "summon minecraft:sheep 20.5 -59 10.5 {Tags:[\"ended\",\"health\"],NoGravity:1b,NoAI:1b}",
+        "summon minecraft:item 24.5 -59 10.5 {Tags:[\"ended\",\"expiring\"],NoGravity:1b,Item:{id:\"minecraft:apple\",count:1},Age:-32768s}",
+        "summon minecraft:armor_stand 28.5 -59 10.5 {Tags:[\"ended\",\"kept\"],NoGravity:1b}",
+        "execute as @e[tag=ended] run scoreboard players set @s v 3",
+        "execute as @e[tag=ended] run scoreboard players set @s w 4",
+        "scoreboard players enable @e[tag=ended] trig",
+        "scoreboard players set @e[tag=stand] v 90"
+      ],
+      "m2:ended/tick": [
+        "execute if score #step t matches 0..79 run function m2:ended/step"
+      ],
+      "m2:ended/kill_stand": [
+        "execute store result storage m2:ended stand.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended stand.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended stand.own int 1 store success storage m2:ended stand.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/kill_marker": [
+        "execute store result storage m2:ended marker.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended marker.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended marker.own int 1 store success storage m2:ended marker.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/kill_display": [
+        "execute store result storage m2:ended display.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended display.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended display.own int 1 store success storage m2:ended display.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/kill_interaction": [
+        "execute store result storage m2:ended interaction.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended interaction.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended interaction.own int 1 store success storage m2:ended interaction.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/kill_item": [
+        "execute store result storage m2:ended item.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended item.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended item.own int 1 store success storage m2:ended item.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/kill_boat": [
+        "execute store result storage m2:ended boat.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended boat.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended boat.own int 1 store success storage m2:ended boat.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/kill_minecart": [
+        "execute store result storage m2:ended minecart.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended minecart.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended minecart.own int 1 store success storage m2:ended minecart.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/kill_crystal": [
+        "execute store result storage m2:ended crystal.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended crystal.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended crystal.own int 1 store success storage m2:ended crystal.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/kill_tnt": [
+        "execute store result storage m2:ended tnt.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended tnt.after int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended tnt.own int 1 store success storage m2:ended tnt.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/step": [
+        "scoreboard players add #step t 1",
+        "execute if score #step t matches 1 run function m2:ended/place",
+        "execute if score #step t matches 5 run execute as @e[tag=stand] run function m2:ended/kill_stand",
+        "execute if score #step t matches 6 run execute as @e[tag=marker] run function m2:ended/kill_marker",
+        "execute if score #step t matches 7 run execute as @e[tag=display] run function m2:ended/kill_display",
+        "execute if score #step t matches 8 run execute as @e[tag=interaction] run function m2:ended/kill_interaction",
+        "execute if score #step t matches 9 run execute as @e[tag=item] run function m2:ended/kill_item",
+        "execute if score #step t matches 10 run execute as @e[tag=boat] run function m2:ended/kill_boat",
+        "execute if score #step t matches 11 run execute as @e[tag=minecart] run function m2:ended/kill_minecart",
+        "execute if score #step t matches 12 run execute as @e[tag=crystal] run function m2:ended/kill_crystal",
+        "execute if score #step t matches 13 run execute as @e[tag=tnt] run function m2:ended/kill_tnt",
+        "execute if score #step t matches 16 run function m2:ended/other",
+        "execute if score #step t matches 18 run function m2:ended/mob_kill",
+        "execute if score #step t matches 23 run damage @e[tag=hurt,limit=1] 1000 minecraft:generic",
+        "execute if score #step t matches 28 run data merge entity @e[tag=health,limit=1] {Health:0f}",
+        "execute if score #step t matches 60 run data merge entity @e[tag=expiring,limit=1] {Age:5995s}",
+        "execute store result storage m2:ended now int 1 run scoreboard players set * k 1",
+        "data modify storage m2:ended trace append from storage m2:ended now"
+      ],
+      "m2:ended/other": [
+        "execute store result storage m2:ended max int 1 run scoreboard players operation #max m > * v",
+        "summon minecraft:armor_stand 8.5 -59 30.5 {Tags:[\"pair\"],NoGravity:1b}",
+        "summon minecraft:armor_stand 10.5 -59 30.5 {Tags:[\"pair\"],NoGravity:1b}",
+        "summon minecraft:marker 12.5 -59 30.5 {Tags:[\"pair\"]}",
+        "scoreboard players set @e[tag=pair] v 1",
+        "execute store result storage m2:ended pair.before int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended pair.killed int 1 run kill @e[tag=pair]",
+        "execute store result storage m2:ended pair.after int 1 run scoreboard players set * k 1"
+      ],
+      "m2:ended/mob_kill": [
+        "execute as @e[tag=cow] run function m2:ended/mob_self",
+        "kill @e[tag=zombie]",
+        "execute store result storage m2:ended mob.after int 1 run scoreboard players set * k 1"
+      ],
+      "m2:ended/mob_self": [
+        "execute store result storage m2:ended mob.before int 1 run scoreboard players set * k 1",
+        "kill @s",
+        "execute store result storage m2:ended mob.self int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended mob.own int 1 store success storage m2:ended mob.own_ok byte 1 run scoreboard players get @s v"
+      ],
+      "m2:ended/again": [
+        "execute store result storage m2:ended restarted int 1 run scoreboard players set * k 1",
+        "execute store result storage m2:ended kept int 1 run scoreboard players get @e[tag=kept,limit=1] v"
+      ]
+    },
+    "functionTags": {
+      "minecraft:tick": {
+        "values": [
+          "m2:ended/tick"
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "ticks": 2
+    },
+    {
+      "run": "scoreboard players set #step t 0"
+    },
+    {
+      "ticks": 90
+    },
+    {
+      "restart": true
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function m2:ended/again"
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "t",
+      "m"
+    ],
+    "storage": [
+      "m2:ended"
+    ]
+  }
+}
