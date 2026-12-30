@@ -1,4 +1,4 @@
-import { BlockPermutation, ItemStack, StructureSaveMode, system, world, type Block, type Container, type Dimension, type Entity, type Vector3 } from "@minecraft/server";
+import { BlockPermutation, GameMode, ItemStack, StructureSaveMode, system, world, type Block, type Container, type Dimension, type Entity, type Vector3 } from "@minecraft/server";
 import { bannerData, bannerLook, deserializeStorage, equalNbt, frameAngles, frameCenter, frameStructureId, frameSupport, patternsKey, plainFrameItem, type FrameSpec, type NbtTag, type Position, type SavedFrame } from "@je2be/core/host";
 import { javaLocation, settleAbovePlates } from "./above-plates.ts";
 import { bannerId, bannerStack } from "./banners.ts";
@@ -19,18 +19,26 @@ interface Frame {
   shown: boolean;
   /** Java's `ItemRotation` when the frame was summoned or converted. Scripts cannot see that a player turned the item. */
   turned?: number;
+  /** Java's `Fixed`: only players in creative mode change the frame, and it needs nothing that holds it (#1848). */
+  fixed?: true;
 }
-interface Tracked extends Frame { /** What a player holds while clicking the empty frame, with its whole amount. */ offered?: ItemStack; /** How many checks in a row found nothing that holds the frame. */ loose?: number }
+interface Tracked extends Frame { /** What a player holds while clicking the empty frame, with its whole amount. */ offered?: ItemStack; /** How many checks in a row found nothing that holds the frame. */ loose?: number; /** The structure with the block of a filled fixed frame, and the kind of its item. */ copy?: {id: string; item: string}; /** What Bedrock dropped from a fixed frame, but no event has told of yet. */ owed?: {kinds: string[]; tick: number} }
 const frames = new Map<string, Tracked>();
 export const hasFrames = (): boolean => frames.size > 0;
+function forget(id: string): void {
+  const copy = frames.get(id)?.copy;
+  frames.delete(id);
+  // Events before a removal allow no change of the world.
+  if (copy) system.run(() => { world.structureManager.delete(copy.id); });
+}
 
 const vector = ([x, y, z]: Readonly<Position>): Vector3 => ({x, y, z});
 const blockOf = ({x, y, z}: Vector3): Position => [Math.floor(x), Math.floor(y), Math.floor(z)];
 const blockType = (glow: boolean) => glow ? "minecraft:glow_frame" : "minecraft:frame";
 const empty = ({glow, facing}: Frame) => BlockPermutation.resolve(blockType(glow), {facing_direction: facing});
 
-function save(entity: Entity, {facing, glow, block, dimension, shown, turned}: Frame): void {
-  entity.setDynamicProperty(property, JSON.stringify({facing, glow, block, dimension, shown, ...(turned && {turned})}));
+function save(entity: Entity, {facing, glow, block, dimension, shown, turned, fixed}: Frame): void {
+  entity.setDynamicProperty(property, JSON.stringify({facing, glow, block, dimension, shown, ...(turned && {turned}), ...(fixed && {fixed})}));
 }
 function stateOf(entity: Entity): Tracked | undefined {
   const known = frames.get(entity.id), saved = known || !isFrame(entity) ? undefined : entity.getDynamicProperty(property);
@@ -79,15 +87,66 @@ function show(frame: Frame, structure: string): void {
   dimension.getBlock(at)!.setPermutation(empty(frame));
 }
 
+/** Keep a copy of the block of a fixed frame, because no script can stop the hit that takes the item out (poc/item-frame/guard.servers.test.ts). */
+function copyFixed(entity: Entity, frame: Tracked): void {
+  if (!frame.fixed) return;
+  const block = ownBlock(frame), item = block && visibleItem(block), id = `je2be:fixed_frame_${entity.id}`;
+  delete frame.copy;
+  // Also after a reload of the scripts, which forgets the copies that the world still has.
+  world.structureManager.delete(id);
+  if (!block || item === undefined) return;
+  world.structureManager.createFromWorld(id, block.dimension, block.location, block.location, {includeEntities: false, saveMode: StructureSaveMode.Memory});
+  frame.copy = {id, item};
+}
+
+/** Items that appeared in the last ticks, and where. A fixed frame takes back what Bedrock dropped from it. */
+let drops: {item: Entity; kind: string; at: Vector3; tick: number}[] = [];
+const near = (entity: Entity, item: Entity, {x, y, z}: Vector3) =>
+  item.dimension.id === entity.dimension.id && Math.hypot(x - entity.location.x, y - entity.location.y, z - entity.location.z) < 1.5;
+/** Remove what Bedrock dropped from a frame that Java leaves alone. The events of this tick's items may come only after this. */
+function takeDrops(entity: Entity, frame: Tracked, kinds: readonly (string | undefined)[], ticks: number): void {
+  const left = kinds.filter(kind => kind !== undefined);
+  drops = drops.filter(({item, kind, at, tick}) => {
+    const found = left.indexOf(kind);
+    if (found < 0 || tick < system.currentTick - ticks || !item.isValid || !near(entity, item, at)) return true;
+    left.splice(found, 1);
+    item.remove();
+    return false;
+  });
+  if (left.length) frame.owed = {kinds: left, tick: system.currentTick};
+}
+function appeared(item: Entity): void {
+  const stack = item.getComponent("minecraft:item")?.itemStack, at = item.location, tick = system.currentTick;
+  if (!stack) return;
+  const kind = kindOf(stack);
+  for (const [id, {owed}] of frames) {
+    const found = owed && tick <= owed.tick + 1 ? owed.kinds.indexOf(kind) : -1, entity = found < 0 ? undefined : world.getEntity(id);
+    if (!entity?.isValid || !near(entity, item, at)) continue;
+    owed!.kinds.splice(found, 1);
+    item.remove();
+    return;
+  }
+  drops = drops.filter(drop => drop.tick >= tick - checkInterval - 1);
+  drops.push({item, kind, at, tick});
+}
+
+/** Put back the item that a hit took out of a fixed frame in the last ticks. */
+function refillFixed(entity: Entity, frame: Tracked, ticks: number): void {
+  const block = ownBlock(frame);
+  if (!frame.copy || !block || visibleItem(block)) return;
+  world.structureManager.place(frame.copy.id, block.dimension, block.location);
+  takeDrops(entity, frame, [frame.copy.item], ticks);
+}
+
 export function spawnFrame(dimension: Dimension, position: Position, type: string, spec: FrameSpec, stack: ItemStack | undefined): Entity {
-  const {facing, glow, turned, shown} = spec, at = blockOf(vector(position)), block = dimension.getBlock(vector(at));
+  const {facing, glow, turned, fixed, shown} = spec, at = blockOf(vector(position)), block = dimension.getBlock(vector(at));
   if (!block) throw Error(`the block of the item frame at ${at.join(" ")} is not loaded`);
   const structure = shown && structureOf(spec, shown.item);
   if (shown && !structure) throw Error(`no structure shows the item ${shown.stack.id} in a frame`);
   const entity = dimension.spawnEntity(type as "minecraft:pig", vector(frameCenter(at, facing)));
   try {
-    const place = {facing, glow, turned, block: at, dimension: dimension.id}, supported = held(place) !== false;
-    const frame: Frame = {...place, shown: block.isAir && supported};
+    const place = {facing, glow, turned, ...(fixed && {fixed}), block: at, dimension: dimension.id}, supported = held(place) !== false;
+    const frame: Tracked = {...place, shown: block.isAir && supported};
     if (stack) slotOf(entity).setItem(0, stack);
     if (!frame.shown) console.warn(`[je2be] the item frame at ${at.join(" ")} is not visible: ${supported ? `${block.typeId} is in its place` : "nothing holds it"}`);
     else if (structure) show(frame, structure);
@@ -96,24 +155,26 @@ export function spawnFrame(dimension: Dimension, position: Position, type: strin
     entity.setRotation({x: 0, y: yaw});
     save(entity, frame);
     frames.set(entity.id, frame);
+    copyFixed(entity, frame);
     settleAbovePlates(entity);
     return entity;
   } catch (error) { entity.remove(); throw error; }
 }
 
 /** Give a frame that the converter left as a block the entity that commands select (#1416). */
-export function attachFrame(dimension: Dimension, position: Vector3, type: string, {facing, turned, item}: SavedFrame, attempt: (field: string, run: () => void) => void): Entity {
+export function attachFrame(dimension: Dimension, position: Vector3, type: string, {facing, turned, fixed, item}: SavedFrame, attempt: (field: string, run: () => void) => void): Entity {
   const at = blockOf(position), glow = type === "je2be:glow_item_frame", block = dimension.getBlock(vector(at));
   if (!block) throw Error(`the block of the item frame at ${at.join(" ")} is not loaded`);
   const entity = dimension.spawnEntity(type as "minecraft:pig", vector(frameCenter(at, facing)));
   // Java allows several frames, or a frame and another block, in one place. Bedrock shows one of them.
   const shown = block.typeId === blockType(glow) && block.permutation.getState("facing_direction") === facing && !frameAt(block);
-  const frame: Frame = {facing, glow, block: at, dimension: dimension.id, shown, ...(turned && {turned})};
+  const frame: Tracked = {facing, glow, block: at, dimension: dimension.id, shown, ...(turned && {turned}), ...(fixed && {fixed})};
   if (!shown) console.warn(`[je2be] the saved item frame at ${at.join(" ")} is not visible: ${block.typeId} is in its place`);
   save(entity, frame);
   frames.set(entity.id, frame);
   entity.setRotation({x: 0, y: frameAngles[facing]![0]});
   settleAbovePlates(entity);
+  if (fixed) attempt("Fixed", () => copyFixed(entity, frame));
   if (item) attempt("Item", () => {
     const {components, ...spec} = item, stored = components === undefined ? undefined : deserializeStorage(components);
     slotOf(entity).setItem(0, buildStack({...spec, ...(stored?.type === "compound" && {compared: stored})}, id => id));
@@ -146,6 +207,7 @@ export function emptyFrame(entity: Entity): boolean {
     // The block keeps its item while the type stays.
     block.setType("minecraft:air");
     block.setPermutation(empty(frame));
+    copyFixed(entity, frame);
   }
   return true;
 }
@@ -167,6 +229,7 @@ export function fillFrame(entity: Entity, stack: ItemStack | undefined, named?: 
       show(frame, plain);
     }
     delete frame.offered;
+    copyFixed(entity, frame);
   }
   slotOf(entity).setItem(0, kept);
 }
@@ -175,7 +238,7 @@ export function fillFrame(entity: Entity, stack: ItemStack | undefined, named?: 
 export function removeFrame(entity: Entity): void {
   const frame = stateOf(entity);
   if (frame) ownBlock(frame)?.setType("minecraft:air");
-  frames.delete(entity.id);
+  forget(entity.id);
   entity.remove();
 }
 
@@ -229,10 +292,28 @@ function dropFrame({dimension, location}: Entity, {glow}: Frame, item: ItemStack
   for (const stack of [new ItemStack(blockType(glow)), ...item ? [item] : []]) dimension.spawnItem(stack, location);
 }
 
+/** Java keeps a fixed frame that nothing holds, and through explosions. Bedrock's block comes back only while something holds it. */
+function loseFixed(entity: Entity, frame: Tracked): void {
+  const block = world.getDimension(frame.dimension).getBlock(vector(frame.block));
+  if (!block) return;
+  takeDrops(entity, frame, [blockType(frame.glow), frame.copy?.item], checkInterval + 1);
+  if (block.isAir && held(frame)) {
+    if (frame.copy) world.structureManager.place(frame.copy.id, block.dimension, block.location);
+    else block.setPermutation(empty(frame));
+    return;
+  }
+  frame.shown = false;
+  save(entity, frame);
+}
+
 /** Java's explosions break every frame they damage, farther away than Bedrock's break the block (#1742). */
 function explodeFrame(entity: Entity): void {
   const frame = entity.isValid ? stateOf(entity) : undefined;
   if (!frame) return;
+  if (frame.fixed) {
+    if (frame.shown && !ownBlock(frame)) loseFixed(entity, frame);
+    return;
+  }
   // Bedrock has dropped the block that the explosion broke, and its item.
   if (!frame.shown || ownBlock(frame)) dropFrame(entity, frame, frameItem(entity));
   removeFrame(entity);
@@ -245,6 +326,9 @@ function checkFrame(id: string, frame: Tracked): void {
   const entity = world.getEntity(id);
   if (!entity?.isValid) return;
   if (ownBlock(frame)) {
+    // The first check after the world was loaded makes the copy.
+    if (frame.fixed && !frame.copy) copyFixed(entity, frame);
+    else if (frame.fixed) refillFixed(entity, frame, checkInterval + 1);
     // Players also take the item out, and no event tells that.
     const slot = slotOf(entity), item = frameItem(entity), kept = slot.getItem(0);
     if ((item && kindOf(item)) !== (kept && kindOf(kept))) slot.setItem(0, item);
@@ -260,28 +344,48 @@ function checkFrame(id: string, frame: Tracked): void {
     save(entity, frame);
     return;
   }
+  if (frame.fixed) {
+    if (frame.shown) loseFixed(entity, frame);
+    return;
+  }
   // Bedrock drops a frame block and its item at once, but knows nothing of a frame without a block.
   if (!frame.shown) {
     frame.loose = (frame.loose ?? 0) + 1;
     if (frame.loose < looseChecks) return;
     dropFrame(entity, frame, slotOf(entity).getItem(0));
   }
-  frames.delete(id);
+  forget(id);
   entity.remove();
 }
 
 export function trackFrames(): void {
   world.afterEvents.entityLoad.subscribe(({entity}) => { if (entity.isValid) stateOf(entity); });
-  world.beforeEvents.entityRemove.subscribe(({removedEntity}) => { frames.delete(removedEntity.id); });
+  world.beforeEvents.entityRemove.subscribe(({removedEntity}) => { forget(removedEntity.id); });
+  world.afterEvents.entitySpawn.subscribe(({entity}) => {
+    if (frames.size && entity.isValid && entity.typeId === "minecraft:item") appeared(entity);
+  });
   world.beforeEvents.entityHurt.subscribe(event => {
     const {hurtEntity, damageSource: {cause}} = event;
     if (!isFrame(hurtEntity) || cause !== "entityExplosion" && cause !== "blockExplosion") return;
     event.cancel = true;
     system.run(() => explodeFrame(hurtEntity));
   });
-  world.beforeEvents.playerInteractWithBlock.subscribe(({block, itemStack, cancel}) => {
-    const found = cancel || !itemStack ? undefined : frameAt(block);
-    if (found && !visibleItem(block)) found[1].offered = itemStack!.clone();
+  world.beforeEvents.playerInteractWithBlock.subscribe(event => {
+    const {block, itemStack} = event, found = event.cancel ? undefined : frameAt(block);
+    if (found?.[1].fixed) event.cancel = true;
+    else if (found && itemStack && !visibleItem(block)) found[1].offered = itemStack.clone();
+  });
+  world.beforeEvents.playerBreakBlock.subscribe(event => {
+    const [entity, frame] = (!event.cancel && frameAt(event.block)) || [];
+    if (!entity || !frame?.fixed) return;
+    // Java's players in creative mode remove the frame with its item at the first hit, Bedrock's only the item.
+    event.cancel = true;
+    if (event.player.getGameMode() === GameMode.Creative) system.run(() => { if (entity.isValid) removeFrame(entity); });
+  });
+  // The first hit in survival mode takes the item out without an event that can be cancelled.
+  world.afterEvents.entityHitBlock.subscribe(({hitBlock}) => {
+    const [entity, frame] = frameAt(hitBlock) ?? [];
+    if (entity && frame?.fixed) refillFixed(entity, frame, 1);
   });
   // Scripts cannot see the name, the lore or the data of the item in the block, but this event has the whole stack.
   world.afterEvents.playerInteractWithBlock.subscribe(({block}) => {
@@ -293,11 +397,12 @@ export function trackFrames(): void {
   const broken = ({block}: {block: Block}) => {
     const [entity] = frameAt(block) ?? [];
     if (!entity) return;
-    frames.delete(entity.id);
+    forget(entity.id);
     entity.remove();
   };
   world.afterEvents.playerBreakBlock.subscribe(broken);
-  world.afterEvents.blockExplode.subscribe(broken);
+  // The damage to the entity tells that a fixed frame was in the explosion.
+  world.afterEvents.blockExplode.subscribe(event => { if (!frameAt(event.block)?.[1].fixed) broken(event); });
   // One check costs about 30 µs, so a round over many saved frames is spread over its ticks (#1416).
   let round: [string, Tracked][] = [], next = 0;
   system.runInterval(() => {

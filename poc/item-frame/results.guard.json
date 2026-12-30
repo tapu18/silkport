@@ -1,0 +1,470 @@
+{
+ "bedrock": {
+  "survival": {
+   "click": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": []
+   },
+   "hit1": {
+    "block": "minecraft:frame",
+    "item": null,
+    "events": [
+     [
+      "after.entitySpawn",
+      "minecraft:clock",
+      null
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      null
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      null
+     ]
+    ]
+   },
+   "hit2": {
+    "block": "minecraft:frame",
+    "item": null,
+    "events": [
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      null
+     ]
+    ]
+   },
+   "restored": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": [],
+    "facing": 2
+   }
+  },
+  "survival.cancelled": {
+   "click": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": []
+   },
+   "hit1": {
+    "block": "minecraft:frame",
+    "item": null,
+    "events": [
+     [
+      "after.entitySpawn",
+      "minecraft:clock",
+      null
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      null
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      null
+     ]
+    ]
+   },
+   "hit2": {
+    "block": "minecraft:frame",
+    "item": null,
+    "events": [
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      null
+     ]
+    ]
+   },
+   "restored": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": [],
+    "facing": 2
+   }
+  },
+  "creative": {
+   "click": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": []
+   },
+   "hit1": {
+    "block": "minecraft:air",
+    "item": null,
+    "events": [
+     [
+      "before.playerBreakBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      null
+     ],
+     [
+      "before.playerBreakBlock",
+      "minecraft:frame",
+      null
+     ],
+     [
+      "after.playerBreakBlock",
+      "minecraft:air",
+      null
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:air",
+      null
+     ]
+    ]
+   },
+   "hit2": {
+    "block": "minecraft:air",
+    "item": null,
+    "events": []
+   },
+   "restored": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": [],
+    "facing": 2
+   }
+  },
+  "creative.cancelled": {
+   "click": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": []
+   },
+   "hit1": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": [
+     [
+      "before.playerBreakBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ],
+     [
+      "before.playerBreakBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ]
+    ]
+   },
+   "hit2": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": [
+     [
+      "before.playerBreakBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ],
+     [
+      "before.playerBreakBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ],
+     [
+      "after.entityHitBlock",
+      "minecraft:frame",
+      "minecraft:clock"
+     ]
+    ]
+   },
+   "restored": {
+    "block": "minecraft:frame",
+    "item": "minecraft:clock",
+    "events": [],
+    "facing": 2
+   }
+  }
+ },
+ "java": {
+  "survival.fixed": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit1": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit2": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   }
+  },
+  "survival.invulnerable": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   },
+   "hit1": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   },
+   "hit2": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   }
+  },
+  "survival.both": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit1": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit2": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   }
+  },
+  "adventure.fixed": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit1": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit2": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   }
+  },
+  "adventure.invulnerable": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   },
+   "hit1": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   },
+   "hit2": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   }
+  },
+  "adventure.both": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit1": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit2": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   }
+  },
+  "creative.fixed": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit1": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   },
+   "hit2": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   }
+  },
+  "creative.invulnerable": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "1"
+   },
+   "hit1": {
+    "frame": true,
+    "item": false,
+    "rotation": "1"
+   },
+   "hit2": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   }
+  },
+  "creative.both": {
+   "before": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "click": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "hit1": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   },
+   "hit2": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   }
+  },
+  "written": {
+   "fixed": {
+    "frame": true,
+    "item": true,
+    "rotation": "0",
+    "value": "1"
+   },
+   "loose": {
+    "frame": true,
+    "item": true,
+    "rotation": "1",
+    "value": "0"
+   }
+  },
+  "lost.loose": {
+   "support": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   },
+   "tnt": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   }
+  },
+  "lost.fixed": {
+   "support": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "tnt": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   }
+  },
+  "lost.invulnerable": {
+   "support": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   },
+   "tnt": {
+    "frame": false,
+    "item": false,
+    "rotation": null
+   }
+  },
+  "lost.both": {
+   "support": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   },
+   "tnt": {
+    "frame": true,
+    "item": true,
+    "rotation": "0"
+   }
+  }
+ }
+}

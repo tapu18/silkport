@@ -201,7 +201,8 @@ export function prepareSpecialSummon(ir: CommandIR | undefined, type: string, so
     // Java puts the frame where the command says, and turns it by `Facing`.
     for (const key of ["block_pos", "TileX", "TileY", "TileZ", "Motion", "NoGravity", "Rotation"]) handled.add(key);
     if (![0, 1, 2, 3, 4, 5].includes(facing)) return {error: `summon ${type}: Facing ${facing} は 0〜5 ではない`};
-    for (const [key, look] of Object.entries(frameLooks)) if (numeric(take(key))) warnings.push(omitted(key, look));
+    const fixed = Boolean(numeric(value.get("Fixed")));
+    for (const [key, look] of Object.entries(frameLooks)) if (numeric(take(key)) && !(fixed && key !== "Invisible")) warnings.push(omitted(key, look));
     if (take("ItemDropChance")) warnings.push(omitted("ItemDropChance", "アイテムを落とす確率は変えない"));
     const node = ir?.command?.nodes.find(node => node.value?.kind === "nbt")?.value, blocks = node?.kind === "nbt" ? node.bedrockBlocks : undefined;
     const stack = itemStack(tag, ir !== undefined && irTextFormat(ir) === "json", id => blocks?.[id], warnings, true);
@@ -210,7 +211,7 @@ export function prepareSpecialSummon(ir: CommandIR | undefined, type: string, so
     if (stack && (stack.enchantments || stack.book || stack.customData || stack.compared)) {
       warnings.push(approximated("Item", "条件とデータの読み取りには使えるが、プレイヤーが額縁から取り出したアイテムには、エンチャント・本の中身と、1 個しか重ねられないアイテムの custom_data などが残らない"));
     }
-    return done({kind: "frame", frame: {facing, glow, turned, ...(stack && {shown: {stack: {...stack, amount: 1}, item: tag!}})}}, false);
+    return done({kind: "frame", frame: {facing, glow, turned, ...(fixed && {fixed}), ...(stack && {shown: {stack: {...stack, amount: 1}, item: tag!}})}}, false);
   }
   if (type === fireball && value.has("Motion")) warnings.push(approximated("Motion", "Java の火の玉は飛ぶ間に加速するが、BE では最初の速さのまま飛ぶ"));
   return done({kind: "projectile"});
