@@ -9,7 +9,7 @@
 | 扱い | 種類 |
 | --- | --- |
 | 専用の代替エンティティで召喚・再配置する | `block_display`、`interaction`、`item_display`、`mannequin`、`marker`、`text_display` |
-| BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は再配置しない | `area_effect_cloud`、`falling_block`、`fireball`、`glow_item_frame`、`item`、`item_frame`、`painting`、`shulker_bullet`、`trident` |
+| BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない | `area_effect_cloud`、`falling_block`、`fireball`、`glow_item_frame`、`item`、`item_frame`、`painting`、`shulker_bullet`、`trident` |
 | オークのボートとして召喚する（オーク以外は警告あり）。セレクタの `type=` には使えず、保存済みの個体は再配置しない | `acacia_boat`、`acacia_chest_boat`、`bamboo_chest_raft`、`bamboo_raft`、`birch_boat`、`birch_chest_boat`、`cherry_boat`、`cherry_chest_boat`、`dark_oak_boat`、`dark_oak_chest_boat`、`jungle_boat`、`jungle_chest_boat`、`mangrove_boat`、`mangrove_chest_boat`、`oak_boat`、`oak_chest_boat`、`pale_oak_boat`、`pale_oak_chest_boat`、`poplar_boat`、`poplar_chest_boat`、`spruce_boat`、`spruce_chest_boat` |
 | BE に種類はあるが、`summon` で召喚できない | `breeze_wind_charge`、`dragon_fireball`、`ender_pearl`、`eye_of_ender`、`fishing_bobber`、`lingering_potion`、`llama_spit`、`ominous_item_spawner`、`player`、`small_fireball`、`wither_skull` |
 | BE に対応する種類がない（セレクタの `type=` にも使えない） | `furnace_minecart`、`giant`、`illusioner`、`spawner_minecart`、`spectral_arrow` |
@@ -207,6 +207,17 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | 写す元 | 額縁・別の落下アイテム・容器などからは、名前・説明・エンチャントも写る。storage を通すとこれらは落ちる（[NBT 全体](#落下アイテムの-nbt-全体)で写せば残る） |
 
 書き換える行には警告 `DP_DROPPED_ITEM_REPLACED`（注意）を出す。
+
+## 保存された落下アイテム
+
+ワールドと構造物に保存された落下アイテムは、[`summon item`](#ランタイムが別の方法で召喚する種類) と同じ方法で再配置する（[実測](../findings/18-変換前に配置したエンティティの復元-89/1201-saved-dropped-items.md)）。
+
+| 項目 | 扱い |
+| --- | --- |
+| 引き継ぐもの | 位置・向き・速度・`Item`（個数とコンポーネント）・`Age`・`PickupDelay`・`Owner`・`Thrower`・`NoGravity`・タグ・名前・UUID・スコア・チーム。1.20.4 以前の `Count` と `tag` も読む |
+| 省くもの | BE で表せないコンポーネント（`ENTITY_ITEM_DATA`。壊せる・置けるブロックは要対応の `ENTITY_ITEM_ADVENTURE`）、`Health`・`Fire`・`Invulnerable` |
+| 再配置しないもの | 一意に対応する BE のアイテムがない個体（`ENTITY_ITEM_TYPE`）、中身のない個体（`ENTITY_ITEM_EMPTY`。Java でも消える） |
+| Java との差 | `Age: -32768` や `PickupDelay: 32767` の個体は、Java では近くの同じアイテムとまとまらないが、BE では同じ位置にあると 1 体にまとまる（#2022） |
 
 ## 落ちたアイテムとウィンドチャージ
 

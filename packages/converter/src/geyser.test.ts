@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nbt, type NbtCompound } from "@je2be/core";
-import { normalizeGeyserMappings, soundIds, verifyMappingSource } from "./geyser.ts";
+import { normalizeGeyserMappings, soundAdjustments, soundIds, verifyMappingSource } from "./geyser.ts";
 
 // 最小の独自 fixture。Geyser のゲームデータをテストに複写しない。
 const root = (): NbtCompound => nbt.compound({
@@ -68,6 +68,17 @@ describe("Geyser normalization", () => {
       "minecraft:ui.toast.challenge_complete": "random.toast",
     });
     expect(() => soundIds({ "minecraft:test.old": { playsound_mapping: "be.old" } })).toThrow(/invalid sound mapping/);
+  });
+
+  it("reads the volume and pitch factors of the sounds that have them (#993)", () => {
+    expect(soundAdjustments({
+      "minecraft:test.plain": "be.plain",
+      "minecraft:test.both": { play_sound: "be.both", volume: 0.5, pitch: 1.8 },
+      "minecraft:test.pitch": { play_sound: "be.pitch", volume: 1, pitch: 0.5 },
+      "minecraft:test.none": { play_sound: "be.none" },
+      "minecraft:test.pack_only": { play_sound: "geyseropt:test.pack_only", pitch: 0.5 },
+    })).toEqual({ "minecraft:test.both": { volume: 0.5, pitch: 1.8 }, "minecraft:test.pitch": { pitch: 0.5 } });
+    expect(() => soundAdjustments({ "minecraft:test.bad": { play_sound: "be.bad", pitch: "1" } })).toThrow(/invalid sound pitch/);
   });
 
   it("fails checksum verification for corrupt sources and a different JE report", () => {
