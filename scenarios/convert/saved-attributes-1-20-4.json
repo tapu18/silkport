@@ -4,8 +4,6 @@
     "version": "1.20.4"
   },
   "setup": [
-    "gamerule doMobSpawning false",
-    "gamerule naturalRegeneration false",
     "time set midnight",
     "scoreboard objectives add r dummy",
     "summon cow 4.5 -60 4.5 {Tags:[\"s_raised\"],NoAI:1b,PersistenceRequired:1b,Attributes:[{Name:\"generic.max_health\",Base:40d}]}",
