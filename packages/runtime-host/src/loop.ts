@@ -2,6 +2,7 @@ import { scheduledFunctionCalls, type CommandIR } from "@je2be/core/host";
 import type { RuntimeSession } from "./host.ts";
 import type { ExecutionLimits } from "./session.ts";
 import { runAdvancementTick } from "./advancement-triggers.ts";
+import { tickEnded } from "./ended-entities.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { loadDeadline, throwOnBudget, tickDeadline } from "./tick-budget.ts";
 
@@ -46,6 +47,7 @@ export function runTick(runtime: RuntimeSession, timeExpired?: () => boolean, ti
   runtime.beginTick(timeExpired);
   try {
     runtime.recordScoreTick();
+    tickEnded();
     runtime.syncScores();
     runtime.checkTickTime("score synchronization");
     runtime.runQueuedChains();

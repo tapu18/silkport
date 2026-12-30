@@ -7,6 +7,7 @@ import { CommandEvents } from "./command-events.ts";
 import { ClickForms, type FormPresenter } from "./click-forms.ts";
 import { EntityRoster, rosterBlindHost } from "./entity-roster.ts";
 import { executionHost } from "./execution-host.ts";
+import { hasEnded, settleEnded } from "./ended-entities.ts";
 import { endKills, releaseKills } from "./held-kills.ts";
 import { holderTarget, FakePlayers, onlinePlayers, projectHolder, readDisplaySlots, readScores } from "./holders.ts";
 import { nativeCommand } from "./host-api.ts";
@@ -310,7 +311,7 @@ export class RuntimeSession {
       if (!this.writing) return {success: false, error: "unsupported Bedrock implementation in a command callback"};
       // It can change blocks without a command.
       releaseKills();
-      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args), this.dataLost))); } finally { forgetPots(); }
+      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args), this.dataLost))); } finally { forgetPots(); settleEnded(); }
     };
     if (options.continueOnUnsupported) state.host.unsupportedLine = (error, source, origin) => {
       this.unsupportedLines.add(`${origin.function}:${origin.line}`);
@@ -343,11 +344,27 @@ export class RuntimeSession {
     const move = () => { moveScores(id, [], entity, this.state.scores); };
     if (this.skips) { this.skips.aside(move); this.skips.replaced(id); } else move();
   };
-  /** Java forgets the scores of an entity that dies. No later marker has this ID. */
+  /** What lines wrote to a marker after its kill, which Java keeps for good. But after a restart, another marker can have this ID. */
   private readonly markerDropped = (id: string): void => {
-    const drop = () => { for (const objective of this.state.scores.objectives.keys()) this.state.scores.removeScore(id, objective); };
+    const drop = () => { this.state.scores.reset(id); };
     if (this.skips) this.skips.aside(drop); else drop();
   };
+  tracksHolder(id: string): boolean { return this.state.scores.tracks(id); }
+  /** Java has removed this entity for good, and its scores with it (#1162). */
+  forgetHolder(id: string): void {
+    if (!this.consistent || !this.tracksHolder(id)) return;
+    // Inside a command the execution's own watch projects the change.
+    if (!this.writing) this.beginRestricted();
+    this.state.scores.reset(id);
+  }
+  keepHolder(id: string): () => void {
+    const added: string[] = [];
+    for (const [objective, scores] of this.state.scores.objectives) {
+      const key = `${objective}\0${id}`;
+      if (scores.has(id) && !this.deferred.has(key)) { this.deferred.add(key); added.push(key); }
+    }
+    return () => { for (const key of added) this.deferred.delete(key); };
+  }
   /** Data that Bedrock did not take after the command that wrote it was over (#1858). */
   private readonly dataLost = (message: string): void => this.diagnostics.report("STORE_FAILED", this.state.executing, undefined, message);
   get isConsistent(): boolean { return this.consistent; }
@@ -390,13 +407,16 @@ export class RuntimeSession {
     const run = () => this.roster.native(native.command, () => this.events.native(native.command, () => executeNative(context, native)), bedrockDimension(context.dimension));
     if (blockBlindNative(native.command)) return run();
     flushCustomData(this.dataLost);
-    return this.blockReads.changing(run);
+    const result = this.blockReads.changing(run);
+    settleEnded();
+    return result;
   }
   /** Run an operation that may change which entities there are. A store it returns writes later. */
   private changingEntities(name: string, given: readonly unknown[], run: () => unknown): unknown {
     probeHooks.reuse?.ran(name);
     if (!keepsData.has(name)) flushCustomData(this.dataLost);
     const result = this.roster.operation(name, given, run);
+    settleEnded();
     return typeof result === "function" ? (...args: unknown[]) => this.changingEntities(name, args, () => (result as (...args: unknown[]) => unknown)(...args)) : result;
   }
   /** The rewards of a command that ran outside the executor, which runs those of its own commands. */
@@ -458,7 +478,7 @@ export class RuntimeSession {
         const [id, holder] = key.split("\0") as [string, string];
         const objective = world.scoreboard.getObjective(id);
         if (!objective) throw Error(`managed objective missing: ${id}`);
-        if (projectHolder(objective, holder, this.state.scores.get(holder, id), players)) this.deferred.delete(key);
+        if (projectHolder(objective, holder, this.state.scores.get(holder, id), players) || hasEnded(holder)) this.deferred.delete(key);
       }
       const board = this.state.scores;
       for (const [id, scores] of board.objectives) {
