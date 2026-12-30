@@ -1,4 +1,4 @@
-import { scoreDisplayText, scoreDisplayLoss } from "./display.ts";
+import { scoreDisplay, scoreDisplayText, scoreDisplayLoss } from "./display.ts";
 import { isSupportedCriterion } from "../../runtime/scores.ts";
 import { entityTarget } from "../../runtime/context.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
@@ -11,7 +11,7 @@ function unsupportedForm(group: string | undefined, op: string | undefined, text
   if (group === "objectives" && op === "add") {
     const criterion = text("criteria");
     if (criterion !== undefined && !isSupportedCriterion(criterion)) return `${form}: criterion ${criterion}`;
-    if (displayName) return `${form}: display name is not plain static text`;
+    if (displayName) return `${form}: display name is not static text`;
   }
   return form;
 }
@@ -50,5 +50,7 @@ export function assessScore(input: CapabilityInput): CapabilityResult {
       }
     }
   }
-  return { status: supported ? "runtime" : "unsupported", reason: supported ? "score runtime" : unsupportedForm(group, op, text, nodes.some(n => n.name === "displayName")), warnings: op === "display" ? [scoreDisplayLoss] : [], requiredContext: [] };
+  // An alias is not shown in BE at all, so only an objective's label has differences of its own.
+  const label = supported && group === "objectives" ? scoreDisplay(nodes, "displayName") : undefined;
+  return { status: supported ? "runtime" : "unsupported", reason: supported ? "score runtime" : unsupportedForm(group, op, text, nodes.some(n => n.name === "displayName")), warnings: op === "display" ? [scoreDisplayLoss] : (label?.notes ?? []).map(note => `objective display name: ${note}`), requiredContext: [] };
 }

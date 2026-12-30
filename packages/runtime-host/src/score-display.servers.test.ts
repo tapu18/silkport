@@ -2,7 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, paths } from "@je2be/bridge";
-import { CommandParser, RuntimeState, executeCommand, nbtToPlain, readScoreboard, toCommandIR } from "@je2be/core";
+import { CommandParser, RuntimeState, executeCommand, nbtToPlain, readScoreboard, serializeCommandIR, toCommandIR } from "@je2be/core";
 import { SCRIPT_API_VERSION, readGzipNbt } from "@je2be/converter";
 import { commitState, restoreState, type Properties } from "./persistence.ts";
 import { scoreboardView } from "@je2be/core/host";
@@ -18,6 +18,8 @@ const lines = [
   "scoreboard objectives setdisplay list shown",
   "scoreboard objectives modify shown displayname 'Changed'",
   "scoreboard objectives modify shown displayname 'Changed'",
+  'scoreboard objectives modify shown displayname {text:"Styled",color:"gold",bold:true}',
+  'scoreboard objectives modify shown displayname ["",{text:"A",color:"green"},{text:"B"}]',
   "scoreboard players display name fake shown 'Alias'",
   "scoreboard players display name fake shown",
   "scoreboard players display name new shown 'New'",
@@ -71,11 +73,12 @@ it("recreates objective labels preserving identities, offline values, slots and 
       modules: [{type: "script", language: "javascript", uuid: "091f8816-4440-43cf-9e37-96b3c2a1a919", version: [0, 1, 0], entry: "scripts/probe.js"}],
       dependencies: [{module_name: "@minecraft/server", version: SCRIPT_API_VERSION}, {module_name: "@minecraft/server-ui", version: "2.0.0"}, {module_name: "@minecraft/server-gametest", version: "1.0.0-beta"}],
     }));
-    const setup = ["scoreboard objectives add shown trigger 'Initial'", "scoreboard objectives setdisplay sidebar shown", "scoreboard players set fake shown 17", "scoreboard players set removed shown 41"];
+    const setup = ["scoreboard objectives add shown trigger 'Initial'", "scoreboard objectives setdisplay sidebar shown", "scoreboard players set fake shown 17", "scoreboard players set removed shown 41",
+      'scoreboard objectives add styled dummy {text:"順位",color:"gold",bold:true}', "scoreboard players set fake styled 5"];
     writeFileSync(join(pack, "scripts/probe.js"), `
 import {world, system, DisplaySlotId} from "@minecraft/server";
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
-import {session as runtime, commitState} from "./main.js";
+import {session as runtime, commitState, deserializeCommandIR} from "./main.js";
 const properties = {get: key => world.getDynamicProperty(key), set: (key,value) => world.setDynamicProperty(key,value)};
 const run = (session, ir) => {
   const result = session.execute(ir);
@@ -83,7 +86,8 @@ const run = (session, ir) => {
 };
 const describe = state => {
   const o = world.scoreboard.getObjective("shown");
-  return {name: o.displayName, sidebar: world.scoreboard.getObjectiveAtDisplaySlot(DisplaySlotId.Sidebar)?.objective.id,
+  const styled = world.scoreboard.getObjective("styled");
+  return {name: o.displayName, styled: [styled.displayName, styled.getScore("fake")], sidebar: world.scoreboard.getObjectiveAtDisplaySlot(DisplaySlotId.Sidebar)?.objective.id,
     fake: o.getScore("fake"), removed: o.hasParticipant("removed"), runtimeName: state.scores.displayNames.get("shown"),
     aliases: [...state.scores.playerNames.get("shown")], enabled: [...state.scores.triggers.get("shown")]};
 };
@@ -96,7 +100,11 @@ world.afterEvents.worldLoad.subscribe(() => system.run(async () => {
       return;
     }
     const session = runtime;
-    for (const ir of ${JSON.stringify(setup.map(parse))}) run(session, ir);
+    for (const line of ${JSON.stringify(setup.map(line => serializeCommandIR({grammarVersion: "26.3", textFormat: "snbt", ir: parse(line)})))}) {
+      const decoded = deserializeCommandIR(line);
+      if (!decoded.ok) throw Error(decoded.diagnostic);
+      run(session, decoded.document.ir);
+    }
     const p = spawnSimulatedPlayer({dimension: world.getDimension("overworld"), x:0,y:-59,z:0}, "Leaver");
     const stand = world.getDimension("overworld").spawnEntity("minecraft:armor_stand", {x:1,y:-59,z:0});
     await new Promise(resolve => system.runTimeout(resolve, 5));
@@ -139,7 +147,7 @@ world.afterEvents.worldLoad.subscribe(() => system.run(async () => {
     const createdLine = await bds.waitForLog(line => /DISPLAY_CREATED |DISPLAY_ERROR /.test(line), 60_000, "display creation");
     if (createdLine.includes("DISPLAY_ERROR ")) throw Error(createdLine);
     const created = JSON.parse(createdLine.split("DISPLAY_CREATED ")[1]!);
-    expect(created.state).toEqual({name: "Queued", sidebar: "shown", fake: 24, removed: false, runtimeName: "Queued", aliases: [["fake", "Alias"]], enabled: ["fake"]});
+    expect(created.state).toEqual({name: "Queued", styled: ["§6§l順位", 5], sidebar: "shown", fake: 24, removed: false, runtimeName: "Queued", aliases: [["fake", "Alias"]], enabled: ["fake"]});
     expect(created.readonly).toEqual({objective: "rejected", holder: "rejected"});
     expect(created.recreated).toMatchObject({offline: 23, entity: 31, ownValid: true, entityValid: true});
     expect(created.recreated.participants).toEqual(expect.arrayContaining([created.recreated.ownId, created.recreated.entityId]));
