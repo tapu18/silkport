@@ -87,7 +87,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | セレクタ | 一部対応 | `scores`・`tag`・`predicate`・`advancements`・範囲などを評価する。`nbt=` はプレイヤーの持ち物・手持ち・装備、落下アイテム、接地、marker の `data`、落下ブロックの種類、効果の `id` などを読み、名前・説明などのコンポーネントやプレイヤー以外の持ち物は読めない。`team=` は保存済みの所属で評価する（`team` コマンドによる変更は未対応） | 段階2 [#492]、[#1976] | [範囲](findings/05-コマンドの意味の違い/577-runtime-selector-volume.md)、[`nbt=`](findings/52-落下アイテムと接地の-NBT-セレクタ-482/01-落下アイテムと接地の-NBT-セレクタ-482.md)、[持ち物](findings/52-落下アイテムと接地の-NBT-セレクタ-482/893-player-item-selectors.md) |
 | `function`・`return` | 対応済み | `with entity` は仮想 NBT で読めるパス、`with block` は容器の `Items` だけ使える | 段階2 [#492] | [戻り値](findings/05-コマンドの意味の違い/468-function-no-return.md)、[版による違い](findings/05-コマンドの意味の違い/1666-function-result-versions.md)、[`with entity`](findings/33-マクロを使う仕掛けのランタイム照合-374/465-function-with-entity.md) |
 | `schedule` | 対応済み | 予約は再起動後も残る | — | [保存と再起動](findings/21-schedule-の保存-再起動-123/01-schedule-の保存-再起動-123.md) |
-| `scoreboard`・`trigger` | 一部対応 | 値の演算、主なイベントの評価基準、表示場所の設定は動く。`*` の一括指定は動くが、対象の並び順が Java と違う。`health` などの基準、数値書式は未対応。`trigger` の入力方法は「5. UI・演出・出力」を参照 | 段階2 [#810]、[#1162]、[#1163] | [評価基準](findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md)、[表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md)、[`*` の一括指定](findings/05-コマンドの意味の違い/1060-score-wildcard.md) |
+| `scoreboard`・`trigger` | 一部対応 | 値の演算、主なイベントの評価基準、表示場所の設定は動く。`*` の一括指定は動くが、対象の並び順が Java と違う。`health` などの基準、数値書式は未対応。`trigger` の入力方法は「5. UI・演出・出力」を参照 | 段階2 [#810]、[#1162]、[#2024] | [評価基準](findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md)、[表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md)、[`*` の一括指定](findings/05-コマンドの意味の違い/1060-score-wildcard.md)、[コマンドブロックの `*`](findings/05-コマンドの意味の違い/1163-score-wildcard-chain.md) |
 | `data`（storage） | 対応済み | `compute` は未対応。`from block` は容器の `Items` と飾り壺の `item` だけ | 段階2 [#552] | [storage の操作](findings/22-execute-の追加修飾句-134/11-storage-の各操作と文字列化-384.md) |
 | `data`（エンティティ、仮想 NBT） | 一部対応 | 位置・向き・速度・UUID・名前・タグ・火・体力・mob の無敵・所有者（投射物・ペット・落下アイテム）・拾得遅延・落下アイテムと mob の `Age`・一部の装備とアイテム・落下アイテムと召喚した額縁の中身を読み書きする。表示エンティティの文字・アイテム・変形なども書ける（回転を含む行列は不可）。NBT 全体の読み取りは落下アイテムだけで、読めるキーに限る | 段階2 [#492] | [対象とパスの調査](research/data-entity-nbt.md)、[読み取り](findings/27-地形とコマンドのブロック状態の対応差-111/16-エンティティ-NBT-の読み取り-345.md)、[書き込み](findings/36-仮想-NBT-の書き込みと-execute-store-380/01-仮想-NBT-の書き込みと-execute-store-380.md)、[体力・所有者など](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/892-health-owner-pickup.md)、[`Age`](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/970-entity-age.md)、[落下アイテムの NBT 全体](findings/38-エンティティの装備-インベントリ-アイテムの-NBT-382/1497-dropped-item-whole-nbt.md)、[`data`・`Tags` の追加と統合](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/946-data-tags-list-edits.md)、[表示エンティティ](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md) |
 | `data`（ブロック） | 一部対応 | [容器の `Items`](compatibility/commands.md#容器の中身) を読み書きし、`execute if data block`・`execute store … block` にも使える。[看板の文・色・ワックス](compatibility/commands.md#看板の文)も読み書きできる。飾り壺の `item` は読むだけ。つながった大きいチェスト、アイテムの名前や説明の読み取り、そのほかの NBT は未対応 | 段階2 [#607] | [容器の実測](findings/04-Script-API/889-container-nbt.md)、[看板の実測](findings/04-Script-API/1141-sign-text-nbt.md)、[ブロックエンティティの調査](research/block-entity-nbt.md) |
@@ -187,7 +187,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1119]: https://github.com/tapu18/silkport/issues/1119
 [#1120]: https://github.com/tapu18/silkport/issues/1120
 [#1162]: https://github.com/tapu18/silkport/issues/1162
-[#1163]: https://github.com/tapu18/silkport/issues/1163
 [#1205]: https://github.com/tapu18/silkport/issues/1205
 [#1206]: https://github.com/tapu18/silkport/issues/1206
 [#1207]: https://github.com/tapu18/silkport/issues/1207
@@ -201,3 +200,4 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1946]: https://github.com/tapu18/silkport/issues/1946
 [#1947]: https://github.com/tapu18/silkport/issues/1947
 [#1976]: https://github.com/tapu18/silkport/issues/1976
+[#2024]: https://github.com/tapu18/silkport/issues/2024
