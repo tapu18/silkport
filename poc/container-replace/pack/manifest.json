@@ -1,0 +1,23 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc container replace",
+    "description": "中身入りの容器を同じ状態で置き直したときのPoC（#957）",
+    "uuid": "cd687920-b14e-48c1-b058-c413e772c55a",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "7286b74e-5c75-499b-b92b-9f222e678fa6",
+      "version": [0, 1, 0],
+      "entry": "scripts/main.js"
+    },
+    { "type": "data", "uuid": "054434f2-0652-425e-95ec-25b78ea735aa", "version": [0, 1, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.11.0" }
+  ]
+}

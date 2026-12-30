@@ -1,0 +1,37 @@
+{
+  "description": "コマンドブロックに残る setblock・fill・clone で、変換前から中身のある容器に同じ状態のブロックを重ねる。その後に別のチェーンで中身の数を読む（#957）",
+  "setup": [
+    "scoreboard objectives add ok dummy",
+    "setblock 10 -60 10 chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 14 -60 10 barrel[facing=up]{Items:[{Slot:3b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 18 -60 10 waxed_copper_chest[facing=north]{Items:[{Slot:1b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 22 -60 10 barrel[facing=up]",
+    "setblock 26 -60 10 barrel[facing=up]{Items:[{Slot:2b,id:\"minecraft:apple\",count:5}]}"
+  ],
+  "actions": [
+    {
+      "commandBlocks": [
+        { "pos": [2, -60, 2], "kind": "impulse", "facing": "south", "command": "setblock 10 -60 10 chest[facing=north]", "alwaysActive": false },
+        { "pos": [2, -60, 3], "kind": "chain", "facing": "south", "command": "fill 13 -60 10 15 -60 10 barrel[facing=up]" },
+        { "pos": [2, -60, 4], "kind": "chain", "facing": "south", "command": "setblock 18 -60 10 waxed_copper_chest[facing=north]" },
+        { "pos": [2, -60, 5], "kind": "chain", "facing": "south", "command": "clone 22 -60 10 22 -60 10 26 -60 10" }
+      ]
+    },
+    {
+      "commandBlocks": [
+        { "pos": [6, -60, 2], "kind": "impulse", "facing": "south", "command": "execute store result score #setblock ok run data get block 10 -60 10 Items[0].count", "alwaysActive": false },
+        { "pos": [6, -60, 3], "kind": "chain", "facing": "south", "command": "execute store result score #fill ok run data get block 14 -60 10 Items[0].count" },
+        { "pos": [6, -60, 4], "kind": "chain", "facing": "south", "command": "execute store result score #copper ok run data get block 18 -60 10 Items[0].count" },
+        { "pos": [6, -60, 5], "kind": "chain", "facing": "south", "command": "execute store result score #clone ok run data get block 26 -60 10 Items" }
+      ]
+    }
+  ],
+  "play": [
+    { "run": "setblock 2 -60 1 minecraft:redstone_block" },
+    { "ticks": 10 },
+    { "run": "setblock 6 -60 1 minecraft:redstone_block" },
+    { "ticks": 40 }
+  ],
+  "observe": { "scores": ["ok"] },
+  "requiredObservations": ["scores.ok"]
+}
