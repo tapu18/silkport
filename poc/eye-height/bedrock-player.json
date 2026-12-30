@@ -1,0 +1,34 @@
+{
+ "standing": {
+  "head": 1.52,
+  "sneaking": false,
+  "swimming": false,
+  "sleeping": false,
+  "flying": false,
+  "gliding": false
+ },
+ "sneaking": {
+  "head": 1.17,
+  "sneaking": true,
+  "swimming": false,
+  "sleeping": false,
+  "flying": false,
+  "gliding": false
+ },
+ "crawling": {
+  "head": 0.3,
+  "sneaking": false,
+  "swimming": true,
+  "sleeping": false,
+  "flying": false,
+  "gliding": false
+ },
+ "sleeping": {
+  "head": 1.52,
+  "sneaking": false,
+  "swimming": false,
+  "sleeping": false,
+  "flying": false,
+  "gliding": false
+ }
+}

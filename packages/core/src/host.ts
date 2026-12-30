@@ -81,7 +81,7 @@ export type { SignClickTable, SignClicks } from "./features/text/sign-click-tabl
 export {
   blankSign, equalSignSide, loadSign, shownCharacters, shownExactly, shownSide, signFace, signNbt, signSideNbt, signSides, type KeptSign, type SignData, type SignFace, type SignLineResolver, type SignSideData, type SignSideKey, type SignTextTable,
 } from "./features/block_nbt/sign.ts";
-export { newestSignRules, type SignRules } from "./command/version.ts";
+export { newestSignRules, type OldEyeHeights, type SignRules } from "./command/version.ts";
 export type { SignPlacement } from "./features/text/sign.ts";
 export { child, entityUuid, savedOnGround } from "./java/world.ts";
 export type { BlockReadMappings } from "./mappings/mappings.ts";

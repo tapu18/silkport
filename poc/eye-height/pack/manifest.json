@@ -1,0 +1,16 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc eye height",
+    "description": "エンティティの目の高さと getHeadLocation の差の PoC（#801）",
+    "uuid": "8d1f3c52-2b7a-4a7e-9a35-6f1f0b1a0801",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    { "type": "script", "language": "javascript", "uuid": "1e6c9b04-7d55-4f0b-8c0d-3a2b5c7d0801", "version": [0, 1, 0], "entry": "scripts/main.js" }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.13.0-beta" }
+  ]
+}
