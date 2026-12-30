@@ -1,0 +1,169 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "t": {
+        "#step": 80
+      },
+      "m": {
+        "#max": 3
+      }
+    },
+    "storage": {
+      "m2:ended": {
+        "mob": {
+          "before": 8,
+          "own": 3,
+          "self": 8,
+          "after": 8,
+          "own_ok": 1
+        },
+        "item": {
+          "before": 12,
+          "own": 0,
+          "after": 11,
+          "own_ok": 0
+        },
+        "max": 3,
+        "crystal": {
+          "before": 9,
+          "own": 0,
+          "after": 8,
+          "own_ok": 0
+        },
+        "display": {
+          "before": 14,
+          "own": 0,
+          "after": 13,
+          "own_ok": 0
+        },
+        "kept": 3,
+        "boat": {
+          "before": 11,
+          "own": 0,
+          "after": 10,
+          "own_ok": 0
+        },
+        "pair": {
+          "before": 11,
+          "after": 8,
+          "killed": 3
+        },
+        "trace": [
+          16,
+          16,
+          16,
+          16,
+          15,
+          14,
+          13,
+          12,
+          11,
+          10,
+          9,
+          8,
+          7,
+          7,
+          7,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          6,
+          6,
+          6,
+          6,
+          6,
+          5,
+          5,
+          5,
+          5,
+          5,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "minecart": {
+          "before": 10,
+          "own": 0,
+          "after": 9,
+          "own_ok": 0
+        },
+        "restarted": 3,
+        "marker": {
+          "before": 15,
+          "own": 0,
+          "after": 14,
+          "own_ok": 0
+        },
+        "now": 3,
+        "interaction": {
+          "before": 13,
+          "own": 0,
+          "after": 12,
+          "own_ok": 0
+        },
+        "tnt": {
+          "before": 8,
+          "own": 0,
+          "after": 7,
+          "own_ok": 0
+        },
+        "stand": {
+          "before": 16,
+          "own": 0,
+          "after": 15,
+          "own_ok": 0
+        }
+      }
+    }
+  }
+}

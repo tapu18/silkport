@@ -1,9 +1,10 @@
 import { world, type Entity } from "@minecraft/server";
 import { isDisplayType } from "@je2be/core/host";
+import { forgetScores } from "./ended-entities.ts";
 import { dropPending, pendingMarker, whenSpawned } from "./pending-markers.ts";
 
 // In Java, the lines after a `kill @s` still run as the killed entity: `@s`, its position, tags and NBT answer until the function
-// ends, though `@e` no longer lists it. Bedrock does the same for mobs, but takes a stand-in that it does not run as a mob out of
+// ends, though `@e` no longer lists it and its scores are gone. Bedrock does the same for mobs, but takes a stand-in that it does not run as a mob out of
 // the world at once (#1816). So the runtime leaves such a one out of what it lists, and removes it when its tick ends.
 
 const held = new Set<string>();
@@ -19,6 +20,7 @@ export function holdKill(entity: Entity): boolean {
   held.add(entity.id);
   const marker = pendingMarker(entity.id);
   if (marker) marker.killed = true;
+  forgetScores(entity.id);
   return true;
 }
 // A line that runs as a killed marker can still need the entity.

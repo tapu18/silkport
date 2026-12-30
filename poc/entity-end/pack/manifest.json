@@ -1,0 +1,16 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc entity end probe",
+    "description": "消滅したエンティティとアンロードされたエンティティを Script API で区別できるかの PoC（#1162）",
+    "uuid": "0febe446-549a-44ae-865c-5386c2eb7962",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    { "type": "script", "language": "javascript", "uuid": "ce175d81-b239-4fb3-be11-85bcc5e1e8a1", "version": [0, 1, 0], "entry": "scripts/main.js" }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.13.0-beta" }
+  ]
+}

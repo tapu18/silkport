@@ -38,6 +38,7 @@ import { trackLift } from "./lift.ts";
 import { restorePaintings, trackPaintings } from "./paintings.ts";
 import { forgetReplaced, trackReplaced } from "./replaced-entities.ts";
 import { trackEntityNbt } from "./entity-nbt.ts";
+import { trackEnded } from "./ended-entities.ts";
 import { trackDamage } from "./damage.ts";
 import { tickEntityAges, trackEntityState } from "./entity-state.ts";
 import { registerAdvancementTriggers } from "./advancement-triggers.ts";
@@ -59,6 +60,8 @@ import { trackPlacedRest } from "./placed-rest.ts";
 
 export const DATAPACKS_LOG_MARK = "[je2be] datapacks loaded:";
 export let session: RuntimeSession | undefined;
+/** The session from its creation on, so also while `#minecraft:load` runs. */
+let created: RuntimeSession | undefined;
 let chains: ReturnType<typeof loadChains>;
 const startup = new StartupQueue();
 const diagnostics = new Diagnostics();
@@ -76,6 +79,7 @@ trackAttributes();
 trackStopped();
 trackPassengers();
 trackDamage();
+trackEnded(() => created);
 trackPotions();
 trackWindBursts();
 trackDecodedNbt();
@@ -136,6 +140,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       return form.show(player);
     }, ...(data.itemIds && {itemIds: data.itemIds}), ...(data.lecternIds && {lecternIds: data.lecternIds}),
     ...(data.blockStates && {blockStates: data.blockStates}), ...(data.macroBlocks && {macroBlocks: data.macroBlocks}), ...(data.recipes && {recipes: data.recipes})});
+    created = runtime;
     setTemplateState(state);
     probeHooks.reuse?.started(state);
     fillSavedLoot(state);
