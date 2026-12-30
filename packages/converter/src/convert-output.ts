@@ -129,6 +129,11 @@ export function convertOutput(input: string, output: string = defaultOutputPath(
       throw new Error(`Geyser の対応表（${mappings}）が変換器の固定版と一致しません（期待 ${GEYSER_SOURCE.repository}@${GEYSER_SOURCE.revision}、実際 ${actual}）。` +
         "変換器の更新で固定版が変わった可能性があります。npm run setup:converter -- --accept-mojang-eula（開発環境では npm run setup:mappings）を再実行して作り直してください");
     }
+    // 固定版が同じでも、音の補正を読む前（#993）に作った表には補正がなく、音が黙って元の音量・高さになる。
+    if (!mappingData.soundAdjustments) {
+      throw new Error(`Geyser の対応表（${mappings}）に音の補正がありません。変換器の更新前に作った表です。` +
+        "npm run setup:converter -- --accept-mojang-eula（開発環境では npm run setup:mappings）を再実行して作り直してください");
+    }
     if (!isZip) copyWorldTree(source, stagedInput);
     const world = join(work, "bedrock");
     // 作業コピーは使い捨てなので、convertWorld に2回目の全体コピーをさせない。
