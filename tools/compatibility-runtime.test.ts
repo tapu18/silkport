@@ -1,76 +1,93 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
-import { bedrockScenarioTest, runtimeScenarioLines, runtimeScenarios, shapeEvidence, type RuntimeScenario } from "./compatibility-runtime.ts";
+import { afterEach, describe, expect, it } from "vitest";
+import { toCommandIR, type ParsedNode } from "@je2be/core";
+import { bedrockScenarioEvidence, bedrockScenarioTest, runtimeEvidence, shapeEvidence, withoutEffect } from "./compatibility-runtime.ts";
+import type { Row } from "./compatibility-inventory.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const scenario = (id: string, test: string, fakeOnly?: number): RuntimeScenario => ({
-  id, test, lines: s => [...s.setup, ...s.actions.flatMap(action => typeof action.run === "string" ? [action.run] : [])], ...(fakeOnly !== undefined && { fakeOnly }),
-});
+const advancementTest = "packages/runtime-host/src/advancement.servers.test.ts";
+const dirs: string[] = [];
+afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 
-describe("runtime scenario evidence for the compatibility ledger", () => {
-  it("points every listed scenario at an existing scenario and test on this checkout", () => {
-    const read = runtimeScenarioLines(root);
-    expect(read.map(entry => entry.id)).toEqual(runtimeScenarios.map(entry => entry.id));
-    for (const { source, lines } of read) {
-      expect(source).toMatch(/^scenarios\/datapack\/[\w-]+\.json; packages\/[\w-]+\/src\/[\w.-]+\.test\.ts$/);
-      expect(lines.length).toBeGreaterThan(0);
-    }
+/** A repository with one scenario, its Java record and the BDS scenario test. */
+function checkout(scenario: object, scores: Record<string, Record<string, number>> = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-runtime-"));
+  dirs.push(dir);
+  const write = (file: string, text: string) => { mkdirSync(dirname(join(dir, file)), { recursive: true }); writeFileSync(join(dir, file), text); };
+  write("scenarios/datapack/demo.json", JSON.stringify({ description: "demo", setup: ["say setup"], actions: [{ run: "say hi" }, { ticks: 1 }], observe: { scores: ["r"] }, ...scenario }));
+  write("scenarios/datapack/demo.java.json", JSON.stringify({ java: "26.3", state: { scores } }));
+  write(bedrockScenarioTest, "checkBedrockGolden(s)");
+  return { dir, write };
+}
+const onBedrock = { bedrockRuntime: "actions", datapack: { functions: {} } };
+
+describe("runtime evidence for the compatibility ledger", () => {
+  // Fails `npm run check` when a scenario in scenarios/datapack/ is neither compared on BDS nor left out with a reason (#586).
+  it("reads every scenario of this checkout and the advancement test outside scenarios/", () => {
+    const evidence = runtimeEvidence(root);
+    const lines = (part: string) => evidence.find(item => item.source.includes(part))?.lines ?? [];
+    expect(lines("scenarios/datapack/macro-shapes.json").length).toBeGreaterThan(0);
+    expect(lines("scenarios/convert/interaction-data.json").length).toBeGreaterThan(0);
+    expect(lines("runtime-host/advancement.ts")).toContain("advancement revoke AdvAlice only probe:side");
+    expect(evidence.find(item => item.source.includes("runtime-host/advancement.ts"))?.test).toBe(advancementTest);
   });
 
-  it("fails when a test was renamed, no longer names the scenario, or the scenario is missing", () => {
-    const dir = mkdtempSync(join(tmpdir(), "ledger-runtime-"));
-    try {
-      mkdirSync(join(dir, "scenarios/datapack"), { recursive: true });
-      writeFileSync(join(dir, "scenarios/datapack/demo.json"), JSON.stringify({ setup: ["say hi"], actions: [] }));
-      const demo = { source: "scenarios/datapack/demo.json; demo.data.test.ts", lines: ["say hi"], bedrockLines: [] };
-      writeFileSync(join(dir, "demo.data.test.ts"), `it.each(["demo"])`);
-      writeFileSync(join(dir, "other.data.test.ts"), `it.each(["other"])`);
-      expect(runtimeScenarioLines(dir, [scenario("demo", "demo.data.test.ts", 7)])).toEqual([{ id: "demo", ...demo, bedrockIssue: 7 }]);
-      expect(() => runtimeScenarioLines(dir, [scenario("demo", "demo.servers.test.ts")])).toThrow("does not exist");
-      expect(() => runtimeScenarioLines(dir, [scenario("demo", "other.data.test.ts")])).toThrow("does not name the scenario");
-      writeFileSync(join(dir, "other.data.test.ts"), `it.each(["gone"])`);
-      expect(() => runtimeScenarioLines(dir, [scenario("gone", "other.data.test.ts")])).toThrow("gone.json does not exist");
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  it("fails for a datapack scenario that is neither compared on BDS nor pending with a reason", () => {
+    expect(() => bedrockScenarioEvidence(checkout({}).dir)).toThrow("needs bedrockRuntime, or bedrockPending");
+    expect(bedrockScenarioEvidence(checkout({ bedrockPending: "later (#1)" }).dir)).toEqual([]);
   });
 
-  it("tells lines BDS runs from setup lines, and fails when the scenario or the test leaves BDS", () => {
-    const dir = mkdtempSync(join(tmpdir(), "ledger-runtime-bds-"));
-    const write = (file: string, text: string) => { mkdirSync(dirname(join(dir, file)), { recursive: true }); writeFileSync(join(dir, file), text); };
-    const define = (extra: object) => write("scenarios/datapack/demo.json", JSON.stringify({ setup: ["say setup"], actions: [{ run: "say hi" }, { ticks: 1 }], ...extra }));
-    const read = (fakeOnly?: number) => runtimeScenarioLines(dir, [scenario("demo", "demo.data.test.ts", fakeOnly)]);
-    try {
-      write("demo.data.test.ts", `it.each(["demo"])`);
-      define({ bedrockRuntime: "actions" });
-      expect(() => read()).toThrow(`${bedrockScenarioTest} does not exist`);
-      write(bedrockScenarioTest, "it.skip()");
-      expect(() => read()).toThrow("no longer contains");
-      write(bedrockScenarioTest, "checkBedrockGolden(s)");
-      expect(read()).toMatchObject([{ lines: ["say setup", "say hi"], bedrockLines: ["say hi"], bedrockIssue: 179 }]);
-      expect(() => read(7)).toThrow("remove fakeOnly");
-      for (const extra of [{}, { bedrockRuntime: "actions", bedrockPending: "later" }]) {
-        define(extra);
-        expect(() => read()).toThrow("no longer runs on BDS");
-        expect(read(7)).toMatchObject([{ bedrockLines: [], bedrockIssue: 7 }]);
-      }
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  it("takes functions and actions but no setup, comments or macro templates, and joins continued lines", () => {
+    const { dir } = checkout({ ...onBedrock, datapack: { functions: { "a:b": ["# note", "", "say \\", "  joined", "$say $(x)"] } } });
+    expect(bedrockScenarioEvidence(dir)).toEqual([{ source: "scenarios/datapack/demo.json", test: bedrockScenarioTest, lines: ["say joined", "say hi"] }]);
   });
 
-  it("writes whether BDS or only the fake host compared a shape", () => {
-    const versions = { java: "26.3", bedrock: "1.26.71.1" };
-    const onBedrock = shapeEvidence({ sources: new Set(["b", "a"]), bedrock: true, issues: new Set([179]) }, versions);
-    expect(onBedrock.source).toBe(`a / b / ${bedrockScenarioTest}`);
-    expect(onBedrock.scope).toContain("BDS での照合");
-    expect(onBedrock.scope).not.toContain("#");
-    const fake = shapeEvidence({ sources: new Set(["a"]), bedrock: false, issues: new Set([179, 7]) }, versions);
-    expect(fake.source).toBe("a");
-    expect(fake.scope).toContain("フェイクホストだけでの照合");
-    expect(fake.scope).toContain("BDS (#7, #179)");
+  it("leaves out lines that failed in Java or whose own result is a known difference", () => {
+    const store = (kind: string, holder: string) => `execute store ${kind} score ${holder} r run say hi`;
+    const actions = [store("success", "#failed"), store("success", "#ok"), store("result", "#zero"), store("result", "#known")];
+    const { dir } = checkout({ ...onBedrock, actions: actions.map(run => ({ run })), knownDiffs: { "scores.r.#known": "differs" } },
+      { r: { "#failed": 0, "#ok": 1, "#zero": 0, "#known": 3 } });
+    expect(bedrockScenarioEvidence(dir)[0]!.lines).toEqual(actions.slice(1, 3));
+  });
+
+  it("fails when the Java record or the BDS comparison is gone", () => {
+    const { dir, write } = checkout(onBedrock);
+    write(bedrockScenarioTest, "it.skip()");
+    expect(() => bedrockScenarioEvidence(dir)).toThrow("no longer contains");
+    rmSync(join(dir, bedrockScenarioTest));
+    expect(() => bedrockScenarioEvidence(dir)).toThrow("does not exist");
+    write(bedrockScenarioTest, "checkBedrockGolden(s)");
+    rmSync(join(dir, "scenarios/datapack/demo.java.json"));
+    expect(() => bedrockScenarioEvidence(dir)).toThrow("Java's record is missing");
+  });
+
+  it("does not count game rules the runtime accepts without an effect", () => {
+    const rule = (name: string, value?: ParsedNode["value"]) => toCommandIR(`gamerule ${name}`, [
+      { kind: "literal", name: "gamerule", start: 0, end: 8 }, { kind: "literal", name, start: 9, end: 9 + name.length },
+      ...(value ? [{ kind: "argument" as const, name: "value", start: 9, end: 9 + name.length, value }] : []),
+    ]);
+    expect(withoutEffect(rule("spread_vines", { kind: "bool", value: false }))).toMatchObject({ issue: 360 });
+    expect(withoutEffect(rule("max_block_modifications", { kind: "number", value: 5 }))).toBeUndefined();
+    expect(withoutEffect(rule("keep_inventory", { kind: "bool", value: true }))).toBeUndefined();
+    expect(withoutEffect(rule("keep_inventory"))).toBeUndefined();
+  });
+
+  it("names the tests and only the first scenarios behind a shape", () => {
+    const from = (source: string, test = bedrockScenarioTest) => ({ source, test, lines: [] });
+    const { source, scope } = shapeEvidence([from("d"), from("b"), from("a"), from("a"), from("c"), from("e", "other.test.ts")], { java: "26.3", bedrock: "1.26.71.1" });
+    expect(source).toBe(`a / b / c / 2 more / other.test.ts / ${bedrockScenarioTest}`);
+    expect(scope).toContain("Java 26.3 / BDS 1.26.71.1");
+    expect(scope).toContain("BDS での照合");
+  });
+
+  it("records the advancement commands in the committed ledger (#412)", () => {
+    const rows = readFileSync(join(root, "docs/compatibility.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line) as Row);
+    for (const command of ["grant", "revoke"]) {
+      const row = rows.find(({ family, id }) => family === "command" && id === `advancement ${command} targets<minecraft:entity> only advancement<minecraft:resource_key>`);
+      expect(row).toMatchObject({ method: "runtime", evidence: { confidence: "measured", source: expect.stringContaining(advancementTest) } });
+    }
   });
 });

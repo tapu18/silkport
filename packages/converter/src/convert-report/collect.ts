@@ -1,5 +1,5 @@
 // ConvertReport の全分野からの警告の収集と重大度の判定。
-import { bossbarDisplayLoss, damageCauseLoss, forceloadAreaLoss, forceloadClearLoss, isAcceptedGameRule, losesAdventureUse, spectateViewLoss } from "@je2be/core";
+import { bossbarDisplayLoss, damageCauseLoss, forceloadAreaLoss, forceloadClearLoss, isAcceptedGameRule, isItemLoss, losesAdventureUse, losesItemEffect, spectateViewLoss } from "@je2be/core";
 import type { ChainHazard, HazardSite } from "../chain-hazards.ts";
 import type { ConvertReport } from "../convert.ts";
 import type { PlacedItemIssue } from "../placed-items.ts";
@@ -94,7 +94,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       // 実行できないブロックだけを失敗させ、残りのブロックは動かす（#747）
       for (const open of chain.unresolved ?? []) {
         const block = reportSite(open.at.dimension, open.at.pos);
-        add("chain", "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, open.reason, javaAt.get(block), undefined, { effectOnly: effectAt.get(block) });
+        add("chain", isItemLoss(open.reason) && !losesItemEffect(open.reason) ? "caution" : "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, open.reason, javaAt.get(block), undefined, { effectOnly: effectAt.get(block) });
       }
       for (const skip of chain.skipped ?? []) {
         const block = reportSite(skip.at.dimension, skip.at.pos);

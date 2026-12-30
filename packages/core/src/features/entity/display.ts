@@ -31,7 +31,7 @@ function numbers(tag: NbtTag, length: number): number[] | undefined {
 
 const round = Math.fround;
 
-/** JOML's float arithmetic. Java normalizes both rotations every time it loads a display, so a value can keep changing by one ulp. */
+/** JOML's float arithmetic. Java normalizes both rotations every time it loads a display, so the last bits of a value can keep alternating (#863). */
 function quaternion(tag: NbtTag): number[] | undefined {
   if (tag.type === "compound") {
     const angle = tag.value.get("angle"), axis = tag.value.get("axis");
