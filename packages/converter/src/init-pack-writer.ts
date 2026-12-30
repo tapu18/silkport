@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { bannerTable, bannerTablePath, deserializeStorage, displayModelProperty, displayTypes, fireball, paintingStructures, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtCompound, type NbtTag, type ObjectiveScores, type OldEyeHeights, type PlacedEntity, type PotionRules, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable, type SignRules, type SignTextTable, type WindBurstRules } from "@je2be/core";
+import { bannerTable, bannerTablePath, deserializeStorage, displayModelProperty, displayTypes, paintingStructures, summonableCopies, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtCompound, type NbtTag, type ObjectiveScores, type OldEyeHeights, type PlacedEntity, type PotionRules, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable, type SignRules, type SignTextTable, type WindBurstRules } from "@je2be/core";
 import { MIN_ENGINE_VERSION, SCRIPT_API_VERSION, SCRIPT_UI_VERSION } from "./bedrock-target.ts";
 import type { BedrockRewrite } from "./bedrock-rewrites.ts";
 import { collectDisplayModels, writeDisplayPack, type DisplayCommandWarning } from "./display-pack.ts";
@@ -135,8 +135,9 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   cpSync(new URL("../../runtime-host/pack/entities/marker.json", import.meta.url), join(dir, "entities", "marker.json"));
   cpSync(new URL("../../runtime-host/pack/entities/armor_stand.json", import.meta.url), join(dir, "entities", "armor_stand.json"));
   writeFileSync(join(dir, "entities", "interaction.json"), JSON.stringify(interactionDefinition({placed: [...entities, ...templateEntities].map(e => e.interactionNbt), commands: [chains, datapacks]})));
-  // Replaces the vanilla definition, which `summon` refuses, with the same one but summonable (#1212).
-  if (summonsType(commands)(fireball)) cpSync(new URL("../../runtime-host/pack/entities/fireball.json", import.meta.url), join(dir, "entities", "fireball.json"));
+  // Each replaces the vanilla definition, which `summon` refuses, with the same one but summonable (#1212, #1213).
+  const summoned = summonsType(commands);
+  for (const type of summonableCopies) if (summoned(`minecraft:${type}`)) cpSync(new URL(`../../runtime-host/pack/entities/${type}.json`, import.meta.url), join(dir, "entities", `${type}.json`));
   // Players can press what is behind a marker or a display, and place blocks where it is, as in Java. In Bedrock the vanilla type
   // that it runs as decides that. The hit box far below the world only covers the first (#1816).
   for (const kind of displayTypes) {

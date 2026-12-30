@@ -1,6 +1,6 @@
 // Types that Bedrock's `summon` and `spawnEntity` refuse, but that the runtime can create another way (#964, poc/summon-types):
 // dropped items with `spawnItem`, paintings and a few others from a structure file with one entity, and fireballs with a
-// summonable copy of their definition (#1212, poc/summon-falling).
+// summonable copy of their definition (#1212, poc/summon-falling; #1213, poc/summon-projectiles).
 import { irTextFormat } from "../../command/ir-codec.ts";
 import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import type { CommandIR } from "../../command/parser.ts";
@@ -38,7 +38,7 @@ export interface FallState {
   breaks?: true;
 }
 type Kind = {kind: "item"; /** Java accepts an item without a stack, but it never appears. */ stack?: StackSpec; fields: EntityFieldUpdate} | {kind: "painting"; variant: string; facing: PaintingFacing}
-  | {kind: "cloud"; cloud: CloudState} | {kind: "projectile"} | {kind: "falling"; fall: FallState} | {kind: "frame"; frame: FrameSpec};
+  | {kind: "cloud"; cloud: CloudState} | {kind: "projectile"} | {kind: "potion"; effects: PotionEffect[]} | {kind: "falling"; fall: FallState} | {kind: "frame"; frame: FrameSpec};
 /** A dropped item of the Java world (#1201). */
 export interface SavedItem {
   /** The stack with its Bedrock ID. `components` are its `customData` and `compared`, serialized. */
@@ -56,10 +56,18 @@ export interface PreparedSpecial {
 }
 
 const item = "minecraft:item", painting = "minecraft:painting", cloud = "minecraft:area_effect_cloud", falling = "minecraft:falling_block";
-export const fireball = "minecraft:fireball";
+/** Types whose vanilla definition the pack replaces with a summonable copy (`packages/runtime-host/pack/entities`). */
+const fireballs = ["fireball", "small_fireball", "dragon_fireball", "wither_skull"];
+export const summonableCopies = [...fireballs, "ender_pearl"];
+export const isSummonableCopy = (bedrockType: string): boolean => summonableCopies.includes(bedrockType);
+/** They get faster in Java. */
+const speedsUp = new Set([...fireballs, "breeze_wind_charge"].map(name => "minecraft:" + name));
+/** Bedrock summons a splash potion itself, but not with effects. */
+const potions = new Set(["minecraft:splash_potion", "minecraft:lingering_potion"]);
 /** Bedrock IDs by Java ID of the types placed from the structure of `summonStructureId`. */
-const structureTypes = new Map([[cloud, "area_effect_cloud"], ["minecraft:trident", "thrown_trident"], ["minecraft:shulker_bullet", "shulker_bullet"]]);
-export const isSpecialSummon = (type: string): boolean => type === item || type === painting || type === falling || type === fireball || isFrameType(type) || structureTypes.has(type);
+const structureTypes = new Map([[cloud, "area_effect_cloud"], ["minecraft:trident", "thrown_trident"], ["minecraft:shulker_bullet", "shulker_bullet"],
+  ["minecraft:breeze_wind_charge", "breeze_wind_charge_projectile"], ["minecraft:eye_of_ender", "eye_of_ender_signal"], ["minecraft:lingering_potion", "lingering_potion"], ["minecraft:llama_spit", "llama_spit"]]);
+export const isSpecialSummon = (type: string): boolean => type === item || type === painting || type === falling || isFrameType(type) || structureTypes.has(type) || potions.has(type) || isSummonableCopy(type.slice("minecraft:".length));
 
 const approximated = (key: string, reason: string) => `summon NBT 近似キー: ${key} (${reason})`;
 const omitted = (key: string, reason: string) => `summon NBT 未対応キー: ${key} (${reason})`;
@@ -113,6 +121,20 @@ function cloudEffects(contents: NbtTag | undefined, warnings: string[]): PotionE
   }
   const {effects, missing} = potionEffects(contents.value.get("custom_effects"));
   for (const id of missing) warnings.push(omitted("potion_contents.custom_effects", `BE にない効果 ${id}`));
+  return effects;
+}
+
+/** The effects of the stack of a summoned potion. */
+function potionItemEffects(item: NbtTag | undefined, warnings: string[]): PotionEffect[] {
+  if (item?.type !== "compound") return [];
+  const components = item.value.get("components");
+  let effects: PotionEffect[] = [];
+  for (const [name, value] of components?.type === "compound" ? components.value : []) {
+    if (namespaced(name) !== "minecraft:potion_contents") warnings.push(omitted(`Item.components.${name}`, "このコンポーネントを省いて召喚する"));
+    else effects = cloudEffects(value, warnings);
+  }
+  const legacy = item.value.get("tag");
+  for (const key of legacy?.type === "compound" ? legacy.value.keys() : []) warnings.push(omittedPart(`Item.tag.${key}`, "1.20.4 以前のアイテムの NBT のこのキーまたは値は変換しない"));
   return effects;
 }
 
@@ -221,7 +243,8 @@ export function prepareSpecialSummon(ir: CommandIR | undefined, type: string, so
     }
     return done({kind: "frame", frame: {facing, glow, turned, ...(fixed && {fixed}), ...(stack && {shown: {stack: {...stack, amount: 1}, item: tag!}})}}, false);
   }
-  if (type === fireball && value.has("Motion")) warnings.push(approximated("Motion", "Java の火の玉は飛ぶ間に加速するが、BE では最初の速さのまま飛ぶ"));
+  if (potions.has(type)) return done({kind: "potion", effects: potionItemEffects(take("Item"), warnings)});
+  if (speedsUp.has(type) && value.has("Motion")) warnings.push(approximated("Motion", "Java の火の玉・ウィンドチャージは飛ぶ間に加速するが、BE では最初の速さのまま飛ぶ"));
   return done({kind: "projectile"});
 }
 
@@ -258,7 +281,8 @@ function summonStructure(type: string, block?: BedrockBlockState): Uint8Array {
 /** Whether a `summon` in a text of commands can name a type. A macro hole can name any. */
 export function summonsType(text: string): (id: string) => boolean {
   const names = new Set(Array.from(text.matchAll(/\bsummon\s+(?:minecraft:)?([a-z_]+|\$\()/g), match => match[1]!));
-  return id => names.has("$(") || names.has(id.slice("minecraft:".length));
+  // `potion` is the name of both potions before 1.21.5.
+  return id => names.has("$(") || names.has(id.slice("minecraft:".length)) || potions.has(id) && names.has("potion");
 }
 
 /** The structures that the `summon` commands in a text of commands need. `blocks` are those that `prepareFallingBlocks` attached. */

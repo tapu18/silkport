@@ -1,14 +1,16 @@
 import { world, type Dimension, type Entity } from "@minecraft/server";
-import { deserializeStorage, fallingStructureId, paintingBlock, summonStructureId, type Position, type SavedItem, type SpecialSummon, type StackSpec } from "@je2be/core/host";
+import { deserializeStorage, fallingStructureId, isSummonableCopy, paintingBlock, summonStructureId, type Position, type SavedItem, type SpecialSummon, type StackSpec } from "@je2be/core/host";
 import { startCloud } from "./clouds.ts";
 import { startItemAge } from "./dropped-item.ts";
 import { spawnFrame } from "./frames.ts";
 import { startFall } from "./falling-blocks.ts";
+import { startFlight } from "./flight.ts";
 import { applyTransform } from "./entity-nbt.ts";
 import { applyStateFields } from "./entity-state.ts";
 import { buildStack } from "./item-command.ts";
 import { canFloat, setFloating } from "./lift.ts";
 import { placePainting } from "./paintings.ts";
+import { startPotion } from "./potions.ts";
 
 const vector = ([x, y, z]: Position) => ({x, y, z});
 
@@ -46,8 +48,7 @@ export function spawnSpecial(dimension: Dimension, position: Position, type: str
     return spawnFrame(dimension, position, type, frame, frame.shown && stackOf(frame.shown.stack, itemIds));
   }
   const entity = special.kind === "item" ? dropItem(dimension, position, special.stack!, itemIds)
-    // The pack's own definition of the fireball is summonable.
-    : type === "fireball" ? dimension.spawnEntity("minecraft:fireball", vector(position))
+    : isSummonableCopy(type) || type === "splash_potion" ? dimension.spawnEntity(`minecraft:${type}` as never, vector(position))
     : placeStructure(dimension, position, type, special.kind === "falling" ? fallingStructureId(special.fall.block) : undefined);
   try {
     if (special.kind === "cloud") startCloud(entity, special.cloud);
@@ -55,6 +56,10 @@ export function spawnSpecial(dimension: Dimension, position: Position, type: str
       startItemAge(entity);
       applyStateFields(entity, special.fields);
     }
+    // A pearl that nobody threw leaves no endermite in Java.
+    if (type === "ender_pearl") entity.triggerEvent("je2be:summoned");
+    if (special.kind === "potion") startPotion(entity, special.effects);
+    if (special.kind === "projectile" || special.kind === "potion") startFlight(entity);
     if (canFloat(entity)) setFloating(entity, special.noGravity === true);
     // Also clears the random motion that Bedrock gives a dropped item.
     applyTransform(entity, {...(special.kind !== "item" && {position}), ...(special.kind !== "cloud" && {motion: special.motion ?? [0, 0, 0]})});

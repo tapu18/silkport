@@ -19,7 +19,7 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
   it("classifies types BE cannot summon by type, whatever their NBT is", () => {
     const ctx = context();
     for (const source of [
-      "summon small_fireball ~ ~1 ~ {Tags:[a,b]}",
+      "summon fishing_bobber ~ ~1 ~ {Tags:[a,b]}", "summon ominous_item_spawner ~ ~ ~",
       "summon illusioner ~ ~ ~",
       "summon painting ~ ~ ~ {variant:\"demo:own\"}", "execute summon illusioner run say x",
     ]) expect(reason(source, ctx), source).toBe("summonType");
@@ -29,7 +29,7 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
     expect(reason("summon pig ~ ~ ~ {Tags:[a],Rotation:[90f,0f]}", ctx)).toBe("core");
     // The runtime creates these another way (#964).
     for (const source of ["summon area_effect_cloud ~ ~ ~ {Tags:[a]}", "summon painting ~ ~ ~", "summon trident ~ ~ ~ {Motion:[0d,1d,0d]}",
-      "summon shulker_bullet ~ ~ ~", "summon fireball ~ ~1 ~ {Tags:[a,b]}", "summon falling_block ~ ~ ~ {Time:1}", "summon oak_boat 1 2 3 {Rotation:[180f,0f],Tags:[a]}"]) expect(reason(source, ctx), source).toBe("core");
+      "summon shulker_bullet ~ ~ ~", "summon fireball ~ ~1 ~ {Tags:[a,b]}", "summon falling_block ~ ~ ~ {Time:1}", "summon small_fireball ~ ~1 ~ {Tags:[a,b]}", "summon eye_of_ender ~ ~ ~", "summon splash_potion ~ ~ ~", "summon oak_boat 1 2 3 {Rotation:[180f,0f],Tags:[a]}"]) expect(reason(source, ctx), source).toBe("core");
     expect(reason("summon birch_boat ~ ~ ~", ctx)).toBe("host");
     // This context maps no item.
     expect(reason("summon item ~ ~ ~ {Item:{id:\"minecraft:stone\",count:1}}", ctx)).toBe("item");

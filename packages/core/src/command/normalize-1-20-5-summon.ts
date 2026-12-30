@@ -19,10 +19,10 @@ function upgradeStack(stack: NbtTag): NbtTag {
   return upgraded;
 }
 
-/** 1.20.4 → 1.20.5: `Count` and `tag` of the stack that `summon` gives an item or a frame. Keys without a conversion stay in `tag`. */
+/** 1.20.4 → 1.20.5: `Count` and `tag` of the stack that `summon` gives an item, a frame or a potion. Keys without a conversion stay in `tag`. */
 export const normalizeSummonedItem = (ir: CommandIR): CommandNormalization => normalizeArguments(ir, (nodes, index, owner) => {
   const value = nodes[index]!.value, type = nodes[0]?.value, item = value?.kind === "nbt" && value.value.type === "compound" ? value.value.value.get("Item") : undefined;
-  if (owner !== "summon" || type?.kind !== "resource" || !["item", "item_frame", "glow_item_frame"].includes(type.id.replace(/^minecraft:/, ""))) return;
+  if (owner !== "summon" || type?.kind !== "resource" || !["item", "item_frame", "glow_item_frame", "potion"].includes(type.id.replace(/^minecraft:/, ""))) return;
   if (value?.kind !== "nbt" || value.value.type !== "compound" || !item) return;
   return {...value, value: nbt.compound(new Map([...value.value.value, ["Item", upgradeStack(item)]]))};
 });

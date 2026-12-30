@@ -90,7 +90,7 @@ export function rewriteSummon(nodes: ParsedNode[], ed: EntityEditor, ir: Command
     return ed.unsupported("summon の NBT はランタイムで扱う（初期状態の共通表を適用）");
   }
   if (entity?.value?.kind !== "resource") return;
-  if (UNSUMMONABLE.has(entity.value.id)) return ed.unsupported(`BE で召喚できない種類 ${entity.value.id}`);
+  if (UNSUMMONABLE.has(entity.value.id)) return ed.unsupported(noBedrockSummon(entity.value.id));
   const type = boat?.type ?? bedrockEntityType(entity.value.id);
   if (boat && !boat.oak) ed.warn(boatWarning);
   if (!type) return ed.unsupported(noBedrockSummon(entity.value.id));

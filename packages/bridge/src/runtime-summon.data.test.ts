@@ -24,7 +24,11 @@ it.each(['{Tags:[1]}', '{Tags:[""]}', `{Tags:["${"a".repeat(256)}"]}`, '{Rotatio
 it("reports omitted keys and leaves unsummonable types outside this implementation", () => {
   const assess = (source: string) => runtimeFamilies.map(f => f.assess({status: "parsed", ir: parse(source)}));
   expect(assess('summon armor_stand ~ ~ ~ {Tags:["a"],Silent:1b,Passengers:[]}')).toContainEqual(expect.objectContaining({status: "runtime", warnings: [expect.stringContaining('Silent: there is no generic setter for entity sounds'), expect.stringContaining('Passengers (no initial-state mapping)')]}));
-  for (const type of ["small_fireball", "illusioner"]) expect(assess(`summon ${type} ~ ~ ~ {Tags:["a"]}`).some(r => r.status === "runtime")).toBe(false);
+  for (const [type, why] of [["fishing_bobber", "Java でも"], ["ominous_item_spawner", "次の tick に消え"], ["illusioner", "BE にない mob"]]) {
+    const results = assess(`summon ${type} ~ ~ ~ {Tags:["a"]}`);
+    expect(results.some(r => r.status === "runtime")).toBe(false);
+    expect(results.map(r => r.reason)).toContainEqual(expect.stringMatching(`^BE に対応のない召喚エンティティ minecraft:${type} .*${why}`));
+  }
 });
 
 describe("types that Bedrock's summon refuses (#964)", () => {
@@ -119,6 +123,30 @@ describe("types that Bedrock's summon refuses (#964)", () => {
       expect(summonStructures("say falling_block")).toEqual([]);
     });
   });
+  it("reads the effects of a summoned potion (#1213)", () => {
+    const potion = (type: string, contents: string) => `summon ${type} ~ ~ ~ {Item:{id:"minecraft:${type}",components:{"minecraft:potion_contents":${contents}}}}`;
+    const source = potion("lingering_potion", '{custom_effects:[{id:"minecraft:speed",amplifier:1b,duration:600}]}');
+    expect(summoned(source).initial).toMatchObject({type: "lingering_potion", special: {kind: "potion", effects: [{type: "speed", amplifier: 1, duration: 600}]}});
+    expect(warnings(source)).toEqual([]);
+    expect(summoned("summon splash_potion ~ ~ ~").initial?.special).toEqual({kind: "potion", effects: []});
+    expect(warnings(potion("splash_potion", '{potion:"minecraft:swiftness"}'))).toEqual([expect.stringMatching(/^summon NBT 未対応キー: potion_contents\.potion /)]);
+  });
+  it("summons the potion of Java 1.21.4 by its stack (#1213)", () => {
+    const type = (source: string, version = "1.21.4") => {
+      const normalized = normalizeCommandIR(parse(source), version);
+      if (!normalized.ok) throw Error(normalized.reason);
+      const value = normalized.ir.command?.nodes[0]?.value ?? normalized.ir.context[0]?.nodes[0]?.value;
+      return value?.kind === "resource" && value.id;
+    };
+    expect(type("summon potion ~ ~ ~")).toBe("minecraft:splash_potion");
+    expect(type('summon potion ~ ~ ~ {Item:{id:"lingering_potion",count:1}}')).toBe("minecraft:lingering_potion");
+    expect(type('summon potion ~ ~ ~ {Item:{id:"minecraft:lingering_potion",Count:1b}}', "1.20.4")).toBe("minecraft:lingering_potion");
+    expect(type("summon potion ~ ~ ~", "1.21.5")).toBe("minecraft:potion");
+  });
+  it.each(["small_fireball", "dragon_fireball", "wither_skull", "breeze_wind_charge"])("warns that a moving %s does not speed up", type => {
+    expect(warnings(`summon ${type} ~ ~ ~`)).toEqual([]);
+    expect(warnings(`summon ${type} ~ ~ ~ {Motion:[0.1d,0d,0d]}`)).toEqual([expect.stringMatching(/^summon NBT 近似キー: Motion /)]);
+  });
   it("warns that a moving fireball does not speed up", () => {
     expect(warnings("summon fireball ~ ~ ~ {Tags:[a]}")).toEqual([]);
     expect(warnings("summon fireball ~ ~ ~ {Motion:[0.1d,0d,0d]}")).toEqual([expect.stringMatching(/^summon NBT 近似キー: Motion /)]);
@@ -146,6 +174,8 @@ describe("types that Bedrock's summon refuses (#964)", () => {
     const names = (text: string) => summonStructures(text).map(([name]) => name);
     expect(names("summon pig\nsummon item ~ ~ ~")).toEqual([]);
     expect(names("summon minecraft:trident ~ ~ ~")).toEqual(["je2be:summon_thrown_trident"]);
+    // The older name of both potions, of which only one needs a structure (#1213).
+    expect(names("summon potion ~ ~ ~")).toEqual(["je2be:summon_lingering_potion"]);
     expect(names("$summon $(type) ~ ~ ~")).toEqual(expect.arrayContaining([...names("summon painting"), ...names("summon area_effect_cloud")]));
   });
 });

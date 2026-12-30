@@ -42,11 +42,12 @@ export const oldEyeHeights = (dataVersion: number | undefined): OldEyeHeights | 
 
 /**
  * How a version spreads thrown potions, or undefined for the newest rules (#1790, docs/findings/04-Script-API/1790-custom-potions.md):
- * measured from the point of the hit since 1.21.2, from box to box since 1.21.6, and clouds shorten custom effects since 1.21.5.
+ * measured from the point of the hit since 1.21.2, from box to box since 1.21.6, clouds shorten custom effects since 1.21.5,
+ * and since 26.3 the cloud of a potion that hit an entity appears at its feet (#1213).
  */
 export function potionRules(dataVersion: number | undefined): PotionRules | undefined {
-  if (dataVersion === undefined || dataVersion >= 4435) return;
-  return {impact: dataVersion < 4080 ? "start" : "hit", distance: "feet", cloudScale: dataVersion < 4325 ? 1 : 0.25};
+  if (dataVersion === undefined || dataVersion >= 5023) return;
+  return {impact: dataVersion < 4080 ? "start" : "hit", distance: dataVersion < 4435 ? "feet" : "box", cloudScale: dataVersion < 4325 ? 1 : 0.25, cloud: "hit"};
 }
 
 /**
