@@ -99,7 +99,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `experience`・`xp` | 一部対応 | `add`・`set`・`query` と負の points は、Java の float の進捗まで含めて Java と同じ値・結果になる。BE は 24791 レベルまでしか持てず、超える行は失敗する。全部のブロックを BE で実行できるチェーンの `add` は BE の `xp` のままで、レベルの増減でレベル内のポイントが四捨五入になる | — | [Java と BE の値](findings/05-コマンドの意味の違い/550-experience.md) |
 | `damage` | 一部対応 | 標準の 51 種の成否・量・無敵時間・難易度の補正・ノックバックは Java と同じ。`generic` など 5 種は死亡メッセージが変わる。データパック独自の種別は行が失敗する | 段階2 [#1207] | [種別と原因の対応・残る差](findings/05-コマンドの意味の違い/962-damage.md) |
 | `random` | 一部対応 | `random value`・`roll`（範囲だけを指定する形）と `random reset *` が動く。値の並びは Java と違う。乱数列の名前・シードを指定した形は失敗し、レポートに出る | — | [範囲・成否・出力](findings/05-コマンドの意味の違い/947-random.md) |
-| `rotate` | 対応済み | 角度・`facing <位置>`・`facing entity` が動く。mob と marker のピッチは保てない。防具立ては、後から `tp` で向きを変えるとピッチが戻る | 段階2 [#603]、[#604] | [実測](findings/05-コマンドの意味の違い/948-rotate-and-random-selection.md) |
+| `rotate` | 対応済み | 角度・`facing <位置>`・`facing entity` が動く。mob のピッチは保てない。防具立てと marker は保ち、後の `tp` の角度にも従う | 段階2 [#604] | [実測](findings/05-コマンドの意味の違い/948-rotate-and-random-selection.md) |
 | `bossbar` | 一部対応 | 全部の形と `execute store … bossbar` の成否・結果値・保存は Java と同じ。表示は、名前と █ を並べた文字をアクションバーに出す近似。`title … actionbar` の文は、ボスバーの下の行に並べる（#1847） | — | [成否・結果値・保存・表示](findings/05-コマンドの意味の違い/949-bossbar.md) |
 | `spectate` | 一部対応 | 成否・追従・解除とプレイヤーの位置は Java と同じ。視点は、対象の目の位置に置いたカメラで近似する。モブ固有の画面効果と、操作による対象の切り替えは再現しない。実クライアントでの見え方は未確認 | — | [成否・追従・解除・カメラ](findings/05-コマンドの意味の違い/1137-spectate.md) |
 | `spreadplayers`・`enchant`・`msg`・`me` | 未対応 | 実行すると失敗する。BE に近い命令があり、書き換えで対応する予定 | 段階2 [#1941]、[#1943]、[#1944] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
@@ -117,7 +117,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | --- | --- | --- | --- | --- |
 | 通常のエンティティの `summon` | 一部対応 | BE にある種類を、タグ・向き・名前・装備・年齢つきで召喚できる。幼体が出る割合も Java に合わせる。落下アイテム・絵画・効果の雲・三叉槍・シュルカーの弾・落下ブロック・火の玉・額縁は別の方法で召喚する。木の種類別のボートはオークになる。小さい火の玉などは召喚できない。`Passengers` は表示エンティティに乗せた mob 1 体だけで、ほかは省く | 段階2 [#668]、[#879]、[#1213] | [BE が拒む種類](findings/05-コマンドの意味の違い/964-summon-types.md)、[落下ブロックと火の玉](findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[額縁](findings/04-Script-API/1222-summoned-frames.md)、[NBT なし](findings/57-NBT-のない-summon-449/01-NBT-のない-summon-449.md)、[タグと向き](findings/05-コマンドの意味の違い/459-summon-tags-rotation.md)、[装備](findings/60-summon-の装備-671/01-summon-の装備-671.md)、[幼体](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md) |
 | 無敵・AI 停止・消音・ポーズなどの状態 | 未対応 | 設定を省いて召喚・再配置する（警告あり）。透明化は防具立てだけ、重力なしは防具立て・落下アイテム・落下ブロック・三叉槍・シュルカーの弾だけ再現する | 段階2 [#182] | [初期状態の台帳](entity-initial-state.md) |
-| `marker` | 対応済み | 専用の見えないエンティティに置き換え、`data`・タグ・UUID を保つ。縦の向きに差が残る。クライアントで見えないことは未確認 | 段階2 [#603] | [代替方式](findings/53-marker-の代替と仮想-NBT-484/01-marker-の代替と仮想-NBT-484.md)、[ランタイム](findings/53-marker-の代替と仮想-NBT-484/02-marker-runtime-500.md) |
+| `marker` | 対応済み | 専用の見えないエンティティに置き換え、`data`・タグ・UUID を保つ。縦の向きも保つ。クライアントで見えないことは未確認 | — | [代替方式](findings/53-marker-の代替と仮想-NBT-484/01-marker-の代替と仮想-NBT-484.md)、[ランタイム](findings/53-marker-の代替と仮想-NBT-484/02-marker-runtime-500.md) |
 | `interaction` | 一部対応 | 当たり判定とクリックの記録を再現する。大きさは変換時にわかる値だけ。実クライアントの右クリックと反応音は未確認 | 段階1 [#421] | [ランタイムの実測](findings/04-Script-API/491-interaction-runtime.md) |
 | `text_display` | 一部対応 | 文字・背景・等倍の拡大を近似し、`data` による書き換えを反映する。スコアとセレクタは書いた時点の値になる（Java と同じ）。不透明度・折り返し・補間は再現しない。見た目は未確認 | 段階2 [#659]、[#825] | [召喚](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/461-summon-initial-nbt.md)、[保存済みの個体](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/640-saved-displays.md)、[書き換え](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md) |
 | `item_display`・`block_display` | 一部対応 | 石・原木・ダイヤの剣など 13 種類のモデルと、`item_display` では同梱リソースパックのモデル（`CustomModelData` での切り替えを含む）だけ描画を割り当てる。`data` で storage などから写すアイテム・ブロックも、写し元を変換時にたどれれば、個体の大きさのモデルを割り当てる。ほかは位置・タグ・NBT だけを保つ（画面には出ない見込み、未確認）。`data` でアイテムやブロックを変えると、生成済みのモデルに切り替わる。回転と補間、召喚後の変形の変更は描かない | 段階2 [#874]、[#824] | [生成モデル](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/658-display-models.md)、[設計 5.8](design.md#58-代替エンティティ) |
@@ -159,7 +159,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#492]: https://github.com/tapu18/silkport/issues/492
 [#552]: https://github.com/tapu18/silkport/issues/552
 [#574]: https://github.com/tapu18/silkport/issues/574
-[#603]: https://github.com/tapu18/silkport/issues/603
 [#604]: https://github.com/tapu18/silkport/issues/604
 [#607]: https://github.com/tapu18/silkport/issues/607
 [#615]: https://github.com/tapu18/silkport/issues/615
