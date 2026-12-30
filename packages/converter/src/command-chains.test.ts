@@ -1192,6 +1192,31 @@ it("fails an unparsable, sign or lectern block of a longer chain instead of reje
   expect(compile(invalid, "", sign, lectern)).toEqual({at: at(0), reason: parseReason});
 });
 
+it("places the lectern books of every release with item components, and reports what the book loses (#749)", () => {
+  const mappings = new MappingLookup({
+    schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [], items: [],
+  });
+  const compile = (command: string, version: string, textFormat: "json" | "snbt") => {
+    const lecterns = new LecternStructures();
+    const block = {dimension: "minecraft:overworld", pos: [0, 0, 0], kind: "impulse", facing: "south", conditional: false, auto: true, trackOutput: false, command};
+    const result = compileRuntimeChain([block] as unknown as Parameters<typeof compileRuntimeChain>[0],
+      {parser: new CommandParser(readTree, {textFormat, version}), mappings, blockDefaults: () => undefined}, version, textFormat, new RuntimeState(), new Map(), lecterns);
+    return {result, books: [...lecterns.ids.keys()].map(book => JSON.parse(book))};
+  };
+  const lectern = (page: string, more = "") => `setblock 1 2 3 lectern[has_book=true]{Book:{id:written_book,components:{written_book_content:{title:"T",author:"A",pages:[${page}]}${more}}}}`;
+  const book = {facing: "north", title: "T", author: "A", generation: 0, pages: ["one"], page: 0};
+  for (const [page, version, format] of [[`'{"text":"one"}'`, "1.20.5", "json"], [`'"one"'`, "1.21.4", "json"], ['"one"', "1.21.5", "snbt"], ['{text:"one"}', "26.2", "snbt"]] as const) {
+    expect(compile(lectern(page), version, format)).toMatchObject({result: {deferred: "nbt", skipped: [], unresolved: []}, books: [book]});
+  }
+  expect(compile(lectern('"one"', ',custom_name:"N"'), "26.3", "snbt")).toMatchObject({
+    result: {skipped: [], unresolved: [{reason: "アイテムの見た目: minecraft:custom_name は書見台の本に付けない"}]}, books: [book]});
+  expect(compile(lectern('"one"', ',custom_name:"N",custom_data:{key:1}'), "26.3", "snbt")).toMatchObject({
+    result: {unresolved: [{reason: "アイテムの効果: minecraft:custom_data は BE で再現しない"}]}, books: [book]});
+  expect(compile(lectern('{text:"one",color:"red"}'), "26.3", "snbt")).toMatchObject({result: {reason: expect.stringContaining("装飾")}, books: []});
+  const legacy = `setblock 1 2 3 lectern[has_book=true]{Book:{id:"minecraft:written_book",Count:1b,tag:{title:"T",author:"A",pages:['"one"']}}}`;
+  expect(compile(legacy, "1.20.4", "json")).toMatchObject({result: {reason: "本入り書見台の変換は Java 1.20.5 以降のコマンドに対応"}, books: []});
+});
+
 it("keeps runtime chains when a function tag names a function the conversion omitted (#630)", () => {
   const dir = mkdtempSync(join(tmpdir(), "je2be-chains-"));
   try {
