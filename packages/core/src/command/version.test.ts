@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bundlesListOne, itemListsBecomeArrays, lowInteractionEyes, potionRules } from "./version.ts";
+import { bundlesListOne, itemListsBecomeArrays, lowInteractionEyes, oldEyeHeights, potionRules } from "./version.ts";
 
 it("knows the versions whose items turn number lists into arrays", () => {
   // 1.20.4, 1.20.5, 1.21.4 and 1.21.5 (scenarios/convert/item-number-lists-*, datapack/nbt-mixed-lists).
@@ -13,6 +13,11 @@ it("lists the count of a single item in a bundle before 26.1 (#1762)", () => {
 it("keeps the eyes of interactions at their feet up to 1.21.1 (#1738)", () => {
   // 1.20.4, 1.20.5, 1.21.1, 1.21.2 and 26.3.
   expect([undefined, 3700, 3837, 3955, 4080, 5023].map(lowInteractionEyes)).toEqual([false, true, true, true, false, false]);
+});
+
+it("knows the versions with other eye heights (#801)", () => {
+  // 1.20.4, 1.21.11, 26.1, 26.2 and 26.3.
+  expect([undefined, 3700, 4671, 4786, 4903, 5023].map(oldEyeHeights)).toEqual([undefined, "1.21.11", "1.21.11", "26.1", undefined, undefined]);
 });
 
 it("knows how each version spreads thrown potions (#1790)", () => {

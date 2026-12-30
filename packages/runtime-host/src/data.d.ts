@@ -24,6 +24,7 @@ export const maxBlockModifications: InitPackData["maxBlockModifications"];
 export const itemListArrays: InitPackData["itemListArrays"];
 export const bundlesListOne: InitPackData["bundlesListOne"];
 export const lowInteractionEyes: InitPackData["lowInteractionEyes"];
+export const oldEyeHeights: InitPackData["oldEyeHeights"];
 export const potionRules: InitPackData["potionRules"];
 export const signTexts: InitPackData["signTexts"];
 export const signRules: InitPackData["signRules"];

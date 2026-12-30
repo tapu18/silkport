@@ -2,7 +2,7 @@
 // 両方がこの型を参照し、片方だけの変更を型検査で検出する。
 import type { RecipeResult } from "../features/advancement/crafting.ts";
 import type { PotionRules } from "../features/item/potion.ts";
-import type { SignRules } from "../command/version.ts";
+import type { OldEyeHeights, SignRules } from "../command/version.ts";
 import type { RecipeTable } from "../features/recipe/rewrite.ts";
 import type { SavedFrame } from "../features/entity/frame.ts";
 import type { ItemModels } from "../features/entity/item-model.ts";
@@ -141,6 +141,8 @@ export interface InitPackData {
   bundlesListOne?: true;
   /** The world comes from a Java version that keeps the eyes of every interaction at its feet (#1738). */
   lowInteractionEyes?: true;
+  /** Which older eye heights of babies and rabbits the Java version of the world has (#801). */
+  oldEyeHeights?: OldEyeHeights;
   /** How the Java version of the world spreads thrown potions, unless it is as in the newest (#1790). */
   potionRules?: PotionRules;
   /** How the Java version of the world loads the text of signs, unless it is as in the newest (#1141). */
@@ -151,7 +153,7 @@ export interface InitPackData {
   itemModels?: ItemModels;
 }
 
-const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "potionRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
+const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "oldEyeHeights", "potionRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */
 export function initPackDataModule(data: InitPackData): string {
