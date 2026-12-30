@@ -2,6 +2,7 @@ import { TextPrimitive, system, world, type Entity } from "@minecraft/server";
 import { displayModel, displayModelProperty, deserializeStorage, serializeStorage, prepareDisplay, isDisplayType, equalNbt, nbt, toRawText, savedOnGround, type ItemModels, type TextFormat, type NbtCompound, type NbtTag } from "@je2be/core/host";
 import { raisedBy, settleAbovePlates } from "./above-plates.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
+import { turn } from "./exact-rotation.ts";
 import { displayPitchProperty, entityRotation, javaUuidProperty } from "./entity-nbt.ts";
 import { settleItemLists } from "./item-lists.ts";
 import { summonUuid } from "./java-uuid.ts";
@@ -122,7 +123,7 @@ export function placeDisplay(dimension: string, position: {x:number; y:number; z
       if (!tag.length || tag.length >= 256 || (!entity.addTag(tag) && !entity.hasTag(tag))) throw Error("display tag was rejected");
     }
     if (rotation) {
-      entity.setRotation(rotation);
+      turn(entity, rotation);
       if (rotation.x) entity.setDynamicProperty(displayPitchProperty, rotation.x);
     }
     if (modelIds.size && typeId !== "je2be:text_display") {
