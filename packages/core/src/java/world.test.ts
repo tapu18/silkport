@@ -149,6 +149,18 @@ it("distinguishes current literal labels from legacy JSON scoreboard components 
   expect(readScoreboard(saved(3839, '{"text":"Legacy"}'))[0]?.display?.displayName).toBe("Legacy");
 });
 
+it("keeps the colors of saved objective names and reports what BE cannot show (#787)", () => {
+  const saved = (label: Record<string, NbtTag>) => readScoreboard(nbt.compound({data: nbt.compound({
+    Objectives: nbt.list("compound", [nbt.compound({Name: nbt.string("shown"), DisplayName: nbt.compound(label)})]),
+  })}))[0]!;
+  const gold = saved({text: nbt.string("順位"), color: nbt.string("gold")});
+  expect(gold.display?.displayName).toBe("§6順位");
+  expect(gold.displayLoss).toBeUndefined();
+  const underlined = saved({text: nbt.string("Line"), underlined: nbt.byte(1)});
+  expect(underlined.display?.displayName).toBe("Line");
+  expect(underlined.displayLoss).toEqual([expect.stringMatching(/^目的の表示名: .*下線/)]);
+});
+
 it("reads saved criteria and only the render types other than integer (#855)", () => {
   const objective = (name: string, fields: Record<string, string>) => nbt.compound({ Name: nbt.string(name), ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, nbt.string(v)])) });
   expect(readScoreboard(nbt.compound({ data: nbt.compound({ Objectives: nbt.list("compound", [

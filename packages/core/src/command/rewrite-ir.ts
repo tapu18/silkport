@@ -37,7 +37,7 @@ import { bedrockEntityType } from "./bedrock-command-ids.ts";
 import { isEarlierJavaRelease } from "./java-release.ts";
 import { hasBedrockDimension } from "../runtime/context.ts";
 import type { CommandIR, CommandParser, ParsedNode } from "./parser.ts";
-import { plainText, toRawText } from "../features/text/rawtext.ts";
+import { staticScoreDisplay } from "../features/score/display.ts";
 import { rewriteTextNode, rewriteTitleHead } from "../features/text/rewrite.ts";
 import { CommandSyntaxError, StringReader } from "./reader.ts";
 
@@ -521,12 +521,14 @@ const COMMANDS: Record<string, CommandHandler> = {
         }
         const display = arg(nodes, "displayName");
         if (display?.value?.kind === "text") {
-          const r = toRawText(display.value.value, { selector: rewriteSelectorString });
-          const plain = r.issues.some((i) => i.severity === "unsupported") ? undefined : plainText(r.rawtext);
+          const label = staticScoreDisplay(display.value.value);
           // 表示名の書き換えは共通の処理（rawtext）を上書きする
-          if (plain !== undefined) ed.replace(display.start, display.end, JSON.stringify(plain));
+          if (label) {
+            ed.replace(display.start, display.end, JSON.stringify(label.text));
+            for (const note of label.notes) ed.warn(note);
+          }
           else {
-            ed.warn("書式つきの表示名は BE に書けないため落とした");
+            ed.warn("動的な表示名は BE に書けないため落とした");
             const prev = criteria ?? display;
             ed.replace(prev === display ? display.start : prev.end, display.end, "");
           }
