@@ -11,6 +11,7 @@ import { dimensionOf } from "./dimension.ts";
 import { blockIs } from "./direct-reads.ts";
 import { readDisplay, spawnDisplay } from "./display.ts";
 import { readFallingBlock } from "./falling-blocks.ts";
+import { movingPart, movingPartStates } from "./moving-pistons.ts";
 import { withRememberedFacing } from "./remembered-blocks.ts";
 import { blockWriteRun, writingBlock } from "./written-blocks.ts";
 import { forgetSavedLoot } from "./saved-loot.ts";
@@ -88,6 +89,12 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       const block = dimensionOf(bedrockDimension(dimension)).getBlock({x: position[0], y: position[1], z: position[2]});
       if (!block) return {success: false, error: "block position not loaded"};
       const id = block.typeId;
+      // Whatever the table has for the block: the conditions may name only `moving_piston` (#1473).
+      const part = movingPart(block);
+      if (part) return [{kind: "block", id: "minecraft:moving_piston", states: movingPartStates(part), tag: false, get nbt() {
+        const read = attempt(() => containers.virtual(block));
+        return read.ok ? read.value : undefined;
+      }} as Block];
       const observed = block.permutation.getAllStates();
       const entry = rowsFor(id);
       const candidates: Block[] = [];

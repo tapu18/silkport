@@ -2,15 +2,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
   entity: undefined as {isValid: boolean; location: {x: number; y: number; z: number}} | undefined, elsewhere: "",
-  block: undefined as string | undefined, looks: 0,
+  block: undefined as string | undefined, looks: 0, base: "Retracted",
 }));
-vi.mock("@minecraft/server", () => ({world: {
+vi.mock("@minecraft/server", () => ({BlockPistonState: {Expanding: "Expanding", Retracting: "Retracting"}, system: {currentTick: 1}, world: {
   getEntity: () => fake.entity,
   getDimension: () => ({getBlock: () => {
     fake.looks++;
     if (fake.block === "outside") throw Error("LocationOutOfWorldBoundariesError");
     // Bedrock takes granite for stone.
-    return fake.block && {typeId: fake.block, matches: (id: string, states: {lit?: boolean} = {}) => (id === fake.block || id === "minecraft:stone" && fake.block === "minecraft:granite") && states.lit !== false};
+    const base = {location: {x: 0, y: 0, z: 0}, getComponent: () => ({state: fake.base})};
+    return fake.block && {...base, typeId: fake.block, permutation: {getState: () => 1}, offset: ({x, y, z}: {x: number; y: number; z: number}) => `${x} ${y} ${z}` === "0 -1 0" ? base : undefined, matches: (id: string, states: {lit?: boolean} = {}) => (id === fake.block || id === "minecraft:stone" && fake.block === "minecraft:granite") && states.lit !== false};
   }}),
 }}));
 vi.mock("./above-plates.ts", () => ({isRaised: () => fake.elsewhere === "plate"}));
@@ -61,4 +62,18 @@ it("answers conditions on one block with one look at it, and looks again for the
   const second = directReads.blocks();
   expect([stone(second), granite(second), fake.looks]).toEqual([false, true, 2]);
   for (const missing of [undefined, "outside"]) { fake.block = missing; expect(stone(directReads.blocks())).toBeUndefined(); }
+});
+
+it("takes the head of a piston that goes out and the base of one that comes back for a moving piston (#1473)", () => {
+  const ids = ["moving_block", "piston", "piston_arm_collision"];
+  const seen = (block: string, base: string) => {
+    Object.assign(fake, {block: `minecraft:${block}`, base});
+    const look = directReads.blocks();
+    return ids.filter(id => look("0 0 0", "overworld", 0, 0, 0, {id: `minecraft:${id}`, states: {}}));
+  };
+  const states = ["Expanding", "Expanded", "Retracting", "Retracted"];
+  expect(states.map(state => seen("piston", state))).toEqual([["piston"], ["piston"], ["moving_block"], ["piston"]]);
+  expect(states.map(state => seen("piston_arm_collision", state))).toEqual([["moving_block"], ["piston_arm_collision"], ["piston_arm_collision"], ["piston_arm_collision"]]);
+  expect(seen("moving_block", "Expanding")).toEqual(["moving_block"]);
+  expect(seen("stone", "Expanding")).toEqual([]);
 });

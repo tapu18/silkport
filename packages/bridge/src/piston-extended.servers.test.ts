@@ -120,8 +120,8 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
       // Bedrock goes through the same states. How long the redstone takes is its own.
       expect(bedrock.state[name], name).toMatch(blocked ? /^R+$/ : extended ? /^E+r+R+$/ : /^R+e+E+r+R+$/);
       const read: Record<string, string> = { e: "E", E: "E", r: "M", R: "R" };
-      // The runtime's functions judge the base as Java shows that state. A retracting base has no value.
-      expect(bedrock.judged[name], name).toBe([...bedrock.state[name]!].map(state => read[state]!.replace("M", "?")).join(""));
+      // The runtime's functions judge the base as Java shows that state (#1473).
+      expect(bedrock.judged[name], name).toBe([...bedrock.state[name]!].map(state => read[state]!).join(""));
     }
   } finally { rmSync(work, { recursive: true, force: true }); }
 }, 300_000);

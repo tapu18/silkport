@@ -1,5 +1,6 @@
 // Block arguments and placement commands (#387, #179). Server evidence: block-placement.servers.test.ts.
 import { lecternPlacement, lecternVersionReason, placesLecterns } from "../lectern/placement.ts";
+import { isPistonBlock } from "./piston.ts";
 import { testsLostFacing } from "./remembered.ts";
 import { alsoMatched } from "./shared-ids.ts";
 import { vinePart } from "./vine.ts";
@@ -83,6 +84,7 @@ const shortNames = (ids: readonly string[]): string => ids.map(id => id.replace(
  */
 export function rewriteBlockCondition(kind: "if" | "unless", position: string, v: Value<"block">, ctx: RewriteContext, ed: BlockEditor): string | undefined {
   if (!v.tag && vinePart(v.id)) return ed.unsupported(`${v.id} の先端と茎は BE で同じブロックになる。続きの有無を見るためランタイムで判定する`), undefined;
+  if (!v.tag && isPistonBlock(v.id)) return ed.unsupported(`${v.id} は、ピストンの伸縮の途中で BE と Java のブロックが違う。ランタイムで判定する`), undefined;
   if (kind === "if" && !v.tag && !v.nbt) {
     const mapped = ctx.mappings.blockPredicate(v.id, v.states);
     if (mapped.status === "inexact" && mapped.reason === "other-blocks") {
