@@ -8,6 +8,7 @@ import { applyVerdicts } from "./compatibility-verdicts.ts";
 import { attachCorpus } from "./compatibility-corpus.ts";
 import { findConfidenceDrops, formatConfidenceDropError, readServerVersions, registryVerdict, verifyRegistryEvidenceTests } from "./compatibility-registry.ts";
 import { conditionVerdicts, lootVerdicts, triggerVerdicts } from "./compatibility-conditions.ts";
+import { commandIssue, familyIssues, untrackedRows } from "./compatibility-issues.ts";
 import { runtimeEvidence, shapeEvidence, withoutEffect, type RuntimeEvidence } from "./compatibility-runtime.ts";
 import { executableShapes, executeModifiers, matchedModifiers, methods, probeShape, registries, rowKey, runtimeEvaluatesProbe, terminalShape, textActions, unknown, type Family, type Row, type Verdict } from "./compatibility-inventory.ts";
 
@@ -57,10 +58,10 @@ function add(family: Family, id: string, javaSource: string, verdict: Verdict): 
 const modifiers = executeModifiers(context.parser.root);
 const executable = executableShapes(context.parser.root);
 for (const [id, path] of executable) {
-  add("command", id, "commands.json", modifiers.has(id) ? unknown("commands.json") : probeShape(context, id, path));
+  add("command", id, "commands.json", modifiers.has(id) ? unknown("commands.json", commandIssue(id)) : probeShape(context, id, path));
 }
 for (const id of modifiers.keys()) {
-  if (!rows.has(rowKey("command", id))) add("command", id, "commands.json", unknown("commands.json"));
+  if (!rows.has(rowKey("command", id))) add("command", id, "commands.json", unknown("commands.json", commandIssue(id)));
 }
 // Only the exact grammar shapes exercised by tests that compare the runtime on BDS with Java receive runtime
 // evidence: execute modifiers of every line, and terminals the runtime evaluates itself rather than delegating to
@@ -116,7 +117,7 @@ for (const [family, verdicts] of [["loot_condition", conditionVerdicts(root, jav
 const jar = join(root, "servers", `java-${java}`, "versions", java, `server-${java}.jar`);
 for (const [family, kind] of [["click", "Click"], ["hover", "Hover"]] as const) {
   for (const id of textActions(jar, kind)) {
-    add(family, id, `${kind}Event$Action`, { method: "uninvestigated", implementation: "loss-only", loss: [`${family} action`], issue: null,
+    add(family, id, `${kind}Event$Action`, { method: "uninvestigated", implementation: "loss-only", loss: [`${family} action`], issue: familyIssues[family],
       evidence: { confidence: "unconfirmed", source: "packages/core/src/features/text/rawtext.ts", scope: "Rawtext conversion drops the event with a warning; UI replacement uninvestigated" } });
   }
 }
@@ -139,6 +140,8 @@ const corpus = values.commands && values.definitions
 const overrides = applyVerdicts(rows, values.verdicts ?? join(root, "docs/compatibility-verdicts.jsonl"));
 const outdated = [...evidenceByShape.keys()].filter(shape => rows.get(rowKey("command", shape))!.evidence.confidence === "unconfirmed");
 if (outdated.length) throw new Error(`Verdicts say "unconfirmed" for shapes compared with Java on BDS. Update or remove them: ${outdated.join("; ")}`);
+const untracked = untrackedRows(rows.values());
+if (untracked.length) throw new Error(`Uninvestigated rows need an open issue: ${untracked.join("; ")}`);
 const sorted = [...rows.keys()].sort().map(key => rows.get(key)!);
 const jsonLines = (items: readonly unknown[]) => items.map(item => JSON.stringify(item) + "\n").join("");
 const percent = (n: number, d: number) => d ? (100 * n / d).toFixed(2) + "%" : "—";
