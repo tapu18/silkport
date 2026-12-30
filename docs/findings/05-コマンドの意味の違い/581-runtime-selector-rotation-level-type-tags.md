@@ -8,4 +8,4 @@ Java 26.3 と BDS 1.26.66.1 で、`scenarios/datapack/selector-rotation-level-ty
 
 バニラタグの取得元は、Mojang 配布の版固定 `server.jar` に含まれるサーバー JAR の `data/minecraft/tags/entity_type/`（旧版では `entity_types/`）。種別 ID の確認には同じ版のデータ生成器が出力する `reports/registries.json` を使う。配布元は `tools/servers.json` と `tools/java-grammars.json` に版とハッシュを固定している。
 
-BDS 1.26.66.1 の短い Script API 試験では、`spawnEntity` で作った `minecraft:boat` と `minecraft:chest_boat` の `getComponents()` に `minecraft:variant` と `minecraft:mark_variant` がなく、`oak_boat`、`spruce_boat`、`oak_chest_boat`、`bamboo_raft`、`bamboo_chest_raft` は種別 ID として拒否された。木材別の再配置と種別の識別は #879 で追跡する。
+BDS 1.26.66.1 の短い Script API 試験では、`spawnEntity` で作った `minecraft:boat` と `minecraft:chest_boat` の `getComponents()` に `minecraft:variant` と `minecraft:mark_variant` がなく、`oak_boat`、`spruce_boat`、`oak_chest_boat`、`bamboo_raft`、`bamboo_chest_raft` は種別 ID として拒否された。木材別の再配置と種別の識別は [#879](../04-Script-API/879-boat-woods.md) で対応した。

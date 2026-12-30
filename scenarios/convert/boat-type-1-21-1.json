@@ -1,0 +1,66 @@
+{
+  "description": "Java 1.21.1 以前の boat・chest_boat は Type に木の種類を持つ。召喚と保存された個体を BE へ移しても、type=boat がどの木も選ぶ（#879）",
+  "java": {
+    "version": "1.21.1"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "gamerule doMobSpawning false",
+    "fill 2 -60 18 54 -60 46 stone",
+    "summon boat 6.5 -59 38.5 {Type:\"cherry\"}",
+    "summon boat 12.5 -59 38.5",
+    "summon chest_boat 18.5 -59 38.5 {Type:\"bamboo\"}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:made": [
+        "execute store result score #saved t if entity @e[type=boat]",
+        "execute store result score #saved.chest t if entity @e[type=chest_boat]",
+        "summon boat 6.5 -59 24.5 {Type:\"spruce\",Tags:[\"made\"]}",
+        "summon boat 12.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon chest_boat 18.5 -59 24.5 {Type:\"mangrove\",Tags:[\"made\"]}",
+        "summon chest_boat 24.5 -59 24.5",
+        "execute store result score #boat t if entity @e[type=boat]",
+        "execute store result score #chest t if entity @e[type=chest_boat]",
+        "execute store result score #made t if entity @e[tag=made]",
+        "kill @e[type=boat]",
+        "execute store result score #boat.killed t if entity @e[type=boat]",
+        "execute store result score #chest.kept t if entity @e[type=chest_boat]"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:made",
+          "alwaysActive": false
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#saved",
+    "scores.t.#chest.kept"
+  ]
+}

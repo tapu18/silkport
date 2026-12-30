@@ -30,7 +30,8 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
     // The runtime creates these another way (#964).
     for (const source of ["summon area_effect_cloud ~ ~ ~ {Tags:[a]}", "summon painting ~ ~ ~", "summon trident ~ ~ ~ {Motion:[0d,1d,0d]}",
       "summon shulker_bullet ~ ~ ~", "summon fireball ~ ~1 ~ {Tags:[a,b]}", "summon falling_block ~ ~ ~ {Time:1}", "summon small_fireball ~ ~1 ~ {Tags:[a,b]}", "summon eye_of_ender ~ ~ ~", "summon splash_potion ~ ~ ~", "summon oak_boat 1 2 3 {Rotation:[180f,0f],Tags:[a]}"]) expect(reason(source, ctx), source).toBe("core");
-    expect(reason("summon birch_boat ~ ~ ~", ctx)).toBe("host");
+    expect(reason("summon oak_boat ~ ~ ~", ctx)).toBe("host");
+    expect(reason("summon birch_boat ~ ~ ~", ctx)).toBe("core");
     // This context maps no item.
     expect(reason("summon item ~ ~ ~ {Item:{id:\"minecraft:stone\",count:1}}", ctx)).toBe("item");
   });

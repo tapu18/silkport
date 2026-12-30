@@ -10,7 +10,7 @@
 | --- | --- |
 | 専用の代替エンティティで召喚・再配置する | `block_display`、`interaction`、`item_display`、`mannequin`、`marker`、`text_display` |
 | BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない | `area_effect_cloud`、`breeze_wind_charge`、`dragon_fireball`、`ender_pearl`、`eye_of_ender`、`falling_block`、`fireball`、`glow_item_frame`、`item`、`item_frame`、`lingering_potion`、`llama_spit`、`painting`、`shulker_bullet`、`small_fireball`、`trident`、`wither_skull` |
-| オークのボートとして召喚する（オーク以外は警告あり）。セレクタの `type=` には使えず、保存済みの個体は再配置しない | `acacia_boat`、`acacia_chest_boat`、`bamboo_chest_raft`、`bamboo_raft`、`birch_boat`、`birch_chest_boat`、`cherry_boat`、`cherry_chest_boat`、`dark_oak_boat`、`dark_oak_chest_boat`、`jungle_boat`、`jungle_chest_boat`、`mangrove_boat`、`mangrove_chest_boat`、`oak_boat`、`oak_chest_boat`、`pale_oak_boat`、`pale_oak_chest_boat`、`poplar_boat`、`poplar_chest_boat`、`spruce_boat`、`spruce_chest_boat` |
+| 同じ木の BE のボートになる。セレクタの `type=` は木の種類まで見分ける。プレイヤーやディスペンサーが置いたボートはオークとして扱う（警告 `CHAIN_BOAT_SELECTOR`・`DP_BOAT_SELECTOR`） | `acacia_boat`、`acacia_chest_boat`、`bamboo_chest_raft`、`bamboo_raft`、`birch_boat`、`birch_chest_boat`、`cherry_boat`、`cherry_chest_boat`、`dark_oak_boat`、`dark_oak_chest_boat`、`jungle_boat`、`jungle_chest_boat`、`mangrove_boat`、`mangrove_chest_boat`、`oak_boat`、`oak_chest_boat`、`pale_oak_boat`、`pale_oak_chest_boat`、`poplar_boat`、`poplar_chest_boat`、`spruce_boat`、`spruce_chest_boat` |
 | BE に種類はあるが、`summon` で召喚できない | `fishing_bobber`、`ominous_item_spawner`、`player` |
 | BE に対応する種類がない（セレクタの `type=` にも使えない） | `furnace_minecart`、`giant`、`illusioner`、`spawner_minecart`、`spectral_arrow` |
 | 召喚できる | 上記以外 |
@@ -338,7 +338,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 
 この表の 5 種類のあるマスには、Java と同じくブロックを置ける。`marker`・表示の向こうのボタンも押せる（[実測](../findings/04-Script-API/1816-press-and-place.md)）。どちらも擬似プレイヤーでの結果で、実クライアントは未確認。ワールドの下（下限より 16 ブロックを超えて下）にいる個体は、BE では 16 ブロック下に留め、コマンドには Java の座標で答える。BE のコマンドのまま動く行は、留めた座標で見る。
 
-この 5 種類は、`kill @s` の後も同じ関数の中では Java と同じく `@s` として使える（`marker`・`interaction`・`text_display` で実測）。ただし、間に BE のコマンドのまま動く `@e`・`@n`・`@r` の行（`effect` など）があると、その後の `@s` は見つからない。スコアは消えない（[#1162](https://github.com/tapu18/silkport/issues/1162)）。`kill` の後の `tp` は、Java と同じく成功するが動かさない（[実測](../findings/04-Script-API/1844-killed-executor-tp.md)）。
+この 5 種類は、`kill @s` の後も同じ関数の中では Java と同じく `@s` として使える（`marker`・`interaction`・`text_display` で実測）。ただし、間に BE のコマンドのまま動く `@e`・`@n`・`@r` の行（`effect` など）があると、その後の `@s` は見つからない。スコアは Java と同じく `kill` で消える。ただし、`kill` の後の行で `@s` に書いたスコアは、Java では残り続けるが、BE では関数の後に消える（[実測](../findings/05-コマンドの意味の違い/1162-score-ended-entities.md)）。`kill` の後の `tp` は、Java と同じく成功するが動かさない（[実測](../findings/04-Script-API/1844-killed-executor-tp.md)）。
 
 次の場面では、Java なら何も起きないが、BE では代わりのエンティティが世界に関わる（[実測](../findings/04-Script-API/1768-stand-in-contact.md)）。警告は出ない。
 

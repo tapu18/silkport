@@ -29,8 +29,9 @@ export { bedrockTemplate, structureName, templateMirror, templateRotation, type 
 export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateFrameStructures, type TemplatePainting } from "./features/block_nbt/template-contents.ts";
 export { frameAngles, frameLooks, frameSelectorWarnings, frameStructureId, isFrameType, plainFrameItem, selectsUntaggedFrames, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export { legacyParts } from "./features/loot/legacy-tag.ts";
-export { summonableCopies, isSpecialSummon, itemStack, losesAdventureUse, prepareFallingBlocks, summonStructures, summonsType, type SavedItem } from "./features/entity/special-summon.ts";
-export { boatWarning, summonBoat, summonShapeErrors, summonInitial as prepareSummon, type SummonInitial } from "./features/entity/summon.ts";
+export { summonableCopies, isSpecialSummon, itemStack, losesAdventureUse, boatStructures, prepareFallingBlocks, summonStructures, summonsType, type SavedItem } from "./features/entity/special-summon.ts";
+export { summonShapeErrors, summonInitial as prepareSummon, type SummonInitial } from "./features/entity/summon.ts";
+export { bedrockBodyType, boatOf, boatSelectorWarnings, type Boat, type BoatWood } from "./features/entity/boat.ts";
 export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, type PaintingFacing } from "./features/entity/painting.ts";
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
 

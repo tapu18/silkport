@@ -14,6 +14,7 @@ import { potionEffects, type PotionEffect } from "../item/potion.ts";
 import { updateEntityField, type EntityField, type EntityFieldUpdate } from "../entity_nbt/fields.ts";
 import { bannerData } from "../item/banner.ts";
 import { componentStackSpec, lossWarnings, type Losses, type StackSpec } from "../item/components.ts";
+import { boatOf, boatWoods, isWoodenBoat, javaBoatType, type Boat, type BoatWood } from "./boat.ts";
 import { frameLooks, isFrameType, type FrameSpec } from "./frame.ts";
 import { paintingSize, paintingStructures, type PaintingFacing } from "./painting.ts";
 
@@ -38,7 +39,7 @@ export interface FallState {
   breaks?: true;
 }
 type Kind = {kind: "item"; /** Java accepts an item without a stack, but it never appears. */ stack?: StackSpec; fields: EntityFieldUpdate} | {kind: "painting"; variant: string; facing: PaintingFacing}
-  | {kind: "cloud"; cloud: CloudState} | {kind: "projectile"} | {kind: "potion"; effects: PotionEffect[]} | {kind: "falling"; fall: FallState} | {kind: "frame"; frame: FrameSpec};
+  | {kind: "cloud"; cloud: CloudState} | {kind: "projectile"} | {kind: "potion"; effects: PotionEffect[]} | {kind: "falling"; fall: FallState} | {kind: "frame"; frame: FrameSpec} | {kind: "boat"; wood: BoatWood};
 /** A dropped item of the Java world (#1201). */
 export interface SavedItem {
   /** The stack with its Bedrock ID. `components` are its `customData` and `compared`, serialized. */
@@ -248,6 +249,15 @@ export function prepareSpecialSummon(ir: CommandIR | undefined, type: string, so
   return done({kind: "projectile"});
 }
 
+/** A boat of another wood than oak, or one of Java 1.21.1 or earlier, whose `Type` is its wood. Oak is what Bedrock summons by itself. */
+export function prepareBoat(type: string, source: NbtTag): Omit<PreparedSpecial, "special"> & Partial<Pick<PreparedSpecial, "special">> | undefined {
+  const boat = boatOf(type, source);
+  if (!boat) return;
+  const handled = new Set(isWoodenBoat(type) ? [] : ["Type"]);
+  // The caller takes one without `special` as an ordinary summon.
+  return {...(boat.wood !== "oak" && {special: {kind: "boat", wood: boat.wood}}), handled, warnings: []};
+}
+
 /** Why the item of a `summon item` or `summon item_frame` has no Bedrock counterpart. */
 export function summonItemRejection(ir: CommandIR, mappings: MappingLookup | undefined): string | undefined {
   const entity = ir.command?.nodes[0]?.value, node = ir.command?.nodes.find(node => node.value?.kind === "nbt")?.value;
@@ -266,13 +276,16 @@ export const fallingStructureId = ({id, states}: BedrockBlockState): string =>
   summonStructureId("falling_block") + [id.replace(/^minecraft:/, ""), ...Object.entries(states).sort(([a], [b]) => a < b ? -1 : 1).map(([key, value]) => `${key}-${value}`)]
     .map(part => "." + part.replace(/[^a-z0-9_-]/g, "_")).join("");
 
-function summonStructure(type: string, block?: BedrockBlockState): Uint8Array {
+export const boatStructureId = (type: string, wood: BoatWood): string => `${summonStructureId(type)}.${wood}`;
+
+function summonStructure(type: string, block?: BedrockBlockState, variant?: number): Uint8Array {
   const floats = (values: number[]) => nbt.list("float", values.map(nbt.float));
   return buildMcstructure({size: [1, 1, 1], blocks: [], fillAir: false, entities: [nbt.compound({
     identifier: nbt.string("minecraft:" + type), Pos: floats([0.5, 0.5, 0.5]), Rotation: floats([0, 0]), Motion: floats([0, 0, 0]),
     Tags: nbt.list("string", []), definitions: nbt.list("string", []), UniqueID: {type: "long", value: -4294967296n}, internalComponents: nbt.compound({}),
     // Without these Bedrock removes a cloud after 2 ticks. The runtime ends it.
     ...(type === "area_effect_cloud" && {InitialRadius: nbt.float(3), Radius: nbt.float(3), Duration: nbt.int(2147483647)}),
+    ...(variant !== undefined && {Variant: nbt.int(variant)}),
     ...(block && {Time: nbt.byte(1), FallingBlock: nbt.compound({name: nbt.string(block.id), version: nbt.int(DEFAULT_BLOCK_VERSION), states: nbt.compound(Object.fromEntries(
       Object.entries(block.states).map(([key, value]) => [key, typeof value === "string" ? nbt.string(value) : typeof value === "boolean" ? nbt.byte(value ? 1 : 0) : nbt.int(value)])))})}),
   })]});
@@ -285,9 +298,17 @@ export function summonsType(text: string): (id: string) => boolean {
   return id => names.has("$(") || names.has(id.slice("minecraft:".length)) || potions.has(id) && names.has("potion");
 }
 
+/** One structure per wood. Bedrock makes oak boats without one. */
+export const boatStructures = (boats: Iterable<Boat>): [string, Uint8Array][] => [...boats].filter(({wood}) => wood !== "oak")
+  .map(({type, wood}) => [boatStructureId(type, wood), summonStructure(type, undefined, boatWoods.indexOf(wood))]);
+/** The boats that the texts can summon. The wood of a type without one is in its NBT. */
+const summonedBoats = (needs: (id: string) => boolean): Boat[] => (["boat", "chest_boat"] as const).flatMap(type => boatWoods.map((wood): Boat => ({type, wood})))
+  .filter(boat => needs(`minecraft:${boat.type}`) || needs(javaBoatType(boat)));
+
 /** The structures that the `summon` commands in a text of commands need. `blocks` are those that `prepareFallingBlocks` attached. */
 export function summonStructures(text: string, blocks: Iterable<BedrockBlockState> = []): [string, Uint8Array][] {
   const needs = summonsType(text);
   return [...needs(painting) ? paintingStructures() : [], ...[...structureTypes].flatMap(([java, type]) => needs(java) ? [[summonStructureId(type), summonStructure(type)] as [string, Uint8Array]] : []),
+    ...boatStructures(summonedBoats(needs)),
     ...needs(falling) ? [sand, ...blocks].map(block => [fallingStructureId(block), summonStructure("falling_block", block)] as [string, Uint8Array]) : []];
 }

@@ -28,6 +28,9 @@ export const bundlesListOne = (dataVersion: number | undefined): boolean => data
  */
 export const lowInteractionEyes = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
 
+/** Whether every boat is a `boat` or `chest_boat` with its wood in `Type`: up to Java 1.21.1 (#879). */
+export const singleBoatType = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
+
 /**
  * Whether containers are locked by `Lock`, the name of an item, instead of the predicate in `lock`: up to Java 1.21.1
  * (#1089, poc/container-lock).

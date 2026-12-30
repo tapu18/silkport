@@ -1,5 +1,7 @@
 import { world, type Dimension, type Entity } from "@minecraft/server";
-import { deserializeStorage, fallingStructureId, isSummonableCopy, paintingBlock, summonStructureId, type Position, type SavedItem, type SpecialSummon, type StackSpec } from "@je2be/core/host";
+import { deserializeStorage, fallingStructureId, isSummonableCopy, paintingBlock, type Position, type SavedItem, type SpecialSummon, type StackSpec } from "@je2be/core/host";
+import { spawnBoat } from "./boats.ts";
+import { placeStructure } from "./place-structure.ts";
 import { startCloud } from "./clouds.ts";
 import { startItemAge } from "./dropped-item.ts";
 import { spawnFrame } from "./frames.ts";
@@ -24,16 +26,6 @@ function dropItem(dimension: Dimension, position: Position, spec: StackSpec, ite
   return dimension.spawnItem(stack, vector(position));
 }
 
-/** Bedrock places a structure at whole blocks, so the entity moves to the exact point in the same tick. */
-function placeStructure(dimension: Dimension, position: Position, type: string, structure = summonStructureId(type)): Entity {
-  const block = vector(paintingBlock(position)), near = {type: `minecraft:${type}`, location: block, maxDistance: 3};
-  const before = new Set(dimension.getEntities(near).map(entity => entity.id));
-  world.structureManager.place(structure, dimension, block, {includeBlocks: false});
-  const placed = dimension.getEntities(near).find(entity => !before.has(entity.id));
-  if (!placed) throw Error(`Bedrock did not place ${type}`);
-  return placed;
-}
-
 /** Create a type that Bedrock's `summon` refuses (#964), or nothing for an item without a stack. `type` is its Bedrock ID. */
 export function spawnSpecial(dimension: Dimension, position: Position, type: string, special: SpecialSummon, tags: readonly string[], itemIds: ReadonlyMap<string, string>): Entity | undefined {
   if (special.kind === "item" && !special.stack) return;
@@ -43,6 +35,7 @@ export function spawnSpecial(dimension: Dimension, position: Position, type: str
     if (!painting) throw Error(`Bedrock dropped the painting ${variant} at ${position.join(" ")}: it needs a wall and free space`);
     return painting;
   }
+  if (special.kind === "boat") return spawnBoat(dimension, position, type, special.wood);
   if (special.kind === "frame") {
     const {frame} = special;
     return spawnFrame(dimension, position, type, frame, frame.shown && stackOf(frame.shown.stack, itemIds));
