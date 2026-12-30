@@ -435,7 +435,7 @@ const COMMANDS: Record<string, CommandHandler> = {
   },
   clone: (nodes, _head, ctx, ed) => rewriteClone(nodes, ctx, ed),
   playsound: (_nodes, _head, ctx, ed, ir) => {
-    rewriteSound(ir, (id) => ctx.mappings.sound(id), ed);
+    rewriteSound(ir, (id) => ctx.mappings.sound(id), ed, (id) => ctx.mappings.soundAdjustment(id));
   },
   particle: (nodes, _head, ctx, ed) => {
     const name = arg(nodes, "name");

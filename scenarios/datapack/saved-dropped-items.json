@@ -1,0 +1,216 @@
+{
+  "description": "ワールドと構造物に保存された落下アイテムを、中身・Age・PickupDelay・タグ・速度・所有者・UUID のスコアとともに再配置し、再起動の後も Java と照合する（#1201）",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add t dummy",
+    "scoreboard objectives add v dummy",
+    "scoreboard objectives add p dummy",
+    "team add red",
+    "fill 0 -60 0 63 -60 63 stone",
+    "fill 14 -56 18 14 -48 22 stone",
+    "summon item 4.5 -50 4.5 {Tags:[\"it\",\"pin\"],UUID:[I;1,2,3,4],CustomName:\"Pinned\",NoGravity:1b,Age:-32768s,PickupDelay:32767s,Item:{id:\"minecraft:clock\",count:3,components:{\"minecraft:custom_data\":{key:7,list:[1,2]},\"minecraft:custom_model_data\":{strings:[\"dial\"]}}}}",
+    "summon item 4.5 -50 12.5 {Tags:[\"it\",\"fall\"],Age:4000s,PickupDelay:600s,Motion:[0.2d,0.1d,0.1d],Owner:[I;5,6,7,8],Thrower:[I;9,10,11,12],Item:{id:\"minecraft:stone\",count:5}}",
+    "summon item 10.5 -50 20.5 {Tags:[\"it\",\"glide\"],NoGravity:1b,Motion:[0.2d,0d,0d],Item:{id:\"minecraft:snowball\",count:1}}",
+    "summon item 24.5 -59 4.5 {Tags:[\"it\",\"sword\"],Item:{id:\"minecraft:iron_sword\",count:1,components:{\"minecraft:damage\":9}}}",
+    "summon item 30.5 -59 4.5 {Tags:[\"it\",\"one\"],Age:-32768s,PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+    "summon item 32.5 -59 4.5 {Tags:[\"it\",\"two\"],Age:-32768s,PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+    "summon item 50.5 -59 4.5 {Tags:[\"near\"],Age:-32768s,PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+    "summon item 50.5 -59 4.5 {Tags:[\"near\"],Age:-32768s,PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+    "summon item 36.5 -59 4.5 {Tags:[\"it\",\"old\"],Age:5900s,PickupDelay:32767s,Item:{id:\"minecraft:stick\",count:1}}",
+    "summon item 42.5 -59 4.5 {Tags:[\"it\",\"banner\"],Item:{id:\"minecraft:red_banner\",count:2}}",
+    "scoreboard players set @e[tag=pin,limit=1] p 21",
+    "scoreboard players set @e[tag=fall,limit=1] p -4",
+    "team join red @e[tag=pin,limit=1]",
+    "setblock 8 -60 40 structure_block[mode=load]{mode:\"LOAD\",name:\"probe:items\",posX:0,posY:3,posZ:0,sizeX:3,sizeY:3,sizeZ:3,rotation:\"NONE\",mirror:\"NONE\",ignoreEntities:0b}",
+    "setblock 24 -60 40 structure_block[mode=load]{mode:\"LOAD\",name:\"probe:items\",posX:0,posY:3,posZ:0,sizeX:3,sizeY:3,sizeZ:3,rotation:\"CLOCKWISE_90\",mirror:\"NONE\",ignoreEntities:0b}"
+  ],
+  "datapack": {
+    "structures": {
+      "probe:items": "{DataVersion:5023,size:[3,3,3],palette:[{id:\"minecraft:air\"}],blocks:[{pos:[0,0,0],state:0}],entities:[{pos:[0.5d,1.0d,0.5d],blockPos:[0,1,0],nbt:{id:\"minecraft:item\",Tags:[\"room\",\"r.pin\"],Age:-32768s,PickupDelay:32767s,NoGravity:1b,Health:5s,Item:{id:\"minecraft:clock\",count:2,components:{\"minecraft:custom_data\":{room:1}}}}},{pos:[1.5d,1.0d,1.5d],blockPos:[1,1,1],nbt:{id:\"minecraft:item\",Tags:[\"room\",\"r.move\"],Age:100s,PickupDelay:32767s,NoGravity:1b,Motion:[0.1d,0.0d,0.0d],Health:5s,Item:{id:\"minecraft:snowball\",count:4}}}]}"
+    },
+    "functions": {
+      "t:first": [
+        "data modify storage t:o a.pin set from entity @e[tag=pin,limit=1] Item",
+        "data modify storage t:o a.sword set from entity @e[tag=sword,limit=1] Item",
+        "data modify storage t:o a.one set from entity @e[tag=one,limit=1] Item",
+        "data modify storage t:o a.two set from entity @e[tag=two,limit=1] Item",
+        "data modify storage t:o a.banner set from entity @e[tag=banner,limit=1] Item",
+        "execute store result score #a.pin.age t run data get entity @e[tag=pin,limit=1] Age",
+        "execute store result score #a.pin.delay t run data get entity @e[tag=pin,limit=1] PickupDelay",
+        "execute store result score #a.one.age t run data get entity @e[tag=one,limit=1] Age",
+        "execute store result score #a.one.delay t run data get entity @e[tag=one,limit=1] PickupDelay",
+        "execute store result score #a.two.age t run data get entity @e[tag=two,limit=1] Age",
+        "execute store result score #a.two.delay t run data get entity @e[tag=two,limit=1] PickupDelay",
+        "execute store result score #a.pin.x t run data get entity @e[tag=pin,limit=1] Pos[0] 100",
+        "execute store result score #a.pin.y t run data get entity @e[tag=pin,limit=1] Pos[1] 100",
+        "execute store result score #a.pin.z t run data get entity @e[tag=pin,limit=1] Pos[2] 100",
+        "execute store result score #a.one.x t run data get entity @e[tag=one,limit=1] Pos[0] 100",
+        "execute store result score #a.one.y t run data get entity @e[tag=one,limit=1] Pos[1] 100",
+        "execute store result score #a.one.z t run data get entity @e[tag=one,limit=1] Pos[2] 100",
+        "execute store result score #a.two.x t run data get entity @e[tag=two,limit=1] Pos[0] 100",
+        "execute store result score #a.two.y t run data get entity @e[tag=two,limit=1] Pos[1] 100",
+        "execute store result score #a.two.z t run data get entity @e[tag=two,limit=1] Pos[2] 100",
+        "execute store result score #a.glide.x t run data get entity @e[tag=glide,limit=1] Pos[0] 100",
+        "execute store result score #a.glide.y t run data get entity @e[tag=glide,limit=1] Pos[1] 100",
+        "execute store result score #a.glide.z t run data get entity @e[tag=glide,limit=1] Pos[2] 100",
+        "execute store result score #a.fall.x t run data get entity @e[tag=fall,limit=1] Pos[0] 100",
+        "execute store result score #a.fall.y t run data get entity @e[tag=fall,limit=1] Pos[1] 100",
+        "execute store result score #a.fall.z t run data get entity @e[tag=fall,limit=1] Pos[2] 100",
+        "execute store result score #a.pin.gravity t run data get entity @e[tag=pin,limit=1] NoGravity",
+        "execute store result score #a.pin.points t run scoreboard players get @e[tag=pin,limit=1] p",
+        "execute store result score #a.fall.points t run scoreboard players get @e[tag=fall,limit=1] p",
+        "execute store success score #a.pin.team t if entity @e[type=item,tag=pin,team=red]",
+        "execute store success score #a.pin.name t if entity @e[type=item,name=Pinned]",
+        "execute store success score #a.pin.nbt t if entity @e[type=item,nbt={Item:{id:\"minecraft:clock\",components:{\"minecraft:custom_data\":{key:7}}}}]",
+        "data modify storage t:o a.owner set from entity @e[tag=fall,limit=1] Owner",
+        "data modify storage t:o a.thrower set from entity @e[tag=fall,limit=1] Thrower",
+        "execute store result score #a.items t if entity @e[type=item,tag=it]",
+        "execute store result score #a.near t if entity @e[tag=near]",
+        "execute store result score #v v run data get entity @e[tag=fall,limit=1] Age",
+        "execute store success score #a.fall.age t if score #v v matches 4040..4300",
+        "execute store result score #v v run data get entity @e[tag=fall,limit=1] PickupDelay",
+        "execute store success score #a.fall.delay t if score #v v matches 300..560",
+        "execute store success score #a.old t if entity @e[tag=old]"
+      ],
+      "t:late": [
+        "execute store success score #l.old t if entity @e[tag=old]"
+      ],
+      "t:again": [
+        "data modify storage t:o b.pin set from entity @e[tag=pin,limit=1] Item",
+        "data modify storage t:o b.sword set from entity @e[tag=sword,limit=1] Item",
+        "data modify storage t:o b.one set from entity @e[tag=one,limit=1] Item",
+        "data modify storage t:o b.two set from entity @e[tag=two,limit=1] Item",
+        "data modify storage t:o b.banner set from entity @e[tag=banner,limit=1] Item",
+        "execute store result score #b.pin.age t run data get entity @e[tag=pin,limit=1] Age",
+        "execute store result score #b.pin.delay t run data get entity @e[tag=pin,limit=1] PickupDelay",
+        "execute store result score #b.one.age t run data get entity @e[tag=one,limit=1] Age",
+        "execute store result score #b.one.delay t run data get entity @e[tag=one,limit=1] PickupDelay",
+        "execute store result score #b.two.age t run data get entity @e[tag=two,limit=1] Age",
+        "execute store result score #b.two.delay t run data get entity @e[tag=two,limit=1] PickupDelay",
+        "execute store result score #b.pin.x t run data get entity @e[tag=pin,limit=1] Pos[0] 100",
+        "execute store result score #b.pin.y t run data get entity @e[tag=pin,limit=1] Pos[1] 100",
+        "execute store result score #b.pin.z t run data get entity @e[tag=pin,limit=1] Pos[2] 100",
+        "execute store result score #b.one.x t run data get entity @e[tag=one,limit=1] Pos[0] 100",
+        "execute store result score #b.one.y t run data get entity @e[tag=one,limit=1] Pos[1] 100",
+        "execute store result score #b.one.z t run data get entity @e[tag=one,limit=1] Pos[2] 100",
+        "execute store result score #b.two.x t run data get entity @e[tag=two,limit=1] Pos[0] 100",
+        "execute store result score #b.two.y t run data get entity @e[tag=two,limit=1] Pos[1] 100",
+        "execute store result score #b.two.z t run data get entity @e[tag=two,limit=1] Pos[2] 100",
+        "execute store result score #b.glide.x t run data get entity @e[tag=glide,limit=1] Pos[0] 100",
+        "execute store result score #b.glide.y t run data get entity @e[tag=glide,limit=1] Pos[1] 100",
+        "execute store result score #b.glide.z t run data get entity @e[tag=glide,limit=1] Pos[2] 100",
+        "execute store result score #b.fall.x t run data get entity @e[tag=fall,limit=1] Pos[0] 100",
+        "execute store result score #b.fall.y t run data get entity @e[tag=fall,limit=1] Pos[1] 100",
+        "execute store result score #b.fall.z t run data get entity @e[tag=fall,limit=1] Pos[2] 100",
+        "execute store result score #b.pin.gravity t run data get entity @e[tag=pin,limit=1] NoGravity",
+        "execute store result score #b.pin.points t run scoreboard players get @e[tag=pin,limit=1] p",
+        "execute store result score #b.fall.points t run scoreboard players get @e[tag=fall,limit=1] p",
+        "execute store success score #b.pin.team t if entity @e[type=item,tag=pin,team=red]",
+        "execute store success score #b.pin.name t if entity @e[type=item,name=Pinned]",
+        "execute store success score #b.pin.nbt t if entity @e[type=item,nbt={Item:{id:\"minecraft:clock\",components:{\"minecraft:custom_data\":{key:7}}}}]",
+        "data modify storage t:o b.owner set from entity @e[tag=fall,limit=1] Owner",
+        "data modify storage t:o b.thrower set from entity @e[tag=fall,limit=1] Thrower",
+        "execute store result score #b.items t if entity @e[type=item,tag=it]",
+        "execute store result score #b.near t if entity @e[tag=near]"
+      ],
+      "t:load_n": [
+        "setblock 8 -59 40 redstone_block",
+        "execute store result score #n.now t if entity @e[tag=room,tag=!seen]",
+        "setblock 8 -59 40 air",
+        "tag @e[tag=room,tag=!seen] add n",
+        "tag @e[tag=n,tag=r.pin] add n.pin",
+        "tag @e[tag=n,tag=r.move] add n.move",
+        "tag @e[tag=n] add seen",
+        "data modify storage t:o n.pin set from entity @e[tag=n.pin,limit=1] Item",
+        "data modify storage t:o n.move set from entity @e[tag=n.move,limit=1] Item",
+        "execute store result score #n.pin.age t run data get entity @e[tag=n.pin,limit=1] Age",
+        "execute store result score #n.pin.delay t run data get entity @e[tag=n.pin,limit=1] PickupDelay",
+        "execute store result score #n.move.age t run data get entity @e[tag=n.move,limit=1] Age",
+        "execute store result score #n.move.mx t run data get entity @e[tag=n.move,limit=1] Motion[0] 100",
+        "execute store result score #n.move.my t run data get entity @e[tag=n.move,limit=1] Motion[1] 100",
+        "execute store result score #n.move.mz t run data get entity @e[tag=n.move,limit=1] Motion[2] 100",
+        "execute store result score #n.n.pin.x t run data get entity @e[tag=n.pin,limit=1] Pos[0] 100",
+        "execute store result score #n.n.pin.y t run data get entity @e[tag=n.pin,limit=1] Pos[1] 100",
+        "execute store result score #n.n.pin.z t run data get entity @e[tag=n.pin,limit=1] Pos[2] 100",
+        "execute store result score #n.n.move.x t run data get entity @e[tag=n.move,limit=1] Pos[0] 100",
+        "execute store result score #n.n.move.y t run data get entity @e[tag=n.move,limit=1] Pos[1] 100",
+        "execute store result score #n.n.move.z t run data get entity @e[tag=n.move,limit=1] Pos[2] 100"
+      ],
+      "t:load_c": [
+        "setblock 24 -59 40 redstone_block",
+        "execute store result score #c.now t if entity @e[tag=room,tag=!seen]",
+        "setblock 24 -59 40 air",
+        "tag @e[tag=room,tag=!seen] add c",
+        "tag @e[tag=c,tag=r.pin] add c.pin",
+        "tag @e[tag=c,tag=r.move] add c.move",
+        "tag @e[tag=c] add seen",
+        "data modify storage t:o c.pin set from entity @e[tag=c.pin,limit=1] Item",
+        "data modify storage t:o c.move set from entity @e[tag=c.move,limit=1] Item",
+        "execute store result score #c.pin.age t run data get entity @e[tag=c.pin,limit=1] Age",
+        "execute store result score #c.pin.delay t run data get entity @e[tag=c.pin,limit=1] PickupDelay",
+        "execute store result score #c.move.age t run data get entity @e[tag=c.move,limit=1] Age",
+        "execute store result score #c.move.mx t run data get entity @e[tag=c.move,limit=1] Motion[0] 100",
+        "execute store result score #c.move.my t run data get entity @e[tag=c.move,limit=1] Motion[1] 100",
+        "execute store result score #c.move.mz t run data get entity @e[tag=c.move,limit=1] Motion[2] 100",
+        "execute store result score #c.c.pin.x t run data get entity @e[tag=c.pin,limit=1] Pos[0] 100",
+        "execute store result score #c.c.pin.y t run data get entity @e[tag=c.pin,limit=1] Pos[1] 100",
+        "execute store result score #c.c.pin.z t run data get entity @e[tag=c.pin,limit=1] Pos[2] 100",
+        "execute store result score #c.c.move.x t run data get entity @e[tag=c.move,limit=1] Pos[0] 100",
+        "execute store result score #c.c.move.y t run data get entity @e[tag=c.move,limit=1] Pos[1] 100",
+        "execute store result score #c.c.move.z t run data get entity @e[tag=c.move,limit=1] Pos[2] 100"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "ticks": 60
+    },
+    {
+      "run": "function t:first"
+    },
+    {
+      "run": "function t:load_n"
+    },
+    {
+      "run": "function t:load_c"
+    },
+    {
+      "ticks": 60
+    },
+    {
+      "run": "function t:late"
+    },
+    {
+      "run": "kill @e[tag=room]"
+    },
+    {
+      "restart": true
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "run": "function t:again"
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "t"
+    ],
+    "storage": [
+      "t:o"
+    ],
+    "entityTags": [
+      "it"
+    ]
+  },
+  "knownDiffs": {
+    "scores.t.#a.near": "BE は、Java ではまとまらない同じ落下アイテムを 1 体にまとめる（#2022）",
+    "scores.t.#b.near": "BE は、Java ではまとまらない同じ落下アイテムを 1 体にまとめる（#2022）"
+  },
+  "requiredObservations": [
+    "scores.t",
+    "storage.t:o"
+  ]
+}
