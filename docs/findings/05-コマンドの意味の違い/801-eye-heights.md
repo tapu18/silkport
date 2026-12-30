@@ -45,7 +45,7 @@ Java の `facing` は、正確な atan2 を float にした値と違う。256 �
 - `scenarios/datapack/eye-heights`：20 種類（幼体 4 つを含む）と立ったプレイヤーで、目の Y（1000 倍の整数）と `facing entity … eyes` の向き（100 倍の整数）が Java 26.3 と BDS で一致した。3 回続けて通った
 - `scenarios/datapack/spectate`：牛の既知差分なしで通った
 - `packages/bridge/src/facing-angle.data.test.ts`、`packages/runtime-host/src/eye-height.test.ts`：記録との突き合わせ
-- `scenarios/datapack/execute-extra`：防具立てへの `eyes` のピッチは、marker から読み戻すと BE が -17.44384765625、Java が -17.443849563598633 で、差は 2e-6 度。ヨーは -45 と -45.000003814697266。同じ操作を BDS なしで中核だけで動かすと Java の記録と完全に一致する（`runtime-context-ir.data.test.ts`）ので、差は計算の後、BDS の marker に向きを書いて読む間に生じている。#803 と同じ種類の差
+- `scenarios/datapack/execute-extra`：防具立てへの `eyes` のピッチは、marker から読み戻すと BE が -17.44384765625、Java が -17.443849563598633 で、差は 2e-6 度。ヨーは -45 と -45.000003814697266。同じ操作を BDS なしで中核だけで動かすと Java の記録と完全に一致する（`runtime-context-ir.data.test.ts`）ので、差は計算の後、BDS の marker に向きを書いて読む間に生じていた。#803 で一致した（[実測](../04-Script-API/803-rotation-precision.md)）
 
 ## 検証範囲の限界
 
