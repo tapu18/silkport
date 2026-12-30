@@ -13,16 +13,18 @@ import type { MappingLookup } from "../../mappings/mappings.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { convertedBoolean, number, object, resourceId } from "../../runtime/predicate-json.ts";
 import { predicateProblems, readPredicate, type Predicate } from "../../runtime/predicates.ts";
-import { componentBlocks, stackSpec } from "../item/components.ts";
+import { componentBlocks, lossWarnings, stackSpec } from "../item/components.ts";
+import { bedrockEnchantments } from "../item/enchantments.ts";
 import { parseText } from "../item/name.ts";
 import { isDynamicText, sampleText } from "../text/nbt-text.ts";
+import { defaultEnchantments, namedEnchantments, possibleEnchantments } from "./enchant.ts";
 import { legacyParts } from "./legacy-tag.ts";
 import type { ListMode, LootEntry, LootFraction, LootFunction, LootNumber, LootPool, LootTable, LootText } from "./table.ts";
 
 /** Entry types and functions the runtime evaluates. */
 export const runtimeLootEntries = ["item", "empty", "loot_table", "alternatives", "group", "sequence"] as const;
 export const runtimeLootFunctions = [
-  "set_count", "set_components", "set_custom_data", "set_name", "set_lore", "set_nbt", "set_written_book_pages", "set_enchantments", "set_damage",
+  "set_count", "set_components", "set_custom_data", "set_name", "set_lore", "set_nbt", "set_written_book_pages", "set_enchantments", "enchant_randomly", "enchant_with_levels", "set_damage",
   "set_custom_model_data", "apply_bonus", "explosion_decay", "enchanted_count_increase",
 ] as const;
 /** Functions that change nothing for `loot … loot`, which has no tool, explosion or attacker (measured on Java 26.3, #1012). */
@@ -316,6 +318,30 @@ class Reader {
     return [{kind: "enchant", levels, ...(this.isTrue(o.add) && {add: true})}];
   }
 
+  /** `enchant_randomly` and `enchant_with_levels` (#1040). */
+  private randomEnchantments(id: string | undefined, o: Record<string, unknown>, type: string): LootFunction[] {
+    const old = isEarlierJavaRelease(this.version, "1.21"), leveled = type === "minecraft:enchant_with_levels";
+    const levels = leveled ? this.number(o.levels, "エンチャントのレベル") : 0;
+    if (levels === undefined) return [];
+    const raw = old ? leveled ? undefined : o.enchantments : o.options, names = typeof raw === "string" ? [raw] : raw;
+    if (names !== undefined && !(Array.isArray(names) && names.every(name => typeof name === "string"))) throw Error("invalid enchantments");
+    // Java before 1.21 reads an empty list like none, and does not ask whether a named enchantment fits.
+    const named = names && (names.length || !old) ? names as string[] : undefined;
+    const options = named ? [...new Set(named.flatMap(name => {
+      const found = namedEnchantments(name, this.version);
+      if (!found) this.problems.add(`エンチャントの候補 ${name} はデータパックの定義で、候補から除く`);
+      return found ?? [];
+    }))] : defaultEnchantments(this.version, !leveled || this.isTrue(o.treasure));
+    const before = isEarlierJavaRelease(this.version, "1.20.5") ? "1.20.5" as const : old ? "1.21" as const : undefined;
+    const any = !leveled && (old ? named !== undefined : o.only_compatible !== undefined && !this.isTrue(o.only_compatible));
+    const fn = leveled ? {kind: "enchantWithLevels" as const, levels, options, ...(before && {before})} : {kind: "enchantRandomly" as const, options, ...(any && {any: true as const})};
+    // Java draws these too. The item is then given without them, so that the others stay as likely as in Java.
+    const possible = id === undefined ? options : possibleEnchantments(fn, id), item = id === undefined || id === "minecraft:book" ? "minecraft:enchanted_book" : id;
+    const lost = possible.flatMap(name => bedrockEnchantments(item, [["minecraft:" + name, 1]]).lost);
+    for (const warning of lossWarnings({looks: [], effects: lost.length ? [`${type}（${lost.join("、")}）`] : []})) this.warnings.add(warning);
+    return [fn];
+  }
+
   components(id: string | undefined, raw: unknown): LootFunction[] {
     const components: [string, NbtTag][] = [], remove: string[] = [];
     for (const [name, value] of Object.entries(object(raw))) {
@@ -345,6 +371,7 @@ class Reader {
         case "minecraft:set_lore": return one(this.lore(id, o));
         case "minecraft:set_written_book_pages": return one(this.pages(id, o));
         case "minecraft:set_enchantments": return this.enchantments(id, o);
+        case "minecraft:enchant_randomly": case "minecraft:enchant_with_levels": return this.randomEnchantments(id, o, type);
         case "minecraft:set_damage": {
           const left = this.fraction(o.damage, "耐久値");
           return left === undefined ? [] : [{kind: "durability", left, ...(this.isTrue(o.add) && {add: true})}];
