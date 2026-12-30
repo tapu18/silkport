@@ -167,7 +167,10 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     withoutLlamas(entity);
     try {
       applyEntityInitialState(entity, state);
-      applyEquipment(entity, equipment);
+      // A slot that Bedrock refuses is left out; the summon itself succeeds, as in Java (#742).
+      applyEquipment(entity, equipment, entity.typeId === mannequinType ? undefined : (field, run) => {
+        try { run(); } catch (error) { console.warn(`[je2be] summon ${field}: ${error}`); }
+      });
       for (const tag of initial.tags) entity.addTag(tag);
       // Java takes the yaw of a painting or a frame from its wall, and a flying projectile turns by itself.
       if (!["painting", "frame", "projectile"].includes(initial.special?.kind ?? "")) applyTransform(entity, {rotation: initial.rotation});
