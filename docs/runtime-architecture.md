@@ -440,6 +440,8 @@ BE のスクリプトのエンジンは、参照がなくなった値をその�
 - 短い間だけ生きる物をキーにした `WeakMap` に、API のオブジェクトを入れない。付ける相手のオブジェクト自身に持たせる（`setNbtOrigin`）。長く生きる IR などをキーにするのはよい
 - 呼ばれるたびに作る関数を、名前で自分に戻さない。引数で自分を渡すか、メソッドかモジュールの関数にする
 
+スクリプトのメモリが上限（既定 250 MB）を超えると、BDS はワールドを閉じる。遊ぶ間に増えて残るおもな物は、初めて呼ばれた関数の行の復元（#774）で、全部の関数を復元した所で止まる（[実測](findings/08-性能/1970-script-memory-while-playing.md)、行の多い作品は #1987）。
+
 ## 積み重なるアイテムの独自データ（#981）
 
 BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・`item_name`・`enchantment_glint_override`、旗の `banner_patterns`・`tooltip_display`）は、アイテムごとに `serializeStorage` の JSON 1 つで持つ。積み重ならないアイテムは動的プロパティ `je2be:item_components` に入れる。BE は積み重なるアイテムに動的プロパティを許さないので、説明の `{"translate":"§r","with":["<JSON>"]}` に入れる（#980 で承認、[実測](findings/04-Script-API/966-stackable-item-data.md)）。読み書きは `packages/core/src/features/item/lore-data.ts`。

@@ -1,6 +1,7 @@
 // 初期化パックの scripts/data.js の形（#634）。converter が書き、runtime-host が読む。
 // 両方がこの型を参照し、片方だけの変更を型検査で検出する。
 import type { RecipeResult } from "../features/advancement/crafting.ts";
+import type { WindBurstRules } from "../features/entity/wind-burst.ts";
 import type { PotionRules } from "../features/item/potion.ts";
 import type { SignRules } from "../command/version.ts";
 import type { RecipeTable } from "../features/recipe/rewrite.ts";
@@ -143,6 +144,8 @@ export interface InitPackData {
   lowInteractionEyes?: true;
   /** How the Java version of the world spreads thrown potions, unless it is as in the newest (#1790). */
   potionRules?: PotionRules;
+  /** How a wind charge pushes dropped items in the Java version of the world, unless it does not, as in the newest (#1747). */
+  windBurstRules?: WindBurstRules;
   /** How the Java version of the world loads the text of signs, unless it is as in the newest (#1141). */
   signRules?: SignRules;
   /** モデルの種類と内容から、リソースパック内の選択番号を引く。 */
@@ -151,7 +154,7 @@ export interface InitPackData {
   itemModels?: ItemModels;
 }
 
-const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "potionRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
+const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "potionRules", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */
 export function initPackDataModule(data: InitPackData): string {

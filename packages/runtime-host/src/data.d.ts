@@ -25,6 +25,7 @@ export const itemListArrays: InitPackData["itemListArrays"];
 export const bundlesListOne: InitPackData["bundlesListOne"];
 export const lowInteractionEyes: InitPackData["lowInteractionEyes"];
 export const potionRules: InitPackData["potionRules"];
+export const windBurstRules: InitPackData["windBurstRules"];
 export const signTexts: InitPackData["signTexts"];
 export const signRules: InitPackData["signRules"];
 export const displayModels: InitPackData["displayModels"];
