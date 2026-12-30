@@ -95,6 +95,7 @@ describe("text to rawtext", () => {
 // commands.json と同じ形の小さな木（本物は Mojang のデータのため、Node のテストでは使わない。実物での確認は rewrite.servers.test.ts）
 const arg = (parser: string, extra: Partial<CommandTreeNode> = {}): CommandTreeNode => ({ type: "argument", parser, ...extra });
 const lit = (extra: Partial<CommandTreeNode> = {}): CommandTreeNode => ({ type: "literal", ...extra });
+const holder = (extra: Partial<CommandTreeNode>) => arg("minecraft:score_holder", { properties: { amount: "multiple" }, ...extra });
 const entities = { type: "entities", amount: "multiple" };
 const tail: Partial<CommandTreeNode> = { redirect: ["execute"] };
 const tree: CommandTreeNode = {
@@ -156,6 +157,15 @@ const tree: CommandTreeNode = {
         objectives: lit({
           children: {
             add: lit({ children: { objective: arg("brigadier:string", { children: { criteria: arg("minecraft:objective_criteria", { executable: true, children: { displayName: arg("minecraft:component", { executable: true }) } }) } }) } }),
+          },
+        }),
+        players: lit({
+          children: {
+            reset: lit({ children: { targets: holder({ executable: true, children: { objective: arg("minecraft:objective", { executable: true }) } }) } }),
+            set: lit({ children: { targets: holder({ children: { objective: arg("minecraft:objective", { children: { score: arg("brigadier:integer", { executable: true }) } }) } }) } }),
+            operation: lit({ children: { targets: holder({ children: { targetObjective: arg("minecraft:objective", { children: { operation: arg("minecraft:operation", {
+              children: { source: holder({ children: { sourceObjective: arg("minecraft:objective", { executable: true }) } }) },
+            }) } }) } }) } }),
           },
         }),
       },
@@ -447,5 +457,14 @@ describe("command rewrite", () => {
     expect(rw("kill @e[nbt={a:1b}]")).toMatchObject({ status: "unsupported" });
     expect(rw("give @a minecraft:diamond")).toMatchObject({ status: "unsupported" });
     expect(rw("kill @e[")).toMatchObject({ status: "invalid" });
+  });
+
+  it("keeps the wildcard of set and reset, and leaves the wildcard of operation to the runtime (#1163)", () => {
+    for (const source of ["scoreboard players set * t 1", "scoreboard players reset * t", "scoreboard players reset *", "scoreboard players operation a t += b t"]) {
+      expect(rw(source)).toMatchObject({ status: "unchanged", command: source });
+    }
+    for (const source of ["operation * t = a t", "operation a t += * t", "operation * t += * t"]) {
+      expect(rw(`scoreboard players ${source}`)).toMatchObject({ status: "unsupported", issues: [{ message: expect.stringContaining("ランタイムが必要") }] });
+    }
   });
 });

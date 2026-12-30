@@ -12,7 +12,9 @@ export interface ContainerLock {
   /** Bedrock block type without its lit or weathered form (`lockFamily`). Another block at the position has no lock. */
   id: string;
   /** The value as Java saves it, encoded with `serializeStorage`. */
-  lock: string;
+  lock?: string;
+  /** Instead of `lock` in worlds before Java 1.21.2: the name of the item that opens the container (#1089). */
+  name?: string;
   /** The text of a `custom_name` is JSON in a string (before Java 1.21.5). */
   json?: true;
   /** The other half of a large chest saved in the Java world. Java opens it only when both halves allow it. */
@@ -25,6 +27,19 @@ export const containerLockKey = (dimension: string, [x, y, z]: readonly [number,
 
 /** A lit furnace or a weathered copper chest is the same Java block entity, so it keeps its lock. */
 export const lockFamily = (id: string): string => id.replace(/^minecraft:(?:lit_|(?:waxed_)?(?:exposed_|weathered_|oxidized_)?(?=copper_chest$))/, "minecraft:");
+
+/**
+ * The name in `Lock`, the lock up to Java 1.21.1. Java reads any other type and the empty string as no lock
+ * (poc/container-lock/results.java.1.21.1.json).
+ */
+export const lockName = (tag: NbtTag | undefined): string | undefined => tag?.type === "string" && tag.value ? tag.value : undefined;
+
+/**
+ * Whether a held stack with this Bedrock name opens a `Lock`. Java compares the text of the custom name without its style,
+ * which Bedrock has as format codes in the name. A name that has the codes in its text looks the same as a styled one.
+ */
+export const opensLockName = (lock: string, held: string | undefined): boolean =>
+  held !== undefined && (held === lock || held.replace(/§[0-9a-z]/gi, "") === lock);
 
 const namespaced = (id: string) => id.replace(/^(#?)(?=[^:]*$)/, "$1minecraft:");
 const entries = (tag: NbtTag | undefined): [string, NbtTag][] => tag?.type === "compound" ? [...tag.value] : [];

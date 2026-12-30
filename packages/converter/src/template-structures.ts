@@ -48,7 +48,7 @@ function entityCounts(counts: Map<string, number>): string {
   return [...counts].map(([id, count]) => `${id} ${count} 件`).join("、");
 }
 
-function structureSpec(bytes: Buffer, mappings: MappingLookup, items: readonly ItemMapping[], issues: Set<string>, itemModels?: ItemModels): {spec: StructureSpec; frames?: FrameSpecs; lost: LostFacing[]} & Contents {
+function structureSpec(bytes: Buffer, mappings: MappingLookup, items: readonly ItemMapping[], issues: Set<string>, itemModels?: ItemModels, worldDataVersion?: number): {spec: StructureSpec; frames?: FrameSpecs; lost: LostFacing[]} & Contents {
   const raw = gunzipSync(bytes, {maxOutputLength: maxTemplateBytes});
   const decoded = readNbt(raw, "java");
   if (decoded.length !== raw.length) throw Error("構造物の NBT に余分なデータがある");
@@ -64,7 +64,7 @@ function structureSpec(bytes: Buffer, mappings: MappingLookup, items: readonly I
   const entities = entitiesTag ? list(entitiesTag) : [];
   const losses: string[] = [];
   const version = root.get("DataVersion");
-  const reader = new TemplateContentReader(mappings, items, version?.type === "int" ? version.value : undefined, itemModels);
+  const reader = new TemplateContentReader(mappings, items, version?.type === "int" ? version.value : undefined, itemModels, worldDataVersion);
   for (const entity of entities) reader.entity(entity);
   const blockEntities = new Map<string, number>();
   const mapped = new Map<number, {java: {name: string; states: Record<string, string>}; target?: Omit<StructureSpec["blocks"][number], "pos">}>();
@@ -139,13 +139,15 @@ export class TemplateStructures {
   private readonly mappings: MappingLookup;
   private readonly items: readonly ItemMapping[];
   private readonly itemModels: ItemModels | undefined;
+  private readonly worldDataVersion: number | undefined;
   /** Templates that a converted `place template` names. */
   private readonly placed = new Set<string>();
   /** LOAD blocks restore the contents of the templates, so only `place template` leaves anything out. */
   private restored = false;
 
-  constructor(mappings: MappingLookup, items: readonly ItemMapping[] = [], itemModels?: ItemModels) {
+  constructor(mappings: MappingLookup, items: readonly ItemMapping[] = [], itemModels?: ItemModels, worldDataVersion?: number) {
     this.mappings = mappings;
+    this.worldDataVersion = worldDataVersion;
     this.itemModels = itemModels;
     this.items = items;
   }
@@ -196,7 +198,7 @@ export class TemplateStructures {
       try {
         const filename = join(world, path);
         if (statSync(filename).size > maxTemplateBytes) throw Error("構造物ファイルが 32 MiB の上限を超えている");
-        const {spec, frames, lost, ...rest} = structureSpec(readFileSync(filename), this.mappings, this.items, issues, this.itemModels);
+        const {spec, frames, lost, ...rest} = structureSpec(readFileSync(filename), this.mappings, this.items, issues, this.itemModels, this.worldDataVersion);
         if (!spec.blocks.length) throw Error("配置するブロックがない");
         this.assets.set(id, buildMcstructure(spec));
         if (lost.length) this.lost.set(id, {size: spec.size, blocks: lost});
@@ -225,7 +227,7 @@ export class TemplateStructures {
     if (!file) return {reason: `データパックに構造物ファイルがない: ${id}`};
     try {
       const issues = new Set<string>();
-      const {spec, frames, lost, ...rest} = structureSpec(file.bytes, this.mappings, this.items, issues, this.itemModels);
+      const {spec, frames, lost, ...rest} = structureSpec(file.bytes, this.mappings, this.items, issues, this.itemModels, this.worldDataVersion);
       if (issues.size) throw Error([...rest.losses, ...issues].join("、"));
       if (!spec.blocks.length) throw Error("配置するブロックがない");
       return {id: this.addAsset(spec, lost), size: spec.size, ...this.withFrames(rest, frames, lost)};

@@ -97,7 +97,7 @@
 
 ## 容器の中身
 
-`data … block`、`data … from|string block`、`execute if|unless data block`、`execute if|unless block …{NBT}`、`execute store … block`、`function … with block`、`setblock …{Items:[…]}` は、次の範囲の `Items` と `lock`、飾り壺の `item` を扱う。範囲外は変換レポートに理由付きで出し（`DP_BLOCK_NBT`、`setblock` は `DP_NATIVE_UNSUPPORTED`）、その行は実行時に失敗する。
+`data … block`、`data … from|string block`、`execute if|unless data block`、`execute if|unless block …{NBT}`、`execute store … block`、`function … with block`、`setblock …{Items:[…]}` は、次の範囲の `Items` と容器の鍵、飾り壺の `item` を扱う。範囲外は変換レポートに理由付きで出し（`DP_BLOCK_NBT`、`setblock` は `DP_NATIVE_UNSUPPORTED`）、その行は実行時に失敗する。
 
 | 項目 | 範囲 |
 | --- | --- |
@@ -110,11 +110,12 @@
 | 個数 | BE の最大数まで。それより多いと失敗する |
 | 読むだけのキー | 座標 `x`・`y`・`z` |
 | `lock`（容器の鍵、1.21.2 以降） | 読み・書き・条件・`setblock` に対応する。条件は `items`（ID）・`count`・`components`（`custom_name`・`item_name`・`custom_data`・`custom_model_data`・`enchantment_glint_override`）・`predicates`（`custom_data`・`damage`・`custom_model_data`）。アイテムタグとほかの成分は不可で、その行は失敗し、容器は開いたままになる。`execute store … lock` は不可 |
+| `Lock`（容器の鍵、1.21.1 以前） | 読み・書き・条件・`setblock` に対応する。利き手のアイテムの名前の文字を、書式を除いて比べる（[実測](../findings/04-Script-API/1089-container-lock-name.md)）。1.21.2 以降の作品では受け付けない。`execute store … Lock` は不可 |
 | `LootTable`（容器の中身のルートテーブル） | `data modify block … LootTable set value "<表>"` だけ。元の中身を消し、データパックの表の結果をその場で空きスロットへ散らして入れる（[Java との差](#容器の-loottable)）。バニラの表とデータパックにない表は入れられず、行は失敗して元の中身が残る。読み出し・条件・`remove`・`merge`・`set from` は不可 |
 | LOAD ストラクチャーブロック | `name` の読み書きと条件、`mode`・`posX`〜`posZ`・`rotation`・`mirror`・`ignoreEntities`・`powered` の読み出しと条件。ワールドに保存されていたブロックだけ（[詳細](datapacks.md#load-ストラクチャーブロック)） |
 | 飾り壺の `item` | 読み出しと条件だけ。`id`・`count`・`components` の範囲は容器の `Items` と同じ。書き込みと `setblock decorated_pot{item:…}` は不可（[読み方と制限](#飾り壺の-item)） |
 | 動いているピストン | `blockState`・`progress`・`extending`・`facing`・`source` の条件だけ（[範囲と制限](#動いているピストン)）。書き込みは不可 |
-| ほかのキー（`Lock`・`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
+| ほかのキー（`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
 | 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件と読み取りのパスでは[別の範囲](items-and-text.md#条件とパスに書く旧アイテム-tag)を直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
 
 ### 動いているピストン
@@ -196,7 +197,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `scoreboard objectives add`・`modify … displayname`（色・書式） | 固定の文字の色・書式は `§` コードにして表示名に入れる。16 進の色は 16 色のうち近い色にし、取り消し線・下線は落とす（警告あり）。画面での見た目は確かめていない | [実測](../findings/05-コマンドの意味の違い/787-styled-objective-name.md) |
 | `scoreboard players display name` | 別名は保存するが、画面には元の保持者名が出る | [実測](../findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | `scoreboard objectives add`（統計の基準） | [対応する評価基準](#スコアの評価基準)だけ。ほかの基準の目的は作れず、行が失敗する | [実測](../findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) |
-| `scoreboard players operation` | 割り算と余りの丸め方、桁あふれは BE のコマンドと Java で違うが、ランタイムが Java の結果に合わせる | [実測](../findings/05-コマンドの意味の違い/01-コマンドの意味の違い.md) |
+| `scoreboard players operation` | 割り算と余りの丸め方、桁あふれは BE のコマンドと Java で違うが、ランタイムが Java の結果に合わせる。`*` を使う行はコマンドブロックでもランタイムで動かす。`*` の並び順は再現しない | [実測](../findings/05-コマンドの意味の違い/01-コマンドの意味の違い.md) |
 | `execute if block`（ブロックタグ） | バニラとデータパックのタグを、変換元の Java の版で解決して使う。タグの中と外の Java ブロックが BE で同じブロックになるとき（`flower_pot` と植木鉢の植物など）は判定できず、`if` も `unless` も失敗する。変換レポートの `DP_BLOCK_TAG_AMBIGUOUS` などに出す | [実測](../findings/35-execute-if-unless-の条件-377/05-ブロックタグの条件-1275.md) |
 | `fill … replace #<タグ>` | バニラとデータパックのタグを、変換元の Java の版で解決し、BE の ID ごとに `fill` を実行する。成否と変更数は Java に合う。BE で同じブロックになるタグの外のブロックも置き換わり、対応表にないブロックと、BE のコマンドで指定できないブロック（`moving_piston`、`end_gateway`、羊毛・コンクリートの重ねたハーフブロックなど）は置き換わらない。どちらも変換レポートの警告に出す。`clone … filtered #<タグ>` は未対応 | [実測](../findings/05-コマンドの意味の違い/1422-fill-block-tag.md) |
 | `if\|unless block`・`fill … replace`・`clone … filtered`（床・天井のボタンとレバーの `facing`） | BE のブロックに向きが残らないため、ランタイムが座標ごとに覚えて判定する。プレイヤーが置いたものなど、向きがわからないときは失敗する。[詳細](#be-のブロックに残らない状態) | [実測](../findings/35-execute-if-unless-の条件-377/06-失われる向きの条件-1341.md) |

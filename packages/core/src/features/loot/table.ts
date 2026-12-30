@@ -21,6 +21,10 @@ export type LootFunction = {when?: Predicate} & (
   | {kind: "list"; component: string; field?: string; lines: string; mode: ListMode; offset?: number; size?: number; texts?: LootText}
   /** Set or raise levels. Java turns a book into an enchanted book here. */
   | {kind: "enchant"; levels: Record<string, LootNumber>; add?: true}
+  /** One of the options at a random level. `any` also takes those that the item cannot have. Names without a namespace (#1040). */
+  | {kind: "enchantRandomly"; options: string[]; any?: true}
+  /** What an enchanting table of the level gives, from the options. `before` names the Java version that changed what goes together. */
+  | {kind: "enchantWithLevels"; levels: LootNumber; options: string[]; before?: "1.20.5" | "1.21"}
   /** The part of the durability that is left, from 0 to 1. */
   | {kind: "durability"; left: LootFraction; add?: true});
 export type ListMode = "append" | "insert" | "replace_all" | "replace_section";
@@ -58,7 +62,7 @@ function visitLoot(id: string, tables: ReadonlyMap<string, LootTable>): {conditi
     if (value.kind === "unsupported") unsupported.push(value.reason);
     if (value.kind === "item") {
       items.add(value.id);
-      // `set_enchantments` turns it into the other one.
+      // The functions that enchant turn it into the other one.
       if (value.id === "minecraft:book") items.add("minecraft:enchanted_book");
     }
     if ("children" in value) value.children.forEach(entry);
