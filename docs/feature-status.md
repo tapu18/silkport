@@ -87,7 +87,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | セレクタ | 一部対応 | `scores`・`tag`・`predicate`・`advancements`・範囲などを評価する。`nbt=` はプレイヤーの持ち物・手持ち・装備、落下アイテム、接地、marker の `data`、落下ブロックの種類、効果の `id` などを読み、名前・説明などのコンポーネントやプレイヤー以外の持ち物は読めない。`team=` は保存済みの所属で評価する（`team` コマンドによる変更は未対応） | 段階2 [#492]、[#1976] | [範囲](findings/05-コマンドの意味の違い/577-runtime-selector-volume.md)、[`nbt=`](findings/52-落下アイテムと接地の-NBT-セレクタ-482/01-落下アイテムと接地の-NBT-セレクタ-482.md)、[持ち物](findings/52-落下アイテムと接地の-NBT-セレクタ-482/893-player-item-selectors.md) |
 | `function`・`return` | 対応済み | `with entity` は仮想 NBT で読めるパス、`with block` は容器の `Items` だけ使える | 段階2 [#492] | [戻り値](findings/05-コマンドの意味の違い/468-function-no-return.md)、[版による違い](findings/05-コマンドの意味の違い/1666-function-result-versions.md)、[`with entity`](findings/33-マクロを使う仕掛けのランタイム照合-374/465-function-with-entity.md) |
 | `schedule` | 対応済み | 予約は再起動後も残る | — | [保存と再起動](findings/21-schedule-の保存-再起動-123/01-schedule-の保存-再起動-123.md) |
-| `scoreboard`・`trigger` | 一部対応 | 値の演算、主なイベントの評価基準、表示場所の設定は動く。`*` の一括指定は動くが、対象の並び順が Java と違う。`health` などの基準、数値書式は未対応。`trigger` の入力方法は「5. UI・演出・出力」を参照 | 段階2 [#810]、[#1162]、[#2024] | [評価基準](findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md)、[表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md)、[`*` の一括指定](findings/05-コマンドの意味の違い/1060-score-wildcard.md)、[コマンドブロックの `*`](findings/05-コマンドの意味の違い/1163-score-wildcard-chain.md) |
+| `scoreboard`・`trigger` | 一部対応 | 値の演算、主なイベントの評価基準、表示場所の設定は動く。`*` の一括指定は動くが、対象の並び順が Java と違う。`health` などの基準、数値書式は未対応。`trigger` の入力方法は「5. UI・演出・出力」を参照 | 段階2 [#810]、[#2024] | [評価基準](findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md)、[表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md)、[`*` の一括指定](findings/05-コマンドの意味の違い/1060-score-wildcard.md)、[コマンドブロックの `*`](findings/05-コマンドの意味の違い/1163-score-wildcard-chain.md) |
 | `data`（storage） | 対応済み | `compute` は未対応。`from block` は容器の `Items` と飾り壺の `item` だけ | 段階2 [#552] | [storage の操作](findings/22-execute-の追加修飾句-134/11-storage-の各操作と文字列化-384.md) |
 | `data`（エンティティ、仮想 NBT） | 一部対応 | 位置・向き・速度・UUID・名前・タグ・火・体力・mob の無敵・所有者（投射物・ペット・落下アイテム）・拾得遅延・落下アイテムと mob の `Age`・一部の装備とアイテム・落下アイテムと召喚した額縁の中身を読み書きする。表示エンティティの文字・アイテム・変形なども書ける（回転を含む行列は不可）。NBT 全体の読み取りは落下アイテムだけで、読めるキーに限る | 段階2 [#492] | [対象とパスの調査](research/data-entity-nbt.md)、[読み取り](findings/27-地形とコマンドのブロック状態の対応差-111/16-エンティティ-NBT-の読み取り-345.md)、[書き込み](findings/36-仮想-NBT-の書き込みと-execute-store-380/01-仮想-NBT-の書き込みと-execute-store-380.md)、[体力・所有者など](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/892-health-owner-pickup.md)、[`Age`](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/970-entity-age.md)、[落下アイテムの NBT 全体](findings/38-エンティティの装備-インベントリ-アイテムの-NBT-382/1497-dropped-item-whole-nbt.md)、[`data`・`Tags` の追加と統合](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/946-data-tags-list-edits.md)、[表示エンティティ](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md) |
 | `data`（ブロック） | 一部対応 | [容器の `Items`](compatibility/commands.md#容器の中身) を読み書きし、`execute if data block`・`execute store … block` にも使える。[看板の文・色・ワックス](compatibility/commands.md#看板の文)も読み書きできる。飾り壺の `item` は読むだけ。つながった大きいチェスト、アイテムの名前や説明の読み取り、そのほかの NBT は未対応 | 段階2 [#607] | [容器の実測](findings/04-Script-API/889-container-nbt.md)、[看板の実測](findings/04-Script-API/1141-sign-text-nbt.md)、[ブロックエンティティの調査](research/block-entity-nbt.md) |
@@ -115,7 +115,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 
 | 要素 | 現状 | 主な制限・誤差 | 予定 | 詳しく |
 | --- | --- | --- | --- | --- |
-| 通常のエンティティの `summon` | 一部対応 | BE にある種類を、タグ・向き・名前・装備・年齢つきで召喚できる。幼体が出る割合も Java に合わせる。落下アイテム・絵画・効果の雲・三叉槍・シュルカーの弾・落下ブロック・火の玉・額縁は別の方法で召喚する。木の種類別のボートはオークになる。小さい火の玉などは召喚できない。`Passengers` は表示エンティティに乗せた mob 1 体だけで、ほかは省く | 段階2 [#668]、[#879]、[#1213] | [BE が拒む種類](findings/05-コマンドの意味の違い/964-summon-types.md)、[落下ブロックと火の玉](findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[額縁](findings/04-Script-API/1222-summoned-frames.md)、[NBT なし](findings/57-NBT-のない-summon-449/01-NBT-のない-summon-449.md)、[タグと向き](findings/05-コマンドの意味の違い/459-summon-tags-rotation.md)、[装備](findings/60-summon-の装備-671/01-summon-の装備-671.md)、[幼体](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md) |
+| 通常のエンティティの `summon` | 一部対応 | BE にある種類を、タグ・向き・名前・装備・年齢つきで召喚できる。幼体が出る割合も Java に合わせる。落下アイテム・絵画・効果の雲・三叉槍・シュルカーの弾・落下ブロック・火の玉・額縁は別の方法で召喚する。ボートの木の種類も再現し、セレクタで見分ける（プレイヤーが置いたボートはオークとして扱う）。小さい火の玉などは召喚できない。`Passengers` は表示エンティティに乗せた mob 1 体だけで、ほかは省く | 段階2 [#668]、[#1213] | [BE が拒む種類](findings/05-コマンドの意味の違い/964-summon-types.md)、[ボート](findings/04-Script-API/879-boat-woods.md)、[落下ブロックと火の玉](findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[額縁](findings/04-Script-API/1222-summoned-frames.md)、[NBT なし](findings/57-NBT-のない-summon-449/01-NBT-のない-summon-449.md)、[タグと向き](findings/05-コマンドの意味の違い/459-summon-tags-rotation.md)、[装備](findings/60-summon-の装備-671/01-summon-の装備-671.md)、[幼体](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md) |
 | 無敵・AI 停止・消音・ポーズなどの状態 | 未対応 | 設定を省いて召喚・再配置する（警告あり）。透明化は防具立てだけ、重力なしは防具立て・落下アイテム・落下ブロック・三叉槍・シュルカーの弾だけ再現する | 段階2 [#182] | [初期状態の台帳](entity-initial-state.md) |
 | `marker` | 対応済み | 専用の見えないエンティティに置き換え、`data`・タグ・UUID を保つ。縦の向きも保つ。クライアントで見えないことは未確認 | — | [代替方式](findings/53-marker-の代替と仮想-NBT-484/01-marker-の代替と仮想-NBT-484.md)、[ランタイム](findings/53-marker-の代替と仮想-NBT-484/02-marker-runtime-500.md) |
 | `interaction` | 一部対応 | 当たり判定とクリックの記録を再現する。大きさは変換時にわかる値だけ。実クライアントの右クリックと反応音は未確認 | 段階1 [#421] | [ランタイムの実測](findings/04-Script-API/491-interaction-runtime.md) |
@@ -172,7 +172,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#858]: https://github.com/tapu18/silkport/issues/858
 [#874]: https://github.com/tapu18/silkport/issues/874
 [#876]: https://github.com/tapu18/silkport/issues/876
-[#879]: https://github.com/tapu18/silkport/issues/879
 [#880]: https://github.com/tapu18/silkport/issues/880
 [#884]: https://github.com/tapu18/silkport/issues/884
 [#888]: https://github.com/tapu18/silkport/issues/888
@@ -185,7 +184,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1071]: https://github.com/tapu18/silkport/issues/1071
 [#1119]: https://github.com/tapu18/silkport/issues/1119
 [#1120]: https://github.com/tapu18/silkport/issues/1120
-[#1162]: https://github.com/tapu18/silkport/issues/1162
 [#1205]: https://github.com/tapu18/silkport/issues/1205
 [#1207]: https://github.com/tapu18/silkport/issues/1207
 [#1213]: https://github.com/tapu18/silkport/issues/1213

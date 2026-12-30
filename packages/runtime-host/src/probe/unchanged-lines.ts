@@ -27,7 +27,7 @@ const quietLabel = "same none";
 type Effect = "none" | "write" | "once";
 
 /** Counts what the core looks at. The values stay with the wrapped entity, which reads each one once. */
-class Seen implements RuntimeEntity {
+class Seen implements RuntimeEntity, Record<Exclude<keyof RuntimeEntity, "hasTag">, unknown> {
   readonly entity: RuntimeEntity;
   /** Attributes used since the last note, as bits in the order of `attributes`. */
   used = 0;
@@ -43,8 +43,9 @@ class Seen implements RuntimeEntity {
   get name() { this.used |= 64; return this.entity.name; }
   get gamemode() { this.used |= 128; return this.entity.gamemode; }
   get level() { this.used |= 256; return this.entity.level; }
+  get team() { this.used |= 512; return this.entity.team; }
 }
-const attributes = ["type", "tags", "position", "rotation", "eyeHeight", "boundingBox", "name", "gamemode", "level"] as const;
+const attributes = ["type", "tags", "position", "rotation", "eyeHeight", "boundingBox", "name", "gamemode", "level", "team"] as const;
 
 interface Line { positional: boolean; tags: ReadonlySet<string> | undefined; storage: Map<string, unknown[]> }
 interface Frame {

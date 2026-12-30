@@ -43,7 +43,7 @@ Java 26.3 と BDS 1.26.70.3 で測った。値は [`poc/summon-types`](../../../
 
 ## ボート
 
-Java は木ごとに種類が分かれるが、BE の `summon` で出るのはオークの `boat`・`chest_boat` だけ。ほかの木は変換レポートに警告を出す。セレクタの `type=oak_boat` などは変えていない（#879）。
+Java は木ごとに種類が分かれるが、BE の `summon` で出るのはオークの `boat`・`chest_boat` だけ。ほかの木は構造物から置く（[#879](../04-Script-API/879-boat-woods.md)）。
 
 ## `execute summon`
 

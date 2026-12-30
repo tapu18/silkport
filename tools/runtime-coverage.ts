@@ -4,7 +4,7 @@ import {
   entityNbtRejection, entityTarget, functionEntityArgumentRejection, evaluatesInRuntime, itemCommandRejection, prepareFallingBlocks, prepareItemBlocks,
   lecternPlacement, placesLecterns, normalizeCommandIR, prepareClickText,
   prepareBlockPlacement, volumeIssue, blockItemValueRejection, blockNbtForm, functionBlockArgumentRejection, rewriteNativeCommand, setIrTextFormat, toCommandIR,
-  placeTemplate, readPredicate, predicateProblems, readAdvancementDefinition, bedrockEntityType, UNSUMMONABLE, summonBoat, isSupportedCriterion,
+  placeTemplate, readPredicate, predicateProblems, readAdvancementDefinition, bedrockEntityType, UNSUMMONABLE, bedrockBodyType, isSupportedCriterion,
   type CommandIR, type ExecuteStep, type ExecutionHost, type HostProfile, type LineRejection, type ParsedNode, type RewriteContext,
 } from "@je2be/core";
 
@@ -225,7 +225,7 @@ function assess(ir: CommandIR, ctx: RewriteContext, host: ExecutionHost): Assess
         if (entity.id === "minecraft:interaction") return fail("summonInteraction", terminal);
         if (["minecraft:text_display", "minecraft:item_display", "minecraft:block_display"].includes(entity.id)) return fail("summonDisplay", terminal);
         // A type BE cannot summon fails whatever its NBT is (#680).
-        if (UNSUMMONABLE.has(entity.id) || !bedrockEntityType(entity.id) && !summonBoat(entity.id)) return fail("summonType", terminal);
+        if (UNSUMMONABLE.has(entity.id) || !bedrockBodyType(entity.id)) return fail("summonType", terminal);
       }
       const nbt = ir.command.nodes.find(n => n.value?.kind === "nbt")?.value;
       if (nbt?.kind === "nbt" && nbt.value.type === "compound" && nbt.value.value.size) {

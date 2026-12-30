@@ -25,7 +25,7 @@ async function fixture() {
   const bin = join(root, 'bin');
   await mkdir(bin);
   const dataPath = join(root, 'fixture.json');
-  const initial: { issues: (Issue & { milestone?: { title: string } })[]; prs: PullRequest[]; calls: string[][]; tree?: string; branch?: string; baseCode?: string; headCode?: string; checkoutBranch?: string; dirty?: boolean; ffFails?: boolean; lockChanged?: boolean; remoteHead?: string; pushHead?: string; workerFails?: boolean; /** Unfinished or finished workflow_dispatch runs on the PR branch, from any workflow. */ manualRuns?: WorkflowRun[]; /** The worker leaves its PR as a draft and starts a manual run without pushing. */ workerDispatches?: boolean; /** The worker reruns the failed CI jobs of its PR without pushing. */ workerRerunsCi?: boolean; managerLog?: string[]; launchFails?: boolean; managerFails?: boolean; managerPrompts?: string[]; workerPrompts?: string[]; baseRuns?: WorkflowRun[]; fullRuns?: (WorkflowRun & { createdAt: string })[]; /** Converter OS runs on main, and the jobs of a run from the Actions API. */ converterRuns?: WorkflowRun[]; converterJobs?: Record<string, object[]>; jobLogs?: Record<string, string>; baseJobs?: Record<string, { name: string; conclusion: string | null; databaseId?: number; url?: string }[]>; baseDiff?: string[]; workerLog?: string[]; /** Per issue: what its worker does. `hold` waits for release(). */ workers?: Record<number, { hold?: boolean; log?: string[]; launchFails?: boolean }>; running?: number[]; branches?: Record<string, string>; runs?: WorkflowRun[]; /** Actions jobs by ID, with their check-run annotations. */ jobs?: Record<string, JobDetails & { annotations: { message: string }[] }>; actionRuns?: Record<string, { status: string; run_attempt: number }>; /** Commits on the base missing from the PR head. */ behindBy?: number; /** `gh pr reopen` fails this many times. */ reopenFails?: number; /** Files the PR changes, the quarantine list by commit, and the merge base (default: the base's tip). */ prDiff?: string[]; quarantine?: Record<string, string>; mergeBase?: string } = {
+  const initial: { issues: (Issue & { milestone?: { title: string } })[]; prs: PullRequest[]; calls: string[][]; tree?: string; branch?: string; baseCode?: string; headCode?: string; checkoutBranch?: string; dirty?: boolean; ffFails?: boolean; lockChanged?: boolean; remoteHead?: string; pushHead?: string; workerFails?: boolean; /** Unfinished or finished workflow_dispatch runs on the PR branch, from any workflow. */ manualRuns?: WorkflowRun[]; /** The worker leaves its PR as a draft and starts a manual run without pushing. */ workerDispatches?: boolean; /** The worker reruns the failed CI jobs of its PR without pushing. */ workerRerunsCi?: boolean; managerLog?: string[]; launchFails?: boolean; managerFails?: boolean; managerPrompts?: string[]; workerPrompts?: string[]; baseRuns?: WorkflowRun[]; fullRuns?: (WorkflowRun & { createdAt: string })[]; /** Converter OS runs on main, and the jobs of a run from the Actions API. */ converterRuns?: WorkflowRun[]; converterJobs?: Record<string, object[]>; jobLogs?: Record<string, string>; baseJobs?: Record<string, { name: string; conclusion: string | null; databaseId?: number; url?: string }[]>; baseDiff?: string[]; workerLog?: string[]; /** Per issue: what its worker does. `hold` waits for release(). */ workers?: Record<number, { hold?: boolean; log?: string[]; launchFails?: boolean }>; running?: number[]; branches?: Record<string, string>; runs?: WorkflowRun[]; /** Actions jobs by ID, with their check-run annotations. */ jobs?: Record<string, JobDetails & { annotations: { message: string }[] }>; actionRuns?: Record<string, { status: string; run_attempt: number }>; /** Jobs of one run attempt from the Actions API, by `run/attempt`. */ attemptJobs?: Record<string, { name: string; conclusion: string | null }[]>; /** Commits on the base missing from the PR head. */ behindBy?: number; /** `gh pr reopen` fails this many times. */ reopenFails?: number; /** Files the PR changes, the quarantine list by commit, and the merge base (default: the base's tip). */ prDiff?: string[]; quarantine?: Record<string, string>; mergeBase?: string } = {
     issues: [{ number: 7, title: 'Task', body: '### 完了条件\n- [ ] Tested', state: 'OPEN', labels: [{ name: 'status:ready' }], comments: [] }],
     prs: [], calls: [],
   };
@@ -105,6 +105,10 @@ if (tool === 'git') {
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/jobs\/\d+$/.test(args[1])) out(d.jobs[args[1].split('/').at(-1)]);
   else if (args[0] === 'api' && /^repos\/owner\/repo\/check-runs\/\d+\/annotations$/.test(args[1])) out(d.jobs[args[1].split('/').at(-2)].annotations);
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+\/jobs\?/.test(args[1])) out({ jobs: d.converterJobs[args[1].split('/').at(-2)] });
+  else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+\/attempts\/\d+\/jobs\?/.test(args[1])) {
+    const parts = args[1].split('/');
+    out({ jobs: (d.attemptJobs ?? {})[parts[5] + '/' + parts[7]] ?? [] });
+  }
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+$/.test(args[1])) out(d.actionRuns[args[1].split('/').at(-1)]);
   else if (args[0] === 'api' && /\/actions\/jobs\/\d+\/logs$/.test(args[1])) out((d.jobLogs ?? {})[args[1].split('/').at(-2)] ?? '');
   else if (args[0] === 'api' && args[1].includes('labels=status%3Ablocked')) {
@@ -664,29 +668,87 @@ it('leaves a quarantine PR that waits for its full run to the queue (#1689)', as
   expect((await f.state()).quarantineStuck).toBeUndefined();
 });
 
-it('reruns the failed CI of a quarantine PR twice after its turn, then reports it to PM (#1636)', async () => {
+/** A quarantine PR whose full run failed after its turn: the first attempt only waited in the queue. */
+const failedQuarantineFixture = async () => {
   const f = await quarantineFixture();
-  const fail = (attempt: number) => f.update(d => {
+  const servers = [{ name: 'servers / mixed-3', conclusion: 'failure', databaseId: 60, url: 'job-url' }, { name: 'servers / result', conclusion: 'failure', databaseId: 61, url: 'result-url' }];
+  const fail = (attempt: number, head: { sha: string; run: number } = { sha: 'abc', run: 50 }) => f.update(d => {
     d.prs[0]!.statusCheckRollup = [{ name: 'servers / result', status: 'COMPLETED', conclusion: 'FAILURE' }];
-    d.runs = [{ databaseId: 50, attempt, headSha: 'abc', event: 'pull_request', status: 'completed', conclusion: 'failure' }];
+    d.runs = [{ databaseId: head.run, attempt, headSha: head.sha, event: 'pull_request', status: 'completed', conclusion: 'failure' }];
+    d.attemptJobs = { [`${head.run}/1`]: [{ name: 'check', conclusion: 'success' }, { name: '全件の順番待ち', conclusion: 'failure' }, { name: 'servers / result', conclusion: 'skipped' }] };
+    for (let n = 2; n <= attempt; n++) d.attemptJobs[`${head.run}/${n}`] = servers;
+    d.baseJobs = { [head.run]: servers };
+    d.jobLogs = { 60: ' FAIL  poc/x/hanging.servers.test.ts > keeps the frame\n' };
   });
-  const reruns = async () => (await f.load()).calls.filter(call => call[2] === 'rerun').length;
-  await fail(2); // The first attempt waited for the turn.
+  const count = async (what: string) => (await f.load()).calls.filter(call => call[0] === 'gh' && call[2] === what).length;
+  return { ...f, fail, count };
+};
+const failedTest = '落ちたテスト: poc/x/hanging.servers.test.ts > keeps the frame';
+
+it('reruns the failed CI of a quarantine PR until the tests ran four times, then reports it to PM (#1636, #2005)', async () => {
+  const f = await failedQuarantineFixture();
+  await f.fail(2);
   await f.run();
   await f.run(); // GitHub still reports the old attempt.
-  expect(await reruns()).toBe(1);
-  await fail(3);
+  expect(await f.count('rerun')).toBe(1);
+  await f.fail(3);
   await f.run();
-  expect(await reruns()).toBe(2);
-  await fail(4);
+  await f.fail(4); // The attempt that waited for the turn does not count.
+  await f.run();
+  expect(await f.count('rerun')).toBe(3);
+  expect((await f.state()).quarantineStuck).toBeUndefined();
+  await f.fail(5);
   await writeFile(f.config, JSON.stringify({ repo: 'owner/repo', manager: { enabled: true } }));
   await f.run();
-  expect(await reruns()).toBe(2);
-  const data = await f.load();
-  expect(merges(data.calls)).toHaveLength(0);
-  expect(data.managerPrompts?.[0]).toContain('隔離の PR #9：CI が試行 4 でも失敗');
+  expect(await f.count('rerun')).toBe(3);
+  expect(await f.count('update-branch')).toBe(0);
+  expect(merges((await f.load()).calls)).toHaveLength(0);
+  expect((await f.load()).managerPrompts?.[0]).toContain(`隔離の PR #9：CI が試行 5 でも失敗（${failedTest}）`);
 });
 
+it('takes the base into a failed quarantine PR instead of rerunning it, and reports it if that does not help (#2005)', async () => {
+  const f = await failedQuarantineFixture();
+  await f.fail(2);
+  await f.update(d => {
+    d.mergeBase = 'old';
+    d.baseDiff = ['docs/workflow.md'];
+    d.quarantine!.old = f.list({});
+  });
+  await f.run();
+  expect([await f.count('update-branch'), await f.count('rerun')]).toEqual([0, 1]); // Documents cannot fix a test.
+  await f.fail(3);
+  await f.update(d => { d.baseDiff = ['docs/workflow.md', 'packages/core/src/a.ts']; });
+  await f.run();
+  await f.run(); // GitHub still reports the old head.
+  expect([await f.count('update-branch'), await f.count('rerun')]).toEqual([1, 1]);
+  expect((await f.load()).calls).toContainEqual(['gh', 'pr', 'update-branch', '9', '--repo', 'owner/repo']);
+  expect((await f.state()).quarantineStuck).toBeUndefined();
+
+  // The updated head (still 'abc' in this fixture) starts a new run, whose attempts count from one.
+  const updates = async (change: object) => f.updateState(d => { Object.assign(d.quarantineUpdates[9], { headSha: 'before', ...change }); });
+  await updates({});
+  await f.fail(2, { sha: 'abc', run: 51 });
+  await f.run();
+  expect([await f.count('update-branch'), await f.count('rerun')]).toEqual([1, 2]);
+  // The base moved again, but the attempts on this head are not used up.
+  await updates({ baseSha: 'older' });
+  await f.fail(3, { sha: 'abc', run: 51 });
+  await f.run();
+  expect([await f.count('update-branch'), await f.count('rerun')]).toEqual([1, 3]);
+  await f.fail(5, { sha: 'abc', run: 51 });
+  await f.run();
+  expect([await f.count('update-branch'), await f.count('rerun')]).toEqual([2, 3]);
+  expect((await f.state()).quarantineStuck).toBeUndefined();
+  // Used up after the updates too: the same base is not taken in twice, and a moving base only three times.
+  await updates({});
+  await f.run();
+  expect((await f.state()).quarantineStuck).toEqual([`隔離の PR #9：main を 2 回取り込んでも、CI が試行 5 でも失敗（${failedTest}）`]);
+  await updates({ baseSha: 'older', count: 3 });
+  await f.run();
+  expect((await f.state()).quarantineStuck).toEqual([expect.stringContaining('main を 3 回取り込んでも')]);
+  expect([await f.count('update-branch'), await f.count('rerun')]).toEqual([2, 3]);
+  expect(merges((await f.load()).calls)).toHaveLength(0);
+});
 it('redoes a conflicting quarantine PR on the base, and closes one whose tracking issue is closed (#1636)', async () => {
   const f = await quarantineFixture();
   await f.update(d => {

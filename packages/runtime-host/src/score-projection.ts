@@ -1,5 +1,6 @@
 import type { RuntimeState, ScoreChanges } from "@je2be/core/host";
 import { world, type Player } from "@minecraft/server";
+import { hasEnded } from "./ended-entities.ts";
 import { FakePlayers, labeledObjective, onlinePlayers, projectDisplaySlots, projectHolder } from "./holders.ts";
 import { attempt, type HostError } from "./host-result.ts";
 import { isPendingId } from "./pending-markers.ts";
@@ -52,7 +53,7 @@ export function project(changes: ScoreChanges, after: Scores, deferred: Set<stri
         if (!objective) throw Error("objective missing");
         players ??= onlinePlayers();
         fakes ??= new FakePlayers(objective);
-        if (projectHolder(objective, holder, scores.get(holder), players, fakes)) deferred.delete(`${id}\0${holder}`);
+        if (projectHolder(objective, holder, scores.get(holder), players, fakes) || hasEnded(holder)) deferred.delete(`${id}\0${holder}`);
         else deferred.add(`${id}\0${holder}`);
       });
       if (!result.ok) return result;

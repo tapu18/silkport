@@ -1,5 +1,5 @@
 // 分野ごとの規則と、変換の JSON の reason・issues の分類。
-import { boatWarning, bossbarDisplayLoss, damageCauseLoss, damageTypeUnsupported, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
+import { bossbarDisplayLoss, damageCauseLoss, damageTypeUnsupported, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
 import { SAVED_FORCELOAD_LIMITS } from "../saved-forceload.ts";
 import { JAPANESE, UNDECIDED } from "./text.ts";
 import type { Rule, WarningArea } from "./types.ts";
@@ -27,6 +27,9 @@ const SELECTOR_NAME_TARGET = /^name=: the runtime cannot read the Java name of /
 const SELECTOR_NAME_TARGET_MESSAGE = "セレクタの name= が、村人の職業・ボートの木材・落下中のブロック・落ちているポーションなど、データで変わる Java の名前と一致し得る。これらの名前は読めず、CustomName のないそのエンティティが候補にあると命令が失敗する";
 const SELECTOR_NAME_TARGET_REMEDY = "Java 側で name= の代わりに tag= で選ぶ。ほかの種類に付けた名前で選んでいる場合は type= を付ける";
 /** frameSelectorWarnings の文（#1222） */
+const BOAT_SELECTOR = /^type=oak_boat: boats that players or dispensers place /;
+const BOAT_SELECTOR_MESSAGE = "セレクタの type=oak_boat などは、ワールドに保存されていたボートとコマンドで召喚したボートを木の種類で選ぶ。BE は、プレイヤーやディスペンサーが置いたボートの木の種類を知らせないため、置いたボートはどれもオークとして扱う";
+const BOAT_SELECTOR_REMEDY = "対象が保存されたボートか summon で作ったボートなら不要。プレイヤーに置かせたオーク以外のボートを選ぶ仕掛けは、Java 側で summon で作ったボートを使うように直す";
 const FRAME_SELECTOR = /^type=item_frame: frames that players place cannot /;
 const FRAME_SELECTOR_MESSAGE = "セレクタの type=item_frame・type=glow_item_frame は、ワールドに保存されていた額縁とコマンドで召喚した額縁を選ぶ。BE の額縁はブロックのため、プレイヤーが置いた額縁は選ばれない";
 const FRAME_SELECTOR_REMEDY = "対象が保存された額縁か summon で作った額縁なら不要。プレイヤーに額縁を置かせる仕掛けは、Java 側で summon で作った額縁を使うように直す";
@@ -165,7 +168,6 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CMD_SUMMON_NBT", pattern: /^summon NBT 未対応キー:/, message: "召喚の NBT の一部のキーを再現しない" },
     { code: "CMD_SUMMON_NBT_APPROXIMATED", pattern: /^summon NBT 近似キー:/, message: "召喚の NBT の一部のキー（体力など）を BE の範囲に合わせて近似する" },
     { code: "CMD_SUMMON_INVALID", pattern: new RegExp(`^(?:${Object.values(summonShapeErrors).join("|")})$`), message: "召喚の NBT の形を読み取れない（空または 256 文字以上のタグ、数値 2 個でない Rotation など）。命令は失敗し、召喚されない", remedy: "Java 側で、空のタグや長すぎるタグを消し、Rotation を数値 2 個にする" },
-    { code: "CMD_SUMMON_BOAT", pattern: new RegExp(`^${boatWarning}$`), message: "召喚するボートの木の種類を再現せず、オークのボートにする" },
     // 表示エンティティの召喚（core の features/entity/rewrite.ts と display.ts の displayWarnings、#461・#714）
     { code: "CMD_DISPLAY_RUNTIME", pattern: /^display summon uses runtime initialization$/, message: "表示エンティティの召喚は BE のコマンド 1 個に書き換えず、ランタイムで初期化する", remedy: "チェーンの警告を確認し、チェーンをランタイムで実行できる形にする" },
     { code: "CMD_DISPLAY_TEXT_APPROXIMATED", pattern: /^display: TextPrimitive approximates /, message: "text_display の見た目は BE の文字表示で近似する（静的な文字・背景・奥行き・回転・均一な拡大）。不透明度・文字揃え・折り返し・四元数の回転・不均一な拡大・向き付きのビルボードは異なり、表示数の上限で描画されないことがある" },
@@ -199,6 +201,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CHAIN_DROPPED_ITEM_REPLACED", pattern: ITEM_WRITE, message: `チェーンの${ITEM_WRITE_MESSAGE}`, remedy: ITEM_WRITE_REMEDY },
     { code: "CHAIN_DROPPED_ITEM_NBT", pattern: WHOLE_ITEM, message: `チェーンの${WHOLE_ITEM_MESSAGE}`, remedy: WHOLE_ITEM_REMEDY },
     { code: "CHAIN_SELECTOR_NAME_TARGET", pattern: SELECTOR_NAME_TARGET, message: `チェーンの${SELECTOR_NAME_TARGET_MESSAGE}`, remedy: SELECTOR_NAME_TARGET_REMEDY },
+    { code: "CHAIN_BOAT_SELECTOR", pattern: BOAT_SELECTOR, message: `チェーンの${BOAT_SELECTOR_MESSAGE}`, remedy: BOAT_SELECTOR_REMEDY },
     { code: "CHAIN_FRAME_SELECTOR", pattern: FRAME_SELECTOR, message: `チェーンの${FRAME_SELECTOR_MESSAGE}`, remedy: FRAME_SELECTOR_REMEDY },
     { code: "CHAIN_ITEM_APPEARANCE", pattern: /^アイテムの見た目: /, message: `チェーンが置く${ITEM_APPEARANCE}`, remedy: ITEM_LOSS_REMEDY },
     { code: "CHAIN_ITEM_EFFECT", pattern: /^アイテムの効果: /, message: `チェーンが置く${ITEM_EFFECT}`, remedy: ITEM_LOSS_REMEDY },
@@ -267,6 +270,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "DP_DROPPED_ITEM_REPLACED", pattern: /^dropped item replaced$/, message: `関数の行の${ITEM_WRITE_MESSAGE}`, remedy: ITEM_WRITE_REMEDY },
     { code: "DP_DROPPED_ITEM_NBT", pattern: /^dropped item NBT partial$/, message: `関数の行の${WHOLE_ITEM_MESSAGE}`, remedy: WHOLE_ITEM_REMEDY },
     { code: "DP_SELECTOR_NAME_TARGET", pattern: /^selector name unchecked$/, message: `関数の行の${SELECTOR_NAME_TARGET_MESSAGE}`, remedy: SELECTOR_NAME_TARGET_REMEDY },
+    { code: "DP_BOAT_SELECTOR", pattern: /^selector boat unchecked$/, message: `関数の行の${BOAT_SELECTOR_MESSAGE}`, remedy: BOAT_SELECTOR_REMEDY },
     { code: "DP_FRAME_SELECTOR", pattern: /^selector frame unchecked$/, message: `関数の行の${FRAME_SELECTOR_MESSAGE}`, remedy: FRAME_SELECTOR_REMEDY },
     { code: "DP_ENTITY_NBT", pattern: /^entity NBT unsupported$/, message: "関数の行に、ランタイムが対応していないエンティティ NBT の条件・格納・操作がある。関数は同梱したが、この行は実行時に失敗する", remedy: "JSON レポートの error で該当する NBT パスを確認する" },
     { code: "DP_BLOCK_NBT", pattern: /^block NBT unsupported$/, message: "関数の行に、ランタイムが対応していないブロック NBT の読み書き・条件・格納がある。対応するのは容器の Items と lock、飾り壺の item（読むだけ）、動いているピストンの値（条件だけ。blockState は種類だけ）、LOAD ストラクチャーブロックの name、データパックのルートテーブルを LootTable に設定する行だけ。関数は同梱したが、この行は実行時に失敗する", remedy: "JSON レポートの error で該当する NBT パス・アイテム・コンポーネントを確認する" },
@@ -329,7 +333,6 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "ENTITY_SCALE", pattern: /^大きさ（scale 属性）の復元は未対応/, message: "保存された大きさ（scale 属性）を引き継がず、BE の標準の大きさで再配置する" },
     { code: "ENTITY_LOOT_TABLE", pattern: /^中身のルートテーブルの復元は未対応/, message: "チェスト付きトロッコなどの中身のルートテーブル（LootTable）を引き継がず、開けたときに入るはずの中身は入らない" },
     { code: "ENTITY_CUSHION", pattern: /^クッションの(?:色|設置座標)の復元は未対応/, message: "クッションの色（color）・設置座標（block_pos）を引き継がない" },
-    { code: "ENTITY_BOAT_TYPE", pattern: /^ボートの木材の復元は未対応/, message: "ボートの木材の種類（Type）を引き継がず、BE の既定のボートで再配置する" },
     { code: "ENTITY_VARIANT", pattern: /^模様・品種の復元は未対応/, message: "模様・毛色・品種（variant・Variant・Type・RabbitType・パンダの遺伝子）を引き継がない" },
     { code: "ENTITY_SOUND_VARIANT", pattern: /^鳴き声の種類の復元は未対応/, message: "鳴き声の種類（sound_variant）を引き継がない" },
     { code: "ENTITY_COLOR", pattern: /^体・首輪の色の復元は未対応/, message: "体や首輪の色（Color・CollarColor）を引き継がない" },

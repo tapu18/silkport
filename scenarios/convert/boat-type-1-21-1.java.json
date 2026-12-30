@@ -1,0 +1,16 @@
+{
+  "java": "1.21.1",
+  "state": {
+    "scores": {
+      "t": {
+        "#saved.chest": 1,
+        "#made": 3,
+        "#boat": 4,
+        "#chest.kept": 3,
+        "#chest": 3,
+        "#saved": 2,
+        "#boat.killed": 0
+      }
+    }
+  }
+}

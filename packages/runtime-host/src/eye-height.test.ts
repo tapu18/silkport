@@ -11,7 +11,7 @@ vi.mock("@minecraft/server", () => ({
 }));
 import type { Entity } from "@minecraft/server";
 import { oldEyeHeights } from "@je2be/core";
-import { bedrockEntityType } from "@je2be/core/host";
+import { bedrockBodyType, bedrockEntityType, isWoodenBoat } from "@je2be/core/host";
 import { javaEyeHeight, setOldEyeHeights } from "./eye-height.ts";
 
 const poc = (file: string) => JSON.parse(readFileSync(new URL(`../../../poc/eye-height/${file}`, import.meta.url), "utf8"));
@@ -39,6 +39,13 @@ it.each(Object.entries(dataVersions))("has the eye heights that Java %s recorded
     if (states.baby !== undefined) expect(javaEyeHeight(entity(`minecraft:${bedrock}`, {baby: true})), `baby ${type}`).toBe(Math.fround(states.baby));
   }
   expect(compared).toBeGreaterThan(80);
+});
+
+it("has the recorded eye height for the boats of every wood (#879)", () => {
+  const {heights} = poc("java-26.3.json") as {heights: Record<string, {adult: number}>};
+  const boats = Object.keys(heights).filter(isWoodenBoat);
+  expect(boats).toHaveLength(22);
+  for (const type of boats) expect(javaEyeHeight(entity(`minecraft:${bedrockBodyType(type)}`), type), type).toBe(Math.fround(heights[type]!.adult));
 });
 
 it("follows the size of cubes and pufferfish", () => {

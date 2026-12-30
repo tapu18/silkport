@@ -1,0 +1,262 @@
+{
+  "description": "木の種類別のボート・イカダ 22 種類の召喚、保存された個体の復元、type= のセレクタ・種類のタグ・述語・name=・kill を Java と照合する（#879）",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "gamerule spawn_mobs false",
+    "fill 2 -60 18 54 -60 46 stone",
+    "summon oak_boat 6.5 -59 38.5 {Tags:[\"saved\"]}",
+    "summon birch_boat 12.5 -59 38.5 {Tags:[\"saved\"],Rotation:[90f,0f]}",
+    "summon bamboo_raft 18.5 -59 38.5 {Tags:[\"saved\"]}",
+    "summon cherry_chest_boat 24.5 -59 38.5 {Tags:[\"saved\"]}",
+    "summon poplar_boat 30.5 -59 38.5",
+    "scoreboard players set @e[type=birch_boat] t 5"
+  ],
+  "datapack": {
+    "predicates": {
+      "t:raft": {
+        "type": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "minecraft:entity_type": "minecraft:bamboo_raft"
+        }
+      }
+    },
+    "functions": {
+      "t:saved": [
+        "execute store result score #saved.oak_boat t if entity @e[type=oak_boat]",
+        "execute store result score #saved.spruce_boat t if entity @e[type=spruce_boat]",
+        "execute store result score #saved.birch_boat t if entity @e[type=birch_boat]",
+        "execute store result score #saved.jungle_boat t if entity @e[type=jungle_boat]",
+        "execute store result score #saved.acacia_boat t if entity @e[type=acacia_boat]",
+        "execute store result score #saved.dark_oak_boat t if entity @e[type=dark_oak_boat]",
+        "execute store result score #saved.mangrove_boat t if entity @e[type=mangrove_boat]",
+        "execute store result score #saved.bamboo_raft t if entity @e[type=bamboo_raft]",
+        "execute store result score #saved.cherry_boat t if entity @e[type=cherry_boat]",
+        "execute store result score #saved.pale_oak_boat t if entity @e[type=pale_oak_boat]",
+        "execute store result score #saved.poplar_boat t if entity @e[type=poplar_boat]",
+        "execute store result score #saved.oak_chest_boat t if entity @e[type=oak_chest_boat]",
+        "execute store result score #saved.spruce_chest_boat t if entity @e[type=spruce_chest_boat]",
+        "execute store result score #saved.birch_chest_boat t if entity @e[type=birch_chest_boat]",
+        "execute store result score #saved.jungle_chest_boat t if entity @e[type=jungle_chest_boat]",
+        "execute store result score #saved.acacia_chest_boat t if entity @e[type=acacia_chest_boat]",
+        "execute store result score #saved.dark_oak_chest_boat t if entity @e[type=dark_oak_chest_boat]",
+        "execute store result score #saved.mangrove_chest_boat t if entity @e[type=mangrove_chest_boat]",
+        "execute store result score #saved.bamboo_chest_raft t if entity @e[type=bamboo_chest_raft]",
+        "execute store result score #saved.cherry_chest_boat t if entity @e[type=cherry_chest_boat]",
+        "execute store result score #saved.pale_oak_chest_boat t if entity @e[type=pale_oak_chest_boat]",
+        "execute store result score #saved.poplar_chest_boat t if entity @e[type=poplar_chest_boat]",
+        "execute as @e[type=birch_boat] store result score #saved.points t run scoreboard players get @s t",
+        "scoreboard players reset @e[type=birch_boat] t",
+        "execute as @e[type=birch_boat] store result score #saved.yaw t run data get entity @s Rotation[0]"
+      ],
+      "t:made": [
+        "summon oak_boat 6.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon spruce_boat 10.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon birch_boat 14.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon jungle_boat 18.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon acacia_boat 22.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon dark_oak_boat 26.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon mangrove_boat 30.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon bamboo_raft 34.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon cherry_boat 38.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon pale_oak_boat 42.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon poplar_boat 46.5 -59 24.5 {Tags:[\"made\"]}",
+        "summon oak_chest_boat 6.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon spruce_chest_boat 10.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon birch_chest_boat 14.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon jungle_chest_boat 18.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon acacia_chest_boat 22.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon dark_oak_chest_boat 26.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon mangrove_chest_boat 30.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon bamboo_chest_raft 34.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon cherry_chest_boat 38.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon pale_oak_chest_boat 42.5 -59 30.5 {Tags:[\"made\"]}",
+        "summon poplar_chest_boat 46.5 -59 30.5 {Tags:[\"made\"]}",
+        "execute positioned 50.5 -59 38.5 summon jungle_boat run tag @s add ran",
+        "execute store result score #oak_boat t if entity @e[type=oak_boat]",
+        "execute store result score #spruce_boat t if entity @e[type=spruce_boat]",
+        "execute store result score #birch_boat t if entity @e[type=birch_boat]",
+        "execute store result score #jungle_boat t if entity @e[type=jungle_boat]",
+        "execute store result score #acacia_boat t if entity @e[type=acacia_boat]",
+        "execute store result score #dark_oak_boat t if entity @e[type=dark_oak_boat]",
+        "execute store result score #mangrove_boat t if entity @e[type=mangrove_boat]",
+        "execute store result score #bamboo_raft t if entity @e[type=bamboo_raft]",
+        "execute store result score #cherry_boat t if entity @e[type=cherry_boat]",
+        "execute store result score #pale_oak_boat t if entity @e[type=pale_oak_boat]",
+        "execute store result score #poplar_boat t if entity @e[type=poplar_boat]",
+        "execute store result score #oak_chest_boat t if entity @e[type=oak_chest_boat]",
+        "execute store result score #spruce_chest_boat t if entity @e[type=spruce_chest_boat]",
+        "execute store result score #birch_chest_boat t if entity @e[type=birch_chest_boat]",
+        "execute store result score #jungle_chest_boat t if entity @e[type=jungle_chest_boat]",
+        "execute store result score #acacia_chest_boat t if entity @e[type=acacia_chest_boat]",
+        "execute store result score #dark_oak_chest_boat t if entity @e[type=dark_oak_chest_boat]",
+        "execute store result score #mangrove_chest_boat t if entity @e[type=mangrove_chest_boat]",
+        "execute store result score #bamboo_chest_raft t if entity @e[type=bamboo_chest_raft]",
+        "execute store result score #cherry_chest_boat t if entity @e[type=cherry_chest_boat]",
+        "execute store result score #pale_oak_chest_boat t if entity @e[type=pale_oak_chest_boat]",
+        "execute store result score #poplar_chest_boat t if entity @e[type=poplar_chest_boat]",
+        "execute store result score #tag t if entity @e[type=#minecraft:boat]",
+        "execute store result score #not t if entity @e[type=!birch_boat,tag=made]",
+        "execute store result score #name t if entity @e[name=\"Birch Boat\"]",
+        "execute store result score #chest.name t if entity @e[name=\"Bamboo Raft with Chest\"]",
+        "execute store result score #predicate t if entity @e[predicate=t:raft]",
+        "execute store result score #ran t if entity @e[type=jungle_boat,tag=ran]",
+        "execute as @e[type=spruce_boat] store result score #spruce.y t run data get entity @s Pos[1] 100",
+        "execute as @e[type=oak_boat,tag=made] store result score #oak.y t run data get entity @s Pos[1] 100",
+        "execute as @e[type=acacia_boat] at @s store result score #near t if entity @e[type=dark_oak_boat,distance=..4.5]",
+        "tag @e[type=mangrove_boat] add moved",
+        "tp @e[type=mangrove_boat] 50.5 -59 24.5",
+        "execute as @e[type=mangrove_boat,tag=moved] store result score #moved.x t run data get entity @s Pos[0] 100",
+        "kill @e[type=oak_boat]",
+        "kill @n[type=birch_boat,tag=made]",
+        "execute store result score #killed.oak_boat t if entity @e[type=oak_boat]",
+        "execute store result score #killed.birch_boat t if entity @e[type=birch_boat]",
+        "execute store result score #killed.oak_chest_boat t if entity @e[type=oak_chest_boat]",
+        "damage @e[type=bamboo_raft,tag=made,limit=1] 100",
+        "damage @e[type=spruce_chest_boat,limit=1] 100",
+        "damage @e[type=poplar_boat,tag=!made,limit=1] 100"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:saved",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:made",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "execute as @e[type=mangrove_boat] at @s if block ~ ~-0.1 ~ stone run tag @s add ground",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #ground t if entity @e[type=mangrove_boat,tag=ground]"
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "kill @e[type=cherry_boat]"
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #chain.cherry t if entity @e[type=cherry_boat]"
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #chain.pale t if entity @e[type=pale_oak_boat]"
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #drop.bamboo_raft t if entity @e[type=item,nbt={Item:{id:\"minecraft:bamboo_raft\"}}]"
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #drop.spruce_chest_boat t if entity @e[type=item,nbt={Item:{id:\"minecraft:spruce_chest_boat\"}}]"
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #drop.poplar_boat t if entity @e[type=item,nbt={Item:{id:\"minecraft:poplar_boat\"}}]"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 2 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 30
+    },
+    {
+      "run": "setblock 10 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#saved.birch_boat",
+    "scores.t.#poplar_chest_boat",
+    "scores.t.#killed.oak_boat",
+    "scores.t.#chain.pale",
+    "scores.t.#drop.poplar_boat"
+  ]
+}

@@ -13,3 +13,11 @@
 
 - `team` コマンドは BE で動かない。そのため、変換後の所属はゲーム中に変わらない（#1976）。
 - 複数の Java 版での保存形式の差、同じワールドを開き直した後の所属は、この照合では確かめていない。
+
+## 行を飛ばす仕組みを通すと team= が外れていた（#2028）
+
+2026-12-31 に実測。何も変えない行を飛ばす仕組み（#1593、製品の既定で有効）は、選択に渡すエンティティを、読んだ属性を控える包み（`line-skips.ts` の `Followed`）に入れる。この包みに `team` がなく、1 つの tick の中で動く関数の行では、所属のあるエンティティも属さないものとして扱われた。
+
+- `datapack/saved-dropped-items` を使い回しの検証モード（`JE2BE_VERIFY_REUSE=1`、操作を tick の中で呼ぶ）で流すと、`team=red` が Java と違い 0 になった。通常のモードは操作を tick の外で呼び、包みを通らないので一致していた
+- 包みに `team` を足した後は、`datapack/saved-dropped-items` と `datapack/saved-teams` がどちらのモードでも通った
+- 属性の抜けは型では見つからなかった（`RuntimeEntity.team` は省ける）。包みは `Record<keyof RuntimeEntity, unknown>` も満たすようにし、抜けると型チェックで落ちる。値の照合は `packages/runtime-host/src/line-skips.data.test.ts`
