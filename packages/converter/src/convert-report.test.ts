@@ -135,6 +135,24 @@ describe("警告コード", () => {
     expect(classifyReason("chain", error)).toMatchObject({ code: "CHAIN_ENTITY_NBT" });
   });
 
+  it("英語の detail は日本語にして出し、関数の ID はそのまま出す (#1498)", () => {
+    const row = (reason: string, error: string) => {
+      const diagnostics = [{ pack: "p", path: "data/p/function/a.mcfunction:1", reason, command: "say a", error }];
+      const warnings = collectWarnings({ ...empty, datapacks: { ...empty.datapacks, diagnostics } });
+      expect(warnings[0]!.detail).toBe(error);
+      return renderMarkdownReport(empty, warnings, ctx).split("\n").find(line => line.startsWith("| p data/p/function/a.mcfunction:1 "))!;
+    };
+    expect(row(lineRejectionReasons.entityNbt, "unsupported entity NBT: reading an entity's whole NBT is not supported")).toContain("（詳細: NBT 全体を読んでいる。");
+    expect(row(lineRejectionReasons.entityNbt, "unsupported entity NBT: block source: block key CustomName is not exposed")).toContain("（詳細: 取得元のブロック: ブロックの CustomName は読み取れない）");
+    expect(row(lineRejectionReasons.blockNbt, "unsupported block NBT: block key front_text cannot be written")).toContain("（詳細: ブロックの front_text は書き換えられない）");
+    expect(row(lineRejectionReasons.blockNbt, "unsupported block NBT: 未対応のアイテム NBT")).toContain("（詳細: 未対応のアイテム NBT）");
+    expect(row("called function omitted", "demo:main/loop")).toContain("（詳細: 呼び出し先 demo:main/loop）");
+    expect(row("called function missing", "demo:gone")).toContain("（詳細: 呼び出し先 demo:gone）");
+    expect(row("summon NBT approximated", "summon NBT 未対応キー: NoAI (NoAI: Bedrock stops only some walking mobs, by their movement; not minecraft:bee)")).toMatch(/未対応キー: NoAI（AI の停止は[^A-Z]*）/);
+    // 対応づけていない英語の理由は、コードの文だけにする。
+    expect(row(lineRejectionReasons.entityNbt, "unsupported entity NBT: brand new reason")).not.toMatch(/brand|詳細/);
+  });
+
   it.each([undefined, "unsupported runtime command: schedule: unsupported schedule form", "unsupported runtime command: scoreboard: unsupported score form", "unsupported runtime command: brandnew: x", "別の理由"])("知らないランタイム専用コマンドの未対応は汎用文で受ける: %s (#838)", error => {
     const diagnostics = [{ pack: "p", path: "a:1", reason: lineRejectionReasons.runtimeCommand, ...(error === undefined ? {} : { error }) }];
     expect(collectWarnings({ ...empty, datapacks: { ...empty.datapacks, diagnostics } }).map(w => w.code)).toEqual(["DP_RUNTIME_COMMAND"]);
