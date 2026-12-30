@@ -128,13 +128,13 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
     }
   });
 
-  it("handles rotate, random selection and eyes, and tells teams from lines BE has no form for (#948)", () => {
+  it("handles rotate, random selection, eyes and teams, and names lines BE has no form for (#948, #758)", () => {
     const ctx = context();
     for (const source of [
       "rotate @s 0 -90", "rotate @s facing entity @p eyes", "tp @s ~ ~ ~ facing entity @p eyes", "tp @s ~ ~ ~ facing entity @p[nbt={OnGround:1b}] feet",
       "tag @e[sort=random,limit=1] add a", "tp @s @e[sort=random,limit=1]", "tellraw @a[sort=random,limit=1] \"a\"",
+      "tag @s[team=a] add b", "tp @a[team=!a] ~ ~ ~", "tellraw @a[team=a] \"a\"",
     ]) expect(reason(source, ctx), source).toBe("core");
-    for (const source of ["tag @s[team=a] add b", "tp @a[team=!a] ~ ~ ~", "tellraw @a[team=a] \"a\""]) expect(reason(source, ctx), source).toBe("nativeTeam");
     for (const source of ["tp @e[type=illusioner] ~ ~ ~", "tellraw @s {\"keybind\":\"key.chat\"}"]) expect(reason(source, ctx), source).toBe("nativeNoForm");
   });
 

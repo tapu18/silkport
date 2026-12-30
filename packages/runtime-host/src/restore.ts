@@ -12,6 +12,7 @@ import type { PlacedEntity } from "@je2be/core/host";
 import { holdStandPitch } from "./stand-pitch.ts";
 import { applyArmorStandInvisibility, applyTransform, javaUuidProperty, setEntityName } from "./entity-nbt.ts";
 import { removeRiders, spawnAged } from "./mob-age.ts";
+import { setTeam } from "./teams.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
 import { mountDisplay } from "./passengers.ts";
 import { loadTickingArea, releaseTickingArea } from "./ticking-area.ts";
@@ -151,6 +152,14 @@ function restoredIn(dimension: Dimension) {
  * `placed` receives a display.
  */
 export function placeEntity(entry: PlacedEntity, dimension: Dimension, findRestored: ReturnType<typeof restoredIn>, attempt: (field: string, run: () => void) => void, placed?: (entity: Entity) => void): void {
+  // What Java saves in scoreboard.dat instead of the entity.
+  const keepScoreboard = (entity: Entity) => {
+    for (const [objective, score] of entry.scores) attempt("score." + objective, () => {
+      world.scoreboard.getObjective(objective)!.setScore(entity, score);
+    });
+    const {team} = entry;
+    if (team !== undefined) attempt("team", () => setTeam(entity, team));
+  };
   attempt("spawn", () => {
     if (entry.displayNbt !== undefined) {
       // Resume after an interrupted restore: only this chunk is searched, keeping the batch linear (#640).
@@ -159,9 +168,7 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
       if (entity && entity.getDynamicProperty(entry.type + "_ready") !== true) { entity.remove(); entity = undefined; }
       entity ??= placeDisplay(entry.dimension, entry.pos, entry.type, entry.displayNbt, entry.uuid ?? randomUuid(), entry.tags, entry.rot, entry.onGround);
       placed?.(entity);
-      for (const [objective, score] of entry.scores) attempt("score." + objective, () => {
-        world.scoreboard.getObjective(objective)!.setScore(entity, score);
-      });
+      keepScoreboard(entity);
       return;
     }
     if (["je2be:marker", "je2be:interaction"].includes(entry.type)) {
@@ -180,17 +187,13 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
       if (entry.initialState) applyEntityInitialState(entity, entry.initialState, attempt);
       const name = entry.name;
       if (!entry.initialState && name !== undefined) attempt("CustomName", () => setEntityName(entity, name, entry.nameNbt));
-      for (const [objective, score] of entry.scores) attempt("score." + objective, () => {
-        world.scoreboard.getObjective(objective)!.setScore(entity, score);
-      });
+      keepScoreboard(entity);
       return;
     }
     const restored = entry.uuid ? findRestored(entry.type, entry.uuid) : undefined;
     if (restored) {
       // An entity is placed within one tick, so a saved one is complete. Scores are saved apart from entities.
-      for (const [objective, score] of entry.scores) attempt("score." + objective, () => {
-        world.scoreboard.getObjective(objective)!.setScore(restored, score);
-      });
+      keepScoreboard(restored);
       return;
     }
     if (entry.savedFrame) {
@@ -200,9 +203,7 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
       for (const tag of entry.tags) attempt("Tags", () => {
         if (!frame.addTag(tag) && !frame.hasTag(tag)) throw Error("tag was rejected: " + tag);
       });
-      for (const [objective, score] of entry.scores) attempt("score." + objective, () => {
-        world.scoreboard.getObjective(objective)!.setScore(frame, score);
-      });
+      keepScoreboard(frame);
       return;
     }
     const state = entry.initialState ?? {persistent: entry.persistent};
@@ -229,8 +230,6 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
       if (!vehicle) throw Error("the display that carries the mob is missing");
       mountDisplay(vehicle, entity);
     });
-    for (const [objective, score] of entry.scores) attempt("score." + objective, () => {
-      world.scoreboard.getObjective(objective)!.setScore(entity, score);
-    });
+    keepScoreboard(entity);
   });
 }

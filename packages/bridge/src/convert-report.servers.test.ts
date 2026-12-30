@@ -56,7 +56,7 @@ it("reports command block, data pack function and display appearance limitations
     }));
     expect(md).toMatch(/\| 注意 \| ENTITY_DISPLAY_APPEARANCE \| 1 \| 表示エンティティは位置・タグ・NBT を保持し、対応する見た目を近似する \|/);
     expect(md).not.toContain("minecraft:text_display");
-    expect(md).toMatch(/\| チーム foes \| `メンバー 1、friendlyFire=false、color=dark_red、prefix=\[F\] ` \| [^|]*BE ワールドに移していない[^|]* \|[^|]*\| SCORE_TEAM_UNSUPPORTED \|/);
+    expect(md).toMatch(/\| チーム foes \| `メンバー 1、friendlyFire=false、color=dark_red、prefix=\[F\] ` \| [^|]*所属だけを移し[^|]* \|[^|]*\| SCORE_TEAM_UNSUPPORTED \|/);
     expect(json.warnings.filter(w => w.code === "SCORE_TEAM_UNSUPPORTED")).toHaveLength(1);
     const unsupported = json.warnings.filter(w => ["SCORE_CRITERION_UNSUPPORTED", "SCORE_RENDER_TYPE_UNSUPPORTED"].includes(w.code)).map(w => `${w.where} ${w.what}`);
     expect(unsupported.sort()).toEqual(["スコア hp 判定基準 health", "スコア hp 描画の種類 hearts", "スコア steps 判定基準 minecraft.custom:minecraft.walk_one_cm"]);
