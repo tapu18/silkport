@@ -28,6 +28,7 @@ export const MEASUREMENT_TESTS = [
   "poc/chiseled-bookshelf/java.servers.test.ts",
   "poc/command-forms/command-forms.servers.test.ts",
   "poc/container-lock/java.servers.test.ts",
+  "poc/container-lock/legacy.servers.test.ts",
   "poc/container-loot-table/java.servers.test.ts",
   "poc/coordinates/coordinates.servers.test.ts",
   "poc/copper-golem/bedrock.servers.test.ts",

@@ -1,23 +1,30 @@
 import { world, type Block, type ItemStack, type Vector3 } from "@minecraft/server";
 import {
-  containerLockKey, deserializeStorage, dimensionId, equalNbt, lockFamily, lockTest, matchesItem, normalizeLock, serializeStorage,
+  child, containerLockKey, deserializeStorage, dimensionId, equalNbt, lockFamily, lockName, lockTest, matchesItem, nbt, normalizeLock, opensLockName, serializeStorage,
   type ContainerLock, type ContainerLockTable, type ItemTest, type NbtCompound, type NbtTag, type Position,
 } from "@je2be/core/host";
 import { followWrite } from "./block-writes.ts";
 import { attempt } from "./host-result.ts";
-import { predicateComponents } from "./item-nbt.ts";
+import { predicateComponents, storedItemComponents } from "./item-nbt.ts";
 import { bedrockDimension } from "./native.ts";
 
-// The `lock` of containers (#1031). Bedrock containers have none, so the pack holds the values and cancels the click.
+// The `lock` of containers (#1031), or their `Lock` before Java 1.21.2 (#1089). Bedrock containers have none, so the pack holds the values and cancels the click.
 
 const prefix = "je2be:container_lock:";
 type Save = (key: string, value: string | undefined) => void;
-interface Entry extends ContainerLock { nbt: NbtCompound; test: ItemTest }
+/** A lock, with the condition in `lock` read. Without a condition it has a `name`. */
+interface Entry extends ContainerLock { condition?: {nbt: NbtCompound; test: ItemTest} }
 
 function parse(lock: ContainerLock): Entry {
+  if (lock.lock === undefined) return lock;
   const value = deserializeStorage(lock.lock);
-  return {...lock, nbt: value, test: lockTest(value, lock.json === true)};
+  return {...lock, condition: {nbt: value, test: lockTest(value, lock.json === true)}};
 }
+
+let byName = false;
+/** Set for a world from before Java 1.21.2, whose commands write and read `Lock`, the name of an item (#1089). */
+export function setLocksByName(value: boolean): void { byName = value; }
+export const locksByName = (): boolean => byName;
 
 /**
  * Locks from the converter plus the changes of this world. A change is stored in a dynamic property per position
@@ -54,7 +61,7 @@ export class ContainerLockRegistry {
   set(key: string, entry: Entry | undefined): void {
     if (!entry && !this.locks.has(key)) return;
     this.put(key, entry);
-    const {nbt: _nbt, test: _test, ...lock} = entry ?? {nbt: undefined, test: undefined};
+    const {condition: _condition, ...lock} = entry ?? {};
     this.save(prefix + key, entry ? JSON.stringify(lock) : this.initial.has(key) ? "null" : undefined);
   }
   /** The next positions to look at, in turns. */
@@ -83,10 +90,11 @@ function entryAt(key: string, block: Block): Entry | undefined {
   registry!.set(key, undefined);
 }
 
-/** A copy of the value that Java saves for the container. */
-export function containerLock(block: Block): NbtCompound | undefined {
+/** The key and a copy of the value that Java saves for the lock of the container. */
+export function containerLock(block: Block): [key: "lock" | "Lock", value: NbtTag] | undefined {
   const entry = registry?.size ? entryAt(keyOf(block), block) : undefined;
-  return entry && deserializeStorage(entry.lock);
+  if (entry?.name !== undefined) return ["Lock", nbt.string(entry.name)];
+  return entry?.lock === undefined ? undefined : ["lock", deserializeStorage(entry.lock)];
 }
 
 const comparableTest = (lock: NbtCompound, json: boolean, itemIds: ReadonlyMap<string, string>): ItemTest => {
@@ -99,16 +107,21 @@ export function isComparableLock(tag: NbtTag, json: boolean, itemIds: ReadonlyMa
   return !lock || attempt(() => comparableTest(lock, json, itemIds)).ok;
 }
 
-/** Check a written lock and return the change. An unsupported condition throws, so that the command fails as a whole. */
-export function setContainerLock(block: Block, tag: NbtTag | undefined, json: boolean, itemIds: ReadonlyMap<string, string>): () => void {
-  const key = keyOf(block), before = registry?.get(key), lock = normalizeLock(tag, json);
-  if (lock && before && equalNbt(lock, before.nbt)) return () => {};
+/** Check the lock in written block NBT and return the change. An unsupported condition throws, so that the command fails as a whole. */
+export function setContainerLock(block: Block, root: NbtCompound, json: boolean, itemIds: ReadonlyMap<string, string>): () => void {
+  const key = keyOf(block), before = registry?.get(key), partner = before?.partner && {partner: before.partner};
+  if (byName) {
+    const name = lockName(child(root, "Lock"));
+    return name === before?.name ? () => {} : () => registry?.set(key, name === undefined ? undefined : {id: lockFamily(block.typeId), name, ...partner});
+  }
+  const lock = normalizeLock(child(root, "lock"), json);
+  if (lock && before?.condition && equalNbt(lock, before.condition.nbt)) return () => {};
   if (!lock) return () => registry?.set(key, undefined);
   let test: ItemTest;
   try { test = comparableTest(lock, json, itemIds); }
   catch (error) { throw Error(`unsupported block NBT: lock condition: ${(error as Error).message}`); }
   const entry: Entry = {
-    id: lockFamily(block.typeId), lock: serializeStorage(lock), ...(json && {json}), ...(before?.partner && {partner: before.partner}), nbt: lock, test,
+    id: lockFamily(block.typeId), lock: serializeStorage(lock), ...(json && {json}), ...partner, condition: {nbt: lock, test},
   };
   return () => registry?.set(key, entry);
 }
@@ -140,14 +153,21 @@ export function sweepContainerLocks(count = 8): void {
   }
 }
 
+/** The name of a stack, unless it is only Java's item_name, which `Lock` does not compare. */
+function customName(stack: ItemStack): string | undefined {
+  const itemName = stack.nameTag === undefined ? undefined : child(storedItemComponents(stack), "minecraft:item_name");
+  const text = itemName?.type === "compound" ? child(itemName, "text") : itemName;
+  return text?.type === "string" && opensLockName(text.value, stack.nameTag) ? undefined : stack.nameTag;
+}
+
 let toJava: ReadonlyMap<string, string> = new Map();
 
 /** Whether the lock keeps a player who holds `itemStack` from opening the container. It writes nothing, so a before event can ask. */
 export function isLockedFor(block: Block, itemStack: ItemStack | undefined): boolean {
   if (!registry?.size) return false;
-  const opens = (entry: Entry, stack: ItemStack | undefined) => matchesItem(entry.test, stack && {
+  const opens = ({name, condition}: Entry, stack: ItemStack | undefined) => condition ? matchesItem(condition.test, stack && {
     id: toJava.get(stack.typeId) ?? null, count: stack.amount, get components() { return predicateComponents(stack); },
-  }) === true;
+  }) === true : opensLockName(name!, stack && customName(stack));
   const key = keyOf(block);
   let locked = registry.get(key);
   // A before event cannot write the property; the sweep removes the lock of a replaced container.

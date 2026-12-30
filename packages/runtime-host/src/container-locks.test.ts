@@ -12,12 +12,13 @@ vi.mock("@minecraft/server", () => ({
   system: {run: () => {}}, EquipmentSlot: {},
   world: {afterEvents: fake.afterEvents, beforeEvents: fake.beforeEvents, getDimension: () => ({getBlock: ({x, y, z}: {x: number; y: number; z: number}) => blockAt(x, y, z)})},
 }));
-vi.mock("./item-nbt.ts", () => ({predicateComponents: () => fake.components}));
+vi.mock("./item-nbt.ts", () => ({predicateComponents: () => fake.components, storedItemComponents: () => fake.components}));
 vi.mock("./native.ts", () => ({bedrockDimension: (id: string) => id}));
 import { containerLockKey, lockTest, nbt, normalizeLock, serializeStorage, type ContainerLock, type ContainerLockTable } from "@je2be/core/host";
 import { parseSnbt } from "../../core/src/command/snbt.ts";
-import { containerLock, ContainerLockRegistry, registerContainerLocks, setContainerLock, setContainerLockRegistry, sweepContainerLocks, trackLockedBlocks } from "./container-locks.ts";
+import { containerLock, ContainerLockRegistry, registerContainerLocks, setContainerLock, setContainerLockRegistry, setLocksByName, sweepContainerLocks, trackLockedBlocks } from "./container-locks.ts";
 import type { Block } from "@minecraft/server";
+import java from "../../../poc/container-lock/results.java.1.21.1.json" with { type: "json" };
 
 const blockAt = (x: number, y: number, z: number) => {
   const typeId = fake.blocks.get(`${x} ${y} ${z}`);
@@ -28,13 +29,15 @@ const block = (x: number) => blockAt(x, 0, 0) as unknown as Block;
 const key = (x: number) => containerLockKey("minecraft:overworld", [x, 0, 0]);
 const lock = (snbt: string, more: Partial<ContainerLock> = {}): ContainerLock =>
   ({id: "minecraft:barrel", lock: serializeStorage(normalizeLock(parseSnbt(snbt), false)!), ...more});
+/** The NBT of a container after a command wrote its lock. */
+const written = (value: string, name = "lock") => nbt.compound({[name]: parseSnbt(value)});
 const itemIds = new Map([["minecraft:barrier", "minecraft:barrier"], ["minecraft:stick", "minecraft:stick"]]);
 const saved = new Map<string, string>();
 const save = (id: string, value: string | undefined) => { if (value === undefined) saved.delete(id); else saved.set(id, value); };
 let registry: ContainerLockRegistry;
 const use = (table: ContainerLockTable) => setContainerLockRegistry(registry = new ContainerLockRegistry(table, [], save));
 const fire = (name: string, event: unknown) => { for (const listener of fake.listeners.get(name) as Listener[]) listener(event); };
-const stack = (typeId: string, amount = 1) => ({typeId, amount});
+const stack = (typeId: string, amount = 1, nameTag?: string) => ({typeId, amount, nameTag});
 /** Whether a click on the block at x opens it. */
 function opens(x: number, itemStack?: {typeId: string; amount: number}, isSneaking = false): boolean {
   const event = {block: block(x), player: {isSneaking}, itemStack, isFirstEvent: true, cancel: false};
@@ -47,6 +50,7 @@ beforeEach(() => {
   fake.blocks.clear();
   saved.clear();
   fake.large = false;
+  setLocksByName(false);
   fake.components = nbt.compound({});
   for (const x of [0, 1, 2, 3]) fake.blocks.set(`${x} 0 0`, "minecraft:barrel");
   registerContainerLocks(itemIds);
@@ -84,22 +88,61 @@ it("needs the keys of both halves of a large chest", () => {
 });
 
 it("stores changes per position and restores them over the converted locks", () => {
-  setContainerLock(block(1), parseSnbt('{items:"barrier"}'), false, itemIds)();
-  setContainerLock(block(0), undefined, false, itemIds)();
+  setContainerLock(block(1), written('{items:"barrier"}'), false, itemIds)();
+  setContainerLock(block(0), nbt.compound({}), false, itemIds)();
   expect(saved.get(`je2be:container_lock:${key(0)}`)).toBe("null");
   const restored = [...saved].map(([id, value]): [string, string] => [id.slice("je2be:container_lock:".length), value]);
   setContainerLockRegistry(new ContainerLockRegistry([[key(0), lock('{items:"minecraft:barrier"}')]], restored, save));
-  expect([containerLock(block(0)), containerLock(block(1))]).toEqual([undefined, nbt.compound({items: nbt.string("minecraft:barrier")})]);
-  setContainerLock(block(1), parseSnbt('""'), false, itemIds)();
+  expect([containerLock(block(0)), containerLock(block(1))]).toEqual([undefined, ["lock", nbt.compound({items: nbt.string("minecraft:barrier")})]]);
+  setContainerLock(block(1), written('""'), false, itemIds)();
   expect(saved.has(`je2be:container_lock:${key(1)}`)).toBe(false);
 });
 
 it("rejects a condition it cannot compare without changing the lock", () => {
   for (const value of ["{components:{unbreakable:{}}}", '{items:"#minecraft:planks"}', '{items:"minecraft:unmapped"}']) {
-    expect(() => setContainerLock(block(0), parseSnbt(value), false, itemIds), value).toThrow("unsupported block NBT: lock condition");
+    expect(() => setContainerLock(block(0), written(value), false, itemIds), value).toThrow("unsupported block NBT: lock condition");
   }
   expect(containerLock(block(0))).toBeDefined();
   expect(lockTest(normalizeLock(parseSnbt("{components:{custom_name:'{\"text\":\"x\"}'}}"), true)!, true)).toEqual({nameTag: "x"});
+});
+
+it("compares the text of the held item's custom name with a Lock of Java 1.21.1 and earlier (#1089)", () => {
+  setLocksByName(true);
+  // The Bedrock name of each held item of the recorded clicks.
+  const names: Record<string, string | undefined> = {
+    "(no name)": undefined, '"x"': "x", '{"text":"x"}': "x", '["x"]': "x", '{"text":"x","color":"red"}': "§cx", '{"text":"","extra":[{"text":"x","bold":true}]}': "§lx", '"X"': "X", '"x "': "x ", '"Stick"': "Stick",
+  };
+  let compared = 0;
+  for (const [name, stacks] of Object.entries<Record<string, boolean>>(java.opens)) {
+    if (!name || name.includes("§")) continue;
+    use([[key(0), {id: "minecraft:barrel", name}]]);
+    expect(opens(0)).toBe(false);
+    for (const [held, open] of Object.entries(stacks)) if (held in names) {
+      expect(opens(0, stack("minecraft:stick", 1, names[held])), `${name}: ${held}`).toBe(open);
+      compared++;
+    }
+  }
+  expect(compared).toBe(11);
+  use([[key(0), {id: "minecraft:barrel", name: "§cx"}]]);
+  expect([opens(0, stack("minecraft:stick", 1, "§cx")), opens(0, stack("minecraft:stick", 1, "x"))]).toEqual([true, false]);
+  // The name comes from item_name.
+  use([[key(0), {id: "minecraft:barrel", name: "x"}]]);
+  fake.components = nbt.compound({"minecraft:item_name": nbt.string("x")});
+  expect(opens(0, stack("minecraft:stick", 1, "x"))).toBe(false);
+});
+
+it("reads and writes Lock instead of lock in a world before Java 1.21.2 (#1089)", () => {
+  setLocksByName(true);
+  use([]);
+  const write = (value: string, name = "Lock") => { setContainerLock(block(0), written(value, name), true, itemIds)(); return containerLock(block(0)); };
+  expect(write('"a"')).toEqual(["Lock", nbt.string("a")]);
+  expect(JSON.parse(saved.get(`je2be:container_lock:${key(0)}`)!)).toEqual({id: "minecraft:barrel", name: "a"});
+  for (const none of ['""', "5", "{}"]) {
+    write('"a"');
+    expect(write(none), none).toBeUndefined();
+  }
+  expect(write('{items:"minecraft:barrier"}', "lock")).toBeUndefined();
+  expect(opens(0)).toBe(true);
 });
 
 it("drops the lock of a container that is gone", () => {

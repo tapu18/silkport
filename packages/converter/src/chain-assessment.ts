@@ -218,7 +218,7 @@ export class ChainAssessment {
     // Predicate resources can hide block/entity reads behind references. Evaluate the whole chain in the writable
     // phase, so native writes earlier in the chain (or an earlier fork) are visible through those resources.
     if (predicateReferences(ir).length) this.deferred = true;
-    const blockItems = blockItemValueRejection(ir, mappings) ?? entityItemValueRejection(ir, mappings);
+    const blockItems = blockItemValueRejection(ir, mappings, this.options.grammarVersion) ?? entityItemValueRejection(ir, mappings);
     if (blockItems) return this.skip(blockItems, own);
     if (entityNbtNeedsWritablePhase(ir) || blockNbtNeedsWritablePhase(ir)) this.deferForNbt();
     const before = { ...this.delegated };

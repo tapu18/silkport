@@ -188,7 +188,7 @@ function assess(ir: CommandIR, ctx: RewriteContext, host: ExecutionHost): Assess
   prepareItemBlocks(ir, ctx.mappings);
   prepareFallingBlocks(ir, ctx);
   if (sign && "reason" in sign) return fail(sign.kind === "container" ? blockNbtReason(String(sign.reason)) : "blockNbt", terminal);
-  const blockItems = blockItemValueRejection(ir, ctx.mappings);
+  const blockItems = blockItemValueRejection(ir, ctx.mappings, ctx.sourceVersion ?? ctx.parser.options.version!);
   if (blockItems) return fail("containerNbt", terminal);
   const lectern = lecternPlacement(ir.command, ctx.parser.options.textFormat);
   if (lectern && ("reason" in lectern || !placesLecterns(ctx.sourceVersion ?? ctx.parser.options.version))) return fail("blockNbt", terminal);
