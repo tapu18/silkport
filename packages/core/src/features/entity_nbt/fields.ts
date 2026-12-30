@@ -95,8 +95,19 @@ export function entityFieldPath(key: EntityField, parts: readonly NbtPathNode[],
   return key === "Tags" && parts.length === 1 && (parts[0]?.kind === "index" || parts[0]?.kind === "all");
 }
 
+/** Whether Java forgets the custom data of a type: up to 1.21.4 only markers have it. The text format changed in the same version (#1050). */
+export const losesCustomData = (type: string, textFormat: TextFormat | undefined): boolean => textFormat === "json" && type !== "minecraft:marker";
+
+/** The custom data that Java keeps of an entity with this NBT, or undefined when there is none. */
+export function keptCustomData(type: string, source: NbtCompound, textFormat: TextFormat | undefined): NbtCompound | undefined {
+  const data = source.value.get("data");
+  return data?.type === "compound" && data.value.size && !losesCustomData(type, textFormat) ? data : undefined;
+}
+
 /** Emit the name in the querying command's Java text format. */
 export function entityFieldValue(key: EntityField, value: NbtTag | undefined, textFormat: TextFormat | undefined): NbtTag | undefined {
+  // Only markers have empty data, and only up to Java 1.21.4.
+  if (key === "data" && textFormat !== "json" && value?.type === "compound" && !value.value.size) return;
   return (key === "CustomName" || key === "text") && value && textFormat === "json" ? nbt.string(JSON.stringify(componentJson(value))) : value;
 }
 
@@ -117,7 +128,6 @@ export function updateEntityField(
 ): number | string {
   const rejection = entityFieldRejection(key, true);
   if (rejection) return rejection;
-  const interactionData = key === "data" && entityType === "minecraft:interaction";
   if (edit && !isListEditable(key)) return `unsupported entity NBT: ${key} supports only set, merge and remove`;
   const old = entityFieldValue(key, before, textFormat);
   const root = nbt.compound(old ? {[key]: copyNbt(old)} : {});
@@ -142,8 +152,8 @@ export function updateEntityField(
   } else if (key === "pose") {
     if (entityType === mannequinJavaType) update.mannequinPose = isMannequinPose(next?.value) ? next.value : "standing";
   } else if (key === "data") {
-    // Java 26.3 accepts the edit, then discards non-compound interaction data when loading it.
-    if (next && next.type !== "compound" && !interactionData) return "data: expected a compound";
+    // Java accepts the edit, and then leaves out what the entity cannot keep.
+    if (losesCustomData(entityType, textFormat)) return changed;
     update.data = next?.type === "compound" ? next : nbt.compound({});
   } else if (key === "CustomName") {
     if (!next) {

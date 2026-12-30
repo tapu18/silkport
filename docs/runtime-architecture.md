@@ -255,9 +255,9 @@ tick の中で召喚した marker は、すぐには BE のエンティティに
 
 エンティティの位置を変えるコードを足すときは、tick の中では必ず `EntityRoster` を通す。行を飛ばす動き（#1593）は、範囲の外のエンティティの位置にも行が依存するため、記録中は `near` を外して列挙する。
 
-marker・interaction の `data`、interaction の欄、表示エンティティの NBT は、動的プロパティの文字列を毎回読み、前と同じ間だけ復号した値を使い回す（#1508、`packages/runtime-host/src/decoded-nbt.ts`）。書き込みの後に捨てる処理は要らない。ランタイムが書いた値は、書いた文字列と共に覚え、復号し直さない（#1771）。`data` の書き込みの記録（`…_nbt`）は 2 回書くと同じ文字列に戻るので、本文の文字列全体で比べる。返す値は写しではないため、呼び出し側は書き換えない。書き換えるときは `copyNbt` で写しを取る。
+エンティティの `data`、interaction の欄、表示エンティティの NBT は、動的プロパティの文字列を毎回読み、前と同じ間だけ復号した値を使い回す（#1508、`packages/runtime-host/src/decoded-nbt.ts`）。書き込みの後に捨てる処理は要らない。ランタイムが書いた値は、書いた文字列と共に覚え、復号し直さない（#1771）。`data` の書き込みの記録（`…_nbt`）は 2 回書くと同じ文字列に戻るので、本文の文字列全体で比べる。返す値は写しではないため、呼び出し側は書き換えない。書き換えるときは `copyNbt` で写しを取る。
 
-marker・interaction の `data` は、tick の中（`beginTick`〜`endTick`）では、読んだ値か書いた値を ID ごとに持ち、動的プロパティも読まない（#1857、`packages/runtime-host/src/entity-nbt.ts` の `keptData`）。使う前に、エンティティが有効かを確かめる。置き換えたエンティティは、新しい ID で引く。Tier3 の実装（#1152）は動的プロパティを直接書けるので、動く間は何も持たない。`data` の動的プロパティを `writeCustomData` を通さずに書くコードを足すときは、持っている値を捨てる処理も足す。
+エンティティの `data` は、tick の中（`beginTick`〜`endTick`）では、読んだ値か書いた値を ID ごとに持ち、動的プロパティも読まない（#1857、`packages/runtime-host/src/entity-nbt.ts` の `keptData`）。使う前に、エンティティが有効かを確かめる。置き換えたエンティティは、新しい ID で引く。Tier3 の実装（#1152）は動的プロパティを直接書けるので、動く間は何も持たない。`data` の動的プロパティを `writeCustomData` を通さずに書くコードを足すときは、持っている値を捨てる処理も足す。
 
 tick の中の `data` の書き込みは、持っている値だけを変え、動的プロパティには後で、変わったエンティティごとに 1 回だけ書く（#1858、`flushCustomData`）。
 
@@ -296,7 +296,7 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 | `entity` | ID での解決（`EntityRoster.byId`、#1507） | 有無と、そのオブジェクトがもう読んである属性 |
 | `block states`・`block nbt` | ブロックの状態と NBT（`BlockReads`、#1320） | 候補の ID と状態、NBT |
 | `decoded nbt` | marker・interaction・表示エンティティの復号した NBT（`DecodedNbt.read`、#1508） | 同じ文字列をもう一度復号した値 |
-| `entity data` | marker・interaction の `data` を、同じ tick の中で読み直さないこと（`keptData`、#1857） | 動的プロパティから読んで復号した値 |
+| `entity data` | エンティティの `data` を、同じ tick の中で読み直さないこと（`keptData`、#1857） | 動的プロパティから読んで復号した値 |
 | `java uuid` | Java の UUID から前に見つけたエンティティを引く手がかり（`entityByUuid`、#1509） | 全エンティティを走査して見つけた相手の ID |
 | `scores` | tick の中で BE のスコアを読み直さないこと（`syncScores`、#770） | BE から読んだスコア |
 | `no pots` | 書き込みの行が続く間、飾り壺がないと確かめた区画（`decorated-pot.ts`、#1692） | 書く範囲に壺がないこと |

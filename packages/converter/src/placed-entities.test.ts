@@ -432,3 +432,32 @@ describe("見た目・中身に関わる保存値 (#856・#1002)", () => {
     expect(warnings).toEqual([]);
   });
 });
+
+describe("カスタム data (#1050)", () => {
+  const data = nbt.compound({ room: nbt.string("a"), big: { type: "long", value: 9007199254740993n } });
+  const collect = (entities: NbtCompound[], version = 5023) => collectPlacedEntities(world(entities), false, version, []);
+  const kept = (entity: { initialState?: { data?: string } } | undefined) => entity?.initialState?.data === undefined ? undefined : deserializeStorage(entity.initialState.data);
+
+  it("mob・落下しない種類・表示エンティティ・額縁の data を引き継ぎ、警告しない", () => {
+    const { entities, frames, report } = collect([
+      base("minecraft:pig", { data }), base("minecraft:minecart", { data }), base("minecraft:item_display", { data }),
+      base("minecraft:item_frame", { Facing: nbt.byte(1), data }),
+    ]);
+    expect(entities.map(kept)).toEqual([data, data, data]);
+    expect(report.fields.filter(({ field }) => field === "data")).toEqual([]);
+    // タグも名前もなくても、data を持つ額縁にはエンティティを付ける。
+    expect(keepFrames({ frames, report }, []).map(kept)).toEqual([data]);
+  });
+
+  it("1.21.4 以前の data は、Java と同じく捨てる", () => {
+    const { entities, report } = collect([base("minecraft:pig", { data }), base("minecraft:item_display", { data })], 4189);
+    expect(entities.map(kept)).toEqual([undefined, undefined]);
+    expect(report.fields.filter(({ field }) => field === "data")).toEqual([]);
+  });
+
+  it("Chunker に渡す絵画の data は理由付きで報告する", () => {
+    const { report } = collect([base("minecraft:painting", { variant: nbt.string("minecraft:kebab"), facing: nbt.byte(0), data })]);
+    expect(report.fields).toMatchObject([{ type: "minecraft:painting", field: "data", reason: "Chunker に渡した絵画のカスタム data は引き継がれない" }]);
+    expect(classifyReason("entity", report.fields[0]!.reason)?.code).toBe("ENTITY_CHUNKER_PAINTING_DATA");
+  });
+});

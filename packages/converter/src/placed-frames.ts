@@ -47,14 +47,14 @@ export function savedFrame(source: NbtCompound, type: string, dimension: string,
     issues.push(["Tags", "空または長すぎるタグを省略"]);
     return [];
   });
-  const name = child(source, "CustomName"), { state, issues: problems } = prepareEntityInitialState(type, nbt.compound(name ? { CustomName: name } : {}), textFormatFor(dataVersion));
+  const name = child(source, "CustomName"), data = child(source, "data"), { state, issues: problems } = prepareEntityInitialState(type, nbt.compound({ ...(name && { CustomName: name }), ...(data && { data }) }), textFormatFor(dataVersion));
   for (const { field, reason } of problems) issues.push([field, reason]);
   const fixed = Boolean(Number(child(source, "Fixed")?.value ?? 0)), item = frameItem(child(source, "Item"), dataVersion, bedrockId, blocks);
   if (typeof item === "string") issues.push(["Item", item]);
   return {
     entity: {
       type: `je2be:${type.replace("minecraft:", "")}`, dimension, pos, rot: { x: 0, y: 0 }, ...(uuid && { uuid }), tags, persistent: true, equipment: [], scores: [],
-      ...(state.name && { initialState: { name: state.name } }), savedFrame: { facing, ...(turned && { turned }), ...(fixed && { fixed }), ...(typeof item === "object" && { item }) },
+      ...((state.name || state.data !== undefined) && { initialState: state }), savedFrame: { facing, ...(turned && { turned }), ...(fixed && { fixed }), ...(typeof item === "object" && { item }) },
     }, issues,
   };
 }
