@@ -871,6 +871,14 @@
       "ticks": 20
     }
   ],
+  "knownDiffs": {
+    "scores.n.n_north_base_nbt_0.0": "Java 26.3 は、既定の状態のブロックの blockState を {id} ではなく文字列で保存する（#2044）",
+    "scores.n.n_north_base_nbt_0.5": "Java 26.3 は、既定の状態のブロックの blockState を {id} ではなく文字列で保存する（#2044）",
+    "scores.n.n_north_head_nbt_0.0": "Java 26.3 は、既定の状態のブロックの blockState を {id} ではなく文字列で保存する（#2044）",
+    "scores.n.n_north_head_nbt_0.5": "Java 26.3 は、既定の状態のブロックの blockState を {id} ではなく文字列で保存する（#2044）",
+    "scores.n.s_north_base_nbt_0.0": "Java 26.3 は、既定の状態のブロックの blockState を {id} ではなく文字列で保存する（#2044）",
+    "scores.n.s_north_base_nbt_0.5": "Java 26.3 は、既定の状態のブロックの blockState を {id} ではなく文字列で保存する（#2044）"
+  },
   "observe": {
     "scores": [
       "n",
