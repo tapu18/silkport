@@ -51,7 +51,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
   - `tick` コマンドのない 1.20.2 以前では、`ticks` は実時間で進む
   - 1.20.2 の Carpet では、偽プレイヤーをセレクタの `name=` で選べない
   - 改名されたブロック（1.20.3 の `grass` → `short_grass`、1.21.9 の `chain` → `iron_chain`）は、記録には元の名前を残し、BE と比べるときに今の名前へ直す。エンティティの種類の改名は直さない
-  - `bedrockRuntime` とは併用できない。`players` は、Carpet を固定した版（1.20.2・1.20.4・1.20.5。`packages/bridge/src/scenario/legacy-carpet.json`）だけで使える（#1630）。旧版の Carpet は初回の実行時に取得する。例は `convert/macro-lines-players-1-20-4`。ボタンで操作する検証用マップにも入れない
+  - `bedrockRuntime` とは併用できない。`players` は、Carpet を固定した版（1.20.2・1.20.4・1.20.5・1.21.1。`packages/bridge/src/scenario/legacy-carpet.json`）だけで使える（#1630）。旧版の Carpet は初回の実行時に取得する。例は `convert/macro-lines-players-1-20-4`。ボタンで操作する検証用マップにも入れない
   - 例は `tier3/legacy-item-key`（旧形式のアイテムと有効パックのブロック）と `convert/renamed-block-1-20-4`
 - `knownDiffs`：調査済みの差分と理由。ここにない差分はテストの失敗になる。差分がなくなったら消す（残っていると失敗になる）。理由には受け持ちの Issue 番号を添える。storage の入れ子の compound は、その下のキー（`storage.probe:result.values.align_xyz`）を書くとキーごとに分けて比べ、書いていないキーの差分は失敗のまま残る（#584）。
 

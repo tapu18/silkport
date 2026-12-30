@@ -69,6 +69,7 @@ export interface WriteInitPackOptions {
   bundlesListOne?: boolean;
   lowInteractionEyes?: boolean;
   singleBoatType?: boolean;
+  locksByName?: boolean;
   oldEyeHeights?: OldEyeHeights | undefined;
   potionRules?: PotionRules | undefined;
   windBurstRules?: WindBurstRules | undefined;
@@ -97,7 +98,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, oldEyeHeights, potionRules, windBurstRules, signRules, loot, resources,
+    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, windBurstRules, signRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -117,6 +118,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     ...(bundlesListOne && {bundlesListOne: true as const}),
     ...(lowInteractionEyes && {lowInteractionEyes: true as const}),
     ...(singleBoatType && {singleBoatType: true as const}),
+    ...(locksByName && {locksByName: true as const}),
     ...(oldEyeHeights && {oldEyeHeights}),
     ...(potionRules && {potionRules}),
     ...(windBurstRules && {windBurstRules}),

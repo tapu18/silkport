@@ -226,7 +226,7 @@ function lineRejection({ rewrite, grammar }: PackReader, ir: CommandIR, placed: 
   // line depends on its callers, so `execute on target|attacker` and `NoAI` are judged later (executor-lines.ts, #1064, #1179).
   const rejection = runtimeLineRejection(ir, functionHostProfile, {...(rewrite ? {mappings: rewrite.mappings} : {}), textFormat: grammar.textFormat, executor: "unchecked"});
   if (rejection) return {reason: lineRejectionReasons[rejection.kind], error: rejection.error};
-  const blockItems = rewrite && blockItemValueRejection(ir, rewrite.mappings);
+  const blockItems = rewrite && blockItemValueRejection(ir, rewrite.mappings, grammar.version);
   if (blockItems) return {reason: lineRejectionReasons.blockNbt, error: blockItems};
   const entityItems = rewrite && entityItemValueRejection(ir, rewrite.mappings);
   if (entityItems) return {reason: lineRejectionReasons.entityNbt, error: entityItems};
