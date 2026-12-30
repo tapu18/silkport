@@ -38,7 +38,6 @@ export const runtimeReasons = {
   scoreObjective: ["scoreboard の統計等の基準・numberformat が未対応", 2, 810],
   score: ["scoreboard の未対応の形（要 Issue 化）", 0, 0],
   native: ["中核の受け手・BE 委譲がない命令（下の個別の命令を除く）", 2, 179],
-  nativeTeam: ["team= で絞る tp・tag・tellraw が未対応", 2, 758],
   nativeNoForm: ["BE に表す手段がない tp・tag・tellraw（keybind など）", 0, "BE に受け皿なし。変換レポートが行ごとに理由を示す"],
   damageType: ["damage のデータパック独自のダメージ種別が未対応", 2, 1207],
   blockVolume: ["分割できない fill・clone の範囲が BE の上限（32,768 ブロック）を超える", 0, "コーパスに該当なし。変換レポートが行ごとに理由を示す"],
@@ -141,9 +140,6 @@ const levelReasons: Record<Exclude<LineRejection["kind"], "executeStep" | "block
 const nativeReasons: Readonly<Record<string, RuntimeReason>> = {
   damage: "damageType",
 };
-/** `tp`, `tag` and `tellraw` run natively or through the runtime's selection (#948); these lines have neither. */
-const entityCommandReason = ({nodes}: NonNullable<CommandIR["command"]>): RuntimeReason =>
-  nodes.some(({value}) => value?.kind === "selector" && value.selector.arguments.some(({key}) => key === "team")) ? "nativeTeam" : "nativeNoForm";
 /** The execute steps the bundled host cannot compile. */
 function stepReason(step: ExecuteStep | undefined): RuntimeReason {
   if (!step) return "execute";
@@ -239,7 +235,7 @@ function assess(ir: CommandIR, ctx: RewriteContext, host: ExecutionHost): Assess
     }
     case "scoreboard": return fail(scoreReason(ir.command.nodes), terminal);
     case "setblock": case "fill": case "data": return fail("blockNbt", terminal);
-    case "tp": case "teleport": case "tag": case "tellraw": return fail(entityCommandReason(ir.command), terminal);
+    case "tp": case "teleport": case "tag": case "tellraw": return fail("nativeNoForm", terminal); // Neither BE nor the runtime's selection has a form (#948).
     default: return fail(nativeReasons[ir.command.name] ?? "native", terminal);
   }
 }

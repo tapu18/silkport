@@ -299,6 +299,17 @@ function unstyledText(value: NbtTag): string | undefined {
   return rawtext.rawtext.map(part => part.text).join("").replace(/§./g, "");
 }
 
+/** 保存済みチームの所属。[保持者（プレイヤー名か、エンティティの UUID）, チーム名] */
+export function readTeamMembers(root: NbtCompound): [holder: string, team: string][] {
+  const teams = child(child(root, "data"), "Teams");
+  if (teams?.type !== "list") return [];
+  return teams.value.map(unwrapListElement).flatMap(team => {
+    const name = child(team, "Name"), players = child(team, "Players");
+    if (name?.type !== "string" || players?.type !== "list") return [];
+    return players.value.flatMap((player): [string, string][] => player.type === "string" ? [[player.value, name.value]] : []);
+  });
+}
+
 /** scoreboard.dat（展開済み）の保存済みチームを読む */
 export function readTeams(root: NbtCompound): SavedTeam[] {
   const teams = child(child(root, "data"), "Teams");

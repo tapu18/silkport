@@ -81,8 +81,8 @@ export interface ConvertReport {
     unsupported?: UnsupportedObjective[];
     /** プレイヤーが /trigger で変える目的変数（保存済みと、関数・コマンドブロックで追加するもの）。BE では /je2be:trigger で入力する（#724） */
     triggers?: string[];
-    /** scoreboard.dat に保存されたチーム。BE ワールドには移さない（#642） */
-    teams?: SavedTeam[] };
+    /** scoreboard.dat に保存されたチーム。所属だけを移す（#642・#758）。missing は、再配置しないため所属を移せないエンティティの数 */
+    teams?: (SavedTeam & { missing?: number })[] };
   storage: { entries: number; errors: { source: string; reason: string }[] };
   /** 保存済みのカスタムボスバー（#657）。1 本もなければ省く */
   bossbars?: SavedBossbarReport;
@@ -134,6 +134,20 @@ export function selectScores(scores: ObjectiveScores[], entities: PlacedEntity[]
     }),
   }));
   return { objectives, skipped };
+}
+
+/** 保存済みチームの所属を、再配置するエンティティと、名前で引く表に分ける。missing は再配置しないエンティティの数（チームごと、#758） */
+export function selectTeamMembers(members: readonly [holder: string, team: string][], entities: readonly PlacedEntity[]): { named: [string, string][]; missing: Map<string, number> } {
+  const byUuid = new Map(entities.filter(e => e.uuid).map(e => [e.uuid, e]));
+  const missing = new Map<string, number>();
+  const named = members.filter(([holder, team]) => {
+    if (!UUID.test(holder)) return true;
+    const entity = byUuid.get(holder.toLowerCase());
+    if (entity) entity.team = team;
+    else missing.set(team, (missing.get(team) ?? 0) + 1);
+    return false;
+  });
+  return { named, missing };
 }
 
 /** 保存済みの目的変数から、ランタイムが再現しない判定基準と描画の種類を拾う。判定基準の対応範囲は scoreboard objectives add と同じ（#855） */
@@ -253,9 +267,11 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
   const placed = collectPlacedEntities(source, legacy, version, items, mappings, resources.models?.items);
   // Frames stay in the copy, but without the data that makes Chunker drop them.
   const hasEntitiesToRemove = placed.report.scheduled > 0 || placed.report.skipped.length > 0 || placed.report.frameItems !== undefined;
-  const { objectives, skipped } = selectScores(source.scoreboard(), [...placed.entities, ...placed.frames.map(({entity}) => entity)], placed.chunkerUuids);
+  const placeable = [...placed.entities, ...placed.frames.map(({entity}) => entity)];
+  const { objectives, skipped } = selectScores(source.scoreboard(), placeable, placed.chunkerUuids);
   const unsupported = unsupportedObjectives(objectives);
-  const teams = source.teams();
+  const { named: teamMembers, missing } = selectTeamMembers(source.teamMembers(), placeable);
+  const teams = source.teams().map(team => ({ ...team, ...(missing.has(team.name) && { missing: missing.get(team.name)! }) }));
   const work = !opts.ownedInput && (opts.rewrite || hasEntitiesToRemove || stopSpawners) ? mkdtempSync(join(tmpdir(), "je2be-convert-")) : undefined;
   let mappingsWork: string | undefined;
   try {
@@ -358,7 +374,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(resources.models && {resources: resources.models}),
         objectives, entities, datapacks: datapackData, storageData: JSON.stringify(storageEntries), nativeCommands: datapacks.nativeCommands,
         ...(runtimeChains && {chains: runtimeChains}), ...(packFunctions && {functions: packFunctions}), items, lecterns, ...(blockStates && {blockStates}), ...(datapacks.macroBlocks && {macroBlocks: datapacks.macroBlocks}), ...(remembered && {rememberedBlocks: remembered}), movingBlocks, minedBlocks,
-        signClicks, signTexts, savedForceload: forceload.areas, bossbars, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
+        signClicks, signTexts, savedForceload: forceload.areas, bossbars, teamMembers, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
         ...(loadBlocks.length && {loads: {loadBlocks, structureTemplates, ...(templateContents.length && {templateContents})}}),
         ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), locksByName: locksByName(version), oldEyeHeights: oldEyeHeights(version), potionRules: potionRules(version), windBurstRules: windBurstRules(version), signRules: signRules(version), ...(savedLoot && {loot: savedLoot}),
       });

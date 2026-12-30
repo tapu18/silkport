@@ -84,7 +84,7 @@
 | `limit`・`sort` | ○ | ○ | ○ |  |
 | `advancements` | ○ | ○ | × |  |
 | `predicate` | ○ | ○ | × | 対応する条件は[データパック](datapacks.md#predicate) |
-| `team` | △ | × | × | 所属を移していないため、誰もチームに入っていない扱いになる。`team=a` は常に不一致、`team=!a` は全員に一致する |
+| `team` | △ | ○ | × | Java で保存された所属だけ。`team` コマンドは動かないため、所属はゲーム中に変わらない |
 | `nbt`（`OnGround`） | ○ | ○ | × |  |
 | `nbt`（`fall_distance`・`FallDistance`） | ○ | ○ | × |  |
 | `nbt`（`SleepTimer`） | ○ | ○ | × |  |

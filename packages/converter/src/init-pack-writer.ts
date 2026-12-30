@@ -55,6 +55,8 @@ export interface WriteInitPackOptions {
   savedForceload?: SavedForceloadArea[];
   /** collectInitialBossbars の bossbars */
   bossbars?: [string, string][];
+  /** selectTeamMembers の named */
+  teamMembers?: [string, string][];
   /** 構造物の ID と .mcstructure の中身 */
   templates?: ReadonlyMap<string, Uint8Array>;
   containerLocks?: ContainerLockTable;
@@ -95,7 +97,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, locksByName, oldEyeHeights, potionRules, windBurstRules, signRules, loot, resources,
+    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, locksByName, oldEyeHeights, potionRules, windBurstRules, signRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -109,6 +111,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     lecternIds: [...(lecterns?.ids ?? [])], signClicks, ...(signTexts.length && /(?:front|back)_text/.test(commands) && {signTexts}), ...(containerLocks.length && {containerLocks}), ...(loot?.runtime.length && {savedLoot: loot.runtime}), ...loads, ...(blockStates && {blockStates}), ...(macroBlocks && {macroBlocks}), ...(rememberedBlocks && {rememberedBlocks}), ...(movingBlocks.length && {movingBlocks: movingBlocks.map(({id, states}): [string, number] => [id, states.length])}), ...(commands.includes("BlockState") && {fallingBlocks: true as const}), ...(minedBlocks.length && {minedBlocks}), ...(recipes && {recipes: recipes.known, ...(recipes.results.length && {recipeResults: recipes.results})}),
     ...(savedForceload.length && {savedForceload}),
     ...(bossbars.length && {bossbars}),
+    ...(teamMembers.length && {teamMembers}),
     ...(maxBlockModifications !== undefined && {maxBlockModifications}),
     ...(itemListArrays && {itemListArrays: true as const}),
     ...(bundlesListOne && {bundlesListOne: true as const}),

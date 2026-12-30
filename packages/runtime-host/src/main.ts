@@ -47,6 +47,7 @@ import { LoadBlockRegistry, setLoadBlockRegistry, storedLoadBlocks, sweepLoadBlo
 import { RememberedBlockRegistry, setRememberedBlocks, storedFacings } from "./remembered-blocks.ts";
 import { setRecipeResults } from "./recipe-results.ts";
 import { fillSavedLoot, registerSavedLoot, releaseSavedLoot, setSavedLoot, storedSavedLoot } from "./saved-loot.ts";
+import { setTeamMembers } from "./teams.ts";
 import { setTemplateContents, setTemplateState, storedTemplateLoads, sweepTemplateContents } from "./template-contents.ts";
 import { BossbarDisplay } from "./bossbars.ts";
 import { tickSpectators } from "./spectators.ts";
@@ -109,6 +110,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setLowInteractionEyes(data.lowInteractionEyes === true);
   setOldEyeHeights(data.oldEyeHeights);
   setPotionRules(data.potionRules);
+  setTeamMembers(data.teamMembers ?? []);
   setWindBurstRules(data.windBurstRules);
   setSavedLoot(data.savedLoot ?? [], storedSavedLoot(), properties.set);
   setRecipeResults(data.recipeResults ?? [], new Map(data.itemIds));

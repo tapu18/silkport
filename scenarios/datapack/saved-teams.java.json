@@ -1,0 +1,40 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "r": {
+        "#not_red": 2,
+        "#effect": 1,
+        "#blue": 1,
+        "#red": 5,
+        "#frame": 1,
+        "#pig": 1,
+        "#moved": 1,
+        "#tag_again": 0,
+        "#player_red": 1,
+        "#hit": 5,
+        "#tp": 1,
+        "#left": 6,
+        "#stand": 1,
+        "#kill": 1,
+        "#marker": 1,
+        "#stand2": 0,
+        "#tag_none": 0,
+        "#none": 1,
+        "#display": 1,
+        "#player_none": 1,
+        "#player_name": 1,
+        "#tag": 5,
+        "#any": 6
+      },
+      "ok": {
+        "#effect": 1,
+        "#tag_again": 0,
+        "#tp": 1,
+        "#kill": 1,
+        "#tag_none": 0,
+        "#tag": 1
+      }
+    }
+  }
+}

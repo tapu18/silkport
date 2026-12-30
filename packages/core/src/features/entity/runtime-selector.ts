@@ -2,7 +2,7 @@ import type { ArgumentValue } from "../../command/arguments.ts";
 import { namesNonPlayers } from "./name.ts";
 
 /** Selector arguments that BE cannot express, but the runtime evaluates (#690). */
-const runtimeArguments = new Set(["nbt", "advancements", "predicate"]);
+const runtimeArguments = new Set(["nbt", "advancements", "predicate", "team"]);
 
 /** Whether a delegated command's target needs the runtime's selection because BE has no form for the selector. */
 export function needsRuntimeSelection(value: ArgumentValue | undefined): boolean {
