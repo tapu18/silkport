@@ -7,27 +7,27 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | advancement_trigger | 58 | runtime 16 / uninvestigated 42 | — 行・714 定義 | 99.58% | — | 8 |
 | attribute | 40 | runtime 31 / approximation 9 | 22 行・— 定義 | 100.00% | 0.00% | 4 |
 | click | 8 | uninvestigated 8 | 331 行・— 定義 | 0.00% | 0.00% | 4 |
-| command | 1489 | native 63 / rewrite 172 / runtime 326 / approximation 175 / impossible 22 / uninvestigated 731 | 198027 行・— 定義 | 70.42% | — | 18 |
+| command | 1489 | native 60 / rewrite 165 / runtime 391 / approximation 175 / impossible 22 / uninvestigated 676 | 198027 行・— 定義 | 98.89% | — | 18 |
 | component | 122 | uninvestigated 122 | 1702 行・— 定義 | 0.00% | 0.00% | 12 |
 | effect | 40 | rewrite 36 / impossible 4 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
-| entity | 161 | rewrite 130 / runtime 22 / asset 3 / uninvestigated 6 | 8987 行・— 定義 | 99.86% | 18.64% | 17 |
+| entity | 161 | rewrite 126 / runtime 22 / asset 8 / uninvestigated 5 | 8987 行・— 定義 | 99.94% | 18.64% | 17 |
 | game_rule | 59 | native 1 / rewrite 28 / impossible 30 | 181 行・— 定義 | 66.30% | 66.30% | 9 |
 | hover | 3 | uninvestigated 3 | 238 行・— 定義 | 0.00% | 0.00% | 3 |
 | loot_condition | 20 | runtime 9 / uninvestigated 11 | — 行・271 定義 | 92.99% | — | 6 |
 | loot_entry | 9 | runtime 6 / uninvestigated 3 | — 行・618 定義 | 99.84% | — | 7 |
-| loot_function | 42 | runtime 5 / uninvestigated 37 | — 行・1170 定義 | 88.46% | — | 5 |
+| loot_function | 42 | runtime 12 / uninvestigated 30 | — 行・1170 定義 | 95.56% | — | 5 |
 | particle | 128 | approximation 92 / uninvestigated 36 | 1985 行・— 定義 | 77.93% | 3.83% | 14 |
 | sound | 1991 | approximation 1970 / uninvestigated 21 | 1924 行・— 定義 | 97.61% | 91.63% | 15 |
 
 | 方式 | 全項目数 |
 | --- | ---: |
-| native | 64 |
-| rewrite | 366 |
-| runtime | 415 |
-| asset | 3 |
+| native | 61 |
+| rewrite | 355 |
+| runtime | 487 |
+| asset | 8 |
 | approximation | 2246 |
 | impossible | 56 |
-| uninvestigated | 1020 |
+| uninvestigated | 957 |
 | 合計 | 4170 |
 
 入力があったアーカイブ 19 本、進捗・predicate・ルートテーブル定義 1325 ファイル。
@@ -38,7 +38,6 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 
 | 族 | 項目 | 行数 | 作品数 |
 | --- | --- | ---: | ---: |
-| command | `data modify entity target<minecraft:entity> targetPath<minecraft:nbt_path> merge value value<minecraft:nbt_tag>` | 55584 | 2 |
 | command | `particle name<minecraft:particle> pos<minecraft:vec3> delta<minecraft:vec3> speed<brigadier:float> count<brigadier:integer> force viewers<minecraft:entity>` | 937 | 6 |
 | command | `particle name<minecraft:particle> pos<minecraft:vec3> delta<minecraft:vec3> speed<brigadier:float> count<brigadier:integer> force` | 501 | 5 |
 | component | `minecraft:custom_model_data` | 341 | 2 |
@@ -46,11 +45,8 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | particle | `minecraft:dust` | 290 | 6 |
 | component | `minecraft:custom_name` | 276 | 9 |
 | component | `minecraft:lore` | 260 | 4 |
-| command | `function name<minecraft:function> with storage source<minecraft:resource_location>` | 253 | 5 |
-| command | `advancement revoke targets<minecraft:entity> only advancement<minecraft:resource_key>` | 245 | 5 |
 | hover | `show_text` | 238 | 3 |
 | component | `minecraft:custom_data` | 197 | 5 |
-| command | `loot replace entity entities<minecraft:entity> slot<minecraft:item_slot> loot loot_table<minecraft:loot_table>` | 137 | 3 |
 | component | `minecraft:tooltip_display` | 111 | 1 |
 | component | `minecraft:enchantment_glint_override` | 92 | 3 |
 | component | `minecraft:attribute_modifiers` | 88 | 1 |
@@ -58,22 +54,20 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | command | `setblock pos<minecraft:block_pos> block<minecraft:block_state> strict` | 54 | 2 |
 | component | `minecraft:max_damage` | 45 | 1 |
 | component | `minecraft:entity_data` | 39 | 2 |
+| component | `minecraft:consumable` | 37 | 2 |
+| component | `minecraft:food` | 29 | 1 |
+| particle | `minecraft:sweep_attack` | 28 | 4 |
+| particle | `minecraft:block` | 27 | 3 |
 
 ## 未調査の頻度上位20件（定義ファイル数）
 
 | 族 | 項目 | 定義ファイル数 | 作品数 |
 | --- | --- | ---: | ---: |
-| loot_function | `minecraft:set_custom_model_data` | 31 | 2 |
-| loot_function | `minecraft:set_damage` | 23 | 2 |
 | loot_function | `minecraft:enchant_randomly` | 18 | 1 |
 | loot_function | `minecraft:enchant_with_levels` | 11 | 1 |
 | loot_condition | `minecraft:match_tool` | 8 | 4 |
 | loot_condition | `minecraft:killed_by_player` | 8 | 1 |
 | loot_function | `minecraft:set_potion` | 8 | 1 |
-| loot_function | `minecraft:apply_bonus` | 7 | 2 |
-| loot_function | `minecraft:explosion_decay` | 7 | 2 |
-| loot_function | `minecraft:set_enchantments` | 7 | 2 |
-| loot_function | `minecraft:set_written_book_pages` | 7 | 1 |
 | loot_function | `minecraft:set_attributes` | 4 | 2 |
 | loot_function | `minecraft:set_stew_effect` | 4 | 1 |
 | loot_condition | `minecraft:survives_explosion` | 3 | 1 |
@@ -83,3 +77,4 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | advancement_trigger | `minecraft:summoned_entity` | 1 | 1 |
 | loot_entry | `minecraft:dynamic` | 1 | 1 |
 | loot_function | `minecraft:copy_components` | 1 | 1 |
+| loot_function | `minecraft:set_instrument` | 1 | 1 |

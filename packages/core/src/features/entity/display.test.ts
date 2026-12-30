@@ -80,6 +80,19 @@ describe("transformation lists", () => {
   });
 });
 
+// Expected values: scenarios/convert/display-rotation.java.json, which Java 26.3 recorded (#863).
+describe("rotations as Java loads them", () => {
+  const rotation = (values: string) => (prepared(summon("minecraft:block_display", `{transformation:{left_rotation:${values}}}`)).transformation as typeof identity).left_rotation;
+  it.each([
+    ["[0f,0.70710677f,0f,0.70710677f]", [0, 0.7071068286895752, 0, 0.7071068286895752]],
+    ["[0f,0.7071068286895752f,0f,0.7071068286895752f]", [0, 0.7071068286895752, 0, 0.7071068286895752]],
+    ["[0.1f,0.2f,0.3f,0.4f]", [0.18257419764995575, 0.3651483952999115, 0.5477226376533508, 0.730296790599823]],
+    // 45 degrees alternates between two values, one per load.
+    ["[0f,0.38268343f,0f,0.9238795f]", [0, 0.38268348574638367, 0, 0.9238796234130859]],
+    ["[0f,0.38268348574638367f,0f,0.9238796234130859f]", [0, 0.3826834261417389, 0, 0.9238795042037964]],
+  ])("%s", (given, expected) => expect(rotation(given)).toEqual(expected));
+});
+
 // Expected values: packages/bridge/src/lenient-text-1-20/java.json (1.20.4) and scenarios/convert/lenient-display-text-1-20-4 (#1864).
 describe("JSON text that Java before 1.21.5 reads leniently", () => {
   const text = (source: string) => nbtToPlain(prepareDisplay("minecraft:text_display", compound(`{text:${JSON.stringify(source)}}`), "json"));
