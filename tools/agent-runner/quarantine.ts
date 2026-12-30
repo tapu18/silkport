@@ -1,7 +1,8 @@
 import type { BaseCi } from './base-ci.ts';
 import type { Context } from './context.ts';
+import { failedTestsOf } from './full-ci.ts';
 import type { GitHub } from './github.ts';
-import { checksFailed, hasLabel, headRun, mergeablePr, needsWorkerNow, waitsForCi } from './policy.ts';
+import { checksFailed, fullQueueJob, hasLabel, headRun, inertBaseChange, mergeablePr, needsWorkerNow, waitsForCi } from './policy.ts';
 import type { PullRequest, WorkflowRun } from './policy.ts';
 import type { Store } from './state.ts';
 
@@ -51,16 +52,19 @@ export async function commitQuarantine(api: GitHub['api'], repo: string, value: 
 
 type QuarantinePr = PullRequest & { author: { login: string } | null; isCrossRepository: boolean };
 /**
- * The runner stops rerunning failed jobs at this attempt. Other flaky tests fail these full runs too.
- * The first attempt only waits for the turn of the full run (#1689), so the tests run up to three times.
+ * The runner stops rerunning failed jobs after this many attempts on one head. Other flaky tests fail these full runs
+ * too. Attempts that only waited for the turn of the full run (#1689) do not count (#2005).
  */
 export const quarantineMaxAttempt = 4;
+/** How often the runner takes the base into one PR after failures (#2005). Bounds the full runs spent on a PR that never passes. */
+export const quarantineMaxUpdates = 3;
+const namesShown = 5;
 const waitMs = 15 * 60_000;
 
 /**
  * Merges the registration-only PRs of `npm run quarantine` (#1636). They belong to no claimed issue, so
  * review.ts never sees them; the merge conditions are the same except that the diff, not an issue, limits them.
- * No worker is launched: failed jobs are rerun, conflicts are redone, and the rest is reported to PM.
+ * No worker is launched: the base is taken in or failed jobs are rerun, conflicts are redone, and the rest is reported to PM.
  */
 export function createQuarantine({ config, log }: Pick<Context, 'config' | 'log'>, github: GitHub, { state, save }: Pick<Store, 'state' | 'save'>, baseCi: Pick<BaseCi, 'baseSafety' | 'blocks'>) {
   const { api, ciRuns, gh, git, isTrusted, issue, json } = github;
@@ -73,16 +77,68 @@ export function createQuarantine({ config, log }: Pick<Context, 'config' | 'log'
     log(`隔離の PR #${pr.number} を閉じます: ${reason}`);
     await gh(['pr', 'close', String(pr.number), '--comment', `管理プログラムが閉じました: ${reason}`]);
   };
-  const rerun = async (pr: QuarantinePr, run: WorkflowRun): Promise<string | undefined> => {
+  // Finished attempts never change, so read their jobs and logs once per process rather than on every poll.
+  const queueOnly = new Map<string, boolean>();
+  const failedNames = new Map<string, string>();
+  /** Attempts that ran something: one that only waited for the turn of the full run tested nothing (#1689). */
+  const testedAttempts = async (id: number, attempt: number): Promise<number> => {
+    let tested = 0;
+    for (let n = 1; n <= attempt; n++) {
+      const key = `${id}/${n}`;
+      if (!queueOnly.has(key)) {
+        const { jobs } = await api<{ jobs: { name: string; conclusion: string | null }[] }>(`repos/${config.repo}/actions/runs/${id}/attempts/${n}/jobs?per_page=100`);
+        const failed = jobs.filter(job => !['success', 'skipped', 'neutral'].includes(job.conclusion ?? ''));
+        queueOnly.set(key, failed.length > 0 && failed.every(job => job.name === fullQueueJob));
+      }
+      if (!queueOnly.get(key)) tested++;
+    }
+    return tested;
+  };
+  const failedIn = async (id: number, attempt: number): Promise<string> => {
+    const key = `${id}/${attempt}`;
+    if (!failedNames.has(key)) {
+      const names = (await failedTestsOf({ log }, github, id)).map(({ name }) => name);
+      failedNames.set(key, names.slice(0, namesShown).join('、') + (names.length > namesShown ? `、ほか ${names.length - namesShown} 件` : ''));
+    }
+    return failedNames.get(key)!;
+  };
+  /**
+   * `gh run rerun` tests the old merge commit again, so a failure fixed on the base never passes (#2005). Takes in the
+   * base instead: at the first failure, then only when the attempts on the updated head are used up, since the base
+   * moves all the time and every update costs a full run. Returns false when the failed jobs should be rerun.
+   */
+  const updated = async (pr: QuarantinePr, baseSha: string, ancestor: string, exhausted: boolean): Promise<boolean> => {
+    const previous = state.quarantineUpdates?.[pr.number];
+    const sameHead = previous?.headSha === pr.headRefOid;
+    if (sameHead && Date.now() - previous!.at < waitMs) return true; // The new head may take a while to show.
+    if (previous && (previous.baseSha === baseSha || previous.count >= quarantineMaxUpdates || (!sameHead && !exhausted))) return false;
+    const changes = (await git(['diff', '--no-renames', '--name-only', '-z', ancestor, baseSha])).split('\0').filter(Boolean);
+    if (changes.every(inertBaseChange)) return false;
+    const count = (previous?.count ?? 0) + 1;
+    // Persist before invoking gh: a lost response can still mean the update was accepted.
+    (state.quarantineUpdates ??= {})[pr.number] = { headSha: pr.headRefOid, baseSha, count, at: Date.now() };
+    await save();
+    log(`隔離の PR #${pr.number} の CI が失敗。再実行せず ${config.base} を取り込みます（${count}/${quarantineMaxUpdates} 回目）`);
+    await gh(['pr', 'update-branch', String(pr.number)]);
+    return true;
+  };
+  const retry = async (pr: QuarantinePr, run: WorkflowRun, baseSha: string, ancestor: string): Promise<string | undefined> => {
     const { databaseId: id, attempt = 1 } = run;
-    if (id === undefined || attempt >= quarantineMaxAttempt) return `CI が試行 ${attempt} でも失敗`;
+    const tested = id === undefined || attempt < quarantineMaxAttempt ? attempt : await testedAttempts(id, attempt);
+    const exhausted = id === undefined || tested >= quarantineMaxAttempt;
+    if (await updated(pr, baseSha, ancestor, exhausted)) return undefined;
+    if (exhausted) {
+      const count = state.quarantineUpdates?.[pr.number]?.count;
+      const names = id === undefined ? '' : await failedIn(id, attempt);
+      return `${count ? `${config.base} を ${count} 回取り込んでも、` : ''}CI が試行 ${attempt} でも失敗${names && `（落ちたテスト: ${names}）`}`;
+    }
     const previous = state.quarantineReruns?.[id];
     // The API may report the old attempt for a while after a request.
     if (previous?.attempt === attempt && Date.now() - previous.at < waitMs) return undefined;
     // Persist before invoking gh: a lost response can still mean the rerun was accepted.
     (state.quarantineReruns ??= {})[id] = { attempt, at: Date.now() };
     await save();
-    log(`隔離の PR #${pr.number} の CI run ${id} の失敗ジョブを再実行します（試行 ${attempt}/${quarantineMaxAttempt}）`);
+    log(`隔離の PR #${pr.number} の CI run ${id} の失敗ジョブを再実行します（試行 ${attempt}）`);
     await gh(['run', 'rerun', String(id), '--failed']);
     return undefined;
   };
@@ -131,7 +187,7 @@ export function createQuarantine({ config, log }: Pick<Context, 'config' | 'log'
       return undefined;
     }
     if (waitsForCi(pr, runs)) { log(`隔離の PR #${pr.number} CI 待ち`); return undefined; }
-    return checksFailed(pr) || run.conclusion !== 'success' ? rerun(pr, run) : undefined;
+    return checksFailed(pr) || run.conclusion !== 'success' ? retry(pr, run, baseSha, ancestor) : undefined;
   };
   return {
     refresh: async () => {

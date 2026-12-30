@@ -8,7 +8,7 @@ import type { Store } from './state.ts';
 
 type FullRun = WorkflowRun & { databaseId: number; attempt: number; createdAt: string };
 type Job = { databaseId: number; name: string; conclusion: string | null; url: string };
-type Failure = { name: string; job: string; url: string };
+export type Failure = { name: string; job: string; url: string };
 type RecoveryIssue = Issue & { author: { login: string } | null; createdAt: string; closedAt: string | null; milestone?: { title: string } | null };
 
 const listed = 100; // Keep issue bodies and comments below GitHub's 65,536 characters.
@@ -35,28 +35,35 @@ const issueFields = ['--limit', '100', '--json', 'number,title,body,state,labels
 const filedSearch = '"agent-runner full CI run" in:title';
 const markedSearch = '"agent-runner-failed-test"';
 
+/** The tests that failed in the latest attempt of a run, from the job logs. Empty if no job failed. */
+export async function failedTestsOf({ log }: Pick<Context, 'log'>, { jobLog, json }: Pick<GitHub, 'jobLog' | 'json'>, runId: number): Promise<Failure[]> {
+  const { jobs } = await json<{ jobs: Job[] }>(['run', 'view', String(runId), '--json', 'jobs']);
+  const found = new Map<string, Failure>();
+  for (const job of jobs.filter(isFailedJob)) {
+    let names: string[] = [];
+    try { names = parseFailedTests(await jobLog(job.databaseId)).map(({ file, test }) => `${file} > ${test}`); }
+    catch (error) { log(`ジョブ ${job.name} のログを読めません: ${String(error)}`); }
+    // Setup failures and timeouts have no Vitest failure line. Shard numbers move, so this name is only a fallback.
+    for (const name of names.length ? names : [`ジョブ ${job.name}`]) if (!found.has(name)) found.set(name, { name, job: job.name, url: job.url });
+  }
+  return [...found.values()];
+}
+
 /**
  * Watches the full runs on the base (#1343): periodic, nightly and dispatched ones. GitHub starts cron runs hours
  * late or not at all, so it also dispatches a run when none started for the planned interval (#1445). A red run is rerun once and then filed as a
  * recovery issue. It never stops merges: only the base's push CI does (base-ci.ts).
  */
 export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, github: GitHub, { state, save }: Pick<Store, 'state' | 'save'>) {
-  const { claimsOf, comment, gh, git, hasMarker, isTrusted, jobLog, json } = github;
+  const { claimsOf, comment, gh, git, hasMarker, isTrusted, json } = github;
   const url = (path: string) => `https://github.com/${config.repo}/${path}`;
   const jobsOf = async (run: FullRun) => (await json<{ jobs: Job[] }>(['run', 'view', String(run.databaseId), '--json', 'jobs'])).jobs;
   // quarantine-* failures alone do not make a full run red (#1086).
   const conclusionOf = async (run: FullRun) => run.conclusion === 'failure' ? mainlineConclusion(await jobsOf(run)) : run.conclusion;
 
   const failuresOf = async (run: FullRun): Promise<Failure[]> => {
-    const found = new Map<string, Failure>();
-    for (const job of (await jobsOf(run)).filter(isFailedJob)) {
-      let names: string[] = [];
-      try { names = parseFailedTests(await jobLog(job.databaseId)).map(({ file, test }) => `${file} > ${test}`); }
-      catch (error) { log(`ジョブ ${job.name} のログを読めません: ${String(error)}`); }
-      // Setup failures and timeouts have no Vitest failure line. Shard numbers move, so this name is only a fallback.
-      for (const name of names.length ? names : [`ジョブ ${job.name}`]) if (!found.has(name)) found.set(name, { name, job: job.name, url: job.url });
-    }
-    return found.size ? [...found.values()] : [{ name: `実行の結論 ${run.conclusion}`, job: '不明', url: url(`actions/runs/${run.databaseId}`) }];
+    const found = await failedTestsOf({ log }, github, run.databaseId);
+    return found.length ? found : [{ name: `実行の結論 ${run.conclusion}`, job: '不明', url: url(`actions/runs/${run.databaseId}`) }];
   };
 
   /** Commits since the last green full run, which contain the cause unless the test is flaky. */
