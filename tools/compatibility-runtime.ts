@@ -4,16 +4,38 @@ import { join } from "node:path";
 type Scenario = {
   setup: string[];
   actions: ({ run: string } | Record<string, unknown>)[];
+  bedrockRuntime?: string;
+  bedrockPending?: string;
   datapack?: { functions?: Record<string, string[]> };
 };
 
-/** A Java-recorded scenario that a Node test executes through the runtime on a fake host and compares with Java. */
+/** A Java-recorded scenario that a Node test executes through the runtime on a fake host and compares with Java, and, unless `fakeOnly`, a real-server test on BDS. */
 export interface RuntimeScenario {
   id: string;
   /** Repository-relative test that runs the scenario. It must exist and name the scenario. */
   test: string;
   /** The command lines the test hands to the runtime, in the scenario's own text. */
   lines: (scenario: Scenario) => string[];
+  /** The open issue that takes on the BDS comparison of a scenario BDS does not run yet. */
+  fakeOnly?: number;
+}
+
+/** Runs every scenario on BDS and compares it with Java's record. */
+export const bedrockScenarioTest = "packages/bridge/src/scenario/scenarios.servers.test.ts";
+const bedrockMarker = "checkBedrockGolden(s)";
+/** The open issue of the `command` family. It takes on shapes that only the setup of a scenario uses. */
+const commandFamilyIssue = 179;
+
+/** Whether the BDS scenario test compares this scenario after conversion, on the runtime. */
+export function runsOnBedrock(scenario: { bedrockRuntime?: string; bedrockPending?: string }): boolean {
+  return Boolean(scenario.bedrockRuntime) && !scenario.bedrockPending;
+}
+
+/** Fail when the test behind every "compared on BDS" row was renamed or no longer compares. */
+export function verifyBedrockScenarioTest(root: string): void {
+  const file = join(root, bedrockScenarioTest);
+  if (!existsSync(file)) throw new Error(`BDS scenario test ${bedrockScenarioTest} does not exist`);
+  if (!readFileSync(file, "utf8").includes(bedrockMarker)) throw new Error(`BDS scenario test ${bedrockScenarioTest} no longer contains "${bedrockMarker}"`);
 }
 
 const actions = (scenario: Scenario) => scenario.actions.flatMap(action => typeof action.run === "string" ? [action.run] : []);
@@ -46,9 +68,20 @@ export const runtimeScenarios: readonly RuntimeScenario[] = [
     .filter(line => !line.startsWith("$") && !(id === "macro-arguments" && /^(summon marker|setblock|data merge block) /.test(line))) })),
 ];
 
-/** Read each scenario's runtime lines, failing if its test was renamed or no longer names the scenario. */
-export function runtimeScenarioLines(root: string, scenarios: readonly RuntimeScenario[] = runtimeScenarios): { id: string; source: string; lines: string[] }[] {
-  return scenarios.map(({ id, test, lines }) => {
+export interface RuntimeScenarioLines {
+  id: string;
+  /** The scenario and the Node test. */
+  source: string;
+  lines: string[];
+  /** The lines BDS runs too. The converter gets a world Java already set up, so setup lines are not among them. */
+  bedrockLines: string[];
+  /** Open issue that takes on the BDS comparison of the other lines. */
+  bedrockIssue: number;
+}
+
+/** Read each scenario's runtime lines, failing if one of its tests was renamed or no longer covers the scenario. */
+export function runtimeScenarioLines(root: string, scenarios: readonly RuntimeScenario[] = runtimeScenarios): RuntimeScenarioLines[] {
+  return scenarios.map(({ id, test, lines, fakeOnly }) => {
     const testFile = join(root, test);
     if (!existsSync(testFile)) throw new Error(`Runtime scenario ${id}: test ${test} does not exist`);
     const text = readFileSync(testFile, "utf8");
@@ -56,6 +89,30 @@ export function runtimeScenarioLines(root: string, scenarios: readonly RuntimeSc
     const file = `scenarios/datapack/${id}.json`;
     if (!existsSync(join(root, file))) throw new Error(`Runtime scenario ${id}: ${file} does not exist`);
     const scenario = JSON.parse(readFileSync(join(root, file), "utf8")) as Scenario;
-    return { id, source: `${file}; ${test}`, lines: lines(scenario) };
+    const bedrock = runsOnBedrock(scenario);
+    if (bedrock && fakeOnly !== undefined) throw new Error(`Runtime scenario ${id}: ${file} runs on BDS; remove fakeOnly`);
+    if (!bedrock && fakeOnly === undefined) throw new Error(`Runtime scenario ${id}: ${file} no longer runs on BDS; restore it or name the open issue in fakeOnly`);
+    if (bedrock) verifyBedrockScenarioTest(root);
+    return { id, source: `${file}; ${test}`, lines: lines(scenario),
+      bedrockLines: bedrock ? lines({ ...scenario, setup: [] }) : [], bedrockIssue: fakeOnly ?? commandFamilyIssue };
   });
+}
+
+/** What the scenarios prove for one command shape: compared on BDS, or only on the fake host. */
+export interface ShapeEvidence {
+  sources: Set<string>;
+  bedrock: boolean;
+  issues: Set<number>;
+}
+
+export function shapeEvidence(evidence: ShapeEvidence, versions: { java: string; bedrock: string }): { confidence: "measured"; source: string; scope: string } {
+  const { sources, bedrock, issues } = evidence;
+  const compared = "concrete scenario inputs executed by the runtime and compared with Java's recorded state";
+  return {
+    confidence: "measured",
+    source: [...[...sources].sort(), ...(bedrock ? [bedrockScenarioTest] : [])].join(" / "),
+    scope: bedrock
+      ? `Java ${versions.java} / BDS ${versions.bedrock}: compared with Java on BDS and on a fake host (BDS での照合): ${compared}, except the scenarios' knownDiffs. Other values and contexts unverified`
+      : `Java ${versions.java}: compared with Java on a fake host only (フェイクホストだけでの照合): ${compared}. BDS (${[...issues].sort((a, b) => a - b).map(n => `#${n}`).join(", ")}), other values and contexts unverified`,
+  };
 }
