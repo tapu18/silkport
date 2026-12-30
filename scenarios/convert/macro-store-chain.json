@@ -107,8 +107,5 @@
   ],
   "chainRoute": "runtime",
   "observe": { "scores": ["r"], "blocks": [{ "from": [24, -59, 20], "to": [32, -59, 26] }] },
-  "requiredObservations": ["scores.r", "blocks"],
-  "knownDiffs": {
-    "scores.r.#hollow": "Java は変えたブロックの数を返す。BE の fill … hollow からは得られないため、チェーンから呼ぶマクロの行は失敗させて 0 にし、変換レポートに CHAIN_MACRO_RESULT を出す（#1638）"
-  }
+  "requiredObservations": ["scores.r", "blocks"]
 }

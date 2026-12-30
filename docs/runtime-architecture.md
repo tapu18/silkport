@@ -138,6 +138,10 @@ Java の上限は `max_block_modifications`（旧名 `commandModificationBlockLi
 
 `clone` と `fill` の `hollow`・`outline` は分割しない。座標から超過がわかる行は変換レポートに要対応として出し、大きさが実行時に決まる行には警告を出す。コマンドブロックの `fill` は、座標から超過がわかるときにチェーンごとランタイムで実行する。
 
+### `fill`・`clone` の結果の値（#1085・#1102）
+
+BE の `successCount` は、何個のブロックを書いても 1 になる。行に `store result` か `return run` があるときだけ、ホストが命令の前に `Dimension.getBlocks` で数え（`fill-count.ts`）、BE の命令が成功したらその数を結果にする。`hollow` と `outline` は、範囲全体の変更数から内側の分を引き、`hollow` では内側の空気以外の数を足す。`clone` は、写す元のうち条件に一致する数を数える。実測は `docs/findings/05-コマンドの意味の違い/1102-clone-shell-count.md`。
+
 ### `effect give` の結果値（#917）
 
 BDS の `successCount` は、対象の数や、効果が変わったかを表さない。行に `store` か `return run` があるとき、またはチェーンの中では、中核の `watchEffectGive` が委譲の前後で対象の効果を `readEntityEffect` で読み、増幅度か残り時間が変わった対象を数える。0 体なら失敗にする。順序が決まらない `limit` は外して候補を全部比べる。即時効果は読み返さず、生きている対象を数える。対象や効果を読めないときと、`execute` の修飾ごと BE に渡すチェーンの行では、BE の報告をそのまま使う。実測は `docs/findings/05-コマンドの意味の違い/917-effect-give-result.md`。

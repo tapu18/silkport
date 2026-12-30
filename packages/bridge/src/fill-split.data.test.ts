@@ -70,9 +70,8 @@ it("runs the split fill in a chain, also when a store reads its result", () => {
       expect(chain(command), command).toMatchObject({skipped: [], unresolved: [], chain: {nativeCommands: [[command, lines(fill).join("\n")]]}});
     }
   }
-  for (const mode of ["", " replace", " keep", " destroy"]) expect(chain(`execute store result score a b run fill 0 0 0 1 0 0 stone${mode}`), mode).toHaveProperty("chain");
-  // Bedrock's count is wrong for the forms the runtime does not count.
-  for (const mode of ["hollow", "outline"]) expect(chain(`execute store result score a b run fill 0 0 0 1 0 0 stone ${mode}`), mode).toHaveProperty("reason");
+  for (const mode of ["", " replace", " keep", " destroy", " hollow", " outline"]) expect(chain(`execute store result score a b run fill 0 0 0 1 0 0 stone${mode}`), mode).toHaveProperty("chain");
+  for (const mode of ["", " replace force", " masked", " filtered stone", " replace move"]) expect(chain(`execute store result score a b run clone 0 0 0 1 0 0 5 0 0${mode}`), mode).toHaveProperty("chain");
 });
 
 it("gives a fill beyond Bedrock's limit to the runtime, and names the forms that cannot be split (#1016)", () => {

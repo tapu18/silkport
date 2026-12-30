@@ -101,7 +101,7 @@ export { itemComponentsProperty, joinLore, savedLoreLine, splitLore, type RawLor
 export { VANILLA_ITEM_KEYS } from "./command/legacy-item-keys.ts";
 export { parseJsonText } from "./features/item/name.ts";
 
-export { countsFilledBlocks } from "./features/block/fill-count.ts";
+export { countsBlocks } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT, volumeIssue, writtenVolume } from "./features/block/volume.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
 export { bedrockNumbers, plainNumber } from "./command/bedrock-number.ts";
