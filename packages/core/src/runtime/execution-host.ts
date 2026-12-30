@@ -1,3 +1,4 @@
+import type { SignLineResolver } from "../features/block_nbt/sign.ts";
 import type { ArgumentValue, ItemBlocks, NbtPathNode, TextFormat } from "../command/arguments.ts";
 import type { CommandIR } from "../command/parser.ts";
 import type { AttributeId, AttributeModifiers, AttributeRecord, EntityAttributes } from "../features/attribute/value.ts";
@@ -210,10 +211,11 @@ export interface ExecutionHost {
    */
   countBlockItems?(dimension: string, position: Position): number | false | undefined;
   /**
-   * Let `edit` change the NBT of a container, then write the changed slots. A failed edit or an item the host cannot
+   * Let `edit` change the NBT of a container or sign, then write what changed. A failed edit or an item the host cannot
    * represent leaves the container as it was. `blocks` are those that `can_break` and `can_place_on` of written items name.
+   * `resolve` gives the lines of a sign the values that they show (#1141).
    */
-  editBlockNbt?(dimension: string, position: Position, edit: (root: NbtCompound) => ExecutionResult, textFormat: TextFormat, blocks?: ItemBlocks): ExecutionResult;
+  editBlockNbt?(dimension: string, position: Position, edit: (root: NbtCompound) => ExecutionResult, textFormat: TextFormat, blocks?: ItemBlocks, resolve?: SignLineResolver): ExecutionResult;
   placeContainer?(dimension: string, position: Position, container: ContainerPlacement, textFormat: TextFormat): ExecutionResult;
   /** Bind the block entity before running the command that supplies the value. */
   blockNbtStore?(dimension: string, position: Position, path: readonly NbtPathNode[]):

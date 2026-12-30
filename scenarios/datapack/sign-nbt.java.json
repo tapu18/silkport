@@ -1,0 +1,811 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "t": {
+        "#style0r": 1,
+        "#colors0": 1,
+        "#a": 7,
+        "#plain3r": 4,
+        "#string2": 0,
+        "#score3": 1,
+        "#ungated3": 1,
+        "#stringw": 0,
+        "#colors0r": 1,
+        "#plain0r": 1,
+        "#merge1r": 0,
+        "#click0": 1,
+        "#ungated4r": 1,
+        "#stringo": 0,
+        "#hango": 0,
+        "#none0": 0,
+        "#nbt0": 1,
+        "#select1": 1,
+        "#plain0": 1,
+        "#remside1r": 0,
+        "#hangw": 0,
+        "#select1r": 1,
+        "#remline0": 1,
+        "#string1r": 1,
+        "#style3r": 1,
+        "#merge4r": 1,
+        "#remside1": 0,
+        "#remside0": 1,
+        "#longo": 0,
+        "#score4r": 1,
+        "#wall0r": 1,
+        "#short0": 1,
+        "#merge0": 1,
+        "#nbt1r": 1,
+        "#short0r": 1,
+        "#long1": 1,
+        "#all0": 1,
+        "#gloww": 0,
+        "#empty0r": 1,
+        "#long0r": 1,
+        "#turnedo": 1,
+        "#destroyed0": 1,
+        "#none1r": 0,
+        "#nbt0r": 1,
+        "#ungated1r": 0,
+        "#stylec0": 1,
+        "#many1r": 1,
+        "#numbero": 0,
+        "#scorec0": 1,
+        "#plainc2": 0,
+        "#turned0r": 1,
+        "#select2r": 1,
+        "#string1": 1,
+        "#string0r": 1,
+        "#score2": 1,
+        "#ungated2r": 1,
+        "#wall0": 1,
+        "#plain1r": 1,
+        "#ungatedo": 0,
+        "#many0": 1,
+        "#click0r": 1,
+        "#numberw": 0,
+        "#scorew": 0,
+        "#score2r": 1,
+        "#wallo": 0,
+        "#copy1r": 1,
+        "#plainc0": 1,
+        "#hang0r": 1,
+        "#score4": 1,
+        "#hang0": 1,
+        "#emptyw": 0,
+        "#glow0": 1,
+        "#longw": 0,
+        "#destroyed0r": 1,
+        "#remline0r": 1,
+        "#number0": 1,
+        "#string2r": 0,
+        "#glow0r": 0,
+        "#shortw": 0,
+        "#glowo": 0,
+        "#empty0": 1,
+        "#clicko": 0,
+        "#plainc3": 0,
+        "#named0": 1,
+        "#manyw": 0,
+        "#plainc4": 1,
+        "#namedc0": 1,
+        "#destroyedw": 0,
+        "#score0r": 1,
+        "#allo": 0,
+        "#copy0r": 1,
+        "#colors2": 1,
+        "#clickw": 0,
+        "#none0r": 0,
+        "#string0": 1,
+        "#ungated1": 0,
+        "#score3r": 1,
+        "#destroyedo": 0,
+        "#colorsw": 1,
+        "#plainc1": 1,
+        "#select0r": 1,
+        "#allw": 0,
+        "#style2": 1,
+        "#named0r": 1,
+        "#remsideo": 0,
+        "#colorso": 0,
+        "#long1r": 1,
+        "#merge2": 1,
+        "#all0r": 4,
+        "#stylew": 0,
+        "#turned0": 1,
+        "#many1": 1,
+        "#emptyo": 0,
+        "#merge0r": 1,
+        "#nbt2r": 1,
+        "#ungated3r": 1,
+        "#other0": 0,
+        "#plain2r": 0,
+        "#shorto": 0,
+        "#remsidew": 0,
+        "#ungated0r": 1,
+        "#plaino": 0,
+        "#style2r": 1,
+        "#select3r": 1,
+        "#long0": 1,
+        "#plain4r": 1,
+        "#remlineo": 0,
+        "#selecto": 1,
+        "#nbto": 1,
+        "#many0r": 1,
+        "#mergeo": 0,
+        "#black": 1,
+        "#ungated0": 1,
+        "#manyo": 1,
+        "#score0": 1,
+        "#style1r": 1,
+        "#selectw": 0,
+        "#colors1": 1,
+        "#copyo": 0,
+        "#select2": 1,
+        "#none1": 0,
+        "#ungated2": 1,
+        "#other0r": 0,
+        "#wallw": 0,
+        "#plain5r": 0,
+        "#scoreo": 1,
+        "#style3": 1,
+        "#ungatedw": 0,
+        "#copyw": 0,
+        "#merge1": 0,
+        "#select0": 1,
+        "#nbt1": 1,
+        "#ungated4": 1,
+        "#plainw": 0,
+        "#turnedw": 0,
+        "#styleo": 1,
+        "#copy1": 1,
+        "#plain1": 1,
+        "#colors2r": 1,
+        "#merge4": 1,
+        "#merge3": 1,
+        "#nbt2": 1,
+        "#merge3r": 1,
+        "#zero": 0,
+        "#remside0r": 1,
+        "#plain5": 0,
+        "#style0": 1,
+        "#colors1r": 1,
+        "#mergew": 1,
+        "#nbtw": 0,
+        "#number0r": 7,
+        "#remlinew": 0,
+        "#plain4": 1,
+        "#plain2": 0,
+        "#style1": 1,
+        "#select3": 1,
+        "#copy0": 1,
+        "#merge2r": 1,
+        "#plain3": 1
+      }
+    },
+    "storage": {
+      "t:o": {
+        "nbt": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              {
+                "color": "red",
+                "text": "i"
+              },
+              {
+                "extra": [
+                  "\"",
+                  {
+                    "color": "green",
+                    "text": "stored"
+                  },
+                  "\""
+                ],
+                "text": ""
+              },
+              "",
+              ""
+            ]
+          }
+        },
+        "hang": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              {
+                "color": "gold",
+                "text": "h"
+              }
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "select": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "3",
+              ""
+            ]
+          }
+        },
+        "string": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 1,
+            "color": "red",
+            "messages": [
+              "st",
+              {
+                "color": "red",
+                "text": "b"
+              },
+              "c",
+              "two\nlines"
+            ]
+          }
+        },
+        "turned": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              {
+                "color": "red",
+                "insertion": "i",
+                "text": "t"
+              },
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "ungated": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "x",
+              "",
+              "7",
+              ""
+            ]
+          }
+        },
+        "long": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 1,
+            "color": "red",
+            "messages": [
+              "x",
+              "y",
+              "z",
+              "w"
+            ]
+          }
+        },
+        "colors": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "light_gray",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 1,
+            "color": "black",
+            "messages": [
+              "a",
+              {
+                "color": "red",
+                "text": "b"
+              },
+              "c",
+              "d"
+            ]
+          }
+        },
+        "empty": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "score": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              "8"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "8",
+              "",
+              "8",
+              ""
+            ]
+          }
+        },
+        "number": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "plain": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "a",
+              "",
+              ""
+            ]
+          }
+        },
+        "merge": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "blue",
+            "messages": [
+              "a",
+              "e",
+              "c",
+              "d"
+            ]
+          }
+        },
+        "copy": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "m",
+              "n",
+              "o",
+              "p"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          }
+        },
+        "remline": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "all": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 1,
+            "color": "red",
+            "messages": [
+              "all",
+              "all",
+              "all",
+              "all"
+            ]
+          }
+        },
+        "remside": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "many": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              {
+                "score": {
+                  "name": "@e[type=marker]",
+                  "objective": "t"
+                }
+              },
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "click": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 1,
+            "color": "red",
+            "messages": [
+              {
+                "click_event": {
+                  "action": "run_command",
+                  "command": "say hi"
+                },
+                "text": "c"
+              },
+              {
+                "color": "red",
+                "text": "b"
+              },
+              "c",
+              "d"
+            ]
+          }
+        },
+        "destroyed": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "cloned": {
+          "has_glowing_text": 0,
+          "color": "black",
+          "messages": [
+            {
+              "color": "red",
+              "text": ""
+            },
+            {
+              "color": "red",
+              "extra": [
+                "b",
+                "7"
+              ],
+              "text": "a",
+              "bold": 1
+            },
+            {
+              "extra": [
+                {
+                  "color": "red",
+                  "text": "y"
+                }
+              ],
+              "text": "x"
+            },
+            "q"
+          ]
+        },
+        "short": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          }
+        },
+        "style": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              {
+                "color": "red",
+                "text": ""
+              },
+              {
+                "color": "red",
+                "extra": [
+                  "b",
+                  "7"
+                ],
+                "text": "a",
+                "bold": 1
+              },
+              {
+                "extra": [
+                  {
+                    "color": "red",
+                    "text": "y"
+                  }
+                ],
+                "text": "x"
+              },
+              "q"
+            ]
+          }
+        },
+        "glow": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "e",
+              "f",
+              "g",
+              "h"
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "red",
+            "messages": [
+              "a",
+              {
+                "color": "red",
+                "text": "b"
+              },
+              "c",
+              "d"
+            ]
+          }
+        },
+        "wall": {
+          "b": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "",
+              "",
+              "",
+              ""
+            ]
+          },
+          "f": {
+            "has_glowing_text": 0,
+            "color": "black",
+            "messages": [
+              "w",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      }
+    }
+  }
+}
