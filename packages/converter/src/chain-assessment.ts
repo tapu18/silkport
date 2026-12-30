@@ -1,7 +1,7 @@
 import type { BlockTags } from "./block-tags.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import {
-  achievableAdvancements, boatSelectorWarnings, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsFilledBlocks, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
+  achievableAdvancements, boatSelectorWarnings, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsFilledBlocks, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isWorldTimeQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
   volumeIssue,
   type CommandIR, type ExecutorKinds, type RewriteContext, type RuntimeState,
 } from "@je2be/core";
@@ -393,8 +393,8 @@ export class ChainAssessment {
 
   /** A command a runtime family runs. */
   private assessRuntimeCommand(ir: CommandIR, command: NonNullable<CommandIR["command"]>): string | undefined {
-    // A game rule set earlier in the chain takes effect at the delegation, so read it in the writable phase (#898).
-    if (isGameRuleQuery(command)) this.deferred = true;
+    // A game rule or time set earlier in the chain takes effect at the delegation, so read it in the writable phase (#898, #829).
+    if (isGameRuleQuery(command) || isWorldTimeQuery(command)) this.deferred = true;
     // Script API spawns and kills, and commands delegated per selected entity (#608), need the writable phase.
     if (["summon", "kill", "tag", "effect", "tp", "teleport", "rotate", "spectate", "attribute", "damage", "experience", "xp", "tellraw", "forceload"].includes(command.name)) this.deferForNbt();
     // The name of a boss bar is resolved when it is set, like the text of a tellraw with nbt components (#949).

@@ -175,7 +175,7 @@ const registryExamples: Record<string, string> = {
   "minecraft:mob_effect": "minecraft:speed", "minecraft:enchantment": "minecraft:sharpness",
   "minecraft:worldgen/biome": "minecraft:plains", "minecraft:entity_type": "minecraft:pig",
   "minecraft:point_of_interest_type": "minecraft:home", "minecraft:world_clock": "minecraft:overworld",
-  "minecraft:timeline": "minecraft:overworld",
+  "minecraft:timeline": "minecraft:day",
 };
 
 function probeArgument(name: string, node: CommandTreeNode): string | undefined {

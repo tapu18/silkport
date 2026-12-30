@@ -30,6 +30,11 @@ export const lowInteractionEyes = (dataVersion: number | undefined): boolean => 
 
 /** Whether every boat is a `boat` or `chest_boat` with its wood in `Type`: up to Java 1.21.1 (#879). */
 export const singleBoatType = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
+/** The versions whose babies and rabbits have other eye heights than the newest: 26.1, and all up to 1.21.11 (#801, poc/eye-height). */
+export type OldEyeHeights = "26.1" | "1.21.11";
+/** Undefined for the newest heights, since 26.2. */
+export const oldEyeHeights = (dataVersion: number | undefined): OldEyeHeights | undefined =>
+  dataVersion === undefined || dataVersion >= 4903 ? undefined : dataVersion >= 4786 ? "26.1" : "1.21.11";
 
 /**
  * How a version spreads thrown potions, or undefined for the newest rules (#1790, docs/findings/04-Script-API/1790-custom-potions.md):

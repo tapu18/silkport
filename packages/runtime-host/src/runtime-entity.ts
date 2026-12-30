@@ -3,8 +3,9 @@ import { GameMode, type Entity, type Player, type Vector3 } from "@minecraft/ser
 import { javaTypeOf } from "./boats.ts";
 import { entityRotation } from "./entity-nbt.ts";
 import { heldRelation } from "./entity-state.ts";
+import { javaEyeHeight } from "./eye-height.ts";
 import { isHeldKill } from "./held-kills.ts";
-import { clickedPlayer, entityBox, interactionEyeHeight } from "./interaction.ts";
+import { clickedPlayer, entityBox } from "./interaction.ts";
 import { raisedLocation } from "./above-plates.ts";
 import { riderLocation, vehicleOf } from "./passengers.ts";
 
@@ -51,9 +52,6 @@ export function relatedEntities(entity: Entity, relation: EntityRelation): reado
     }
   }
 }
-
-/** Java's eye height where Bedrock's head location differs: 1.679 for an armor stand (#948). Other types: #801. */
-const javaEyeHeights: Readonly<Record<string, number>> = {"minecraft:armor_stand": 1.7775};
 
 /** Java's place of an entity that Bedrock has elsewhere. */
 const shownElsewhere = (entity: Entity, id: string): Vector3 | undefined => riderLocation(entity, id) ?? raisedLocation(entity, id);
@@ -111,8 +109,7 @@ class LazyEntity implements RuntimeEntity {
     return this.#rotation;
   }
   get eyeHeight() {
-    return this.#eyeHeight ??= this.type === "minecraft:interaction" ? interactionEyeHeight(this.#entity)
-      : javaEyeHeights[this.type] ?? this.#entity.getHeadLocation().y - this.position[1];
+    return this.#eyeHeight ??= javaEyeHeight(this.#entity, this.type);
   }
   get boundingBox() {
     if (!this.#boundingBox) {
