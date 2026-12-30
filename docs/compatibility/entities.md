@@ -69,16 +69,21 @@
 | `Tags`、`Rotation` | ○ | そのまま反映する |
 | `PersistenceRequired` | ○ | 生成時に渡す。後から `data` で変える操作は未対応 |
 | `Invisible`、`NoGravity` | △ | 防具立てだけ反映する。`NoGravity` は[落下アイテムなど](#ランタイムが別の方法で召喚する種類)の召喚にも使える |
+| `Invulnerable` | △ | mob だけ反映する。`kill`・奈落・クリエイティブのプレイヤーの攻撃は Java と同じく通る。防具立て・乗り物・エンドクリスタル・落下アイテムなどでは省く（警告あり。[防具立て](#防具立ての-invulnerable)） |
 | `Health` | △ | BE の体力の範囲に収める。最大体力が Java と違う種類では割合が変わる |
 | `NoAI` | △ | 歩くモブの一部（`armadillo`・`cat`・`chicken`・`copper_golem`・`cow`・`fox`・`horse`・`pig`・`polar_bear`・`sheep`・`villager`・`wolf`）だけ反映する。ほかの種類では省く（警告あり） |
 | `CustomName` | △ | 固定の文字だけ。翻訳・スコア・セレクタを含む名前は省く |
 | `Age`、`IsBaby` | ○ | 幼体・成体を合わせる。`Age` は幼体を持つ種類、`IsBaby` はゾンビの仲間とピグリン・ゾグリンだけ反映し、ほかの種類では Java と同じく無視する。オタマジャクシと行商人の `Age` は省く（警告あり） |
 | `equipment` | △ | 手・頭・胴・脚・足の ID・個数・耐久値だけ。`body`・`saddle` と、耐久値以外のコンポーネントは省く。`drop_chances` は使わない |
-| `Invulnerable`、`DeathLootTable`、`Marker`、`Silent`、`active_effects`、`Small`、`ShowArms`、`NoBasePlate`、`CustomNameVisible`、`Pose` | × | 省いて召喚・再配置する（警告あり） |
+| `DeathLootTable`、`Marker`、`Silent`、`active_effects`、`Small`、`ShowArms`、`NoBasePlate`、`CustomNameVisible`、`Pose` | × | 省いて召喚・再配置する（警告あり） |
 | `Passengers` | △ | [表示エンティティに乗せた mob 1 体](#表示エンティティの乗客)だけ。ほかの組は乗客を省く（警告あり） |
 | 上記以外 | × | 省いて召喚・再配置する（警告あり） |
 
 <!-- /generated -->
+
+### 防具立ての `Invulnerable`
+
+防具立ての `Invulnerable` は反映しない（警告 `ENTITY_INVULNERABLE`）。BE では、サバイバルのプレイヤーが続けて殴るか、近くで爆発が起きると壊れる。定義を上書きしても防げなかった（[実測](../findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/971-initial-invulnerable.md)）。アドベンチャーモードのプレイヤーが殴っても、Java と同じく壊れない。
 
 キーごとの理由は[初期状態の対応台帳](../entity-initial-state.md)にある。乗り物に乗ったエンティティは、[表示エンティティに乗せた mob 1 体](#表示エンティティの乗客)を除き、保存済みのものも再配置しない（警告 `ENTITY_PASSENGER`）。
 
