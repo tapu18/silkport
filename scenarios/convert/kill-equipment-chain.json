@@ -1,0 +1,104 @@
+{
+  "description": "BE コマンドのまま残るコマンドブロックの kill で、装備付きの防具立てを消す（#741）。落ちたアイテム（n の #items）、残る防具立て、条件付きブロックに渡る成否（ok）、同じ tick の後ろのブロックから見える残り（left）、比較器が赤石の粉に出す強さ（blocks）を比べる。near と limit は装備付きを1体ずつ残す",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add ok dummy",
+    "scoreboard objectives add left dummy",
+    "scoreboard objectives add n dummy",
+    "summon minecraft:armor_stand 30.5 -60 2.5 {Tags:[\"probe\",\"one\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},chest:{id:\"minecraft:iron_chestplate\",count:1},legs:{id:\"minecraft:iron_leggings\",count:1},feet:{id:\"minecraft:iron_boots\",count:1},mainhand:{id:\"minecraft:stick\",count:1},offhand:{id:\"minecraft:shield\",count:1}}}",
+    "summon minecraft:armor_stand 30.5 -60 7.5 {Tags:[\"probe\",\"three\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 36.5 -60 7.5 {Tags:[\"probe\",\"three\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 42.5 -60 7.5 {Tags:[\"probe\",\"three\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 30.5 -60 17.5 {Tags:[\"probe\",\"self\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 36.5 -60 17.5 {Tags:[\"probe\",\"self\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 42.5 -60 17.5 {Tags:[\"probe\",\"self\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 30.5 -60 22.5 {Tags:[\"probe\",\"near\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 36.5 -60 22.5 {Tags:[\"probe\",\"near\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 30.5 -60 27.5 {Tags:[\"probe\",\"limit\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 36.5 -60 27.5 {Tags:[\"probe\",\"limit\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:armor_stand 30.5 -60 32.5 {Tags:[\"probe\",\"mixed\"],equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:stick\",count:1}}}",
+    "summon minecraft:bat 36.5 -60 32.5 {Tags:[\"probe\",\"mixed\"],PersistenceRequired:1b}"
+  ],
+  "actions": [
+    {
+      "commandBlocks": [
+        { "pos": [4, -60, 2], "kind": "impulse", "facing": "east", "alwaysActive": false, "command": "kill @e[type=minecraft:armor_stand,tag=one]" },
+        { "pos": [5, -60, 2], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #one ok 1" },
+        { "pos": [6, -60, 2], "kind": "chain", "facing": "east", "command": "execute as @e[tag=one] run scoreboard players add #one left 1" },
+        { "pos": [4, -60, 7], "kind": "impulse", "facing": "east", "alwaysActive": false, "command": "kill @e[tag=three]" },
+        { "pos": [5, -60, 7], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #three ok 1" },
+        { "pos": [6, -60, 7], "kind": "chain", "facing": "east", "command": "execute as @e[tag=three] run scoreboard players add #three left 1" },
+        { "pos": [4, -60, 12], "kind": "impulse", "facing": "east", "alwaysActive": false, "command": "kill @e[type=minecraft:armor_stand,tag=nobody]" },
+        { "pos": [5, -60, 12], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #nobody ok 1" },
+        { "pos": [6, -60, 12], "kind": "chain", "facing": "east", "command": "execute as @e[tag=nobody] run scoreboard players add #nobody left 1" },
+        { "pos": [4, -60, 17], "kind": "impulse", "facing": "east", "alwaysActive": false, "command": "execute as @e[type=minecraft:armor_stand,tag=self] run kill @s" },
+        { "pos": [5, -60, 17], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #self ok 1" },
+        { "pos": [6, -60, 17], "kind": "chain", "facing": "east", "command": "execute as @e[tag=self] run scoreboard players add #self left 1" },
+        { "pos": [4, -60, 22], "kind": "impulse", "facing": "east", "alwaysActive": false, "command": "execute positioned 30.5 -60 22.5 run kill @e[type=minecraft:armor_stand,distance=..2]" },
+        { "pos": [5, -60, 22], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #near ok 1" },
+        { "pos": [6, -60, 22], "kind": "chain", "facing": "east", "command": "execute as @e[tag=near] run scoreboard players add #near left 1" },
+        { "pos": [4, -60, 27], "kind": "impulse", "facing": "east", "alwaysActive": false, "command": "kill @e[tag=limit,sort=nearest,limit=1]" },
+        { "pos": [5, -60, 27], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #limit ok 1" },
+        { "pos": [6, -60, 27], "kind": "chain", "facing": "east", "command": "execute as @e[tag=limit] run scoreboard players add #limit left 1" },
+        { "pos": [4, -60, 32], "kind": "impulse", "facing": "east", "alwaysActive": false, "command": "kill @e[tag=mixed]" },
+        { "pos": [5, -60, 32], "kind": "chain", "facing": "east", "conditional": true, "command": "scoreboard players set #mixed ok 1" },
+        { "pos": [6, -60, 32], "kind": "chain", "facing": "east", "command": "execute as @e[tag=mixed] run scoreboard players add #mixed left 1" },
+        { "pos": [4, -60, 40], "kind": "impulse", "facing": "east", "alwaysActive": false, "command": "execute as @e[type=minecraft:item] run scoreboard players add #items n 1" },
+        { "pos": [5, -60, 40], "kind": "chain", "facing": "east", "command": "execute as @e[type=minecraft:armor_stand] run scoreboard players add #stands n 1" }
+      ]
+    },
+    { "run": "setblock 4 -60 3 minecraft:comparator[facing=north]" },
+    { "run": "setblock 4 -60 4 minecraft:redstone_wire" },
+    { "run": "setblock 4 -60 8 minecraft:comparator[facing=north]" },
+    { "run": "setblock 4 -60 9 minecraft:redstone_wire" },
+    { "run": "setblock 4 -60 13 minecraft:comparator[facing=north]" },
+    { "run": "setblock 4 -60 14 minecraft:redstone_wire" },
+    { "run": "setblock 4 -60 18 minecraft:comparator[facing=north]" },
+    { "run": "setblock 4 -60 19 minecraft:redstone_wire" },
+    { "run": "setblock 4 -60 23 minecraft:comparator[facing=north]" },
+    { "run": "setblock 4 -60 24 minecraft:redstone_wire" },
+    { "run": "setblock 4 -60 28 minecraft:comparator[facing=north]" },
+    { "run": "setblock 4 -60 29 minecraft:redstone_wire" },
+    { "run": "setblock 4 -60 33 minecraft:comparator[facing=north]" },
+    { "run": "setblock 4 -60 34 minecraft:redstone_wire" }
+  ],
+  "play": [
+    { "run": "setblock 4 -59 2 minecraft:redstone_block" },
+    { "run": "setblock 4 -59 7 minecraft:redstone_block" },
+    { "run": "setblock 4 -59 12 minecraft:redstone_block" },
+    { "run": "setblock 4 -59 17 minecraft:redstone_block" },
+    { "run": "setblock 4 -59 22 minecraft:redstone_block" },
+    { "run": "setblock 4 -59 27 minecraft:redstone_block" },
+    { "run": "setblock 4 -59 32 minecraft:redstone_block" },
+    { "ticks": 10 },
+    { "run": "setblock 4 -59 40 minecraft:redstone_block" },
+    { "ticks": 10 }
+  ],
+  "chainRoute": "native",
+  "observe": {
+    "scores": [
+      "ok",
+      "left",
+      "n"
+    ],
+    "entityTags": [
+      "probe"
+    ],
+    "blocks": [
+      { "from": [4, -60, 4] },
+      { "from": [4, -60, 9] },
+      { "from": [4, -60, 14] },
+      { "from": [4, -60, 19] },
+      { "from": [4, -60, 24] },
+      { "from": [4, -60, 29] },
+      { "from": [4, -60, 34] }
+    ]
+  },
+  "requiredObservations": [
+    "scores.ok",
+    "scores.left",
+    "scores.n",
+    "entities",
+    "blocks"
+  ]
+}
