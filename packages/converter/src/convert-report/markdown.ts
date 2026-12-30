@@ -2,6 +2,7 @@
 import { chainStopNote, type ChainStop } from "../command-chains.ts";
 import type { ConvertReport } from "../convert.ts";
 import type { PartTarget } from "../tier3-rewrites.ts";
+import { describeDetail } from "./detail-rules.ts";
 import { classifyReason } from "./reason-rules.ts";
 import { describeScope } from "./scope.ts";
 import { isJapanese, reportSite, UNDECIDED } from "./text.ts";
@@ -89,9 +90,11 @@ function summaryMessage(group: readonly ReportWarning[]): string {
   return messages[0]![0] + (messages.length > 1 ? `（ほか ${messages.length - 1} 種類の理由）` : "");
 }
 
-/** 理由の文。日本語の詳細は添える。ランタイムの理由は日本語を含んでも英語の内部の文が前に付く。 */
-const explain = (message: string, detail: string | undefined): string =>
-  detail && isJapanese(detail) && !detail.startsWith("unsupported runtime command: ") && detail !== message ? `${message}（詳細: ${detail}）` : message;
+/** 理由の文。詳細は日本語で添える。日本語にできない英語の内部の理由は出さない。 */
+function explain(code: string, message: string, detail: string | undefined): string {
+  const described = detail && describeDetail(code, detail);
+  return described && described !== message ? `${message}（詳細: ${described}）` : message;
+}
 
 /** 止める行の表に、チェーン 1 本あたり出す理由の種類の上限 */
 export const MARKDOWN_STOP_REASONS = 3;
@@ -108,9 +111,9 @@ function renderChainStops(report: ConvertReport): string[] {
     const listed = stops.lines.map(stop => {
       const rule = classifyReason("chain", stop.reason);
       const message = rule?.message ?? "分類していない理由";
-      const why = explain(message, stop.reason);
-      // 関数名などの値だけが違う理由は 1 種類に数える。個別の規則がない理由は、詳細で分ける。
-      return { stop, why, kind: rule && rule.code !== "CHAIN_UNSUPPORTED" ? message : why };
+      const why = explain(rule?.code ?? "UNCLASSIFIED", message, stop.reason);
+      // 関数名などの値だけが違う理由は 1 種類に数える。個別の規則がない理由と、英語の理由を日本語にしたもの（キーなど、直す内容が違う）は、詳細で分ける。
+      return { stop, why, kind: rule && rule.code !== "CHAIN_UNSUPPORTED" && isJapanese(stop.reason) ? message : why };
     });
     const reasons = [...groupBy(listed, ({ kind }) => kind).values()].sort((a, b) => b.length - a.length);
     const shown = reasons.slice(0, MARKDOWN_STOP_REASONS).map(same => `${same[0]!.why}：${same.length} 行（${stopSite(same[0]!.stop)}${same.length > 1 ? " など" : ""}）`);
@@ -182,7 +185,7 @@ export function renderMarkdownReport(report: ConvertReport, warnings: readonly R
       lines.push("| どこが | 何が | なぜ | 対処 | コード |", "| --- | --- | --- | --- | --- |");
       for (const [c, same] of groupBy(group, w => w.code)) {
         for (const w of same.slice(0, MARKDOWN_ROWS_PER_CODE)) {
-          lines.push(`| ${cell(w.where)} | ${w.what ? code(w.what) : "—"} | ${cell(explain(w.message, w.detail))} | ${cell(w.remedy)} | ${w.code} |`);
+          lines.push(`| ${cell(w.where)} | ${w.what ? code(w.what) : "—"} | ${cell(explain(w.code, w.message, w.detail))} | ${cell(w.remedy)} | ${w.code} |`);
         }
         const omitted = same.length - MARKDOWN_ROWS_PER_CODE;
         if (omitted > 0) lines.push(`| ほか ${omitted} 件（全件は JSON レポートを参照） | — | — | — | ${c} |`);

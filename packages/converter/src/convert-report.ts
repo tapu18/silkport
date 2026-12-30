@@ -3,6 +3,7 @@
 // 作者は Java 側だけを直せる前提で書く（#117）。英語の内部の理由は Markdown にそのまま出さない。
 // 実装は convert-report/ にある。ここは公開する型・定数・関数の入口。
 export { collectWarnings } from "./convert-report/collect.ts";
+export { describeDetail, statesReason } from "./convert-report/detail-rules.ts";
 export { HAZARD_RULES, TRIGGER_GUIDE } from "./convert-report/fixed-rules.ts";
 export { MARKDOWN_ROWS_PER_CODE, remedyKind, renderMarkdownReport, WARNING_AREAS, type RemedyKind } from "./convert-report/markdown.ts";
 export { classifyReason } from "./convert-report/reason-rules.ts";
