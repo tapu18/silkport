@@ -1,4 +1,5 @@
 import type { TextFormat } from "./arguments.ts";
+import type { NbtCompound, NbtTag } from "../nbt/nbt.ts";
 import type { CommandIR, ParsedNode } from "./parser.ts";
 import { isMacroKey, supportsMacroArgument } from "./macro-arguments.ts";
 
@@ -195,22 +196,83 @@ export function deserializeCommandIR(json: string): IrDecodeResult {
   } catch (e) { return {ok: false, diagnostic: e instanceof Error ? e.message : "invalid IR"}; }
 }
 
+const elementTypes: ReadonlySet<unknown> = new Set(["end", ...tagNames]);
+const irregular = Symbol("irregular");
+/** Whether the tag is a plain object with exactly these keys in this order, which is what the encoded text lists. */
+function hasShape(tag: object, isList: boolean): boolean {
+  if (Object.getPrototypeOf(tag) !== Object.prototype) return false;
+  let i = 0;
+  for (const key in tag) {
+    if (key !== (i === 0 ? "type" : isList && i === 1 ? "elementType" : "value")) return false;
+    i++;
+  }
+  return i === (isList ? 3 : 2);
+}
+/**
+ * The text of `JSON.stringify(encode(tag))`, made in one walk that also checks the tag (#796). Building the encoded tree
+ * and checking it first took about four times as long in BDS. Throws `irregular` for anything but a well-formed tag
+ * with its keys in the usual order.
+ */
+function tagText(tag: NbtTag): string {
+  if (typeof tag !== "object" || tag === null || !hasShape(tag, tag.type === "list")) throw irregular;
+  switch (tag.type) {
+    case "byte": case "short": case "int": case "float": case "double": {
+      const {value} = tag;
+      if (typeof value !== "number" || !Number.isFinite(value)) throw irregular;
+      return '["object",["type","' + tag.type + '"],["value",' + (Object.is(value, -0) ? '["number","-0"]' : value) + "]]";
+    }
+    case "string":
+      if (typeof tag.value !== "string") throw irregular;
+      return '["object",["type","string"],["value",' + JSON.stringify(tag.value) + "]]";
+    case "compound": {
+      if (!(tag.value instanceof Map)) throw irregular;
+      let text = '["object",["type","compound"],["value",["map"';
+      for (const [key, value] of tag.value) {
+        if (typeof key !== "string") throw irregular;
+        text += ",[" + JSON.stringify(key) + "," + tagText(value) + "]";
+      }
+      return text + "]]]";
+    }
+    case "list": {
+      if (!Array.isArray(tag.value) || !elementTypes.has(tag.elementType)) throw irregular;
+      let text = '["object",["type","list"],["elementType","' + tag.elementType + '"],["value",["array"';
+      for (const value of tag.value) text += "," + tagText(value);
+      return text + "]]]";
+    }
+    case "long":
+      if (typeof tag.value !== "bigint" || BigInt.asIntN(64, tag.value) !== tag.value) throw irregular;
+      return '["object",["type","long"],["value",["bigint","' + tag.value + '"]]]';
+    case "byteArray":
+      if (!(tag.value instanceof Int8Array)) throw irregular;
+      return '["object",["type","byteArray"],["value",["int8"' + (tag.value.length ? "," + tag.value.join(",") : "") + "]]]";
+    case "intArray":
+      if (!(tag.value instanceof Int32Array)) throw irregular;
+      return '["object",["type","intArray"],["value",["int32"' + (tag.value.length ? "," + tag.value.join(",") : "") + "]]]";
+    case "longArray":
+      if (!(tag.value instanceof BigInt64Array)) throw irregular;
+      return '["object",["type","longArray"],["value",["int64"' + (tag.value.length ? ',"' + tag.value.join('","') + '"' : "") + "]]]";
+    default: throw irregular;
+  }
+}
+
 /** The steps that define the storage payload: `JSON.stringify` of the encoded value, after the check. For tests and measurement (#796). */
 export const storageSteps = {
   valid: (value: unknown): boolean => nbt(value),
   encode: (value: unknown): unknown => ({schemaVersion: 1, value: encode(value)}),
 };
 /** Versioned storage payload using the same tagged values as command IR. */
-export function serializeStorage(value: import("../nbt/nbt.ts").NbtCompound): string {
+export function serializeStorage(value: NbtCompound): string {
+  try { return '{"schemaVersion":1,"value":' + tagText(value) + "}"; } catch (error) { if (error !== irregular) throw error; }
+  // The steps decide the text or the error for the rest, such as keys in another order.
   if (!nbt(value)) throw new Error("invalid storage");
-  return JSON.stringify({schemaVersion: 1, value: encode(value)});
+  return JSON.stringify(storageSteps.encode(value));
 }
-export function deserializeStorage(json: string): import("../nbt/nbt.ts").NbtCompound {
+export function deserializeStorage(json: string): NbtCompound {
   const envelope: unknown = JSON.parse(json);
   if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) throw new Error("invalid storage envelope");
   const o = envelope as Record<string, unknown>;
   if (o.schemaVersion !== 1 || Object.keys(o).length !== 2 || !Object.hasOwn(o, "value")) throw new Error("unsupported storage envelope");
   const value = decode(o.value);
   if (!nbt(value) || (value as {type: string}).type !== "compound") throw new Error("invalid storage");
-  return value as import("../nbt/nbt.ts").NbtCompound;
+  return value as NbtCompound;
 }

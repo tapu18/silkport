@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { nbt, type NbtCompound, type NbtTag } from "../nbt/nbt.ts";
 import { deserializeStorage, serializeStorage, storageSteps } from "./ir-codec.ts";
 
@@ -25,6 +25,9 @@ it("writes the same text as check, encode and stringify for every tag type and e
   const all = nbt.compound(new Map(scalars.map((tag, i) => [`k${i}`, tag])));
   expect(serializeStorage(all)).toBe(reference(all));
   expect(deserializeStorage(serializeStorage(all))).toEqual(all);
+  // The usual shape takes the single walk, not the fallback.
+  const encode = vi.spyOn(storageSteps, "encode");
+  try { serializeStorage(all); expect(encode).not.toHaveBeenCalled(); } finally { encode.mockRestore(); }
   for (const key of strings) expectSame(nbt.compound(new Map([[key, nbt.int(1)]])));
   for (const tag of scalars) expectSame(nbt.compound({list: nbt.list(tag.type, [tag, tag])}));
   expectSame(nbt.compound({}));
