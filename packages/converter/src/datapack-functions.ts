@@ -1,5 +1,5 @@
 import {
-  blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternJavaVersion, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
+  blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, placesLecterns, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
   type ArgumentValue, type CommandIR,
 } from "@je2be/core";
 import type { FunctionCall, NativeLine, PackReader } from "./datapack-collection.ts";
@@ -250,8 +250,9 @@ function collectTerminal({ rewrite, grammar, nativeContext, collection: { diagno
       .filter(warning => command?.name !== "data" || warning.startsWith("mannequin "));
     for (const error of warnings) diagnostics.push({...site, reason: approximationReason(command?.name, error), error});
   }
-  const lectern = lecternPlacement(command);
-  if (rewrite?.lecterns && grammar.version === lecternJavaVersion && lectern && !("reason" in lectern)) {
+  const lectern = lecternPlacement(command, grammar.textFormat);
+  if (rewrite?.lecterns && placesLecterns(grammar.version) && lectern && !("reason" in lectern)) {
+    for (const error of lectern.warnings) diagnostics.push({...site, reason: approximationReason("item", error), error});
     draft.lecterns.push(lectern.book);
     return;
   }

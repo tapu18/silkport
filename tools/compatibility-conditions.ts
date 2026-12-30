@@ -71,6 +71,7 @@ const combatTriggers = new Set<Trigger>(["player_killed_entity", "entity_hurt_pl
 const craftDefinitions = "packages/bridge/src/scenario/runtime-host/recipe-crafted.ts";
 const craftTest = "packages/runtime-host/src/recipe-crafted.servers.test.ts";
 const craftClient = "poc/recipe-crafted/client.ts";
+const manualDefinitions = "packages/bridge/src/scenario/runtime-host/advancement.ts";
 const manualTest = "packages/runtime-host/src/advancement.servers.test.ts";
 const consumeTest = "packages/runtime-host/src/consume-item.servers.test.ts";
 
@@ -122,7 +123,8 @@ export function conditionVerdicts(root: string, java: string, bedrock: string): 
 export function triggerVerdicts(root: string, java: string, bedrock: string): Map<string, Verdict> {
   const basic = text(root, triggerDefinitions), combat = text(root, combatDefinitions), itemUse = text(root, itemUseDefinitions);
   for (const file of [craftDefinitions, craftTest, craftClient, triggerTest, consumeTest, combatTest, itemUseTest]) text(root, file);
-  if (!text(root, manualTest).includes("minecraft:impossible")) throw new Error(`${manualTest} no longer uses minecraft:impossible`);
+  text(root, manualTest);
+  if (!text(root, manualDefinitions).includes("minecraft:impossible")) throw new Error(`${manualDefinitions} no longer uses minecraft:impossible`);
   return new Map((["impossible", ...runtimeTriggers] as Trigger[]).map((name): [string, Verdict] => {
     if (name === "recipe_crafted") return [`minecraft:${name}`, {
       method: "runtime", implementation: "partial", loss: triggerLoss[name], issue: 1633,
@@ -142,7 +144,7 @@ export function triggerVerdicts(root: string, java: string, bedrock: string): Ma
     }
     return [`minecraft:${name}`, {
       method: "runtime", implementation: "partial", loss: triggerLoss[name].length ? triggerLoss[name] : null, issue: name === "impossible" ? 412 : combatTriggers.has(name) ? 667 : 413,
-      evidence: { confidence: "measured", source: name === "impossible" ? manualTest : [...(combatTriggers.has(name) ? [] : [triggerDefinitions, triggerTest]), ...(name === "consume_item" ? [consumeTest] : []),
+      evidence: { confidence: "measured", source: name === "impossible" ? `${manualDefinitions}; ${manualTest}` : [...(combatTriggers.has(name) ? [] : [triggerDefinitions, triggerTest]), ...(name === "consume_item" ? [consumeTest] : []),
           ...(combat.includes(`["${name}", `) ? [combatDefinitions, combatTest] : [])].join("; "),
         scope: `Java ${java} / BDS ${bedrock}: ` + (name === "impossible" ? "never granted naturally; manual grant and revoke match Java" : "criteria and reward functions match Java's recorded results; inputs outside the test unverified") },
     }];

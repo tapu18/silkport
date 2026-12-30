@@ -208,6 +208,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `execute if biome`・`loaded` | 読み込み範囲の境界は Java と比べていない | [実測](../findings/35-execute-if-unless-の条件-377/02-ランタイムのワールド読み取り-470.md) |
 | `execute on controller` | プレイヤーが乗った場合は Java と比べていない | [実測](../findings/39-execute-on-の関係参照-378/01-execute-on-の関係参照-378.md) |
 | `execute store … block` | [看板](#看板の文)と[容器の `Items`](#容器の中身)だけ | [看板](../findings/04-Script-API/1141-sign-text-nbt.md)、[容器](../findings/04-Script-API/889-container-nbt.md) |
+| `setblock`（本を載せた書見台） | Java 1.20.5 以降の `written_book` の題・著者・ページだけを移す。ページは装飾やクリック操作のない文字だけで、ほかのページがある本の行は失敗する。併記した `custom_name`・`custom_data` などは付かない（警告 `DP_ITEM_APPEARANCE`・`DP_ITEM_EFFECT`・`CHAIN_ITEM_APPEARANCE`・`CHAIN_ITEM_EFFECT`）。同じ状態の書見台に置き直すと、1.21.4 以前の Java は失敗して本を消すが、BE では 1.21.5 以降と同じく本が残るか替わる（#1974） | [実測](../findings/50-コマンドで置く書見台-495/749-lectern-book-versions.md) |
 | `setblock`（中身を書かない容器） | 同じ状態の容器に置き直すと、Java は失敗して中身を残し、BE は失敗を返しつつ中身を空にする | [実測](../findings/04-Script-API/889-container-nbt.md) |
 | `damage` | 標準の種別の成否・量・無敵時間・難易度の補正・ノックバックは一致した。`generic`（種別の省略を含む）・`in_wall`・`cramming`・`dragon_breath`・`outside_border` は死亡メッセージが変わる（警告 `DP_DAMAGE_CAUSE`）。データパック独自の種別は行が失敗する（#1207） | [実測](../findings/05-コマンドの意味の違い/962-damage.md) |
 | `spectate` | 視点は、対象の目の位置と向きに毎 tick 合わせるカメラで近似する。成否・追従・解除の条件は一致した。クリーパーなどモブ固有の画面効果、プレイヤーの操作による観戦対象の切り替えは再現しない。牛など目の高さが違う種類がある（#801） | [実測](../findings/05-コマンドの意味の違い/1137-spectate.md) |
