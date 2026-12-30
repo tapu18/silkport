@@ -66,6 +66,8 @@ export { entityTarget, resolvePosition, selectEntities } from "./runtime/context
 export * from "./runtime/datapacks.ts";
 export { lineJumps, type LineJumps } from "./runtime/function-table.ts";
 export * from "./runtime/init-pack.ts";
+export { selfTypeAfter } from "./runtime/self-type.ts";
+export { targetEntityType } from "./features/entity_nbt/virtual.ts";
 export { nativeBlockConditionSource, compileModifier, entityConditionRejection, entityStorePathRejection, executeDimensionRejection, customDimensions } from "./runtime/execute-steps.ts";
 export * from "./runtime/command-chain.ts";
 export * from "./runtime/host-profile.ts";
@@ -117,6 +119,7 @@ export { noAiRejection } from "./features/entity_nbt/fields.ts";
 export { displayTypes, displayFields, isDisplayType, isDisplayField, legacyDisplayBlockState } from "./features/entity/display-schema.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
 export { executeSummonWarnings } from "./features/entity/execute-summon.ts";
+export { selectsTypes } from "./features/entity/kill.ts";
 export { UNSUMMONABLE } from "./features/entity/rewrite.ts";
 export { selectItemModel, type ItemModelNode, type ItemModels, type ModelPlacement, type PackDisplayModel, type Vector } from "./features/entity/item-model.ts";
 export { displayModel, displayModelProperty, modelDisplayKinds, vanillaTexture, type DisplayModel } from "./features/entity/display-model.ts";
