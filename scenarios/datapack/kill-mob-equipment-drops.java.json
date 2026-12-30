@@ -3,17 +3,26 @@
   "state": {
     "scores": {
       "kill_mob_drops": {
-        "#items": 4,
-        "#zombie_kept_killed": 1,
-        "#zombie_kept": 0,
-        "#horse_saddle": 0,
-        "#horse_saddle_killed": 1,
-        "#zombie_dropped": 2,
-        "#allay_hand_killed": 1,
+        "#saddle": 0,
+        "#amethyst_shard": 1,
+        "#stone_sword": 0,
+        "#diamond_helmet": 0,
+        "#iron_helmet": 0,
+        "#diamond": 1,
+        "#zombie_default_killed": 1,
+        "#golden_sword": 1,
         "#zombie_dropped_killed": 1,
-        "#fox_mouth": 1,
-        "#allay_hand": 1,
-        "#fox_mouth_killed": 1
+        "#fox_mouth_killed": 1,
+        "#emerald": 1,
+        "#fox_summoned_killed": 1,
+        "#zombie_kept_killed": 1,
+        "#golden_helmet": 1,
+        "#horse_saddle_killed": 1,
+        "#diamond_sword": 0,
+        "#zombie_summoned_killed": 1,
+        "#allay_hand_killed": 1,
+        "#iron_sword": 0,
+        "#chainmail_helmet": 0
       }
     }
   }

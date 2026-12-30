@@ -65,6 +65,7 @@ const REWRITTEN: [string, string][] = [
   ['title @a actionbar "x"', 'titleraw @a actionbar {"rawtext":[{"text":"x"}]}'],
   ["title @a times 1s 2s 10", "title @a times 20 40 10"],
   ['scoreboard objectives add disp dummy {"text":"Shown"}', 'scoreboard objectives add disp dummy "Shown"'],
+  ['scoreboard objectives add styled dummy {"text":"Shown","color":"gold","bold":true}', 'scoreboard objectives add styled dummy "§6§lShown"'],
   ["scoreboard objectives setdisplay below_name t", "scoreboard objectives setdisplay belowname t"],
   // dx・dy・dz の箱は面の接触を除くため 0.01 縮める（#580）
   ["tag @a[dx=4,dy=2,dz=4,x=0,y=-60,z=0,scores={t=1..}] add box", "tag @a[scores={t=1..},x=0.01,dx=3.98,y=-59.99,dy=1.98,z=0.01,dz=3.98] add box"],

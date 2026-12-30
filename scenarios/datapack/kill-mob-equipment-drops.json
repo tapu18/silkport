@@ -1,15 +1,22 @@
 {
-  "description": "装備を持つ防具立て以外の種類を kill したときに落ちるもの（#709）。装備の落下確率（drop_chances）0 と 2 のゾンビ、鞍を付けた馬、口にくわえた狐、手に持つアレイ。ランダムな落下を避けるため死亡時のルートテーブルを空にする。BE は drop_chances・DeathLootTable を扱えないため Java だけ記録する",
+  "description": "装備を持つ防具立て以外の種類を kill したときに落ちるもの（#709、#742）。装備の落下確率（drop_chances）が 0・2・既定のゾンビ、鞍を付けた馬、口にくわえた狐、手に持つアレイ。保存済みのものと召喚したものを消し、装備ごとに違うアイテムを種類で数える。Java は死亡時のルートテーブルを空にして乱数を避けるが、BE は指定できず腐肉・革が落ちるため、アイテムの総数は比べない",
   "setup": [
     "gamerule spawn_mobs false",
     "scoreboard objectives add kill_mob_drops dummy",
-    "summon zombie 8.5 -60 8.5 {Tags:[\"zombie_kept\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:iron_sword\",count:1}},drop_chances:{head:0.0f,mainhand:0.0f}}",
-    "summon zombie 24.5 -60 8.5 {Tags:[\"zombie_dropped\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:iron_sword\",count:1}},drop_chances:{head:2.0f,mainhand:2.0f}}",
+    "summon zombie 8.5 -60 8.5 {Tags:[\"zombie_kept\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",drop_chances:{head:0.0f,mainhand:0.0f},equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:iron_sword\",count:1}}}",
+    "summon zombie 24.5 -60 8.5 {Tags:[\"zombie_dropped\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",drop_chances:{head:2.0f,mainhand:2.0f},equipment:{head:{id:\"minecraft:golden_helmet\",count:1},mainhand:{id:\"minecraft:golden_sword\",count:1}}}",
+    "summon zombie 56.5 -60 8.5 {Tags:[\"zombie_default\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",equipment:{head:{id:\"minecraft:diamond_helmet\",count:1},mainhand:{id:\"minecraft:diamond_sword\",count:1}}}",
     "summon horse 40.5 -60 8.5 {Tags:[\"horse_saddle\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",Tame:1b,equipment:{saddle:{id:\"minecraft:saddle\",count:1}}}",
     "summon fox 8.5 -60 24.5 {Tags:[\"fox_mouth\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",equipment:{mainhand:{id:\"minecraft:emerald\",count:1}}}",
     "summon allay 24.5 -60 24.5 {Tags:[\"allay_hand\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",NoGravity:1b,equipment:{mainhand:{id:\"minecraft:diamond\",count:1}}}"
   ],
   "actions": [
+    {
+      "run": "summon zombie 40.5 -60 40.5 {Tags:[\"zombie_summoned\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",equipment:{head:{id:\"minecraft:chainmail_helmet\",count:1},mainhand:{id:\"minecraft:stone_sword\",count:1}}}"
+    },
+    {
+      "run": "summon fox 8.5 -60 40.5 {Tags:[\"fox_summoned\"],NoAI:1b,Silent:1b,PersistenceRequired:1b,DeathLootTable:\"minecraft:empty\",equipment:{mainhand:{id:\"minecraft:amethyst_shard\",count:1}}}"
+    },
     {
       "ticks": 2
     },
@@ -18,6 +25,9 @@
     },
     {
       "run": "execute store result score #zombie_dropped_killed kill_mob_drops run kill @e[type=zombie,tag=zombie_dropped]"
+    },
+    {
+      "run": "execute store result score #zombie_default_killed kill_mob_drops run kill @e[type=zombie,tag=zombie_default]"
     },
     {
       "run": "execute store result score #horse_saddle_killed kill_mob_drops run kill @e[type=horse,tag=horse_saddle]"
@@ -29,31 +39,85 @@
       "run": "execute store result score #allay_hand_killed kill_mob_drops run kill @e[type=allay,tag=allay_hand]"
     },
     {
+      "run": "execute store result score #zombie_summoned_killed kill_mob_drops run kill @e[type=zombie,tag=zombie_summoned]"
+    },
+    {
+      "run": "execute store result score #fox_summoned_killed kill_mob_drops run kill @e[type=fox,tag=fox_summoned]"
+    },
+    {
       "ticks": 10
     },
     {
-      "run": "execute store result score #zombie_kept kill_mob_drops if entity @e[type=item,x=8.5,y=-60,z=8.5,distance=..6]"
+      "run": "execute store result score #iron_helmet kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:iron_helmet\"}}]"
     },
     {
-      "run": "execute store result score #zombie_dropped kill_mob_drops if entity @e[type=item,x=24.5,y=-60,z=8.5,distance=..6]"
+      "run": "execute store result score #iron_sword kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:iron_sword\"}}]"
     },
     {
-      "run": "execute store result score #horse_saddle kill_mob_drops if entity @e[type=item,x=40.5,y=-60,z=8.5,distance=..6]"
+      "run": "execute store result score #golden_helmet kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:golden_helmet\"}}]"
     },
     {
-      "run": "execute store result score #fox_mouth kill_mob_drops if entity @e[type=item,x=8.5,y=-60,z=24.5,distance=..6]"
+      "run": "execute store result score #golden_sword kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:golden_sword\"}}]"
     },
     {
-      "run": "execute store result score #allay_hand kill_mob_drops if entity @e[type=item,x=24.5,y=-60,z=24.5,distance=..6]"
+      "run": "execute store result score #diamond_helmet kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:diamond_helmet\"}}]"
     },
     {
-      "run": "execute store result score #items kill_mob_drops if entity @e[type=item]"
+      "run": "execute store result score #diamond_sword kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:diamond_sword\"}}]"
+    },
+    {
+      "run": "execute store result score #saddle kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:saddle\"}}]"
+    },
+    {
+      "run": "execute store result score #emerald kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:emerald\"}}]"
+    },
+    {
+      "run": "execute store result score #diamond kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:diamond\"}}]"
+    },
+    {
+      "run": "execute store result score #chainmail_helmet kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:chainmail_helmet\"}}]"
+    },
+    {
+      "run": "execute store result score #stone_sword kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:stone_sword\"}}]"
+    },
+    {
+      "run": "execute store result score #amethyst_shard kill_mob_drops if entity @e[type=item,nbt={Item:{id:\"minecraft:amethyst_shard\"}}]"
     }
   ],
+  "datapack": {
+    "functions": {}
+  },
+  "bedrockRuntime": "actions",
   "observe": {
     "scores": [
       "kill_mob_drops"
     ]
   },
-  "bedrockPending": "BE には個体ごとの装備の落下確率（drop_chances）と死亡時のルートテーブル（DeathLootTable）を指定する手段がない（core の entity_nbt で未対応）。比較は #742 で扱う"
+  "requiredObservations": [
+    "scores.kill_mob_drops.#zombie_kept_killed",
+    "scores.kill_mob_drops.#zombie_dropped_killed",
+    "scores.kill_mob_drops.#zombie_default_killed",
+    "scores.kill_mob_drops.#horse_saddle_killed",
+    "scores.kill_mob_drops.#fox_mouth_killed",
+    "scores.kill_mob_drops.#allay_hand_killed",
+    "scores.kill_mob_drops.#zombie_summoned_killed",
+    "scores.kill_mob_drops.#fox_summoned_killed",
+    "scores.kill_mob_drops.#iron_helmet",
+    "scores.kill_mob_drops.#iron_sword",
+    "scores.kill_mob_drops.#golden_helmet",
+    "scores.kill_mob_drops.#golden_sword",
+    "scores.kill_mob_drops.#diamond_helmet",
+    "scores.kill_mob_drops.#diamond_sword",
+    "scores.kill_mob_drops.#saddle",
+    "scores.kill_mob_drops.#emerald",
+    "scores.kill_mob_drops.#diamond",
+    "scores.kill_mob_drops.#chainmail_helmet",
+    "scores.kill_mob_drops.#stone_sword",
+    "scores.kill_mob_drops.#amethyst_shard"
+  ],
+  "knownDiffs": {
+    "scores.kill_mob_drops.#golden_helmet": "BE には個体ごとの落下確率（drop_chances）がなく、確実に落ちる指定でも落ちない（#1972）",
+    "scores.kill_mob_drops.#golden_sword": "BE には個体ごとの落下確率（drop_chances）がなく、確実に落ちる指定でも落ちない（#1972）",
+    "scores.kill_mob_drops.#diamond": "BE のアレイは手持ちを死亡時に落とさない（#1972）"
+  }
 }

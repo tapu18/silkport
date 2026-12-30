@@ -34,7 +34,7 @@ export const runtimeReasons = {
   summonMarker: ["summon の marker が未対応", 2, 182],
   summonInteraction: ["summon の interaction が未対応", 2, 182],
   summonType: ["summon のエンティティ種別が未対応", 2, 1213],
-  scoreDisplay: ["scoreboard の表示名の書式が未対応", 2, 787],
+  scoreDisplay: ["scoreboard の表示設定（動的な表示名など）が未対応（要 Issue 化）", 0, 0],
   scoreObjective: ["scoreboard の統計等の基準・numberformat が未対応", 2, 810],
   score: ["scoreboard の未対応の形（要 Issue 化）", 0, 0],
   native: ["中核の受け手・BE 委譲がない命令（下の個別の命令を除く）", 2, 179],
