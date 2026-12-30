@@ -22,7 +22,7 @@ interface Frame {
   /** Java's `Fixed`: only players in creative mode change the frame, and it needs nothing that holds it (#1848). */
   fixed?: true;
 }
-interface Tracked extends Frame { /** What a player holds while clicking the empty frame, with its whole amount. */ offered?: ItemStack; /** How many checks in a row found nothing that holds the frame. */ loose?: number; /** The structure with the block of a filled fixed frame, and the kind of its item. */ copy?: {id: string; item: string} }
+interface Tracked extends Frame { /** What a player holds while clicking the empty frame, with its whole amount. */ offered?: ItemStack; /** How many checks in a row found nothing that holds the frame. */ loose?: number; /** The structure with the block of a filled fixed frame, and the kind of its item. */ copy?: {id: string; item: string}; /** What Bedrock dropped from a fixed frame, but no event has told of yet. */ owed?: {kinds: string[]; tick: number} }
 const frames = new Map<string, Tracked>();
 export const hasFrames = (): boolean => frames.size > 0;
 function forget(id: string): void {
@@ -99,20 +99,35 @@ function copyFixed(entity: Entity, frame: Tracked): void {
   frame.copy = {id, item};
 }
 
-/** The items that appeared in the last ticks, among them what Bedrock dropped from a fixed frame. */
-let drops: {id: string; tick: number}[] = [];
-/** Remove what Bedrock dropped from a frame that Java leaves alone. */
-function takeDrops({dimension, location}: Entity, types: readonly (string | undefined)[], ticks: number): void {
-  const left = [...types];
-  for (const drop of drops) {
-    if (drop.tick < system.currentTick - ticks) continue;
-    const item = world.getEntity(drop.id), stack = item?.isValid && item.dimension.id === dimension.id ? item.getComponent("minecraft:item")?.itemStack : undefined;
-    if (!item || !stack || Math.hypot(item.location.x - location.x, item.location.y - location.y, item.location.z - location.z) > 2) continue;
-    const found = left.indexOf(kindOf(stack));
-    if (found < 0) continue;
+/** Items that appeared in the last ticks, and where. A fixed frame takes back what Bedrock dropped from it. */
+let drops: {item: Entity; kind: string; at: Vector3; tick: number}[] = [];
+const near = (entity: Entity, item: Entity, {x, y, z}: Vector3) =>
+  item.dimension.id === entity.dimension.id && Math.hypot(x - entity.location.x, y - entity.location.y, z - entity.location.z) < 1.5;
+/** Remove what Bedrock dropped from a frame that Java leaves alone. The events of this tick's items may come only after this. */
+function takeDrops(entity: Entity, frame: Tracked, kinds: readonly (string | undefined)[], ticks: number): void {
+  const left = kinds.filter(kind => kind !== undefined);
+  drops = drops.filter(({item, kind, at, tick}) => {
+    const found = left.indexOf(kind);
+    if (found < 0 || tick < system.currentTick - ticks || !item.isValid || !near(entity, item, at)) return true;
     left.splice(found, 1);
     item.remove();
+    return false;
+  });
+  if (left.length) frame.owed = {kinds: left, tick: system.currentTick};
+}
+function appeared(item: Entity): void {
+  const stack = item.getComponent("minecraft:item")?.itemStack, at = item.location, tick = system.currentTick;
+  if (!stack) return;
+  const kind = kindOf(stack);
+  for (const [id, {owed}] of frames) {
+    const found = owed && tick <= owed.tick + 1 ? owed.kinds.indexOf(kind) : -1, entity = found < 0 ? undefined : world.getEntity(id);
+    if (!entity?.isValid || !near(entity, item, at)) continue;
+    owed!.kinds.splice(found, 1);
+    item.remove();
+    return;
   }
+  drops = drops.filter(drop => drop.tick >= tick - checkInterval - 1);
+  drops.push({item, kind, at, tick});
 }
 
 /** Put back the item that a hit took out of a fixed frame in the last ticks. */
@@ -120,7 +135,7 @@ function refillFixed(entity: Entity, frame: Tracked, ticks: number): void {
   const block = ownBlock(frame);
   if (!frame.copy || !block || visibleItem(block)) return;
   world.structureManager.place(frame.copy.id, block.dimension, block.location);
-  takeDrops(entity, [frame.copy.item], ticks);
+  takeDrops(entity, frame, [frame.copy.item], ticks);
 }
 
 export function spawnFrame(dimension: Dimension, position: Position, type: string, spec: FrameSpec, stack: ItemStack | undefined): Entity {
@@ -281,7 +296,7 @@ function dropFrame({dimension, location}: Entity, {glow}: Frame, item: ItemStack
 function loseFixed(entity: Entity, frame: Tracked): void {
   const block = world.getDimension(frame.dimension).getBlock(vector(frame.block));
   if (!block) return;
-  takeDrops(entity, [blockType(frame.glow), frame.copy?.item], checkInterval + 1);
+  takeDrops(entity, frame, [blockType(frame.glow), frame.copy?.item], checkInterval + 1);
   if (block.isAir && held(frame)) {
     if (frame.copy) world.structureManager.place(frame.copy.id, block.dimension, block.location);
     else block.setPermutation(empty(frame));
@@ -347,9 +362,7 @@ export function trackFrames(): void {
   world.afterEvents.entityLoad.subscribe(({entity}) => { if (entity.isValid) stateOf(entity); });
   world.beforeEvents.entityRemove.subscribe(({removedEntity}) => { forget(removedEntity.id); });
   world.afterEvents.entitySpawn.subscribe(({entity}) => {
-    if (!frames.size || !entity.isValid || entity.typeId !== "minecraft:item") return;
-    drops = drops.filter(({tick}) => tick >= system.currentTick - checkInterval - 1);
-    drops.push({id: entity.id, tick: system.currentTick});
+    if (frames.size && entity.isValid && entity.typeId === "minecraft:item") appeared(entity);
   });
   world.beforeEvents.entityHurt.subscribe(event => {
     const {hurtEntity, damageSource: {cause}} = event;
@@ -363,7 +376,11 @@ export function trackFrames(): void {
     else if (found && itemStack && !visibleItem(block)) found[1].offered = itemStack.clone();
   });
   world.beforeEvents.playerBreakBlock.subscribe(event => {
-    if (event.player.getGameMode() !== GameMode.Creative && frameAt(event.block)?.[1].fixed) event.cancel = true;
+    const [entity, frame] = (!event.cancel && frameAt(event.block)) || [];
+    if (!entity || !frame?.fixed) return;
+    // Java's players in creative mode remove the frame with its item at the first hit, Bedrock's only the item.
+    event.cancel = true;
+    if (event.player.getGameMode() === GameMode.Creative) system.run(() => { if (entity.isValid) removeFrame(entity); });
   });
   // The first hit in survival mode takes the item out without an event that can be cancelled.
   world.afterEvents.entityHitBlock.subscribe(({hitBlock}) => {

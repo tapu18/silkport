@@ -1,0 +1,152 @@
+{
+  "steps": {
+    "saved_fixed": {
+      "adventure.before": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "adventure.click": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "adventure.hit": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "adventure.again": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.before": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.click": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.hit": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.again": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "insert": {
+        "item": "clock",
+        "turned": null,
+        "out": 0
+      }
+    },
+    "summoned_fixed": {
+      "adventure.before": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "adventure.click": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "adventure.hit": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "adventure.again": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.before": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.click": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.hit": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.again": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "insert": {
+        "item": "clock",
+        "turned": null,
+        "out": 0
+      }
+    },
+    "saved_loose": {
+      "survival.before": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.click": {
+        "item": "clock",
+        "turned": 1,
+        "out": 0
+      },
+      "survival.hit": {
+        "item": null,
+        "turned": null,
+        "out": 1
+      },
+      "insert": {
+        "item": "emerald",
+        "turned": null,
+        "out": 0
+      }
+    },
+    "summoned_loose": {
+      "survival.before": {
+        "item": "clock",
+        "turned": 0,
+        "out": 0
+      },
+      "survival.click": {
+        "item": "clock",
+        "turned": 1,
+        "out": 0
+      },
+      "survival.hit": {
+        "item": null,
+        "turned": null,
+        "out": 1
+      },
+      "insert": {
+        "item": "emerald",
+        "turned": null,
+        "out": 0
+      }
+    }
+  },
+  "creative": false,
+  "boom": {
+    "frames": 1,
+    "item": "clock",
+    "out": 0
+  },
+  "unheld": {
+    "frames": 1,
+    "out": 0
+  }
+}
