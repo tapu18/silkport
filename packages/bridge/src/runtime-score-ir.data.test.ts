@@ -47,7 +47,7 @@ it("fails unsupported runtime-owned forms instead of running them natively, and 
   state.host = {runNative} as unknown as ExecutionHost;
   const rejected: [string, string][] = [
     ["scoreboard players list *", "scoreboard: unsupported score form"],
-    ["scoreboard objectives add obj dummy {selector:\"@p\"}", "scoreboard: unsupported score form: display name is not plain static text"],
+    ["scoreboard objectives add obj dummy {selector:\"@p\"}", "scoreboard: unsupported score form: display name is not static text"],
     ["summon minecraft:block_display ~ ~ ~ {transformation:[1f,0f,0f,0f,0f,2f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f]}", "summon: Error: transformation: matrix decomposition supports positive uniform scale and translation only"],
   ];
   for (const [line, reason] of rejected) {
@@ -60,6 +60,31 @@ it("fails unsupported runtime-owned forms instead of running them natively, and 
     expect(runtimeCommandRejection(ir(line)), line).toBeUndefined();
     expect(terminalRoute(ir(line)), line).toEqual({kind: "world"});
   }
+});
+
+it("adds and renames objectives whose static names have colors and styles (#787)", () => {
+  const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});
+  const state = new RuntimeState();
+  const run = (line: string) => {
+    const parsed = parser.parse(line);
+    if (!parsed.ok) throw new Error(`${line}: ${parsed.error.message}`);
+    return executeCommand(state, toCommandIR(line, parsed.nodes));
+  };
+  const names: [string, string][] = [
+    ['{"text":"順位","color":"gold"}', "§6順位"],
+    ['{text:"Time",color:"red",bold:true}', "§c§lTime"],
+    ['["",{text:"A",color:"green"},{text:"B"}]', "§aA§rB"],
+    ['{text:"Hex",color:"#ff5454"}', "§cHex"],
+    ['{text:"Line",underlined:true,strikethrough:true}', "Line"],
+    ['"§eOld"', "§eOld"],
+  ];
+  for (const [index, [name, label]] of names.entries()) {
+    expect(run(`scoreboard objectives add o${index} dummy ${name}`), name).toEqual({success: true, result: 1});
+    expect(state.scores.displayNames.get(`o${index}`), name).toBe(label);
+    expect(run(`scoreboard players set #a o${index} 3`), name).toMatchObject({success: true, result: 3});
+  }
+  expect(run('scoreboard objectives modify o0 displayname {text:"Next",color:"aqua"}')).toMatchObject({success: true});
+  expect(state.scores.displayNames.get("o0")).toBe("§bNext");
 });
 
 it("runs `*` over every tracked holder and stores Java's results (#1060)", () => {

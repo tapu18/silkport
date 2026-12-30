@@ -274,7 +274,7 @@ Java の UUID の重なりは、召喚の NBT で `UUID` を指定したとき�
 
 変換器の storage 初期データは初期化パックの `scripts/storage.js` に `storage` 配列として収める。各要素は `id`（名前空間付きキー）と順序付き `chunks` を持ち、連結すると `schemaVersion: 1` の JSON になる。値は IR と同じ型付き符号化であり、`deserializeStorage` で compound に復号する。各片は UTF-8 で 32,767 バイト以下。読み取り・符号化の失敗は変換レポートの `storage.errors` に記録する。起動時に確定済み状態がなければ取り込んで確定し、以後は確定状態を復元する。管理対象 objective の fake-player スコアは BE 側の変更も取り込み、storage と共に tick 境界で同じ世代として確定する（#303）。
 
-確定の省略（#573）：`Scoreboard` の各 Map は読み取り専用の view で、書き込みはメソッドに限る。メソッドは objective ごとに変更の印を付ける（`takeChanged`）。`StorageState` は `get`・`writable` で渡した ID に印を付ける（読み取りも含む）。値の置き換え・削除は compound の同一性で見るため、保存中の compound をその場で変えるコードは `get` か `writable` から取り出す。`commitState` は状態ごとに、最後に成功した確定の索引と各単位の直列化結果をメモリに持つ。同じ `Properties` オブジェクトで、保存された marker が保持と一致するときだけそれを信用する。そのとき印のない objective・storage は直列化も読み戻しもしない。進捗（advancement）も `AdvancementState` がプレイヤーごとに付ける印で同じように省く（#877）。印のある単位と schedule は直列化し、メモリ上の結果と比べて変わったものだけ書く。marker の不一致（別の状態の確定、消去）、`restoreState` 直後、失敗した確定の次は、従来どおり全単位を読み戻して比べる。そのため、稼働中に外部から確定済みの片を消しても、その単位を次に読み戻すまで（多くは再起動時の復元まで）気付かない。#200 では次の tick の確定で止まっていた。再起動時は従来どおり `[je2be] initialization failed` で止まる（`restart.servers.test.ts`）。#573 では保存形式を変えていない。BDS の実測は `docs/findings/08-性能/573-state-commit-cache.md`。
+確定の省略（#573）：`Scoreboard` の各 Map は読み取り専用の view で、書き込みはメソッドに限る。メソッドは objective ごとに変更の印を付ける（`takeChanged`）。`StorageState` は `get`・`writable` で渡した ID に印を付ける（読み取りも含む）。値の置き換え・削除は compound の同一性で見るため、保存中の compound をその場で変えるコードは `get` か `writable` から取り出す。`commitState` は状態ごとに、最後に成功した確定の索引と各単位の直列化結果をメモリに持つ。同じ `Properties` オブジェクトで、保存された marker が保持と一致するときだけそれを信用する。そのとき印のない objective・storage は直列化も読み戻しもしない。進捗（advancement）も `AdvancementState` がプレイヤーごとに付ける印で同じように省く（#877）。印のある単位と schedule は直列化し、メモリ上の結果と比べて変わったものだけ書く。marker の不一致（別の状態の確定、消去）、`restoreState` 直後、失敗した確定の次は、従来どおり全単位を読み戻して比べる。そのため、稼働中に外部から確定済みの片を消しても、その単位を次に読み戻すまで（多くは再起動時の復元まで）気付かない。#200 では次の tick の確定で止まっていた。再起動時は従来どおり `[je2be] initialization failed` で止まる（`restart.servers.test.ts`）。#573 では保存形式を変えていない。BDS の実測は `docs/findings/08-性能/573-state-commit-cache.md`。印のある storage の直列化（`serializeStorage`）は、検証と文字列の組み立てを1回の走査で行う（#796）。保存用 JSON の定義は `ir-codec.ts` の `storageSteps`（検証・符号化・`JSON.stringify`）で、走査の結果はそれと同じ文字列になる。キーの順が違うなど通常の形でない値は、`storageSteps` で直列化するか、同じエラーにする（`storage-codec.test.ts`）。
 
 時計だけが進んだ tick の確定（#877）：予定とほかの単位が変わらなければ、索引・marker・単位を書かず、動的プロパティ `je2be:state:clock` に `{"generation", "tick"}` だけを書く。復元では、この `generation` が確定世代と同じときだけ `tick` を論理時刻に使い、違えば schedule の単位にある時刻を使う。予定かほかの単位が変わった tick は、現在の時刻を入れた schedule の単位を含む新しい世代を従来どおり marker で確定する。そのため、途中で失敗しても前の世代とその時計が残る。schedule の単位は時刻 0 でも常に保存する。このプロパティのない以前の保存データはそのまま読める。BDS の実測は `docs/findings/08-性能/877-idle-clock-commit.md`。
 
@@ -440,6 +440,8 @@ BE のスクリプトのエンジンは、参照がなくなった値をその�
 - 短い間だけ生きる物をキーにした `WeakMap` に、API のオブジェクトを入れない。付ける相手のオブジェクト自身に持たせる（`setNbtOrigin`）。長く生きる IR などをキーにするのはよい
 - 呼ばれるたびに作る関数を、名前で自分に戻さない。引数で自分を渡すか、メソッドかモジュールの関数にする
 
+スクリプトのメモリが上限（既定 250 MB）を超えると、BDS はワールドを閉じる。遊ぶ間に増えて残るおもな物は、初めて呼ばれた関数の行の復元（#774）で、全部の関数を復元した所で止まる（[実測](findings/08-性能/1970-script-memory-while-playing.md)、行の多い作品は #1987）。
+
 ## 積み重なるアイテムの独自データ（#981）
 
 BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・`item_name`・`enchantment_glint_override`、旗の `banner_patterns`・`tooltip_display`）は、アイテムごとに `serializeStorage` の JSON 1 つで持つ。積み重ならないアイテムは動的プロパティ `je2be:item_components` に入れる。BE は積み重なるアイテムに動的プロパティを許さないので、説明の `{"translate":"§r","with":["<JSON>"]}` に入れる（#980 で承認、[実測](findings/04-Script-API/966-stackable-item-data.md)）。読み書きは `packages/core/src/features/item/lore-data.ts`。
@@ -486,7 +488,7 @@ predicate が読むタグ・スコア・アイテムは参照先まで走査し�
 
 ### スコアボードの表示状態（#386、PM #564）
 
-中核の Scoreboard は値・trigger 状態に加えて、静的な目的表示名、通常3表示スロット、保持者ごとの別名を持つ。表示状態はスコアの確定単位と同じ payload に保存する（旧世代の数値配列も読み取る）。ホストは同期・委譲の前・関数の完了時に同じスナップショットから値と表示を投影する。BE の目的表示名は readonly なので、一時目的で既存 identity を保持してから再作成する。別名は BE identity に書けないため中核で保持する近似とし、変換レポートに理由を出す。通常3スロットへのネイティブな変更は値と同じ同期境界で取り込む。専用描画を必要とする表示書式は #564 の範囲に従い省略する。
+中核の Scoreboard は値・trigger 状態に加えて、静的な目的表示名（色・書式は `§` コード、#787）、通常3表示スロット、保持者ごとの別名を持つ。表示状態はスコアの確定単位と同じ payload に保存する（旧世代の数値配列も読み取る）。ホストは同期・委譲の前・関数の完了時に同じスナップショットから値と表示を投影する。BE の目的表示名は readonly なので、一時目的で既存 identity を保持してから再作成する。別名は BE identity に書けないため中核で保持する近似とし、変換レポートに理由を出す。通常3スロットへのネイティブな変更は値と同じ同期境界で取り込む。専用描画を必要とする表示書式は #564 の範囲に従い省略する。
 
 ### 具体化した末尾命令の委譲（#452）
 

@@ -223,12 +223,3 @@ export function toRawText(value: NbtTag, opts: RawTextOptions): { rawtext: RawTe
 export function formatRawText(r: RawText): string {
   return JSON.stringify(r);
 }
-
-/** 文字だけのテキスト（書式なし）にできるなら、その文字列（`scoreboard objectives add` の表示名など） */
-export function plainText(r: RawText): string | undefined {
-  if (r.rawtext.every((p) => p.text !== undefined && Object.keys(p).length === 1)) {
-    const s = r.rawtext.map((p) => p.text).join("");
-    return s.includes("§") ? undefined : s;
-  }
-  return undefined;
-}

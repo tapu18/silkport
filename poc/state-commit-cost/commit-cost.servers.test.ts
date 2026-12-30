@@ -6,6 +6,7 @@ import { expect, it } from "vitest";
 import { BedrockServer } from "@je2be/bridge";
 
 type Sample = {tick: number; gap: number; intervalMs: number; ms: number; reads: number; writes: number; deletes: number; units: number; readMs: number; serializeMs: number; splitMs: number; writeMs: number; deleteMs: number; serialized: number};
+type Steps = {validMs: number; encodeMs: number; stringifyMs: number; serializeStorageMs: number};
 const here = new URL("./", import.meta.url);
 const sizes = [
   {name: "empty", objectives: 0, holders: 0, storageBytes: 0},
@@ -25,7 +26,7 @@ const stats = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   return {mean: values.reduce((a, b) => a + b, 0) / values.length, p50: sorted[Math.ceil(values.length * .5) - 1], p95: sorted[Math.ceil(values.length * .95) - 1], max: sorted.at(-1)};
 };
-it("measures unchanged, single-value and schedule commits in BDS and verifies restored state (#401, #573)", async () => {
+it("measures unchanged, single-value and schedule commits in BDS and verifies restored state (#401, #573, #796)", async () => {
   const pack = mkdtempSync(join(tmpdir(), "je2be-commit-cost-"));
   mkdirSync(join(pack, "scripts"));
   const manifest = JSON.parse(readFileSync(new URL("../repeat-performance/pack/manifest.json", here), "utf8"));
@@ -63,13 +64,19 @@ it("measures unchanged, single-value and schedule commits in BDS and verifies re
         : s.writes === (schedule ? 1 : 0) && s.deletes === 0 && s.units === 0)).toBe(true);
       expect(samples.every(s => s.reads === 1 && s.serialized === (changing ? 2 : 1))).toBe(true);
       expect(decode("COMMIT_DONE ")[0]).toEqual({id, scoresEqual: true, storageEqual: true, scheduleEqual: true});
+      // #796: the payload is the same text as its defining steps produce, inside BDS too.
+      const stepRows = decode("COMMIT_STEPS "), steps: Steps[] = stepRows.flatMap(row => row.samples);
+      expect(steps).toHaveLength(changing ? results.method.samples : 0);
+      expect(stepRows.every(row => row.equal)).toBe(true);
+      const step = (field: keyof Steps) => stats(steps.map(s => s[field]));
       const series = (field: keyof Sample) => stats(samples.map(s => s[field]));
       results.runs.push({id, ...size, changing, schedule, metadata, startLoad, commitMs: series("ms"), intervalMs: series("intervalMs"), reads: series("reads"), writes: series("writes"), deletes: series("deletes"), units: series("units"),
-        breakdownMs: {read: series("readMs"), serialize: series("serializeMs"), split: series("splitMs"), write: series("writeMs"), delete: series("deleteMs")}, samples});
+        breakdownMs: {read: series("readMs"), serialize: series("serializeMs"), split: series("splitMs"), write: series("writeMs"), delete: series("deleteMs")},
+        ...(changing && {serializeStepsMs: {valid: step("validMs"), encode: step("encodeMs"), stringify: step("stringifyMs"), serializeStorage: step("serializeStorageMs")}, stepSamples: steps}), samples});
     }
     expect(bds.log.filter(line => /\[Scripting\].*(?:ERROR|watchdog)/i.test(line))).toEqual([]);
     // CI verifies semantics without replacing the committed local measurement.
     if (process.env.JE2BE_COMMIT_COST_OUTPUT) writeFileSync(process.env.JE2BE_COMMIT_COST_OUTPUT, JSON.stringify(results, null, 2) + "\n");
-    console.log(JSON.stringify(results.runs.map(({samples, ...run}) => run), null, 2));
+    console.log(JSON.stringify(results.runs.map(({samples, stepSamples, ...run}) => run), null, 2));
   } finally { if (bds) await bds.stop(); rmSync(pack, {recursive: true, force: true}); }
 }, 600_000);
