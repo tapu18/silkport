@@ -96,7 +96,7 @@ it("answers time query from the runtime tick and the host's world time (#737)", 
   advanceScheduledTick(state);
   advanceScheduledTick(state);
   expect(run("time query gametime")).toEqual({success: true, result: 2});
-  // Java before 26.1 has the literals daytime and day; 26.3 parses `daytime` as a timeline, which stays delegated.
+  // Java before 26.1 has the literals daytime and day; 26.3 parses `daytime` as a timeline, which does not exist.
   const legacy = (option: string) => {
     const source = `time query ${option}`;
     return toCommandIR(source, [
@@ -112,4 +112,23 @@ it("answers time query from the runtime tick and the host's world time (#737)", 
   expect(run("execute store result score #a timing run time query gametime")).toMatchObject({success: true});
   expect(state.scores.objectives.get("timing")?.get("#a")).toBe(2);
   expect(executeCommand(new RuntimeState({entities: () => [], readBlock: () => undefined}), legacy("day"))).toMatchObject({success: false});
+});
+
+it("answers the clock and timelines of Java 26.x from the host's world time (#829)", () => {
+  const state = new RuntimeState({entities: () => [], readBlock: () => undefined, worldTime: () => ({timeOfDay: 5000, day: 17})});
+  const run = (line: string) => executeCommand(state, parse(line));
+  const failed = {success: false};
+  for (const [query, result] of [["time", 413000], ["minecraft:day", 5000], ["day repetition", 17], ["villager_schedule", 5000], ["moon", 29000], ["moon repetition", 2],
+    ["early_game", 413000], ["early_game repetition", 0]] as const) {
+    expect(run(`time query ${query}`), query).toEqual({success: true, result});
+    expect(run(`time of overworld query ${query}`), query).toEqual({success: true, result});
+    // The Nether has no default clock, and these timelines are not of the End's.
+    expect(run(`execute in the_nether run time query ${query}`), query).toMatchObject(failed);
+    expect(run(`execute in the_nether run time of overworld query ${query}`), query).toEqual({success: true, result});
+    expect(run(`execute in the_end run time query ${query}`), query).toMatchObject(failed);
+    expect(run(`time of the_end query ${query}`), query).toMatchObject(failed);
+  }
+  // Java takes the clock modulo the largest int, but the position and count from the whole value.
+  const late = new RuntimeState({entities: () => [], readBlock: () => undefined, worldTime: () => ({timeOfDay: 11648, day: 89478})});
+  expect(["time", "early_game", "day", "day repetition"].map(query => executeCommand(late, parse(`time query ${query}`)))).toEqual([1, 1, 11648, 89478].map(result => ({success: true, result})));
 });

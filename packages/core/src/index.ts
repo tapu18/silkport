@@ -52,6 +52,7 @@ export { damageCauseLoss, damageTypeUnsupported } from "./features/damage/comman
 export { forceloadAreaLoss, forceloadClearLoss } from "./features/forceload/command.ts";
 export { damageType, damageTypeIds, scaleDamage } from "./features/damage/types.ts";
 export { gameRuleSettingResult, isAcceptedGameRule, isGameRuleQuery } from "./features/game_rule/command.ts";
+export { isWorldTimeQuery } from "./features/time/query.ts";
 export * from "./features/score/runtime.ts";
 export * from "./features/score/trigger-input.ts";
 export * from "./runtime/command.ts";

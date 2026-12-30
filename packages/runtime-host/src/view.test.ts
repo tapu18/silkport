@@ -40,10 +40,10 @@ it("keeps the eyes at the feet for worlds before Java 1.21.2 (#1738)", () => {
   expect(interactionEyeHeight(interaction(1, 3))).toBe(0);
 });
 
-/** What a player at `from` looks at when `hit` is the block that the ray to the eyes of `seen` meets. */
+/** What a player whose Java eyes are at `from` looks at when `hit` is the block that the ray to the eyes of `seen` meets. */
 function look(seen: Entity, from: Vector3, hit: {block: Vector3; face: string; faceLocation: Vector3; borders?: number}): Entity | undefined {
   return lookedAtEntity({
-    id: "p", getHeadLocation: () => from, getViewDirection: () => ({x: 0, y: 0, z: 1}),
+    id: "p", typeId: "minecraft:player", location: {...from, y: from.y - 1.62}, isSleeping: false, getHeadLocation: () => ({...from, y: from.y - 0.1}), getViewDirection: () => ({x: 0, y: 0, z: 1}),
     dimension: {
       getEntitiesFromRay: () => [{entity: seen, distance: 3.5}],
       getBlockFromRay: (_from: Vector3, _direction: Vector3, {maxDistance}: {maxDistance: number}) => (hit.borders ?? 0) <= maxDistance ? hit : undefined,
