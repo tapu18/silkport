@@ -49,6 +49,7 @@ export { bossbarNbt } from "./features/bossbar/state.ts";
 export { spectateViewLoss } from "./features/spectate/command.ts";
 export { attributeSupport } from "./features/attribute/loss.ts";
 export { damageCauseLoss, damageTypeUnsupported } from "./features/damage/command.ts";
+export { forceloadAreaLoss, forceloadClearLoss } from "./features/forceload/command.ts";
 export { damageType, damageTypeIds, scaleDamage } from "./features/damage/types.ts";
 export { gameRuleSettingResult, isAcceptedGameRule, isGameRuleQuery } from "./features/game_rule/command.ts";
 export * from "./features/score/runtime.ts";

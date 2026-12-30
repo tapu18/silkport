@@ -190,7 +190,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `kill`（防具立て） | BE のコマンドブロックに残る `kill` で装備が落ちるかは未確認。ランタイムの `kill` では Java と同じく落ちない | [実測](../findings/05-コマンドの意味の違い/709-armor-stand-kill-drops.md) |
 | `tp`（向き） | BE は、ランタイムが管理しない個体の縦の向きを数 tick で 0 に戻す。ランタイムが向きを設定した防具立ては保つ。通常の mob は、`NoAI` なら Java だけが向きを保ち、AI があれば Java でも次の tick に 0 へ戻る | [防具立て](../findings/05-コマンドの意味の違い/427-entity-pitch.md)、[通常の mob](../findings/05-コマンドの意味の違い/604-mob-pitch.md) |
 | `spawnpoint`・`setworldspawn` | リスポーン時の向きを落とす | [形の表](#spawnpoint) |
-| `forceload` | 領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。単独チャンクの追加は一致した | [実測](../findings/05-コマンドの意味の違い/462-forceload.md) |
+| `forceload` | 領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md) |
 | `scoreboard players display name` | 別名は保存するが、画面には元の保持者名が出る | [実測](../findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | `scoreboard objectives add`（統計の基準） | [対応する評価基準](#スコアの評価基準)だけ。ほかの基準の目的は作れず、行が失敗する | [実測](../findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) |
 | `scoreboard players operation` | 割り算と余りの丸め方、桁あふれは BE のコマンドと Java で違うが、ランタイムが Java の結果に合わせる | [実測](../findings/05-コマンドの意味の違い/01-コマンドの意味の違い.md) |
@@ -568,10 +568,9 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
-| `forceload add <from> …` | △ | 受け付けない値の例: `~ ~`。受け付けない理由: 相対座標の forceload は領域名を静的に決められない。1 回 100 チャンク未満、全体で 10 領域まで |
+| `forceload add <from> …` | ○ | ランタイム。全体で 10 領域まで。100〜256 チャンクの範囲は最大 3 領域に分ける |
 | `forceload query …` | × | forceload query は tickingarea で照会できない |
-| `forceload remove all` | ○ | BE コマンド。remove_all は変換器以外の tickingarea も削除する |
-| `forceload remove <from> …` | △ | 受け付けない値の例: `~ ~`。受け付けない理由: 相対座標の forceload は領域名を静的に決められない |
+| `forceload remove …` | ○ | ランタイム。追加したときと同じ範囲だけを解除できる |
 
 ### function
 

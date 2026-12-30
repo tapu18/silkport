@@ -500,6 +500,10 @@ BE に書けないセレクタ（`nbt=`・`predicate=`・`advancements=`・種�
 
 BE にない `rotate` は `features/entity/rotate.ts` が向きを計算し、同じホストの操作で書く。向きを変えるホストの操作は書き込み可能な時点が必要なので、チェーンでは後の時点に回す。
 
+### forceload（#684）
+
+`forceload add|remove` は、中核（`features/forceload/command.ts`）が実行位置で絶対座標に直し、1領域に収まる部分ごとの `forceload` として委譲する。結果は追加・解除した領域のチャンク数。Java の上限（256 チャンク）とワールドの範囲の外は失敗にする。ホスト（`forced-areas.ts`）は、委譲された `tickingarea` のうち、同じ tick に解除した領域の作り直しに別の名前を付け、同じ tick の2回目の解除を失敗にする。名前の対応は保存せず、再起動後は候補の名前を順に試す。
+
 ### テキストの nbt 成分（#840）
 
 `tellraw`・`title` の `nbt` 成分は、中核（`features/text/nbt-text.ts`）が storage・エンティティ（仮想 NBT）・ブロックの値を読み、文字と色の成分に置き換えてから、同じ末尾命令として委譲する。スコアとセレクタの成分は BE の rawtext に残す。表示の形は IR のテキスト値が持つ（`nbtText: "compact"` は 26.1 より前の形。版の正規化が付ける）。読めないパスや BE にない成分を含む行は `runtimeCommandRejection` が理由を返し、変換時に `*_RUNTIME_COMMAND_TEXT_NBT` などで報告する。`interpret` で読んだ値に BE にない成分（`keybind` など）があるときは、実行時にその行が失敗する。クリック付きの `tellraw` は選択肢を変換時に固定し、本文だけを実行時に作る。
