@@ -12,6 +12,7 @@ import {
   readCommandStorage,
   readNbt,
   readScoreboard,
+  readTeamMembers,
   readTeams,
   RegionFile,
   type NbtCompound,
@@ -232,6 +233,12 @@ export class JavaWorld {
   teams(): SavedTeam[] {
     const root = this.scoreboardRoot();
     return root ? readTeams(root) : [];
+  }
+
+  /** チームの所属（保持者とチーム名） */
+  teamMembers(): [holder: string, team: string][] {
+    const root = this.scoreboardRoot();
+    return root ? readTeamMembers(root) : [];
   }
 
   /** ディメンションごとの保存ファイル。paths は優先する順で、領域ファイルのない次元と、パスにスラッシュを含む次元 ID も拾う。 */

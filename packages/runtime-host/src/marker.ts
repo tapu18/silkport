@@ -3,6 +3,7 @@ import { entityUuid, savedOnGround, type EntityInitialState, type NbtCompound } 
 import { settleAbovePlates } from "./above-plates.ts";
 import { dimensionOf } from "./dimension.ts";
 import { copyCustomData, javaUuidProperty, setEntityName, writeCustomData } from "./entity-nbt.ts";
+import { turn } from "./exact-rotation.ts";
 import { randomUuid, summonUuid } from "./java-uuid.ts";
 import { holdOnGround } from "./on-ground.ts";
 import { dropPending, holdMarker, markerType, spawnPending, type PendingMarker } from "./pending-markers.ts";
@@ -69,7 +70,7 @@ function initialize(entity: Entity, initial: NbtCompound, name: EntityInitialSta
   }
   if (rotation?.type === "list" && rotation.value.length === 2) {
     const [yaw, pitch] = rotation.value.map(v => Number(v.value));
-    if (Number.isFinite(yaw) && Number.isFinite(pitch)) entity.setRotation({x: pitch!, y: yaw!});
+    if (Number.isFinite(yaw) && Number.isFinite(pitch)) turn(entity, {x: pitch!, y: yaw!});
   }
 }
 function finish(entity: Entity): void {

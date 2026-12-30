@@ -5,10 +5,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { eventCriteria, nbt, readBedrockLevelDat, writeBedrockLevelDat, writeNbt, type NbtTag } from "@je2be/core";
+import { eventCriteria, nbt, readBedrockLevelDat, writeBedrockLevelDat, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
 import { collectWarnings, renderMarkdownReport } from "./convert-report.ts";
 import { MIN_ENGINE_VERSION } from "./bedrock-target.ts";
-import { convertWorld, SCRIPT_API_VERSION, selectScores, unsupportedObjectives } from "./convert.ts";
+import { convertWorld, SCRIPT_API_VERSION, selectScores, selectTeamMembers, unsupportedObjectives } from "./convert.ts";
 import { configureOutputWorld, RUNTIME_HOST_BUNDLE, writeInitPack } from "./init-pack-writer.ts";
 import { stableUuid } from "./world-packs.ts";
 
@@ -30,6 +30,17 @@ describe("selectScores", () => {
     ]);
     expect(objectives).toEqual([{ objective: "t", scores: [{ participant: "#a", score: 1 }] }]);
     expect(skipped).toMatchObject([{ objective: "t", participant: "0b6d4e7a-1f2c-4d3e-9a8b-7c6d5e4f3a2b" }]);
+  });
+});
+
+describe("selectTeamMembers (#758)", () => {
+  it("再配置するエンティティに所属を付け、名前は表に、残りの UUID はチームごとの数にする", () => {
+    const uuid = "0b6d4e7a-1f2c-4d3e-9a8b-7c6d5e4f3a2b";
+    const entity: PlacedEntity = { type: "minecraft:pig", dimension: "overworld", pos: { x: 0, y: 0, z: 0 }, rot: { x: 0, y: 0 }, uuid, tags: [], persistent: true, equipment: [], scores: [] };
+    const { named, missing } = selectTeamMembers([["Alice", "red"], [uuid.toUpperCase(), "red"], ["00000001-0000-0002-0000-000300000004", "blue"]], [entity]);
+    expect(entity.team).toBe("red");
+    expect(named).toEqual([["Alice", "red"]]);
+    expect([...missing]).toEqual([["blue", 1]]);
   });
 });
 

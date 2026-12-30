@@ -1,0 +1,35 @@
+{
+  "java": "26.3",
+  "state": {
+    "storage": {
+      "probe:invulnerable": {
+        "saved_plain_flag": 0,
+        "saved_villager_hit_health": 20,
+        "summoned_freed": 17,
+        "saved_villager_hit_flag": 1,
+        "summoned_cow_hit_flag": 1,
+        "summoned_villager_hit_flag": 1,
+        "saved_villager_lava_flag": 1,
+        "summoned_plain_flag": 0,
+        "saved_killed_alive": 0,
+        "saved_cow_lava_flag": 1,
+        "saved_villager_lava_health": 20,
+        "saved_freed": 17,
+        "summoned_plain_alive": 0,
+        "saved_plain_alive": 0,
+        "saved_out_of_world": 7,
+        "saved_cow_hit_flag": 1,
+        "summoned_cow_hit_health": 10,
+        "summoned_villager_lava_flag": 1,
+        "summoned_out_of_world": 7,
+        "saved_cow_lava_health": 10,
+        "summoned_villager_hit_health": 20,
+        "summoned_cow_lava_health": 10,
+        "summoned_cow_lava_flag": 1,
+        "summoned_villager_lava_health": 20,
+        "summoned_killed_alive": 0,
+        "saved_cow_hit_health": 10
+      }
+    }
+  }
+}

@@ -133,7 +133,11 @@ export const SCORE_OBJECTIVE_RULES: Record<UnsupportedObjective["kind"], FixedRu
 };
 export const SCORE_TEAM_UNSUPPORTED: FixedRule = {
   code: "SCORE_TEAM_UNSUPPORTED",
-  message: "scoreboard.dat に保存されたチームは BE ワールドに移していない。メンバーの所属と、味方への攻撃・色・名札・衝突・接頭辞などの設定は失われる",
+  message: "scoreboard.dat に保存されたチームは、メンバーの所属だけを移し、team= で選べるようにする。味方への攻撃・色・名札・衝突・接頭辞などの設定は失われる",
+};
+export const SCORE_TEAM_MEMBER_MISSING: FixedRule = {
+  code: "SCORE_TEAM_MEMBER_MISSING",
+  message: "チームのメンバーのエンティティを再配置しないため、この所属は移さない（保存データに残っていないエンティティや、地形変換器が変換する絵画など）",
 };
 export const WORLD_DIFFICULTY_LOCK_UNSUPPORTED: FixedRule = {
   code: "WORLD_DIFFICULTY_LOCK_UNSUPPORTED",
