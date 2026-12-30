@@ -177,6 +177,8 @@ export interface ExecutionHost {
   readExperience?(id: string): {level: number; points: number} | undefined;
   /** Replace a player's level and points. The level is at most `bedrockMaxLevel` and the points below the level's need. */
   writeExperience?(id: string, level: number, points: number): ExecutionResult;
+  /** Unlock converted pack recipes for one player, as an advancement does (#1097). The host reports a failure itself. */
+  unlockRecipes?(id: string, recipes: readonly string[]): void;
   /** Hurt one entity as Java's `damage` does (#962). Fails when the target takes no damage. */
   damageEntity?(id: string, damage: DamageRequest): ExecutionResult;
   /**

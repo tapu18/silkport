@@ -13,6 +13,8 @@ export type RecipeTable = Readonly<Record<string, boolean>>;
 
 /** BE reads an ID without quotes only if it has no slash and neither part starts with a digit. */
 const bareId = /^[a-z_][a-z0-9_.-]*:[a-z_-][a-z0-9_.-]*$/;
+/** The ID of a converted recipe as BE's `recipe` command reads it. */
+export const recipeArgument = (id: string): string => bareId.test(id) ? id : JSON.stringify(id);
 
 /**
  * `recipe give|take` exists in BE with the same form, and for a recipe BE knows, its success count equals Java's
@@ -26,7 +28,7 @@ export function rewriteRecipe(nodes: ParsedNode[], ed: RecipeEditor, recipes?: R
   const write = (text: string) => { if (ed.source.slice(recipe.start, recipe.end) !== text) ed.replace(recipe.start, recipe.end, text); };
   if (!id.startsWith("minecraft:")) {
     if (recipes && Object.hasOwn(recipes, id)) {
-      if (recipes[id]) return write(bareId.test(id) ? id : JSON.stringify(id));
+      if (recipes[id]) return write(recipeArgument(id));
       return ed.unsupported(`recipe ${action?.name} ${id}: 定義を BE に変換できなかったレシピを指している`);
     }
     return ed.unsupported(action?.name === "take"
