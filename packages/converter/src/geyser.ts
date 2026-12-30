@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { blockStateKey, MappingLookup, readNbt, type BlockMapping, type ItemMapping, type MappingTables, type NbtCompound } from "@je2be/core";
+import { blockStateKey, MappingLookup, readNbt, type BlockMapping, type ItemMapping, type MappingTables, type NbtCompound, type SoundAdjustment } from "@je2be/core";
 import { downloadWithRetry } from "./download.ts";
 import { GEYSER_SOURCE } from "./geyser-source.ts";
 
@@ -140,7 +140,7 @@ const vanillaSoundFallbacks: Readonly<Record<string, string>> = {
 
 /**
  * `playsound` で参照できるバニラの音だけを抽出する。
- * 値は BE の音の ID か、音量・ピッチの補正を伴う `{ play_sound, volume?, pitch? }`。補正は使わない（#993）。
+ * 値は BE の音の ID か、音量・ピッチの補正を伴う `{ play_sound, volume?, pitch? }`。補正は {@link soundAdjustments} が読む。
  */
 export function soundIds(raw: unknown): Record<string, string> {
   const entries: Record<string, string> = {};
@@ -151,6 +151,23 @@ export function soundIds(raw: unknown): Record<string, string> {
     if (typeof target !== "string") throw new Error(`invalid sound mapping: ${id}`);
     const bedrockId = /^[a-z0-9_.]+$/.test(target) ? target : vanillaSoundFallbacks[javaId];
     if (bedrockId) entries[javaId] = bedrockId;
+  }
+  return sorted(entries);
+}
+
+/** 音量・ピッチの補正を持つ音の、補正の倍率（#993）。 */
+export function soundAdjustments(raw: unknown): Record<string, SoundAdjustment> {
+  const sounds = soundIds(raw), entries: Record<string, SoundAdjustment> = {};
+  for (const [id, value] of Object.entries(object(raw, "Geyser sounds"))) {
+    if (typeof value === "string" || !(id in sounds)) continue;
+    const row = object(value, id), adjustment: SoundAdjustment = {};
+    for (const key of ["volume", "pitch"] as const) {
+      const factor = row[key];
+      if (factor === undefined) continue;
+      if (typeof factor !== "number" || !Number.isFinite(factor) || factor <= 0) throw new Error(`invalid sound ${key}: ${id}`);
+      if (factor !== 1) adjustment[key] = factor;
+    }
+    if (Object.keys(adjustment).length) entries[id] = adjustment;
   }
   return sorted(entries);
 }
@@ -187,9 +204,11 @@ export function generateGeyserMappings(sourceDirectory: string, javaReportPath: 
   const decoded = gunzipSync(blocks);
   const root = readNbt(decoded, "java");
   if (root.length !== decoded.length) throw new Error("trailing data in blocks.nbt");
+  const sounds = loadCommandIds(sourceDirectory, "sounds.json");
   const tables: MappingTables = {
     schemaVersion: 1, source: GEYSER_SOURCE,
-    sounds: soundIds(loadCommandIds(sourceDirectory, "sounds.json")),
+    sounds: soundIds(sounds),
+    soundAdjustments: soundAdjustments(sounds),
     particles: particleIds(loadCommandIds(sourceDirectory, "particles.json")),
     ...normalizeGeyserMappings(root.tag, JSON.parse(items.toString("utf8")), JSON.parse(report.toString("utf8"))),
   };
