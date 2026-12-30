@@ -2,7 +2,7 @@ import type { ItemBlocks, NbtPathNode, TextFormat } from "../../command/argument
 import { irTextFormat } from "../../command/ir-codec.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
-import { entityTarget, selectRuntimeEntities, type ExecutionContext, type ExecutionHost, type Position } from "../../runtime/context.ts";
+import { entityTarget, selectRuntimeEntities, type ExecutionContext, type Position } from "../../runtime/context.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { getNbtPath } from "../../runtime/nbt-path.ts";
 import { blockPosition } from "../../runtime/world.ts";
@@ -11,6 +11,7 @@ import { matchVirtualEntityPath } from "../entity_nbt/virtual.ts";
 import { dataGetResult, editNbt, executeStorageCommand, modificationValues, storageLists, type SourceReader } from "../storage/runtime.ts";
 import { endsAtLegacyCount, readBlockPath, settleLegacyCount, writtenLegacyCount } from "../item/legacy-count.ts";
 import { rollLoot } from "../loot/evaluate.ts";
+import { signLineResolver } from "./sign-text.ts";
 import { assessBlockNbt, blockNbtForm } from "./capability.ts";
 
 type Failure = Extract<ExecutionResult, {success: false}>;
@@ -36,16 +37,17 @@ export function leastItems(path: readonly NbtPathNode[]): number | undefined {
 export const countBlockItems = ({host}: RuntimeState, context: ExecutionContext, node: ParsedNode, source: string): number | false | undefined =>
   host?.countBlockItems?.(context.dimension, blockPosition(node, source, context, host));
 
-/** Change a container's NBT through the host. `path` is what the command writes, if it names one; a value for a legacy count goes through `writtenLegacyCount`. */
-export function editContainer(host: ExecutionHost, dimension: string, position: Position, edit: (root: NbtCompound) => ExecutionResult, textFormat: TextFormat, path?: readonly NbtPathNode[], blocks?: ItemBlocks): ExecutionResult {
-  if (!host.editBlockNbt) return fail("unsupported block NBT: the host cannot write block entities");
+/** Change the NBT of a container or sign through the host. `path` is what the command writes, if it names one; a value for a legacy count goes through `writtenLegacyCount`. */
+export function editBlock(state: RuntimeState, dimension: string, position: Position, edit: (root: NbtCompound) => ExecutionResult, textFormat: TextFormat, path?: readonly NbtPathNode[], blocks?: ItemBlocks): ExecutionResult {
+  const {host} = state;
+  if (!host?.editBlockNbt) return fail("unsupported block NBT: the host cannot write block entities");
   // Java 1.20.4 drops a stack without items (#380). Later versions read such a count as one.
-  if (!path || !endsAtLegacyCount(path)) return host.editBlockNbt(dimension, position, edit, textFormat, blocks);
-  return host.editBlockNbt(dimension, position, root => {
+  const settled = !path || !endsAtLegacyCount(path) ? edit : (root: NbtCompound) => {
     const result = edit(root), items = root.value.get("Items");
     if (result.success && items?.type === "list") items.value = items.value.filter(item => item.type !== "compound" || settleLegacyCount(item));
     return result;
-  }, textFormat, blocks);
+  };
+  return host.editBlockNbt(dimension, position, settled, textFormat, blocks, signLineResolver(state, dimension, position));
 }
 
 /** Read the source of `data modify ... from|string block|entity`. */
@@ -77,7 +79,7 @@ function fillFromTable(state: RuntimeState, ir: CommandIR, context: ExecutionCon
   return typeof stacks === "string" ? fail("unsupported: " + stacks) : host.itemCommand({kind: "lootFill", dimension, position, stacks});
 }
 
-/** `data` commands that read or write the `Items` of containers (#889). */
+/** `data` commands that read or write the `Items` of containers (#889) and the text of signs (#1141). */
 export const blockNbtRuntime = {
   assess: assessBlockNbt,
   execute(state: RuntimeState, ir: CommandIR, context: ExecutionContext): ExecutionResult {
@@ -108,7 +110,7 @@ export const blockNbtRuntime = {
       if (count === 0 || count === false) return editNbt(nodes, () => nbt.compound(count === 0 ? {Items: nbt.list("compound", [])} : {}), values, storageLists(irTextFormat(ir)));
     }
     const edits = path && endsAtLegacyCount(path) ? values.map(writtenLegacyCount) : values;
-    return editContainer(host, context.dimension, blockPosition(form.target, ir.source, context, host),
+    return editBlock(state, context.dimension, blockPosition(form.target, ir.source, context, host),
       root => editNbt(nodes, () => root, edits, storageLists(irTextFormat(ir))), irTextFormat(ir), path,
       literal?.kind === "nbt" ? literal.bedrockBlocks : undefined);
   },

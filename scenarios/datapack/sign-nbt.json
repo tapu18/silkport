@@ -1,0 +1,760 @@
+{
+  "description": "看板の front_text・back_text を data・execute if data・execute store で読み書きし、4 行の一部の書き換え、スコアとセレクタの解決（26.3 は allow_op_features のある看板だけ）、読めない値の扱いを比べる（#1141）",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "scoreboard objectives add u dummy",
+    "scoreboard players set #a t 7",
+    "scoreboard players set #zero t 0",
+    "data modify storage t:s v set value \"stored\"",
+    "data modify storage t:s c set value {text:\"i\",color:\"red\"}",
+    "setblock 1 90 1 oak_sign",
+    "setblock 3 90 1 oak_sign{allow_op_features:1b}",
+    "setblock 5 90 1 oak_sign",
+    "setblock 7 90 1 oak_sign{allow_op_features:1b}",
+    "setblock 9 90 1 oak_sign{allow_op_features:1b}",
+    "setblock 11 90 1 oak_sign{allow_op_features:1b}",
+    "setblock 13 90 1 oak_sign{allow_op_features:1b}",
+    "setblock 15 90 1 oak_sign{allow_op_features:1b}",
+    "setblock 17 90 1 oak_sign",
+    "setblock 19 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 21 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 23 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 25 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 27 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 29 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 31 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 33 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 35 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 37 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 39 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 41 90 1 oak_sign{front_text:{messages:[\"a\",{text:\"b\",color:\"red\"},\"c\",\"d\"],color:\"red\",has_glowing_text:1b},back_text:{messages:[\"e\",\"f\",\"g\",\"h\"]}}",
+    "setblock 43 90 1 oak_wall_sign[facing=east]",
+    "setblock 45 90 1 oak_hanging_sign",
+    "setblock 47 90 1 oak_sign{allow_op_features:1b}",
+    "setblock 49 90 1 oak_sign{allow_op_features:1b}",
+    "setblock 51 90 1 chest",
+    "setblock 53 90 1 stone",
+    "summon marker 9.5 91 1.5 {Tags:[\"near\"],CustomName:\"N\"}",
+    "summon marker 10.5 93 2.5 {Tags:[\"far\"]}",
+    "scoreboard players set @e[tag=near] u 3",
+    "scoreboard players set @e[tag=far] u 4"
+  ],
+  "datapack": {
+    "functions": {
+      "t:args": [
+        "$scoreboard players set #$(color) t 1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "scoreboard players set #plain0r t -9"
+    },
+    {
+      "run": "execute store success score #plain0 t store result score #plain0r t run data modify block 1 90 1 front_text.messages[1] set value {text:\"a\"}"
+    },
+    {
+      "run": "scoreboard players set #plain1r t -9"
+    },
+    {
+      "run": "execute store success score #plain1 t store result score #plain1r t run data modify block 1 90 1 front_text.messages[1] set value {text:\"a\"}"
+    },
+    {
+      "run": "scoreboard players set #plain2r t -9"
+    },
+    {
+      "run": "execute store success score #plain2 t store result score #plain2r t run data modify block 1 90 1 front_text.messages[1] set value \"a\""
+    },
+    {
+      "run": "scoreboard players set #plain3r t -9"
+    },
+    {
+      "run": "execute store success score #plain3 t store result score #plain3r t run data get block 1 90 1 front_text.messages"
+    },
+    {
+      "run": "scoreboard players set #plain4r t -9"
+    },
+    {
+      "run": "execute store success score #plain4 t store result score #plain4r t run data get block 1 90 1 front_text.messages[1]"
+    },
+    {
+      "run": "scoreboard players set #plain5r t -9"
+    },
+    {
+      "run": "execute store success score #plain5 t store result score #plain5r t run data get block 1 90 1 front_text.messages[4]"
+    },
+    {
+      "run": "data modify storage t:o plain.f set from block 1 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o plain.b set from block 1 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #plainw t run data get block 1 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #plaino t run data get block 1 90 1 allow_op_features"
+    },
+    {
+      "run": "execute store success score #plainc0 t if data block 1 90 1 front_text.messages[1]"
+    },
+    {
+      "run": "execute store success score #plainc1 t if data block 1 90 1 front_text{messages:[\"a\"]}"
+    },
+    {
+      "run": "execute store success score #plainc2 t if data block 1 90 1 {front_text:{messages:[\"b\"]}}"
+    },
+    {
+      "run": "execute store success score #plainc3 t unless data block 1 90 1 {front_text:{color:\"black\"}}"
+    },
+    {
+      "run": "execute store success score #plainc4 t if block 1 90 1 oak_sign{front_text:{messages:[\"a\"]}}"
+    },
+    {
+      "run": "scoreboard players set #score0r t -9"
+    },
+    {
+      "run": "execute store success score #score0 t store result score #score0r t run data modify block 3 90 1 front_text.messages[2] set value {score:{name:\"#a\",objective:\"t\"}}"
+    },
+    {
+      "run": "scoreboard players set #a t 8"
+    },
+    {
+      "run": "scoreboard players set #score2r t -9"
+    },
+    {
+      "run": "execute store success score #score2 t store result score #score2r t run data modify block 3 90 1 front_text.messages[0] set value {score:{name:\"#a\",objective:\"t\"}}"
+    },
+    {
+      "run": "scoreboard players set #score3r t -9"
+    },
+    {
+      "run": "execute store success score #score3 t store result score #score3r t run data modify block 3 90 1 front_text.messages[2] set value {score:{name:\"#a\",objective:\"t\"}}"
+    },
+    {
+      "run": "scoreboard players set #score4r t -9"
+    },
+    {
+      "run": "execute store success score #score4 t store result score #score4r t run data modify block 3 90 1 back_text.messages[3] set value {score:{name:\"#a\",objective:\"t\"}}"
+    },
+    {
+      "run": "scoreboard players set #a t 7"
+    },
+    {
+      "run": "data modify storage t:o score.f set from block 3 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o score.b set from block 3 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #scorew t run data get block 3 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #scoreo t run data get block 3 90 1 allow_op_features"
+    },
+    {
+      "run": "execute store success score #scorec0 t if data block 3 90 1 {front_text:{messages:[\"8\"]}}"
+    },
+    {
+      "run": "scoreboard players set #ungated0r t -9"
+    },
+    {
+      "run": "execute store success score #ungated0 t store result score #ungated0r t run data modify block 5 90 1 front_text.messages[2] set value {score:{name:\"#a\",objective:\"t\"}}"
+    },
+    {
+      "run": "scoreboard players set #ungated1r t -9"
+    },
+    {
+      "run": "execute store success score #ungated1 t store result score #ungated1r t run data modify block 5 90 1 front_text.messages[2] set value {score:{name:\"#a\",objective:\"t\"}}"
+    },
+    {
+      "run": "scoreboard players set #ungated2r t -9"
+    },
+    {
+      "run": "execute store success score #ungated2 t store result score #ungated2r t run data modify block 5 90 1 front_text.messages[0] set value \"x\""
+    },
+    {
+      "run": "scoreboard players set #ungated3r t -9"
+    },
+    {
+      "run": "execute store success score #ungated3 t store result score #ungated3r t run data modify block 5 90 1 allow_op_features set value 1b"
+    },
+    {
+      "run": "scoreboard players set #ungated4r t -9"
+    },
+    {
+      "run": "execute store success score #ungated4 t store result score #ungated4r t run data remove block 5 90 1 allow_op_features"
+    },
+    {
+      "run": "data modify storage t:o ungated.f set from block 5 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o ungated.b set from block 5 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #ungatedw t run data get block 5 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #ungatedo t run data get block 5 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #style0r t -9"
+    },
+    {
+      "run": "execute store success score #style0 t store result score #style0r t run data modify block 7 90 1 front_text.messages[0] set value {score:{name:\"#none\",objective:\"t\"},color:\"red\"}"
+    },
+    {
+      "run": "scoreboard players set #style1r t -9"
+    },
+    {
+      "run": "execute store success score #style1 t store result score #style1r t run data modify block 7 90 1 front_text.messages[1] set value {text:\"a\",bold:true,color:\"red\",extra:[{text:\"b\"},{score:{name:\"#a\",objective:\"t\"}}]}"
+    },
+    {
+      "run": "scoreboard players set #style2r t -9"
+    },
+    {
+      "run": "execute store success score #style2 t store result score #style2r t run data modify block 7 90 1 front_text.messages[2] set value [\"x\",{text:\"y\",color:\"red\"}]"
+    },
+    {
+      "run": "scoreboard players set #style3r t -9"
+    },
+    {
+      "run": "execute store success score #style3 t store result score #style3r t run data modify block 7 90 1 front_text.messages[3] set value {text:\"q\",color:\"nope\"}"
+    },
+    {
+      "run": "data modify storage t:o style.f set from block 7 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o style.b set from block 7 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #stylew t run data get block 7 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #styleo t run data get block 7 90 1 allow_op_features"
+    },
+    {
+      "run": "execute store success score #stylec0 t if data block 7 90 1 front_text.messages[{color:\"red\"}]"
+    },
+    {
+      "run": "scoreboard players set #select0r t -9"
+    },
+    {
+      "run": "execute store success score #select0 t store result score #select0r t run data modify block 9 90 1 front_text.messages[0] set value {selector:\"@e[tag=nobody]\"}"
+    },
+    {
+      "run": "scoreboard players set #select1r t -9"
+    },
+    {
+      "run": "execute store success score #select1 t store result score #select1r t run data modify block 9 90 1 front_text.messages[1] set value {selector:\"@s\"}"
+    },
+    {
+      "run": "scoreboard players set #select2r t -9"
+    },
+    {
+      "run": "execute store success score #select2 t store result score #select2r t run data modify block 9 90 1 front_text.messages[2] set value {score:{name:\"@e[type=marker,limit=1,sort=nearest]\",objective:\"u\"}}"
+    },
+    {
+      "run": "scoreboard players set #select3r t -9"
+    },
+    {
+      "run": "execute store success score #select3 t store result score #select3r t run data modify block 9 90 1 front_text.messages[3] set value {score:{name:\"@s\",objective:\"t\"}}"
+    },
+    {
+      "run": "data modify storage t:o select.f set from block 9 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o select.b set from block 9 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #selectw t run data get block 9 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #selecto t run data get block 9 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #many0r t -9"
+    },
+    {
+      "run": "execute store success score #many0 t store result score #many0r t run data modify block 11 90 1 front_text.messages[0] set value {score:{name:\"@e[type=marker]\",objective:\"t\"}}"
+    },
+    {
+      "run": "scoreboard players set #many1r t -9"
+    },
+    {
+      "run": "execute store success score #many1 t store result score #many1r t run data modify block 11 90 1 front_text.messages[1] set value {score:{name:\"*\",objective:\"t\"}}"
+    },
+    {
+      "run": "data modify storage t:o many.f set from block 11 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o many.b set from block 11 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #manyw t run data get block 11 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #manyo t run data get block 11 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #named0r t -9"
+    },
+    {
+      "run": "execute store success score #named0 t store result score #named0r t run data modify block 13 90 1 front_text.messages[0] set value {selector:\"@e[tag=near]\"}"
+    },
+    {
+      "run": "execute store success score #namedc0 t if data block 13 90 1 front_text.messages[{text:\"N\"}]"
+    },
+    {
+      "run": "scoreboard players set #nbt0r t -9"
+    },
+    {
+      "run": "execute store success score #nbt0 t store result score #nbt0r t run data modify block 15 90 1 front_text.messages[0] set value {nbt:\"c\",storage:\"t:s\",interpret:true}"
+    },
+    {
+      "run": "scoreboard players set #nbt1r t -9"
+    },
+    {
+      "run": "execute store success score #nbt1 t store result score #nbt1r t run data modify block 15 90 1 front_text.messages[1] set value {nbt:\"v\",storage:\"t:s\"}"
+    },
+    {
+      "run": "scoreboard players set #nbt2r t -9"
+    },
+    {
+      "run": "execute store success score #nbt2 t store result score #nbt2r t run data modify block 15 90 1 front_text.messages[2] set value {nbt:\"front_text.messages[3]\",block:\"~ ~ ~\",interpret:true}"
+    },
+    {
+      "run": "data modify storage t:o nbt.f set from block 15 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o nbt.b set from block 15 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #nbtw t run data get block 15 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #nbto t run data get block 15 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #merge0r t -9"
+    },
+    {
+      "run": "execute store success score #merge0 t store result score #merge0r t run data merge block 17 90 1 {front_text:{messages:[\"a\",\"b\",\"c\",\"d\"]}}"
+    },
+    {
+      "run": "scoreboard players set #merge1r t -9"
+    },
+    {
+      "run": "execute store success score #merge1 t store result score #merge1r t run data merge block 17 90 1 {front_text:{messages:[\"a\",\"b\",\"c\",\"d\"]}}"
+    },
+    {
+      "run": "scoreboard players set #merge2r t -9"
+    },
+    {
+      "run": "execute store success score #merge2 t store result score #merge2r t run data merge block 17 90 1 {back_text:{messages:[\"e\",\"\",\"\",\"\"]},is_waxed:1b}"
+    },
+    {
+      "run": "scoreboard players set #merge3r t -9"
+    },
+    {
+      "run": "execute store success score #merge3 t store result score #merge3r t run data modify block 17 90 1 front_text.messages[1] set from block 17 90 1 back_text.messages[0]"
+    },
+    {
+      "run": "scoreboard players set #merge4r t -9"
+    },
+    {
+      "run": "execute store success score #merge4 t store result score #merge4r t run data modify block 17 90 1 front_text merge value {color:\"blue\"}"
+    },
+    {
+      "run": "data modify storage t:o merge.f set from block 17 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o merge.b set from block 17 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #mergew t run data get block 17 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #mergeo t run data get block 17 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #short0r t -9"
+    },
+    {
+      "run": "execute store success score #short0 t store result score #short0r t run data modify block 19 90 1 front_text.messages set value [\"x\"]"
+    },
+    {
+      "run": "data modify storage t:o short.f set from block 19 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o short.b set from block 19 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #shortw t run data get block 19 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #shorto t run data get block 19 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #long0r t -9"
+    },
+    {
+      "run": "execute store success score #long0 t store result score #long0r t run data modify block 21 90 1 front_text.messages set value [\"x\",\"y\",\"z\",\"w\",\"v\"]"
+    },
+    {
+      "run": "scoreboard players set #long1r t -9"
+    },
+    {
+      "run": "execute store success score #long1 t store result score #long1r t run data modify block 21 90 1 front_text.messages append value \"z\""
+    },
+    {
+      "run": "data modify storage t:o long.f set from block 21 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o long.b set from block 21 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #longw t run data get block 21 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #longo t run data get block 21 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #remline0r t -9"
+    },
+    {
+      "run": "execute store success score #remline0 t store result score #remline0r t run data remove block 23 90 1 front_text.messages[1]"
+    },
+    {
+      "run": "data modify storage t:o remline.f set from block 23 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o remline.b set from block 23 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #remlinew t run data get block 23 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #remlineo t run data get block 23 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #remside0r t -9"
+    },
+    {
+      "run": "execute store success score #remside0 t store result score #remside0r t run data remove block 25 90 1 front_text"
+    },
+    {
+      "run": "scoreboard players set #remside1r t -9"
+    },
+    {
+      "run": "execute store success score #remside1 t store result score #remside1r t run data remove block 25 90 1 back_text.foo"
+    },
+    {
+      "run": "data modify storage t:o remside.f set from block 25 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o remside.b set from block 25 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #remsidew t run data get block 25 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #remsideo t run data get block 25 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #empty0r t -9"
+    },
+    {
+      "run": "execute store success score #empty0 t store result score #empty0r t run data modify block 27 90 1 front_text.messages[0] set value {}"
+    },
+    {
+      "run": "data modify storage t:o empty.f set from block 27 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o empty.b set from block 27 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #emptyw t run data get block 27 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #emptyo t run data get block 27 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #number0r t -9"
+    },
+    {
+      "run": "execute store success score #number0 t store result score #number0r t run execute store result block 29 90 1 front_text.messages[0] int 1 run scoreboard players get #a t"
+    },
+    {
+      "run": "data modify storage t:o number.f set from block 29 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o number.b set from block 29 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #numberw t run data get block 29 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #numbero t run data get block 29 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #glow0r t -9"
+    },
+    {
+      "run": "execute store success score #glow0 t store result score #glow0r t run execute store result block 31 90 1 front_text.has_glowing_text byte 1 run scoreboard players get #zero t"
+    },
+    {
+      "run": "data modify storage t:o glow.f set from block 31 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o glow.b set from block 31 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #gloww t run data get block 31 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #glowo t run data get block 31 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #all0r t -9"
+    },
+    {
+      "run": "execute store success score #all0 t store result score #all0r t run data modify block 33 90 1 front_text.messages[] set value \"all\""
+    },
+    {
+      "run": "data modify storage t:o all.f set from block 33 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o all.b set from block 33 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #allw t run data get block 33 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #allo t run data get block 33 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #colors0r t -9"
+    },
+    {
+      "run": "execute store success score #colors0 t store result score #colors0r t run data modify block 35 90 1 front_text.color set value \"nope\""
+    },
+    {
+      "run": "scoreboard players set #colors1r t -9"
+    },
+    {
+      "run": "execute store success score #colors1 t store result score #colors1r t run data modify block 35 90 1 back_text.color set value \"light_gray\""
+    },
+    {
+      "run": "scoreboard players set #colors2r t -9"
+    },
+    {
+      "run": "execute store success score #colors2 t store result score #colors2r t run data modify block 35 90 1 is_waxed set value 5"
+    },
+    {
+      "run": "data modify storage t:o colors.f set from block 35 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o colors.b set from block 35 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #colorsw t run data get block 35 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #colorso t run data get block 35 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #copy0r t -9"
+    },
+    {
+      "run": "execute store success score #copy0 t store result score #copy0r t run data modify block 37 90 1 front_text set from block 37 90 1 back_text"
+    },
+    {
+      "run": "scoreboard players set #copy1r t -9"
+    },
+    {
+      "run": "execute store success score #copy1 t store result score #copy1r t run data modify block 37 90 1 back_text set value {messages:[\"m\",\"n\",\"o\",\"p\"]}"
+    },
+    {
+      "run": "data modify storage t:o copy.f set from block 37 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o copy.b set from block 37 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #copyw t run data get block 37 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #copyo t run data get block 37 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #string0r t -9"
+    },
+    {
+      "run": "execute store success score #string0 t store result score #string0r t run data modify block 39 90 1 front_text.messages[0] set string storage t:s v 0 2"
+    },
+    {
+      "run": "scoreboard players set #string1r t -9"
+    },
+    {
+      "run": "execute store success score #string1 t store result score #string1r t run data modify block 39 90 1 front_text.messages[-1] set value \"two\\nlines\""
+    },
+    {
+      "run": "scoreboard players set #string2r t -9"
+    },
+    {
+      "run": "execute store success score #string2 t store result score #string2r t run data modify block 39 90 1 front_text.messages[0].text set value \"z\""
+    },
+    {
+      "run": "data modify storage t:o string.f set from block 39 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o string.b set from block 39 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #stringw t run data get block 39 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #stringo t run data get block 39 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #click0r t -9"
+    },
+    {
+      "run": "execute store success score #click0 t store result score #click0r t run data modify block 41 90 1 front_text.messages[0] set value {text:\"c\",click_event:{action:\"run_command\",command:\"say hi\"}}"
+    },
+    {
+      "run": "data modify storage t:o click.f set from block 41 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o click.b set from block 41 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #clickw t run data get block 41 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #clicko t run data get block 41 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #wall0r t -9"
+    },
+    {
+      "run": "execute store success score #wall0 t store result score #wall0r t run data modify block 43 90 1 front_text.messages[0] set value \"w\""
+    },
+    {
+      "run": "data modify storage t:o wall.f set from block 43 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o wall.b set from block 43 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #wallw t run data get block 43 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #wallo t run data get block 43 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #hang0r t -9"
+    },
+    {
+      "run": "execute store success score #hang0 t store result score #hang0r t run data modify block 45 90 1 back_text.messages[3] set value {text:\"h\",color:\"gold\"}"
+    },
+    {
+      "run": "data modify storage t:o hang.f set from block 45 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o hang.b set from block 45 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #hangw t run data get block 45 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #hango t run data get block 45 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #turned0r t -9"
+    },
+    {
+      "run": "execute store success score #turned0 t store result score #turned0r t run data modify block 47 90 1 front_text.messages[0] set value {text:\"t\",color:\"red\",insertion:\"i\"}"
+    },
+    {
+      "run": "setblock 47 90 1 oak_sign[rotation=5]"
+    },
+    {
+      "run": "data modify storage t:o turned.f set from block 47 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o turned.b set from block 47 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #turnedw t run data get block 47 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #turnedo t run data get block 47 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #destroyed0r t -9"
+    },
+    {
+      "run": "execute store success score #destroyed0 t store result score #destroyed0r t run data modify block 49 90 1 front_text.messages[0] set value {text:\"t\",color:\"red\",insertion:\"i\"}"
+    },
+    {
+      "run": "setblock 49 90 1 oak_sign[rotation=5] destroy"
+    },
+    {
+      "run": "data modify storage t:o destroyed.f set from block 49 90 1 front_text"
+    },
+    {
+      "run": "data modify storage t:o destroyed.b set from block 49 90 1 back_text"
+    },
+    {
+      "run": "execute store result score #destroyedw t run data get block 49 90 1 is_waxed"
+    },
+    {
+      "run": "execute store success score #destroyedo t run data get block 49 90 1 allow_op_features"
+    },
+    {
+      "run": "scoreboard players set #other0r t -9"
+    },
+    {
+      "run": "execute store success score #other0 t store result score #other0r t run data modify block 51 90 1 front_text.messages[0] set value \"a\""
+    },
+    {
+      "run": "scoreboard players set #none0r t -9"
+    },
+    {
+      "run": "execute store success score #none0 t store result score #none0r t run data modify block 53 90 1 front_text.messages[0] set value \"a\""
+    },
+    {
+      "run": "scoreboard players set #none1r t -9"
+    },
+    {
+      "run": "execute store success score #none1 t store result score #none1r t run data get block 53 90 1 front_text.messages"
+    },
+    {
+      "run": "clone 7 90 1 7 90 1 41 90 9"
+    },
+    {
+      "run": "data modify storage t:o cloned set from block 41 90 9 front_text"
+    },
+    {
+      "run": "tellraw @a [{nbt:\"front_text.messages[0]\",block:\"39 90 1\",interpret:true}]"
+    },
+    {
+      "run": "function t:args with block 47 90 1 front_text"
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "t"
+    ],
+    "storage": [
+      "t:o"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t",
+    "storage.t:o"
+  ]
+}

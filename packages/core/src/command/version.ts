@@ -36,6 +36,25 @@ export function potionRules(dataVersion: number | undefined): PotionRules | unde
   return {impact: dataVersion < 4080 ? "start" : "hit", distance: "feet", cloudScale: dataVersion < 4325 ? 1 : 0.25};
 }
 
+/** The DataFix version of Java 26.3's `allow_op_features` gate for signs (#589, #1141). */
+export const SIGN_GATE_DATA_VERSION = 5002;
+
+/** How the Java version of the world loads the text of signs (#1141). */
+export interface SignRules {
+  /** Lines are strings of JSON, and a side that Java cannot decode stays as it was: up to 1.21.4. */
+  json: boolean;
+  /** Scores, selectors and values are resolved only on signs with `allow_op_features`: since 26.3. */
+  gated: boolean;
+  /** `nbt` components show compact SNBT: up to 1.21.11 (#840). */
+  compact: boolean;
+}
+export const newestSignRules: SignRules = {json: false, gated: true, compact: false};
+/** Undefined for the newest rules. */
+export function signRules(dataVersion: number | undefined): SignRules | undefined {
+  if (dataVersion === undefined || dataVersion >= SIGN_GATE_DATA_VERSION) return;
+  return {json: dataVersion < SNBT_TEXT_DATA_VERSION, gated: false, compact: dataVersion < 4786};
+}
+
 /** DataVersion、なければ単体パックの形式から選ぶ。両方不明な手動指定時は最新（SNBT）。 */
 export function textFormatFor(dataVersion: number | undefined, packFormat?: number): TextFormat {
   if (dataVersion !== undefined) return dataVersion < SNBT_TEXT_DATA_VERSION ? "json" : "snbt";

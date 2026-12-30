@@ -1,5 +1,5 @@
 import { system, world, type Player, type Vector3 } from "@minecraft/server";
-import { bedrockSignFacing, deserializeCommandIR, dimensionId, signClickKey, signSideFacing, type ExecutionContext, type Position, type SignClicks, type SignClickTable } from "@je2be/core/host";
+import { bedrockSignFacing, deserializeCommandIR, dimensionId, equalNbt, signClickKey, signSideFacing, type ExecutionContext, type Position, type SignClicks, type SignClickTable, type SignData } from "@je2be/core/host";
 import { followWrite } from "./block-writes.ts";
 import type { RuntimeSession } from "./host.ts";
 import type { StartupQueue } from "./startup-queue.ts";
@@ -46,6 +46,20 @@ export function* storedSignClicks(): Generator<[string, string]> {
 /** A sign placement replaces the clicks at its position; a sign without clicks clears them. */
 export function placedSignClicks(dimension: string, position: Position, clicks: SignClicks | undefined): void {
   registry?.set(signClickKey(dimensionId(dimension), position), clicks);
+}
+/** A command wrote the text of a sign: the clicks of the lines it changed are gone (#1141). */
+export function rewrittenSignLines(dimension: string, position: Position, before: SignData, next: SignData): void {
+  const key = signClickKey(dimensionId(dimension), position), clicks = registry?.get(key);
+  if (!clicks) return;
+  const left = (side: "front" | "back") => {
+    const old = before[`${side}_text`].messages, now = next[`${side}_text`].messages;
+    const changed = old.map((line, i) => !equalNbt(line, now[i]!));
+    // Entries of worlds converted before #1141 do not name their line.
+    return clicks[side].filter(({line}) => line === undefined ? !changed.includes(true) : !changed[line]);
+  };
+  const front = left("front"), back = left("back");
+  if (front.length === clicks.front.length && back.length === clicks.back.length) return;
+  registry!.set(key, front.length || back.length ? {...clicks, front, back} : undefined);
 }
 /** Another block is at the position now. */
 export function forgetSignClicks(dimension: string, {x, y, z}: Vector3): void { placedSignClicks(dimension, [x, y, z], undefined); }
