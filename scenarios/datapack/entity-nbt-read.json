@@ -46,10 +46,10 @@
   "bedrockRuntime": "actions",
   "datapack": { "functions": {} },
   "knownDiffs": {
-    "scores.nbt.#mx": "変換器が保存済みの防具立ての Motion を復元しないため、BE は 0 を読む（#802）。",
-    "scores.nbt.#my": "変換器が保存済みの防具立ての Motion を復元しないため、BE は 0 を読む（#802）。",
-    "scores.nbt.#mz": "変換器が保存済みの防具立ての Motion を復元しないため、BE は 0 を読む（#802）。",
-    "scores.nbt.#mz_floor": "変換器が保存済みの防具立ての Motion を復元しないため、BE は 0 を読む（#802）。",
-    "storage.m2:nbt.motion": "変換器が保存済みの防具立ての Motion を復元しないため、BE は 0 を読む（#802）。"
+    "scores.nbt.#mx": "保存済みの防具立ての Motion を復元せず、BE は 0 を読む（ENTITY_MOTION で警告）。NoGravity の防具立ては、Java では Motion を持ったまま動かないが、BE で同じ速度を与えると動くため（実測は poc/saved-motion、#802）。",
+    "scores.nbt.#my": "保存済みの防具立ての Motion を復元せず、BE は 0 を読む（ENTITY_MOTION で警告）。NoGravity の防具立ては、Java では Motion を持ったまま動かないが、BE で同じ速度を与えると動くため（実測は poc/saved-motion、#802）。",
+    "scores.nbt.#mz": "保存済みの防具立ての Motion を復元せず、BE は 0 を読む（ENTITY_MOTION で警告）。NoGravity の防具立ては、Java では Motion を持ったまま動かないが、BE で同じ速度を与えると動くため（実測は poc/saved-motion、#802）。",
+    "scores.nbt.#mz_floor": "保存済みの防具立ての Motion を復元せず、BE は 0 を読む（ENTITY_MOTION で警告）。NoGravity の防具立ては、Java では Motion を持ったまま動かないが、BE で同じ速度を与えると動くため（実測は poc/saved-motion、#802）。",
+    "storage.m2:nbt.motion": "保存済みの防具立ての Motion を復元せず、BE は 0 を読む（ENTITY_MOTION で警告）。NoGravity の防具立ては、Java では Motion を持ったまま動かないが、BE で同じ速度を与えると動くため（実測は poc/saved-motion、#802）。"
   }
 }

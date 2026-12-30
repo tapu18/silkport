@@ -3,7 +3,7 @@ import { interactionRuntime } from "../features/entity/interaction-runtime.ts";
 import { itemCommandRejection, itemRuntime } from "../features/item/command.ts";
 import { lootCommandRejection, lootRuntime } from "../features/loot/command.ts";
 import type { LootTable } from "../features/loot/table.ts";
-import { lecternJavaVersion, lecternPlacement } from "../features/lectern/placement.ts";
+import { lecternPlacement, placesLecterns } from "../features/lectern/placement.ts";
 import type { CommandIR } from "../command/parser.ts";
 import type { CommandResult, ExecutionResult } from "./index.ts";
 import { blockNbtRuntime } from "../features/block_nbt/registration.ts";
@@ -68,8 +68,8 @@ export function evaluatesInRuntime(ir: CommandIR): boolean {
   }
   if (command.name === "trigger") return true;
   if (command.name === "function") return command.nodes[0]?.value?.kind === "resource";
-  const lectern = lecternPlacement(command);
-  if (lectern && !("reason" in lectern) && irGrammarVersion(ir) === lecternJavaVersion) return true;
+  const lectern = lecternPlacement(command, irTextFormat(ir));
+  if (lectern && !("reason" in lectern) && placesLecterns(irGrammarVersion(ir))) return true;
   const block = command.nodes[1]?.value;
   if (command.name === "setblock" && block?.kind === "block" && (block.sign || block.container)) return true;
   return runtimeFamilies.some(family => family.assess({status: "parsed", ir}).status === "runtime") || isRuntimeSetblock(command);

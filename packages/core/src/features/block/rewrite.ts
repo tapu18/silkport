@@ -1,5 +1,5 @@
 // Block arguments and placement commands (#387, #179). Server evidence: block-placement.servers.test.ts.
-import { lecternJavaVersion, lecternPlacement } from "../lectern/placement.ts";
+import { lecternPlacement, lecternVersionReason, placesLecterns } from "../lectern/placement.ts";
 import { testsLostFacing } from "./remembered.ts";
 import { alsoMatched } from "./shared-ids.ts";
 import { vinePart } from "./vine.ts";
@@ -188,10 +188,10 @@ function cloneOverlap(nodes: ParsedNode[]): boolean | undefined {
 }
 
 export function rewriteSetblock(nodes: ParsedNode[], ctx: RewriteContext, ed: BlockEditor, ir: CommandIR): void {
-  const lectern = lecternPlacement(ir.command);
+  const lectern = lecternPlacement(ir.command, ctx.parser.options.textFormat);
   if (lectern) {
     const version = ctx.sourceVersion ?? ctx.parser.options.version;
-    return ed.unsupported(version !== lecternJavaVersion ? "本入り書見台の変換は Java 26.3 のコマンドに対応"
+    return ed.unsupported(!placesLecterns(version) ? lecternVersionReason
       : "reason" in lectern ? lectern.reason : "本入り書見台はランタイムで構造を配置する");
   }
   if (literals(nodes).includes("strict")) ed.unsupported("setblock の strict（隣接ブロックの更新抑止）は BE にない。通常配置への置換は更新を起こすため変換できない");
