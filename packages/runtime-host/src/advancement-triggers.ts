@@ -7,7 +7,7 @@ import { throwOnBudget, launchDeadline } from "./tick-budget.ts";
 import { attackerOf, carried, creditedPlayer, creditHit, damage, entity, hits, inventoryOf, item, sameStack } from "./advancement-events.ts";
 import { carriedChange, craftsOf, endCraftingTick, registerCrafting } from "./crafting.ts";
 import { completeCrafts, craftable, forgetCrafts } from "./recipe-results.ts";
-import { achievedChange, achievedDeath, achievedHit, noteCommandHit } from "./command-events.ts";
+import { achievedChange, achievedDeath, achievedHit } from "./command-events.ts";
 
 /** The tick of each player's last action that can wear the held item. The inventory event of the wear follows in the same tick (#897). */
 const actions = new Map<string, number>();
@@ -140,8 +140,7 @@ export function registerAdvancementTriggers(session: () => RuntimeSession | unde
     if (session()) interact();
     else startup.defer(() => { if (player.isValid && target.isValid) interact(); });
   });
-  world.beforeEvents.entityHurt.subscribe(({hurtEntity, damageSource}) => {
-    noteCommandHit(hurtEntity, damageSource);
+  world.beforeEvents.entityHurt.subscribe(({damageSource}) => {
     const projectile = damageSource.damagingProjectile;
     if (!projectile?.isValid) return;
     for (const [id, {tick}] of hits) if (tick < system.currentTick - 1) hits.delete(id);
@@ -156,7 +155,7 @@ export function registerAdvancementTriggers(session: () => RuntimeSession | unde
     const grants: [Player, AdvancementEvent][] = [];
     if (source?.typeId === "minecraft:player") {
       creditHit(victim, source as Player);
-      grants.push([source as Player, {trigger: "player_hurt_entity", player: entity(source), entity: entity(victim)}]);
+      grants.push([source as Player, {trigger: "player_hurt_entity", player: entity(source), entity: entity(victim), ...damage(damageSource)}]);
     }
     if (victim.typeId === "minecraft:player") grants.push([victim as Player, {trigger: "entity_hurt_player", player: entity(victim), ...damage(damageSource)}]);
     if (!grants.length) return;

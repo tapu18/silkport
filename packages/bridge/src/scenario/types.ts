@@ -97,6 +97,9 @@ export interface ScenarioDatapack {
   functionTags?: Record<string, { values: (string | { id: string; required?: boolean })[]; replace?: boolean }>;
   entityTypeTags?: ScenarioDatapack["functionTags"];
   blockTags?: ScenarioDatapack["functionTags"];
+  /** 名前空間:パス → ダメージ種別の JSON。Java は起動時にだけ読むので、起動前に置く（#1207） */
+  damageTypes?: Record<string, unknown>;
+  damageTypeTags?: ScenarioDatapack["functionTags"];
 }
 
 /** 作品の版と、その版のサーバーで有効にするパック（#1448） */

@@ -1,0 +1,1592 @@
+{
+  "description": "データパック独自のダメージ種別（性質のタグの組み合わせ）と、タグ・定義を変えた標準の種別の damage を、成否・体力・無敵時間・防具立て・ノックバック・難易度の補正で Java と比べる。進捗の damage.type.tags・damage.dealt・killing_blow.tags が達成した組を tag・num のビットで比べる（#1207）",
+  "players": [
+    "P0",
+    "P1",
+    "P2",
+    "P3"
+  ],
+  "setup": [
+    "gamerule spawn_mobs false",
+    "gamerule natural_health_regeneration false",
+    "gamerule mob_drops false",
+    "scoreboard objectives add ok dummy",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add hp dummy",
+    "scoreboard objectives add here dummy",
+    "scoreboard objectives add tag dummy",
+    "scoreboard objectives add num dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:spawn": [
+        "summon husk 2.5 -60 14.5 {Tags:[\"t_multi\"]}",
+        "summon husk 2.5 -60 18.5 {Tags:[\"e_multi\"]}",
+        "effect give @e[tag=e_multi,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_multi,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 2.5 -60 30.5 {Tags:[\"s_multi\"]}",
+        "summon husk 5.5 -60 14.5 {Tags:[\"t_multi_armor\"]}",
+        "summon husk 5.5 -60 18.5 {Tags:[\"e_multi_armor\"]}",
+        "effect give @e[tag=e_multi_armor,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_multi_armor,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 5.5 -60 30.5 {Tags:[\"s_multi_armor\"]}",
+        "summon husk 8.5 -60 14.5 {Tags:[\"t_plain\"]}",
+        "summon husk 8.5 -60 18.5 {Tags:[\"e_plain\"]}",
+        "effect give @e[tag=e_plain,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_plain,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 8.5 -60 30.5 {Tags:[\"s_plain\"]}",
+        "summon husk 11.5 -60 14.5 {Tags:[\"t_pierce\"]}",
+        "summon husk 11.5 -60 18.5 {Tags:[\"e_pierce\"]}",
+        "effect give @e[tag=e_pierce,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_pierce,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 11.5 -60 30.5 {Tags:[\"s_pierce\"]}",
+        "summon husk 14.5 -60 14.5 {Tags:[\"t_burn\"]}",
+        "summon husk 14.5 -60 18.5 {Tags:[\"e_burn\"]}",
+        "effect give @e[tag=e_burn,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_burn,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 14.5 -60 30.5 {Tags:[\"s_burn\"]}",
+        "summon husk 17.5 -60 14.5 {Tags:[\"t_burn_pierce\"]}",
+        "summon husk 17.5 -60 18.5 {Tags:[\"e_burn_pierce\"]}",
+        "effect give @e[tag=e_burn_pierce,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_burn_pierce,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 17.5 -60 30.5 {Tags:[\"s_burn_pierce\"]}",
+        "summon husk 20.5 -60 14.5 {Tags:[\"t_absolute\"]}",
+        "summon husk 20.5 -60 18.5 {Tags:[\"e_absolute\"]}",
+        "effect give @e[tag=e_absolute,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_absolute,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 20.5 -60 30.5 {Tags:[\"s_absolute\"]}",
+        "summon husk 23.5 -60 14.5 {Tags:[\"t_pure\"]}",
+        "summon husk 23.5 -60 18.5 {Tags:[\"e_pure\"]}",
+        "effect give @e[tag=e_pure,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_pure,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 23.5 -60 30.5 {Tags:[\"s_pure\"]}",
+        "summon husk 26.5 -60 14.5 {Tags:[\"t_boom\"]}",
+        "summon husk 26.5 -60 18.5 {Tags:[\"e_boom\"]}",
+        "effect give @e[tag=e_boom,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_boom,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 26.5 -60 30.5 {Tags:[\"s_boom\"]}",
+        "summon husk 29.5 -60 14.5 {Tags:[\"t_helmet\"]}",
+        "summon husk 29.5 -60 18.5 {Tags:[\"e_helmet\"]}",
+        "effect give @e[tag=e_helmet,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_helmet,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 29.5 -60 30.5 {Tags:[\"s_helmet\"]}",
+        "summon husk 32.5 -60 14.5 {Tags:[\"t_fell\"]}",
+        "summon husk 32.5 -60 18.5 {Tags:[\"e_fell\"]}",
+        "effect give @e[tag=e_fell,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_fell,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 32.5 -60 30.5 {Tags:[\"s_fell\"]}",
+        "summon husk 35.5 -60 14.5 {Tags:[\"t_still\"]}",
+        "summon husk 35.5 -60 18.5 {Tags:[\"e_still\"]}",
+        "effect give @e[tag=e_still,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_still,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 35.5 -60 30.5 {Tags:[\"s_still\"]}",
+        "summon husk 38.5 -60 14.5 {Tags:[\"t_shot\"]}",
+        "summon husk 38.5 -60 18.5 {Tags:[\"e_shot\"]}",
+        "effect give @e[tag=e_shot,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_shot,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 38.5 -60 30.5 {Tags:[\"s_shot\"]}",
+        "summon husk 41.5 -60 14.5 {Tags:[\"t_punch\"]}",
+        "summon husk 41.5 -60 18.5 {Tags:[\"e_punch\"]}",
+        "effect give @e[tag=e_punch,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_punch,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 41.5 -60 30.5 {Tags:[\"s_punch\"]}",
+        "summon husk 44.5 -60 14.5 {Tags:[\"t_sting\"]}",
+        "summon husk 44.5 -60 18.5 {Tags:[\"e_sting\"]}",
+        "effect give @e[tag=e_sting,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_sting,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 44.5 -60 30.5 {Tags:[\"s_sting\"]}",
+        "summon husk 47.5 -60 14.5 {Tags:[\"t_spit\"]}",
+        "summon husk 47.5 -60 18.5 {Tags:[\"e_spit\"]}",
+        "effect give @e[tag=e_spit,limit=1] resistance 1000 1",
+        "effect give @e[tag=e_spit,limit=1] fire_resistance 1000 0",
+        "summon armor_stand 47.5 -60 30.5 {Tags:[\"s_spit\"]}",
+        "summon husk 2.5 -60 22.5 {Tags:[\"q_multi\"]}",
+        "summon husk 5.5 -60 22.5 {Tags:[\"q_multi_armor\"]}",
+        "summon husk 8.5 -60 22.5 {Tags:[\"q_after\"]}",
+        "summon husk 11.5 -60 22.5 {Tags:[\"q_before\"]}",
+        "summon husk 14.5 -60 22.5 {Tags:[\"q_sting\"]}",
+        "summon villager 17.5 -60 22.5 {Tags:[\"q_plain\"]}",
+        "summon husk 26.5 -60 22.5 {Tags:[\"c_resist\"]}",
+        "summon husk 29.5 -60 22.5 {Tags:[\"c_fireproof\"]}",
+        "effect give @e[tag=c_resist,limit=1] resistance 1000 1",
+        "effect give @e[tag=c_fireproof,limit=1] fire_resistance 1000 0",
+        "summon husk 32.5 -60 22.5 {Tags:[\"inv_pierce\"],Invulnerable:1b}",
+        "summon husk 35.5 -60 22.5 {Tags:[\"inv_absolute\"],Invulnerable:1b}",
+        "summon husk 38.5 -60 22.5 {Tags:[\"late\"]}",
+        "summon cow 3.5 -60 26.5 {Tags:[\"kb_plain\"]}",
+        "summon armor_stand 5.5 -60 26.5 {Tags:[\"src_plain\"]}",
+        "summon cow 9.5 -60 26.5 {Tags:[\"kb_still\"]}",
+        "summon armor_stand 11.5 -60 26.5 {Tags:[\"src_still\"]}",
+        "summon cow 15.5 -60 26.5 {Tags:[\"kb_boom\"]}",
+        "summon armor_stand 17.5 -60 26.5 {Tags:[\"src_boom\"]}",
+        "effect give @e[type=cow] slowness 1000 20",
+        "effect give @e[type=husk] slowness 1000 20"
+      ],
+      "probe:hit": [
+        "execute store success score #t_multi ok store result score #t_multi r run damage @e[tag=t_multi,limit=1] 7.5 probe:multi",
+        "execute store result score #t_multi hp run data get entity @e[tag=t_multi,limit=1] Health 10",
+        "execute store success score #e_multi ok store result score #e_multi r run damage @e[tag=e_multi,limit=1] 7.5 probe:multi",
+        "execute store result score #e_multi hp run data get entity @e[tag=e_multi,limit=1] Health 10",
+        "execute store success score #s_multi ok store result score #s_multi r run damage @e[tag=s_multi,limit=1] 1 probe:multi",
+        "execute store success score #s2_multi ok store result score #s2_multi r run damage @e[tag=s_multi,limit=1] 1 probe:multi",
+        "execute store success score #s_multi here if entity @e[tag=s_multi,limit=1]",
+        "execute store success score #t_multi_armor ok store result score #t_multi_armor r run damage @e[tag=t_multi_armor,limit=1] 7.5 probe:multi_armor",
+        "execute store result score #t_multi_armor hp run data get entity @e[tag=t_multi_armor,limit=1] Health 10",
+        "execute store success score #e_multi_armor ok store result score #e_multi_armor r run damage @e[tag=e_multi_armor,limit=1] 7.5 probe:multi_armor",
+        "execute store result score #e_multi_armor hp run data get entity @e[tag=e_multi_armor,limit=1] Health 10",
+        "execute store success score #s_multi_armor ok store result score #s_multi_armor r run damage @e[tag=s_multi_armor,limit=1] 1 probe:multi_armor",
+        "execute store success score #s2_multi_armor ok store result score #s2_multi_armor r run damage @e[tag=s_multi_armor,limit=1] 1 probe:multi_armor",
+        "execute store success score #s_multi_armor here if entity @e[tag=s_multi_armor,limit=1]",
+        "execute store success score #t_plain ok store result score #t_plain r run damage @e[tag=t_plain,limit=1] 7.5 probe:plain",
+        "execute store result score #t_plain hp run data get entity @e[tag=t_plain,limit=1] Health 10",
+        "execute store success score #e_plain ok store result score #e_plain r run damage @e[tag=e_plain,limit=1] 7.5 probe:plain",
+        "execute store result score #e_plain hp run data get entity @e[tag=e_plain,limit=1] Health 10",
+        "execute store success score #s_plain ok store result score #s_plain r run damage @e[tag=s_plain,limit=1] 1 probe:plain",
+        "execute store success score #s2_plain ok store result score #s2_plain r run damage @e[tag=s_plain,limit=1] 1 probe:plain",
+        "execute store success score #s_plain here if entity @e[tag=s_plain,limit=1]",
+        "execute store success score #t_pierce ok store result score #t_pierce r run damage @e[tag=t_pierce,limit=1] 7.5 probe:pierce",
+        "execute store result score #t_pierce hp run data get entity @e[tag=t_pierce,limit=1] Health 10",
+        "execute store success score #e_pierce ok store result score #e_pierce r run damage @e[tag=e_pierce,limit=1] 7.5 probe:pierce",
+        "execute store result score #e_pierce hp run data get entity @e[tag=e_pierce,limit=1] Health 10",
+        "execute store success score #s_pierce ok store result score #s_pierce r run damage @e[tag=s_pierce,limit=1] 1 probe:pierce",
+        "execute store success score #s2_pierce ok store result score #s2_pierce r run damage @e[tag=s_pierce,limit=1] 1 probe:pierce",
+        "execute store success score #s_pierce here if entity @e[tag=s_pierce,limit=1]",
+        "execute store success score #t_burn ok store result score #t_burn r run damage @e[tag=t_burn,limit=1] 7.5 probe:burn",
+        "execute store result score #t_burn hp run data get entity @e[tag=t_burn,limit=1] Health 10",
+        "execute store success score #e_burn ok store result score #e_burn r run damage @e[tag=e_burn,limit=1] 7.5 probe:burn",
+        "execute store result score #e_burn hp run data get entity @e[tag=e_burn,limit=1] Health 10",
+        "execute store success score #s_burn ok store result score #s_burn r run damage @e[tag=s_burn,limit=1] 1 probe:burn",
+        "execute store success score #s2_burn ok store result score #s2_burn r run damage @e[tag=s_burn,limit=1] 1 probe:burn",
+        "execute store success score #s_burn here if entity @e[tag=s_burn,limit=1]",
+        "execute store success score #t_burn_pierce ok store result score #t_burn_pierce r run damage @e[tag=t_burn_pierce,limit=1] 7.5 probe:burn_pierce",
+        "execute store result score #t_burn_pierce hp run data get entity @e[tag=t_burn_pierce,limit=1] Health 10",
+        "execute store success score #e_burn_pierce ok store result score #e_burn_pierce r run damage @e[tag=e_burn_pierce,limit=1] 7.5 probe:burn_pierce",
+        "execute store result score #e_burn_pierce hp run data get entity @e[tag=e_burn_pierce,limit=1] Health 10",
+        "execute store success score #s_burn_pierce ok store result score #s_burn_pierce r run damage @e[tag=s_burn_pierce,limit=1] 1 probe:burn_pierce",
+        "execute store success score #s2_burn_pierce ok store result score #s2_burn_pierce r run damage @e[tag=s_burn_pierce,limit=1] 1 probe:burn_pierce",
+        "execute store success score #s_burn_pierce here if entity @e[tag=s_burn_pierce,limit=1]",
+        "execute store success score #t_absolute ok store result score #t_absolute r run damage @e[tag=t_absolute,limit=1] 7.5 probe:absolute",
+        "execute store result score #t_absolute hp run data get entity @e[tag=t_absolute,limit=1] Health 10",
+        "execute store success score #e_absolute ok store result score #e_absolute r run damage @e[tag=e_absolute,limit=1] 7.5 probe:absolute",
+        "execute store result score #e_absolute hp run data get entity @e[tag=e_absolute,limit=1] Health 10",
+        "execute store success score #s_absolute ok store result score #s_absolute r run damage @e[tag=s_absolute,limit=1] 1 probe:absolute",
+        "execute store success score #s2_absolute ok store result score #s2_absolute r run damage @e[tag=s_absolute,limit=1] 1 probe:absolute",
+        "execute store success score #s_absolute here if entity @e[tag=s_absolute,limit=1]",
+        "execute store success score #t_pure ok store result score #t_pure r run damage @e[tag=t_pure,limit=1] 7.5 probe:pure",
+        "execute store result score #t_pure hp run data get entity @e[tag=t_pure,limit=1] Health 10",
+        "execute store success score #e_pure ok store result score #e_pure r run damage @e[tag=e_pure,limit=1] 7.5 probe:pure",
+        "execute store result score #e_pure hp run data get entity @e[tag=e_pure,limit=1] Health 10",
+        "execute store success score #s_pure ok store result score #s_pure r run damage @e[tag=s_pure,limit=1] 1 probe:pure",
+        "execute store success score #s2_pure ok store result score #s2_pure r run damage @e[tag=s_pure,limit=1] 1 probe:pure",
+        "execute store success score #s_pure here if entity @e[tag=s_pure,limit=1]",
+        "execute store success score #t_boom ok store result score #t_boom r run damage @e[tag=t_boom,limit=1] 7.5 probe:boom",
+        "execute store result score #t_boom hp run data get entity @e[tag=t_boom,limit=1] Health 10",
+        "execute store success score #e_boom ok store result score #e_boom r run damage @e[tag=e_boom,limit=1] 7.5 probe:boom",
+        "execute store result score #e_boom hp run data get entity @e[tag=e_boom,limit=1] Health 10",
+        "execute store success score #s_boom ok store result score #s_boom r run damage @e[tag=s_boom,limit=1] 1 probe:boom",
+        "execute store success score #s2_boom ok store result score #s2_boom r run damage @e[tag=s_boom,limit=1] 1 probe:boom",
+        "execute store success score #s_boom here if entity @e[tag=s_boom,limit=1]",
+        "execute store success score #t_helmet ok store result score #t_helmet r run damage @e[tag=t_helmet,limit=1] 7.5 probe:helmet",
+        "execute store result score #t_helmet hp run data get entity @e[tag=t_helmet,limit=1] Health 10",
+        "execute store success score #e_helmet ok store result score #e_helmet r run damage @e[tag=e_helmet,limit=1] 7.5 probe:helmet",
+        "execute store result score #e_helmet hp run data get entity @e[tag=e_helmet,limit=1] Health 10",
+        "execute store success score #s_helmet ok store result score #s_helmet r run damage @e[tag=s_helmet,limit=1] 1 probe:helmet",
+        "execute store success score #s2_helmet ok store result score #s2_helmet r run damage @e[tag=s_helmet,limit=1] 1 probe:helmet",
+        "execute store success score #s_helmet here if entity @e[tag=s_helmet,limit=1]",
+        "execute store success score #t_fell ok store result score #t_fell r run damage @e[tag=t_fell,limit=1] 7.5 probe:fell",
+        "execute store result score #t_fell hp run data get entity @e[tag=t_fell,limit=1] Health 10",
+        "execute store success score #e_fell ok store result score #e_fell r run damage @e[tag=e_fell,limit=1] 7.5 probe:fell",
+        "execute store result score #e_fell hp run data get entity @e[tag=e_fell,limit=1] Health 10",
+        "execute store success score #s_fell ok store result score #s_fell r run damage @e[tag=s_fell,limit=1] 1 probe:fell",
+        "execute store success score #s2_fell ok store result score #s2_fell r run damage @e[tag=s_fell,limit=1] 1 probe:fell",
+        "execute store success score #s_fell here if entity @e[tag=s_fell,limit=1]",
+        "execute store success score #t_still ok store result score #t_still r run damage @e[tag=t_still,limit=1] 7.5 probe:still",
+        "execute store result score #t_still hp run data get entity @e[tag=t_still,limit=1] Health 10",
+        "execute store success score #e_still ok store result score #e_still r run damage @e[tag=e_still,limit=1] 7.5 probe:still",
+        "execute store result score #e_still hp run data get entity @e[tag=e_still,limit=1] Health 10",
+        "execute store success score #s_still ok store result score #s_still r run damage @e[tag=s_still,limit=1] 1 probe:still",
+        "execute store success score #s2_still ok store result score #s2_still r run damage @e[tag=s_still,limit=1] 1 probe:still",
+        "execute store success score #s_still here if entity @e[tag=s_still,limit=1]",
+        "execute store success score #t_shot ok store result score #t_shot r run damage @e[tag=t_shot,limit=1] 7.5 probe:shot",
+        "execute store result score #t_shot hp run data get entity @e[tag=t_shot,limit=1] Health 10",
+        "execute store success score #e_shot ok store result score #e_shot r run damage @e[tag=e_shot,limit=1] 7.5 probe:shot",
+        "execute store result score #e_shot hp run data get entity @e[tag=e_shot,limit=1] Health 10",
+        "execute store success score #s_shot ok store result score #s_shot r run damage @e[tag=s_shot,limit=1] 1 probe:shot",
+        "execute store success score #s2_shot ok store result score #s2_shot r run damage @e[tag=s_shot,limit=1] 1 probe:shot",
+        "execute store success score #s_shot here if entity @e[tag=s_shot,limit=1]",
+        "execute store success score #t_punch ok store result score #t_punch r run damage @e[tag=t_punch,limit=1] 7.5 probe:punch",
+        "execute store result score #t_punch hp run data get entity @e[tag=t_punch,limit=1] Health 10",
+        "execute store success score #e_punch ok store result score #e_punch r run damage @e[tag=e_punch,limit=1] 7.5 probe:punch",
+        "execute store result score #e_punch hp run data get entity @e[tag=e_punch,limit=1] Health 10",
+        "execute store success score #s_punch ok store result score #s_punch r run damage @e[tag=s_punch,limit=1] 1 probe:punch",
+        "execute store success score #s2_punch ok store result score #s2_punch r run damage @e[tag=s_punch,limit=1] 1 probe:punch",
+        "execute store success score #s_punch here if entity @e[tag=s_punch,limit=1]",
+        "execute store success score #t_sting ok store result score #t_sting r run damage @e[tag=t_sting,limit=1] 7.5 minecraft:sting",
+        "execute store result score #t_sting hp run data get entity @e[tag=t_sting,limit=1] Health 10",
+        "execute store success score #e_sting ok store result score #e_sting r run damage @e[tag=e_sting,limit=1] 7.5 minecraft:sting",
+        "execute store result score #e_sting hp run data get entity @e[tag=e_sting,limit=1] Health 10",
+        "execute store success score #s_sting ok store result score #s_sting r run damage @e[tag=s_sting,limit=1] 1 minecraft:sting",
+        "execute store success score #s2_sting ok store result score #s2_sting r run damage @e[tag=s_sting,limit=1] 1 minecraft:sting",
+        "execute store success score #s_sting here if entity @e[tag=s_sting,limit=1]",
+        "execute store success score #t_spit ok store result score #t_spit r run damage @e[tag=t_spit,limit=1] 7.5 minecraft:spit",
+        "execute store result score #t_spit hp run data get entity @e[tag=t_spit,limit=1] Health 10",
+        "execute store success score #e_spit ok store result score #e_spit r run damage @e[tag=e_spit,limit=1] 7.5 minecraft:spit",
+        "execute store result score #e_spit hp run data get entity @e[tag=e_spit,limit=1] Health 10",
+        "execute store success score #s_spit ok store result score #s_spit r run damage @e[tag=s_spit,limit=1] 1 minecraft:spit",
+        "execute store success score #s2_spit ok store result score #s2_spit r run damage @e[tag=s_spit,limit=1] 1 minecraft:spit",
+        "execute store success score #s_spit here if entity @e[tag=s_spit,limit=1]",
+        "execute store success score #q_multi0 ok store result score #q_multi0 r run damage @e[tag=q_multi,limit=1] 2 probe:multi",
+        "execute store result score #q_multi0 hp run data get entity @e[tag=q_multi,limit=1] Health 10",
+        "execute store success score #q_multi1 ok store result score #q_multi1 r run damage @e[tag=q_multi,limit=1] 2 probe:multi",
+        "execute store result score #q_multi1 hp run data get entity @e[tag=q_multi,limit=1] Health 10",
+        "execute store success score #q_multi2 ok store result score #q_multi2 r run damage @e[tag=q_multi,limit=1] 2 probe:multi",
+        "execute store result score #q_multi2 hp run data get entity @e[tag=q_multi,limit=1] Health 10",
+        "execute store success score #q_multi_armor0 ok store result score #q_multi_armor0 r run damage @e[tag=q_multi_armor,limit=1] 2 probe:multi_armor",
+        "execute store result score #q_multi_armor0 hp run data get entity @e[tag=q_multi_armor,limit=1] Health 10",
+        "execute store success score #q_multi_armor1 ok store result score #q_multi_armor1 r run damage @e[tag=q_multi_armor,limit=1] 2 probe:multi_armor",
+        "execute store result score #q_multi_armor1 hp run data get entity @e[tag=q_multi_armor,limit=1] Health 10",
+        "execute store success score #q_multi_armor2 ok store result score #q_multi_armor2 r run damage @e[tag=q_multi_armor,limit=1] 5 probe:multi_armor",
+        "execute store result score #q_multi_armor2 hp run data get entity @e[tag=q_multi_armor,limit=1] Health 10",
+        "execute store success score #q_after0 ok store result score #q_after0 r run damage @e[tag=q_after,limit=1] 5 magic",
+        "execute store result score #q_after0 hp run data get entity @e[tag=q_after,limit=1] Health 10",
+        "execute store success score #q_after1 ok store result score #q_after1 r run damage @e[tag=q_after,limit=1] 2 probe:multi",
+        "execute store result score #q_after1 hp run data get entity @e[tag=q_after,limit=1] Health 10",
+        "execute store success score #q_after2 ok store result score #q_after2 r run damage @e[tag=q_after,limit=1] 4 magic",
+        "execute store result score #q_after2 hp run data get entity @e[tag=q_after,limit=1] Health 10",
+        "execute store success score #q_after3 ok store result score #q_after3 r run damage @e[tag=q_after,limit=1] 4 magic",
+        "execute store result score #q_after3 hp run data get entity @e[tag=q_after,limit=1] Health 10",
+        "execute store success score #q_before0 ok store result score #q_before0 r run damage @e[tag=q_before,limit=1] 2 probe:multi",
+        "execute store result score #q_before0 hp run data get entity @e[tag=q_before,limit=1] Health 10",
+        "execute store success score #q_before1 ok store result score #q_before1 r run damage @e[tag=q_before,limit=1] 2 magic",
+        "execute store result score #q_before1 hp run data get entity @e[tag=q_before,limit=1] Health 10",
+        "execute store success score #q_before2 ok store result score #q_before2 r run damage @e[tag=q_before,limit=1] 5 magic",
+        "execute store result score #q_before2 hp run data get entity @e[tag=q_before,limit=1] Health 10",
+        "execute store success score #q_sting0 ok store result score #q_sting0 r run damage @e[tag=q_sting,limit=1] 2 sting",
+        "execute store result score #q_sting0 hp run data get entity @e[tag=q_sting,limit=1] Health 10",
+        "execute store success score #q_sting1 ok store result score #q_sting1 r run damage @e[tag=q_sting,limit=1] 2 sting",
+        "execute store result score #q_sting1 hp run data get entity @e[tag=q_sting,limit=1] Health 10",
+        "execute store success score #q_plain0 ok store result score #q_plain0 r run damage @e[tag=q_plain,limit=1] 2 probe:plain",
+        "execute store result score #q_plain0 hp run data get entity @e[tag=q_plain,limit=1] Health 10",
+        "execute store success score #q_plain1 ok store result score #q_plain1 r run damage @e[tag=q_plain,limit=1] 2 probe:plain",
+        "execute store result score #q_plain1 hp run data get entity @e[tag=q_plain,limit=1] Health 10",
+        "execute store success score #q_plain2 ok store result score #q_plain2 r run damage @e[tag=q_plain,limit=1] 5 probe:plain",
+        "execute store result score #q_plain2 hp run data get entity @e[tag=q_plain,limit=1] Health 10",
+        "execute store success score #c_resist0 ok store result score #c_resist0 r run damage @e[tag=c_resist,limit=1] 5 probe:multi",
+        "execute store result score #c_resist0 hp run data get entity @e[tag=c_resist,limit=1] Health 10",
+        "execute store success score #c_resist1 ok store result score #c_resist1 r run damage @e[tag=c_resist,limit=1] 5 probe:multi",
+        "execute store result score #c_resist1 hp run data get entity @e[tag=c_resist,limit=1] Health 10",
+        "execute store success score #inv_pierce ok store result score #inv_pierce r run damage @e[tag=inv_pierce,limit=1] 3 probe:pierce",
+        "execute store result score #inv_pierce hp run data get entity @e[tag=inv_pierce,limit=1] Health 10",
+        "execute store success score #inv_absolute ok store result score #inv_absolute r run damage @e[tag=inv_absolute,limit=1] 3 probe:absolute",
+        "execute store result score #inv_absolute hp run data get entity @e[tag=inv_absolute,limit=1] Health 10",
+        "execute store success score #late0 ok store result score #late0 r run damage @e[tag=late,limit=1] 2 magic",
+        "scoreboard players set #kb_plain here 0",
+        "execute store result score #kb_plain_x hp run data get entity @e[tag=kb_plain,limit=1] Pos[0] 100",
+        "execute store success score #kb_plain ok store result score #kb_plain r run damage @e[tag=kb_plain,limit=1] 1 probe:plain by @e[tag=src_plain,limit=1]",
+        "scoreboard players set #kb_still here 0",
+        "execute store result score #kb_still_x hp run data get entity @e[tag=kb_still,limit=1] Pos[0] 100",
+        "execute store success score #kb_still ok store result score #kb_still r run damage @e[tag=kb_still,limit=1] 1 probe:still by @e[tag=src_still,limit=1]",
+        "scoreboard players set #kb_boom here 0",
+        "execute store result score #kb_boom_x hp run data get entity @e[tag=kb_boom,limit=1] Pos[0] 100",
+        "execute store success score #kb_boom ok store result score #kb_boom r run damage @e[tag=kb_boom,limit=1] 1 probe:boom by @e[tag=src_boom,limit=1]"
+      ],
+      "probe:late1": [
+        "execute store success score #late1 ok store result score #late1 r run damage @e[tag=late,limit=1] 1 probe:multi",
+        "execute store result score #late1 hp run data get entity @e[tag=late,limit=1] Health 10"
+      ],
+      "probe:late2": [
+        "execute store success score #late2 ok store result score #late2 r run damage @e[tag=late,limit=1] 1 magic",
+        "execute store success score #late3 ok store result score #late3 r run damage @e[tag=late,limit=1] 2 magic",
+        "execute store result score #late3 hp run data get entity @e[tag=late,limit=1] Health 10"
+      ],
+      "probe:moved": [
+        "execute store result score #kb_plain_y hp run data get entity @e[tag=kb_plain,limit=1] Pos[0] 100",
+        "scoreboard players operation #kb_plain_x hp -= #kb_plain_y hp",
+        "execute if score #kb_plain_x hp matches 25.. run scoreboard players set #kb_plain here 1",
+        "scoreboard players reset #kb_plain_x hp",
+        "scoreboard players reset #kb_plain_y hp",
+        "execute store result score #kb_still_y hp run data get entity @e[tag=kb_still,limit=1] Pos[0] 100",
+        "scoreboard players operation #kb_still_x hp -= #kb_still_y hp",
+        "execute if score #kb_still_x hp matches 25.. run scoreboard players set #kb_still here 1",
+        "scoreboard players reset #kb_still_x hp",
+        "scoreboard players reset #kb_still_y hp",
+        "execute store result score #kb_boom_y hp run data get entity @e[tag=kb_boom,limit=1] Pos[0] 100",
+        "scoreboard players operation #kb_boom_x hp -= #kb_boom_y hp",
+        "execute if score #kb_boom_x hp matches 25.. run scoreboard players set #kb_boom here 1",
+        "scoreboard players reset #kb_boom_x hp",
+        "scoreboard players reset #kb_boom_y hp"
+      ],
+      "probe:r/cool": [
+        "scoreboard players add #cur tag 1"
+      ],
+      "probe:r/notfire": [
+        "scoreboard players add #cur tag 2"
+      ],
+      "probe:r/both": [
+        "scoreboard players add #cur tag 4"
+      ],
+      "probe:r/special": [
+        "scoreboard players add #cur tag 8"
+      ],
+      "probe:r/type": [
+        "scoreboard players add #cur tag 16"
+      ],
+      "probe:r/list": [
+        "scoreboard players add #cur tag 32"
+      ],
+      "probe:r/fall": [
+        "scoreboard players add #cur tag 64"
+      ],
+      "probe:r/fire": [
+        "scoreboard players add #cur tag 128"
+      ],
+      "probe:r/boom": [
+        "scoreboard players add #cur tag 256"
+      ],
+      "probe:r/h_cool": [
+        "scoreboard players add #cur tag 512"
+      ],
+      "probe:r/h_special": [
+        "scoreboard players add #cur tag 1024"
+      ],
+      "probe:r/k_cool": [
+        "scoreboard players add #cur tag 2048"
+      ],
+      "probe:r/min8": [
+        "scoreboard players add #cur num 1"
+      ],
+      "probe:r/max5": [
+        "scoreboard players add #cur num 2"
+      ],
+      "probe:r/exact6": [
+        "scoreboard players add #cur num 4"
+      ],
+      "probe:r/exact9": [
+        "scoreboard players add #cur num 8"
+      ],
+      "probe:r/exact4": [
+        "scoreboard players add #cur num 16"
+      ],
+      "probe:r/h_min5": [
+        "scoreboard players add #cur num 32"
+      ],
+      "probe:r/h_exact2": [
+        "scoreboard players add #cur num 64"
+      ],
+      "probe:begin": [
+        "advancement revoke @a everything",
+        "scoreboard players set #cur tag 0",
+        "scoreboard players set #cur num 0"
+      ],
+      "probe:c/easy_never": [
+        "function probe:begin",
+        "execute store success score #easy_never ok store result score #easy_never r run damage P0 6 probe:multi_armor by @e[tag=m0,limit=1]",
+        "scoreboard players operation #easy_never tag = #cur tag",
+        "scoreboard players operation #easy_never num = #cur num",
+        "execute store result score #easy_never hp run data get entity P0 Health 10"
+      ],
+      "probe:c/easy_always": [
+        "function probe:begin",
+        "execute store success score #easy_always ok store result score #easy_always r run damage P1 6 probe:boom",
+        "scoreboard players operation #easy_always tag = #cur tag",
+        "scoreboard players operation #easy_always num = #cur num",
+        "execute store result score #easy_always hp run data get entity P1 Health 10"
+      ],
+      "probe:c/easy_mob": [
+        "function probe:begin",
+        "execute store success score #easy_mob ok store result score #easy_mob r run damage P2 6 probe:plain by @e[tag=m2,limit=1]",
+        "scoreboard players operation #easy_mob tag = #cur tag",
+        "scoreboard players operation #easy_mob num = #cur num",
+        "execute store result score #easy_mob hp run data get entity P2 Health 10"
+      ],
+      "probe:c/easy_spit": [
+        "function probe:begin",
+        "execute store success score #easy_spit ok store result score #easy_spit r run damage P3 6 spit",
+        "scoreboard players operation #easy_spit tag = #cur tag",
+        "scoreboard players operation #easy_spit num = #cur num",
+        "execute store result score #easy_spit hp run data get entity P3 Health 10"
+      ],
+      "probe:c/hard_never": [
+        "function probe:begin",
+        "execute store success score #hard_never ok store result score #hard_never r run damage P0 6 probe:multi_armor by @e[tag=m0,limit=1]",
+        "scoreboard players operation #hard_never tag = #cur tag",
+        "scoreboard players operation #hard_never num = #cur num",
+        "execute store result score #hard_never hp run data get entity P0 Health 10"
+      ],
+      "probe:c/hard_always": [
+        "function probe:begin",
+        "execute store success score #hard_always ok store result score #hard_always r run damage P1 6 probe:boom",
+        "scoreboard players operation #hard_always tag = #cur tag",
+        "scoreboard players operation #hard_always num = #cur num",
+        "execute store result score #hard_always hp run data get entity P1 Health 10"
+      ],
+      "probe:c/hard_mob": [
+        "function probe:begin",
+        "execute store success score #hard_mob ok store result score #hard_mob r run damage P2 6 probe:plain by @e[tag=m2,limit=1]",
+        "scoreboard players operation #hard_mob tag = #cur tag",
+        "scoreboard players operation #hard_mob num = #cur num",
+        "execute store result score #hard_mob hp run data get entity P2 Health 10"
+      ],
+      "probe:c/hard_spit": [
+        "function probe:begin",
+        "execute store success score #hard_spit ok store result score #hard_spit r run damage P3 6 spit",
+        "scoreboard players operation #hard_spit tag = #cur tag",
+        "scoreboard players operation #hard_spit num = #cur num",
+        "execute store result score #hard_spit hp run data get entity P3 Health 10"
+      ],
+      "probe:c/peaceful_never": [
+        "function probe:begin",
+        "execute store success score #peaceful_never ok store result score #peaceful_never r run damage P0 6 probe:multi_armor by @e[tag=m0,limit=1]",
+        "scoreboard players operation #peaceful_never tag = #cur tag",
+        "scoreboard players operation #peaceful_never num = #cur num",
+        "execute store result score #peaceful_never hp run data get entity P0 Health 10"
+      ],
+      "probe:c/peaceful_always": [
+        "function probe:begin",
+        "execute store success score #peaceful_always ok store result score #peaceful_always r run damage P1 6 probe:boom",
+        "scoreboard players operation #peaceful_always tag = #cur tag",
+        "scoreboard players operation #peaceful_always num = #cur num",
+        "execute store result score #peaceful_always hp run data get entity P1 Health 10"
+      ],
+      "probe:c/peaceful_mob": [
+        "function probe:begin",
+        "execute store success score #peaceful_mob ok store result score #peaceful_mob r run damage P2 6 probe:plain by @e[tag=m2,limit=1]",
+        "scoreboard players operation #peaceful_mob tag = #cur tag",
+        "scoreboard players operation #peaceful_mob num = #cur num",
+        "execute store result score #peaceful_mob hp run data get entity P2 Health 10"
+      ],
+      "probe:c/peaceful_spit": [
+        "function probe:begin",
+        "execute store success score #peaceful_spit ok store result score #peaceful_spit r run damage P3 6 spit",
+        "scoreboard players operation #peaceful_spit tag = #cur tag",
+        "scoreboard players operation #peaceful_spit num = #cur num",
+        "execute store result score #peaceful_spit hp run data get entity P3 Health 10"
+      ],
+      "probe:c/shot_never": [
+        "function probe:begin",
+        "execute store success score #shot_never ok store result score #shot_never r run damage P0 6 probe:pierce by @e[tag=m0,limit=1]",
+        "scoreboard players operation #shot_never tag = #cur tag",
+        "scoreboard players operation #shot_never num = #cur num",
+        "execute store result score #shot_never hp run data get entity P0 Health 10"
+      ],
+      "probe:c/shot": [
+        "function probe:begin",
+        "execute store success score #shot ok store result score #shot r run damage P1 6 probe:shot by @e[tag=m1,limit=1]",
+        "scoreboard players operation #shot tag = #cur tag",
+        "scoreboard players operation #shot num = #cur num",
+        "execute store result score #shot hp run data get entity P1 Health 10"
+      ],
+      "probe:c/boom_mob": [
+        "function probe:begin",
+        "execute store success score #boom_mob ok store result score #boom_mob r run damage P2 6 probe:boom by @e[tag=m2,limit=1]",
+        "scoreboard players operation #boom_mob tag = #cur tag",
+        "scoreboard players operation #boom_mob num = #cur num",
+        "execute store result score #boom_mob hp run data get entity P2 Health 10"
+      ],
+      "probe:c/by_player": [
+        "function probe:begin",
+        "execute store success score #by_player ok store result score #by_player r run damage P3 6 probe:plain by P0",
+        "scoreboard players operation #by_player tag = #cur tag",
+        "scoreboard players operation #by_player num = #cur num",
+        "execute store result score #by_player hp run data get entity P3 Health 10"
+      ],
+      "probe:c/armor": [
+        "function probe:begin",
+        "execute store success score #armor ok store result score #armor r run damage P0 9 probe:plain",
+        "scoreboard players operation #armor tag = #cur tag",
+        "scoreboard players operation #armor num = #cur num",
+        "execute store result score #armor hp run data get entity P0 Health 10"
+      ],
+      "probe:c/armor_again": [
+        "function probe:begin",
+        "execute store success score #armor_again ok store result score #armor_again r run damage P0 9 probe:multi_armor",
+        "scoreboard players operation #armor_again tag = #cur tag",
+        "scoreboard players operation #armor_again num = #cur num",
+        "execute store result score #armor_again hp run data get entity P0 Health 10"
+      ],
+      "probe:c/helmet": [
+        "function probe:begin",
+        "execute store success score #helmet ok store result score #helmet r run damage P1 9 probe:helmet",
+        "scoreboard players operation #helmet tag = #cur tag",
+        "scoreboard players operation #helmet num = #cur num",
+        "execute store result score #helmet hp run data get entity P1 Health 10"
+      ],
+      "probe:c/creative_no": [
+        "function probe:begin",
+        "execute store success score #creative_no ok store result score #creative_no r run damage P2 3 probe:pierce",
+        "scoreboard players operation #creative_no tag = #cur tag",
+        "scoreboard players operation #creative_no num = #cur num",
+        "execute store result score #creative_no hp run data get entity P2 Health 10"
+      ],
+      "probe:c/creative_yes": [
+        "function probe:begin",
+        "execute store success score #creative_yes ok store result score #creative_yes r run damage P2 3 probe:absolute",
+        "scoreboard players operation #creative_yes tag = #cur tag",
+        "scoreboard players operation #creative_yes num = #cur num",
+        "execute store result score #creative_yes hp run data get entity P2 Health 10"
+      ],
+      "probe:c/no_fall": [
+        "function probe:begin",
+        "execute store success score #no_fall ok store result score #no_fall r run damage P3 3 probe:fell",
+        "scoreboard players operation #no_fall tag = #cur tag",
+        "scoreboard players operation #no_fall num = #cur num",
+        "execute store result score #no_fall hp run data get entity P3 Health 10"
+      ],
+      "probe:c/zero": [
+        "function probe:begin",
+        "execute store success score #zero ok store result score #zero r run damage P3 0 probe:multi",
+        "scoreboard players operation #zero tag = #cur tag",
+        "scoreboard players operation #zero num = #cur num",
+        "execute store result score #zero hp run data get entity P3 Health 10"
+      ],
+      "probe:c/in_cooldown": [
+        "function probe:begin",
+        "execute store success score #in_cooldown ok store result score #in_cooldown r run damage P0 6 probe:pierce",
+        "scoreboard players operation #in_cooldown tag = #cur tag",
+        "scoreboard players operation #in_cooldown num = #cur num",
+        "execute store result score #in_cooldown hp run data get entity P0 Health 10"
+      ],
+      "probe:c/in_cooldown_more": [
+        "function probe:begin",
+        "execute store success score #in_cooldown_more ok store result score #in_cooldown_more r run damage P0 8 probe:pierce",
+        "scoreboard players operation #in_cooldown_more tag = #cur tag",
+        "scoreboard players operation #in_cooldown_more num = #cur num",
+        "execute store result score #in_cooldown_more hp run data get entity P0 Health 10"
+      ],
+      "probe:c/in_cooldown_less": [
+        "function probe:begin",
+        "execute store success score #in_cooldown_less ok store result score #in_cooldown_less r run damage P0 4 probe:pierce",
+        "scoreboard players operation #in_cooldown_less tag = #cur tag",
+        "scoreboard players operation #in_cooldown_less num = #cur num",
+        "execute store result score #in_cooldown_less hp run data get entity P0 Health 10"
+      ],
+      "probe:c/hurt_cool": [
+        "function probe:begin",
+        "execute store success score #hurt_cool ok store result score #hurt_cool r run damage @e[tag=v0,limit=1] 2 probe:multi by P1",
+        "scoreboard players operation #hurt_cool tag = #cur tag",
+        "scoreboard players operation #hurt_cool num = #cur num"
+      ],
+      "probe:c/hurt_cool2": [
+        "function probe:begin",
+        "execute store success score #hurt_cool2 ok store result score #hurt_cool2 r run damage @e[tag=v0,limit=1] 2 probe:multi by P1",
+        "scoreboard players operation #hurt_cool2 tag = #cur tag",
+        "scoreboard players operation #hurt_cool2 num = #cur num"
+      ],
+      "probe:c/hurt_magic": [
+        "function probe:begin",
+        "execute store success score #hurt_magic ok store result score #hurt_magic r run damage @e[tag=v1,limit=1] 5 magic by P1",
+        "scoreboard players operation #hurt_magic tag = #cur tag",
+        "scoreboard players operation #hurt_magic num = #cur num"
+      ],
+      "probe:c/kill_cool": [
+        "function probe:begin",
+        "execute store success score #kill_cool ok store result score #kill_cool r run damage @e[tag=v0,limit=1] 100 probe:multi by P1",
+        "scoreboard players operation #kill_cool tag = #cur tag",
+        "scoreboard players operation #kill_cool num = #cur num"
+      ],
+      "probe:c/kill_plain": [
+        "function probe:begin",
+        "execute store success score #kill_plain ok store result score #kill_plain r run damage @e[tag=v1,limit=1] 100 probe:plain by P1",
+        "scoreboard players operation #kill_plain tag = #cur tag",
+        "scoreboard players operation #kill_plain num = #cur num"
+      ]
+    },
+    "advancements": {
+      "probe:cool": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#minecraft:bypasses_cooldown",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/cool"
+        }
+      },
+      "probe:notfire": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#minecraft:is_fire",
+                      "expected": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/notfire"
+        }
+      },
+      "probe:both": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#minecraft:bypasses_armor",
+                      "expected": true
+                    },
+                    {
+                      "id": "#minecraft:bypasses_cooldown",
+                      "expected": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/both"
+        }
+      },
+      "probe:special": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#probe:special",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/special"
+        }
+      },
+      "probe:type": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "probe:plain",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/type"
+        }
+      },
+      "probe:list": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": [
+                        "probe:pierce",
+                        "probe:absolute"
+                      ],
+                      "expected": true
+                    },
+                    {
+                      "id": "probe:absolute",
+                      "expected": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/list"
+        }
+      },
+      "probe:fall": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#minecraft:is_fall",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/fall"
+        }
+      },
+      "probe:fire": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#minecraft:is_fire",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/fire"
+        }
+      },
+      "probe:boom": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#minecraft:is_explosion",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/boom"
+        }
+      },
+      "probe:h_cool": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:player_hurt_entity",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#minecraft:bypasses_cooldown",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/h_cool"
+        }
+      },
+      "probe:h_special": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:player_hurt_entity",
+            "conditions": {
+              "damage": {
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#probe:special",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/h_special"
+        }
+      },
+      "probe:k_cool": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:player_killed_entity",
+            "conditions": {
+              "killing_blow": {
+                "tags": [
+                  {
+                    "id": "#minecraft:bypasses_cooldown",
+                    "expected": true
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/k_cool"
+        }
+      },
+      "probe:min8": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "dealt": {
+                  "min": 8
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/min8"
+        }
+      },
+      "probe:max5": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "dealt": {
+                  "max": 5
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/max5"
+        }
+      },
+      "probe:exact6": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "dealt": 6
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/exact6"
+        }
+      },
+      "probe:exact9": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "dealt": 9.0
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/exact9"
+        }
+      },
+      "probe:exact4": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:entity_hurt_player",
+            "conditions": {
+              "damage": {
+                "dealt": 4
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/exact4"
+        }
+      },
+      "probe:h_min5": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:player_hurt_entity",
+            "conditions": {
+              "damage": {
+                "dealt": {
+                  "min": 5
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/h_min5"
+        }
+      },
+      "probe:h_exact2": {
+        "criteria": {
+          "c": {
+            "trigger": "minecraft:player_hurt_entity",
+            "conditions": {
+              "damage": {
+                "dealt": 2,
+                "type": {
+                  "tags": [
+                    {
+                      "id": "#minecraft:bypasses_armor",
+                      "expected": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "rewards": {
+          "function": "probe:r/h_exact2"
+        }
+      }
+    },
+    "damageTypes": {
+      "probe:multi": {
+        "message_id": "probe.multi",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:multi_armor": {
+        "message_id": "probe.multi_armor",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:plain": {
+        "message_id": "probe.plain",
+        "scaling": "when_caused_by_living_non_player",
+        "exhaustion": 0.0
+      },
+      "probe:pierce": {
+        "message_id": "probe.pierce",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:burn": {
+        "message_id": "probe.burn",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:burn_pierce": {
+        "message_id": "probe.burn_pierce",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:absolute": {
+        "message_id": "probe.absolute",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:pure": {
+        "message_id": "probe.pure",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:boom": {
+        "message_id": "probe.boom",
+        "scaling": "always",
+        "exhaustion": 0.0
+      },
+      "probe:helmet": {
+        "message_id": "probe.helmet",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:fell": {
+        "message_id": "probe.fell",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:still": {
+        "message_id": "probe.still",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "probe:shot": {
+        "message_id": "probe.shot",
+        "scaling": "when_caused_by_living_non_player",
+        "exhaustion": 0.0
+      },
+      "probe:punch": {
+        "message_id": "probe.punch",
+        "scaling": "never",
+        "exhaustion": 0.0
+      },
+      "minecraft:spit": {
+        "message_id": "mob",
+        "scaling": "always",
+        "exhaustion": 0.1
+      }
+    },
+    "damageTypeTags": {
+      "minecraft:bypasses_cooldown": {
+        "values": [
+          "probe:multi",
+          "probe:multi_armor",
+          "minecraft:sting"
+        ]
+      },
+      "minecraft:bypasses_armor": {
+        "values": [
+          "probe:multi",
+          "probe:pierce",
+          "probe:burn_pierce",
+          "probe:absolute",
+          "probe:pure",
+          "probe:fell"
+        ]
+      },
+      "minecraft:is_fire": {
+        "values": [
+          "probe:burn",
+          "probe:burn_pierce"
+        ]
+      },
+      "minecraft:bypasses_resistance": {
+        "values": [
+          "probe:absolute"
+        ]
+      },
+      "minecraft:bypasses_invulnerability": {
+        "values": [
+          "probe:absolute"
+        ]
+      },
+      "minecraft:bypasses_effects": {
+        "values": [
+          "probe:pure"
+        ]
+      },
+      "minecraft:is_explosion": {
+        "values": [
+          "probe:boom"
+        ]
+      },
+      "minecraft:no_knockback": {
+        "values": [
+          "probe:boom",
+          "probe:still"
+        ]
+      },
+      "minecraft:damages_helmet": {
+        "values": [
+          "probe:helmet"
+        ]
+      },
+      "minecraft:is_fall": {
+        "values": [
+          "probe:fell"
+        ]
+      },
+      "minecraft:is_projectile": {
+        "values": [
+          "probe:shot"
+        ]
+      },
+      "minecraft:always_kills_armor_stands": {
+        "values": [
+          "probe:shot"
+        ]
+      },
+      "minecraft:can_break_armor_stand": {
+        "values": [
+          "probe:punch"
+        ]
+      },
+      "probe:inner": {
+        "values": [
+          "probe:plain",
+          "minecraft:magic"
+        ]
+      },
+      "probe:special": {
+        "values": [
+          "#probe:inner",
+          {
+            "id": "probe:absent",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "run": "function probe:spawn"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "run": "function probe:hit"
+    },
+    {
+      "ticks": 4
+    },
+    {
+      "run": "function probe:moved"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:late1"
+    },
+    {
+      "ticks": 6
+    },
+    {
+      "run": "function probe:late2"
+    },
+    {
+      "run": "kill @e[type=!player]"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "summon armor_stand 10.5 -60 20.5 {Tags:[\"m0\"]}"
+    },
+    {
+      "run": "summon armor_stand 22.5 -60 20.5 {Tags:[\"m1\"]}"
+    },
+    {
+      "run": "summon armor_stand 34.5 -60 20.5 {Tags:[\"m2\"]}"
+    },
+    {
+      "run": "summon armor_stand 46.5 -60 20.5 {Tags:[\"m3\"]}"
+    },
+    {
+      "run": "gamemode survival @a"
+    },
+    {
+      "run": "effect clear @a"
+    },
+    {
+      "run": "difficulty easy"
+    },
+    {
+      "ticks": 70
+    },
+    {
+      "run": "effect give @a instant_health 1 5"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "tp P0 8.5 -60 20.5"
+    },
+    {
+      "run": "tp P1 20.5 -60 20.5"
+    },
+    {
+      "run": "tp P2 32.5 -60 20.5"
+    },
+    {
+      "run": "tp P3 44.5 -60 20.5"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:c/easy_never"
+    },
+    {
+      "run": "function probe:c/easy_always"
+    },
+    {
+      "run": "function probe:c/easy_mob"
+    },
+    {
+      "run": "function probe:c/easy_spit"
+    },
+    {
+      "run": "difficulty hard"
+    },
+    {
+      "ticks": 25
+    },
+    {
+      "run": "effect give @a instant_health 1 5"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "tp P0 8.5 -60 20.5"
+    },
+    {
+      "run": "tp P1 20.5 -60 20.5"
+    },
+    {
+      "run": "tp P2 32.5 -60 20.5"
+    },
+    {
+      "run": "tp P3 44.5 -60 20.5"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:c/hard_never"
+    },
+    {
+      "run": "function probe:c/hard_always"
+    },
+    {
+      "run": "function probe:c/hard_mob"
+    },
+    {
+      "run": "function probe:c/hard_spit"
+    },
+    {
+      "run": "difficulty peaceful"
+    },
+    {
+      "ticks": 25
+    },
+    {
+      "run": "effect give @a instant_health 1 5"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "tp P0 8.5 -60 20.5"
+    },
+    {
+      "run": "tp P1 20.5 -60 20.5"
+    },
+    {
+      "run": "tp P2 32.5 -60 20.5"
+    },
+    {
+      "run": "tp P3 44.5 -60 20.5"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:c/peaceful_never"
+    },
+    {
+      "run": "function probe:c/peaceful_always"
+    },
+    {
+      "run": "function probe:c/peaceful_mob"
+    },
+    {
+      "run": "function probe:c/peaceful_spit"
+    },
+    {
+      "run": "difficulty hard"
+    },
+    {
+      "ticks": 25
+    },
+    {
+      "run": "effect give @a instant_health 1 5"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "tp P0 8.5 -60 20.5"
+    },
+    {
+      "run": "tp P1 20.5 -60 20.5"
+    },
+    {
+      "run": "tp P2 32.5 -60 20.5"
+    },
+    {
+      "run": "tp P3 44.5 -60 20.5"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:c/shot_never"
+    },
+    {
+      "run": "function probe:c/shot"
+    },
+    {
+      "run": "function probe:c/boom_mob"
+    },
+    {
+      "run": "function probe:c/by_player"
+    },
+    {
+      "run": "difficulty normal"
+    },
+    {
+      "ticks": 25
+    },
+    {
+      "run": "effect give @a instant_health 1 5"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "tp P0 8.5 -60 20.5"
+    },
+    {
+      "run": "tp P1 20.5 -60 20.5"
+    },
+    {
+      "run": "tp P2 32.5 -60 20.5"
+    },
+    {
+      "run": "tp P3 44.5 -60 20.5"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "item replace entity P0 armor.head with diamond_helmet"
+    },
+    {
+      "run": "item replace entity P1 armor.head with diamond_helmet"
+    },
+    {
+      "run": "item replace entity P0 armor.chest with diamond_chestplate"
+    },
+    {
+      "run": "item replace entity P1 armor.chest with diamond_chestplate"
+    },
+    {
+      "run": "item replace entity P0 armor.legs with diamond_leggings"
+    },
+    {
+      "run": "item replace entity P1 armor.legs with diamond_leggings"
+    },
+    {
+      "run": "item replace entity P0 armor.feet with diamond_boots"
+    },
+    {
+      "run": "item replace entity P1 armor.feet with diamond_boots"
+    },
+    {
+      "run": "gamemode creative P2"
+    },
+    {
+      "run": "gamerule fall_damage false"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:c/armor"
+    },
+    {
+      "run": "function probe:c/armor_again"
+    },
+    {
+      "run": "function probe:c/helmet"
+    },
+    {
+      "run": "function probe:c/creative_no"
+    },
+    {
+      "run": "function probe:c/creative_yes"
+    },
+    {
+      "run": "function probe:c/no_fall"
+    },
+    {
+      "run": "function probe:c/zero"
+    },
+    {
+      "run": "gamerule fall_damage true"
+    },
+    {
+      "run": "clear @a"
+    },
+    {
+      "run": "gamemode survival @a"
+    },
+    {
+      "run": "difficulty normal"
+    },
+    {
+      "ticks": 25
+    },
+    {
+      "run": "effect give @a instant_health 1 5"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "tp P0 8.5 -60 20.5"
+    },
+    {
+      "run": "tp P1 20.5 -60 20.5"
+    },
+    {
+      "run": "tp P2 32.5 -60 20.5"
+    },
+    {
+      "run": "tp P3 44.5 -60 20.5"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:c/in_cooldown"
+    },
+    {
+      "run": "function probe:c/in_cooldown_more"
+    },
+    {
+      "run": "function probe:c/in_cooldown_less"
+    },
+    {
+      "run": "summon cow 8.5 -60 30.5 {Tags:[\"v0\"],NoAI:1b}"
+    },
+    {
+      "run": "summon cow 20.5 -60 30.5 {Tags:[\"v1\"],NoAI:1b}"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:c/hurt_cool"
+    },
+    {
+      "run": "function probe:c/hurt_cool2"
+    },
+    {
+      "run": "function probe:c/hurt_magic"
+    },
+    {
+      "run": "function probe:c/kill_cool"
+    },
+    {
+      "run": "function probe:c/kill_plain"
+    },
+    {
+      "run": "difficulty normal"
+    },
+    {
+      "ticks": 25
+    },
+    {
+      "run": "effect give @a instant_health 1 5"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "tp P0 8.5 -60 20.5"
+    },
+    {
+      "run": "tp P1 20.5 -60 20.5"
+    },
+    {
+      "run": "tp P2 32.5 -60 20.5"
+    },
+    {
+      "run": "tp P3 44.5 -60 20.5"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:begin"
+    },
+    {
+      "run": "tp P1 20.5 -52 20.5"
+    },
+    {
+      "ticks": 30
+    },
+    {
+      "run": "scoreboard players operation #natural_fall tag = #cur tag"
+    },
+    {
+      "run": "function probe:begin"
+    },
+    {
+      "run": "setblock 32 -61 20 magma_block"
+    },
+    {
+      "ticks": 25
+    },
+    {
+      "run": "scoreboard players operation #natural_magma tag = #cur tag"
+    },
+    {
+      "run": "setblock 32 -61 20 stone"
+    },
+    {
+      "run": "scoreboard players reset #cur"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "ok",
+      "r",
+      "hp",
+      "here",
+      "tag",
+      "num"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.ok",
+    "scores.r",
+    "scores.hp",
+    "scores.here",
+    "scores.tag",
+    "scores.num"
+  ]
+}

@@ -465,6 +465,8 @@ BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・
 
 `registryTags.entity_type` は、変換元の Java 版で解決したエンティティ種別タグを、タグ ID から種別 ID の配列への対応として持つ。変換器が有効順にバニラと `data/<namespace>/tags/entity_type(s)/` を読み、`replace`、任意参照、入れ子を解決する。種別タグの表を作れなかった出力や、このフィールドがない旧出力で `type=#タグ` を評価すると失敗する。表に存在しないタグは空集合として照合する。複数の Java 種別が同じ BE ID になる場合は、その候補間でセレクタの結果が一致する場合に選択を確定する。
 
+`damageTypes`（#1207）は、データパックが定義したか性質を変えたダメージ種別を、種別 ID から BE の原因と補正（`DamageType`）への対応として持つ。変換器の `damage-types.ts` が、バニラとパックの `damage_type`・`tags/damage_type` を有効順に重ね、中核の `packDamageType` で選ぶ。`registryTags.damage_type` には、進捗の条件が参照するタグだけを入れる。`damage` で与えた種別と量（難易度の補正後、防具の前）はホストが進捗のイベントに渡す。ゲーム自身が与えるダメージの種別は、BE の原因と攻撃者から選ぶ近似で、Java とは比べていない（未確認、#2035）。
+
 `registryTags.block`（#1275）は、`execute if|unless block <位置> #<タグ>` が参照するブロックタグだけを、タグ ID から Java のブロック ID の配列への対応として持つ。変換器の `block-tags.ts` が、変換元の Java 版の `server.jar` と有効パックの `tags/block(s)/` から解決する。ランタイムは BE のブロックを Java の候補へ逆引きし、候補がすべてタグの中なら一致、すべて外なら不一致、分かれるなら失敗とする（`unless` でも成立しない）。逆引きの表には、参照するタグのブロックに対応する行だけを足す。このフィールドにないタグの条件は `unsupported block tag` で失敗する。Java 1.21.2 より前のワールドでは、読み込まれないタグを Java と同じく空の配列で持つ。
 
 ### 座標ごとに覚える向き（#1341）

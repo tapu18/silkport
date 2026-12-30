@@ -127,6 +127,34 @@ async function mobs() {
   clear();
 }
 
+/** Hits that ignore the cooldown, and what they leave of it for the next hit (#1207). */
+async function bypass() {
+  const {override, entityAttack, magic} = EntityDamageCause, out: Record<string, unknown> = {};
+  const sequences: Record<string, [EntityDamageCause, number][]> = {
+    overrideFirst: [[override, 2], [magic, 2], [magic, 5]], overrideLower: [[magic, 5], [override, 2], [magic, 4], [magic, 7]], overrideHigher: [[magic, 2], [override, 5], [magic, 4], [magic, 7]],
+    armored: [[entityAttack, 10], [override, 10]],
+  };
+  for (const [name, steps] of Object.entries(sequences)) {
+    const mob = spawn("husk");
+    if (name === "armored") armor(mob);
+    await ticks(2);
+    const worn = mob.getComponent("minecraft:equippable");
+    out[name] = {hits: steps.map(([cause, amount]) => hurt(mob, amount, {cause})), armor: worn?.totalArmor, toughness: worn?.totalToughness};
+  }
+  // Whether the hit starts the cooldown again.
+  for (const cause of [override, magic]) {
+    const mob = spawn("husk");
+    await ticks(2);
+    const first = hurt(mob, 2, {cause: magic});
+    await ticks(6);
+    const second = hurt(mob, cause === magic ? 3 : 1, {cause});
+    await ticks(6);
+    out[`restart ${cause}`] = [first, second, hurt(mob, 2, {cause: magic})];
+  }
+  clear();
+  emit("bypass", out);
+}
+
 async function knockback() {
   const out: Record<string, unknown> = {};
   for (const cause of causes) {
@@ -241,6 +269,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   if (id !== "je2be:damage_probe") return;
   const run = async (name: string, part: () => Promise<void>) => { try { await part(); } catch (error) { emit(`${name} failed`, String(error)); } };
   await run("mobs", mobs);
+  await run("bypass", bypass);
   // Difficulty is global, and peaceful removes the husks: players come last.
   await Promise.all([run("knockback", knockback), run("others", others)]);
   await run("details", details);

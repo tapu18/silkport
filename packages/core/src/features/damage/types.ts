@@ -10,6 +10,12 @@ export interface DamageType {
   substitute?: true;
   /** Difficulty scales the damage to players even without an attacker. */
   alwaysScales?: true;
+  /** Difficulty does not scale the damage, not even that of a mob. Only types of data packs. */
+  neverScales?: true;
+  /** The entity that hits is taken for a projectile. */
+  projectile?: true;
+  /** Hurts in full within the cooldown after a hit. Only types of data packs. */
+  bypassesCooldown?: true;
   /** An attacker or a position does not push the target. */
   noKnockback?: true;
   bypassesInvulnerability?: true;
@@ -22,7 +28,7 @@ const plain = "flyIntoWall";
 const substitute = {cause: plain, substitute: true} as const;
 const noKnockback = true, explosion = {cause: "entityExplosion", alwaysScales: true, noKnockback, armorStand: "explode"} as const;
 const beyond = {cause: "void", noKnockback, bypassesInvulnerability: true, armorStand: "remove"} as const;
-const projectile = {cause: "entityAttack"} as const, deadly = {...projectile, armorStand: "kill"} as const;
+const projectile = {cause: "entityAttack", projectile: true} as const, deadly = {...projectile, armorStand: "kill"} as const;
 
 const TYPES: Readonly<Record<string, DamageType>> = {
   arrow: deadly,
@@ -80,16 +86,41 @@ const TYPES: Readonly<Record<string, DamageType>> = {
   wither_skull: deadly,
 };
 
-/** Java types whose damage a projectile deals. */
-const projectiles = new Set(["arrow", "trident", "mob_projectile", "thrown", "spit", "wind_charge", "wither_skull"]);
 const name = (id: string) => id.replace(/^minecraft:/, "");
 
 /** Undefined for types of data packs. */
 export const damageType = (id: string): DamageType | undefined => Object.hasOwn(TYPES, name(id)) ? TYPES[name(id)] : undefined;
-export const isProjectileDamage = (id: string): boolean => projectiles.has(name(id));
 export const damageTypeIds: readonly string[] = Object.keys(TYPES).map(id => `minecraft:${id}`);
 
 export type Difficulty = "peaceful" | "easy" | "normal" | "hard";
+/** Causes whose damage armor does not reduce, and those that resistance does not either (poc/damage). */
+const pastArmor: ReadonlySet<string> = new Set(["flyIntoWall", "fireTick", "drowning", "magic", "freezing", "wither", "stalagmite", "fall", "sonicBoom"]);
+const pastResistance: ReadonlySet<string> = new Set(["void", "starve", "override", "selfDestruct"]);
+export const ignoresResistance = (cause: string): boolean => pastResistance.has(cause);
+export const ignoresArmor = (cause: string): boolean => pastArmor.has(cause) || ignoresResistance(cause);
+
+const naturalTypes: Readonly<Record<string, string>> = {
+  anvil: "falling_anvil", blockExplosion: "bad_respawn_point", campfire: "campfire", charging: "mob_attack", contact: "cactus", drowning: "drown",
+  entityExplosion: "explosion", fall: "fall", fallingBlock: "falling_block", fire: "in_fire", fireTick: "on_fire", fireworks: "fireworks",
+  flyIntoWall: "fly_into_wall", freezing: "freeze", lava: "lava", lightning: "lightning_bolt", maceSmash: "mace_smash", magma: "hot_floor", none: "generic",
+  ramAttack: "mob_attack_no_aggro", selfDestruct: "generic_kill", sonicBoom: "sonic_boom", soulCampfire: "campfire", stalactite: "falling_stalactite",
+  stalagmite: "stalagmite", starve: "starve", suffocation: "in_wall", temperature: "dry_out", thorns: "thorns", void: "out_of_world", wither: "wither",
+};
+const projectileTypes: Readonly<Record<string, string>> = {
+  arrow: "arrow", spectral_arrow: "arrow", trident: "trident", snowball: "thrown", egg: "thrown", ender_pearl: "thrown", fireball: "fireball",
+  small_fireball: "fireball", wither_skull: "wither_skull", llama_spit: "spit", wind_charge: "wind_charge", breeze_wind_charge: "wind_charge",
+};
+/**
+ * The Java type of damage that the game itself deals, as far as Bedrock's cause tells. A cause that stands for several
+ * types gives the most common one. `projectile` is the Java type of the entity that hit.
+ */
+export function naturalDamageType(cause: string, attacker?: "player" | "other", projectile?: string): string | undefined {
+  const type = cause === "entityAttack" ? attacker === "player" ? "player_attack" : "mob_attack"
+    : cause === "projectile" ? projectile && (projectileTypes[name(projectile)] ?? "mob_projectile")
+    : cause === "magic" ? attacker ? "indirect_magic" : "magic" : naturalTypes[cause];
+  return type && `minecraft:${type}`;
+}
+
 /** What a difficulty makes of damage to players. Both editions use the same formula. */
 export function scaleDamage(amount: number, difficulty: Difficulty): number {
   switch (difficulty) {
@@ -97,5 +128,14 @@ export function scaleDamage(amount: number, difficulty: Difficulty): number {
     case "easy": return Math.min(amount / 2 + 1, amount);
     case "normal": return amount;
     case "hard": return amount * 1.5;
+  }
+}
+/** The amount that `scaleDamage` turns into this one, or undefined when none does. */
+export function unscaleDamage(scaled: number, difficulty: Difficulty): number | undefined {
+  switch (difficulty) {
+    case "peaceful": return undefined;
+    case "easy": return scaled <= 2 ? scaled : (scaled - 1) * 2;
+    case "normal": return scaled;
+    case "hard": return scaled / 1.5;
   }
 }

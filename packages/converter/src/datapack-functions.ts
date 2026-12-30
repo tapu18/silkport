@@ -1,4 +1,5 @@
 import {
+  packTypeOf,
   boatSelectorWarnings, blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, placesLecterns, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
   type ArgumentValue, type CommandIR,
 } from "@je2be/core";
@@ -145,6 +146,7 @@ function judgeMacroLine(reader: PackReader, ir: CommandIR, blocks: ReturnType<ty
     diagnostics.push({...site, reason: approximationReason(terminal, error), error});
   }
   if (!rejection) diagnoseItemWrites(ir, site, diagnostics);
+  if (!rejection && packTypeOf(terminalOf(ir), ir.macro)) reader.collection.damageSites.push({...site, ir: terminalOf(ir)});
 }
 
 /** What a write into the stack of a dropped item (#1353) or a frame (#1417) does not keep or allow, and what a read of a whole item leaves out (#1497). */
@@ -239,7 +241,7 @@ function lineRejection({ rewrite, grammar }: PackReader, ir: CommandIR, placed: 
 }
 
 /** Differences of a supported terminal command, and what it needs from other packs, structures or BE. */
-function collectTerminal({ rewrite, grammar, nativeContext, collection: { diagnostics, lootSites } }: PackReader, draft: FunctionDraft, terminal: CommandIR, { text, indent }: FunctionLine, site: LineSite): void {
+function collectTerminal({ rewrite, grammar, nativeContext, collection: { diagnostics, lootSites, damageSites } }: PackReader, draft: FunctionDraft, terminal: CommandIR, { text, indent }: FunctionLine, site: LineSite): void {
   const { command } = terminal;
   const loot = lootCommandTable(terminal);
   if (loot !== undefined) lootSites.push({...site, id: loot, ...(command?.name === "data" && {block: true})});
@@ -251,6 +253,7 @@ function collectTerminal({ rewrite, grammar, nativeContext, collection: { diagno
       .filter(warning => command?.name !== "data" || warning.startsWith("mannequin "));
     for (const error of warnings) diagnostics.push({...site, reason: approximationReason(command?.name, error), error});
   }
+  if (packTypeOf(terminal)) damageSites.push({...site, ir: terminal});
   const lectern = lecternPlacement(command, grammar.textFormat);
   if (rewrite?.lecterns && placesLecterns(grammar.version) && lectern && !("reason" in lectern)) {
     for (const error of lectern.warnings) diagnostics.push({...site, reason: approximationReason("item", error), error});

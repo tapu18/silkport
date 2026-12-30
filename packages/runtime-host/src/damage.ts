@@ -1,7 +1,7 @@
-import { type EntityDamageCause, GameMode, ItemStack, system, world, type Entity, type Player, type Vector3 } from "@minecraft/server";
-import { damageType, isProjectileDamage, scaleDamage, type DamageRequest, type DamageType, type Difficulty, type ExecutionResult } from "@je2be/core/host";
+import { type EntityDamageCause, type EntityDamageSource, GameMode, ItemStack, system, world, type Entity, type Player, type Vector3 } from "@minecraft/server";
+import { armorFactor, damageType, defaultBase, ignoresArmor, ignoresResistance, javaEntityType, scaleDamage, unscaleDamage, type DamageRequest, type DamageType, type Difficulty, type ExecutionResult } from "@je2be/core/host";
 import { hasVirtualInvisibility } from "./entity-nbt.ts";
-import { isDying, markDying } from "./entity-state.ts";
+import { isDying, markDying, reachInvulnerable } from "./entity-state.ts";
 import { killEntity } from "./kill.ts";
 
 // Java's `damage` on Bedrock entities (#962). Measured on both sides by poc/damage: applyDamage gives Java's numbers for
@@ -9,15 +9,27 @@ import { killEntity } from "./kill.ts";
 
 /** Ticks after a hit in which only the part of a larger hit counts. The same in both editions. */
 const COOLDOWN = 10;
-const hits = new Map<string, {tick: number; amount: number}>();
+/** `ahead`: Bedrock adds up hits that ignored the cooldown, and would swallow later ones that Java lets through (poc/damage). */
+type Hit = {tick: number; amount: number; ahead?: boolean};
+const hits = new Map<string, Hit>();
 const recentHit = (entity: Entity) => {
   const hit = hits.get(entity.id);
   return hit && system.currentTick - hit.tick < COOLDOWN ? hit : undefined;
 };
 /** The hit seen while `applyDamage` runs. It returns true even for a hit that the cooldown absorbed, which raises no event. */
-let landed: {id: string; event?: {cancel: boolean}; full: boolean} | undefined;
+let landed: {id: string; event?: {cancel: boolean}; source?: EntityDamageSource; full: boolean} | undefined;
 /** Whether the hit an event reports comes from `damageEntity`. */
 export const hurtByCommand = (entity: Entity) => landed?.id === entity.id;
+
+/** What the last `damageEntity` did, for the advancements it achieves. `unseen`: Bedrock reports no such hit. */
+export interface CommandHit { victim: Entity; source: EntityDamageSource; type: string; dealt: number; unseen?: true }
+let commandHit: CommandHit | undefined;
+/** The hit since the last call. */
+export function takeCommandHit(): CommandHit | undefined {
+  const hit = commandHit;
+  commandHit = undefined;
+  return hit;
+}
 
 const isPlayer = (entity: Entity): entity is Player => entity.typeId === "minecraft:player";
 /** The pack's own types stand for Java entities that are not living, but Bedrock still gives them health. */
@@ -31,12 +43,23 @@ const immune: ExecutionResult = {success: false, error: "target is invulnerable 
 export function trackDamage(): void {
   world.beforeEvents.entityHurt.subscribe(event => {
     const {id} = event.hurtEntity, full = !recentHit(event.hurtEntity);
-    if (landed?.id === id) landed = {id, event, full};
+    if (landed?.id === id) landed = {id, event, source: event.damageSource, full};
     // `Invulnerable` has already cancelled the event here: its listener comes first (main.ts).
     if (full && !event.cancel) hits.set(id, {tick: system.currentTick, amount: event.damage});
   });
   world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { hits.delete(removedEntityId); });
 }
+
+/** The part of a hit that armor and resistance leave, for a cause that ignores both. Worn armor of mobs cannot be read. */
+function reduced(entity: Entity, cause: string, damage: number): number {
+  if (!ignoresArmor(cause)) {
+    const worn = entity.getComponent("minecraft:equippable");
+    damage *= armorFactor(damage, worn?.totalArmor ?? defaultBase(javaEntityType(entity.typeId), "armor") ?? 0, worn?.totalToughness ?? 0);
+  }
+  const resistance = ignoresResistance(cause) ? undefined : entity.getEffect("resistance");
+  return resistance ? damage * Math.max(0, 1 - 0.2 * (resistance.amplifier + 1)) : damage;
+}
+const fireproof = (entity: Entity) => entity.getEffect("fire_resistance") !== undefined || entity.hasComponent("minecraft:fire_immune");
 
 type Source = {direct?: Entity | undefined; causing?: Entity | undefined; from?: Vector3 | undefined};
 
@@ -52,38 +75,61 @@ const KNOCKBACK = 0.8;
 function hurtLiving(entity: Entity, type: DamageType, {type: id, amount}: DamageRequest, {direct, causing, from}: Source): ExecutionResult {
   const health = entity.getComponent("minecraft:health")!;
   if (health.currentValue <= 0 || isDying(entity.id)) return immune;
+  const last = recentHit(entity), player = isPlayer(entity);
   // Bedrock's entity attackers cannot be the pack's stand-ins, which it would take for mobs.
-  const attacker = causing && !causing.typeId.startsWith("je2be:") ? causing : undefined;
-  const projectile = isProjectileDamage(id) && direct?.getComponent("minecraft:projectile") ? direct : undefined;
-  if (isPlayer(entity)) {
-    // Bedrock scales the damage of a mob that attacks, but not explosions without one or the projectiles of a mob.
-    const mob = causing !== undefined && living(causing) && !isPlayer(causing);
-    if (type.alwaysScales ? !mob : mob && projectile) amount = scaleDamage(amount, world.getDifficulty().toLowerCase() as Difficulty);
-    if (amount === 0) return immune;
+  let attacker = causing && !causing.typeId.startsWith("je2be:") ? causing : undefined;
+  const projectile = type.projectile && direct?.getComponent("minecraft:projectile") ? direct : undefined;
+  // Bedrock scales the damage of a mob that attacks, but not explosions without one or the projectiles of a mob.
+  const mob = player && causing !== undefined && living(causing) && !isPlayer(causing);
+  const scaled = player && !type.neverScales && (type.alwaysScales || mob), level = world.getDifficulty().toLowerCase() as Difficulty;
+  const dealt = scaled ? scaleDamage(amount, level) : amount;
+  if (player) {
+    if (dealt === 0) return immune;
     if (untouchable(entity)) {
       if (!type.bypassesInvulnerability) return immune;
       // BDS refuses to hurt these players, whom Java's void damage reaches.
-      const last = recentHit(entity);
-      if (last && amount <= last.amount) return immune;
-      hits.set(entity.id, {tick: last?.tick ?? system.currentTick, amount});
-      health.setCurrentValue(Math.max(0, health.currentValue - (amount - (last?.amount ?? 0))));
+      const before = type.bypassesCooldown ? undefined : last;
+      if (before && dealt <= before.amount) return immune;
+      hits.set(entity.id, {tick: before?.tick ?? system.currentTick, amount: dealt});
+      health.setCurrentValue(Math.max(0, health.currentValue - reduced(entity, type.cause, dealt - (before?.amount ?? 0))));
+      commandHit = {victim: entity, source: {cause: type.cause as EntityDamageCause, ...(attacker && {damagingEntity: attacker})}, type: id, dealt, unseen: true};
       return succeed;
     }
   }
   // Java accepts this on mobs and changes nothing; BDS refuses it.
   if (amount === 0) {
-    if (recentHit(entity)) return immune;
+    if (last && !type.bypassesCooldown) return immune;
     hits.set(entity.id, {tick: system.currentTick, amount});
     return succeed;
   }
-  const velocity = entity.getVelocity();
+  /** Within the cooldown Bedrock would absorb this hit, or count it from a wrong amount. */
+  const own = last !== undefined && (type.bypassesCooldown || last.ahead === true);
+  const rest = own && !type.bypassesCooldown ? dealt - last.amount : dealt;
+  if (rest <= 0 || own && fire.has(type.cause) && fireproof(entity)) return immune;
+  let given = own ? reduced(entity, type.cause, rest) : rest;
+  const hit: Hit = {tick: last && !type.bypassesCooldown ? last.tick : system.currentTick, amount: dealt, ...(own && {ahead: true})};
+  if (given === 0) {
+    hits.set(entity.id, hit);
+    return succeed;
+  }
+  if (mob && !projectile) {
+    const before = !own && scaled ? amount : unscaleDamage(given, level);
+    // A mob does no damage in peaceful, so the hit keeps the damage and loses the attacker.
+    if (before === undefined) attacker = undefined;
+    else given = before;
+  }
+  const velocity = entity.getVelocity(), cause = own ? "override" : type.cause;
+  const hurt = () => entity.applyDamage(given, projectile && !own ? {damagingProjectile: projectile, ...(attacker && attacker !== projectile && {damagingEntity: attacker})}
+    : {cause: cause as EntityDamageCause, ...(attacker && {damagingEntity: attacker})});
   landed = {id: entity.id, full: false};
   try {
-    entity.applyDamage(amount, projectile ? {damagingProjectile: projectile, ...(attacker && attacker !== projectile && {damagingEntity: attacker})}
-      : {cause: type.cause as EntityDamageCause, ...(attacker && {damagingEntity: attacker})});
-    const {event, full} = landed;
-    if (!event || event.cancel) return immune;
+    if (type.bypassesInvulnerability) reachInvulnerable(entity, hurt);
+    else hurt();
+    const {event, source} = landed, full = landed.full || type.bypassesCooldown === true;
+    if (!event || !source || event.cancel) return immune;
+    commandHit = {victim: entity, source, type: id, dealt};
     if (!entity.isValid) return succeed;
+    hits.set(entity.id, hit);
     if (health.currentValue <= 0) {
       markDying(entity);
       return succeed;
@@ -132,12 +178,13 @@ function hurtObject(entity: Entity, amount: number): ExecutionResult {
 }
 
 export function damageEntity(id: string, request: DamageRequest): ExecutionResult {
+  commandHit = undefined;
   const find = (entityId: string | undefined) => {
     const entity = entityId === undefined ? undefined : world.getEntity(entityId);
     if (entityId !== undefined && !entity?.isValid) throw Error(`entity ${entityId} is unavailable`);
     return entity;
   };
-  const entity = find(id)!, type = damageType(request.type)!;
+  const entity = find(id)!, type = request.definition ?? damageType(request.type)!;
   const source = {direct: find(request.direct), causing: find(request.causing), from: request.from && {x: request.from[0], y: request.from[1], z: request.from[2]}};
   switch (entity.typeId) {
     case "minecraft:armor_stand": return hurtArmorStand(entity, type, source.causing);
