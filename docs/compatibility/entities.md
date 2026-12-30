@@ -337,6 +337,8 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 
 mannequin は、BE では `immovable`・`Invulnerable` の有無によらず、ダメージを受けず、ピストン・トロッコ・ボートに動かされず、水流・気泡・釣り竿で動く。防具立ては、BE ではウィザーローズとウィンドチャージで消え、動くトロッコに乗り、火では Java より長く残る（[#1821](https://github.com/tapu18/silkport/issues/1821)）。
 
+1.20.4 以前が保存した `item_display` のアイテム（`Count`・`tag`）は、Java 26.3 でワールドを開いたときと同じ `count`・`components` にする（[対応と実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/824-saved-legacy-items.md)）。`AttributeModifiers`・`EntityTag`・`Fireworks` など変換できないキーは `tag` に残し、警告 `ENTITY_DISPLAY_ITEM` にキー名を出す。
+
 表示エンティティの NBT は、召喚・再配置の後も `data` と `execute store` で変えられる（[実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md)）。値は Java と同じ形で保存し、次の点は画面に反映しない、または変換できない。
 
 - `item_display`・`block_display` の変形の変更と、補間の動きは描かない。変形を変えると、変形なしで生成したモデルがあればそれを使う。モデルは変換時に決まる `item`・`block_state` の値から作るため、実行時に決まる値のモデルは出ないことがある。
