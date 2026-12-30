@@ -62,6 +62,7 @@ export { componentStackSpec, matchesStoredComponent } from "./features/item/comp
 export {
   instantHealth, newestPotionRules, potionContentsKey, potionEffects, sharedDuration, SPLASH_MINIMUM, splashShare, type PotionEffect, type PotionRules,
 } from "./features/item/potion.ts";
+export { BURST_OFFSET, burstPush, burstSamples, type WindBurstRules } from "./features/entity/wind-burst.ts";
 export { javaEnchantmentId } from "./features/item/enchantments.ts";
 export type { StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
