@@ -195,6 +195,11 @@ export function deserializeCommandIR(json: string): IrDecodeResult {
   } catch (e) { return {ok: false, diagnostic: e instanceof Error ? e.message : "invalid IR"}; }
 }
 
+/** The steps that define the storage payload: `JSON.stringify` of the encoded value, after the check. For tests and measurement (#796). */
+export const storageSteps = {
+  valid: (value: unknown): boolean => nbt(value),
+  encode: (value: unknown): unknown => ({schemaVersion: 1, value: encode(value)}),
+};
 /** Versioned storage payload using the same tagged values as command IR. */
 export function serializeStorage(value: import("../nbt/nbt.ts").NbtCompound): string {
   if (!nbt(value)) throw new Error("invalid storage");
