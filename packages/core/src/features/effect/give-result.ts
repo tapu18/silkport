@@ -1,6 +1,7 @@
 // 委譲した effect give の結果値（#917）。BE は対象の数や、効果が変わったかによらず成功数 1 を返す。
 import type { EntitySelector } from "../../command/arguments.ts";
 import type { CommandIR } from "../../command/parser.ts";
+import { isLivingType } from "../entity/living.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
 import { entityTarget, selectRuntimeEntities, type ExecutionContext } from "../../runtime/context.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
@@ -10,8 +11,6 @@ type Command = NonNullable<CommandIR["command"]>;
 export type EffectGiveResult = (reported: ExecutionResult) => ExecutionResult;
 
 const instant = new Set(["minecraft:instant_health", "minecraft:instant_damage", "minecraft:saturation"]);
-/** Java gives effects to living entities only. Bedrock also reports success for these. */
-const nonLiving = /^minecraft:(?:item|marker|interaction|experience_orb|experience_bottle|tnt|falling_block|area_effect_cloud|lightning_bolt|painting|leash_knot|end_crystal|evoker_fangs|eye_of_ender|firework_rocket|fishing_bobber|trident|egg|snowball|ender_pearl|llama_spit|shulker_bullet|ominous_item_spawner|(?:.*_)?(?:display|item_frame|minecart|boat|raft|arrow|fireball|skull|potion|wind_charge))$/;
 
 /** Whether a later command or block can observe the line's success or result. In a chain, the next block can. */
 const observed = (state: RuntimeState, source: string): boolean =>
@@ -46,7 +45,7 @@ export function watchEffectGive(state: RuntimeState, command: Command, source: s
   // Instant effects cannot be read back: every living target counts, so the limit has to stay.
   const selected = selectRuntimeEntities(state, context, isInstant || target.kind !== "selector" ? target : {...target, selector: candidates(target.selector)});
   if (!Array.isArray(selected)) return;
-  const living = selected.filter(entity => !nonLiving.test(entity.type)).map(entity => entity.id);
+  const living = selected.filter(entity => isLivingType(entity.type)).map(entity => entity.id);
   const settle = (count: number): ExecutionResult => count ? {success: true, result: count} : {success: false, error: "the effect changed no entity"};
   if (isInstant) return reported => reported.success ? settle(living.length) : reported;
   const before = living.map(id => read(id, effect.id));

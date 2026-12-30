@@ -29,9 +29,10 @@ it("restores placed entities before observation, preserves identities on reopen 
     expect(skipped).toEqual([]);
     expect(report.scores.skipped).toEqual([]);
     expect(fields.map((f) => f.field)).toEqual(expect.arrayContaining([
-      "CustomNameVisible", "ShowArms", "Small", "Pose", "Invulnerable", "Silent", "VillagerData.level", "VillagerData.type", "Offers",
+      "CustomNameVisible", "ShowArms", "Small", "Pose", "Silent", "VillagerData.level", "VillagerData.type", "Offers",
     ]));
-    // The villager's NoAI is reflected (#1295).
+    // The villager's NoAI (#1295) and Invulnerable (#971) are reflected.
+    expect(fields.map((f) => f.field)).not.toContain("Invulnerable");
     expect(fields.map((f) => f.field)).not.toContain("NoAI");
     let bds = await BedrockServer.start({ world, worldSettings: "preserve", tickingArea: false });
     const observe = async (): Promise<PlacedObservation[]> => {
@@ -62,7 +63,7 @@ it("restores placed entities before observation, preserves identities on reopen 
       expect(guide.components).not.toContain("minecraft:economy_trade_table");
       expect(stand.scale ?? 1).toBe(1);
       expect((await bds.exec("damage @e[tag=guide] 1")).result?.successCount).toBe(1);
-      expect((await observe()).find((e) => e.tags.includes("guide"))?.health).toBeLessThan(guide.health!);
+      expect((await observe()).find((e) => e.tags.includes("guide"))?.health).toBe(guide.health!);
       bds = await bds.restart();
       await expect.poll(async () => (await bds.request("loaded", { pos: [48, -60, 48] })).result, { timeout: 10_000 }).toBe(true);
       const after = await observe();
