@@ -1,0 +1,217 @@
+{
+  "description": "保存・召喚した mob の Invulnerable（#971）: 値の読み取り、damage と溶岩で減らない体力、out_of_world と kill は通ること、0b に戻すと傷つくこと。0b の牛は溶岩で死ぬ。",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "fill 0 87 0 40 89 20 stone",
+    "fill 2 88 2 2 89 2 air",
+    "summon cow 2.5 88 2.5 {Tags:[\"saved_cow_hit\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}",
+    "fill 2 88 10 2 89 10 air",
+    "summon cow 2.5 88 10.5 {Tags:[\"saved_cow_lava\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}",
+    "fill 6 88 2 6 89 2 air",
+    "summon villager 6.5 88 2.5 {Tags:[\"saved_villager_hit\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}",
+    "fill 6 88 10 6 89 10 air",
+    "summon villager 6.5 88 10.5 {Tags:[\"saved_villager_lava\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}",
+    "fill 10 88 2 10 89 2 air",
+    "fill 10 88 10 10 89 10 air",
+    "fill 14 88 2 14 89 2 air",
+    "fill 14 88 10 14 89 10 air",
+    "fill 18 88 10 18 89 10 air",
+    "summon cow 18.5 88 10.5 {Tags:[\"saved_plain\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:0b}",
+    "fill 22 88 10 22 89 10 air"
+  ],
+  "actions": [
+    {
+      "run": "summon cow 10.5 88 2.5 {Tags:[\"summoned_cow_hit\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}"
+    },
+    {
+      "run": "summon cow 10.5 88 10.5 {Tags:[\"summoned_cow_lava\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}"
+    },
+    {
+      "run": "summon villager 14.5 88 2.5 {Tags:[\"summoned_villager_hit\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}"
+    },
+    {
+      "run": "summon villager 14.5 88 10.5 {Tags:[\"summoned_villager_lava\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:1b}"
+    },
+    {
+      "run": "summon cow 22.5 88 10.5 {Tags:[\"summoned_plain\"],NoAI:1b,PersistenceRequired:1b,Invulnerable:0b}"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_cow_hit_flag set from entity @e[tag=saved_cow_hit,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_cow_lava_flag set from entity @e[tag=saved_cow_lava,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_villager_hit_flag set from entity @e[tag=saved_villager_hit,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_villager_lava_flag set from entity @e[tag=saved_villager_lava,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_cow_hit_flag set from entity @e[tag=summoned_cow_hit,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_cow_lava_flag set from entity @e[tag=summoned_cow_lava,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_villager_hit_flag set from entity @e[tag=summoned_villager_hit,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_villager_lava_flag set from entity @e[tag=summoned_villager_lava,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_plain_flag set from entity @e[tag=saved_plain,limit=1] Invulnerable"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_plain_flag set from entity @e[tag=summoned_plain,limit=1] Invulnerable"
+    },
+    {
+      "run": "damage @e[tag=saved_cow_hit,limit=1] 3 mob_attack"
+    },
+    {
+      "run": "setblock 2 88 10 lava"
+    },
+    {
+      "run": "damage @e[tag=saved_villager_hit,limit=1] 3 mob_attack"
+    },
+    {
+      "run": "setblock 6 88 10 lava"
+    },
+    {
+      "run": "damage @e[tag=summoned_cow_hit,limit=1] 3 mob_attack"
+    },
+    {
+      "run": "setblock 10 88 10 lava"
+    },
+    {
+      "run": "damage @e[tag=summoned_villager_hit,limit=1] 3 mob_attack"
+    },
+    {
+      "run": "setblock 14 88 10 lava"
+    },
+    {
+      "run": "setblock 18 88 10 lava"
+    },
+    {
+      "run": "setblock 22 88 10 lava"
+    },
+    {
+      "ticks": 60
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_cow_hit_health set from entity @e[tag=saved_cow_hit,limit=1] Health"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_cow_lava_health set from entity @e[tag=saved_cow_lava,limit=1] Health"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_villager_hit_health set from entity @e[tag=saved_villager_hit,limit=1] Health"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_villager_lava_health set from entity @e[tag=saved_villager_lava,limit=1] Health"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_cow_hit_health set from entity @e[tag=summoned_cow_hit,limit=1] Health"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_cow_lava_health set from entity @e[tag=summoned_cow_lava,limit=1] Health"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_villager_hit_health set from entity @e[tag=summoned_villager_hit,limit=1] Health"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_villager_lava_health set from entity @e[tag=summoned_villager_lava,limit=1] Health"
+    },
+    {
+      "run": "execute store success storage probe:invulnerable saved_plain_alive byte 1 if entity @e[tag=saved_plain]"
+    },
+    {
+      "run": "execute store success storage probe:invulnerable summoned_plain_alive byte 1 if entity @e[tag=summoned_plain]"
+    },
+    {
+      "run": "damage @e[tag=saved_cow_hit,limit=1] 3 out_of_world"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_out_of_world set from entity @e[tag=saved_cow_hit,limit=1] Health"
+    },
+    {
+      "run": "data modify entity @e[tag=saved_villager_hit,limit=1] Invulnerable set value 0b"
+    },
+    {
+      "run": "damage @e[tag=saved_villager_hit,limit=1] 3 mob_attack"
+    },
+    {
+      "run": "data modify storage probe:invulnerable saved_freed set from entity @e[tag=saved_villager_hit,limit=1] Health"
+    },
+    {
+      "run": "kill @e[tag=saved_cow_lava]"
+    },
+    {
+      "run": "damage @e[tag=summoned_cow_hit,limit=1] 3 out_of_world"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_out_of_world set from entity @e[tag=summoned_cow_hit,limit=1] Health"
+    },
+    {
+      "run": "data modify entity @e[tag=summoned_villager_hit,limit=1] Invulnerable set value 0b"
+    },
+    {
+      "run": "damage @e[tag=summoned_villager_hit,limit=1] 3 mob_attack"
+    },
+    {
+      "run": "data modify storage probe:invulnerable summoned_freed set from entity @e[tag=summoned_villager_hit,limit=1] Health"
+    },
+    {
+      "run": "kill @e[tag=summoned_cow_lava]"
+    },
+    {
+      "ticks": 30
+    },
+    {
+      "run": "execute store success storage probe:invulnerable saved_killed_alive byte 1 if entity @e[tag=saved_cow_lava]"
+    },
+    {
+      "run": "execute store success storage probe:invulnerable summoned_killed_alive byte 1 if entity @e[tag=summoned_cow_lava]"
+    }
+  ],
+  "datapack": {
+    "functions": {}
+  },
+  "bedrockRuntime": "actions",
+  "observe": {
+    "storage": [
+      "probe:invulnerable"
+    ]
+  },
+  "requiredObservations": [
+    "storage.probe:invulnerable.saved_cow_hit_flag",
+    "storage.probe:invulnerable.saved_cow_lava_flag",
+    "storage.probe:invulnerable.saved_villager_hit_flag",
+    "storage.probe:invulnerable.saved_villager_lava_flag",
+    "storage.probe:invulnerable.summoned_cow_hit_flag",
+    "storage.probe:invulnerable.summoned_cow_lava_flag",
+    "storage.probe:invulnerable.summoned_villager_hit_flag",
+    "storage.probe:invulnerable.summoned_villager_lava_flag",
+    "storage.probe:invulnerable.saved_plain_flag",
+    "storage.probe:invulnerable.summoned_plain_flag",
+    "storage.probe:invulnerable.saved_cow_hit_health",
+    "storage.probe:invulnerable.saved_cow_lava_health",
+    "storage.probe:invulnerable.saved_villager_hit_health",
+    "storage.probe:invulnerable.saved_villager_lava_health",
+    "storage.probe:invulnerable.summoned_cow_hit_health",
+    "storage.probe:invulnerable.summoned_cow_lava_health",
+    "storage.probe:invulnerable.summoned_villager_hit_health",
+    "storage.probe:invulnerable.summoned_villager_lava_health",
+    "storage.probe:invulnerable.saved_plain_alive",
+    "storage.probe:invulnerable.summoned_plain_alive",
+    "storage.probe:invulnerable.saved_out_of_world",
+    "storage.probe:invulnerable.saved_freed",
+    "storage.probe:invulnerable.summoned_out_of_world",
+    "storage.probe:invulnerable.summoned_freed",
+    "storage.probe:invulnerable.saved_killed_alive",
+    "storage.probe:invulnerable.summoned_killed_alive"
+  ]
+}
