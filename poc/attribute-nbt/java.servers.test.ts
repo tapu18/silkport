@@ -43,6 +43,17 @@ const old: Record<string, string> = {
   "same twice": "Attributes:[{Name:\"generic.max_health\",Base:20d},{Name:\"generic.max_health\",Base:30d}]",
   "new form": "attributes:[{id:\"minecraft:generic.max_health\",base:40d}]",
 };
+/** Java saves the attributes of one entity in an order that changes from run to run, so they are compared sorted. */
+const sorted = (list: string): string => {
+  if (!/^\[\{.*\}\]$/.test(list)) return list;
+  const entries: string[] = [];
+  let depth = 0, start = 1;
+  for (let i = 1; i < list.length; i++) {
+    if ("[{".includes(list[i]!)) { if (depth++ === 0) start = i; }
+    else if ("]}".includes(list[i]!) && --depth === 0) entries.push(list.slice(start, i + 1));
+  }
+  return `[${entries.sort().join(", ")}]`;
+};
 /** The inputs, for packages/core/src/features/attribute/nbt.test.ts. */
 const casesFile = new URL("./cases.json", import.meta.url);
 const versions = ["1.20.4", "1.20.6", "1.21.1", "1.21.4", "1.21.5", "26.3"] as const;
@@ -68,7 +79,7 @@ it.each(versions)("records how %s reads the attributes of a summon", async versi
     const names = Object.keys(cases);
     const look = async (tag: string) => ({
       health: await value(`data get entity @e[tag=${tag},limit=1] Health`), base: await value(`attribute @e[tag=${tag},limit=1] ${max} base get`),
-      max: await value(`attribute @e[tag=${tag},limit=1] ${max} get`), saved: await value(`data get entity @e[tag=${tag},limit=1] ${version.startsWith("1.20") ? "Attributes" : "attributes"}`),
+      max: await value(`attribute @e[tag=${tag},limit=1] ${max} get`), saved: sorted(await value(`data get entity @e[tag=${tag},limit=1] ${version.startsWith("1.20") ? "Attributes" : "attributes"}`)),
     });
     for (const [i, name] of names.entries()) {
       const nbt = `{Tags:["c${i}"],NoAI:1b,PersistenceRequired:1b${cases[name] && `,${cases[name]}`}}`;

@@ -28,6 +28,8 @@ Java 26.3 と旧版（1.20.4・1.20.6・1.21.1・1.21.4・1.21.5）で、`attrib
 
 26.3 は、何も変えていないモブにも `movement_speed`・`armor` などを既定値のまま保存する（`packages/bridge/src/saved-data/java/`）。効果の修飾子（`minecraft:effect.speed`）も保存する。
 
+`attributes` の一覧の並びは、同じ召喚でも起動のたびに変わる。属性を 2 つ書いた `text base` は、1.21.1 と 26.3 で `max_health` と `movement_speed` の順が記録と逆になることがあった（[CI の実行](https://github.com/tapu18/silkport/actions/runs/52845150649/job/163599644530)）。値は同じだった。[結果](../../../poc/attribute-nbt/results.java.json)は並べ替えて記録し、比べる。
+
 ## BDS が抽選する速さ
 
 `minecraft:movement` の既定値と最大体力を、種類ごとに 40 体で記録した（[結果](../../../poc/attribute-nbt/results.bedrock.json)）。

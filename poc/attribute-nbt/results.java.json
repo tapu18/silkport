@@ -354,7 +354,7 @@
    "health": "10.0f",
    "base": "0.0",
    "max": "1.0",
-   "saved": "[{id: \"minecraft:generic.movement_speed\", base: 0.5d}, {id: \"minecraft:generic.max_health\", base: 0.0d}]"
+   "saved": "[{id: \"minecraft:generic.max_health\", base: 0.0d}, {id: \"minecraft:generic.movement_speed\", base: 0.5d}]"
   },
   "bad operation": {
    "health": "10.0f",
@@ -670,7 +670,7 @@
    "health": "1.0f",
    "base": "0.0",
    "max": "1.0",
-   "saved": "[{id: \"minecraft:movement_speed\", base: 0.5d}, {id: \"minecraft:max_health\", base: 0.0d}]"
+   "saved": "[{id: \"minecraft:max_health\", base: 0.0d}, {id: \"minecraft:movement_speed\", base: 0.5d}]"
   },
   "bad operation": {
    "health": "40.0f",
