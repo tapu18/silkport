@@ -44,6 +44,7 @@ export { assessText, textCommandPlan, type TextCommandPlan } from "./features/te
 export { profileText, textKind, textKinds, textStyles, type TextKind, type TextProfile, type TextStyle } from "./features/text/components.ts";
 export { bedrockGameRule, gameRuleByJavaName, gameRules, unsupportedGameRuleEffect, type GameRuleImpact } from "./features/game_rule/rules.ts";
 export { bossbarDisplayLoss } from "./features/bossbar/command.ts";
+export { bossbarNbt } from "./features/bossbar/state.ts";
 export { spectateViewLoss } from "./features/spectate/command.ts";
 export { attributeSupport } from "./features/attribute/loss.ts";
 export { damageCauseLoss, damageTypeUnsupported } from "./features/damage/command.ts";

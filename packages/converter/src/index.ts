@@ -22,6 +22,7 @@ export { MIN_ENGINE_VERSION, SCRIPT_UI_VERSION } from "./bedrock-target.ts";
 export { convertOutput } from "./convert-output.ts";
 export { classifyReason, collectWarnings, MARKDOWN_ROWS_PER_CODE, renderMarkdownReport, reportCodes, WARNING_AREAS, type ReportCode, type ReportWarning, type WarningArea } from "./convert-report.ts";
 
+export { collectInitialBossbars, type SavedBossbarReport } from "./initial-bossbars.ts";
 export { collectInitialGameRules } from "./initial-game-rules.ts";
 export { centerCollision, raisedSpawnHeight } from "./initial-spawn.ts";
 export { collectInitialWorldSettings } from "./initial-world-settings.ts";

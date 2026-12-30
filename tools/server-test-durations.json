@@ -690,6 +690,9 @@
     "poc/mined-blocks/java.servers.test.ts": {
       "seconds": 28
     },
+    "poc/mob-pitch/mob-pitch.servers.test.ts": {
+      "seconds": 33
+    },
     "poc/painting/bedrock.servers.test.ts": {
       "seconds": 13
     },

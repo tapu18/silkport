@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""#427: read private dump_commands JSONL on stdin; emit aggregate counts only.
+"""#427, #604: read private dump_commands JSONL on stdin; emit aggregate counts only.
 
 Counts physical occurrences, not unique text or executions. Top-level tokens exclude
 quoted/NBT command strings. No function/dataflow/tag resolution or enabled-pack filter.
@@ -47,7 +47,7 @@ def entity_kind(target, executor='unresolved'):
     match = re.search(r'(?:\[|,)type=(?:minecraft:)?([a-z_]+)(?:,|\])', target)
     if not match:
         return executor if target == '@s' or target.startswith('@s[') else 'unresolved'
-    return match[1] if match[1] in ('armor_stand', 'marker', 'pig') else 'other_explicit'
+    return match[1]
 
 
 def classify(line):
@@ -107,17 +107,26 @@ def classify(line):
     return out
 
 
+def fold(kind):
+    return kind if kind in ('armor_stand', 'marker', 'pig', 'unresolved', 'explicit_rotation') else 'other_explicit'
+
+
 def main():
     counts = collections.Counter()
     maps = collections.defaultdict(set)
     totals = collections.Counter()
     source_counts = collections.Counter()
+    other_types = collections.Counter()
     for raw in sys.stdin:
         row = json.loads(raw)
         totals['lines'] += 1
         totals[row['source']] += 1
         maps['all'].add(row['map'])
-        for category, kind in classify(row['cmd']):
+        found = classify(row['cmd'])
+        for category, kind in found:
+            if fold(kind) == 'other_explicit':
+                other_types[category + '/' + kind] += 1
+        for category, kind in {(category, fold(kind)) for category, kind in found}:
             key = category + '/' + kind
             counts[key] += 1
             source_counts[key + '/' + row['source']] += 1
@@ -125,6 +134,7 @@ def main():
     print(json.dumps({'issue': 427, 'totals': dict(totals), 'maps': len(maps['all']),
                       'counts': dict(sorted(counts.items())),
                       'sourceCounts': dict(sorted(source_counts.items())),
+                      'otherTypes': dict(sorted(other_types.items())),
                       'mapCounts': {k: len(v) for k, v in sorted(maps.items()) if k != 'all'}}, indent=2))
 
 
