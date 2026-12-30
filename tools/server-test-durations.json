@@ -510,6 +510,9 @@
     "packages/runtime-host/src/unsupported-lines.servers.test.ts": {
       "seconds": 2
     },
+    "packages/runtime-host/src/wind-bursts.servers.test.ts": {
+      "seconds": 200
+    },
     "poc/advancement-triggers/bedrock.servers.test.ts": {
       "seconds": 12
     },
