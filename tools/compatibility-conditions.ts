@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { runtimeConditions, runtimeLootEntries, runtimeLootFunctions, runtimeTriggers } from "@je2be/core";
 import type { Verdict } from "./compatibility-inventory.ts";
+import { bedrockScenarioTest, runsOnBedrock, verifyBedrockScenarioTest } from "./compatibility-runtime.ts";
 
 // Ledger verdicts of the loot conditions and advancement triggers the runtime evaluates (#582). The keys follow core's own
 // lists, so implementing another one fails the type check until its gaps are written here.
@@ -54,9 +55,11 @@ const triggerLoss: Record<Trigger, string[]> = {
     "granted on the tick after the craft"],
 };
 
-/** Scenarios the Node predicate test and the BDS scenario run compare with Java. */
+/** Scenarios the Node predicate test compares with Java. Those with `bedrockRuntime` are compared on BDS as well. */
 const conditionTest = "packages/bridge/src/predicates.data.test.ts";
 const conditionScenarios = ["predicates", "predicate-entity-state", "predicate-item-components", "predicate-player-state", "predicate-entity-fields", "predicate-location-state"];
+/** The open issue of the `loot_condition` family. It takes on conditions BDS does not compare yet. */
+const conditionFamilyIssue = 185;
 const triggerTest = "packages/runtime-host/src/advancement-triggers.servers.test.ts";
 const triggerDefinitions = "packages/bridge/src/scenario/runtime-host/advancement-triggers.ts";
 const combatDefinitions = "packages/bridge/src/scenario/runtime-host/advancement-conditions.ts";
@@ -89,22 +92,29 @@ export function conditionsIn(value: unknown, found = new Set<string>()): Set<str
   return found;
 }
 
-export function conditionVerdicts(root: string, java: string): Map<string, Verdict> {
+export function conditionVerdicts(root: string, java: string, bedrock: string): Map<string, Verdict> {
   const test = text(root, conditionTest);
+  verifyBedrockScenarioTest(root);
   const sources = new Map<string, string[]>();
+  const onBedrock = new Set<string>();
   for (const scenario of conditionScenarios) {
     if (!test.includes(`"datapack/${scenario}"`)) throw new Error(`${conditionTest} does not name datapack/${scenario}`);
     const file = `scenarios/datapack/${scenario}.json`;
-    const { datapack } = JSON.parse(text(root, file)) as { datapack: { predicates: Record<string, unknown> } };
-    for (const id of conditionsIn(Object.values(datapack.predicates))) sources.set(id, [...(sources.get(id) ?? []), file]);
+    const definition = JSON.parse(text(root, file)) as { datapack: { predicates: Record<string, unknown> }; bedrockRuntime?: string; bedrockPending?: string };
+    for (const id of conditionsIn(Object.values(definition.datapack.predicates))) {
+      sources.set(id, [...(sources.get(id) ?? []), file]);
+      if (runsOnBedrock(definition)) onBedrock.add(id);
+    }
   }
   return new Map(runtimeConditions.map(name => {
     const id = `minecraft:${name}`, files = sources.get(id);
     if (!files) throw new Error(`No runtime scenario covers loot condition ${id}`);
     return [id, {
       method: "runtime", implementation: "partial", loss: conditionLoss[name], issue: name === "entity_scores" ? 582 : ["int_value_check", "time_check"].includes(name) ? 914 : 414,
-      evidence: { confidence: "measured", source: [...files, conditionTest].join("; "),
-        scope: `Java ${java}: predicate files referenced by execute if/unless predicate and predicate= match Java's recorded results; values outside the scenarios unverified` },
+      evidence: { confidence: "measured", source: [...files, conditionTest, ...(onBedrock.has(id) ? [bedrockScenarioTest] : [])].join("; "),
+        scope: (onBedrock.has(id) ? `Java ${java} / BDS ${bedrock}: compared on BDS and on a fake host (BDS での照合)`
+          : `Java ${java}: compared on a fake host only (フェイクホストだけでの照合), BDS unverified (#${conditionFamilyIssue})`)
+          + ": predicate files referenced by execute if/unless predicate and predicate= match Java's recorded results; values outside the scenarios unverified" },
     }];
   }));
 }
@@ -160,12 +170,12 @@ const functionLoss: Record<LootFunctionName, string[]> = {
   apply_bonus: [], explosion_decay: [], enchanted_count_increase: [],
 };
 const lootSource = "only the loot source of /loot; blocks, mobs, fishing and chests keep Bedrock's own tables";
-const lootScenario = "scenarios/datapack/loot.json", lootTest = "packages/bridge/src/scenario/scenarios.servers.test.ts";
+const lootScenario = "scenarios/datapack/loot.json", lootTest = bedrockScenarioTest;
 
 /** Ledger verdicts of the loot entries and functions `loot … loot` evaluates (#894). */
 export function lootVerdicts(root: string, java: string, bedrock: string): {entries: Map<string, Verdict>; functions: Map<string, Verdict>} {
   const scenario = text(root, lootScenario);
-  text(root, lootTest);
+  verifyBedrockScenarioTest(root);
   const verdict = (name: string, loss: string[]): [string, Verdict] => {
     // set_nbt left the game with 1.20.5, so the scenario, recorded on the fixed version, cannot hold it.
     if (name !== "set_nbt" && !scenario.includes(`"minecraft:${name}"`)) throw new Error(`${lootScenario} does not use ${name}`);
