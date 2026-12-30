@@ -43,6 +43,9 @@ export async function startScenarioJava(datapack?: ScenarioDatapack, version?: S
     write(join(pack, "pack.mcmeta"), JSON.stringify({
       pack: version && version.packFormat <= 81 ? { description: "je2be scenario", pack_format: version.packFormat } : version ? { description: "je2be scenario", min_format: [version.packFormat, version.packMinor], max_format: [version.packFormat, version.packMinor] } : { description: "je2be scenario", min_format: 121, max_format: 121 },
     }));
+    // reload はダメージ種別を読み直さない。それを指す関数より先に、起動の時点で要る（#1207）。
+    for (const [id, type] of Object.entries(datapack.damageTypes ?? {})) write(resourcePath(pack, id, "damage_type", ".json"), JSON.stringify(type));
+    for (const [id, tag] of Object.entries(datapack.damageTypeTags ?? {})) write(resourcePath(pack, id, "tags/damage_type", ".json"), JSON.stringify(tag));
     return await start({ ...options, datapacks: [pack], initialEnabledPacks: [...builtin, `file/${PACK}`] });
   } finally {
     rmSync(work, { recursive: true, force: true });

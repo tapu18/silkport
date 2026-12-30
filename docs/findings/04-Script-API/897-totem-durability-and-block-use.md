@@ -41,7 +41,7 @@ Java 26.3（Fabric Carpet）と BDS 1.26.70.3 で測定した。根拠は[比較
 | `any_block_use` | 1 | 実装した |
 | `villager_trade` | 2 | 未対応。取引を知らせるイベントが型定義になく、擬似プレイヤー（GameTest の `SimulatedPlayer`）の型定義に取引画面の操作もない。対象の取引は `data modify` で `Offers` に足すもので、これも移せていない |
 | `summoned_entity` | 1 | 未対応。バニラの進捗の上書きで報酬の関数がなく、達成しても動きが変わらない |
-| `entity_hurt_player`・`player_hurt_entity` の `damage` の量と種類のタグ | 2 | 未対応。独自のダメージ種類を使う `damage` 命令（#962）でしか満たされない |
+| `entity_hurt_player`・`player_hurt_entity` の `damage` の量と種類のタグ | 2 | この時点では未対応。[#1207](../05-コマンドの意味の違い/1207-damage-types-of-packs.md) で対応した |
 
 残りの 58 件は predicate の条件（#914）、`XpLevel`（#492）、`custom_name`（#895）による。
 

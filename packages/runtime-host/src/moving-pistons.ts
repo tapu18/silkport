@@ -14,6 +14,7 @@ export class UnreadableMovingBlock extends Error {}
 const REACH = 13;
 /** Java's `facing` by Bedrock's `facing_direction`, which counts the horizontal ones of pistons the other way. */
 const facings = [0, 1, 3, 2, 5, 4];
+const facingNames = ["down", "up", "north", "south", "west", "east"] as const;
 const directions = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]] as const;
 
 let table: MovingBlockTable = [];
@@ -27,6 +28,40 @@ let readTick = -1;
 const started = new Map<string, number>();
 const reported = new Set<string>();
 const keyOf = (dimension: Dimension, {x, y, z}: Vector3) => `${dimension.id} ${x} ${y} ${z}`;
+
+/** The blocks of a piston by Bedrock ID. Java shows a `moving_piston` for the head while it goes out and for the base while it comes back (#1473). */
+const parts = new Map<string, {head: boolean; sticky: boolean}>([
+  ["minecraft:piston", {head: false, sticky: false}], ["minecraft:sticky_piston", {head: false, sticky: true}],
+  ["minecraft:piston_arm_collision", {head: true, sticky: false}], ["minecraft:sticky_piston_arm_collision", {head: true, sticky: true}],
+]);
+export const isPistonPart = (type: string): boolean => parts.has(type);
+
+type MovingPart = Move & {head: boolean; sticky: boolean};
+/** The part of a piston that Java shows as a `moving_piston` now. Undefined for any other block, also for one that a piston carries. */
+export function movingPart(block: Block): MovingPart | undefined {
+  const part = parts.get(block.typeId);
+  if (!part) return;
+  const facing = facings[Number(block.permutation.getState("facing_direction"))];
+  if (facing === undefined) return;
+  const [x, y, z] = directions[facing]!;
+  const base = part.head ? block.offset({x: -x, y: -y, z: -z}) : block;
+  if (base?.getComponent("minecraft:piston")?.state !== (part.head ? BlockPistonState.Expanding : BlockPistonState.Retracting)) return;
+  return {...part, piston: base.location, facing, extending: part.head};
+}
+
+/** The Java states of a moving part. */
+export const movingPartStates = ({facing, sticky}: MovingPart): Record<string, string> => ({facing: facingNames[facing]!, type: sticky ? "sticky" : "normal"});
+
+/** `progress`: a piston moves for two ticks. */
+const progressOf = (dimension: Dimension, piston: Vector3) => nbt.float(started.get(keyOf(dimension, piston)) === system.currentTick - 1 ? 0.5 : 0);
+
+/** The virtual block entity of a moving part, which carries itself. */
+export function movingPartRoot({dimension}: Block, {head, sticky, piston, facing, extending}: MovingPart): NbtCompound {
+  return nbt.compound({
+    [movingBlockKey]: nbt.string(head ? "minecraft:piston_head" : sticky ? "minecraft:sticky_piston" : "minecraft:piston"),
+    progress: progressOf(dimension, piston), extending: nbt.byte(extending ? 1 : 0), facing: nbt.byte(facing), source: nbt.byte(1),
+  });
+}
 
 /** Bedrock tells of a start after the runtime's work of that tick, so the first of the two moving ticks has no start yet. */
 export function trackPistons(): void {
@@ -91,7 +126,7 @@ function identify(block: Block, {piston, extending}: Move): string | undefined {
   }
 }
 
-export const isMovingBlock = (block: Block): boolean => block.typeId === movingType;
+export const isMovingType = (type: string): boolean => type === movingType;
 
 /** The virtual block entity of a `moving_block`. Throws `UnreadableMovingBlock` when it cannot be read. */
 export function movingPistonRoot(block: Block): NbtCompound {
@@ -109,7 +144,7 @@ export function movingPistonRoot(block: Block): NbtCompound {
     if (id instanceof UnreadableMovingBlock) throw id;
     return nbt.compound({
       ...(id !== undefined && {[movingBlockKey]: nbt.string(id)}),
-      progress: nbt.float(started.get(keyOf(dimension, move.piston)) === tick - 1 ? 0.5 : 0),
+      progress: progressOf(dimension, move.piston),
       extending: nbt.byte(move.extending ? 1 : 0), facing: nbt.byte(move.facing), source: nbt.byte(0),
     });
   } catch (error) {
