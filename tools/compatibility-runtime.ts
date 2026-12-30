@@ -9,8 +9,6 @@ import type { Scenario } from "../packages/bridge/src/scenario/types.ts";
 /** Runs every scenario on BDS and compares it with Java's record. */
 export const bedrockScenarioTest = "packages/bridge/src/scenario/scenarios.servers.test.ts";
 const bedrockMarker = "checkBedrockGolden(s)";
-/** The open issue of the `command` family. It takes on shapes the runtime evaluates and no test compares with Java. */
-export const commandFamilyIssue = 179;
 /** The open issue about game rules without a Bedrock counterpart. */
 const gameRuleEffectIssue = 360;
 

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { evaluatesInRuntime, rewriteCommand, toCommandIR, type CommandTreeNode, type ParsedNode, type RewriteContext } from "@je2be/core";
-import { commandFamilyIssue, withoutEffect } from "./compatibility-runtime.ts";
+import { commandIssue } from "./compatibility-issues.ts";
+import { withoutEffect } from "./compatibility-runtime.ts";
 
 export const registries = {
   particle: "particle_type",
@@ -38,7 +39,7 @@ export function rowKey(family: Family, id: string): string {
   return family + ":" + id;
 }
 
-export function unknown(source: string, issue: number | null = null): Verdict {
+export function unknown(source: string, issue: number): Verdict {
   return { method: "uninvestigated", implementation: "unknown", loss: null, issue,
     evidence: { confidence: "unconfirmed", source, scope: "BE compatibility unverified" } };
 }
@@ -221,16 +222,16 @@ export function runtimeEvaluatesProbe(context: RewriteContext, path: { name: str
 export function probeShape(context: RewriteContext, id: string, path: { name: string; node: CommandTreeNode }[]): Verdict {
   const source = "packages/core/src/command/rewrite.ts";
   const probe = shapeProbes(path).commands[0];
-  if (probe === undefined) return unknown(source, 112);
+  if (probe === undefined) return unknown(source, commandIssue(id));
   const parsed = context.parser.parse(probe);
-  if (!parsed.ok || terminalShape(context.parser.root, parsed.nodes) !== id) return unknown(source, 112);
+  if (!parsed.ok || terminalShape(context.parser.root, parsed.nodes) !== id) return unknown(source, commandIssue(id));
   const result = rewriteCommand(probe, context);
   if (result.status !== "rewritten" && result.status !== "unchanged") {
-    const fallback = unknown(source, 112);
+    const fallback = unknown(source, commandIssue(id));
     if (result.status === "unsupported") fallback.evidence.scope = result.issues.map(issue => issue.message).join(" / ");
     const ir = toCommandIR(probe, parsed.nodes);
     if (evaluatesInRuntime(ir)) {
-      const { issue, reason } = withoutEffect(ir) ?? { issue: commandFamilyIssue, reason: "The runtime evaluates this shape, but no test compares it with Java on BDS" };
+      const { issue, reason } = withoutEffect(ir) ?? { issue: commandIssue(id), reason: "The runtime evaluates this shape, but no test compares it with Java on BDS" };
       fallback.issue = issue;
       fallback.evidence = { confidence: "unconfirmed", source: "packages/core/src/runtime/command.ts", scope: reason };
     }

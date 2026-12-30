@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { bedrockEntityType, boatOf, rewriteCommand, type RewriteContext } from "@je2be/core";
+import { familyIssues } from "./compatibility-issues.ts";
 import { rowKey, unknown, type Family, type Row, type Verdict } from "./compatibility-inventory.ts";
 
 export interface LedgerServerVersions {
@@ -88,7 +89,7 @@ export function registryVerdict(
     const target = family === "particle" ? context.mappings.particle(id) : context.mappings.sound(id);
     const loss = family === "particle" ? particleLoss : ["sound category"];
     if (!target) {
-      const value = unknown("Geyser fixed command mapping", 90);
+      const value = unknown("Geyser fixed command mapping", familyIssues[family]);
       value.evidence.scope = "No command mapping in the fixed table";
       value.loss = loss;
       return value;
@@ -125,7 +126,7 @@ export function registryVerdict(
         evidence: { confidence: "measured", source: REGISTRY_EVIDENCE_TESTS.rewrite.path, scope: `${versionTag}: ${detail}` },
       };
     }
-    const value = unknown(REGISTRY_EVIDENCE_TESTS.rewrite.path, 72);
+    const value = unknown(REGISTRY_EVIDENCE_TESTS.rewrite.path, familyIssues[family]);
     value.evidence = {
       confidence: "measured",
       source: REGISTRY_EVIDENCE_TESTS.rewrite.path,
@@ -133,7 +134,7 @@ export function registryVerdict(
     };
     return value;
   }
-  return unknown("Java registry");
+  return unknown("Java registry", familyIssues[family]);
 }
 
 export interface ConfidenceDrop {
