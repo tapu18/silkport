@@ -15,6 +15,7 @@ import { recipeLockItem, type ConvertedRecipes } from "./recipes.ts";
 import type { SavedLoot } from "./saved-loot.ts";
 import { frameStructures } from "./frame-structures.ts";
 import { visitSerializedCommands } from "./serialized-commands.ts";
+import type { PackFunctions } from "./native-kills.ts";
 import { registerWorldPack, stableUuid } from "./world-packs.ts";
 
 /** 初期化パックが一度だけ動いたことを記録する動的プロパティ */
@@ -39,6 +40,8 @@ export interface WriteInitPackOptions {
   nativeCommands?: [string, string][];
   /** prepareWorldCommands の runtimeChains */
   chains?: Record<string, RuntimeChain>;
+  /** prepareWorldCommands の packFunctions。BE のコマンドブロックが呼ぶ */
+  functions?: PackFunctions;
   items?: readonly ItemMapping[];
   lecterns?: LecternStructures;
   blockStates?: BlockReadTable;
@@ -87,7 +90,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 /** 初期化パックと、使用する表示モデルがある場合はリソースパックをワールドに登録する。 */
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
-    objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
+    objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
     signClicks = [], savedForceload = [], bossbars = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, potionRules, windBurstRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
@@ -118,7 +121,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   mkdirSync(join(dir, "scripts"), { recursive: true });
   mkdirSync(join(dir, "entities"), {recursive: true});
   const mannequin = writeMannequinPack(worldDir, dir);
-  const uuid = stableUuid("pack:", script, ":", datapackData, ":", storageData, `:${mannequin.uuid}`, dependency ? `:${dependency.uuid}` : "", templateIds, recipes?.files.length ? JSON.stringify(recipes.files) : "", loot?.files.length ? JSON.stringify(loot.files) : "", rewrites.length ? JSON.stringify(rewrites) : "");
+  const uuid = stableUuid("pack:", script, ":", datapackData, ":", storageData, `:${mannequin.uuid}`, dependency ? `:${dependency.uuid}` : "", templateIds, recipes?.files.length ? JSON.stringify(recipes.files) : "", loot?.files.length ? JSON.stringify(loot.files) : "", rewrites.length ? JSON.stringify(rewrites) : "", functions.size ? JSON.stringify([...functions]) : "");
   cpSync(new URL("../../runtime-host/pack/entities/marker.json", import.meta.url), join(dir, "entities", "marker.json"));
   cpSync(new URL("../../runtime-host/pack/entities/armor_stand.json", import.meta.url), join(dir, "entities", "armor_stand.json"));
   writeFileSync(join(dir, "entities", "interaction.json"), JSON.stringify(interactionDefinition({placed: [...entities, ...templateEntities].map(e => e.interactionNbt), commands: [chains, datapacks]})));
@@ -172,6 +175,11 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     writeFileSync(join(dir, "items", "recipe_lock.json"), JSON.stringify({format_version: "1.21.0", "minecraft:item": {
       description: {identifier: recipeLockItem, menu_category: {category: "none"}}, components: {"minecraft:icon": "paper"},
     }}));
+  }
+  for (const [path, lines] of functions) {
+    const file = join(dir, "functions", `${path}.mcfunction`);
+    mkdirSync(dirname(file), {recursive: true});
+    writeFileSync(file, lines.map(line => line + "\n").join(""));
   }
   // Scripts can only make black banners themselves, and any player can bring one (#1468).
   for (const [path, table] of [...(loot?.files ?? []), [`loot_tables/${bannerTablePath}.json`, bannerTable()] as const]) {

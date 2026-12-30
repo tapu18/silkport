@@ -21,6 +21,8 @@ import { beginCustomData, changingCustomData, endCustomData, flushCustomData } f
 import { runRewrite, type RewriteHost } from "./rewrites.ts";
 import { runSelected } from "./selected-targets.ts";
 import { moveScores } from "./move-scores.ts";
+import { followRotation } from "./followed-rotation.ts";
+import { amongCommandBlocks } from "./stand-pitch.ts";
 import { beginPending, endPending } from "./pending-markers.ts";
 import { project, snapshot, type Projection, type Scores } from "./score-projection.ts";
 import { budgetFailure, throwOnBudget, launchDeadline } from "./tick-budget.ts";
@@ -217,7 +219,7 @@ export class RuntimeSession {
     this.diagnostics = options.diagnostics ?? new Diagnostics(options.warn);
     const direct = state.host ? undefined : directReads;
     state.host ??= executionHost((terminal, context, source, origin) => {
-      const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...shownActionBar(terminal, context, state)});
+      const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...shownActionBar(terminal, context, state), ...(terminal.nodes.some(node => node.name === "destination") && {follow: () => followRotation(terminal, context, state)})});
       const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, source, () => { this.observed = false; this.skips?.worldChanged(); flushCustomData(this.dataLost); }, state.lines && this.skips) ?? this.native(context, withArea(native));
       const defer = (command: string) => this.deferChainCommand(source, withArea({command, completion: "synchronous"}), context);
       // A command-block chain delegates what the converter planned. In the launcher callback, other global delegates
@@ -577,7 +579,7 @@ export class RuntimeSession {
     this.beginRestricted();
     this.restricted = true;
     this.chainCommands = chainCommands;
-    try { return executeCommand(this.state, ir, undefined, context, undefined, chainCommands !== undefined, timeExpired); }
+    try { return amongCommandBlocks(() => executeCommand(this.state, ir, undefined, context, undefined, chainCommands !== undefined, timeExpired)); }
     finally { this.restricted = false; this.chainCommands = undefined; }
   }
   runNative(dimension: string, command: string, completion: "synchronous" | "deferred") {

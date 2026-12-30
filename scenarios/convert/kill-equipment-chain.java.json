@@ -1,0 +1,35 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "ok": {
+        "#self": 1,
+        "#one": 1,
+        "#near": 1,
+        "#mixed": 1,
+        "#three": 1,
+        "#limit": 1
+      },
+      "left": {
+        "#near": 1,
+        "#limit": 1
+      },
+      "n": {
+        "#stands": 2
+      }
+    },
+    "blocks": {
+      "4,-60,4": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,9": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,14": "minecraft:redstone_wire[east=none,north=side,power=0,south=side,west=none]",
+      "4,-60,19": "minecraft:redstone_wire[east=none,north=side,power=3,south=side,west=none]",
+      "4,-60,24": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,29": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,34": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]"
+    },
+    "entities": {
+      "minecraft:armor_stand near,probe": 1,
+      "minecraft:armor_stand limit,probe": 1
+    }
+  }
+}

@@ -41,6 +41,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
 - `bedrock`：BE で実行する内容を変える場合（変換器ができるまでの手書きの対応）。省略すると同じものを実行する。
 - `play`：変換を通すシナリオ（#61）。書くと、Java で `setup` と `actions` まで行ったワールドを保存して変換器（`convertWorld`：コマンドブロックのコマンドの書き換え＋Chunker＋エンティティとスコアの初期化パック）に通し、BE はその変換後のワールドから `play` を行う。Java は同じセッションのまま `play` を続ける。BE の操作を変えたいときは `bedrock` ではなく変換器を直す（`bedrock` とは併用できない）。例は `scenarios/convert/`
 - `play` で動かすインパルスのコマンドブロックは、互いに1マス以上空けて置く（#1472）。ボタンで操作する検証用マップ（`packages/bridge/src/playtest.ts`）では、押された状態のボタンを `setblock` で置く。付いたブロックの隣のインパルスは、Java では動かず、BE では同じ tick に動く（[#1437 の実測](findings/05-コマンドの意味の違い/1437-set-button-power.md)）。BE ではその順も決まらない（[#722 の実測](findings/05-コマンドの意味の違い/722-impulse-order.md)）。隣り合う配置は `toPlaytest` が失敗にし、`npm run check` でわかる
+- `play` の `redstone_block` は、コマンドブロックの上下でなく側面に置く（#741）。上下に置くと検証用マップでは床・天井のボタンになり、BE の状態から Java の `facing` を1つに決められず、`playtest.servers.test.ts` が「比較不能」で失敗する
 - `play` で別々の入力から動かすインパルスも、後のものが前のものの結果を読むなら、間に `{ "ticks": 10 }` を入れる（#1582）。続けて `setblock` すると、BE では同じ tick に起動することがあり、その中の順は入力の順と限らない（[実測](findings/05-コマンドの意味の違い/1582-separate-input-order.md)）。例は `convert/player-clear`
 - `play` は `datapack` と併用できる（#375）。データパックは変換後の BE のランタイムで動く。BE ではワールドを開いた時点から tick 関数が動き、実時間で待つので、tick 関数とコマンドブロックの状態が1回で落ち着くように書く。BE の観測はスコアとブロックだけで、`observe.storage` は使えない。例は `convert/gimmick-vault`
 - `chainRoute`（`native` か `runtime`）を `play` と一緒に書くと、変換器が全コマンドブロックのチェーンをその方式に振り分けたことを変換レポートで確かめ、違えば BE を起動せずに失敗する（#377）。静的な書き換え（BE コマンドのまま）の照合であることを固定するときに使う。例は `convert/execute-conditions`
@@ -80,6 +81,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
   - 範囲外の座標そのものを確かめるシナリオは例外とし、理由を `description` に書く。エンティティを置く場合は `setup` の `forceload` でそのチャンクを読み込む。2026-12-13 の洗い出し（#728）で残した範囲外の座標と、その後に足したものは次のとおりで、エンティティを置くのは `execute-extra` だけ。
     - `datapack/execute-extra`：`align` の負座標の切り下げを見るため marker を x=-2 に置く。チャンク [-1, 0] は `setup` の `forceload` で読み込み、変換後も復元される（#652）。`if loaded` は未読み込みの座標を読む。
     - `convert/forceload`：`forceload add` したチャンクへの `setblock` を確かめる（ブロックだけ）。
+    - `convert/forceload-relative`：相対座標と 100 チャンク以上の `forceload` で読み込んだチャンクへの `setblock` を確かめる（#684、ブロックだけ）。
     - `datapack/remembered-facing-sections`：BE が新しく生成するチャンク（x=1024〜1087、z=1024〜1055）の、何もない区画への書き込みを確かめる。`actions` の `forceload` で読み込む（#1501、ブロックだけ）。
     - `convert/deferred-block-reads`・`datapack/execute-conditions`：未読み込みの位置に対する条件の結果を確かめる（読み取りだけ）。
 - `datapack.predicates` は名前空間付き ID から predicate JSON への対応。指定した Java 版の predicate(s) ディレクトリへ配置する。例は `datapack/predicates`。

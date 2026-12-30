@@ -55,6 +55,7 @@ export { isProbedEquipmentPath, legacyEquipmentSlots, legacyFallDistance, legacy
 export { itemComponentProblem, nameTagComponent, readableItemComponents } from "./features/entity_nbt/source-stacks.ts";
 export { golemWeathers, noAiRejection } from "./features/entity_nbt/fields.ts";
 export { canStopType } from "./features/entity/no-ai.ts";
+export { selectsTypes } from "./features/entity/kill.ts";
 export type { EntityField, EntityFieldUpdate, GolemWeather } from "./features/entity_nbt/fields.ts";
 export type { ItemOperation, ItemPredicate, ItemTarget, LootStacks } from "./features/item/command.ts";
 export { bannerData, bannerLook, bannerOfKey, bannerTablePath, bedrockBanner, patternsKey } from "./features/item/banner.ts";
@@ -91,6 +92,7 @@ export type { BudgetDiagnostic, BudgetExceeded, ExecutionBudget, LineObserver, O
 export { CLOSURE_DEPTH, LineClosures } from "./runtime/closures.ts";
 export { MacroExpansions, type Expansion } from "./runtime/macro-expansions.ts";
 export type { LineKind } from "./runtime/closures.ts";
+export { targetEntityType } from "./features/entity_nbt/virtual.ts";
 export { dimensionId, entityTarget, facingRotation, hasBedrockDimension, hasTag, selectEntities, selectRuntimeEntities, resolvePosition } from "./runtime/context.ts";
 export type { Block, BlockNbtRead, EntityHint, EntityRange, EntityRelation, EntityTransform, ExecutionContext, ExecutionHost, FunctionLine, ItemNbtWrite, Position, RewardCall, Rotation, RuntimeEntity } from "./runtime/context.ts";
 export { loadDatapacks } from "./runtime/datapacks.ts";

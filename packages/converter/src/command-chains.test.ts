@@ -11,6 +11,7 @@ import { prepareWorldCommands } from "./command-rewrite.ts";
 import { fixedJavaDataVersion, fixedJavaVersion } from "./java-grammars.ts";
 import { JavaWorld } from "./java-world.ts";
 import { LecternStructures } from "./lectern-structures.ts";
+import { lostStandPitch, standPitchChain } from "./stand-turns.ts";
 
 type FixtureBlock = {
   x: number; z: number; command: string; facing: CommandBlockInfo["facing"];
@@ -1418,6 +1419,49 @@ it("lists every line that stops an unsupported chain, where the reason is only t
       { at: at(0), function: "t:sub", line: 1, reason: omitted("t:left") },
       { at: at(2), reason: omitted("t:gone") },
     ]);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+it("moves a chain that gives an armor stand a small pitch, unless a comparator reads it, and warns of the rest (#603)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "je2be-chains-"));
+  try {
+    const region = join(dir, "region");
+    mkdirSync(region);
+    writeFileSync(join(dir, "level.dat"), gzipSync(writeNbt({ name: "", tag: nbt.compound({
+      Data: nbt.compound({ DataVersion: nbt.int(fixedJavaDataVersion) }),
+    }) }, "java")));
+    const tree: CommandTreeNode = { type: "root", children: { ...readTree.children, tp: { type: "literal", children: { targets: { ...entities("multiple"), children: {
+      destination: { ...entities("single"), executable: true },
+      location: { type: "argument", parser: "minecraft:vec3", executable: true, children: { rotation: { type: "argument", parser: "minecraft:rotation", executable: true } } },
+    } } } } } };
+    const commandsJson = join(dir, "commands.json");
+    const blocksJson = join(dir, "blocks.json");
+    writeFileSync(commandsJson, JSON.stringify(tree));
+    writeFileSync(blocksJson, "{}");
+    const small = "tp @e[type=armor_stand] 1 2 3 40 5";
+    writeRegion(region, 0, [
+      { x: 1, z: 1, command: "say first", facing: "south" }, { x: 1, z: 2, command: small, facing: "south", chain: true },
+      { x: 3, z: 1, command: "tp @e[type=armor_stand] 1 2 3 40 50", facing: "south" },
+      { x: 5, z: 1, command: "tp @e[type=armor_stand] @e[type=pig,limit=1]", facing: "south" },
+      { x: 7, z: 5, command: small, facing: "south" },
+      { x: 7, z: 4, command: "", facing: undefined, block: { name: "minecraft:comparator", properties: { facing: "south" } }, entity: { id: nbt.string("minecraft:comparator") } },
+    ]);
+    const mappings = new MappingLookup({
+      schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, blocks: [], items: [],
+    });
+    const {report} = prepareWorldCommands(dir, { commandsJson, blocksJson, mappingsJson: "" }, mappings, {
+      datapacks: { schemaVersion: 1, packs: [] }, nativeCommands: [],
+    });
+    const at = (x: number) => {
+      const chain = report.chains.find(({head}) => head.pos[0] === x)!;
+      return [chain.status, chain.reason === standPitchChain, report.commandBlocks.some(({pos, issues}) => pos[0] === x && issues.some(({message}) => message === lostStandPitch))];
+    };
+    expect(at(1)).toEqual(["runtime", true, false]);
+    expect(at(3)).toEqual(["native", false, false]);
+    expect(at(5)).toEqual(["native", false, true]);
+    expect(at(7)).toEqual(["native", false, true]);
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }

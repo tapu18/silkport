@@ -29,6 +29,7 @@ import { assertMappingNotices, writeMappingNotices } from "./license-notices.ts"
 import { JavaWorld, type CustomDimension, type GeneratedStructures, type SavedWorldBorder, type WorldResourcePack } from "./java-world.ts";
 import { collectSavedForceload, type SavedForceloadReport } from "./saved-forceload.ts";
 import { assertPlainWorldTree, copyWorldTree } from "./world-copy.ts";
+import type { PackFunctions } from "./native-kills.ts";
 import { collectPlacedEntities, keepFrames, restorePaintingTags, type PlacedEntityReport } from "./placed-entities.ts";
 import type { BedrockRewrite } from "./bedrock-rewrites.ts";
 import type { Tier3Result } from "./tier3-rewrites.ts";
@@ -272,6 +273,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     let savedBlocks: SavedBlocks | undefined;
     let savedLoot: SavedLoot | undefined;
     let pendingTicks: PendingTick[] = [];
+    let packFunctions: PackFunctions | undefined;
     if (work || opts.ownedInput) {
       if (work) {
         input = join(work, "java");
@@ -291,6 +293,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         itemRestores.push(...prepared.itemRestores);
         savedBlocks = prepared.savedBlocks;
         pendingTicks = prepared.pendingTicks;
+        packFunctions = prepared.packFunctions;
         savedLoot = resolveSavedLoot(savedBlocks.loot, {
           tables: new Map(datapackData.packs.flatMap(pack => Object.entries(pack.lootTables ?? {}))),
           predicates: new Map(datapackData.packs.flatMap(pack => Object.entries(pack.predicates ?? {}))),
@@ -352,7 +355,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       const displayWarnings = writeInitPack(outDir, {
         ...(resources.models && {resources: resources.models}),
         objectives, entities, datapacks: datapackData, storageData: JSON.stringify(storageEntries), nativeCommands: datapacks.nativeCommands,
-        ...(runtimeChains && {chains: runtimeChains}), items, lecterns, ...(blockStates && {blockStates}), ...(datapacks.macroBlocks && {macroBlocks: datapacks.macroBlocks}), ...(remembered && {rememberedBlocks: remembered}), movingBlocks, minedBlocks,
+        ...(runtimeChains && {chains: runtimeChains}), ...(packFunctions && {functions: packFunctions}), items, lecterns, ...(blockStates && {blockStates}), ...(datapacks.macroBlocks && {macroBlocks: datapacks.macroBlocks}), ...(remembered && {rememberedBlocks: remembered}), movingBlocks, minedBlocks,
         signClicks, savedForceload: forceload.areas, bossbars, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
         ...(loadBlocks.length && {loads: {loadBlocks, structureTemplates, ...(templateContents.length && {templateContents})}}),
         ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), potionRules: potionRules(version), windBurstRules: windBurstRules(version), ...(savedLoot && {loot: savedLoot}),

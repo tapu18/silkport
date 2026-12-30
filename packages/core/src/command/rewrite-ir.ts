@@ -18,6 +18,7 @@ import { bedrockNumbers, plainNumber as num } from "./bedrock-number.ts";
 import { quoteIfNeeded, quoteScoreKey } from "./bedrock-string.ts";
 import { rewriteKill, rewriteSummon, rewriteTag, rewriteTeleport } from "../features/entity/rewrite.ts";
 import { bossbarDisplayLoss } from "../features/bossbar/command.ts";
+import { areaChunks, FORCELOAD_CHUNKS, forceloadAreaLoss, forceloadClearLoss, readForceload, TICKING_AREA_CHUNKS, writtenArea } from "../features/forceload/command.ts";
 import { damageRewriteIssue } from "../features/damage/command.ts";
 import { spectateViewLoss } from "../features/spectate/command.ts";
 import { attributeRuntime } from "../features/attribute/command.ts";
@@ -397,26 +398,24 @@ const COMMANDS: Record<string, CommandHandler> = {
     if (operation === "query") return ed.unsupported("forceload query は tickingarea で照会できない");
     if (operation === "remove" && option === "all") {
       ed.replace(head.start, nodes.at(-1)!.end, "tickingarea remove_all");
-      return ed.warn("remove_all は変換器以外の tickingarea も削除する");
+      return ed.warn(forceloadClearLoss);
     }
-    const from = arg(nodes, "from")?.value;
-    const to = arg(nodes, "to")?.value ?? from;
-    if (from?.kind !== "coordinates" || to?.kind !== "coordinates" ||
-        [...from.coordinates, ...to.coordinates].some(c => c.kind !== "absolute")) {
-      return ed.unsupported("相対座標の forceload は領域名を静的に決められない");
+    const line = readForceload(nodes);
+    if (!line) return ed.unsupported("forceload の座標が不正");
+    const area = writtenArea(line);
+    if (!area || areaChunks(area) > TICKING_AREA_CHUNKS) {
+      const chunks = area && areaChunks(area);
+      if (chunks && chunks > FORCELOAD_CHUNKS) return ed.unsupported(`forceload の範囲が ${chunks} チャンクで、Java の上限 ${FORCELOAD_CHUNKS} を超える（Java でも失敗する）`);
+      ed.unsupported(area ? "100 チャンク以上の forceload は1つの tickingarea に収まらない。ランタイムで分割して実行する" : "相対座標の forceload は、ランタイムが実行時の位置で領域を決める");
+      return ed.warn(forceloadAreaLoss);
     }
-    const [x1, z1] = from.coordinates.map(c => Math.floor(c.value / 16));
-    const [x2, z2] = to.coordinates.map(c => Math.floor(c.value / 16));
-    if (x1 === undefined || z1 === undefined || x2 === undefined || z2 === undefined) return ed.unsupported("forceload の座標が不正");
-    const [minX, maxX] = [Math.min(x1, x2), Math.max(x1, x2)];
-    const [minZ, maxZ] = [Math.min(z1, z2), Math.max(z1, z2)];
-    if ((maxX - minX + 1) * (maxZ - minZ + 1) >= 100) return ed.unsupported("forceload の範囲は tickingarea の上限（100 チャンク未満）を超える");
+    const {minX, minZ, maxX, maxZ} = area;
     const name = `je2be_fl_${[minX, minZ, maxX, maxZ].map(n => n < 0 ? `n${-n}` : `p${n}`).join("_")}`;
     const replacement = operation === "add"
       ? `tickingarea add ${minX * 16} 0 ${minZ * 16} ${maxX * 16 + 15} 0 ${maxZ * 16 + 15} ${name}`
       : `tickingarea remove ${name}`;
     ed.replace(head.start, nodes.at(-1)!.end, replacement);
-    ed.warn("tickingarea は最大10領域。重複や部分解除は Java の forceload と異なる");
+    ed.warn(forceloadAreaLoss);
   },
   tellraw: ok,
   summon: (nodes, _head, _ctx, ed, ir) => rewriteSummon(nodes, ed, ir),

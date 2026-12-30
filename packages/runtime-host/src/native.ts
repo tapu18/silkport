@@ -5,6 +5,7 @@ import { countHeld, heldTotal } from "./clear-count.ts";
 import { countFill } from "./fill-count.ts";
 import { blockBox, fillBox, splitBox, volume, writable } from "./fill-split.ts";
 import { settleTeleported } from "./above-plates.ts";
+import { runTickingArea } from "./forced-areas.ts";
 import { hasFrames, settleFrames } from "./frames.ts";
 import { findsEntities, isReleasedKill, releaseKills } from "./held-kills.ts";
 import { attempt } from "./host-result.ts";
@@ -15,6 +16,7 @@ import { spawnPending } from "./pending-markers.ts";
 import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
 import { mixesSharedIds, watchRemembered, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
 import { watchSpectators } from "./spectators.ts";
+import { watchTurns } from "./stand-pitch.ts";
 import { markGive } from "./thrown-items.ts";
 import { trackBlockWrite } from "./written-blocks.ts";
 
@@ -37,6 +39,8 @@ export type NativeCommand = {
   actionBar?: {texts: readonly ActionBarText[]; /** One of them sees a boss bar, so the display sends the texts together with the bars. */ withBars: boolean};
   /** A `clone` that Java refuses and Bedrock would run (`refusedOverlap`). */
   refusedOverlap?: true;
+  /** A `tp` to an entity: read before it, and give the rotation after it (`followRotation`). */
+  follow?: () => (() => void) | undefined;
 };
 
 export const bedrockDimension = (id: string) => dimensionId(id) === "minecraft:the_nether" ? "nether" : dimensionId(id).replace(/^minecraft:/, "");
@@ -67,6 +71,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
     return {success: true, result: actionBar.texts.length};
   }
   const dimension = bedrockDimension(context.dimension);
+  if (native.command.startsWith("tickingarea ") && native.completion === "synchronous") return runTickingArea(dimension, native.command);
   let lines = nativeCommandLines(native.command);
   const box = native.fill && blockBox(native.fill.corners);
   const boxes = box ? splitBox(box) : [];
@@ -114,6 +119,8 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   const settleBlocks = trackBlockWrite(dimension, context.position, native.written ?? native.command);
   const settleRemembered = remembered && watchRemembered(dimension, remembered, native.command);
   const settleSpectators = watchSpectators();
+  const follow = native.follow?.();
+  const settleTurns = watchTurns(native.command, () => context.executor === undefined ? undefined : currentEntity(context.executor));
   if (/(?:^|\brun )give /.test(native.command)) markGive();
   let result = runNative(source, commands[0]!, native.completion);
   let applied = mayHaveWritten(result);
@@ -125,6 +132,8 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
     result = next;
   }
   settleSpectators?.();
+  settleTurns?.();
+  if (applied) follow?.();
   settleBlocks?.(applied);
   // Bedrock changes nothing, and fails, where only the facing that it does not have differs.
   const turned = settleRemembered?.(applied) ?? 0;

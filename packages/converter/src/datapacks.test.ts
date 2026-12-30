@@ -131,8 +131,9 @@ vi.mock("./java-grammars.ts", async (importOriginal) => ({
     }}}},
     weather: { type: "literal", children: { rain: { type: "literal", executable: true } } },
     forceload: { type: "literal", children: {
-      add: { type: "literal", children: { from: { type: "argument", parser: "minecraft:column_pos", executable: true } } },
-      remove: { type: "literal", children: { all: { type: "literal", executable: true } } },
+      add: { type: "literal", children: { from: { type: "argument", parser: "minecraft:column_pos", executable: true, children: { to: { type: "argument", parser: "minecraft:column_pos", executable: true } } } } },
+      remove: { type: "literal", children: { all: { type: "literal", executable: true }, from: { type: "argument", parser: "minecraft:column_pos", executable: true, children: { to: { type: "argument", parser: "minecraft:column_pos", executable: true } } } } },
+      query: { type: "literal", executable: true },
     } },
     spawnpoint: { type: "literal", children: { targets: { type: "argument", parser: "minecraft:entity", properties: { type: "players", amount: "multiple" }, children: {
       pos: { type: "argument", parser: "minecraft:block_pos", executable: true, children: { rotation: { type: "argument", parser: "minecraft:rotation", executable: true } } },
@@ -348,6 +349,22 @@ it("reports function lines whose terminal command has no BE rewrite, per site, a
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
 
+it("reports the limits of forceload lines of functions (#684)", () => {
+  const lines = ["forceload add ~ ~", "execute as @a run forceload remove ~ ~ ~20 ~", "forceload add 0 0 159 159", "$forceload add ~$(x) ~", "forceload query", "forceload add 0 0", "forceload remove all"];
+  const world = packWorld([["one", 42, "function", { "a.mcfunction": lines.join("\n") }]]);
+  try {
+    const {report} = collectDatapacks(world, { mappings, blocksJson: "" });
+    const loss = expect.stringContaining("最大10領域");
+    const rows = report.diagnostics.map(({ path, reason, error }) => [path!.split(":")[1], reason, error]);
+    expect(rows.sort(([a], [b]) => Number(a) - Number(b))).toEqual([
+      ["1", "native rewrite changed", loss], ["2", "native rewrite changed", loss], ["3", "native rewrite changed", expect.stringMatching(/2領域に分ける$/)],
+      ["4", "native rewrite changed", loss], ["5", "native rewrite unsupported", expect.stringContaining("query")],
+      ["6", "native rewrite changed", loss], ["7", "native rewrite changed", expect.stringContaining("remove_all")],
+    ]);
+    expect(report.nativeLines).toEqual({ delegated: 0, undelegated: 1 });
+  } finally { rmSync(world, { recursive: true, force: true }); }
+});
+
 it("reports the differences left in delegated lines per site and still delegates them (#835)", () => {
   const touch = expect.stringMatching(/^Java は選択箱（dx・dy・dz）の面に接するだけのエンティティを選ばないが、BE は選ぶ/);
   const text = '{"text":"hi"}';
@@ -355,8 +372,6 @@ it("reports the differences left in delegated lines per site and still delegates
   const cases: [command: string, start: number, code: string, error: unknown][] = [
     [`tellraw @a[limit=1] ${text}`, 8, "DP_REWRITE_CHANGED", expect.stringContaining("limit=1 の選び方が変わる")],
     [`tellraw @a[x=1,y=2,z=3,dx=0,dy=0,dz=0] ${text}`, 8, "DP_SELECTOR_VOLUME_TOUCH", touch],
-    ["forceload add 0 0", 10, "DP_REWRITE_CHANGED", expect.stringContaining("最大10領域")],
-    ["forceload remove all", 10, "DP_REWRITE_CHANGED", expect.stringContaining("remove_all")],
     ["spawnpoint @s 1 2 3 90 0", 11, "DP_REWRITE_CHANGED", expect.stringContaining("向きを落とした")],
     ["weather rain", 8, "DP_REWRITE_CHANGED", expect.stringContaining("継続時間")],
     // Only the delegated terminal is rewritten; the runtime evaluates the execute frames itself.
@@ -370,12 +385,12 @@ it("reports the differences left in delegated lines per site and still delegates
       pack: "one", path: `data/demo/function/${file}.mcfunction:${line}`, reason: "native rewrite changed",
       start: indent + start, end: indent + command.length, command, error,
     });
-    expect(result.report.diagnostics).toEqual([...cases.map((one, i) => site("a", i + 1, 0, one)), site("b", 1, 2, cases[5]!)]);
+    expect(result.report.diagnostics).toEqual([...cases.map((one, i) => site("a", i + 1, 0, one)), site("b", 1, 2, cases[3]!)]);
     expect(result.report.nativeLines).toEqual({ delegated: lines.length + 1, undelegated: 0 });
     expect(result.nativeCommands.map(([line]) => line)).toEqual(lines);
     expect(result.packs[0]!.functions["demo:a"]).toHaveLength(lines.length);
     const warnings = collectWarnings({ scores: { skipped: [] }, entities: { skipped: [], fields: [] }, storage: { errors: [] }, datapacks: result.report } as unknown as ConvertReport);
-    expect(warnings.map(w => [w.code, w.severity, w.what, w.detail])).toEqual([...cases, cases[5]!].map(([command, , code, error]) => [code, "caution", command, error]));
+    expect(warnings.map(w => [w.code, w.severity, w.what, w.detail])).toEqual([...cases, cases[3]!].map(([command, , code, error]) => [code, "caution", command, error]));
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
 
