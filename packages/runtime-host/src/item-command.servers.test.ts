@@ -65,11 +65,11 @@ async function runInBedrock(converted: ReturnType<typeof collectDatapacks>, item
     manifest.dependencies.push({module_name: "@minecraft/server-gametest", version: "1.0.0-beta"});
     manifest.modules.find((m: {type: string}) => m.type === "script").entry = "scripts/probe.js";
     writeFileSync(manifestPath, JSON.stringify(manifest));
-    writeFileSync(join(pack, "scripts", "before.js"), before);
+    if (before) writeFileSync(join(pack, "scripts", "before.js"), before);
     writeFileSync(join(pack, "scripts", "probe.js"), `
 import { EnchantmentTypes, GameMode, ItemStack, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
-import "./before.js";
+${before && 'import "./before.js";'}
 import { session } from "./main.js";
 ${layFloorSource}
 const test = (condition, message) => { if (!condition) throw Error(message); };
