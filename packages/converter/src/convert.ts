@@ -245,7 +245,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
   templates?.addGenerated(javaDir, generatedStructures);
   const lecterns = new LecternStructures(templates?.reservesAssetId);
   const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, ...(templates && {templates})} : undefined);
-  const datapackData: Datapacks = { schemaVersion: 1, packs: datapacks.packs, ...(datapacks.registryTags && {registryTags: datapacks.registryTags}) };
+  const datapackData: Datapacks = { schemaVersion: 1, packs: datapacks.packs, ...(datapacks.registryTags && {registryTags: datapacks.registryTags}), ...(datapacks.damageTypes && {damageTypes: datapacks.damageTypes}) };
   const rewrites = opts.bedrockRewrites ?? [];
   if (rewrites.length) {
     const bedrock = [...new Set(rewrites.flatMap(({functions}) => functions))];

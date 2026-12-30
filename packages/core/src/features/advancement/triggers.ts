@@ -2,9 +2,10 @@ import type { MappingLookup } from "../../mappings/mappings.ts";
 import type { CommandIR } from "../../command/parser.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
 import { defaultExecutionContext, scoreHolder, type Position, type RuntimeEntity } from "../../runtime/context.ts";
+import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import { predicateProblems, readPredicate, type Predicate } from "../../runtime/predicates.ts";
 import { matchesItem, readItemTest, type EquippedItem, type ItemTest } from "../../runtime/item-predicate.ts";
-import { bounds, inBounds, keys, object, resourceIds, type Bounds } from "../../runtime/predicate-json.ts";
+import { bounds, inBounds, keys, object, resourceId, resourceIds, type Bounds } from "../../runtime/predicate-json.ts";
 import type { Craft, CraftingRecipe } from "./crafting.ts";
 import type { AdvancementDefinition } from "./state.ts";
 import { bedrockEntityType } from "../../command/bedrock-command-ids.ts";
@@ -16,6 +17,7 @@ export type Trigger = typeof runtimeTriggers[number];
 export type AdvancementTrigger = {trigger: Trigger; player?: Predicate; entity?: Predicate;
   /** The entity that caused the damage, and the one that dealt it (a projectile). */
   source?: Predicate; direct?: Predicate; item?: ItemTest;
+  damage?: DamageTest;
   /** Conditions at the center of the used block. */
   block?: Predicate;
   /** Recipes of recipe_crafted, and the items that the ingredients must hold, each a different one. */
@@ -25,6 +27,10 @@ export type AdvancementTrigger = {trigger: Trigger; player?: Predicate; entity?:
   /** Uses left after the change, and the (negative) change. */
   durability?: Bounds; delta?: Bounds;
   items?: ItemTest[]; slots?: Partial<Record<"occupied" | "empty" | "full", Bounds>>} | {reason: string};
+/** `types` holds damage types, and damage type tags as `#id` (#1207). */
+export interface DamageTest { tags?: {types: string[]; expected: boolean}[]; dealt?: Bounds }
+/** The Java damage type, and the amount before armor. Only the `damage` command tells the amount. */
+export interface DamageDone { type?: string; dealt?: number }
 export type TriggerItem = {id: string; count: number; max: number; components?: NonNullable<EquippedItem["components"]>};
 export interface AdvancementEvent {
   trigger: Trigger;
@@ -34,6 +40,7 @@ export interface AdvancementEvent {
   entity?: RuntimeEntity;
   source?: RuntimeEntity;
   direct?: RuntimeEntity;
+  damage?: DamageDone;
   /** Center of the used block. */
   block?: Position;
   craft?: Craft;
@@ -68,6 +75,14 @@ function item(raw: unknown, mappings: MappingLookup | undefined, sourceVersion: 
   const test = readItemTest(raw, mappings, sourceVersion);
   return test.items && mappings ? {...test, items: test.items.map(id => mappings.scriptItem(id)!)} : test;
 }
+/** Up to Java 26.2 `id` names a tag. Then it is `#` and a tag, a type, or a list of types, as in the vanilla advancements of each version. */
+function damageTag(raw: unknown, sourceVersion: string): {types: string[]; expected: boolean} {
+  const o = object(raw); keys(o, ["id", "expected"], "damage tag field");
+  if (typeof o.expected !== "boolean") throw Error("expected boolean");
+  const named = typeof o.id === "string" && o.id.startsWith("#");
+  if (isEarlierJavaRelease(sourceVersion, "26.3")) return {types: [`#${resourceId(o.id)}`], expected: o.expected};
+  return {types: named ? [`#${resourceId((o.id as string).slice(1))}`] : resourceIds(o.id), expected: o.expected};
+}
 /** Unsupported criteria stay available to manual grant, but never grant naturally. */
 export function readAdvancementTrigger(raw: unknown, mappings?: MappingLookup, sourceVersion = "26.3"): AdvancementTrigger | undefined {
   try {
@@ -79,7 +94,7 @@ export function readAdvancementTrigger(raw: unknown, mappings?: MappingLookup, s
     const c = o.conditions === undefined ? {} : object(o.conditions);
     const fields: Record<Trigger, string[]> = {
       tick: [], location: ["location"], using_item: ["item"], consume_item: ["item"],
-      inventory_changed: ["items", "slots"], player_interacted_with_entity: ["item", "entity"], player_hurt_entity: ["entity"],
+      inventory_changed: ["items", "slots"], player_interacted_with_entity: ["item", "entity"], player_hurt_entity: ["entity", "damage"],
       player_killed_entity: ["entity", "killing_blow"], entity_hurt_player: ["damage"],
       used_totem: ["item"], item_durability_changed: ["item", "durability", "delta"], item_used_on_block: ["location"], default_block_use: ["location"], any_block_use: ["location"],
       recipe_crafted: ["recipes", "recipe_id", "ingredients"],
@@ -102,7 +117,11 @@ export function readAdvancementTrigger(raw: unknown, mappings?: MappingLookup, s
       return p;
     };
     const damageSource = (raw: unknown): void => {
-      const o = object(raw); keys(o, ["source_entity", "direct_entity"], "damage source field");
+      const o = object(raw); keys(o, ["source_entity", "direct_entity", "tags"], "damage source field");
+      if (o.tags !== undefined) {
+        if (!Array.isArray(o.tags)) throw Error("expected damage tags array");
+        result.damage = {...result.damage, tags: o.tags.map(raw => damageTag(raw, sourceVersion))};
+      }
       if (o.source_entity !== undefined) {
         const source = entity(o.source_entity);
         result.source = result.source ? {kind: "all", terms: [result.source, source]} : source;
@@ -131,7 +150,8 @@ export function readAdvancementTrigger(raw: unknown, mappings?: MappingLookup, s
     }
     if (c.entity !== undefined) result.entity = entity(c.entity);
     if (c.damage !== undefined) {
-      const damage = object(c.damage); keys(damage, ["source_entity", "type"], "damage field");
+      const damage = object(c.damage); keys(damage, ["source_entity", "type", "dealt"], "damage field");
+      if (damage.dealt !== undefined) result.damage = {dealt: bounds(damage.dealt)};
       if (damage.source_entity !== undefined) result.source = entity(damage.source_entity);
       if (damage.type !== undefined) damageSource(damage.type);
     }
@@ -187,6 +207,13 @@ export function achievableAdvancements(command: NonNullable<CommandIR["command"]
 }
 const matchItem = (p: ItemTest, stack?: TriggerItem) => !!stack && matchesItem(p, stack) === true;
 
+function matchesDamage({damageTags}: RuntimeState, {tags = [], dealt}: DamageTest, done: DamageDone | undefined): boolean {
+  const type = done?.type;
+  if (tags.length && (type === undefined || tags.some(({types, expected}) =>
+    types.some(id => id.startsWith("#") ? damageTags.get(id.slice(1))?.has(type) : id === type) !== expected))) return false;
+  return dealt === undefined || done?.dealt !== undefined && inBounds(done.dealt, dealt);
+}
+
 /** Java takes the first ingredient left that passes each test. */
 function holdsAll(ingredients: readonly TriggerItem[], tests: readonly ItemTest[]): boolean {
   const left = [...ingredients];
@@ -205,7 +232,7 @@ export function* metCriteria(state: RuntimeState, event: AdvancementEvent): Gene
     if ("reason" in p || p.trigger !== event.trigger || state.advancements.matches(scoreHolder(player), {[id]: true})
       || state.advancements.matches(scoreHolder(player), {[id]: {[criterion]: true}})) continue;
     if (!test(p.player, player) || !test(p.entity, event.entity) || !test(p.source, event.source) || !test(p.direct, event.direct)
-      || p.item && !matchItem(p.item, event.item)) continue;
+      || p.item && !matchItem(p.item, event.item) || p.damage && !matchesDamage(state, p.damage, event.damage)) continue;
     if (p.block && !(event.block && state.predicates.evaluateValue(p.block, {...context, position: event.block}, state.host, player) === true)) continue;
     if (p.recipes && !(event.craft && p.recipes.includes(event.craft.recipe) && holdsAll(event.craft.ingredients, p.ingredients ?? []))) continue;
     if (p.durability && !(event.wear && inBounds(event.wear.durability, p.durability)) || p.delta && !(event.wear && inBounds(event.wear.delta, p.delta))) continue;

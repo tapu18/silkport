@@ -20,9 +20,11 @@ export function newCollection() {
   return {
     packs: [] as CollectedPack[],
     /** The registry tags of each pack, in the pack order that `packOrder` indexes. */
-    tagPacks: [] as {name: string; entityTypeTags: Record<string, unknown>; blockTags: Record<string, unknown>}[],
+    tagPacks: [] as {name: string; entityTypeTags: Record<string, unknown>; blockTags: Record<string, unknown>; damageTypes: Record<string, unknown>; damageTypeTags: Record<string, unknown>}[],
     /** Lines with block conditions, whose tags resolve once every pack is read (#1275). */
     blockTagSites: [] as {pack: string; path: string; command: string; effectOnly?: EffectOnly; ir: CommandIR}[],
+    /** `damage` lines with a type that is not Java's own, which a pack has to define (#1207). */
+    damageSites: [] as {pack: string; path: string; command: string; effectOnly?: EffectOnly; ir: CommandIR}[],
     diagnostics: [] as Diagnostic[],
     functionSites: new Map<string, {pack: string; path: string}>(),
     predicateSites: [] as {pack: string; path: string; id: string}[],
@@ -63,6 +65,8 @@ export type PackReader = {
   pack: CollectedPack;
   entityTypeTags: Record<string, unknown>;
   blockTags: Record<string, unknown>;
+  damageTypes: Record<string, unknown>;
+  damageTypeTags: Record<string, unknown>;
   collection: DatapackCollection;
   rewrite: DatapackRewrite | undefined;
   nativeContext: (RewriteContext & {sourceVersion: string; blockDefaults: BlockDefaults; mappings: MappingLookup}) | undefined;

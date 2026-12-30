@@ -1,7 +1,7 @@
 import type { BlockTags } from "./block-tags.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import {
-  achievableAdvancements, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsBlocks, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isWorldTimeQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
+  achievableAdvancements, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsBlocks, damageTypeRejection, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isWorldTimeQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
   volumeIssue,
   type CommandIR, type ExecutorKinds, type RewriteContext, type RuntimeState,
 } from "@je2be/core";
@@ -357,6 +357,8 @@ export class ChainAssessment {
       if (command.name === "give") this.delegated.entities = true; // An overflow stack can become a dropped item.
       return;
     }
+    const damageType = damageTypeRejection(ir, this.options.functions.damageTypes);
+    if (damageType) return this.skip(damageType, frame);
     if (runtimeFamilies.some(family => family.assess({ status: "parsed", ir }).status === "runtime")) return this.assessRuntimeCommand(ir, command);
     return this.delegate(ir, command, frame);
   }

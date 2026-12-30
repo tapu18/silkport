@@ -11,19 +11,19 @@ vi.mock("@minecraft/server", () => ({
     afterEvents: {entityRemove: {subscribe: () => {}}},
   },
 }));
-const {damageEntity, trackDamage} = await import("./damage.ts");
+const {damageEntity, takeCommandHit, trackDamage} = await import("./damage.ts");
 trackDamage();
 
 function add(id: string, typeId: string, x = 0, components: string[] = ["minecraft:health"]) {
   const health = {currentValue: 20, setCurrentValue(value: number) { this.currentValue = value; }};
   const entity = {
     id, typeId, isValid: true, mode: "Survival", health, location: {x, y: 0, z: 0}, calls: [] as unknown[][], absorbed: false, cancel: false,
-    getGameMode() { return this.mode; }, getVelocity: () => ({x: 0, y: 0, z: 0}), getDynamicProperty: () => undefined,
+    getGameMode() { return this.mode; }, getVelocity: () => ({x: 0, y: 0, z: 0}), getDynamicProperty: () => undefined, effects: {} as Record<string, {amplifier: number}>, getEffect(name: string) { return this.effects[name]; }, hasComponent: () => false,
     getComponent: (name: string) => !components.includes(name) ? undefined : name === "minecraft:health" ? health : {},
     clearVelocity() { this.calls.push(["clear"]); }, applyImpulse() {}, applyKnockback(force: unknown) { this.calls.push(["push", force]); },
     applyDamage(damage: number, options: any) {
       this.calls.push(["hurt", damage, options.cause ?? "projectile", options.damagingEntity?.id]);
-      const event = {hurtEntity: this, damage, cancel: this.cancel};
+      const event = {hurtEntity: this, damage, cancel: this.cancel, damageSource: {cause: options.cause, damagingEntity: options.damagingEntity}};
       if (!this.absorbed) fake.hurt(event);
       if (!this.absorbed && !this.cancel) health.currentValue -= damage;
       return true;
@@ -76,4 +76,34 @@ it("lets the void reach creative players and keeps their cooldown", () => {
   expect(damageEntity("p", {amount: 3, type: "minecraft:out_of_world"})).toMatchObject({success: false});
   expect(damageEntity("p", {amount: 4, type: "minecraft:generic_kill"})).toMatchObject({success: true});
   expect(player.health.currentValue).toBe(16);
+});
+
+it("hurts in full within the cooldown for types that ignore it, and counts later hits itself (#1207)", () => {
+  const definition = {cause: "flyIntoWall", neverScales: true, bypassesCooldown: true} as const;
+  const amounts = () => mob.calls.splice(0).map(([, amount, cause]) => [amount, cause]);
+  damageEntity("m", {amount: 5, type: "minecraft:magic"});
+  expect(damageEntity("m", {amount: 2, type: "t:cut", definition})).toMatchObject({success: true});
+  expect(amounts()).toEqual([[5, "magic"], [2, "override"]]);
+  // Java's last hit is now 2, and Bedrock's is 7.
+  expect(damageEntity("m", {amount: 4, type: "minecraft:magic"})).toMatchObject({success: true});
+  expect(damageEntity("m", {amount: 4, type: "minecraft:magic"})).toMatchObject({success: false});
+  expect(amounts()).toEqual([[2, "override"]]);
+  // `override` ignores armor (2 on a husk), resistance and fire resistance.
+  mob.effects = {resistance: {amplifier: 1}};
+  damageEntity("m", {amount: 5, type: "t:cut", definition: {...definition, cause: "entityAttack"}});
+  expect(amounts()[0]![0]).toBeCloseTo(5 * 0.984 * 0.6, 6);
+  mob.effects = {fire_resistance: {amplifier: 0}};
+  expect(damageEntity("m", {amount: 5, type: "t:cut", definition: {...definition, cause: "fire"}})).toMatchObject({success: false});
+});
+
+it("undoes Bedrock's difficulty for types that never scale, and gives the hit to the advancements (#1207)", () => {
+  const definition = {cause: "entityAttack", neverScales: true} as const;
+  damageEntity("p", {amount: 6, type: "t:cut", definition, direct: "m", causing: "m"});
+  expect(player.calls[0]).toEqual(["hurt", 4, "entityAttack", "m"]);
+  expect(takeCommandHit()).toMatchObject({type: "t:cut", dealt: 6});
+  expect(takeCommandHit()).toBeUndefined();
+  fake.tick += 20;
+  player.mode = "Creative";
+  damageEntity("p", {amount: 3, type: "minecraft:out_of_world"});
+  expect(takeCommandHit()).toMatchObject({type: "minecraft:out_of_world", dealt: 3, unseen: true});
 });

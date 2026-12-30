@@ -1,5 +1,5 @@
 // 分野ごとの規則と、変換の JSON の reason・issues の分類。
-import { boatWarning, bossbarDisplayLoss, damageCauseLoss, damageTypeUnsupported, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
+import { boatWarning, bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, damageTypeUnsupported, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
 import { SAVED_FORCELOAD_LIMITS } from "../saved-forceload.ts";
 import { JAPANESE, UNDECIDED } from "./text.ts";
 import type { Rule, WarningArea } from "./types.ts";
@@ -92,6 +92,8 @@ const SPECTATE_REMEDY = "演出の場面を実際に見て、カメラの動き�
 const DAMAGE_CAUSE = "damage のダメージ種別（generic・in_wall など）に当たる原因が BE にないため、防具と効果の扱いが同じ別の原因で与える。ダメージの量・成否は Java と同じ種別の扱いにし、死亡メッセージが変わる";
 const DAMAGE_REMEDY = "このダメージで倒れる場面があれば、死亡メッセージを確かめる。気になる場合は showDeathMessages を切る";
 
+const DAMAGE_TYPE_REMEDY = "JSON レポートの、種別の定義についての警告（DP_DAMAGE_TYPE）の error で、使う原因と再現しない性質を確認する";
+
 /**
  * ランタイム専用コマンドの未対応の形（core の runtimeCommandRejection、#838）。ここに当たらない形は *_RUNTIME_COMMAND の汎用文で受ける。
  * pattern は「unsupported runtime command: 」に続く理由に当てる。
@@ -103,7 +105,7 @@ const RUNTIME_COMMAND_FORMS: { suffix: string; pattern: string; message: string;
   { suffix: "BOSSBAR_NAME", pattern: "bossbar: name: ", message: "bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない", remedy: "Java 側で名前を固定の文字・スコア・storage の値にする" },
   { suffix: "STORAGE", pattern: "data: unsupported storage form", message: "data … storage に、ランタイムが対応していない値の取得元（from block など）か書き方がある", remedy: "JSON レポートで未対応の形を確認する" },
   { suffix: "RANDOM_SEQUENCE", pattern: "random: (?:named sequence|sequence seed)", message: "random に乱数列の名前かシードを指定している。BE では Java と同じ順の値を再現できない", remedy: "Java 側で乱数列の名前・シードを外して random value <範囲> の形にする。決まった順の値が必要なら、値を storage やスコアに並べて順に読む", chainEffect: "この命令は失敗する" },
-  { suffix: "DAMAGE_TYPE", pattern: `damage: ${damageTypeUnsupported}`, message: "damage に、データパック独自のダメージ種別を指定している。BE に独自の種別はなく、防具・無敵時間・難易度の扱いを決められない", remedy: "Java 側で、同じ扱いになる標準のダメージ種別（out_of_world・generic・mob_attack など）に替える", chainEffect: "この命令は失敗する" },
+  { suffix: "DAMAGE_TYPE", pattern: `damage: ${damageTypeUnsupported}`, message: "damage に、Java にもデータパックにも定義のないダメージ種別を指定している（定義を読み取れない場合を含む）", remedy: "Java 側で種別の ID を直すか、damage_type の定義を用意する", chainEffect: "この命令は失敗する" },
   { suffix: "TEXT_NBT", pattern: "(?:tellraw|title): nbt text component: ", message: "tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない", remedy: "JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する" },
   { suffix: "DISPLAY_TEXT", pattern: "summon: (?:Error: )?text: ", message: "text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない", remedy: "Java 側で text を固定の文字やスコアの表示だけにする" },
   { suffix: "DISPLAY_MATRIX", pattern: "summon: (?:Error: )?transformation: matrix decomposition", message: "表示エンティティの transformation が 16 個の数の行列で、回転や軸ごとに違う拡大を含む。ランタイムが読める行列は平行移動と均一な拡大だけで、表示エンティティは召喚されない", remedy: "Java 側で transformation を translation・left_rotation・scale・right_rotation に分けて書く" },
@@ -174,7 +176,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CMD_BOSSBAR_DISPLAY", pattern: new RegExp(`^${bossbarDisplayLoss}$`), message: BOSSBAR_DISPLAY, remedy: BOSSBAR_REMEDY },
     { code: "CMD_SPECTATE_VIEW", pattern: new RegExp(`^${spectateViewLoss}$`), message: SPECTATE_VIEW, remedy: SPECTATE_REMEDY },
     { code: "CMD_ATTRIBUTE", pattern: ATTRIBUTE_LOSS, message: ATTRIBUTE, remedy: ATTRIBUTE_REMEDY },
-    { code: "CMD_DAMAGE_TYPE", pattern: new RegExp(`^${damageTypeUnsupported}`), message: "damage に、BE に対応のないデータパック独自のダメージ種別を指定している" },
+    { code: "CMD_DAMAGE_TYPE", pattern: new RegExp(`^${damageTypeLoss}`), message: "damage のダメージ種別がデータパックのもので、性質の近い BE の原因で与える。死亡メッセージは変わる", remedy: DAMAGE_TYPE_REMEDY },
     { code: "CMD_DAMAGE_CAUSE", pattern: new RegExp(`^${damageCauseLoss}`), message: DAMAGE_CAUSE, remedy: DAMAGE_REMEDY },
     { code: "CMD_GAME_RULE", pattern: /^gamerule \S+: .*値は受け取るが、BE の動作は変わらない$/, message: "gamerule が、BE に対応する設定のないルールを変えている。コマンドは Java と同じく成功するが、BE の動作は変わらない", remedy: "違いが困る場合は、詳細の理由を確認する" },
     { code: "CMD_SIGN_UNSUPPORTED", pattern: /^看板の配置を変換できない/, message: "看板の配置を変換できない" },
@@ -219,6 +221,10 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "DP_SPECTATE_VIEW", pattern: /^spectator view approximated$/, message: `関数の ${SPECTATE_VIEW}`, remedy: SPECTATE_REMEDY },
     { code: "DP_ATTRIBUTE", pattern: /^attribute without effect$/, message: `関数の ${ATTRIBUTE}`, remedy: ATTRIBUTE_REMEDY },
     { code: "DP_DAMAGE_CAUSE", pattern: /^damage cause approximated$/, message: `関数の ${DAMAGE_CAUSE}`, remedy: DAMAGE_REMEDY },
+    { code: "DP_DAMAGE_TYPE", pattern: /^damage type approximated$/, message: "データパックが定義した、または性質を変えたダメージ種別を、性質（scaling とタグ）の近い BE の原因で与える。死亡メッセージ（message_id）・被弾の音（effects）・満腹度の減り（exhaustion）は引き継がない", remedy: "JSON レポートの error で、使う原因と再現しない性質を確認する" },
+    { code: "DP_DAMAGE_TYPE_JSON", pattern: /^(?:invalid damage type JSON|damage type tag not loaded)$/, message: "ダメージ種別かそのタグの JSON を読み取れないか、タグに読み込めない参照がある", remedy: "Java 側で JSON の書式と、タグの必須参照と入れ子を確認する" },
+    { code: "DP_DAMAGE_TYPE_UNAVAILABLE", pattern: /^damage types unavailable$/, message: "変換元の Java 版の標準のダメージ種別を読み取れず、データパックのダメージ種別と、進捗のダメージの種類の条件が働かない", remedy: "変換元と同じ Java 版のサーバーとレポートを準備する" },
+    { code: "DP_ADVANCEMENT_DAMAGE", pattern: /^advancement damage approximated$/, message: "進捗のダメージの種類（タグ）と量（dealt）の条件は、damage コマンドのダメージでは Java と同じに評価し、ゲーム自身が与えるダメージでは近似する", remedy: "JSON レポートの error で基準名を確認し、落下やモブの攻撃などで達成させる進捗なら動作を確かめる" },
     { code: "DP_GAME_RULE", pattern: /^game rule without effect$/, message: "関数の gamerule の行が、BE に対応する設定のないルールを変えている。行は Java と同じく成功するが、BE の動作は変わらない", remedy: "違いが困る場合は、JSON レポートの error で内容を確認する" },
     { code: "DP_PREDICATE_UNSUPPORTED", pattern: /^predicate unsupported$/, message: "predicate に評価できない条件がある", remedy: "JSON レポートの理由を確認し、対応する条件へ変更する" },
     { code: "DP_LOOT_TABLE", pattern: /^loot table unsupported$/, message: "ルートテーブルに再現できない部分がある。未対応の修飾子は適用せずにアイテムを渡し、未対応の項目・条件・抽選回数・参照に当たった loot コマンドと LootTable の設定は失敗する", remedy: "JSON レポートの error で該当する項目を確認し、Java 側で対応する修飾子（set_count・set_components・set_name・set_lore・set_custom_data）だけの定義に変える。名前・説明文に storage の値・スコア・セレクタを表示するときは、set_name・set_lore に entity: \"this\" を付ける" },

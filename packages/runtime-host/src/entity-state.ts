@@ -172,6 +172,13 @@ function bypassesInvulnerability(cause: EntityDamageCause, attacker: Entity | un
     || attacker?.typeId === "minecraft:player" && (attacker as Player).getGameMode() === GameMode.Creative;
 }
 
+/** Entities that the running `damage` reaches although they are invulnerable, whatever Bedrock's cause is (#1207). */
+const reached = new Set<string>();
+export function reachInvulnerable<T>({id}: Entity, run: () => T): T {
+  reached.add(id);
+  try { return run(); } finally { reached.delete(id); }
+}
+
 /** The entity part of a Java tick that follows its functions. */
 export function tickEntityAges(session: RuntimeSession): void {
   ageClock.tick++;
@@ -189,7 +196,7 @@ export function trackEntityState(): void {
   trackCopperGolems();
   world.beforeEvents.entityHurt.subscribe(event => {
     if (event.hurtEntity.getDynamicProperty(invulnerableProperty) !== true) return;
-    if (!bypassesInvulnerability(event.damageSource.cause, event.damageSource.damagingEntity)) event.cancel = true;
+    if (!reached.has(event.hurtEntity.id) && !bypassesInvulnerability(event.damageSource.cause, event.damageSource.damagingEntity)) event.cancel = true;
   });
   world.beforeEvents.entityItemPickup.subscribe(event => {
     const owner = held(event.item, ownerProperty);

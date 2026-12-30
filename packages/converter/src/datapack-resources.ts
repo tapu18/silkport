@@ -2,6 +2,7 @@ import { mergeFunctionTags, predicateProblems, readAdvancementDefinition, readLo
 import type { PackReader } from "./datapack-collection.ts";
 import { approximationReason, type Diagnostic } from "./datapack-diagnostics.ts";
 import { blockTagPath } from "./block-tags.ts";
+import { damageTypePath, damageTypeTagPath, readDamageScaling } from "./damage-types.ts";
 import { compileFunction } from "./datapack-functions.ts";
 import { entityTypeTagPath, readRegistryTag } from "./entity-type-tags.ts";
 import { templatePath } from "./template-structures.ts";
@@ -28,6 +29,8 @@ const resourceKinds: ResourceKind[] = [
   { pattern: /^data\/([a-z0-9_.-]+)\/(recipes?)\/([a-z0-9_./-]*)\.json$/, directories: ["recipes", "recipe"], needsRewrite: true, read: readRecipe },
   { pattern: entityTypeTagPath, directories: ["entity_types", "entity_type"], parent: "tags/", read: readEntityTypes },
   { pattern: blockTagPath, directories: ["blocks", "block"], parent: "tags/", read: readBlockTag },
+  { pattern: damageTypePath, directories: ["damage_type", "damage_type"], read: readDamageType },
+  { pattern: damageTypeTagPath, directories: ["damage_type", "damage_type"], parent: "tags/", read: readDamageTypeTag },
   { pattern: /^data\/([a-z0-9_.-]+)\/(predicates?)\/([a-z0-9_./-]*)\.json$/, directories: ["predicates", "predicate"], read: readPredicateFile },
   { pattern: /^data\/([a-z0-9_.-]+)\/(loot_tables?)\/([a-z0-9_./-]*)\.json$/, directories: ["loot_tables", "loot_table"], read: readLootTableFile },
   { pattern: /^data\/([a-z0-9_.-]+)\/(advancements?)\/([a-z0-9_./-]*)\.json$/, directories: ["advancements", "advancement"], read: readAdvancement },
@@ -120,6 +123,16 @@ function readBlockTag({ name, blockTags, collection }: PackReader, { key, id, by
   catch (error) { collection.diagnostics.push({pack: name, path: key, reason: "invalid block tag JSON", error: String(error)}); }
 }
 
+function readDamageType({ name, damageTypes, collection }: PackReader, { key, id, bytes }: ResourceFile): void {
+  try { damageTypes[id] = readDamageScaling(bytes); }
+  catch (error) { collection.diagnostics.push({pack: name, path: key, reason: "invalid damage type JSON", error: String(error)}); }
+}
+
+function readDamageTypeTag({ name, damageTypeTags, collection }: PackReader, { key, id, bytes }: ResourceFile): void {
+  try { damageTypeTags[id] = readRegistryTag(bytes, id); }
+  catch (error) { collection.diagnostics.push({pack: name, path: key, reason: "invalid damage type JSON", error: String(error)}); }
+}
+
 function readPredicateFile({ name, pack, grammar, rewrite, collection }: PackReader, { key, id, bytes }: ResourceFile): void {
   // The compiler diagnoses invalid JSON.
   const definition = readPredicate(parseJson(bytes), rewrite?.mappings, grammar.version);
@@ -156,6 +169,13 @@ function diagnoseAdvancement(definition: AdvancementDefinition | undefined, name
     diagnostics.push({pack: name, path: key, reason: "advancement trigger approximated", error: `${criterion}: only wear of the main-hand item by the player's own action is detected; armor and offhand wear has no Bedrock event`});
   } else if (trigger.trigger === "consume_item" && trigger.item?.items === undefined) {
     diagnostics.push({pack: name, path: key, reason: "advancement trigger approximated", error: `${criterion}: consume_item without item IDs detects supported vanilla consumables only; Java custom consumable components have no Bedrock equivalent`});
+  }
+  for (const [criterion, trigger] of Object.entries(definition?.triggers ?? {})) if (!("reason" in trigger) && trigger.damage) {
+    const { tags, dealt } = trigger.damage;
+    diagnostics.push({pack: name, path: key, reason: "advancement damage approximated", error: `${criterion}: ${[
+      ...tags ? ["ゲーム自身が与えるダメージの種別は、BE の原因から最も近い Java の種別とみなす"] : [],
+      ...dealt ? ["dealt（防具で減る前の量）は damage コマンドのダメージだけで比べ、ゲーム自身が与えるダメージでは達成しない"] : [],
+    ].join("。")}`});
   }
   for (const [criterion, trigger] of Object.entries(definition?.triggers ?? {})) {
     if ("reason" in trigger || ![...(trigger.item ? [trigger.item] : []), ...trigger.items ?? []].some(testsComponents)) continue;

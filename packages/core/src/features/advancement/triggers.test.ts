@@ -129,8 +129,8 @@ it("tests the causing and the direct entity of damage, and fails when either is 
   expect(fire({trigger: "entity_hurt_player", source: cow, direct: cow})).toEqual([]);
   expect(fire({trigger: "entity_hurt_player", source: {...cow, tags: []}, direct: arrow})).toEqual([]);
   expect(fire({trigger: "entity_hurt_player", source: cow, direct: arrow})).toEqual(["h:both"]);
-  expect(read("entity_hurt_player", {damage: {dealt: {min: 1}}})).toEqual({reason: "unsupported damage field dealt"});
-  expect(read("player_killed_entity", {killing_blow: {tags: []}})).toEqual({reason: "unsupported damage source field tags"});
+  expect(read("entity_hurt_player", {damage: {taken: {min: 1}}})).toEqual({reason: "unsupported damage field taken"});
+  expect(read("player_killed_entity", {killing_blow: {is_direct: true}})).toEqual({reason: "unsupported damage source field is_direct"});
 });
 it("tests the recipe and its ingredients, each with an item of its own (#1633)", () => {
   const read = (conditions: object, version?: string) => readAdvancementTrigger({trigger: "recipe_crafted", conditions}, undefined, version);
@@ -158,4 +158,29 @@ it("reads the item names of the source version, whatever the icon is (#1680)", (
     criteria: {a: {trigger: "minecraft:inventory_changed", conditions: {items: [{items: ["minecraft:grass"]}]}}}}, mappings, version);
   expect(read("1.20.2")).toEqual({criteria: ["a"], requirements: [["a"]], triggers: {a: {trigger: "inventory_changed", items: [{items: ["minecraft:short_grass"]}]}}});
   expect(read("1.20.3")!.triggers).toEqual({a: {reason: "inexact item mapping minecraft:grass"}});
+});
+
+it("tests the type and the amount of damage (#1207)", () => {
+  const read = (tags: unknown, version?: string) => readAdvancementTrigger({trigger: "entity_hurt_player", conditions: {damage: {type: {tags}}}}, undefined, version);
+  // Until 26.2 the ID is always a tag.
+  expect(read([{id: "is_fire", expected: true}], "26.2")).toMatchObject({damage: {tags: [{types: ["#minecraft:is_fire"], expected: true}]}});
+  expect(read([{id: "is_fire", expected: true}])).toMatchObject({damage: {tags: [{types: ["minecraft:is_fire"], expected: true}]}});
+  expect(read([{id: "#is_fire", expected: true}])).toMatchObject({damage: {tags: [{types: ["#minecraft:is_fire"], expected: true}]}});
+  expect(read([{id: "#is_fire"}])).toHaveProperty("reason");
+  expect(readAdvancementTrigger({trigger: "entity_hurt_player", conditions: {damage: {taken: 1}}})).toHaveProperty("reason");
+
+  const state = new RuntimeState(), player = {id: "p", name: "P", tags: [], position: [0, 0, 0], rotation: [0, 0], dimension: "minecraft:overworld"} as unknown as AdvancementEvent["player"];
+  state.damageTags.set("t:quick", new Set(["t:cut", "minecraft:magic"]));
+  const add = (id: string, trigger: string, conditions: object) => state.advancements.definitions.set(id, readAdvancementDefinition({criteria: {a: {trigger, conditions}}})!);
+  add("quick", "entity_hurt_player", {damage: {type: {tags: [{id: "#t:quick", expected: true}]}}});
+  add("slow", "entity_hurt_player", {damage: {type: {tags: [{id: "#t:quick", expected: false}]}}});
+  add("listed", "entity_hurt_player", {damage: {type: {tags: [{id: ["t:cut", "t:other"], expected: true}]}}});
+  add("much", "entity_hurt_player", {damage: {dealt: {min: 5}}});
+  add("killed", "player_killed_entity", {killing_blow: {tags: [{id: "#t:quick", expected: true}]}});
+  const met = (damage: AdvancementEvent["damage"], trigger: AdvancementEvent["trigger"] = "entity_hurt_player") =>
+    [...advancementGrants(state, {trigger, player, ...(damage && {damage})})].map(({ir}) => ir.source.split(" ")[4]);
+  expect(met({type: "t:cut", dealt: 5})).toEqual(["quick", "listed", "much"]);
+  expect(met({type: "minecraft:fall"})).toEqual(["slow"]);
+  expect(met({})).toEqual([]);
+  expect(met({type: "minecraft:magic"}, "player_killed_entity")).toEqual(["killed"]);
 });
