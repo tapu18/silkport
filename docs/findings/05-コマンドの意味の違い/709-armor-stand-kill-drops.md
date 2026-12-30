@@ -21,5 +21,5 @@
 ### 範囲外
 
 - BE のコマンドブロックに残る `kill`（ネイティブのチェーン）は、[#741 の実測](741-native-kill-equipment.md)で扱う。
-- 防具立て以外の装備を持つ種類は Java だけ記録した（[シナリオ](../../../scenarios/datapack/kill-mob-equipment-drops.json)、[記録](../../../scenarios/datapack/kill-mob-equipment-drops.java.json)、3回同じ値）。死亡時のルートテーブルを空にすると、ゾンビは `drop_chances` 0 で 0 個、2.0 で 2 個（種類は数えていない）、鞍を付けた馬は 0 個、口にくわえた狐と手に持つアレイは各 1 個を落とした。BE との比較は #742。
+- 防具立て以外の装備を持つ種類は、[#742 の実測](742-mob-kill-drops.md)で BE と比べた。
 - 乗り物の `kill` で落ちるものは比べていない。
