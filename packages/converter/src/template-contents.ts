@@ -3,7 +3,7 @@ import {
   child, componentStackSpec, displayModel, paintingSize, containerId, frameAngles, frameLooks, isItemLoss, lecternBlockEntity, legacyDisplayItem, legacyDisplayModelData, literalItemsRejection, nbt, nbtItemBlocks, prepareDisplay, serializeStorage, textFormatFor,
   type ItemMapping, type ItemModels, type Losses, type MappingLookup, type NbtCompound, type NbtTag, type PaintingFacing, type StackSpec, type StructureSpec, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplatePainting,
 } from "@je2be/core";
-import { savedLock } from "./container-locks.ts";
+import { savedLock, type LockVersions } from "./container-locks.ts";
 import { isSingleStack, planItem, restoreItem } from "./item-restore.ts";
 import { entityCollector } from "./placed-entities.ts";
 import { bedrockContainerTables } from "./saved-blocks.ts";
@@ -75,9 +75,11 @@ export class TemplateContentReader {
   private readonly frameDisplays: TemplateEntity[] = [];
   private readonly entities: ReturnType<typeof entityCollector>;
   private readonly json: boolean;
+  private readonly versions: LockVersions;
   private readonly mappings: MappingLookup;
 
-  constructor(mappings: MappingLookup, items: readonly ItemMapping[], dataVersion: number | undefined, itemModels?: ItemModels) {
+  constructor(mappings: MappingLookup, items: readonly ItemMapping[], dataVersion: number | undefined, itemModels?: ItemModels, worldDataVersion = dataVersion) {
+    this.versions = {data: dataVersion, world: worldDataVersion};
     this.mappings = mappings;
     this.json = textFormatFor(dataVersion) === "json";
     this.entities = entityCollector(dataVersion, items, mappings, true, itemModels);
@@ -240,7 +242,7 @@ export class TemplateContentReader {
 
   private container(pos: TemplateContainer["pos"], name: string, states: Record<string, string>, data: NbtCompound): void {
     const block = name.replace(/^minecraft:/, ""), container: TemplateContainer = {pos};
-    const lock = savedLock(data, this.json, this.mappings, () => ({name, properties: states}));
+    const lock = savedLock(data, this.versions, this.mappings, () => ({name, properties: states}));
     if (lock && "reason" in lock) this.report("lost", `${block} の鍵: ${lock.reason}`);
     else if (lock) container.lock = lock;
     const table = string(child(data, "LootTable")), stacks = list(child(data, "Items"));
