@@ -5,6 +5,7 @@ import { countHeld, heldTotal } from "./clear-count.ts";
 import { countFill } from "./fill-count.ts";
 import { blockBox, fillBox, splitBox, volume, writable } from "./fill-split.ts";
 import { settleTeleported } from "./above-plates.ts";
+import { runTickingArea } from "./forced-areas.ts";
 import { hasFrames, settleFrames } from "./frames.ts";
 import { findsEntities, isReleasedKill, releaseKills } from "./held-kills.ts";
 import { attempt } from "./host-result.ts";
@@ -70,6 +71,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
     return {success: true, result: actionBar.texts.length};
   }
   const dimension = bedrockDimension(context.dimension);
+  if (native.command.startsWith("tickingarea ") && native.completion === "synchronous") return runTickingArea(dimension, native.command);
   let lines = nativeCommandLines(native.command);
   const box = native.fill && blockBox(native.fill.corners);
   const boxes = box ? splitBox(box) : [];
