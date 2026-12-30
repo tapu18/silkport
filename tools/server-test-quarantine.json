@@ -1,6 +1,7 @@
 {
   "files": {
-    "poc/stand-in-contact/stand-in-contact.servers.test.ts": 1869
+    "poc/stand-in-contact/stand-in-contact.servers.test.ts": 1869,
+    "poc/block-values/block-values.servers.test.ts": 1861
   },
   "scenarios": {},
   "playtests": {}
