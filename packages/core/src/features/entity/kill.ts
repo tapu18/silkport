@@ -5,6 +5,16 @@ import { entityTarget, selectRuntimeEntities, type ExecutionContext } from "../.
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { needsRuntimeSelection } from "./runtime-selector.ts";
 
+/**
+ * Whether a selector, as BE text, can select an entity of one of these types (without `minecraft:`).
+ * Player names and `@a`/`@p` select only players; a `type=` can exclude the types.
+ */
+export function selectsTypes(target: string, types: readonly string[]): boolean {
+  if (!target.startsWith("@") || /^@[ap](?![\w])/.test(target)) return false;
+  const named = [...target.matchAll(/[[,]\s*type\s*=\s*(!?)\s*([^,\]\s]+)/g)].map(([, not, id]) => ({not: not === "!", id: id!.replace(/^minecraft:/, "")}));
+  return types.some(type => named.every(({not, id}) => not !== (id === type)));
+}
+
 /** `kill <selector>` whose selector needs the runtime. Other kills keep their native rewrite. */
 function runtimeKillTarget(ir: CommandIR) {
   const command = ir.command;
