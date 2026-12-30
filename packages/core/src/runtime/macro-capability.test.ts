@@ -10,13 +10,18 @@ const arg = (parser: string, children: Children = {}, properties?: Record<string
   ({type: "argument", parser, children, ...(properties ? {properties} : {}), ...(Object.keys(children).length ? {} : {executable: true})});
 const step = (parser: string, properties?: Record<string, unknown>): CommandTreeNode =>
   ({type: "argument", parser, executable: true, redirect: ["execute"], ...(properties ? {properties} : {})});
-const one = {type: "entities", amount: "single"}, many = {type: "entities", amount: "multiple"};
+const one = {type: "entities", amount: "single"}, many = {type: "entities", amount: "multiple"}, players = {type: "players", amount: "multiple"};
 const parser = new CommandParser({type: "root", children: {
   say: lit({message: arg("minecraft:message")}),
   function: lit({name: arg("minecraft:function")}),
   return: lit({run: {type: "literal"}}),
   team: lit({add: lit({team: arg("minecraft:team")})}),
   kill: lit({targets: arg("minecraft:entity", {}, many)}),
+  tellraw: lit({targets: arg("minecraft:entity", {message: arg("minecraft:component")}, players)}),
+  title: lit({targets: arg("minecraft:entity", {
+    ...Object.fromEntries(["title", "subtitle", "actionbar"].map(place => [place, lit({title: arg("minecraft:component")})])),
+    times: lit({fadeIn: arg("minecraft:time", {stay: arg("minecraft:time", {fadeOut: arg("minecraft:time")})})}),
+  }, players)}),
   summon: lit({entity: arg("minecraft:resource", {pos: arg("minecraft:vec3", {nbt: arg("minecraft:nbt_compound_tag")})}, {registry: "minecraft:entity_type"})}),
   data: lit({
     merge: lit({entity: lit({target: arg("minecraft:entity", {nbt: arg("minecraft:nbt_compound_tag")}, one)})}),
@@ -62,6 +67,7 @@ describe("macroLineRejection (#808)", () => {
     ["$return run data modify entity @s HandItems[$(i)] set value {}", "entityNbt", "HandItems"],
     ["$data get block $(x) $(y) $(z)", "blockNbt", "unsupported block NBT: reading the whole"],
     ["$team add $(t)", "native", "team の実行時書き換えは未対応"],
+    ['$tellraw @a {text:"$(v)",click_event:{action:"run_command",command:"say a"}}', "native", "クリック付き tellraw"],
   ])("reports %s", (source, kind, error) => {
     expect(reject(source)).toEqual({kind, error: expect.stringContaining(error)});
   });
@@ -76,6 +82,10 @@ describe("macroLineRejection (#808)", () => {
     "$data remove entity @s $(path)", "$data get entity @s $(path)",
     "$data merge entity @s $(nbt)", "$data merge entity @s {$(key):1b}", "$data merge entity @s {Fire:$(v)}", "$data merge entity $(who) {start_interpolation:0,text:'$(t)'}",
     "$summon pig ~ ~ ~ $(nbt)", "$summon pig ~ ~ ~ {Tags:$(tags),Rotation:[$(yaw)f,0f]}", "$summon block_display ~ ~ ~ {transformation:$(m)}",
+    // Delegated as the text with its values filled in (#942).
+    '$tellraw @a {text:"$(v)"}', '$tellraw @a "$(v)"', "$tellraw $(who) $(text)", '$tellraw @a [{text:"a",color:"$(color)"},$(part)]',
+    '$tellraw @a {score:{name:"$(holder)",objective:"$(objective)"}}', '$execute as @a run tellraw @s {text:"$(v)"}',
+    '$title @a title "$(v)"', '$title @a subtitle {text:"$(v)",color:"red"}', '$title $(who) actionbar [{text:"a"},{text:"$(v)"}]', "$title @a times $(in) $(stay) $(out)",
   ])("stays silent when some value runs: %s", source => {
     expect(reject(source)).toBeUndefined();
     expect(macroLineWarnings(compile(source)).filter(warning => warning.includes("未対応キー"))).toEqual([]);
