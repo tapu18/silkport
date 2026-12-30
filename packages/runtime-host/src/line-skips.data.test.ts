@@ -35,12 +35,13 @@ vi.mock("./execution-host.ts", async original => {
   const actual = await original<typeof import("./execution-host.ts")>();
   return {...actual, executionHost: (...args: Parameters<typeof actual.executionHost>) => ({...actual.executionHost(...args), readBlockCandidates: () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]})};
 });
-import { functionCall, RuntimeState, type Block, type LineClosures } from "@je2be/core/host";
+import { functionCall, RuntimeState, type Block, type CommandIR, type LineClosures } from "@je2be/core/host";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { ageClock } from "./age-clock.ts";
 import type { SkipMode, SkipOptions } from "./line-skips.ts";
 import { RuntimeSession } from "./host.ts";
+import { budgetFailure } from "./tick-budget.ts";
 
 const parse = selectorParser();
 let next = 0;
@@ -71,6 +72,9 @@ function throughBedrock(line: ReturnType<typeof parse>): ReturnType<typeof parse
   return line;
 }
 
+/** The session's own limit is a second of real time, which a busy machine can exceed in any tick (#1967). */
+const never = () => false;
+
 /** A world whose tick runs `t:main`. */
 function world(functions: Record<string, string[]>, mode?: SkipMode, closures = false, limits: NonNullable<SkipOptions["limits"]> = {}) {
   const reports: string[] = [];
@@ -86,11 +90,17 @@ function world(functions: Record<string, string[]>, mode?: SkipMode, closures = 
   // The fake world keeps no scores to read back.
   session.syncScores = () => {};
   /** What a chain, a sign or a Bedrock event runs: a command that is no line of a function. */
-  const run = (line: string) => { expect(session.execute(parse(line)).status).toBe("executed"); };
+  const run = (line: string) => { complete(parse(line)); };
+  /** A command that a budget stopped halfway is "executed" too. */
+  const complete = (ir: CommandIR) => {
+    const result = session.execute(ir, undefined, undefined, {timeExpired: never});
+    expect(result.status).toBe("executed");
+    if (result.status === "executed") expect(budgetFailure(result.core)).toBeUndefined();
+  };
   const tick = (first?: string) => {
     const before = {...skips?.counts};
-    session.beginTick();
-    try { if (first) run(first); expect(session.execute(functionCall("t:main")).status).toBe("executed"); } finally { session.endTick(); }
+    session.beginTick(never);
+    try { if (first) run(first); complete(functionCall("t:main")); } finally { session.endTick(); }
     return {ran: skips ? skips.counts.ran - before.ran! : 0, skipped: skips ? skips.counts.skipped - before.skipped! : 0};
   };
   const score = (name: string) => state.scores.get(name, "o");
@@ -358,31 +368,38 @@ function randomFunctions(random: () => number): Record<string, string[]> {
 }
 const seeded = (seed: number) => () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
+/** Twelve ticks of random functions, with changes between them. The history has all that they can change. */
+function playRandom(functions: Record<string, string[]>, seed: number, mode?: SkipMode, closures = false, limits?: SkipOptions["limits"], between?: (w: ReturnType<typeof world>, tick: number) => void) {
+  fake.entities = []; fake.block = "stone"; next = 0;
+  const random = seeded(seed + 1000), w = world(functions, mode, closures, limits), tags = ["a", "b", "c", "d"], history: unknown[] = [];
+  for (let i = 0; i < 6; i++) add(...tags.filter(() => random() < 0.4));
+  for (let i = 0; i < 2; i++) {
+    // The runtime still knows an item with this ID from the last play.
+    const {id} = addItem(...tags.filter(() => random() < 0.4));
+    w.state.host!.writeEntityFields!(id, {age: 0, pickupDelay: 0});
+  }
+  for (let tick = 0; tick < 12; tick++) {
+    between?.(w, tick);
+    const outside = random(), key = "klm"[Math.floor(random() * 3)]!;
+    w.tick(outside < 0.1 ? `data remove storage s:s ${key}` : outside < 0.2 ? "function t:c" : undefined);
+    history.push([tick, [...w.state.scores.objectives].map(([id, scores]) => [id, [...scores].sort()]), JSON.stringify(w.state.storage.values.get("s:s"), (_, v: unknown) => v instanceof Map ? [...v].sort() : v), fake.block,
+      (fake.entities as Fake[]).map(e => [e.id, [...e.tags].sort(), e.typeId === "minecraft:item" && ["Age", "PickupDelay", "Thrower", "Owner"].map(key => JSON.stringify(w.state.host!.readEntityField!(e.id, key as "Age")))])]);
+    ageClock.tick++;
+    // What Bedrock and players do between ticks.
+    const entity = (fake.entities as Fake[])[Math.floor(random() * 6)], what = random();
+    if (what < 0.15) entity?.tags.add("c"); else if (what < 0.3) entity?.tags.delete("a"); else if (what < 0.45) add("a", "b");
+    else if (what < 0.55 && entity) entity.location = {...entity.location, x: 1 + random() * 4}; else if (what < 0.65) w.state.scores.set("x", "o", 1); else if (what < 0.7) fake.block = "dirt";
+    else if (what < 0.8) w.run(`data remove storage s:s ${key}`); else if (what < 0.9) w.run("function t:c");
+  }
+  return {w, history};
+}
+
 it("gives the same scores, storage, tags and blocks as running every line, for random functions and changes between ticks", () => {
   let skipped = 0, entered = 0, paused = 0, rests = 0, checked = 0;
   for (let seed = 1; seed <= 150; seed++) {
     const functions = randomFunctions(seeded(seed)), counts: object[] = [];
     const play = (mode?: SkipMode, closures = false, limits?: SkipOptions["limits"]) => {
-      fake.entities = []; fake.block = "stone"; next = 0;
-      const random = seeded(seed + 1000), w = world(functions, mode, closures, limits), tags = ["a", "b", "c", "d"], history: unknown[] = [];
-      for (let i = 0; i < 6; i++) add(...tags.filter(() => random() < 0.4));
-      for (let i = 0; i < 2; i++) {
-        // The runtime still knows an item with this ID from the last play.
-        const {id} = addItem(...tags.filter(() => random() < 0.4));
-        w.state.host!.writeEntityFields!(id, {age: 0, pickupDelay: 0});
-      }
-      for (let tick = 0; tick < 12; tick++) {
-        const outside = random(), key = "klm"[Math.floor(random() * 3)]!;
-        w.tick(outside < 0.1 ? `data remove storage s:s ${key}` : outside < 0.2 ? "function t:c" : undefined);
-        history.push([tick, [...w.state.scores.objectives].map(([id, scores]) => [id, [...scores].sort()]), JSON.stringify(w.state.storage.values.get("s:s"), (_, v: unknown) => v instanceof Map ? [...v].sort() : v), fake.block,
-          (fake.entities as Fake[]).map(e => [e.id, [...e.tags].sort(), e.typeId === "minecraft:item" && ["Age", "PickupDelay", "Thrower", "Owner"].map(key => JSON.stringify(w.state.host!.readEntityField!(e.id, key as "Age")))])]);
-        ageClock.tick++;
-        // What Bedrock and players do between ticks.
-        const entity = (fake.entities as Fake[])[Math.floor(random() * 6)], what = random();
-        if (what < 0.15) entity?.tags.add("c"); else if (what < 0.3) entity?.tags.delete("a"); else if (what < 0.45) add("a", "b");
-        else if (what < 0.55 && entity) entity.location = {...entity.location, x: 1 + random() * 4}; else if (what < 0.65) w.state.scores.set("x", "o", 1); else if (what < 0.7) fake.block = "dirt";
-        else if (what < 0.8) w.run(`data remove storage s:s ${key}`); else if (what < 0.9) w.run("function t:c");
-      }
+      const {w, history} = playRandom(functions, seed, mode, closures, limits);
       if (mode === "check") expect(w.reports, `seed ${seed}`).toEqual([]);
       if (limits) { const {counts} = w.skips(); paused += counts.pauses; rests += counts.rests; checked += counts.checked; }
       // Comparing NBT costs enough to pause a line, and with closures that can come one run later.
@@ -408,6 +425,39 @@ it("gives the same scores, storage, tags and blocks as running every line, for r
   expect(rests).toBeGreaterThan(100);
   expect(checked).toBeGreaterThan(5_000);
 }, 60_000);
+
+it("does not depend on how long the lines take (#1967)", () => {
+  const functions = randomFunctions(seeded(48)), {history: all} = playRandom(functions, 48);
+  let now = 0;
+  // Every look at the clock comes two seconds after the last one.
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => now += 2000);
+  try {
+    // With the session's own limit, not even the first line would run.
+    expect(world(functions, "skip", true).session.execute(functionCall("t:main"))).toMatchObject({status: "executed", core: {success: false, budget: {limit: "time"}}});
+    for (const mode of [undefined, "skip", "check"] as const) for (const closures of [false, true]) expect(playRandom(functions, 48, mode, closures).history, `${mode} ${closures}`).toEqual(all);
+  } finally { clock.mockRestore(); }
+});
+
+it("does as without it after a launch between ticks that ran out of time halfway, as from a sign (#1967)", () => {
+  let stopped = 0;
+  for (let seed = 1; seed <= 30; seed++) for (const closures of [false, true]) {
+    const functions = randomFunctions(seeded(seed));
+    const play = (mode?: SkipMode) => {
+      const {w, history} = playRandom(functions, seed, mode, closures, undefined, ({session}, tick) => {
+        // Outside ticks no line is left out, so this stops at the same line in every mode.
+        let looks = 0;
+        const result = session.execute(functionCall("t:main"), undefined, undefined, {timeExpired: () => ++looks > 2 + tick * 2});
+        expect(result.status).toBe("executed");
+        if (result.status === "executed" && budgetFailure(result.core) !== undefined) stopped++;
+      });
+      expect(w.reports, `seed ${seed}`).toEqual([]);
+      return history;
+    };
+    const all = play();
+    for (const mode of ["skip", "check"] as const) expect(play(mode), `seed ${seed} ${mode} ${closures}`).toEqual(all);
+  }
+  expect(stopped).toBeGreaterThan(500);
+});
 
 it.each([false, true])("does as without it with markers that wait for their spawn, and with those that become entities halfway (closures: %s, #1877)", closures => {
   const functions = {
