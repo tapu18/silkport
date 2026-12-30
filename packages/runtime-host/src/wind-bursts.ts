@@ -13,7 +13,9 @@ const breeze = "minecraft:breeze_wind_charge_projectile", charges = new Map([["m
 /** Where the charges in the air were before the current tick moved them. Followed only for versions that push items. */
 const flying = new Map<string, Vector3>();
 
-interface Burst { tick: number; breeze: boolean; dimension: Dimension; from: Vector3; items: {entity: Entity; velocity: Vector3}[] }
+/** An item near bursts. Those of the same tick share it, because the later ones see what Bedrock added for the first. */
+interface Near { entity: Entity; velocity: Vector3 }
+interface Burst { tick: number; breeze: boolean; dimension: Dimension; from: Vector3; items: Near[] }
 /** Bursts whose push has yet to be replaced, by charge. */
 const bursts = new Map<string, Burst>();
 
@@ -42,7 +44,8 @@ function settle(id: string, hit?: Vector3): void {
   bursts.delete(id);
   const {dimension, items} = burst, from = rules?.origin === "hit" && hit || burst.from;
   const [least, most] = rules ? burst.breeze ? rules.breeze : rules.power : [0, 0], power = least + Math.random() * (most - least);
-  for (const {entity, velocity} of items) {
+  for (const near of items) {
+    const {entity, velocity} = near;
     const result = attempt(() => {
       if (!entity.isValid) return;
       const {x, y, z} = entity.location;
@@ -51,8 +54,9 @@ function settle(id: string, hit?: Vector3): void {
         const samples = burstSamples([x, y, z]), seen = samples.filter(([x, y, z]) => sees(dimension, from, vector(x, y, z))).length;
         push = burstPush([from.x, from.y, from.z], [x, y, z], power, burst.breeze ? 1 : rules.scale, seen / samples.length);
       }
+      near.velocity = vector(velocity.x + push[0]!, velocity.y + push[1]!, velocity.z + push[2]!);
       entity.clearVelocity();
-      entity.applyImpulse(vector(velocity.x + push[0]!, velocity.y + push[1]!, velocity.z + push[2]!));
+      entity.applyImpulse(near.velocity);
     });
     if (!result.ok) console.warn(`[je2be] wind burst: ${result.error.message}`);
   }
@@ -78,7 +82,8 @@ export function trackWindBursts(): void {
     const least = source && charges.get(source.typeId);
     if (event.cancel || !source || !least) return;
     const from = flying.get(source.id) ?? source.location, ofBreeze = source.typeId === breeze, reach = Math.max(least, rules ? 2 * (ofBreeze ? rules.breeze : rules.power)[1] + 1 : 0);
-    const items = dimension.getEntities({type: "minecraft:item", location: source.location, maxDistance: reach}).map(entity => ({entity, velocity: entity.getVelocity()}));
+    const known = new Map([...bursts.values()].filter(({tick}) => tick === system.currentTick).flatMap(({items}) => items.map(near => [near.entity.id, near])));
+    const items = dimension.getEntities({type: "minecraft:item", location: source.location, maxDistance: reach}).map((entity): Near => known.get(entity.id) ?? {entity, velocity: entity.getVelocity()});
     flying.delete(source.id);
     if (items.length) bursts.set(source.id, {tick: system.currentTick, breeze: ofBreeze, dimension, from, items});
   });
