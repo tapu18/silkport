@@ -40,7 +40,7 @@ const formNotes: Record<string, string> = {
   "clear <targets> <item> …": "`execute store result` と `return run` が読む除去数・所持数（上限 0）は Java と同じ。カーソルと 2x2 クラフト欄のアイテムは数えない",
   "execute (if|unless) dimension <dimension>": "カスタムディメンションは BE にないため、`if` は常に不成立",
   "execute (if|unless) predicate <predicate>": "条件の JSON をコマンドに直接書く形は未対応。データパックの ID で指定する",
-  "fill <from> <to> <block> (destroy|hollow|keep|outline)": "`hollow` と `outline` は 32,768 ブロックまでで、変更数を読むと 1 になる。`destroy` と `keep` は 32,768 ブロックを超えるとランタイムが分割して実行する",
+  "fill <from> <to> <block> (destroy|hollow|keep|outline)": "`hollow` と `outline` は 32,768 ブロックまで。`destroy` と `keep` は 32,768 ブロックを超えるとランタイムが分割して実行する",
   "fill <from> <to> <block> replace <filter>": "条件が複数の BE の ID に分かれるブロック（`light`、ハーフブロックなど）とブロックタグ（`#<タグ>`）は、ランタイムが ID ごとに `fill` を実行する。`execute store result` と `return run` が読む変更数は Java と同じ",
   "forceload add <from> …": "全体で 10 領域まで。100〜256 チャンクの範囲は最大 3 領域に分ける",
   "forceload remove …": "追加したときと同じ範囲だけを解除できる",
@@ -151,7 +151,7 @@ function entityTypeTable(registries: Registries): string {
   const ids = (pick: (id: string) => boolean) => list(types.filter(pick));
   return table(["扱い", "種類"], [
     ["専用の代替エンティティで召喚・再配置する", ids(id => replaced.has(id))],
-    ["BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は再配置しない", ids(isSpecialSummon)],
+    ["BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない", ids(isSpecialSummon)],
     ["オークのボートとして召喚する（オーク以外は警告あり）。セレクタの `type=` には使えず、保存済みの個体は再配置しない", ids(id => !!summonBoat(id))],
     ["BE に種類はあるが、`summon` で召喚できない", ids(id => !replaced.has(id) && !isSpecialSummon(id) && UNSUMMONABLE.has(id) && !!bedrockEntityType(id))],
     ["BE に対応する種類がない（セレクタの `type=` にも使えない）", ids(id => !replaced.has(id) && !summonBoat(id) && !bedrockEntityType(id))],

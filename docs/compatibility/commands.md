@@ -184,8 +184,9 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | --- | --- | --- |
 | 小数の引数（座標、向き、音量・音の高さなど） | Java が読む `.5` と `1.` を BE は構文エラーにするため、`0.5` と `1.0` に直して渡す。成否と位置は Java と一致した | [実測](../findings/11-コマンドの書き換え-Java-26-3-BDS-1-26-63-1/1758-number-tokens.md) |
 | `clone … move` | 移動元と移動先が重なると、BE は何も動かさず失敗する。重なりが変換時にわかれば受け付けず、わからなければ警告する | [実測](../findings/05-コマンドの意味の違い/clone-fill-setblock-387.md) |
-| `clone`・`fill`・`setblock` | ブロックの ID は 28 通りの配置で一致した。`destroy` で落ちるもの・更新の順序・`clone`・`setblock` の結果値は比べていない | 同上 |
-| `fill`（結果の値） | Java の結果は変えたブロックの数、BE は成功すると 1。ランタイムは数え直して Java に合わせる。`hollow` と `outline` は数えず、関数では 1 になり、チェーンでは結果の値を使う行を受け付けない | [実測](../findings/05-コマンドの意味の違い/1016-fill-volume.md) |
+| `clone`・`fill`・`setblock` | ブロックの ID は 28 通りの配置で一致した。`destroy` で落ちるもの・更新の順序・`setblock` の結果値は比べていない | 同上 |
+| `fill`（結果の値） | Java の結果は変えたブロックの数、BE は成功すると 1。ランタイムは、BE で実行できるすべての形（`hollow`・`outline` も含む）で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1016-fill-volume.md)、[hollow・outline](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
+| `clone`（結果の値） | Java の結果は写したブロックの数（写す先がすでに同じブロックの分も含む）、BE は成功すると 1。ランタイムは、BE で実行できるすべての形で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
 | `fill`・`clone`（32,768 ブロックを超える範囲） | BE は何も変えずに失敗する。`fill` は `max_block_modifications` の値まで、ランタイムが分割して実行する。`clone` と、`fill` の `hollow`・`outline` は実行できず、変換レポートが行ごとに知らせる | 同上 |
 | `effect give`（成否と結果の値） | ランタイムは変わった対象を数えて Java に合わせる。粒子の表示だけが変わる場合は Java が成功、変換後は失敗になる。同じ tick に即時効果を重ねた2回目は Java が失敗、変換後は成功になる（#1119）。コマンドブロックのまま残るチェーンは合わせず、効果が変わらなくても後ろの条件付きブロックが動く（#1120）。残る効果は一致する | [実測](../findings/05-コマンドの意味の違い/917-effect-give-result.md) |
 | `kill`（防具立て） | BE の `kill` は装備だけを落とす。ランタイムの `kill` でも、コマンドブロックに残る `kill` でも、Java と同じく落ちないように直す。成否と比較器の強さも Java と一致した | [ランタイム](../findings/05-コマンドの意味の違い/709-armor-stand-kill-drops.md)、[コマンドブロック](../findings/05-コマンドの意味の違い/741-native-kill-equipment.md) |
@@ -196,7 +197,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `scoreboard objectives add`・`modify … displayname`（色・書式） | 固定の文字の色・書式は `§` コードにして表示名に入れる。16 進の色は 16 色のうち近い色にし、取り消し線・下線は落とす（警告あり）。画面での見た目は確かめていない | [実測](../findings/05-コマンドの意味の違い/787-styled-objective-name.md) |
 | `scoreboard players display name` | 別名は保存するが、画面には元の保持者名が出る | [実測](../findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | `scoreboard objectives add`（統計の基準） | [対応する評価基準](#スコアの評価基準)だけ。ほかの基準の目的は作れず、行が失敗する | [実測](../findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) |
-| `scoreboard players operation` | 割り算と余りの丸め方、桁あふれは BE のコマンドと Java で違うが、ランタイムが Java の結果に合わせる | [実測](../findings/05-コマンドの意味の違い/01-コマンドの意味の違い.md) |
+| `scoreboard players operation` | 割り算と余りの丸め方、桁あふれは BE のコマンドと Java で違うが、ランタイムが Java の結果に合わせる。`*` を使う行はコマンドブロックでもランタイムで動かす。`*` の並び順は再現しない | [実測](../findings/05-コマンドの意味の違い/01-コマンドの意味の違い.md) |
 | `execute if block`（ブロックタグ） | バニラとデータパックのタグを、変換元の Java の版で解決して使う。タグの中と外の Java ブロックが BE で同じブロックになるとき（`flower_pot` と植木鉢の植物など）は判定できず、`if` も `unless` も失敗する。変換レポートの `DP_BLOCK_TAG_AMBIGUOUS` などに出す | [実測](../findings/35-execute-if-unless-の条件-377/05-ブロックタグの条件-1275.md) |
 | `fill … replace #<タグ>` | バニラとデータパックのタグを、変換元の Java の版で解決し、BE の ID ごとに `fill` を実行する。成否と変更数は Java に合う。BE で同じブロックになるタグの外のブロックも置き換わり、対応表にないブロックと、BE のコマンドで指定できないブロック（`moving_piston`、`end_gateway`、羊毛・コンクリートの重ねたハーフブロックなど）は置き換わらない。どちらも変換レポートの警告に出す。`clone … filtered #<タグ>` は未対応 | [実測](../findings/05-コマンドの意味の違い/1422-fill-block-tag.md) |
 | `if\|unless block`・`fill … replace`・`clone … filtered`（床・天井のボタンとレバーの `facing`） | BE のブロックに向きが残らないため、ランタイムが座標ごとに覚えて判定する。プレイヤーが置いたものなど、向きがわからないときは失敗する。[詳細](#be-のブロックに残らない状態) | [実測](../findings/35-execute-if-unless-の条件-377/06-失われる向きの条件-1341.md) |
@@ -559,7 +560,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
 | `fill <from> <to> <block>` | △ | 受け付けない値の例: `minecraft:chest{Items:[]}`、`minecraft:jukebox{RecordItem:{}}`。受け付けない理由: このブロック NBT に未対応 |
-| `fill <from> <to> <block> (destroy\|hollow\|keep\|outline)` | △ | 受け付けない値の例: `minecraft:chest{Items:[]}`、`minecraft:jukebox{RecordItem:{}}`。受け付けない理由: このブロック NBT に未対応。`hollow` と `outline` は 32,768 ブロックまでで、変更数を読むと 1 になる。`destroy` と `keep` は 32,768 ブロックを超えるとランタイムが分割して実行する |
+| `fill <from> <to> <block> (destroy\|hollow\|keep\|outline)` | △ | 受け付けない値の例: `minecraft:chest{Items:[]}`、`minecraft:jukebox{RecordItem:{}}`。受け付けない理由: このブロック NBT に未対応。`hollow` と `outline` は 32,768 ブロックまで。`destroy` と `keep` は 32,768 ブロックを超えるとランタイムが分割して実行する |
 | `fill <from> <to> <block> replace` | △ | 受け付けない値の例: `minecraft:chest{Items:[]}`、`minecraft:jukebox{RecordItem:{}}`。受け付けない理由: このブロック NBT に未対応 |
 | `fill <from> <to> <block> replace <filter>` | △ | 受け付けない値の例: `minecraft:chest{Items:[]}`、`minecraft:jukebox{RecordItem:{}}`。受け付けない理由: このブロック NBT に未対応／ブロックタグ #minecraft:logs は BE のコマンド1個に書けない。条件が複数の BE の ID に分かれるブロック（`light`、ハーフブロックなど）とブロックタグ（`#<タグ>`）は、ランタイムが ID ごとに `fill` を実行する。`execute store result` と `return run` が読む変更数は Java と同じ |
 | `fill <from> <to> <block> replace <filter> destroy` | × | fill の replace と destroy の組み合わせは BE にない |

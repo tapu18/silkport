@@ -17,7 +17,7 @@ export type { TemplateContainer, TemplateContents, TemplateEntity, TemplateFrame
 export { paintingBlock, paintingCenter, paintingSize, paintingStructureId, templateFacing, type PaintingFacing } from "./features/entity/painting.ts";
 export { frameAngles, frameCenter, frameStructureId, frameSupport, plainFrameItem, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export type { SummonInitial } from "./features/entity/summon.ts";
-export { fallingStructureId, summonStructureId, type CloudState, type FallingJavaBlock, type FallState, type SpecialSummon } from "./features/entity/special-summon.ts";
+export { fallingStructureId, summonStructureId, type CloudState, type FallingJavaBlock, type FallState, type SavedItem, type SpecialSummon } from "./features/entity/special-summon.ts";
 export { rollLoot } from "./features/loot/evaluate.ts";
 export type { ContainerPlacement } from "./features/block_nbt/placement.ts";
 export { armorFactor, attributeValue, creativeModifiers, damageBeforeArmor, defaultBase, effectModifiers, spawnBase, sprintingModifier } from "./features/attribute/value.ts";
@@ -30,7 +30,7 @@ export { bedrockEffect } from "./features/effect/ids.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
 export { deserializeCommandIR, deserializeStorage, serializeStorage } from "./command/ir-codec.ts";
 export type { CommandIR } from "./command/parser.ts";
-export { countsFilledBlocks, readsResult } from "./features/block/fill-count.ts";
+export { countsBlocks, readsResult } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT } from "./features/block/volume.ts";
 export { BLOCK_LIMIT_RULE } from "./features/game_rule/rules.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";

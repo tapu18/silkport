@@ -127,7 +127,7 @@ const assets = (dir: string): Record<string, string> => {
   const asset = join(dir, "assets");
   mkdirSync(asset);
   for (const name of ["java", "chunker.jar", "commands.json", "blocks.json", "LICENSE.geyser.txt", "NOTICE.txt"]) writeFileSync(join(asset, name), "");
-  writeFileSync(join(asset, "mappings.json"), JSON.stringify({ source: GEYSER_SOURCE }));
+  writeFileSync(join(asset, "mappings.json"), JSON.stringify({ source: GEYSER_SOURCE, soundAdjustments: {} }));
   return { java: join(asset, "java"), chunker: join(asset, "chunker.jar"), commands: join(asset, "commands.json"), blocks: join(asset, "blocks.json"), mappings: join(asset, "mappings.json") };
 };
 
@@ -180,6 +180,17 @@ it("Geyser の対応表が固定版と違えば、期待・実際の版と作り
   expect(message).toContain("実際 https://github.com/GeyserMC/mappings@0123456789abcdef0123456789abcdef01234567");
   expect(message).toContain("npm run setup:converter -- --accept-mojang-eula");
   expect(message).toContain("npm run setup:mappings");
+  expect(convertWorld).not.toHaveBeenCalled();
+  expect(readdirSync(dir).sort()).toEqual(before);
+});
+
+it("音の補正がない古い対応表なら、作り直すコマンドを示す（#993）", () => {
+  const { dir, world } = fixture();
+  writeFileSync(join(world, "level.dat"), levelDat());
+  const flags = assets(dir);
+  writeFileSync(flags.mappings!, JSON.stringify({ source: GEYSER_SOURCE }));
+  const before = readdirSync(dir).sort();
+  expect(() => convertOutput(world, join(dir, "converted.mcworld"), flags)).toThrow(/音の補正がありません.*npm run setup:mappings/);
   expect(convertWorld).not.toHaveBeenCalled();
   expect(readdirSync(dir).sort()).toEqual(before);
 });

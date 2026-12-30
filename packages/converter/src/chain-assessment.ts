@@ -1,7 +1,7 @@
 import type { BlockTags } from "./block-tags.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import {
-  achievableAdvancements, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsFilledBlocks, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isWorldTimeQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
+  achievableAdvancements, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsBlocks, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isWorldTimeQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
   volumeIssue,
   type CommandIR, type ExecutorKinds, type RewriteContext, type RuntimeState,
 } from "@je2be/core";
@@ -413,8 +413,8 @@ export class ChainAssessment {
     const volume = volumeIssue(command, true);
     if (volume?.severity === "unsupported") return this.skip(volume.message, frame);
     if (native === undefined) return this.skip(`ランタイム実行・BE への委譲ともに未対応: ${command.name}`, frame);
-    // The runtime knows the result of a game rule setting once BE accepts it (#898), and counts filtered fills (#1085) and cleared items (#1316).
-    if (frame.consumes === "result" && gameRuleSettingResult(command) === undefined && !countsFilledBlocks(command) && command.name !== "clear") return delegatedResult;
+    // The runtime knows the result of a game rule setting once BE accepts it (#898), and counts the blocks of fills and clones (#1085, #1102) and cleared items (#1316).
+    if (frame.consumes === "result" && gameRuleSettingResult(command) === undefined && !countsBlocks(command) && command.name !== "clear") return delegatedResult;
     // A reward can delegate without making the grant's own result unknown.
     if (this.rewardDepth) this.deferred = this.rewardDeferred = true;
     // The command achieves an advancement at once, and Java runs the reward before the next line (#1239).

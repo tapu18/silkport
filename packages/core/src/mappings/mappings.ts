@@ -44,6 +44,12 @@ export function scriptItemMappings(items: readonly ItemMapping[]): [string, stri
   ).map(({javaId, bedrockId}) => [javaId, bedrockId]);
 }
 
+/** Factors for the volume and pitch of `playsound` where Bedrock plays another sound in place of Java's (#993). */
+export interface SoundAdjustment {
+  volume?: number;
+  pitch?: number;
+}
+
 export interface MappingTables {
   schemaVersion: 1;
   source: {
@@ -58,6 +64,8 @@ export interface MappingTables {
   items: ItemMapping[];
   /** 旧版の生成表にはコマンド用の ID 表がない。 */
   sounds?: Record<string, string>;
+  /** Only the sounds that need one, by Java ID. */
+  soundAdjustments?: Record<string, SoundAdjustment>;
   particles?: Record<string, string>;
 }
 
@@ -184,6 +192,7 @@ export class MappingLookup {
   private scriptItems: ReadonlyMap<string, string>;
   private itemTargets = new Map<string, Map<number, number>>();
   private sounds: ReadonlyMap<string, string>;
+  private soundAdjustments: ReadonlyMap<string, SoundAdjustment>;
   private particles: ReadonlyMap<string, string>;
 
   /**
@@ -194,6 +203,7 @@ export class MappingLookup {
     if (tables.schemaVersion !== 1) throw new Error("unsupported mapping schema");
     const predicate = new Map((options.predicateBlocks ?? []).map((row) => [blockStateKey(row.java), row]));
     this.sounds = new Map(Object.entries(tables.sounds ?? {}));
+    this.soundAdjustments = new Map(Object.entries(tables.soundAdjustments ?? {}));
     this.particles = new Map(Object.entries(tables.particles ?? {}));
     const sameBedrock = new Map<string, BlockMapping[]>();
     for (const row of tables.blocks) {
@@ -440,6 +450,10 @@ export class MappingLookup {
 
   sound(id: string): string | undefined {
     return this.sounds.get(id);
+  }
+
+  soundAdjustment(id: string): SoundAdjustment | undefined {
+    return this.soundAdjustments.get(id);
   }
 
   particle(id: string): string | undefined {

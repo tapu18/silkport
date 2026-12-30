@@ -435,7 +435,7 @@ const COMMANDS: Record<string, CommandHandler> = {
   },
   clone: (nodes, _head, ctx, ed) => rewriteClone(nodes, ctx, ed),
   playsound: (_nodes, _head, ctx, ed, ir) => {
-    rewriteSound(ir, (id) => ctx.mappings.sound(id), ed);
+    rewriteSound(ir, (id) => ctx.mappings.sound(id), ed, (id) => ctx.mappings.soundAdjustment(id));
   },
   particle: (nodes, _head, ctx, ed) => {
     const name = arg(nodes, "name");
@@ -543,6 +543,10 @@ const COMMANDS: Record<string, CommandHandler> = {
       else if (sub !== "remove" && sub !== "list") ed.unsupported(`scoreboard objectives ${sub} は BE にない`);
     } else if (group === "players") {
       if (sub === "operation") {
+        // BE の operation は source の * で値を作らず、両側の * や値のない source で失敗する（BDS 1.26.71.1 で実測、#1163）
+        if (nodes.some(({ value }) => value?.kind === "name" && value.value === "*")) {
+          ed.unsupported("scoreboard players operation の * は BE で成否と作られる値が違うため、ランタイムが必要");
+        }
         const op = arg(nodes, "operation");
         if (op?.value?.kind === "word" && (op.value.value === "/=" || op.value.value === "%=")) {
           ed.warn(`${op.value.value} は負の数で Java と結果が違う（docs/findings.md）`);

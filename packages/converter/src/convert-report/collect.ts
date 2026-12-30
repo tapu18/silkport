@@ -1,5 +1,6 @@
 // ConvertReport の全分野からの警告の収集と重大度の判定。
 import { bossbarDisplayLoss, damageCauseLoss, forceloadAreaLoss, forceloadClearLoss, isAcceptedGameRule, isItemLoss, losesAdventureUse, losesItemEffect, spectateViewLoss } from "@je2be/core";
+import { losesSavedAdventureUse } from "../placed-dropped-items.ts";
 import type { ChainHazard, HazardSite } from "../chain-hazards.ts";
 import type { ConvertReport } from "../convert.ts";
 import type { PlacedItemIssue } from "../placed-items.ts";
@@ -145,7 +146,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   const entity = (e: ReportEntity): string => e.pos ? reportSite(e.dimension, [e.pos.x, e.pos.y, e.pos.z]) : `${e.dimension}（位置不明）`;
   const label = (e: ReportEntity, field?: string): string => `${e.type}${e.uuid ? `（UUID ${e.uuid}）` : ""}${field ? ` の ${field}` : ""}`;
   for (const e of report.entities.skipped) add("entity", "action", entity(e), e.reason, label(e));
-  for (const e of report.entities.fields) add("entity", "caution", entity(e), e.reason, label(e, e.field), undefined, { field: e.field });
+  for (const e of report.entities.fields) add("entity", losesSavedAdventureUse(e.reason) ? "action" : "caution", entity(e), e.reason, label(e, e.field), undefined, { field: e.field });
   for (const s of report.scores.skipped) add("score", "caution", `スコア ${s.objective}`, s.reason, `参加者 ${s.participant}`);
   for (const { objective, kind, value } of report.scores.unsupported ?? []) {
     const { severity, ...rule } = SCORE_OBJECTIVE_RULES[kind];

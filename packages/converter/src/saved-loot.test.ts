@@ -23,7 +23,7 @@ it("leaves tables of the data packs to the runtime and reports the others (#1132
   ], sources({
     "p:ok": one(item("stone")), "p:player": one(item("stone", {condition: byPlayer})), "p:missing": one({type: "loot_table", value: "p:none"}),
     "p:twice": {pools: [{rolls: 2, entries: [item("stone")]}]}, "p:random": one(item("stone", {condition: {type: "random_chance", chance: 0.5}})),
-    "p:dropped": one(item("stone", {modifier: {type: "enchant_randomly"}})),
+    "p:dropped": one(item("stone", {modifier: {type: "exploration_map"}})),
   }));
   expect(found.runtime).toEqual([[1, "ok"], [6, "player"], [7, "missing"], [11, "random"], [12, "dropped"]].map(([x, id]) => [`minecraft:overworld ${x} 2 3`, `p:${id}`]));
   expect(found.named.map(({pos}) => pos[0])).toEqual([1, 6, 7, 11, 12]);

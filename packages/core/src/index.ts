@@ -29,7 +29,7 @@ export { bedrockTemplate, structureName, templateMirror, templateRotation, type 
 export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateFrameStructures, type TemplatePainting } from "./features/block_nbt/template-contents.ts";
 export { frameAngles, frameLooks, frameSelectorWarnings, frameStructureId, isFrameType, plainFrameItem, selectsUntaggedFrames, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export { legacyParts } from "./features/loot/legacy-tag.ts";
-export { fireball, isSpecialSummon, itemStack, losesAdventureUse, prepareFallingBlocks, summonStructures, summonsType } from "./features/entity/special-summon.ts";
+export { fireball, isSpecialSummon, itemStack, losesAdventureUse, prepareFallingBlocks, summonStructures, summonsType, type SavedItem } from "./features/entity/special-summon.ts";
 export { boatWarning, summonBoat, summonShapeErrors, summonInitial as prepareSummon, type SummonInitial } from "./features/entity/summon.ts";
 export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, type PaintingFacing } from "./features/entity/painting.ts";
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
@@ -90,18 +90,19 @@ export { irTextFormat, setIrTextFormat } from "./command/ir-codec.ts";
 export { itemCommandRejection, itemCommandWarnings, itemConditionRejection, itemRuntime } from "./features/item/command.ts";
 export { lootCommandRejection, lootCommandTable, lootRuntime } from "./features/loot/command.ts";
 export { missingLootTable, rollLoot } from "./features/loot/evaluate.ts";
+export { drawEnchantments, type LootDice } from "./features/loot/enchant.ts";
 export { readItemComponents, readLootTable, runtimeLootEntries, runtimeLootFunctions } from "./features/loot/read-table.ts";
 export { earlyLootProblems, lootConditions, lootItems, lootTexts, type LootFunction, type LootTable } from "./features/loot/table.ts";
 export { bannerData, bannerLook, bannerTable, bannerTablePath, bedrockBanner, bedrockPatterns, legacyBannerTag, patternsKey } from "./features/item/banner.ts";
 export type { WindBurstRules } from "./features/entity/wind-burst.ts";
 export { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey, potionEffects, readPotion, type PotionRules } from "./features/item/potion.ts";
-export { componentBlocks, componentStackSpec, isItemLoss, losesItemEffect, nbtItemBlocks, prepareItemBlocks, stackSpec, type Losses, type StackSpec } from "./features/item/components.ts";
+export { componentBlocks, componentStackSpec, isItemLoss, losesItemEffect, lossWarnings, nbtItemBlocks, prepareItemBlocks, stackSpec, type Losses, type StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
 export { itemComponentsProperty, joinLore, savedLoreLine, splitLore, type RawLore } from "./features/item/lore-data.ts";
 export { VANILLA_ITEM_KEYS } from "./command/legacy-item-keys.ts";
 export { parseJsonText } from "./features/item/name.ts";
 
-export { countsFilledBlocks } from "./features/block/fill-count.ts";
+export { countsBlocks } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT, volumeIssue, writtenVolume } from "./features/block/volume.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
 export { bedrockNumbers, plainNumber } from "./command/bedrock-number.ts";
@@ -116,7 +117,7 @@ export { displayPassengerTag, passengerTypes } from "./features/entity/passenger
 export { canStopType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
 export { mannequinReasons, mannequinType, mannequinJavaType } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby, summonedBabyChance } from "./features/entity/babies.ts";
-export { noAiRejection } from "./features/entity_nbt/fields.ts";
+export { noAiRejection, updateEntityField, type EntityFieldUpdate } from "./features/entity_nbt/fields.ts";
 
 export { displayTypes, displayFields, isDisplayType, isDisplayField, legacyDisplayBlockState } from "./features/entity/display-schema.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
