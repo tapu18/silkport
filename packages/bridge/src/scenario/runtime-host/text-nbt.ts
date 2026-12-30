@@ -65,10 +65,26 @@ export const titleCases: Record<string, {display: "title" | "subtitle" | "action
   actionbar: {display: "actionbar", text: {text: "left ", extra: [from("component", {interpret: true})]}},
 };
 
-/** Macro lines, instantiated with `{key:"string"}`. */
+/** Values of the holes in the macro lines. `escaped` holds the escapes that the text's own syntax reads. */
+export const macroArguments: Record<string, string | number> = {
+  key: "string", color: "gold", holder: "#value", count: 3, symbols: "あ's 100% §bx", escaped: 'say \\"hi\\"',
+  part: '{"text":"P","bold":true}',
+};
+/** Macro lines, instantiated with {@link macroArguments}. */
 export const macroCases: Record<string, string> = {
   macro_path: `$tellraw @a ${JSON.stringify(from("$(key)"))}`,
   macro_text: `$tellraw @a ${JSON.stringify({text: "$(key)", color: "red"})}`,
+  macro_bare: '$tellraw @a "$(symbols)"',
+  macro_escaped: '$tellraw @a {"text":"$(escaped)"}',
+  macro_style: '$tellraw @a [{"text":"n: ","color":"$(color)"},{"text":"$(count)"}]',
+  macro_part: '$tellraw @a ["<",$(part),">"]',
+  macro_score: '$tellraw @a {"score":{"name":"$(holder)","objective":"probe"}}',
+  macro_translate: '$tellraw @a {"translate":"%s-%s","with":["$(key)",{"text":"$(count)"}]}',
+  macro_execute: '$execute as @a run tellraw @s {"text":"$(key)"}',
+  macro_title: '$title @a title "$(key)"',
+  macro_subtitle: '$title @a subtitle {"text":"$(symbols)","color":"$(color)"}',
+  macro_actionbar: '$title @a actionbar [{"text":"left ","color":"red"},{"text":"$(count)"}]',
+  macro_title_path: `$title @a actionbar ${JSON.stringify(from("$(key)"))}`,
 };
 
 /** Clickable texts whose label is static and whose other parts are read at run time. */
