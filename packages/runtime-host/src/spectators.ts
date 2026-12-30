@@ -1,4 +1,5 @@
 import { GameMode, world, type Entity, type Player, type Vector2, type Vector3 } from "@minecraft/server";
+import { wrappedRotation } from "./exact-rotation.ts";
 import { entityRotation } from "./entity-nbt.ts";
 import { isDying } from "./entity-state.ts";
 import { attempt } from "./host-result.ts";
@@ -100,7 +101,7 @@ export function tickSpectators(): void {
       // A player who stops, or whose target is gone, stays where they are. Sneaking is Java's key to stop.
       if (!player || !target || player.isSneaking || movedAway(player, entry.place)) return release(id);
       const rotation = entityRotation(target);
-      if (player.dimension.id !== target.dimension.id || !sameVector(player.location, target.location) || !sameAngles(player.getRotation(), rotation)) entry.place = moveTo(player, target, rotation);
+      if (player.dimension.id !== target.dimension.id || !sameVector(player.location, target.location) || !sameAngles(player.getRotation(), wrappedRotation(rotation))) entry.place = moveTo(player, target, rotation);
       showCamera(player, target, entry);
     });
     // The next tick tries again: a target can be in a chunk that is still loading.

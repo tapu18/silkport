@@ -1,4 +1,4 @@
-import { bedrockMotif, paintingSize, mannequinJavaType, bedrockBodyType, boatOf, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, legacyDisplayItem, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
+import { bedrockMotif, paintingSize, mannequinJavaType, bedrockBodyType, boatOf, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, isLegacyStack, upgradeSavedStack, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
 import type { JavaWorld } from "./java-world.ts";
 import { editActors } from "./bedrock-db.ts";
 import { hasDefaultHealth } from "./java-default-health.ts";
@@ -361,8 +361,13 @@ function placeDisplay(entity: NbtCompound, type: string, dataVersion: number | u
   const block = child(entity, "block_state");
   // 26.3 は {id, properties} で保存する。Name があるのはそれより前の保存形式（#782）。1.21.9 以降に chain というブロックはない（#1545）。
   if (block?.type === "compound" && block.value.has("Name")) input = nbt.compound(new Map([...entity.value, ["block_state", legacyDisplayBlockState(renamed1_21_9BlockState(block))]]));
-  // Before 1.20.5 a stack has `Count` and `tag`, and before 1.21.4 its model data is a number (#890).
-  input = legacyDisplayModelData(legacyDisplayItem(input));
+  // Before 1.20.5 a stack has `Count` and `tag` (#824), and before 1.21.4 its model data is a number (#890).
+  const saved = child(input, "item"), upgraded = isLegacyStack(saved) ? upgradeSavedStack(saved) : undefined;
+  if (upgraded) {
+    const value = new Map(input.value);
+    if (upgraded.stack) value.set("item", upgraded.stack); else value.delete("item");
+    input = nbt.compound(value);
+  } else input = legacyDisplayModelData(input);
   let encoded: string;
   let normalized: NbtCompound;
   try {
@@ -384,8 +389,7 @@ function placeDisplay(entity: NbtCompound, type: string, dataVersion: number | u
     const pitch = list(child(entity, "Rotation"))[1];
     if ((projection.model ?? projection.packed) && pitch && number(pitch)) omitted.push(["Rotation", "表示エンティティの見た目: 個体の pitch は保持するが描画には反映しない"]);
   }
-  const item = child(normalized, "item");
-  if (item?.type === "compound" && (item.value.has("Count") || item.value.has("tag"))) omitted.push(["item", "1.20.5 より前のアイテム NBT（Count・tag）に components へ変換できない内容があり、そのまま保持"]);
+  if (upgraded?.kept.length) omitted.push(["item", `1.20.5 より前のアイテム NBT の ${upgraded.kept.join("・")} は components へ変換できず、そのまま保持`]);
   omitted.push(...omittedMotion(entity));
   for (const [key, tag] of entity.value) {
     if (key === "Motion" || DISPLAY_INERT.has(key) || (displayFields as readonly string[]).includes(key) || !hasNonDefault(tag)) continue;

@@ -3,6 +3,7 @@ import { legacyTagComponents } from "../../command/legacy-item-tag.ts";
 import { legacyDisplayModelData } from "../../command/normalize-1-21-4.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { copyNbt } from "../../runtime/nbt-mutation.ts";
+import { componentJson, unwrapElement } from "../text/component.ts";
 import { settleLegacyCount } from "./legacy-count.ts";
 
 // Stacks that commands of Java 1.20.4 and earlier copy between a container or an entity and other NBT (#1762). The runtime
@@ -31,6 +32,12 @@ function modelNumber(tag: NbtTag): NbtTag | undefined {
   return first?.type === "float" && !rest.length && Number.isInteger(first.value) ? nbt.int(first.value) : undefined;
 }
 
+/** JSON text, which commands of these versions write as it is, and as which 26.3 text of a saved stack goes back (#824). */
+function legacyText(tag: NbtTag): NbtTag {
+  if (tag.type === "string") try { JSON.parse(tag.value); return tag; } catch { /* the text itself */ }
+  return nbt.string(JSON.stringify(componentJson(tag)));
+}
+
 function toLegacyStack(stack: NbtTag): NbtTag {
   if (stack.type !== "compound" || !stack.value.has("id")) return stack;
   const value = new Map(stack.value), count = value.get("count"), components = value.get("components");
@@ -50,8 +57,8 @@ function toLegacyStack(stack: NbtTag): NbtTag {
       if (component.value.length) tag.set("Items", nbt.list("compound", component.value.map(toLegacyStack)));
     } else if (levels) tag.set(name === "minecraft:enchantments" ? "Enchantments" : "StoredEnchantments", levels);
     else if (name === "minecraft:unbreakable") tag.set("Unbreakable", nbt.byte(1));
-    else if (name === "minecraft:custom_name") display.set("Name", component);
-    else if (name === "minecraft:lore") display.set("Lore", component);
+    else if (name === "minecraft:custom_name") display.set("Name", legacyText(component));
+    else if (name === "minecraft:lore") display.set("Lore", component.type === "list" ? nbt.list("string", component.value.map(line => legacyText(unwrapElement(line)))) : component);
     else rest.set(name, component);
   }
   if (display.size) tag.set("display", compound(display));

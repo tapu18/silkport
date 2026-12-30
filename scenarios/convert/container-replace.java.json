@@ -1,0 +1,13 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "ok": {
+        "#copper": 5,
+        "#fill": 5,
+        "#clone": 0,
+        "#setblock": 5
+      }
+    }
+  }
+}

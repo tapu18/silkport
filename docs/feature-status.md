@@ -129,7 +129,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 
 | 要素 | 現状 | 主な制限・誤差 | 予定 | 詳しく |
 | --- | --- | --- | --- | --- |
-| `tellraw`・`title` の文章 | 一部対応 | 文字・翻訳・スコア・名前・基本の書式を出せる。16 進の色は近い 16 色にする。storage・エンティティ・ブロックの値を表示する `nbt` 成分は、実行時に値を読んで出す。仮想 NBT で読めない値と、クリックの選択肢を変換時に決められない文は行ごと失敗する。フォントは落とす | マクロの行：段階2 [#942] | [テキスト成分](text-components.md) |
+| `tellraw`・`title` の文章 | 一部対応 | 文字・翻訳・スコア・名前・基本の書式を出せる。16 進の色は近い 16 色にする。storage・エンティティ・ブロックの値を表示する `nbt` 成分は、実行時に値を読んで出す。仮想 NBT で読めない値と、クリックの選択肢を変換時に決められない文は行ごと失敗する。フォントは落とす | — | [テキスト成分](text-components.md)、[マクロの行](findings/33-マクロを使う仕掛けのランタイム照合-374/942-macro-text.md) |
 | チャットのクリック | 一部対応 | 押せる文字の代わりに、選択肢のフォームを開く。使えるのは `run_command` の `trigger`・`function`・`setblock`・`execute`。`open_url` は URL を文字で出す。文の中に値が入るマクロの行は未対応 | 段階2 [#178] | [チャットとフォーム](findings/04-Script-API/416-tellraw-click-runtime.md) |
 | 看板のクリック | 一部対応 | 検証できた命令を、看板を押したときに直接実行する。命令以外のクリック操作は未対応 | 段階2 [#178] | [看板のクリック](findings/58-tellraw-のクリック命令と-BE-の代替入力-415/03-看板のクリック命令の実行文脈とBEの対応-589.md) |
 | `/trigger` の入力 | 一部対応 | BE では `/je2be:trigger <名前>` と入力する。マップ内の案内は自動では直らない（警告あり） | 段階1 [#421]、段階2 [#884] | [入力の実測](findings/04-Script-API/724-player-trigger-input.md) |
@@ -178,7 +178,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#888]: https://github.com/tapu18/silkport/issues/888
 [#908]: https://github.com/tapu18/silkport/issues/908
 [#938]: https://github.com/tapu18/silkport/issues/938
-[#942]: https://github.com/tapu18/silkport/issues/942
 [#1008]: https://github.com/tapu18/silkport/issues/1008
 [#1013]: https://github.com/tapu18/silkport/issues/1013
 [#1017]: https://github.com/tapu18/silkport/issues/1017

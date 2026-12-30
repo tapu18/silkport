@@ -1,0 +1,161 @@
+{
+  "format_version": "1.26.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "minecraft:armor_stand",
+      "is_experimental": false,
+      "is_summonable": true,
+      "is_spawnable": false,
+      "spawn_category": "misc"
+    },
+    "components": {
+      "minecraft:collision_box": {
+        "height": 1.975,
+        "width": 0.5
+      },
+      "minecraft:health": {
+        "max": 6,
+        "value": 6
+      },
+      "minecraft:hurt_on_condition": {
+        "damage_conditions": [
+          {
+            "cause": "lava",
+            "damage_per_tick": 4,
+            "filters": {
+              "operator": "==",
+              "test": "in_lava",
+              "subject": "self",
+              "value": true
+            }
+          }
+        ]
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/entities/armor_stand.json"
+      },
+      "minecraft:nameable": {},
+      "minecraft:persistent": {},
+      "minecraft:physics": {},
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:type_family": {
+        "family": [
+          "armor_stand",
+          "inanimate",
+          "mob"
+        ]
+      }
+    },
+    "events": {
+      "je2be:no_gravity_add": {
+        "remove": {
+          "component_groups": [
+            "je2be:gravity"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "je2be:no_gravity"
+          ]
+        }
+      },
+      "je2be:no_gravity_remove": {
+        "remove": {
+          "component_groups": [
+            "je2be:no_gravity"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "je2be:gravity"
+          ]
+        }
+      },
+      "probe:sensor": {
+        "add": {
+          "component_groups": [
+            "probe:sensor"
+          ]
+        }
+      },
+      "probe:sensor_off": {
+        "remove": {
+          "component_groups": [
+            "probe:sensor"
+          ]
+        }
+      },
+      "probe:both": {
+        "add": {
+          "component_groups": [
+            "probe:both"
+          ]
+        }
+      },
+      "probe:both_off": {
+        "remove": {
+          "component_groups": [
+            "probe:both"
+          ]
+        }
+      },
+      "probe:reflect": {
+        "add": {
+          "component_groups": [
+            "probe:reflect"
+          ]
+        }
+      }
+    },
+    "component_groups": {
+      "je2be:no_gravity": {
+        "minecraft:physics": {
+          "has_gravity": false
+        }
+      },
+      "je2be:gravity": {
+        "minecraft:physics": {}
+      },
+      "probe:sensor": {
+        "minecraft:damage_sensor": {
+          "triggers": [
+            {
+              "cause": "all",
+              "deals_damage": "no"
+            }
+          ]
+        }
+      },
+      "probe:both": {
+        "minecraft:damage_sensor": {
+          "triggers": [
+            {
+              "cause": "all",
+              "deals_damage": "no"
+            }
+          ]
+        },
+        "minecraft:fire_immune": {}
+      },
+      "probe:reflect": {
+        "minecraft:damage_sensor": {
+          "triggers": [
+            {
+              "cause": "all",
+              "deals_damage": "no"
+            }
+          ]
+        },
+        "minecraft:fire_immune": {},
+        "minecraft:reflect_projectiles": {
+          "reflected_projectiles": [
+            "arrow"
+          ]
+        }
+      }
+    }
+  }
+}
