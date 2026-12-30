@@ -8,7 +8,7 @@ const golden = new URL("./loot-enchant/java.json", import.meta.url);
 type Stack = { id: string; Slot: number; [field: string]: unknown };
 
 const short = (id: string) => id.replace(/^minecraft:/, "");
-/** `<count>x <item>`, unless it is one of the item in the table, and the enchantments in the order Java keeps them. */
+/** `<count>x <item>`, unless it is one of the item in the table, and the enchantments by name: from 1.20.6 on, their order changes with each start of the server. */
 function shown(stack: Stack, item: string): string {
   const { components = {}, tag = {} } = stack as { components?: Record<string, unknown>; tag?: Record<string, unknown> };
   const count = Number(stack.count ?? stack.Count), id = short(stack.id);
@@ -16,7 +16,7 @@ function shown(stack: Stack, item: string): string {
   const component = (components["minecraft:stored_enchantments"] ?? components["minecraft:enchantments"] ?? {}) as Record<string, unknown>;
   const levels = old ? old.map(({ id, lvl }) => [id, lvl] as const) : Object.entries((component.levels ?? component) as Record<string, number>);
   return [...(count === 1 && id === item ? [] : [`${count}x ${id}`]), ...(components["minecraft:lore"] || (tag.display as object | undefined) ? ["lore"] : []),
-    ...levels.map(([id, level]) => `${short(id)} ${level}`)].join(", ");
+    ...levels.map(([id, level]) => `${short(id)} ${level}`).sort()].join(", ");
 }
 
 for (const version of versions) it(`records the random enchantments of loot functions on Java ${version} (#1040)`, async () => {

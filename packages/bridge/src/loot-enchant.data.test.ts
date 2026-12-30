@@ -6,7 +6,6 @@ import { javaDice } from "./loot-enchant/java-random.ts";
 
 // Draw with the random numbers Java had in loot-enchant.servers.test.ts, and compare every item (#1040).
 const java = JSON.parse(readFileSync(new URL("./loot-enchant/java.json", import.meta.url), "utf8")) as Record<string, Record<string, string>>;
-/** The order of the enchantments on an item is that of Java's maps. */
 const sorted = (shown: string) => shown.split(", ").filter(Boolean).sort();
 
 describe.each(versions)("random enchantments of loot functions on Java %s (#1040)", version => {
