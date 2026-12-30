@@ -7,7 +7,7 @@ import { nbtToPlain, readNbt, type NbtCompound } from "@je2be/core";
 import { fixedJavaVersion, javaGrammarSources, loadRewriteContext, setupJavaGrammar, writeInitPack } from "@je2be/converter";
 import { collectDatapacks } from "../../converter/src/datapacks.ts";
 import { loadScenarioDatapack, startScenarioJava } from "../../bridge/src/scenario/datapack.ts";
-import { bedrockRuns, clickCases, delegatedText, javaRuns, macroCases, packetPlaces, textBot as bot, textCases, textDatapack, textSetup, titleCases } from "../../bridge/src/scenario/runtime-host/text-nbt.ts";
+import { bedrockRuns, clickCases, delegatedText, javaRuns, macroArguments, macroCases, packetPlaces, textBot as bot, textCases, textDatapack, textSetup, titleCases } from "../../bridge/src/scenario/runtime-host/text-nbt.ts";
 import { ClickClient } from "../../../poc/tellraw-click/java-client.ts";
 
 function offlineProfile(name: string) {
@@ -23,7 +23,7 @@ const names = Object.keys({...textCases, ...clickCases, ...macroCases, ...titleC
 
 // Java's answer is what a client receives. BE has no API that reads what a client shows, so the delegated command and
 // its success in BDS are compared instead.
-it("shows nbt components of tellraw and title like Java 26.3 (#840)", async () => {
+it("shows nbt components of tellraw and title like Java 26.3 (#840, #942)", async () => {
   await setupJavaGrammar(javaGrammarSources().find(s => s.version === fixedJavaVersion)!);
   const resources = await rewriteResources();
   const rewrite = loadRewriteContext(resources, "snbt");
@@ -48,7 +48,7 @@ it("shows nbt components of tellraw and title like Java 26.3 (#840)", async () =
       expect(await run("function probe:setup")).toContain("Running function");
       for (const name of names) {
         const chats = client.messages.length, titles = client.titles.length;
-        await run(`function probe:show_${name}${name in macroCases ? ' {key:"string"}' : ""}`);
+        await run(`function probe:show_${name}${name in macroCases ? ` ${JSON.stringify(macroArguments)}` : ""}`);
         await run(`tellraw ${bot} "end:${name}"`);
         const end = (message: Buffer) => message.includes(`end:${name}`);
         await expect.poll(() => client.messages.slice(chats).some(end)).toBe(true);
@@ -109,10 +109,10 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   const setup = call("probe:setup");
   if (setup.status !== "executed" || !setup.projection.ok) throw Error("setup failed "+JSON.stringify(setup));
   await system.waitTicks(2);
-  const key = {type:"compound",value:new Map([["key",{type:"string",value:"string"}]])};
+  const args = {type:"compound",value:new Map(Object.entries(${JSON.stringify(macroArguments)}).map(([key, value]) => [key, {type:typeof value === "number" ? "int" : "string",value}]))};
   for (const name of ${JSON.stringify(names)}) {
     sent = [];
-    const result = call("probe:show_"+name, name.startsWith("macro_") ? key : undefined);
+    const result = call("probe:show_"+name, name.startsWith("macro_") ? args : undefined);
     console.warn("TEXT_CASE "+JSON.stringify([name, sent, result.core]));
   }
   console.warn("TEXT_DONE");
