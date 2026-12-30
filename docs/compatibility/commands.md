@@ -88,7 +88,7 @@
 | `nbt`（`OnGround`） | ○ | ○ | × |  |
 | `nbt`（`fall_distance`・`FallDistance`） | ○ | ○ | × |  |
 | `nbt`（`SleepTimer`） | ○ | ○ | × |  |
-| `nbt`（`data`・`BlockState`・`active_effects`） | ○ | ○ | × | `marker` と `interaction` の `data`、[落下ブロックの種類](entities.md#落下ブロックの-blockstate)、効果の `id` だけ |
+| `nbt`（`data`・`BlockState`・`active_effects`） | ○ | ○ | × | カスタム `data`、[落下ブロックの種類](entities.md#落下ブロックの-blockstate)、効果の `id` だけ |
 | `nbt`（`SelectedItem`・`Item`） | ○ | ○ | × | `id`・`count` と `custom_data`・`custom_model_data`・`damage`・`enchantment_glint_override`・`item_name` を比べる |
 | `nbt`（プレイヤーの `Inventory`・`equipment`） | ○ | ○ | × | `@a`・`@p`・`@r`・`@s`・`type=player` だけ。`Inventory` では `Slot` も比べられる。アイテムのキーとコンポーネントは `SelectedItem`・`Item` と同じ |
 | `nbt`（`Tags`） | × | × | × |  |
@@ -97,7 +97,7 @@
 
 ## 容器の中身
 
-`data … block`、`data … from|string block`、`execute if|unless data block`、`execute if|unless block …{NBT}`、`execute store … block`、`function … with block`、`setblock …{Items:[…]}` は、次の範囲の `Items` と `lock`、飾り壺の `item` を扱う。範囲外は変換レポートに理由付きで出し（`DP_BLOCK_NBT`、`setblock` は `DP_NATIVE_UNSUPPORTED`）、その行は実行時に失敗する。
+`data … block`、`data … from|string block`、`execute if|unless data block`、`execute if|unless block …{NBT}`、`execute store … block`、`function … with block`、`setblock …{Items:[…]}` は、次の範囲の `Items` と容器の鍵、飾り壺の `item` を扱う。範囲外は変換レポートに理由付きで出し（`DP_BLOCK_NBT`、`setblock` は `DP_NATIVE_UNSUPPORTED`）、その行は実行時に失敗する。
 
 | 項目 | 範囲 |
 | --- | --- |
@@ -110,11 +110,12 @@
 | 個数 | BE の最大数まで。それより多いと失敗する |
 | 読むだけのキー | 座標 `x`・`y`・`z` |
 | `lock`（容器の鍵、1.21.2 以降） | 読み・書き・条件・`setblock` に対応する。条件は `items`（ID）・`count`・`components`（`custom_name`・`item_name`・`custom_data`・`custom_model_data`・`enchantment_glint_override`）・`predicates`（`custom_data`・`damage`・`custom_model_data`）。アイテムタグとほかの成分は不可で、その行は失敗し、容器は開いたままになる。`execute store … lock` は不可 |
+| `Lock`（容器の鍵、1.21.1 以前） | 読み・書き・条件・`setblock` に対応する。利き手のアイテムの名前の文字を、書式を除いて比べる（[実測](../findings/04-Script-API/1089-container-lock-name.md)）。1.21.2 以降の作品では受け付けない。`execute store … Lock` は不可 |
 | `LootTable`（容器の中身のルートテーブル） | `data modify block … LootTable set value "<表>"` だけ。元の中身を消し、データパックの表の結果をその場で空きスロットへ散らして入れる（[Java との差](#容器の-loottable)）。バニラの表とデータパックにない表は入れられず、行は失敗して元の中身が残る。読み出し・条件・`remove`・`merge`・`set from` は不可 |
 | LOAD ストラクチャーブロック | `name` の読み書きと条件、`mode`・`posX`〜`posZ`・`rotation`・`mirror`・`ignoreEntities`・`powered` の読み出しと条件。ワールドに保存されていたブロックだけ（[詳細](datapacks.md#load-ストラクチャーブロック)） |
 | 飾り壺の `item` | 読み出しと条件だけ。`id`・`count`・`components` の範囲は容器の `Items` と同じ。書き込みと `setblock decorated_pot{item:…}` は不可（[読み方と制限](#飾り壺の-item)） |
 | 動いているピストン | `blockState`・`progress`・`extending`・`facing`・`source` の条件だけ（[範囲と制限](#動いているピストン)）。書き込みは不可 |
-| ほかのキー（`Lock`・`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
+| ほかのキー（`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
 | 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件と読み取りのパスでは[別の範囲](items-and-text.md#条件とパスに書く旧アイテム-tag)を直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
 
 ### 動いているピストン

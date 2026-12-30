@@ -1,6 +1,7 @@
 import { system, world, type Dimension, type Entity } from "@minecraft/server";
 import { nbt, paintingBlock, paintingCenter, paintingSize, paintingStructureId, type NbtTag, type PaintingFacing, type Position, type RuntimeState } from "@je2be/core/host";
 import { boardScores, moveScores, type BoardScore } from "./move-scores.ts";
+import { settleCustomData } from "./entity-nbt.ts";
 import { attempt } from "./host-result.ts";
 import { markReplaced } from "./replaced-entities.ts";
 
@@ -91,6 +92,7 @@ export function writePaintingVariant(entity: Entity, variant: string, scores: Ru
   const state = paintingState(entity);
   if (!state) throw Error(unknown);
   if (!paintingSize(variant)) throw Error(`variant: Bedrock has no painting ${variant}`);
+  settleCustomData(entity);
   const {dimension, id} = entity, latest = copied(entity, {...state, variant});
   const items = new Set(droppedNear(dimension, latest.state).map(item => item.id));
   const placed = placeCopy(dimension, id, latest, scores);

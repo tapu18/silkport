@@ -483,7 +483,7 @@ describe("エンティティの初期状態の理由（#665）", () => {
   const all = [...issues.values()];
 
   it("全キーの未対応・近似・不正値を集めている", () => {
-    expect(new Set(all.map(issue => issue.field))).toEqual(new Set(Object.keys(initialEntityKeys).filter(key => key !== "IsBaby"))); // IsBaby is applied or, as in Java, ignored
+    expect(new Set(all.map(issue => issue.field))).toEqual(new Set(Object.keys(initialEntityKeys).filter(key => key !== "IsBaby" && key !== "data"))); // IsBaby and data are applied or, as in Java, ignored
     expect(all.some(issue => issue.approximation)).toBe(true);
     for (const pattern of [/^Health: expected/, /implemented for armor stands only$/, /expected an integer boolean$/, /^CustomName: invalid legacy JSON/, /^CustomName: legacy entity NBT requires/, /^unsupported entity NBT: CustomName/]) {
       expect(all.map(issue => issue.reason)).toContainEqual(expect.stringMatching(pattern));

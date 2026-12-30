@@ -2,7 +2,7 @@ import { babyField } from "./babies.ts";
 import type { TextFormat } from "../../command/arguments.ts";
 import { serializeStorage } from "../../command/ir-codec.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
-import { entityFieldRejection, updateEntityField, type EntityFieldUpdate } from "../entity_nbt/fields.ts";
+import { entityFieldRejection, keptCustomData, updateEntityField, type EntityFieldUpdate } from "../entity_nbt/fields.ts";
 import { readAttributeNbt } from "../attribute/nbt.ts";
 import type { EntityAttributes } from "../attribute/value.ts";
 import { isLivingType } from "./living.ts";
@@ -18,7 +18,7 @@ export const initialEntityKeys = {
   Invulnerable: "living", PersistenceRequired: "spawn", DeathLootTable: "unsupported", Invisible: "armor_stand",
   NoGravity: "armor_stand", Marker: "unsupported", Health: "health", Silent: "unsupported", NoAI: "no_ai", CustomName: "name",
   active_effects: "unsupported", Small: "unsupported", ShowArms: "unsupported", NoBasePlate: "unsupported",
-  CustomNameVisible: "unsupported", Pose: "unsupported", equipment: "equipment", Age: "baby", IsBaby: "baby",
+  CustomNameVisible: "unsupported", Pose: "unsupported", equipment: "equipment", data: "data", Age: "baby", IsBaby: "baby",
   attributes: "attributes",
 } as const;
 export interface EntityInitialState {
@@ -36,6 +36,8 @@ export interface EntityInitialState {
   age?: number;
   /** Java's `IsBaby`, on the types that never grow up. */
   baby?: true;
+  /** Java's custom `data`, serialized. Markers and interactions get theirs from their own NBT. */
+  data?: string;
   name?: {display: string; stored?: string};
   /** Java item IDs. The host maps them to Bedrock IDs when it applies them. */
   equipment?: EquipmentItem[];
@@ -66,6 +68,9 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
       const {attributes, losses} = readAttributeNbt(type, value, saved);
       if (attributes) state.attributes = attributes;
       for (const reason of losses) issues.push({field, reason, approximation: true});
+    } else if (mode === "data") {
+      const data = type === "minecraft:marker" || type === "minecraft:interaction" ? undefined : keptCustomData(type, source, textFormat);
+      if (data) state.data = serializeStorage(data);
     } else if (mode === "name") {
       const update: EntityFieldUpdate = {};
       const result = updateEntityField(update, "CustomName", {path: [{kind: "key", key: "CustomName"}], value}, undefined, false, textFormat, type);

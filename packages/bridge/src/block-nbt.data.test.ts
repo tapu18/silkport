@@ -18,9 +18,9 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     if (!parsed.ok) throw Error(`${line}: ${parsed.error.message}`);
     return toCommandIR(line, parsed.nodes);
   };
-  const rejection = (line: string) => {
+  const rejection = (line: string, version = "26.3") => {
     const ir = parse(line);
-    return runtimeLineRejection(ir, functionHostProfile, {mappings})?.error ?? blockItemValueRejection(ir, mappings);
+    return runtimeLineRejection(ir, functionHostProfile, {mappings})?.error ?? blockItemValueRejection(ir, mappings, version);
   };
 
   it("accepts container item paths", () => {
@@ -168,7 +168,7 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     const prepared = (line: string, version = "26.3") => {
       const ir = parse(line);
       prepareMovingBlocks(ir, mappings, version);
-      return {ir, error: runtimeLineRejection(ir, functionHostProfile, {mappings})?.error ?? blockItemValueRejection(ir, mappings)};
+      return {ir, error: runtimeLineRejection(ir, functionHostProfile, {mappings})?.error ?? blockItemValueRejection(ir, mappings, version)};
     };
     const at = (nbt: string) => `execute if block 0 0 0 moving_piston{${nbt}} run say x`, data = (nbt: string) => `execute unless data block 0 0 0 {${nbt}} run say x`;
     for (const form of [at, data]) {
@@ -211,12 +211,12 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
       ["data get block 0 0 0", "reading the whole block NBT is not supported"],
       ["data get block 0 0 0 Text1", "block key Text1 is not exposed"],
       ["data merge block 0 0 0 {Items:[],LootTable:\"a:b\"}", "block key LootTable cannot be written"],
-      ["data remove block 0 0 0 Lock", "block key Lock cannot be written"],
+      ["data remove block 0 0 0 Lock", "Java 1.21.2 and later have no block key Lock"],
       ["data get block 0 0 0 Items[0].tag", "item key tag is not exposed"],
       ["data get block 0 0 0 Items[0].components.\"minecraft:lore\"", "item component minecraft:lore cannot be read from a Bedrock container"],
       ["execute if data block 0 0 0 Items[{components:{\"minecraft:custom_name\":\"x\"}}] run say x", "item component minecraft:custom_name cannot be read from a Bedrock container"],
       ["function a:b with block 0 0 0 Text1", "block key Text1 is not exposed"],
-      ["execute if block 0 0 0 chest{Lock:\"a\"} run say x", "block key Lock is not exposed"],
+      ["execute if block 0 0 0 chest{Lock:\"a\"} run say x", "Java 1.21.2 and later have no block key Lock"],
       ["execute unless block 0 0 0 chest{Items:[{components:{\"minecraft:lore\":[]}}]} run say x", "item component minecraft:lore cannot be read from a Bedrock container"],
       ["execute if block 0 0 0 chest{Items:[{id:\"minecraft:not_an_item\"}]} run say x", "no unambiguous Bedrock item mapping for minecraft:not_an_item"],
       ["execute store result block 0 0 0 BurnTime int 1 run say x", "block key BurnTime cannot be written"],
@@ -276,6 +276,25 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     for (const line of ["setblock 0 0 0 chest", "setblock 0 0 0 jukebox{RecordItem:{}}", "setblock 0 0 0 chest{Items:[]} strict"]) expect(prepare(line).result, line).toBeUndefined();
   });
 
+  it("takes Lock, the name of an item, only in worlds before Java 1.21.2 (#1089)", () => {
+    for (const line of [
+      "data get block 0 0 0 Lock", 'data get block 0 0 0 {Lock:"a"}.Lock', "data remove block 0 0 0 Lock", 'data modify block 0 0 0 Lock set value "a"', "data modify block 0 0 0 Lock set from storage a:b c",
+      'data merge block 0 0 0 {Lock:"a"}', "data modify storage a:b c set from block 0 0 0 Lock", 'execute if data block 0 0 0 {Lock:"a"} run say x', 'execute if block 0 0 0 chest{Lock:"a"} run say x',
+      'execute as @a run data modify block 0 0 0 Lock set value "a"',
+    ]) {
+      expect(rejection(line, "1.21.1"), line).toBeUndefined();
+      expect(rejection(line, "1.21.2"), line).toBe("unsupported block NBT: Java 1.21.2 and later have no block key Lock");
+    }
+    // Java drops `lock` there, whatever it holds.
+    expect(rejection("data merge block 0 0 0 {lock:{components:{unbreakable:{}}}}", "1.21.1")).toBeUndefined();
+    expect(rejection("data merge block 0 0 0 {lock:{components:{unbreakable:{}}}}")).toContain("lock condition");
+    // Keys of that name elsewhere are the author's own.
+    for (const line of ["data get storage a:b Lock", 'data get block 0 0 0 Items[0].components."minecraft:custom_data".Lock', "data merge storage a:b {Lock:1b}"]) expect(rejection(line), line).toBeUndefined();
+    const warnings = (line: string, sourceVersion: string) => prepareBlockPlacement(parse(line), {...ctx, sourceVersion});
+    expect(warnings('setblock 0 0 0 chest{Lock:"a",lock:{components:{unbreakable:{}}}}', "1.21.1")).toMatchObject({warnings: []});
+    expect(warnings('setblock 0 0 0 chest{Lock:"a"}', "1.21.2")).toMatchObject({warnings: ["容器 NBT の Lock を省略した"]});
+  });
+
   it("reads 1.20.4 stacks in their current form", () => {
     const convert = (line: string) => {
       const normalized = normalizeCommandIR(parse(line), "1.20.4");
@@ -291,7 +310,7 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     // A tag that needs its own component conversion is reported instead of dropped.
     const reason = (line: string) => {
       const normalized = normalizeCommandIR(parse(line), "1.20.4");
-      return normalized.ok && blockItemValueRejection(normalized.ir, mappings);
+      return normalized.ok && blockItemValueRejection(normalized.ir, mappings, "1.20.4");
     };
     const lost = "unsupported block NBT: the legacy item tag needs a conversion to item components: ";
     expect(reason("data merge block 0 0 0 {Items:[{Slot:0b,id:\"minecraft:bow\",Count:1b,tag:{RepairCost:1,HideFlags:1,foo:1b}}]}")).toBe(lost + "RepairCost");

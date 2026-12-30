@@ -11,10 +11,10 @@ import { matchVirtualEntityPath } from "./virtual.ts";
 
 /** `PickupDelay` is a field of dropped items, `Age` of dropped items and mobs that grow up, and `XpLevel` of players; Java omits them elsewhere. */
 const scalarFields = ["OnGround", "NoGravity", "PickupDelay", "Age", "XpLevel", "fall_distance", "FallDistance", legacyFallDistance, "SleepTimer"];
-/** Fields that only `nbt=` reads, and `data` of markers and interactions (#1423). */
+/** Fields that only `nbt=` reads, and custom `data` (#1423, #1050). */
 const comparedFields = ["data", "BlockState", "active_effects"];
 const interactionFields = ["interaction", "attack", "width", "height", "response"];
-const supported = "Supported fields are Item, SelectedItem, player Inventory, equipment and XpLevel, dropped item PickupDelay, Age, OnGround, fall_distance, FallDistance, player SleepTimer, armor stand NoGravity, marker and interaction data, falling block BlockState and the id of active_effects";
+const supported = "Supported fields are Item, SelectedItem, player Inventory, equipment and XpLevel, dropped item PickupDelay, Age, OnGround, fall_distance, FallDistance, player SleepTimer, armor stand NoGravity, data, falling block BlockState and the id of active_effects";
 
 /** Whether `nbt=` compares item stacks, for the converter's shared-state analysis. */
 export const selectorNbtReadsItems = (pattern: NbtCompound): boolean => [...itemPatternFields].some(key => pattern.value.has(key));

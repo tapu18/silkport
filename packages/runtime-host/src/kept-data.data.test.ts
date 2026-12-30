@@ -29,7 +29,7 @@ import { registerRewrite } from "./rewrites.ts";
 const parse = selectorParser(), parsed = new Map<string, CommandIR>();
 const line = (source: string): CommandIR => { let ir = parsed.get(source); if (!ir) parsed.set(source, ir = parse(source)); return ir; };
 const compound = (source: string) => parseSnbt(source) as NbtCompound;
-const types = ["je2be:marker", "je2be:interaction"] as const;
+const types = ["je2be:marker", "je2be:interaction", "minecraft:pig"] as const;
 const id = (n: number) => String(-(2 ** 32) + n);
 function add(n: number, typeId: string, data?: string): Fake {
   const properties = new Map<string, unknown>(), tags = new Set(["a"]);
@@ -216,7 +216,7 @@ it.each(both)("does not read a %s that is gone, and reads the one that replaced 
 
 it.each(both)("follows a Bedrock implementation that writes the properties of a %s itself (closures: %s)", (type, closures) => {
   const entity = add(1, type, "{a:1}"), seen: unknown[] = [];
-  const {session} = start(closures), name = `t:native_${type.slice(6)}_${closures}`;
+  const {session} = start(closures), name = `t:native_${type.split(":")[1]}_${closures}`;
   registerRewrite(name, [name], {functions: {[name]: ({runFunction, storage}) => {
     // Its own writes go around the host, before and after a function that reads them.
     for (const a of [2, 3]) {
@@ -248,7 +248,7 @@ it("gives the same after any mixture of changes as reading every time", () => {
   });
   const results = [true, false].flatMap(closures => [true, false].map(keeping => {
     fake.entities.clear();
-    for (let i = 1; i <= 6; i++) add(i, types[i % 2]!, i % 3 ? `{a:${i % 4}}` : undefined);
+    for (let i = 1; i <= 6; i++) add(i, types[i % 3]!, i % 3 ? `{a:${i % 4}}` : undefined);
     const {session, run, read} = start(closures);
     if (!keeping) session.endTick();
     for (let i = 0; i < lines.length; i += 30) run(i / 30 % 6 + 1, ...lines.slice(i, i + 30));

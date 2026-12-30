@@ -24,7 +24,7 @@ export { alsoMatched, sharesId } from "./features/block/shared-ids.ts";
 export { lostStateWarnings, prepareBlockPredicates } from "./features/block/predicate.ts";
 export { blankSign, loadSign, signFace, signSideNbt, signSides, type KeptSign, type SignTextTable } from "./features/block_nbt/sign.ts";
 export { compileSignClicks, signFacing, signOpFeaturesDataVersion } from "./features/text/sign-click.ts";
-export { containerLockKey, lockFamily, lockRejection, lockTest, normalizeLock, type ContainerLock, type ContainerLockTable } from "./features/block_nbt/lock.ts";
+export { containerLockKey, lockFamily, lockName, lockRejection, lockTest, normalizeLock, type ContainerLock, type ContainerLockTable } from "./features/block_nbt/lock.ts";
 export { bedrockTemplate, structureName, templateMirror, templateRotation, type LoadBlock, type LoadBlockTable } from "./features/block_nbt/load-block.ts";
 export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateFrameStructures, type TemplatePainting } from "./features/block_nbt/template-contents.ts";
 export { frameAngles, frameLooks, frameSelectorWarnings, frameStructureId, isFrameType, plainFrameItem, selectsUntaggedFrames, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
@@ -119,7 +119,7 @@ export { displayPassengerTag, passengerTypes } from "./features/entity/passenger
 export { canStopType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
 export { mannequinReasons, mannequinType, mannequinJavaType } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby, summonedBabyChance } from "./features/entity/babies.ts";
-export { noAiRejection, updateEntityField, type EntityFieldUpdate } from "./features/entity_nbt/fields.ts";
+export { keptCustomData, noAiRejection, updateEntityField, type EntityFieldUpdate } from "./features/entity_nbt/fields.ts";
 
 export { displayTypes, displayFields, isDisplayType, isDisplayField, legacyDisplayBlockState } from "./features/entity/display-schema.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";

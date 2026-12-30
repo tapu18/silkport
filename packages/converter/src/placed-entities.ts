@@ -1,4 +1,4 @@
-import { unprefixAttributeList, upgradeAttributeList, bedrockMotif, paintingSize, mannequinJavaType, bedrockEntityType, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, isLegacyStack, upgradeSavedStack, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
+import { unprefixAttributeList, upgradeAttributeList, bedrockMotif, paintingSize, mannequinJavaType, bedrockEntityType, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, keptCustomData, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, isLegacyStack, upgradeSavedStack, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
 import type { JavaWorld } from "./java-world.ts";
 import { editActors } from "./bedrock-db.ts";
 import { hasDefaultHealth } from "./java-default-health.ts";
@@ -180,12 +180,13 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
         const restore = hasNonDefault(child(entity, "Tags")) && paintingTagRestore(entity, sourceDimension, pos, tagsLost);
         if (restore) paintingTags.push(restore); else if (restore === undefined) tagsLost();
         if (child(entity, "CustomName")) omit("CustomName", "Chunker に渡した絵画の名前は引き継がれない");
+        if (keptCustomData(type, entity, textFormatFor(dataVersion))) omit("data", "Chunker に渡した絵画のカスタム data は引き継がれない");
       } else {
         const frame = pos && !(uuid && uuids.has(uuid)) ? savedFrame(entity, type, dimension, pos, uuid, dataVersion, items.length ? id => mappings.get(id) : id => id, blocks) : undefined;
         if (frame) {
           if (uuid) uuids.add(uuid);
           frames.push({entity: frame.entity, issues: frame.issues.map(([field, reason]) => ({...source, field, reason}))});
-        } else for (const field of ["Tags", "CustomName"]) if (hasNonDefault(child(entity, field))) omit(field, "額縁の位置・向きを読み取れないか UUID が重複していて、タグと名前を引き継げない");
+        } else for (const field of ["Tags", "CustomName", "data"]) if (hasNonDefault(child(entity, field))) omit(field, "額縁の位置・向きを読み取れないか UUID が重複していて、タグ・名前・data を引き継げない");
         for (const field of ["Invisible", "Fixed"]) {
           // The entity in the block keeps the frame fixed (#1848).
           if (hasNonDefault(child(entity, field)) && !(frame && field === "Fixed")) omit(field, "Chunker の額縁変換ではこの保存値を再現しない");
@@ -219,7 +220,7 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
       }
       entities.push({
         type, dimension, pos, rot: { x: pitch ?? 0, y: yaw ?? 0 }, ...(uuid && { uuid }), tags, persistent: true, equipment: [], scores: [],
-        ...(state.name && { initialState: { name: state.name } }), savedItem: item.item,
+        ...((state.name || state.data) && { initialState: { ...(state.name && { name: state.name }), ...(state.data && { data: state.data }) } }), savedItem: item.item,
       });
       return;
     }
@@ -244,6 +245,8 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
         else omit("Tags", "空または長すぎるタグを省略");
       }
       for (const [field, reason] of display.omitted) if (field !== "Passengers") omit(field, reason);
+      const data = keptCustomData(type, entity, textFormatFor(dataVersion));
+      if (data) next.initialState = { data: serializeStorage(data) };
       entities.push(next);
       if (rider) collect(rider, sourceDimension, next);
       return;
@@ -328,7 +331,7 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
 export function keepFrames({ frames, report }: { frames: readonly SavedFrameEntity[]; report: { fields: EntityIssue[]; frames?: number } }, commands: unknown, sources: readonly string[] = []): PlacedEntity[] {
   if (!frames.length) return [];
   const all = selectsAllFrames(commands, sources);
-  const kept = frames.filter(({ entity }) => all || entity.savedFrame?.fixed || entity.tags.length || entity.initialState?.name || entity.scores.length || entity.team !== undefined);
+  const kept = frames.filter(({ entity }) => all || entity.savedFrame?.fixed || entity.tags.length || entity.initialState?.name || entity.initialState?.data !== undefined || entity.scores.length || entity.team !== undefined);
   for (const { issues } of kept) report.fields.push(...issues);
   if (kept.length) report.frames = kept.length;
   return kept.map(({ entity }) => entity);
@@ -425,7 +428,7 @@ function placeDisplay(entity: NbtCompound, type: string, dataVersion: number | u
   if (upgraded?.kept.length) omitted.push(["item", `1.20.5 より前のアイテム NBT の ${upgraded.kept.join("・")} は components へ変換できず、そのまま保持`]);
   omitted.push(...omittedMotion(entity));
   for (const [key, tag] of entity.value) {
-    if (key === "Motion" || DISPLAY_INERT.has(key) || (displayFields as readonly string[]).includes(key) || !hasNonDefault(tag)) continue;
+    if (key === "Motion" || key === "data" || DISPLAY_INERT.has(key) || (displayFields as readonly string[]).includes(key) || !hasNonDefault(tag)) continue;
     omitted.push([key, "表示エンティティでは保存値の復元は未対応"]);
   }
   return { encoded, omitted };
