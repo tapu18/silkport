@@ -1,17 +1,14 @@
 import type { NbtTag } from "../../nbt/nbt.ts";
 import type { ParsedNode } from "../../command/parser.ts";
-import { plainText, toRawText } from "../text/rawtext.ts";
+import { styledText } from "../item/name.ts";
 
-/** Static component subset which can be used as a BE objective label. */
-export function scoreDisplayText(nodes: ParsedNode[], name: string): string | undefined {
+/** Static text as a BE objective label: colors and styles become format codes, and `notes` tell what BE cannot show (#787). */
+export function scoreDisplay(nodes: ParsedNode[], name: string): {text: string; notes: string[]} | undefined {
   const value = nodes.find(node => node.name === name && node.kind === "argument")?.value;
-  if (value?.kind !== "text") return undefined;
-  return staticScoreDisplayText(value.value);
+  return value?.kind === "text" ? staticScoreDisplay(value.value) : undefined;
 }
+export const scoreDisplayText = (nodes: ParsedNode[], name: string): string | undefined => scoreDisplay(nodes, name)?.text;
 
-export function staticScoreDisplayText(value: NbtTag): string | undefined {
-  const rendered = toRawText(value, {selector: () => ({ok: false, message: "dynamic scoreboard display text"})});
-  return rendered.issues.length ? undefined : plainText(rendered.rawtext);
-}
+export const staticScoreDisplay = (value: NbtTag): {text: string; notes: string[]} | undefined => styledText(value, false);
 
 export const scoreDisplayLoss = "BE keeps numeric scores and holder identities; per-score display names, hearts, number formats and team-colored sidebars cannot be projected by the scoreboard API (#386).";

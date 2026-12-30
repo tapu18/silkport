@@ -97,8 +97,8 @@ const DAMAGE_REMEDY = "このダメージで倒れる場面があれば、死亡
  */
 const RUNTIME_COMMAND_FORMS: { suffix: string; pattern: string; message: string; remedy: string; chainEffect?: string }[] = [
   { suffix: "SCORE_CRITERION", pattern: "scoreboard: unsupported score form: criterion ", message: "scoreboard objectives add の判定基準（health や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する", remedy: "Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる" },
-  { suffix: "SCORE_OBJECTIVE_NAME", pattern: "scoreboard: unsupported score form: display name", message: "scoreboard objectives add の表示名に、色・書式や動的な値（セレクタなど）がある。目的変数が作られないため、これを使う後の命令も失敗する", remedy: "Java 側で表示名を色・書式のない固定の文字にする" },
-  { suffix: "SCORE_DISPLAY", pattern: "scoreboard: BE keeps numeric scores", message: "スコアボードの表示設定（表示名の書式、数値の書式 numberformat、ハート表示、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない", remedy: "Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する" },
+  { suffix: "SCORE_OBJECTIVE_NAME", pattern: "scoreboard: unsupported score form: display name", message: "scoreboard objectives add の表示名に、動的な値（セレクタ・翻訳キーなど）がある。目的変数が作られないため、これを使う後の命令も失敗する", remedy: "Java 側で表示名を固定の文字にする（色・書式は付けてよい）" },
+  { suffix: "SCORE_DISPLAY", pattern: "scoreboard: BE keeps numeric scores", message: "スコアボードの表示設定（動的な表示名、数値の書式 numberformat、ハート表示、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない", remedy: "Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する" },
   { suffix: "BOSSBAR_NAME", pattern: "bossbar: name: ", message: "bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない", remedy: "Java 側で名前を固定の文字・スコア・storage の値にする" },
   { suffix: "STORAGE", pattern: "data: unsupported storage form", message: "data … storage に、ランタイムが対応していない値の取得元（from block など）か書き方がある", remedy: "JSON レポートで未対応の形を確認する" },
   { suffix: "RANDOM_SEQUENCE", pattern: "random: (?:named sequence|sequence seed)", message: "random に乱数列の名前かシードを指定している。BE では Java と同じ順の値を再現できない", remedy: "Java 側で乱数列の名前・シードを外して random value <範囲> の形にする。決まった順の値が必要なら、値を storage やスコアに並べて順に読む", chainEffect: "この命令は失敗する" },
@@ -210,7 +210,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CHAIN_UNSUPPORTED", pattern: JAPANESE, message: "チェーンの命令にランタイム・BE のどちらでも実行できないものがある" },
   ],
   datapack: [
-    { code: "DP_SCORE_DISPLAY", pattern: /^score display approximated$/, message: "スコアの別名は表示に反映せず、元の保持者名と数値を使う" },
+    { code: "DP_SCORE_DISPLAY", pattern: /^score display approximated$/, message: "スコアの表示を近似する。保持者の別名は表示に反映せず、元の保持者名と数値を使う。目的の表示名は、BE にない色・書式を近い色に寄せるか落とす", remedy: "JSON レポートの error で内容を確認する" },
     { code: "DP_BOSSBAR_DISPLAY", pattern: /^bossbar display approximated$/, message: `関数の ${BOSSBAR_DISPLAY}`, remedy: BOSSBAR_REMEDY },
     { code: "DP_COPPER_GOLEM_STOP", pattern: /^copper golem stop approximated$/, message: `関数の行の ${GOLEM_STOP}`, remedy: GOLEM_STOP_REMEDY },
     { code: "DP_SPECTATE_VIEW", pattern: /^spectator view approximated$/, message: `関数の ${SPECTATE_VIEW}`, remedy: SPECTATE_REMEDY },

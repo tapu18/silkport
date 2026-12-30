@@ -86,7 +86,7 @@ describe("警告コード", () => {
   it.each([
     ["scoreboard objectives modify obj numberformat blank", "SCORE_DISPLAY", "numberformat"],
     ["scoreboard objectives add obj minecraft.custom:minecraft.crouch_one_cm", "SCORE_CRITERION", "判定基準"],
-    ["scoreboard objectives add obj dummy {text:\"x\",color:\"gold\"}", "SCORE_OBJECTIVE_NAME", "表示名"],
+    ["scoreboard objectives add obj dummy {selector:\"@p\"}", "SCORE_OBJECTIVE_NAME", "表示名"],
     ["tellraw @a {nbt:\"Brain\",entity:\"@s\"}", "TEXT_NBT", "nbt 成分"],
     ["tellraw @a {nbt:\"CustomName\",block:\"~ ~ ~\"}", "TEXT_NBT", "nbt 成分"],
     ["summon minecraft:text_display ~ ~ ~ {text:{nbt:\"a\",storage:\"demo:a\"}}", "DISPLAY_TEXT", "動的なテキスト"],

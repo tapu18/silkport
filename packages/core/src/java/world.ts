@@ -1,5 +1,5 @@
 import { textFormatFor } from "../command/version.ts";
-import { staticScoreDisplayText } from "../features/score/display.ts";
+import { staticScoreDisplay } from "../features/score/display.ts";
 import { toRawText } from "../features/text/rawtext.ts";
 import { readBossbarNbt, type Bossbar } from "../features/bossbar/state.ts";
 import { parseText } from "../features/item/name.ts";
@@ -242,17 +242,18 @@ export function readScoreboard(root: NbtCompound): ObjectiveScores[] {
     }
   }
   const component = savedComponentReader(root);
-  const displayText = (tag: NbtTag | undefined): string | undefined => {
+  const displayText = (tag: NbtTag | undefined) => {
     const value = tag && component(tag);
-    return value && staticScoreDisplayText(value);
+    return value && staticScoreDisplay(value);
   };
   const slots = child(data, "DisplaySlots");
   for (const [id, objective] of out) {
     const definition = objectives?.type === "list" ? objectives.value.find(o => child(o, "Name")?.value === id) : undefined;
     const label = child(definition, "DisplayName");
-    const displayName = displayText(label);
+    const shown = displayText(label), displayName = shown?.text;
     if (label && displayName !== id) objective.display = { ...(displayName !== undefined && {displayName}), slots: [], playerNames: [] };
-    if (label && displayName === undefined) (objective.displayLoss ??= []).push("動的・書式付きの目的表示名は目的IDに近似する (#386)");
+    if (label && displayName === undefined) (objective.displayLoss ??= []).push("動的な目的表示名は目的IDに近似する (#386)");
+    for (const note of shown?.notes ?? []) (objective.displayLoss ??= []).push(`目的の表示名: ${note} (#787)`);
     if (slots?.type === "compound") for (const [slot, value] of slots.value) if (value.type === "string" && value.value === id) {
       if (["sidebar", "list", "below_name"].includes(slot)) (objective.display ??= {slots: [], playerNames: []}).slots.push(slot);
       else (objective.displayLoss ??= []).push(`保存された表示スロット ${slot} は通常表示に投影できない (#386)`);
@@ -267,7 +268,7 @@ export function readScoreboard(root: NbtCompound): ObjectiveScores[] {
       const entry = out.get(obj.value) ?? { objective: obj.value, scores: [] };
       const nameTag = child(s, "display");
       if (nameTag) {
-        const label = displayText(nameTag);
+        const label = displayText(nameTag)?.text;
         if (label !== undefined) (entry.display ??= {slots: [], playerNames: []}).playerNames.push([name.value, label]);
         (entry.displayLoss ??= []).push("保持者ごとの表示名は中核に保持するがBEのidentity表示名へ投影できない (#386)");
       }
