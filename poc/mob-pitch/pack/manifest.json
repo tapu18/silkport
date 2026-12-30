@@ -1,0 +1,46 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Mob pitch probe",
+    "description": "Issue #604",
+    "uuid": "3e4e050d-e0b0-4f63-b6cb-c702a42788ad",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "d24540c1-11bc-492e-bd84-e9610fb006f5",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "e9de4465-7b01-4fe8-a2ab-09204c8824d9",
+      "version": [
+        1,
+        0,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.13.0-beta"
+    }
+  ]
+}

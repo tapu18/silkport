@@ -6,12 +6,13 @@ import { conditionsIn, conditionVerdicts, lootVerdicts, triggerVerdicts } from "
 const root = fileURLToPath(new URL("../", import.meta.url));
 
 it("gives every condition and trigger the runtime evaluates a measured verdict with its gaps (#582)", () => {
-  const conditions = conditionVerdicts(root, "26.3"), triggers = triggerVerdicts(root, "26.3", "1.26.71.1");
+  const conditions = conditionVerdicts(root, "26.3", "1.26.71.1"), triggers = triggerVerdicts(root, "26.3", "1.26.71.1");
   expect([...conditions.keys()]).toEqual(runtimeConditions.map(name => `minecraft:${name}`));
   expect([...triggers.keys()]).toEqual(["impossible", ...runtimeTriggers].map(name => `minecraft:${name}`));
   for (const [id, verdict] of [...conditions, ...triggers]) {
     expect(verdict).toMatchObject({ method: "runtime", implementation: "partial", evidence: { confidence: id === "minecraft:any_block_use" ? "estimated" : "measured" } });
   }
+  for (const verdict of conditions.values()) expect(verdict.evidence.scope).toMatch(/BDS での照合|フェイクホストだけでの照合.*#185/);
   expect(conditions.get("minecraft:entity_properties")?.loss?.join()).toContain("type_specific");
 });
 
