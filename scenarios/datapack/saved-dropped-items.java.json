@@ -1,0 +1,242 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "t": {
+        "#n.move.my": 0,
+        "#a.fall.y": -5900,
+        "#a.pin.team": 1,
+        "#b.one.delay": 32767,
+        "#b.pin.name": 1,
+        "#c.move.mx": 10,
+        "#c.move.mz": 0,
+        "#n.n.move.x": 950,
+        "#n.move.age": 100,
+        "#b.two.delay": 32767,
+        "#a.one.y": -5900,
+        "#c.c.move.y": -5600,
+        "#a.fall.points": -4,
+        "#b.one.age": -32768,
+        "#a.two.x": 3250,
+        "#b.items": 7,
+        "#c.c.pin.x": 2450,
+        "#b.pin.z": 450,
+        "#b.pin.x": 450,
+        "#b.fall.z": 1457,
+        "#a.glide.y": -5000,
+        "#a.one.delay": 32767,
+        "#a.pin.z": 450,
+        "#a.pin.y": -5000,
+        "#a.pin.gravity": 1,
+        "#c.pin.age": -32768,
+        "#a.old": 1,
+        "#a.pin.x": 450,
+        "#b.pin.nbt": 1,
+        "#b.pin.points": 21,
+        "#c.now": 2,
+        "#c.pin.delay": 32767,
+        "#a.fall.age": 1,
+        "#a.pin.nbt": 1,
+        "#a.items": 8,
+        "#a.two.z": 450,
+        "#b.pin.age": -32768,
+        "#c.c.move.x": 2350,
+        "#c.move.my": 0,
+        "#a.near": 2,
+        "#a.fall.z": 1457,
+        "#n.move.mz": 0,
+        "#n.move.mx": 10,
+        "#a.fall.x": 864,
+        "#b.pin.gravity": 1,
+        "#n.now": 2,
+        "#c.c.pin.y": -5600,
+        "#a.one.z": 450,
+        "#a.glide.z": 2050,
+        "#a.two.y": -5900,
+        "#c.c.move.z": 4150,
+        "#b.near": 2,
+        "#a.two.age": -32768,
+        "#n.pin.delay": 32767,
+        "#b.pin.y": -5000,
+        "#a.pin.delay": 32767,
+        "#a.pin.age": -32768,
+        "#a.one.x": 3050,
+        "#a.fall.delay": 1,
+        "#b.fall.y": -5900,
+        "#a.glide.x": 1387,
+        "#n.pin.age": -32768,
+        "#b.one.z": 450,
+        "#b.two.z": 450,
+        "#b.two.y": -5900,
+        "#a.pin.name": 1,
+        "#b.fall.x": 864,
+        "#b.pin.delay": 32767,
+        "#b.glide.x": 1387,
+        "#a.two.delay": 32767,
+        "#n.n.pin.z": 4050,
+        "#a.one.age": -32768,
+        "#n.n.pin.y": -5600,
+        "#n.n.pin.x": 850,
+        "#c.move.age": 100,
+        "#b.two.x": 3250,
+        "#b.glide.y": -5000,
+        "#c.c.pin.z": 4050,
+        "#n.n.move.z": 4150,
+        "#b.one.x": 3050,
+        "#b.one.y": -5900,
+        "#b.fall.points": -4,
+        "#a.pin.points": 21,
+        "#l.old": 0,
+        "#b.two.age": -32768,
+        "#b.glide.z": 2050,
+        "#b.pin.team": 1,
+        "#n.n.move.y": -5600
+      }
+    },
+    "storage": {
+      "t:o": {
+        "a": {
+          "owner": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "sword": {
+            "components": {
+              "minecraft:damage": 9
+            },
+            "count": 1,
+            "id": "minecraft:iron_sword"
+          },
+          "pin": {
+            "components": {
+              "minecraft:custom_model_data": {
+                "strings": [
+                  "dial"
+                ]
+              },
+              "minecraft:custom_data": {
+                "list": [
+                  1,
+                  2
+                ],
+                "key": 7
+              }
+            },
+            "count": 3,
+            "id": "minecraft:clock"
+          },
+          "thrower": [
+            9,
+            10,
+            11,
+            12
+          ],
+          "one": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "banner": {
+            "count": 2,
+            "id": "minecraft:red_banner"
+          },
+          "two": {
+            "count": 1,
+            "id": "minecraft:apple"
+          }
+        },
+        "b": {
+          "owner": [
+            5,
+            6,
+            7,
+            8
+          ],
+          "sword": {
+            "components": {
+              "minecraft:damage": 9
+            },
+            "count": 1,
+            "id": "minecraft:iron_sword"
+          },
+          "pin": {
+            "components": {
+              "minecraft:custom_model_data": {
+                "strings": [
+                  "dial"
+                ]
+              },
+              "minecraft:custom_data": {
+                "list": [
+                  1,
+                  2
+                ],
+                "key": 7
+              }
+            },
+            "count": 3,
+            "id": "minecraft:clock"
+          },
+          "thrower": [
+            9,
+            10,
+            11,
+            12
+          ],
+          "one": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "banner": {
+            "count": 2,
+            "id": "minecraft:red_banner"
+          },
+          "two": {
+            "count": 1,
+            "id": "minecraft:apple"
+          }
+        },
+        "c": {
+          "move": {
+            "count": 4,
+            "id": "minecraft:snowball"
+          },
+          "pin": {
+            "components": {
+              "minecraft:custom_data": {
+                "room": 1
+              }
+            },
+            "count": 2,
+            "id": "minecraft:clock"
+          }
+        },
+        "n": {
+          "move": {
+            "count": 4,
+            "id": "minecraft:snowball"
+          },
+          "pin": {
+            "components": {
+              "minecraft:custom_data": {
+                "room": 1
+              }
+            },
+            "count": 2,
+            "id": "minecraft:clock"
+          }
+        }
+      }
+    },
+    "entities": {
+      "minecraft:item it,pin": 1,
+      "minecraft:item fall,it": 1,
+      "minecraft:item it,sword": 1,
+      "minecraft:item it,one": 1,
+      "minecraft:item it,two": 1,
+      "minecraft:item banner,it": 1,
+      "minecraft:item glide,it": 1
+    }
+  }
+}

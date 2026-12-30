@@ -151,7 +151,7 @@ function entityTypeTable(registries: Registries): string {
   const ids = (pick: (id: string) => boolean) => list(types.filter(pick));
   return table(["扱い", "種類"], [
     ["専用の代替エンティティで召喚・再配置する", ids(id => replaced.has(id))],
-    ["BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は再配置しない", ids(isSpecialSummon)],
+    ["BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない", ids(isSpecialSummon)],
     ["オークのボートとして召喚する（オーク以外は警告あり）。セレクタの `type=` には使えず、保存済みの個体は再配置しない", ids(id => !!summonBoat(id))],
     ["BE に種類はあるが、`summon` で召喚できない", ids(id => !replaced.has(id) && !isSpecialSummon(id) && UNSUMMONABLE.has(id) && !!bedrockEntityType(id))],
     ["BE に対応する種類がない（セレクタの `type=` にも使えない）", ids(id => !replaced.has(id) && !summonBoat(id) && !bedrockEntityType(id))],
