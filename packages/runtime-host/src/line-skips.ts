@@ -279,16 +279,17 @@ function storageUse(ir: CommandIR): StorageUse {
   return use;
 }
 
-/** An entity whose attributes are noted when a line looks at them. */
-class Followed implements RuntimeEntity {
+/** An entity whose attributes are noted when a line looks at them. It has to pass on the optional ones too: a missing one reads as absent (#2028). */
+class Followed implements RuntimeEntity, Record<keyof RuntimeEntity, unknown> {
   readonly #entity: RuntimeEntity;
   readonly #skips: LineSkips;
   readonly #hint: EntityHint | undefined;
   constructor(entity: RuntimeEntity, skips: LineSkips, hint?: EntityHint) { this.#entity = entity; this.#skips = skips; this.#hint = hint; }
-  // Neither changes while the entity exists, and nor does the name of a player. Other entities have none.
+  // None of these changes while the entity exists: only a player has a name, and a team is given once, on placing the entity (`setTeam`).
   get id() { return this.#entity.id; }
   get type() { return this.#entity.type; }
   get name() { return this.#entity.name; }
+  get team() { return this.#entity.team; }
   get tags() { this.#skips.readTags(this.id); return this.#entity.tags; }
   hasTag(tag: string): boolean {
     // The selection already depends on who has the tags it asked for.
