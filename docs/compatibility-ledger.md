@@ -23,7 +23,7 @@
 
 - `method` は `native`（ネイティブ）、`rewrite`（書き換え）、`runtime`（ランタイム）、`asset`（素材作成）、`approximation`（近似）、`impossible`（不可能）、`uninvestigated`（未調査）。
 - `implementation` は `unknown`（不明）、`planned`（設計上の候補）、`partial`（確認範囲内で出力あり）、`output`（出力対応）、`loss-only`（イベント等を捨てる処理と警告のみ）。初版では機能全体の `output` 判定は付けていない。`runtime` と `planned` の組は、未実装の候補に新しく使わない。BDS に構文がない形で方式が決まっていないものは、`uninvestigated` のまま、受け持ちの Issue と実測の根拠を付ける（[#566 の判断](https://github.com/tapu18/silkport/issues/566#issuecomment-7362828238)）。
-- `loss` は確認した欠落や条件付きの制約。詳細が未確認の場合は `null`。`issue` は根拠になった実装または今後の検証を追跡する Issue 番号。未割り当ては `null`。族全体の追跡先と段階の未承認案は [#106 の提案](proposals/compatibility-milestones.md) を参照する。
+- `loss` は確認した欠落や条件付きの制約。詳細が未確認の場合は `null`。`issue` は根拠になった実装または今後の検証を追跡する Issue 番号。未割り当ては `null`。ただし `uninvestigated` の行は、開いている Issue を必ず指す（#717）。既定は族の追跡 Issue で、対象の命令を名指しする個別の Issue があればそちらにする（`tools/compatibility-issues.ts`）。その Issue を未調査の行を残して閉じるときは、同じファイルの `closedIssues` に足し、行を開いている Issue へ付け替える。`null` か `closedIssues` の Issue を指す未調査の行があると、台帳の生成と `npm run check` が失敗する。族全体の追跡先と段階の未承認案は [#106 の提案](proposals/compatibility-milestones.md) を参照する。
 - `evidence` に確度 `measured`（実測）、`estimated`（推定）、`unconfirmed`（未確認）、出典と確認範囲を持つ。実測は記録された Java・BDS・必要な対応表の版に限定する。
 - `frequency` は `lines`（コマンド行）、`definitions`（JSON定義ファイル）、`maps`（その項目を使う上位ZIPの本数）。未計数の欄は `null`、計数対象内で未検出なら `0`。コーパスも `--previous` も渡さなければ `frequency` 全体が `null`。
 
