@@ -42,7 +42,7 @@ import { tickEntityAges, trackEntityState } from "./entity-state.ts";
 import { registerAdvancementTriggers } from "./advancement-triggers.ts";
 import { registerSignClicks, setSignClickRegistry, SignClickRegistry, storedSignClicks } from "./sign-clicks.ts";
 import { setSignTexts, SignTextRegistry, storedSignTexts } from "./sign-nbt.ts";
-import { ContainerLockRegistry, registerContainerLocks, setContainerLockRegistry, storedContainerLocks, sweepContainerLocks } from "./container-locks.ts";
+import { ContainerLockRegistry, registerContainerLocks, setContainerLockRegistry, setLocksByName, storedContainerLocks, sweepContainerLocks } from "./container-locks.ts";
 import { LoadBlockRegistry, setLoadBlockRegistry, storedLoadBlocks, sweepLoadBlocks } from "./load-blocks.ts";
 import { RememberedBlockRegistry, setRememberedBlocks, storedFacings } from "./remembered-blocks.ts";
 import { setRecipeResults } from "./recipe-results.ts";
@@ -106,6 +106,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   followFallingBlocks(data.fallingBlocks === true);
   setItemListArrays(data.itemListArrays === true);
   setBundlesListOne(data.bundlesListOne === true);
+  setLocksByName(data.locksByName === true);
   setLowInteractionEyes(data.lowInteractionEyes === true);
   setOldEyeHeights(data.oldEyeHeights);
   setPotionRules(data.potionRules);

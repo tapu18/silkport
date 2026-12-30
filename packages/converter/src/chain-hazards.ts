@@ -144,7 +144,7 @@ const wordOf = (node: Nodes[number] | undefined): string | undefined =>
 const named = (nodes: Nodes, name: string) => nodes.find(node => node.kind === "argument" && node.name === name);
 
 /** ランタイムが扱うブロック NBT（容器の Items・lock・LootTable と LOAD のストラクチャーブロック、#889・#1031・#1032・#1048） */
-const managedBlockKeys = ["Items", "lock", "LootTable"];
+const managedBlockKeys = ["Items", "lock", "Lock", "LootTable"];
 const managedBlockNbt = (node: Nodes[number]): boolean => {
   const value = node.value;
   if (value?.kind !== "block" || value.nbt?.type !== "compound") return false;

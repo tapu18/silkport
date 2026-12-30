@@ -1,6 +1,6 @@
 # 容器の `lock` の値・消える条件・再現（#1031）
 
-Java 26.3（Fabric Carpet）と BDS 1.26.70.3、`@minecraft/server` 2.11.0 で 2026-12-19 に測った。基本の規則（素手・オフハンド・しゃがみ）は [#1006 の記録](1006-pot-lock-loot-table.md#容器の-lock)にある。
+Java 26.3（Fabric Carpet）と BDS 1.26.70.3、`@minecraft/server` 2.11.0 で 2026-12-19 に測った。基本の規則（素手・オフハンド・しゃがみ）は [#1006 の記録](1006-pot-lock-loot-table.md#容器の-lock)にある。1.21.1 以前の `Lock` は[別の記録](1089-container-lock-name.md)にある。
 
 根拠の欄の意味は次のとおり。
 
@@ -55,6 +55,5 @@ Java 26.3（Fabric Carpet）と BDS 1.26.70.3、`@minecraft/server` 2.11.0 で 2
 
 ## 測っていないこと
 
-- 1.21.1 以前の `Lock`（名前の文字列）の一致の規則
 - `place template` で置いた構造物に入っている鍵
 - 開けなかったときの Java の表示と音
