@@ -16,7 +16,7 @@ const KEPT_TICKS = 2;
 /** What keeps the scores: a `RuntimeSession`. */
 export type ScoreKeeper = {
   tracksHolder(id: string): boolean;
-  forgetHolder(id: string): void; 
+  forgetHolder(id: string): void;
   /** Do not read its scores from Bedrock, but write them there again. The function returned takes that back. */
   keepHolder(id: string): () => void;
 };

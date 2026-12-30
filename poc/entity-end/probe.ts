@@ -80,8 +80,11 @@ async function unloaded(type: string, site: number) {
       count(`round ${round}: ${row ? `then ${row.loadedThen}, next loaded ${row.next?.loaded} found ${row.next?.found}` : "no event"}`);
     }
     if (round < 2) add();
-    await until(() => ids.every(id => found(id) === true), 400);
-    count(`round ${round}: back ${ids.filter(id => found(id) === true).length}, scores ${ids.filter(id => found(id) === true && objective().getScore(world.getEntity(id)!) === 7).length}`);
+    await until(() => ids.every(id => found(id) === true), 200);
+const back = ids.filter(id => found(id) === true), scores = back.map(id => scoreOf(id));
+    count(`round ${round}: back ${back.length}, scores ${scores.filter(score => score === 7).length}`);
+    for (const score of scores) if (score !== 7) count(`round ${round}: score ${score}`);
+    for (const [i, id] of ids.entries()) if (found(id) !== true) count(`round ${round}: missing, chunk loaded ${dim().isChunkLoaded({ x: spots[i]!.x, y: 0, z: spots[i]!.z })}`);
   }
   for (const id of ids) if (found(id) === true) world.getEntity(id)!.remove();
   dim().runCommand(`tickingarea remove ${name}`);

@@ -30,7 +30,7 @@ const look = () => { const total = run("all"), {scores} = session.state;
   return {total, runtime: scores.objectives.get("v").size, enabled: scores.triggers.get("trig").size, seen: run("selected"), native: away().map(entity => world.scoreboard.getObjective("v").getScore(entity) ?? null), deferred: session.deferred.size}; };
 const out = (kind, row) => console.warn("ENDED_TEST " + JSON.stringify({kind, ...row}));
 const add = async () => { dim().runCommand("tickingarea add 1024 0 1024 1055 0 1055 away"); await until(() => dim().isChunkLoaded(at) && dim().isChunkLoaded({x: 1040, y: 0, z: 1032})); };
-const leave = async () => { dim().runCommand("tickingarea remove away"); await until(() => !dim().isChunkLoaded(at) && !away().length); };
+const leave = async () => { dim().runCommand("tickingarea remove away"); await until(() => [1024, 1040].every(x => [1024, 1040].every(z => !dim().isChunkLoaded({x, y: 0, z}))) && !away().length); };
 const steps = {
   async first() {
     run("objective"); run("trigger");
