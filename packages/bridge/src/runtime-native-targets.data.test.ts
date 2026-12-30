@@ -61,7 +61,7 @@ it("resolves a tp destination once from the command's source (#608)", () => {
   run(`tp @e[${still},limit=1] ^ ^ ^2 ~10 20`, source);
   expect(last()).toEqual({...overworld, source: "tp @s ~ ~ ~ 100.000000 20.000000", executor: "a", position: [8, 5, 10]});
   run(`teleport @e[${still},limit=1] ~ ~1 ~ facing ~ ~ ~5`, source);
-  expect(last()).toEqual({...overworld, source: "teleport @s ~ ~ ~ 0.000000 11.309932", executor: "a", position: [10, 6, 10]});
+  expect(last()).toEqual({...overworld, source: "teleport @s ~ ~ ~ -0.000008 11.309856", executor: "a", position: [10, 6, 10]});
   // An entity destination supplies its dimension and rotation; `tp <destination>` moves the executor.
   expect(run(`tp @e[${still}] @e[nbt=!{NoGravity:1b},limit=1]`)).toEqual({success: true, result: 3});
   expect(last()).toEqual({source: "tp @s ~ ~ ~ 90.000000 15.000000", executor: "c", position: [9, 0, 0], rotation: [90, 15], dimension: "minecraft:the_nether"});
@@ -96,12 +96,12 @@ it("turns each tp target toward an entity after the move, and holds the rotation
   const context = {position: [1, 0, 5] as [number, number, number]};
   // `a` stays at 1 0 0 while it is faced; every target looks at its eyes from the feet.
   expect(run("tp @e[type=armor_stand,nbt={NoGravity:1b},sort=random,limit=2] ~ ~ ~ facing entity @e[type=armor_stand,limit=1] eyes", context)).toEqual({success: true, result: 2});
-  expect(calls.map(call => [call.context.executor, call.source])).toEqual([["c", "tp @s ~ ~ ~ -180.000000 -18.778033"], ["b", "tp @s ~ ~ ~ -180.000000 -18.778033"]]);
+  expect(calls.map(call => [call.context.executor, call.source])).toEqual([["c", "tp @s ~ ~ ~ -180.000000 -18.777897"], ["b", "tp @s ~ ~ ~ -180.000000 -18.777897"]]);
   expect(turns).toEqual([{id: "c", rotation: [-180, -18.778]}, {id: "b", rotation: [-180, -18.778]}]);
   calls.length = 0;
   // Once the faced entity has moved, it is at the destination: straight up to its eyes.
   run(`tp @e[${still}] ~ ~ ~ facing entity @e[limit=1] eyes`, context);
-  expect(calls.map(call => call.source)).toEqual(Array(3).fill("tp @s ~ ~ ~ -90.000000 -90.000000"));
+  expect(calls.map(call => call.source)).toEqual(Array(3).fill("tp @s ~ ~ ~ -90.000000 -89.999992"));
   const count = calls.length;
   expect(run("tp @s 0 0 0 facing entity @e[type=cow,limit=1] eyes", {executor: "a"})).toEqual({success: false, error: "no entity was found"});
   expect(calls).toHaveLength(count);

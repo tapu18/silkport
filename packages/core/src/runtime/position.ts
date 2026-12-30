@@ -2,6 +2,8 @@ import type { ArgumentValue, Coordinate, Range } from "../command/arguments.ts";
 import type { ParsedNode } from "../command/parser.ts";
 import { findEntity, type ExecutionContext, type ExecutionHost, type Position, type Rotation } from "./execution-host.ts";
 
+export { facingRotation } from "./java-angle.ts";
+
 /**
  * The server's execution source, used by `minecraft:load`, `minecraft:tick` and `schedule` functions. Java puts it at the
  * current world spawn with rotation 0 0, whatever rotation the spawn has (#800).
@@ -47,12 +49,6 @@ export function resolvePosition(node: ParsedNode, source: string, context: Execu
   return coordinates.map((coordinate, i) => coordinate.kind === "relative"
     ? context.position[i]! + coordinate.value
     : coordinate.value + (node.parser === "minecraft:vec3" && i !== 1 && /^-?\d+$/.test(tokens[i] ?? "") ? 0.5 : 0)) as Position;
-}
-
-export function facingRotation(from: Position, to: Position): Rotation {
-  const [x, y, z] = to.map((value, i) => value - from[i]!) as Position;
-  const yaw = Math.atan2(z, x) / radians - 90;
-  return [((yaw + 180) % 360 + 360) % 360 - 180, -Math.atan2(y, Math.hypot(x, z)) / radians];
 }
 
 export function inRange(value: number, range: Range): boolean {

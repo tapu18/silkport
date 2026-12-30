@@ -23,25 +23,31 @@
 
 - `method` は `native`（ネイティブ）、`rewrite`（書き換え）、`runtime`（ランタイム）、`asset`（素材作成）、`approximation`（近似）、`impossible`（不可能）、`uninvestigated`（未調査）。
 - `implementation` は `unknown`（不明）、`planned`（設計上の候補）、`partial`（確認範囲内で出力あり）、`output`（出力対応）、`loss-only`（イベント等を捨てる処理と警告のみ）。初版では機能全体の `output` 判定は付けていない。`runtime` と `planned` の組は、未実装の候補に新しく使わない。BDS に構文がない形で方式が決まっていないものは、`uninvestigated` のまま、受け持ちの Issue と実測の根拠を付ける（[#566 の判断](https://github.com/tapu18/silkport/issues/566#issuecomment-7362828238)）。
-- `loss` は確認した欠落や条件付きの制約。詳細が未確認の場合は `null`。`issue` は根拠になった実装または今後の検証を追跡する Issue 番号。未割り当ては `null`。族全体の追跡先と段階の未承認案は [#106 の提案](proposals/compatibility-milestones.md) を参照する。
+- `loss` は確認した欠落や条件付きの制約。詳細が未確認の場合は `null`。`issue` は根拠になった実装または今後の検証を追跡する Issue 番号。未割り当ては `null`。ただし `uninvestigated` の行は、開いている Issue を必ず指す（#717）。既定は族の追跡 Issue で、対象の命令を名指しする個別の Issue があればそちらにする（`tools/compatibility-issues.ts`）。その Issue を未調査の行を残して閉じるときは、同じファイルの `closedIssues` に足し、行を開いている Issue へ付け替える。`null` か `closedIssues` の Issue を指す未調査の行があると、台帳の生成と `npm run check` が失敗する。族全体の追跡先と段階の未承認案は [#106 の提案](proposals/compatibility-milestones.md) を参照する。
 - `evidence` に確度 `measured`（実測）、`estimated`（推定）、`unconfirmed`（未確認）、出典と確認範囲を持つ。実測は記録された Java・BDS・必要な対応表の版に限定する。
-- `frequency` は `lines`（コマンド行）、`definitions`（JSON定義ファイル）、`maps`（その項目を使う上位ZIPの本数）。未計数の欄は `null`、計数対象内で未検出なら `0`。コーパスを渡さなければ `frequency` 全体が `null`。
+- `frequency` は `lines`（コマンド行）、`definitions`（JSON定義ファイル）、`maps`（その項目を使う上位ZIPの本数）。未計数の欄は `null`、計数対象内で未検出なら `0`。コーパスも `--previous` も渡さなければ `frequency` 全体が `null`。
 
 `loot_condition` と `advancement_trigger` の行は、中核が評価する一覧（`runtimeConditions`・`runtimeTriggers`）から `runtime` を付ける（#582、[`tools/compatibility-conditions.ts`](../tools/compatibility-conditions.ts)）。根拠は、その条件を使うシナリオ・テストを読んで決め、見つからなければ生成が失敗する。行の中で評価できない項目は `loss` に書く。`method: uninvestigated` の行は、ランタイムが評価しない。条件の行の根拠は predicate ファイルと進捗の評価。ルートテーブルの中の条件も同じ評価器を使う。`loot_entry` と `loot_function` の行も、中核の一覧（`runtimeLootEntries`・`runtimeLootFunctions`）から同じ方法で付ける（#894）。
 
 コマンド形の初期判定は未調査。生成器は引数の代表値で試験入力を作り、同じ実行可能節にパースされ、既存書き換え器が出力したときに方式を付ける。警告があれば近似、出力の文字列が変われば書き換え、他はネイティブ候補。
 確度は未確認。値の組み合わせ、連鎖、実行成功の検証は #112 で追跡する。
 対応表付きの音・粒子は近似扱い。BDS で成功件数 1 が返ったという実測には架空 ID も含まれるため、各 ID の再生・描画は引き続き未確認。
-エンティティの ID はセレクター書き換えに限る。配置・振る舞いは別途確認が要る。
+エンティティの ID はセレクター書き換えに限る。配置・振る舞いは別途確認が要る。変換器の専用エンティティに置き換える種類（表示 3 種・`interaction`・`marker`・`mannequin`・額縁 2 種）は `asset` とし、根拠を `tools/compatibility-registry.ts` の `dedicatedEntities` に書く。
 音・粒子・エンティティ・効果の実測根拠は、生成器に固定のサーバー版を書かず、`tools/servers.json` の Java・BDS 版を `evidence.scope` に記録する（#585）。これは CI と版上げ手順で `packages/bridge/src/sound-particles.servers.test.ts` と `packages/bridge/src/rewrite.servers.test.ts` が対象版に対して通ることを前提とする。生成器は両テストファイルが存在し対応する検証を含むこと、および `servers/mappings/mappings.json` の revision が `packages/converter/src/geyser-source.ts` の `GEYSER_SOURCE.revision` と一致することを確かめ、満たさない場合は失敗する。
-`runtime` は、Java で記録したシナリオをランタイムが実行し、Java の結果と照合した形に限る（#343）。対象のシナリオと試験は `tools/compatibility-runtime.ts` に列挙する。試験ファイルが存在しないか、シナリオ名を含まなければ生成は失敗する。
-シナリオの各行の `execute` 修飾句と、ランタイム自身が評価する末尾（`function`、`return`、スコア・storage・schedule、ブロック API で書く単純な `setblock`、`run` のない条件）に付ける。フェイクホストのネイティブ実行に任せた末尾（`summon` など）には付けない。マクロの `$` 行は固定の形として数えない。
-確度はどれも実測で、照合した場所を `evidence.scope` で区別する（#558）。
+`runtime` は、Java で記録した入力を変換後のランタイムが BDS で実行し、Java の結果と照合した形に限る（#343、#586）。根拠は [`tools/compatibility-runtime.ts`](../tools/compatibility-runtime.ts) が集める。
 
-- 「BDS での照合」：変換した後のランタイムを BDS で動かし、フェイクホストに加えて BDS でも Java と照合した形。シナリオが `bedrockRuntime` を持ち（`bedrockPending` なし）、`packages/bridge/src/scenario/scenarios.servers.test.ts` が照合する。シナリオの `knownDiffs` に書いた差分は除く
-- 「フェイクホストだけでの照合」：BDS では照合していない形。範囲の文に、BDS での照合を受け持つ開いた Issue を書く。シナリオの `setup` だけに出る形も、BDS では Java が作ったワールドを変換して始めるため、こちらに入る
+- **シナリオは一覧に登録しない。** `bedrockRuntime` を持つ `scenarios/` の定義を全部読む。照合するのは `packages/bridge/src/scenario/scenarios.servers.test.ts`
+- `scenarios/datapack/` の定義に `bedrockRuntime` も、理由を書いた `bedrockPending` もなければ、台帳の生成と `npm run check` が失敗する
+- `scenarios/` の外の試験は、`otherTests` に定義・試験・Java の記録を書く（例：進捗の命令、#412）。行の定義は試験と共有する
+- 数えるのは、データパックの関数と `actions` の行。`setup` の行（BDS では Java が作ったワールドを変換して始める）、マクロの `$` 行、Java で失敗した行（`store success` が 0）、結果が `knownDiffs` にある行は数えない
 
-BDS で照合しないシナリオを載せるときは、一覧の `fakeOnly` に受け持ちの Issue を書く。`fakeOnly` のないシナリオから `bedrockRuntime` が消えたとき、BDS で照合するシナリオに `fakeOnly` が残っているとき、BDS の試験が消えたか照合をやめたときは、生成が失敗する。`loot_condition` の行も同じ文言で区別する。どちらも、他の値と文脈は未確認。
+各行の `execute` 修飾句と、ランタイム自身が評価する末尾（`function`、`return`、スコア・storage・schedule など）に付ける。ネイティブの実行に任せた末尾には付けない。
+
+- `kill`・`give`・`tag` のように、代表入力はネイティブで動き、BE が受け付けない値のときだけランタイムが引き取る形は、代表入力の判定のままにする
+- ランタイムが値を受け取って Java と同じ結果を返すが、BE の動作は変わらないゲームルールの設定（`spread_vines` など）は、照合があっても `uninvestigated` のままにし、受け持ちを #360 にする
+- ランタイムは評価するが照合のない形は `uninvestigated` のままにし、受け持ちを #179 にする
+
+確度は実測で、`evidence.scope` に「BDS での照合」と版を書く（#558）。`evidence.source` に載せるシナリオは先頭の 3 件まで。上書きファイルが、照合のある形を「未確認」としていれば、生成が失敗する。`loot_condition` の行は、フェイクホストだけでの照合を文言で区別する。どちらも、他の値と文脈は未確認。
 Geyser 対応表の出典と許諾表示は [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) にある。
 
 ## 族ごとの追跡先（#106）
@@ -137,7 +143,7 @@ npm run setup:mappings
 npm run ledger:compatibility -- --out servers/compatibility
 ```
 
-コーパスを利用できる環境では、[許諾台帳](world-permissions.md)に登録した作品（`worlds/`）を読み取り、2つの非公開ファイルを一時ディレクトリに作る。今の台帳の頻度は #15 の 19 本の値なので、入力を替えて作り直すと頻度も変わる。反映するときは対象の作品数を書く（#1339）。
+コーパスを利用できる環境では、[許諾台帳](world-permissions.md)に登録した作品（`worlds/`）を読み取り、2つの非公開ファイルを一時ディレクトリに作る。今の台帳の頻度は #15 の 19 本の値なので、入力を替えて作り直すと頻度も変わる。反映するときは対象の作品数を書く（#1339）。コーパスを渡さず `--previous docs/compatibility.jsonl` だけを付けると、頻度とコーパスの集計は前の台帳の値を引き継ぐので、判定だけを作り直せる。
 
 ```sh
 npm run setup:grammars

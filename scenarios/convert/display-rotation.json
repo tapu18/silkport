@@ -1,0 +1,101 @@
+{
+  "description": "#863: 四元数の回転を持つ表示エンティティについて、保存個体の変換と召喚の変形を Java の読み戻しと float の値まで照合する。先頭の再起動は、Java に保存個体を1回読み込ませて変換と回数をそろえる",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add ok dummy",
+    "summon block_display 4 -50 8 {Tags:[\"placed_quarter\"],block_state:{id:\"minecraft:oak_slab\",properties:{type:\"top\",waterlogged:\"false\"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0f,0.70710677f,0f,0.70710677f],right_rotation:[0f,0.70710677f,0f,0.70710677f]}}",
+    "summon block_display 8 -50 8 {Tags:[\"placed_eighth\"],block_state:{id:\"minecraft:oak_slab\",properties:{type:\"top\",waterlogged:\"false\"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0f,0.38268343f,0f,0.9238795f],right_rotation:[0f,0.38268343f,0f,0.9238795f]}}",
+    "summon block_display 12 -50 8 {Tags:[\"placed_twelfth\"],block_state:{id:\"minecraft:oak_slab\",properties:{type:\"top\",waterlogged:\"false\"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0.25881904f,0f,0f,0.9659258f],right_rotation:[0.25881904f,0f,0f,0.9659258f]}}",
+    "summon block_display 16 -50 8 {Tags:[\"placed_unnormalized\"],block_state:{id:\"minecraft:oak_slab\",properties:{type:\"top\",waterlogged:\"false\"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0.1f,0.2f,0.3f,0.4f],right_rotation:[0.1f,0.2f,0.3f,0.4f]}}"
+  ],
+  "datapack": {
+    "functions": {}
+  },
+  "actions": [
+    {
+      "restart": true
+    },
+    {
+      "run": "data modify storage probe:rotation first.placed_quarter set from entity @e[type=block_display,tag=placed_quarter,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation first.placed_eighth set from entity @e[type=block_display,tag=placed_eighth,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation first.placed_twelfth set from entity @e[type=block_display,tag=placed_twelfth,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation first.placed_unnormalized set from entity @e[type=block_display,tag=placed_unnormalized,limit=1] transformation"
+    },
+    {
+      "run": "execute store result score quarter ok run summon block_display 4 -50 16 {Tags:[\"summoned_quarter\"],block_state:{id:\"minecraft:oak_slab\",properties:{type:\"top\",waterlogged:\"false\"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0f,0.70710677f,0f,0.70710677f],right_rotation:[0f,0.70710677f,0f,0.70710677f]}}"
+    },
+    {
+      "run": "execute store result score eighth ok run summon block_display 8 -50 16 {Tags:[\"summoned_eighth\"],block_state:{id:\"minecraft:oak_slab\",properties:{type:\"top\",waterlogged:\"false\"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0f,0.38268343f,0f,0.9238795f],right_rotation:[0f,0.38268343f,0f,0.9238795f]}}"
+    },
+    {
+      "run": "execute store result score twelfth ok run summon block_display 12 -50 16 {Tags:[\"summoned_twelfth\"],block_state:{id:\"minecraft:oak_slab\",properties:{type:\"top\",waterlogged:\"false\"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0.25881904f,0f,0f,0.9659258f],right_rotation:[0.25881904f,0f,0f,0.9659258f]}}"
+    },
+    {
+      "run": "execute store result score unnormalized ok run summon block_display 16 -50 16 {Tags:[\"summoned_unnormalized\"],block_state:{id:\"minecraft:oak_slab\",properties:{type:\"top\",waterlogged:\"false\"}},transformation:{translation:[0.25f,0.5f,0f],scale:[1f,2f,1f],left_rotation:[0.1f,0.2f,0.3f,0.4f],right_rotation:[0.1f,0.2f,0.3f,0.4f]}}"
+    },
+    {
+      "run": "data modify storage probe:rotation first.summoned_quarter set from entity @e[type=block_display,tag=summoned_quarter,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation first.summoned_eighth set from entity @e[type=block_display,tag=summoned_eighth,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation first.summoned_twelfth set from entity @e[type=block_display,tag=summoned_twelfth,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation first.summoned_unnormalized set from entity @e[type=block_display,tag=summoned_unnormalized,limit=1] transformation"
+    },
+    {
+      "restart": true
+    },
+    {
+      "run": "data modify storage probe:rotation restarted.placed_quarter set from entity @e[type=block_display,tag=placed_quarter,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation restarted.placed_eighth set from entity @e[type=block_display,tag=placed_eighth,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation restarted.placed_twelfth set from entity @e[type=block_display,tag=placed_twelfth,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation restarted.placed_unnormalized set from entity @e[type=block_display,tag=placed_unnormalized,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation restarted.summoned_quarter set from entity @e[type=block_display,tag=summoned_quarter,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation restarted.summoned_eighth set from entity @e[type=block_display,tag=summoned_eighth,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation restarted.summoned_twelfth set from entity @e[type=block_display,tag=summoned_twelfth,limit=1] transformation"
+    },
+    {
+      "run": "data modify storage probe:rotation restarted.summoned_unnormalized set from entity @e[type=block_display,tag=summoned_unnormalized,limit=1] transformation"
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "ok"
+    ],
+    "storage": [
+      "probe:rotation"
+    ]
+  },
+  "requiredObservations": [
+    "scores.ok",
+    "storage.probe:rotation"
+  ],
+  "knownDiffs": {
+    "storage.probe:rotation.restarted.placed_eighth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）",
+    "storage.probe:rotation.restarted.placed_twelfth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）",
+    "storage.probe:rotation.restarted.summoned_eighth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）",
+    "storage.probe:rotation.restarted.summoned_twelfth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）"
+  }
+}

@@ -1,6 +1,6 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { evaluatesInRuntime, textFormatFor, toCommandIR, type MappingTables } from "@je2be/core";
 import { GEYSER_SOURCE, loadRewriteContext } from "@je2be/converter";
@@ -8,8 +8,9 @@ import { applyVerdicts } from "./compatibility-verdicts.ts";
 import { attachCorpus } from "./compatibility-corpus.ts";
 import { findConfidenceDrops, formatConfidenceDropError, readServerVersions, registryVerdict, verifyRegistryEvidenceTests } from "./compatibility-registry.ts";
 import { conditionVerdicts, lootVerdicts, triggerVerdicts } from "./compatibility-conditions.ts";
-import { runtimeScenarioLines, shapeEvidence, type ShapeEvidence } from "./compatibility-runtime.ts";
-import { executableShapes, executeModifiers, matchedModifiers, methods, probeShape, registries, rowKey, terminalShape, textActions, unknown, type Family, type Row, type Verdict } from "./compatibility-inventory.ts";
+import { commandIssue, familyIssues, untrackedRows } from "./compatibility-issues.ts";
+import { runtimeEvidence, shapeEvidence, withoutEffect, type RuntimeEvidence } from "./compatibility-runtime.ts";
+import { executableShapes, executeModifiers, matchedModifiers, methods, probeShape, registries, rowKey, runtimeEvaluatesProbe, terminalShape, textActions, unknown, type Family, type Row, type Verdict } from "./compatibility-inventory.ts";
 
 const { values } = parseArgs({ options: {
   out: { type: "string" },
@@ -55,39 +56,42 @@ function add(family: Family, id: string, javaSource: string, verdict: Verdict): 
 }
 
 const modifiers = executeModifiers(context.parser.root);
-for (const [id, path] of executableShapes(context.parser.root)) {
-  add("command", id, "commands.json", modifiers.has(id) ? unknown("commands.json") : probeShape(context, id, path));
+const executable = executableShapes(context.parser.root);
+for (const [id, path] of executable) {
+  add("command", id, "commands.json", modifiers.has(id) ? unknown("commands.json", commandIssue(id)) : probeShape(context, id, path));
 }
 for (const id of modifiers.keys()) {
-  if (!rows.has(rowKey("command", id))) add("command", id, "commands.json", unknown("commands.json"));
+  if (!rows.has(rowKey("command", id))) add("command", id, "commands.json", unknown("commands.json", commandIssue(id)));
 }
-// Only the exact grammar shapes exercised by the runtime-vs-Java scenario tests receive runtime
-// evidence: execute modifiers of every scenario line, and terminals the runtime evaluates itself
-// rather than delegating to the fake host's native commands.
-const runtimeEvidence = new Map<string, ShapeEvidence>();
-for (const { id, source, lines, bedrockLines, bedrockIssue } of runtimeScenarioLines(root)) {
-  const onBedrock = new Set(bedrockLines);
-  for (const line of lines) {
+// Only the exact grammar shapes exercised by tests that compare the runtime on BDS with Java receive runtime
+// evidence: execute modifiers of every line, and terminals the runtime evaluates itself rather than delegating to
+// native commands.
+const evidenceByShape = new Map<string, RuntimeEvidence[]>();
+for (const evidence of runtimeEvidence(root)) {
+  for (const line of evidence.lines) {
     const parsed = context.parser.parse(line);
-    if (!parsed.ok) throw new Error(`Scenario ${id}: cannot parse ${line}`);
+    if (!parsed.ok) throw new Error(`${evidence.source}: cannot parse ${line}`);
     const shapes = matchedModifiers(context.parser.root, parsed.nodes);
-    if (evaluatesInRuntime(toCommandIR(line, parsed.nodes))) {
+    const ir = toCommandIR(line, parsed.nodes);
+    if (evaluatesInRuntime(ir) && !withoutEffect(ir)) {
       const shape = terminalShape(context.parser.root, parsed.nodes);
-      if (!shape) throw new Error(`Scenario ${id}: missing command shape for ${line}`);
+      if (!shape) throw new Error(`${evidence.source}: missing command shape for ${line}`);
       shapes.push(shape);
     }
     for (const shape of shapes) {
-      if (!rows.has(rowKey("command", shape))) throw new Error(`Scenario ${id}: shape ${shape} is not in the ledger`);
-      const evidence: ShapeEvidence = runtimeEvidence.get(shape) ?? { sources: new Set(), bedrock: false, issues: new Set() };
-      evidence.sources.add(source);
-      if (onBedrock.has(line)) evidence.bedrock = true;
-      else evidence.issues.add(bedrockIssue);
-      runtimeEvidence.set(shape, evidence);
+      if (!rows.has(rowKey("command", shape))) throw new Error(`${evidence.source}: shape ${shape} is not in the ledger`);
+      evidenceByShape.set(shape, [...(evidenceByShape.get(shape) ?? []), evidence]);
     }
   }
 }
-for (const [shape, evidence] of runtimeEvidence) {
+for (const [shape, evidence] of evidenceByShape) {
   const row = rows.get(rowKey("command", shape))!;
+  // `kill`, `give` and others stay native commands: the runtime takes over only for values Bedrock cannot take, which the
+  // scenarios use. Keep the verdict of the ordinary form.
+  if (row.method !== "uninvestigated" && !modifiers.has(shape) && runtimeEvaluatesProbe(context, executable.get(shape)!) === false) {
+    evidenceByShape.delete(shape);
+    continue;
+  }
   row.method = "runtime";
   row.implementation = "partial";
   row.loss = null;
@@ -113,14 +117,31 @@ for (const [family, verdicts] of [["loot_condition", conditionVerdicts(root, jav
 const jar = join(root, "servers", `java-${java}`, "versions", java, `server-${java}.jar`);
 for (const [family, kind] of [["click", "Click"], ["hover", "Hover"]] as const) {
   for (const id of textActions(jar, kind)) {
-    add(family, id, `${kind}Event$Action`, { method: "uninvestigated", implementation: "loss-only", loss: [`${family} action`], issue: null,
+    add(family, id, `${kind}Event$Action`, { method: "uninvestigated", implementation: "loss-only", loss: [`${family} action`], issue: familyIssues[family],
       evidence: { confidence: "unconfirmed", source: "packages/core/src/features/text/rawtext.ts", scope: "Rawtext conversion drops the event with a warning; UI replacement uninvestigated" } });
   }
 }
 
+type Corpus = Awaited<ReturnType<typeof attachCorpus>>;
+/** Without corpus inputs, keep the frequencies of the previous ledger and the totals written next to it (#586). */
+function carryCorpus(previous: string): Corpus | null {
+  const sources = join(dirname(previous), "compatibility-sources.json");
+  if (!existsSync(sources)) return null;
+  for (const line of readFileSync(previous, "utf8").split("\n").filter(Boolean)) {
+    const { family, id, frequency } = JSON.parse(line) as Row;
+    const row = rows.get(rowKey(family, id));
+    if (row) row.frequency = frequency;
+  }
+  return readJson<{ corpus: Corpus | null }>(sources).corpus;
+}
 const corpus = values.commands && values.definitions
-  ? await attachCorpus(rows, { commands: values.commands, definitions: values.definitions }, context) : null;
+  ? await attachCorpus(rows, { commands: values.commands, definitions: values.definitions }, context)
+  : values.previous ? carryCorpus(values.previous) : null;
 const overrides = applyVerdicts(rows, values.verdicts ?? join(root, "docs/compatibility-verdicts.jsonl"));
+const outdated = [...evidenceByShape.keys()].filter(shape => rows.get(rowKey("command", shape))!.evidence.confidence === "unconfirmed");
+if (outdated.length) throw new Error(`Verdicts say "unconfirmed" for shapes compared with Java on BDS. Update or remove them: ${outdated.join("; ")}`);
+const untracked = untrackedRows(rows.values());
+if (untracked.length) throw new Error(`Uninvestigated rows need an open issue: ${untracked.join("; ")}`);
 const sorted = [...rows.keys()].sort().map(key => rows.get(key)!);
 const jsonLines = (items: readonly unknown[]) => items.map(item => JSON.stringify(item) + "\n").join("");
 const percent = (n: number, d: number) => d ? (100 * n / d).toFixed(2) + "%" : "—";

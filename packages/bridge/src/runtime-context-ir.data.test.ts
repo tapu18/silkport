@@ -269,11 +269,6 @@ it("propagates an unknown native result through function and store without writi
 const scenarioIds = ["bossbar", "score-multiple-sources", "score-zero-divisor", "execute-context", "execute-anchor", "execute-dimension", "calls", "execute-order", "execute-order-reload", "execute-extra", "score-selector-conditions", "entity-nbt-read", "data-get-int-range", "execute-conditions", "function-no-return"];
 const scenarios = loadScenarios();
 
-const knownDiffs = {
-  facing_feet_rotation: {axes: [0], reason: "Java uses an approximate atan2 for facing angles and stores float rotations."},
-  facing_eyes_rotation: {axes: [0, 1], reason: "Java uses an approximate atan2 for facing angles and stores float rotations."},
-};
-
 it.each(scenarioIds)("%s matches the recorded Java state through CommandIR", id => {
   const scenario = scenarios.find(scenario => scenario.id === `datapack/${id}`)!;
   let host = new FakeHost((scenario.players ?? []).map((name, index): FakeEntity => ({
@@ -354,17 +349,6 @@ it.each(scenarioIds)("%s matches the recorded Java state through CommandIR", id 
     }
   }
   const expected = readGolden(scenario)!.state;
-  if (id === "execute-extra") {
-    const readValues = (state: NormalizedState) => (state.storage?.["probe:result"] as {values: Record<string, number[]>}).values;
-    const actualValues = readValues(actual), expectedValues = readValues(expected);
-    for (const [key, {axes, reason}] of Object.entries(knownDiffs)) {
-      for (const axis of axes) {
-        const value = actualValues[key]![axis]!, golden = expectedValues[key]![axis]!;
-        expect(Math.abs(value - golden), `${key}[${axis}]: ${reason}`).toBeLessThan(0.0001);
-        actualValues[key]![axis] = golden;
-      }
-    }
-  }
   expect(actual).toEqual(expected);
 });
 
