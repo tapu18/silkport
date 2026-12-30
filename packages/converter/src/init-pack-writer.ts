@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { bannerTable, bannerTablePath, deserializeStorage, displayModelProperty, displayTypes, fireball, paintingStructures, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtCompound, type NbtTag, type ObjectiveScores, type PlacedEntity, type PotionRules, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable, type SignRules, type SignTextTable } from "@je2be/core";
+import { bannerTable, bannerTablePath, deserializeStorage, displayModelProperty, displayTypes, fireball, paintingStructures, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtCompound, type NbtTag, type ObjectiveScores, type PlacedEntity, type PotionRules, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable, type SignRules, type SignTextTable, type WindBurstRules } from "@je2be/core";
 import { MIN_ENGINE_VERSION, SCRIPT_API_VERSION, SCRIPT_UI_VERSION } from "./bedrock-target.ts";
 import type { BedrockRewrite } from "./bedrock-rewrites.ts";
 import { collectDisplayModels, writeDisplayPack, type DisplayCommandWarning } from "./display-pack.ts";
@@ -69,6 +69,7 @@ export interface WriteInitPackOptions {
   bundlesListOne?: boolean;
   lowInteractionEyes?: boolean;
   potionRules?: PotionRules | undefined;
+  windBurstRules?: WindBurstRules | undefined;
   signRules?: SignRules | undefined;
   loot?: Pick<SavedLoot, "runtime" | "files">;
   /** ワールドに同梱されたリソースパックのモデル（#1639） */
@@ -94,7 +95,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, potionRules, signRules, loot, resources,
+    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, potionRules, windBurstRules, signRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -114,6 +115,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     ...(bundlesListOne && {bundlesListOne: true as const}),
     ...(lowInteractionEyes && {lowInteractionEyes: true as const}),
     ...(potionRules && {potionRules}),
+    ...(windBurstRules && {windBurstRules}),
     ...(signRules && {signRules}),
     ...(modelIds.length && {displayModels: modelIds}),
     ...(modelIds.length && itemModels && {itemModels}),
