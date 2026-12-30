@@ -1,3 +1,4 @@
+import { selectsTypes } from "@je2be/core/host";
 import { world, type Entity } from "@minecraft/server";
 import { isFrame, removeFrame } from "./frames.ts";
 import { holdKill, isHeldKill, releaseKills } from "./held-kills.ts";
@@ -25,21 +26,16 @@ export function killEntity(entity: Entity): boolean {
 }
 
 const standIns = ["marker", "interaction", "block_display", "item_display", "text_display"].map(type => `je2be:${type}`);
-const plain = (id: string) => id.replace(/^minecraft:/, "");
 
 /**
  * The target of a delegated BE `kill` that can select an armor stand or a stand-in (#1816), or with `frames` a frame, or undefined for one that runs as it is.
- * Player names and `@a`/`@p` select only players; a `type=` can exclude them.
  */
 export function droplessKillTarget(command: string, frames = false): string | undefined {
   const match = /^kill(?: +(.+))?$/.exec(command.trim());
   if (!match) return;
   const target = match[1]?.trim() ?? "@s";
-  if (!target.startsWith("@") || /^@[ap](?![\w])/.test(target)) return;
-  const types = [...target.matchAll(/[[,]\s*type\s*=\s*(!?)\s*([^,\]\s]+)/g)].map(([, not, id]) => ({not: not === "!", id: id!}));
   const selected = ["armor_stand", ...standIns, ...frames ? ["je2be:item_frame", "je2be:glow_item_frame"] : []];
-  if (!selected.some(type => types.every(({not, id}) => not !== (plain(id) === type)))) return;
-  return target;
+  return selectsTypes(target, selected) ? target : undefined;
 }
 
 /**

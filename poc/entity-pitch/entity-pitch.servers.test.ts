@@ -25,8 +25,9 @@ it("samples native and host pitch and its local-coordinate consumers at exact sc
       expect(bds.log.filter(line => line.includes("PITCH_ERROR"))).toEqual([]);
       expect(rows).toHaveLength(52);
       expect(jsonLines(bds.log, "PITCH_OVERWRITE")).toEqual([
-        {delay: 0, pitch: 20, yaw: 30, logicalPitch: -60},
-        {delay: 1, pitch: -60, yaw: 30, logicalPitch: -60},
+        // The runtime takes over the later pitch of Bedrock's tp (#603).
+        {delay: 0, pitch: 20, yaw: 30, logicalPitch: 20},
+        {delay: 1, pitch: 20, yaw: 30, logicalPitch: 20},
       ]);
       for (const kind of ["armor_stand", "pig", "probe:marker", "host_stand"]) {
         const selected = rows.filter(row => row.kind === kind);
@@ -39,11 +40,11 @@ it("samples native and host pitch and its local-coordinate consumers at exact sc
           for (const move of row.moves.slice(0, 2)) move.forEach((v, i) => expect(v).toBeCloseTo(expected[i]!, 3));
           row.moves[2]!.forEach((v, i) => expect(v).toBeCloseTo([-1, Math.sqrt(12), Math.sqrt(3)][i]!, 3));
           // The BDS pig keeps its AI, which may turn its head at any tick (#715); only its local-coordinate consumers are checked.
-          if (kind === "armor_stand" || kind === "probe:marker") expect(row.pitch, `${kind} pitch at delay ${row.delay}`).toBeCloseTo(Math.min(0, -60 + 10 * row.delay));
+          // The runtime also holds the pitch that Bedrock's tp gave an armor stand (#603). order.servers.test.ts has the decay without it.
+          if (kind === "armor_stand") expect(row.pitch, `${kind} pitch at delay ${row.delay}`).toBeCloseTo(-60);
+          if (kind === "probe:marker") expect(row.pitch, `${kind} pitch at delay ${row.delay}`).toBeCloseTo(Math.min(0, -60 + 10 * row.delay));
           if (kind === "host_stand") expect(row.logicalPitch).toBeCloseTo(-60);
         }
-        if (kind === "armor_stand") expect(selected.at(-1)!.pitch).toBeCloseTo(0);
-
       }
     } finally { await bds.stop(); }
   } finally { rmSync(pack, {recursive: true, force: true}); }
