@@ -251,6 +251,22 @@ it("reads the item and block names of the source version (#1680)", () => {
   expect(JSON.stringify(placeable("1.20.3").table)).not.toContain("short_grass");
 });
 
+it("reads the scute and the chain of older versions (#1461)", () => {
+  const known = ["minecraft:turtle_scute", "minecraft:iron_chain", "minecraft:stick"];
+  const mappings = {scriptItem: (id: string) => known.includes(id) ? id : undefined,
+    placementRows: (id: string) => id === "minecraft:iron_chain" ? [{java: {id, states: {}}, bedrock: {id, states: {}}}] : []} as unknown as MappingLookup;
+  for (const [old, current, last, next] of [["scute", "turtle_scute", "1.20.4", "1.20.5"], ["chain", "iron_chain", "1.21.8", "1.21.9"]] as const) {
+    expect(readLootTable(one(item(old)), mappings, last)).toMatchObject({problems: [], table: {pools: [{entries: [{kind: "item", id: `minecraft:${current}`}]}]}});
+    expect(readLootTable(one(item(old)), mappings, next).problems).toEqual([`Script API で一意に扱える BE のアイテム ID がない: minecraft:${old}`]);
+  }
+  const tagged = readLootTable(one(item("stick", {functions: [{function: "set_nbt", tag: "{CanDestroy:['minecraft:chain']}"}]})), mappings, "1.20.4");
+  const components = readLootTable(one(item("stick", {functions: [{function: "set_components", components: {can_break: {blocks: "chain"}}}]})), mappings, "1.21.8");
+  for (const {problems, table} of [tagged, components]) {
+    expect(problems).toEqual([]);
+    expect(table!.pools[0]!.entries[0]!.functions).toMatchObject([{kind: "set", blocks: {"minecraft:can_break": ["minecraft:iron_chain"]}}]);
+  }
+});
+
 it("says which random enchantments Bedrock lacks, and leaves out those of data packs (#1040)", () => {
   const read = (id: string, fn: object, version = "1.21.4") => {
     const {problems, warnings, table} = readLootTable(one(item(id, {functions: [fn]})), undefined, version);
