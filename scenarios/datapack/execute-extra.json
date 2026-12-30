@@ -189,8 +189,6 @@
   "bedrockRuntime": "actions",
   "knownDiffs": {
     "storage.probe:result.values.align_xz": "保存済み forceload の復元後、marker の X と Z は一致する。Y は Java の -59.3 に対し BE では単精度へ丸めた -59.29999923706055 になる（#652）。",
-    "storage.probe:result.values.facing_feet_rotation": "計算した向きは Java と一致する（-45.000003814697266、facing-angle.data.test.ts）。BDS が marker の向きを保存するときに丸め、-45 になる（#803）。",
-    "storage.probe:result.values.facing_eyes_rotation": "計算した向きは Java と一致する（#801）。BDS が marker の向きを保存するときに丸め、pitch が 2e-6 度ずれる（#803）。",
     "storage.probe:result.values.world_surface": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
     "storage.probe:result.values.world_surface_rotation": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
     "storage.probe:result.values.motion_blocking": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
