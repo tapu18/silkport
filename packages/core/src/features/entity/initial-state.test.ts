@@ -36,6 +36,14 @@ it("records equipment by Script API slot with Java item IDs and diagnoses what i
   expect(issues.map(i => i.field)).toEqual(["equipment.Mainhand", "equipment.Body"]);
   expect(prepare('{equipment:"x"}').issues).toEqual([{field: "equipment", reason: "equipment: expected a compound"}]);
 });
+it("keeps Invulnerable of mobs and says why other types lose it (#971)", () => {
+  for (const type of ["minecraft:cow", "minecraft:villager", "minecraft:zombie"]) expect(prepare("{Invulnerable:1b}", type)).toEqual({state: {invulnerable: true}, issues: []});
+  for (const type of ["minecraft:armor_stand", "minecraft:minecart", "minecraft:oak_boat", "minecraft:end_crystal", "minecraft:item"]) {
+    expect(prepare("{Invulnerable:1b}", type)).toEqual({state: {}, issues: [{field: "Invulnerable", reason: expect.stringMatching(/^Invulnerable: Bedrock /)}]});
+    expect(prepare("{Invulnerable:0b}", type)).toEqual({state: {}, issues: []});
+  }
+  expect(prepare('{Invulnerable:"x"}', "minecraft:cow").issues).toEqual([{field: "Invulnerable", reason: "Invulnerable: expected an integer boolean"}]);
+});
 it("stops copper golems only (#1179)", () => {
   expect(prepare("{NoAI:1b}", "minecraft:copper_golem")).toEqual({state: {noAi: true}, issues: []});
   expect(prepare("{NoAI:0b}", "minecraft:copper_golem")).toEqual({state: {noAi: false}, issues: []});

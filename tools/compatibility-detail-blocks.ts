@@ -47,6 +47,8 @@ const formNotes: Record<string, string> = {
   "random (roll|value) <range>": "値の並びは Java と違う。`roll` は英語の文を全員のチャットに出す。`value` は実行者への表示を出さない",
   "random reset *": "何もせず成功し、結果は常に 0（Java は消した乱数列の数）",
   "setblock <pos> <block>": "NBT 付きで置けるのは、文のある看板、本を載せた書見台、`Items` を持つ容器だけ",
+  "time of <clock> query …": "時計は `minecraft:overworld` だけ。ジ・エンドの時計は BE にない",
+  "time query …": "timeline はバニラの 4 種だけ。ジ・エンドで実行した `time query time` は、その時計が BE にないため失敗する",
   "time set <timemarker>": "`day`・`noon`・`night`・`midnight` だけ",
   "summon <entity> …": "NBT のキーごとの扱いは[エンティティと NBT](entities.md#召喚と保存エンティティの初期状態)",
 };
@@ -203,6 +205,7 @@ function nbtTable(context: RewriteContext): string {
 const initialModes: Record<typeof initialEntityKeys[keyof typeof initialEntityKeys], [string, string]> = {
   spawn: ["○", "生成時に渡す。後から `data` で変える操作は未対応"],
   armor_stand: ["△", "防具立てだけ反映する。`NoGravity` は[落下アイテムなど](#ランタイムが別の方法で召喚する種類)の召喚にも使える"],
+  living: ["△", "mob だけ反映する。`kill`・奈落・クリエイティブのプレイヤーの攻撃は Java と同じく通る。防具立て・乗り物・エンドクリスタル・落下アイテムなどでは省く（警告あり。[防具立て](#防具立ての-invulnerable)）"],
   health: ["△", "BE の体力の範囲に収める。最大体力が Java と違う種類では割合が変わる"],
   no_ai: ["△", `歩くモブの一部（${[...noAiTypes].map(id => code(id.slice("minecraft:".length))).join("・")}）だけ反映する。ほかの種類では省く（警告あり）`],
   name: ["△", "固定の文字だけ。翻訳・スコア・セレクタを含む名前は省く"],

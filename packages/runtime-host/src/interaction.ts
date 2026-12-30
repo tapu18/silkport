@@ -4,6 +4,7 @@ import { settleAbovePlates } from "./above-plates.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
 import { javaUuid, javaUuidProperty, writeCustomData } from "./entity-nbt.ts";
 import { randomUuid, summonUuid } from "./java-uuid.ts";
+import { turn } from "./exact-rotation.ts";
 import { holdOnGround } from "./on-ground.ts";
 
 const property = "je2be:interaction_nbt";
@@ -107,7 +108,7 @@ export function placeInteraction(dimension: string, position: {x: number; y: num
       if (tag.type !== "string" || (!entity.addTag(tag.value) && !entity.hasTag(tag.value))) throw Error("interaction tag was rejected");
     }
     const rotation = initial.value.get("Rotation");
-    if (rotation?.type === "list" && rotation.value.length === 2) entity.setRotation({x: Number(rotation.value[1]!.value), y: Number(rotation.value[0]!.value)});
+    if (rotation?.type === "list" && rotation.value.length === 2) turn(entity, {x: Number(rotation.value[1]!.value), y: Number(rotation.value[0]!.value)});
     settleAbovePlates(entity);
     entity.setDynamicProperty("je2be:interaction_ready", true);
     return entity;
