@@ -140,15 +140,14 @@ function readLootTableFile({ name, pack, grammar, rewrite, collection: { diagnos
 }
 
 function readAdvancement({ name, pack, grammar, rewrite, collection: { diagnostics } }: PackReader, { key, id, bytes }: ResourceFile): void {
-  const data = parseJson(bytes);
-  const definition = readAdvancementDefinition(data, rewrite?.mappings, grammar.version);
-  diagnoseAdvancement(definition, data, name, key, diagnostics);
+  const definition = readAdvancementDefinition(parseJson(bytes), rewrite?.mappings, grammar.version);
+  diagnoseAdvancement(definition, name, key, diagnostics);
   if (definition) (pack.advancements ??= {})[id] = definition;
   else diagnostics.push({pack: name, path: key, reason: "invalid advancement definition"});
 }
 
-/** Triggers that BE cannot detect or detects differently, and rewards it lacks. */
-function diagnoseAdvancement(definition: AdvancementDefinition | undefined, data: unknown, name: string, key: string, diagnostics: Diagnostic[]): void {
+/** Triggers that BE cannot detect or detects differently. */
+function diagnoseAdvancement(definition: AdvancementDefinition | undefined, name: string, key: string, diagnostics: Diagnostic[]): void {
   for (const [criterion, trigger] of Object.entries(definition?.triggers ?? {})) if ("reason" in trigger) {
     diagnostics.push({pack: name, path: key, reason: "advancement trigger unsupported", error: `${criterion}: ${trigger.reason}`});
   } else if (trigger.trigger === "inventory_changed") {
@@ -162,8 +161,4 @@ function diagnoseAdvancement(definition: AdvancementDefinition | undefined, data
     if ("reason" in trigger || ![...(trigger.item ? [trigger.item] : []), ...trigger.items ?? []].some(testsComponents)) continue;
     diagnostics.push({pack: name, path: key, reason: "advancement item components approximated", error: `${criterion}: custom item data exists only on stacks the runtime created`});
   }
-  const rewards = data && typeof data === "object" && "rewards" in data ? data.rewards as {recipes?: unknown} | null : undefined;
-  // Bedrock unlocks its own recipes by itself.
-  const unlocks = (Array.isArray(rewards?.recipes) ? rewards.recipes : []).filter(one => typeof one === "string" && /^(?!minecraft:).*:/.test(one));
-  if (unlocks.length) diagnostics.push({pack: name, path: key, reason: "advancement recipe reward unsupported", error: unlocks.join(", ")});
 }

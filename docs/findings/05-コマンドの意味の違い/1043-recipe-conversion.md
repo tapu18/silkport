@@ -41,7 +41,7 @@ Java 26.3 と BDS 1.26.70.3。「テスト」は [converted-world.servers.test.t
 - ランタイムは、実行位置によらない `recipe`（`@a` とプレイヤー名）を `execute` で包まずに実行し、変わった人数を返す。`distance` など位置を使うセレクタでは包むため、複数人が変わっても値は 1 になる。
 - 同じ tick に同じレシピを `give` と `take` する行は、上の表のとおり最後の状態が Java と違い得る。レポートには出ない。
 - 変換できなかったレシピを指す `give`・`take` は、要対応 `DP_RECIPE_UNCONVERTED`・`CMD_RECIPE_UNCONVERTED` になる。マクロは、値によって指し得る場合に出す。
-- 進捗の報酬によるレシピの解放（`rewards.recipes`）は行わず、注意 `DP_RECIPE_REWARD` を出す。
+- 進捗の報酬によるレシピの解放（`rewards.recipes`）は、達成したプレイヤーへの `recipe give` にする（[#1097](1097-advancement-recipe-rewards.md)）。
 
 バニラのレシピは、セットアップで置いた 26.3 の `server.jar` から変換時に読む。BE だけにあるバニラのレシピとの重なりは調べていない。
 
