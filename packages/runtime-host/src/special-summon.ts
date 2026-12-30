@@ -1,5 +1,5 @@
 import { world, type Dimension, type Entity } from "@minecraft/server";
-import { fallingStructureId, paintingBlock, type Position, type SpecialSummon, type StackSpec } from "@je2be/core/host";
+import { deserializeStorage, fallingStructureId, paintingBlock, type Position, type SavedItem, type SpecialSummon, type StackSpec } from "@je2be/core/host";
 import { spawnBoat } from "./boats.ts";
 import { placeStructure } from "./place-structure.ts";
 import { startCloud } from "./clouds.ts";
@@ -54,4 +54,11 @@ export function spawnSpecial(dimension: Dimension, position: Position, type: str
     if (special.kind === "falling") startFall(entity, special.fall);
     return entity;
   } catch (error) { entity.remove(); throw error; }
+}
+
+/** Place a dropped item of the Java world (#1201). Its stack already has the Bedrock ID. */
+export function spawnSavedItem(dimension: Dimension, position: Position, {stack: {components, ...spec}, ...state}: SavedItem): Entity {
+  const compared = components === undefined ? undefined : deserializeStorage(components);
+  const stack = {...spec, ...(compared?.type === "compound" && {compared})};
+  return spawnSpecial(dimension, position, "item", {kind: "item", stack, ...state}, [], new Map([[spec.id, spec.id]]))!;
 }

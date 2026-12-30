@@ -40,6 +40,14 @@ export interface FallState {
 }
 type Kind = {kind: "item"; /** Java accepts an item without a stack, but it never appears. */ stack?: StackSpec; fields: EntityFieldUpdate} | {kind: "painting"; variant: string; facing: PaintingFacing}
   | {kind: "cloud"; cloud: CloudState} | {kind: "projectile"} | {kind: "falling"; fall: FallState} | {kind: "frame"; frame: FrameSpec} | {kind: "boat"; wood: BoatWood};
+/** A dropped item of the Java world (#1201). */
+export interface SavedItem {
+  /** The stack with its Bedrock ID. `components` are its `customData` and `compared`, serialized. */
+  stack: Omit<StackSpec, "customData" | "compared"> & {components?: string};
+  fields: Pick<EntityFieldUpdate, "age" | "pickupDelay" | "owner" | "thrower">;
+  motion: Position;
+  noGravity?: true;
+}
 export type SpecialSummon = Kind & {motion?: Position; noGravity?: boolean};
 export interface PreparedSpecial {
   special: SpecialSummon;

@@ -4,6 +4,7 @@ import { editActors } from "./bedrock-db.ts";
 import { hasDefaultHealth } from "./java-default-health.ts";
 import { nonDefaultLooks } from "./java-entity-looks.ts";
 import { BEDROCK_DIMENSIONS, chunkerHangingEntity } from "./java-world.ts";
+import { savedItem } from "./placed-dropped-items.ts";
 import { savedFrame, selectsAllFrames, type SavedFrameEntity } from "./placed-frames.ts";
 import { emptyPlacedItemReport, placedItemInFrame, type PlacedItemReport, type PlacedItemRestore } from "./placed-items.ts";
 
@@ -39,7 +40,7 @@ const DISPLAYS = new Set(["minecraft:block_display", "minecraft:item_display", "
 const DISPLAY_INERT = new Set(["id", "Pos", "Rotation", "UUID", "Tags", "FallDistance", "fall_distance", "Fire", "Air", "OnGround", "PortalCooldown", "width", "height"]);
 /** 動的プロパティ1件の上限（`display.ts` の `spawnDisplay` と同じ） */
 const DISPLAY_NBT_BYTES = 32767;
-const SPECIAL = new Set(["minecraft:item", "minecraft:leash_knot",
+const SPECIAL = new Set(["minecraft:leash_knot",
   "minecraft:experience_orb", "minecraft:lightning_bolt", "minecraft:area_effect_cloud", "minecraft:player", "minecraft:fishing_bobber"]);
 const OMITTED_FIELDS = [
   "DisabledSlots", "Offers", "Owner", "Leash", "leash", "Passengers", "Inventory", "Items",
@@ -189,6 +190,29 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
       return;
     }
     if (!DISPLAYS.has(type) && (!type.startsWith("minecraft:") || SPECIAL.has(type))) { skip("種類専用の再配置が必要"); return; }
+    if (type === "minecraft:item") {
+      if (!pos) { skip("位置を読み取れない"); return; }
+      if (uuid && uuids.has(uuid)) { skip("同じ UUID の保存エンティティが複数ある"); return; }
+      const format = textFormatFor(dataVersion), item = savedItem(entity, format, items.length ? id => mappings.get(id) : id => id, blocks);
+      if ("error" in item) { skip(item.error); return; }
+      if (uuid) uuids.add(uuid);
+      for (const [field, reason] of item.issues) omit(field, reason);
+      // The item keeps its own health, age and gravity.
+      const { state, issues } = prepareEntityInitialState(type, nbt.compound(new Map([...entity.value].filter(([key]) => !["Health", "Age", "NoGravity", "PersistenceRequired"].includes(key)))), format);
+      for (const { field, reason } of issues) if (hasNonDefault(child(entity, field))) omit(field, reason);
+      if ((number(child(entity, "Fire")) ?? 0) > 0) omit("Fire", "保存値の復元は未対応");
+      for (const [field, reason] of nonDefaultLooks(type, entity)) omit(field, reason);
+      const [yaw, pitch] = list(child(entity, "Rotation")).map(number), tags: string[] = [];
+      for (const tag of list(child(entity, "Tags"))) {
+        if (tag.type === "string" && tag.value.length > 0 && tag.value.length < 256) tags.push(tag.value);
+        else omit("Tags", "空または長すぎるタグを省略");
+      }
+      entities.push({
+        type, dimension, pos, rot: { x: pitch ?? 0, y: yaw ?? 0 }, ...(uuid && { uuid }), tags, persistent: true, equipment: [], scores: [],
+        ...(state.name && { initialState: { name: state.name } }), savedItem: item.item,
+      });
+      return;
+    }
     const placed = placedEntityType(type);
     if ("error" in placed) { skip(placed.error); return; }
     if (!pos) { skip("位置を読み取れない"); return; }

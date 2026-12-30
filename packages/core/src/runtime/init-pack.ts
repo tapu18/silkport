@@ -7,6 +7,7 @@ import type { PotionRules } from "../features/item/potion.ts";
 import type { OldEyeHeights, SignRules } from "../command/version.ts";
 import type { RecipeTable } from "../features/recipe/rewrite.ts";
 import type { SavedFrame } from "../features/entity/frame.ts";
+import type { SavedItem } from "../features/entity/special-summon.ts";
 import type { ItemModels } from "../features/entity/item-model.ts";
 import type { EntityInitialState } from "../features/entity/initial-state.ts";
 import type { RuntimeBlockTable } from "../command/runtime-native.ts";
@@ -38,6 +39,8 @@ export interface PlacedEntity {
   onGround?: true;
   /** The frame whose block Chunker placed (#1416). */
   savedFrame?: SavedFrame;
+  /** The stack, counters and motion of a dropped item (#1201). */
+  savedItem?: SavedItem;
   initialState?: EntityInitialState;
   /** The wood of a boat, unless it is oak (#879). */
   boatWood?: BoatWood;

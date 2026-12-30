@@ -18,7 +18,7 @@ export { paintingBlock, paintingCenter, paintingSize, paintingStructureId, templ
 export { frameAngles, frameCenter, frameStructureId, frameSupport, plainFrameItem, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export type { SummonInitial } from "./features/entity/summon.ts";
 export { bedrockBodyType, isWoodenBoat, javaBoatType, type BoatType, type BoatWood } from "./features/entity/boat.ts";
-export { boatStructureId, fallingStructureId, summonStructureId, type CloudState, type FallingJavaBlock, type FallState, type SpecialSummon } from "./features/entity/special-summon.ts";
+export { boatStructureId, fallingStructureId, summonStructureId, type CloudState, type FallingJavaBlock, type FallState, type SavedItem, type SpecialSummon } from "./features/entity/special-summon.ts";
 export { rollLoot } from "./features/loot/evaluate.ts";
 export type { ContainerPlacement } from "./features/block_nbt/placement.ts";
 export { armorFactor, attributeValue, creativeModifiers, damageBeforeArmor, defaultBase, effectModifiers, spawnBase, sprintingModifier } from "./features/attribute/value.ts";

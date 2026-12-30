@@ -12,6 +12,7 @@ import type { PlacedEntity } from "@je2be/core/host";
 import { holdStandPitch } from "./stand-pitch.ts";
 import { applyArmorStandInvisibility, applyTransform, javaUuidProperty, setEntityName } from "./entity-nbt.ts";
 import { removeRiders, spawnAged } from "./mob-age.ts";
+import { spawnSavedItem } from "./special-summon.ts";
 import { setTeam } from "./teams.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
 import { mountDisplay } from "./passengers.ts";
@@ -204,6 +205,18 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
         if (!frame.addTag(tag) && !frame.hasTag(tag)) throw Error("tag was rejected: " + tag);
       });
       keepScoreboard(frame);
+      return;
+    }
+    const {savedItem} = entry;
+    if (savedItem) {
+      const item = spawnSavedItem(dimension, [entry.pos.x, entry.pos.y, entry.pos.z], savedItem);
+      if (entry.uuid) attempt("UUID", () => item.setDynamicProperty(javaUuidProperty, entry.uuid));
+      attempt("Rotation", () => turn(item, entry.rot));
+      if (entry.initialState) applyEntityInitialState(item, entry.initialState, attempt);
+      for (const tag of entry.tags) attempt("Tags", () => {
+        if (!item.addTag(tag) && !item.hasTag(tag)) throw Error("tag was rejected: " + tag);
+      });
+      keepScoreboard(item);
       return;
     }
     const state = entry.initialState ?? {persistent: entry.persistent};
