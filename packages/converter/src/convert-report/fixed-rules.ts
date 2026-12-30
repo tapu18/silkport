@@ -1,6 +1,7 @@
 // 理由の文字列に頼らず、警告を作る場所で決まるコードの規則。
 import type { HazardKind } from "../chain-hazards.ts";
 import { deferredBedrock, deferredMacro, deferredNbt, deferredRepeatOrder, deferredReward, deferredSuccess, deferredTrigger, sharedStatePrefix, type ChainDecision } from "../command-chains.ts";
+import { lostStandPitch } from "../stand-turns.ts";
 import type { ConvertReport, UnsupportedObjective } from "../convert.ts";
 import type { LoadBlockIssue } from "../load-blocks.ts";
 import type { PlacedItemIssueKind } from "../placed-items.ts";
@@ -85,9 +86,15 @@ export const FACING_UNTRACKED_RULE: FixedRule = {
   message: "床・天井のボタンかレバーを置くか写すコマンドが BE のコマンドブロックに残り、ランタイムが向き（facing）を覚えられない。その位置の facing を調べる条件は、失敗するか、前の向きで判定する",
   remedy: "Java 側でこのコマンドをデータパックの関数に移す",
 };
+/** stand-turns.ts の lostStandPitch（#603） */
+export const STAND_PITCH_RULE: FixedRule = {
+  code: "CMD_STAND_PITCH",
+  message: "防具立てかもしれないエンティティの向きを変える tp が BE のコマンドブロックに残り、縦の向き（ピッチ）が Java と変わる場合がある。10 度以下の角度と、別のエンティティへ移動して写す角度は保てない。ほかの角度は保つ",
+  remedy: "この角度が要る場合は、Java 側でこのコマンドをデータパックの関数に移す。防具立てでなければ、セレクタに type= を付ける",
+};
 /** core の書き換えの警告のうち、専用のコードを持つもの */
 export const rewriteWarningRule = (message: string, area: "command_block" | "datapack"): FixedRule | undefined =>
-  FACING_UNTRACKED.test(message) ? FACING_UNTRACKED_RULE : VOLUME_TOUCH.test(message) ? area === "datapack" ? DP_VOLUME_TOUCH_RULE : VOLUME_TOUCH_RULE
+  message === lostStandPitch ? STAND_PITCH_RULE : FACING_UNTRACKED.test(message) ? FACING_UNTRACKED_RULE : VOLUME_TOUCH.test(message) ? area === "datapack" ? DP_VOLUME_TOUCH_RULE : VOLUME_TOUCH_RULE
     : SELECTOR_NAME.test(message) ? area === "datapack" ? DP_SELECTOR_NAME_RULE : SELECTOR_NAME_RULE : undefined;
 
 export const CMD_INVALID: FixedRule = { code: "CMD_INVALID", message: "ワールドの版の Java コマンドとして読めない", remedy: "Java 側でこのコマンドが動くか確かめる" };
