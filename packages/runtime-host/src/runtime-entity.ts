@@ -7,6 +7,7 @@ import { isHeldKill } from "./held-kills.ts";
 import { clickedPlayer, entityBox } from "./interaction.ts";
 import { raisedLocation } from "./above-plates.ts";
 import { riderLocation, vehicleOf } from "./passengers.ts";
+import { teamOf } from "./teams.ts";
 
 // コアに渡すエンティティの見え方と、エンティティ間の関係の解決（#634 で host.ts から分割）。
 
@@ -80,6 +81,7 @@ class LazyEntity implements RuntimeEntity {
   #typeId: string | undefined;
   #type: string | undefined;
   #tags: string[] | undefined;
+  #team: {name: string | undefined} | undefined;
   #position: Position | undefined;
   #rotation: Rotation | undefined;
   #eyeHeight: number | undefined;
@@ -97,6 +99,7 @@ class LazyEntity implements RuntimeEntity {
   get id() { return this.#id ??= this.#entity.id; }
   get type() { return this.#type ??= this.#known?.type ?? javaEntityType(this.#typeId ??= this.#entity.typeId); }
   get tags() { return this.#tags ??= this.#known?.tags ?? this.#entity.getTags(); }
+  get team() { return (this.#team ??= {name: teamOf(this.#entity)}).name; }
   get position(): Position {
     return this.#position ??= this.#known?.position ?? javaPosition(this.#entity, this.id, this.#location);
   }
@@ -147,15 +150,15 @@ class LazyEntity implements RuntimeEntity {
     const position: Position | undefined = this.#position ?? (at && [at.x, at.y, at.z]);
     return {
       id: this.id, dimension: this.dimension,
-      ...(this.#type !== undefined && {type: this.#type}), ...(this.#tags && {tags: this.#tags}), ...(position && {position}),
+      ...(this.#type !== undefined && {type: this.#type}), ...(this.#tags && {tags: this.#tags}), ...(this.#team && {team: this.#team.name}), ...(position && {position}),
       ...(this.#rotation && {rotation: this.#rotation}), ...(this.#eyeHeight !== undefined && {eyeHeight: this.#eyeHeight}),
       ...(this.#boundingBox && {boundingBox: this.#boundingBox}), ...(this.#player && {name: this.#player.name, gamemode: this.#player.gamemode}),
     };
   }
   /** Prototype getters are not own properties; serialize every attribute for diagnostics and comparisons. */
   toJSON() {
-    const {id, type, tags, position, boundingBox, rotation, dimension, eyeHeight, name, gamemode} = this;
-    return {id, type, tags, position, boundingBox, rotation, dimension, eyeHeight, name, gamemode};
+    const {id, type, tags, team, position, boundingBox, rotation, dimension, eyeHeight, name, gamemode} = this;
+    return {id, type, tags, team, position, boundingBox, rotation, dimension, eyeHeight, name, gamemode};
   }
 }
 

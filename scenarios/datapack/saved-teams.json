@@ -1,0 +1,112 @@
+{
+  "description": "保存済みチームの所属（防具立て・豚・marker・表示エンティティ・額縁・プレイヤー）を team= で選び、team= で絞る tag・tp・effect・kill の結果値と成否を Java と比べる（#758）",
+  "players": [
+    "A",
+    "B"
+  ],
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add ok dummy",
+    "team add red",
+    "team add blue",
+    "team modify red color red",
+    "summon armor_stand 20.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"stand\",\"in\"]}",
+    "summon armor_stand 22.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"stand2\"]}",
+    "summon pig 24.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"pig\",\"in\"]}",
+    "summon marker 26.5 -60 8.5 {Tags:[\"s\",\"marker\",\"in\"]}",
+    "summon text_display 28.5 -60 8.5 {text:\"a\",Tags:[\"s\",\"display\",\"in\"]}",
+    "setblock 30 -59 7 minecraft:stone",
+    "summon item_frame 30 -59 8 {Facing:3b,Tags:[\"s\",\"frame\",\"in\"]}",
+    "summon pig 32.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"other\"]}",
+    "team join red @e[tag=in]",
+    "team join blue @e[tag=other]",
+    "team join red A",
+    "team join blue #fake"
+  ],
+  "datapack": {
+    "functions": {}
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "execute store result score #stand r if entity @e[tag=stand,team=red]"
+    },
+    {
+      "run": "execute store result score #stand2 r if entity @e[tag=stand2,team=red]"
+    },
+    {
+      "run": "execute store result score #pig r if entity @e[tag=pig,team=red]"
+    },
+    {
+      "run": "execute store result score #marker r if entity @e[tag=marker,team=red]"
+    },
+    {
+      "run": "execute store result score #display r if entity @e[tag=display,team=red]"
+    },
+    {
+      "run": "execute store result score #frame r if entity @e[tag=frame,team=red]"
+    },
+    {
+      "run": "execute store result score #red r if entity @e[tag=s,team=red]"
+    },
+    {
+      "run": "execute store result score #not_red r if entity @e[tag=s,team=!red]"
+    },
+    {
+      "run": "execute store result score #blue r if entity @e[tag=s,team=blue]"
+    },
+    {
+      "run": "execute store result score #none r if entity @e[tag=s,team=]"
+    },
+    {
+      "run": "execute store result score #any r if entity @e[tag=s,team=!]"
+    },
+    {
+      "run": "execute store result score #player_red r if entity @a[team=red]"
+    },
+    {
+      "run": "execute store result score #player_none r if entity @a[team=]"
+    },
+    {
+      "run": "execute as @a[team=red] if entity @s[name=A] run scoreboard players set #player_name r 1"
+    },
+    {
+      "run": "execute store success score #tag ok store result score #tag r run tag @e[tag=s,team=red] add hit"
+    },
+    {
+      "run": "execute store result score #hit r if entity @e[tag=hit]"
+    },
+    {
+      "run": "execute store success score #tag_again ok store result score #tag_again r run tag @e[tag=s,team=red] add hit"
+    },
+    {
+      "run": "execute store success score #tag_none ok store result score #tag_none r run tag @e[tag=s,team=missing] add hit"
+    },
+    {
+      "run": "execute store success score #tp ok store result score #tp r run tp @e[tag=s,team=blue] 40.5 -60 20.5"
+    },
+    {
+      "run": "execute store result score #moved r if entity @e[x=40,y=-60,z=20,dx=0,dy=0,dz=0,tag=other]"
+    },
+    {
+      "run": "execute store success score #effect ok store result score #effect r run effect give @e[type=pig,team=red] minecraft:speed 600 0 true"
+    },
+    {
+      "run": "execute store success score #kill ok store result score #kill r run kill @e[tag=s,team=!red,team=!]"
+    },
+    {
+      "run": "execute store result score #left r if entity @e[tag=s]"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r",
+      "ok"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r",
+    "scores.ok"
+  ]
+}
