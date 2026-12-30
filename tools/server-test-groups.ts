@@ -43,6 +43,7 @@ export const MEASUREMENT_TESTS = [
   "poc/low-frequency-commands/bedrock.servers.test.ts",
   "poc/low-frequency-commands/java.servers.test.ts",
   "poc/mannequin/mannequin.servers.test.ts",
+  "poc/mob-pitch/mob-pitch.servers.test.ts",
   "poc/repeat-density/density.servers.test.ts",
   "poc/repeat-performance/performance.servers.test.ts",
   "poc/structure-block/java.servers.test.ts",
