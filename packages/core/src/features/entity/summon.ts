@@ -3,14 +3,14 @@ import { summonedBabyChance } from "./babies.ts";
 import { isDisplayType } from "./display-schema.ts";
 import { irTextFormat } from "../../command/ir-codec.ts";
 import { initialEntityKeys, initialStateWarning, prepareEntityInitialState, type EntityInitialState } from "./initial-state.ts";
-import { bedrockEntityType } from "../../command/bedrock-command-ids.ts";
+import { bedrockBodyType, boatOf } from "./boat.ts";
 import type { CommandIR } from "../../command/parser.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
 import { resolvePosition, type ExecutionContext, type Rotation } from "../../runtime/context.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { UNSUMMONABLE } from "./rewrite.ts";
-import { isSpecialSummon, prepareSpecialSummon, type SpecialSummon } from "./special-summon.ts";
+import { isSpecialSummon, prepareBoat, prepareSpecialSummon, type SpecialSummon } from "./special-summon.ts";
 import type { TextFormat } from "../../command/arguments.ts";
 import { nbt, type NbtTag } from "../../nbt/nbt.ts";
 
@@ -24,17 +24,10 @@ export const noBedrockSummon = (type: string): string =>
 /** Why a summon without NBT is left to the runtime although Bedrock's own command accepts the type. */
 export function runtimeSummonReason(type: string): string | undefined {
   if (summonedBabyChance.has(type)) return "BE では幼体が無作為に混ざる種類の summon はランタイムで扱う";
+  if ((boatOf(type)?.wood ?? "oak") !== "oak") return "BE のコマンドでは木の種類を選べないボートの summon はランタイムで扱う";
   if (type === "minecraft:wandering_trader") return "BE では連れのラマが付く行商人の summon はランタイムで扱う";
 }
 
-/** Java has one type per wood. Bedrock's summon always makes an oak one. */
-export function summonBoat(javaId: string): {type: string; oak: boolean} | undefined {
-  const [, wood, chest, kind] = /^minecraft:([a-z_]+?)_(chest_)?(boat|raft)$/.exec(javaId) ?? [];
-  if (!wood || (kind === "raft") !== (wood === "bamboo")) return;
-  return {type: chest ? "chest_boat" : "boat", oak: wood === "oak"};
-}
-export const boatWarning = "ボートの木の種類は再現せず、オークのボートになる";
-export const boatApproximation = `summon NBT 近似キー: id (${boatWarning})`;
 /** The NBT of a summon that cannot be read: the command fails. The converter has a report rule for the list (#1301). */
 export const summonShapeErrors = {
   compound: "summon NBT must be a compound",
@@ -57,8 +50,7 @@ export function summonInitial(ir: CommandIR): PreparedSummon | {error: string} |
 /** The initial state of one entity from its NBT. `ir` is the command that summons it, unless it is a passenger (#1426). */
 export function entitySummonInitial(id: string, source: NbtTag, textFormat?: TextFormat, ir?: CommandIR): PreparedSummon | {error: string} {
   const other = isSpecialSummon(id);
-  const boat = summonBoat(id);
-  const type = boat?.type ?? bedrockEntityType(id);
+  const type = bedrockBodyType(id);
   if (!type || UNSUMMONABLE.has(id) && !other) return {error: noBedrockSummon(id)};
   if (source.type !== "compound") return {error: summonShapeErrors.compound};
   const tags = source.value.get("Tags");
@@ -70,14 +62,14 @@ export function entitySummonInitial(id: string, source: NbtTag, textFormat?: Tex
     || rotation.value.some(tag => !["float", "double", "int", "short", "byte"].includes(tag.type) || !Number.isFinite(tag.value)))) {
     return {error: summonShapeErrors.rotation};
   }
-  const own = other ? prepareSpecialSummon(ir, id, source) : undefined;
+  const own = other ? prepareSpecialSummon(ir, id, source) : prepareBoat(id, source);
   if (own && "error" in own) return own;
   const shared = own ? nbt.compound(Object.fromEntries([...source.value].filter(([key]) => !own.handled.has(key)))) : source;
   const prepared = prepareEntityInitialState(id, shared, textFormat);
   return {type, state: prepared.state, tags: tags?.type === "list" ? [...new Set(tags.value.map(tag => String(tag.value)))] : [],
     rotation: rotation?.type === "list" ? rotation.value.map(tag => Number(tag.value)) as Rotation : [0, 0],
-    ...(own && {special: own.special}),
-    warnings: [...own?.warnings ?? [], ...(boat && !boat.oak ? [boatApproximation] : []), ...prepared.issues.map(initialStateWarning), ...[...shared.value.keys()].filter(key => key !== "Tags" && key !== "Rotation" && !Object.hasOwn(initialEntityKeys, key) && !(id === mannequinJavaType && isMannequinInitialKey(key)))
+    ...(own?.special && {special: own.special}),
+    warnings: [...own?.warnings ?? [], ...prepared.issues.map(initialStateWarning), ...[...shared.value.keys()].filter(key => key !== "Tags" && key !== "Rotation" && !Object.hasOwn(initialEntityKeys, key) && !(id === mannequinJavaType && isMannequinInitialKey(key)))
       .map(key => `summon NBT 未対応キー: ${key} (no initial-state mapping)`)]};
 }
 

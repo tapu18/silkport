@@ -1,12 +1,13 @@
 import { EquipmentSlot, system, type Entity, type EntityDamageSource, type ItemStack, type Player } from "@minecraft/server";
-import { dimensionId, javaEntityType, naturalDamageType, type AdvancementEvent, type RuntimeEntity, type TriggerItem } from "@je2be/core/host";
+import { dimensionId, naturalDamageType, type AdvancementEvent, type RuntimeEntity, type TriggerItem } from "@je2be/core/host";
+import { javaTypeOf } from "./boats.ts";
 import { predicateComponents } from "./item-nbt.ts";
 
 // What advancement events hold, read from Bedrock for game events (advancement-triggers.ts) and commands (command-events.ts).
 
 export function entity(e: Entity): RuntimeEntity {
   const {x, y, z} = e.location, rotation = e.getRotation();
-  return {id: e.id, ...(e.typeId === "minecraft:player" && {name: (e as Player).name}), type: javaEntityType(e.typeId),
+  return {id: e.id, ...(e.typeId === "minecraft:player" && {name: (e as Player).name}), type: javaTypeOf(e),
     tags: e.getTags(), position: [x, y, z], rotation: [rotation.y, rotation.x], dimension: dimensionId(e.dimension.id), eyeHeight: 1.62};
 }
 /** Components are read only when a criterion tests them: an inventory change passes every slot. */

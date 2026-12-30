@@ -123,10 +123,14 @@ describe("types that Bedrock's summon refuses (#964)", () => {
     expect(warnings("summon fireball ~ ~ ~ {Tags:[a]}")).toEqual([]);
     expect(warnings("summon fireball ~ ~ ~ {Motion:[0.1d,0d,0d]}")).toEqual([expect.stringMatching(/^summon NBT 近似キー: Motion /)]);
   });
-  it("warns about the wood of a boat other than oak", () => {
-    expect(summoned('summon birch_chest_boat ~ ~ ~ {Tags:["a"]}').initial).toMatchObject({type: "chest_boat"});
-    expect(warnings('summon birch_boat ~ ~ ~ {Tags:["a"]}')).toEqual([expect.stringContaining("オークのボート")]);
-    expect(warnings('summon oak_boat ~ ~ ~ {Tags:["a"]}')).toEqual([]);
+  it("makes boats of other woods than oak from a structure (#879)", () => {
+    const boat = (source: string) => { const {type, special} = summoned(source).initial as SummonInitial; return [type, special && "wood" in special ? special.wood : undefined]; };
+    expect(boat('summon birch_chest_boat ~ ~ ~ {Tags:["a"]}')).toEqual(["chest_boat", "birch"]);
+    expect(boat("summon bamboo_raft")).toEqual(["boat", "bamboo"]);
+    expect(boat('summon oak_boat ~ ~ ~ {Tags:["a"]}')).toEqual(["boat", undefined]);
+    for (const line of ['summon poplar_boat ~ ~ ~ {Tags:["a"]}', 'summon oak_boat ~ ~ ~ {Tags:["a"]}']) expect(warnings(line)).toEqual([]);
+    // The keys that a boat does not keep are still reported.
+    expect(warnings("summon birch_boat ~ ~ ~ {NoGravity:1b}")).toEqual([expect.stringMatching(/^summon NBT 未対応キー: NoGravity /)]);
   });
   it("runs execute summon with the types that need no NBT", () => {
     const summonEntity = vi.fn(() => ({success: true, result: 1, entity: "new"} as const));
@@ -136,8 +140,8 @@ describe("types that Bedrock's summon refuses (#964)", () => {
       expect(summonEntity).toHaveBeenCalledWith(expect.anything(), expect.anything(), expect.objectContaining({special: expect.objectContaining({kind})}));
     }
     run("birch_boat");
-    expect(summonEntity).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), expect.objectContaining({type: "boat"}));
-    expect(executeSummonWarnings(parse("execute summon birch_boat run say a"))).toEqual([expect.stringContaining("オークのボート")]);
+    expect(summonEntity).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), expect.objectContaining({type: "boat", special: {kind: "boat", wood: "birch"}}));
+    expect(executeSummonWarnings(parse("execute summon birch_boat run say a"))).toEqual([]);
     summonEntity.mockClear();
     expect(run("item")).toBe(false);
     expect(summonEntity).not.toHaveBeenCalled();
@@ -146,6 +150,9 @@ describe("types that Bedrock's summon refuses (#964)", () => {
     const names = (text: string) => summonStructures(text).map(([name]) => name);
     expect(names("summon pig\nsummon item ~ ~ ~")).toEqual([]);
     expect(names("summon minecraft:trident ~ ~ ~")).toEqual(["je2be:summon_thrown_trident"]);
+    expect(names("summon birch_boat\nsummon oak_boat\nexecute summon bamboo_chest_raft run say a")).toEqual(["je2be:summon_boat.birch", "je2be:summon_chest_boat.bamboo"]);
+    // Up to Java 1.21.1 the wood is in the NBT.
+    expect(names("summon boat ~ ~ ~ {Type:cherry}")).toHaveLength(10);
     expect(names("$summon $(type) ~ ~ ~")).toEqual(expect.arrayContaining([...names("summon painting"), ...names("summon area_effect_cloud")]));
   });
 });

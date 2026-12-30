@@ -10,7 +10,7 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | command | 1489 | native 59 / rewrite 165 / runtime 392 / approximation 175 / impossible 22 / uninvestigated 676 | 198027 行・— 定義 | 98.89% | — | 18 |
 | component | 122 | uninvestigated 122 | 1702 行・— 定義 | 0.00% | 0.00% | 12 |
 | effect | 40 | rewrite 36 / impossible 4 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
-| entity | 161 | rewrite 126 / asset 8 / uninvestigated 27 | 8987 行・— 定義 | 99.90% | 18.64% | 17 |
+| entity | 161 | rewrite 126 / runtime 22 / asset 8 / uninvestigated 5 | 8987 行・— 定義 | 99.94% | 18.64% | 17 |
 | game_rule | 59 | native 1 / rewrite 28 / impossible 30 | 181 行・— 定義 | 66.30% | 66.30% | 9 |
 | hover | 3 | uninvestigated 3 | 238 行・— 定義 | 0.00% | 0.00% | 3 |
 | loot_condition | 20 | runtime 9 / uninvestigated 11 | — 行・271 定義 | 92.99% | — | 6 |
@@ -23,11 +23,11 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | --- | ---: |
 | native | 60 |
 | rewrite | 355 |
-| runtime | 468 |
+| runtime | 490 |
 | asset | 8 |
 | approximation | 2246 |
 | impossible | 56 |
-| uninvestigated | 977 |
+| uninvestigated | 955 |
 | 合計 | 4170 |
 
 入力があったアーカイブ 19 本、進捗・predicate・ルートテーブル定義 1325 ファイル。
