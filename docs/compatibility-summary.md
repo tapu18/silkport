@@ -15,7 +15,7 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | hover | 3 | uninvestigated 3 | 238 行・— 定義 | 0.00% | 0.00% | 3 |
 | loot_condition | 20 | runtime 9 / uninvestigated 11 | — 行・271 定義 | 92.99% | — | 6 |
 | loot_entry | 9 | runtime 6 / uninvestigated 3 | — 行・618 定義 | 99.84% | — | 7 |
-| loot_function | 42 | runtime 12 / uninvestigated 30 | — 行・1170 定義 | 95.56% | — | 5 |
+| loot_function | 42 | runtime 14 / uninvestigated 28 | — 行・1170 定義 | 98.03% | — | 5 |
 | particle | 128 | approximation 92 / uninvestigated 36 | 1985 行・— 定義 | 77.93% | 3.83% | 14 |
 | sound | 1991 | approximation 1970 / uninvestigated 21 | 1924 行・— 定義 | 97.61% | 91.63% | 15 |
 
@@ -23,11 +23,11 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | --- | ---: |
 | native | 60 |
 | rewrite | 355 |
-| runtime | 466 |
+| runtime | 468 |
 | asset | 8 |
 | approximation | 2246 |
 | impossible | 56 |
-| uninvestigated | 979 |
+| uninvestigated | 977 |
 | 合計 | 4170 |
 
 入力があったアーカイブ 19 本、進捗・predicate・ルートテーブル定義 1325 ファイル。
@@ -63,8 +63,6 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 
 | 族 | 項目 | 定義ファイル数 | 作品数 |
 | --- | --- | ---: | ---: |
-| loot_function | `minecraft:enchant_randomly` | 18 | 1 |
-| loot_function | `minecraft:enchant_with_levels` | 11 | 1 |
 | loot_condition | `minecraft:match_tool` | 8 | 4 |
 | loot_condition | `minecraft:killed_by_player` | 8 | 1 |
 | loot_function | `minecraft:set_potion` | 8 | 1 |

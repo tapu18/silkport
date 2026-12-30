@@ -9,6 +9,7 @@ import type { Predicate } from "../../runtime/predicates.ts";
 import { stackSpec, type StackSpec } from "../item/components.ts";
 import { styledText } from "../item/name.ts";
 import { commandText } from "../text/nbt-text.ts";
+import { drawEnchantments, type LootDice } from "./enchant.ts";
 import type { LootEntry, LootFraction, LootFunction, LootNumber, LootPool, LootTable, LootText } from "./table.ts";
 
 interface Drop {id: string; count: number; components: Map<string, ItemComponent>; durabilityEdits?: StackSpec["durabilityEdits"]}
@@ -53,11 +54,33 @@ function editList(fn: Extract<LootFunction, {kind: "list" | "lore"}>, drop: Drop
   else drop.components.set(key, {key, removed: false, value: result});
 }
 
-function enchant(fn: Extract<LootFunction, {kind: "enchant"}>, drop: Drop, number: (n: LootNumber) => number): void {
-  if (drop.id === "minecraft:book") drop.id = "minecraft:enchanted_book";
+/** The levels of the item's enchantments, to be changed in place. */
+function enchantLevels(drop: Drop): NbtCompound {
   const tag = compoundOf(drop, drop.id === "minecraft:enchanted_book" ? "minecraft:stored_enchantments" : "minecraft:enchantments");
   // Java before 1.21.5 nests the levels.
-  const nested = tag.value.get("levels"), levels = nested?.type === "compound" ? nested : tag;
+  const nested = tag.value.get("levels");
+  return nested?.type === "compound" ? nested : tag;
+}
+
+function enchantByChance(fn: Extract<LootFunction, {kind: "enchantRandomly" | "enchantWithLevels"}>, drop: Drop, dice: LootDice, number: (n: LootNumber) => number): void {
+  const drawn = drawEnchantments(fn, drop.id, dice, number);
+  if (!drawn) return;
+  if (drop.id === "minecraft:book") {
+    // Java makes a new stack of one enchanted book.
+    drop.id = "minecraft:enchanted_book";
+    drop.count = 1;
+    drop.components.clear();
+  }
+  const levels = enchantLevels(drop);
+  for (const [name, level] of drawn) {
+    const id = "minecraft:" + name, old = levels.value.get(id)?.value;
+    levels.value.set(id, nbt.int(Math.max(level, typeof old === "number" ? old : 0)));
+  }
+}
+
+function enchant(fn: Extract<LootFunction, {kind: "enchant"}>, drop: Drop, number: (n: LootNumber) => number): void {
+  if (drop.id === "minecraft:book") drop.id = "minecraft:enchanted_book";
+  const levels = enchantLevels(drop);
   for (const [id, amount] of Object.entries(fn.levels)) {
     const old = fn.add ? levels.value.get(id)?.value : 0;
     const level = Math.max(0, Math.min(255, number(amount) + (typeof old === "number" ? old : 0)));
@@ -74,6 +97,7 @@ function enchant(fn: Extract<LootFunction, {kind: "enchant"}>, drop: Drop, numbe
 export function rollLoot(state: RuntimeState, source: string | LootTable, context: ExecutionContext): (StackSpec | undefined)[] | string {
   const random = () => state.host?.random?.() ?? Math.random();
   const id = typeof source === "string" ? source : "(inline)";
+  const dice: LootDice = {int: bound => Math.floor(random() * bound), float: random};
   let rolls = 0;
   const number = (n: LootNumber): number => {
     if (typeof n === "number") return n;
@@ -137,6 +161,7 @@ export function rollLoot(state: RuntimeState, source: string | LootTable, contex
           break;
         }
         case "enchant": enchant(fn, drop, number); break;
+        case "enchantRandomly": case "enchantWithLevels": enchantByChance(fn, drop, dice, number); break;
         case "durability":
           if (!fn.add) {
             drop.components.delete(damageKey);

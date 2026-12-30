@@ -177,8 +177,8 @@ it("chooses by weight, stops alternatives at the first success and keeps empty s
 });
 
 it("skips unsupported functions but fails on unsupported entries, conditions and missing tables (#894)", () => {
-  const enchant = one(item("stone", {modifier: [{type: "enchant_randomly"}, {type: "set_count", count: 4}]}));
-  expect(readLootTable(enchant).problems).toEqual(["アイテム修飾子 minecraft:enchant_randomly は未対応で、適用しない"]);
+  const enchant = one(item("stone", {modifier: [{type: "exploration_map"}, {type: "set_count", count: 4}]}));
+  expect(readLootTable(enchant).problems).toEqual(["アイテム修飾子 minecraft:exploration_map は未対応で、適用しない"]);
   expect(ids(roll({"a:main": enchant}))).toEqual(["stone*4"]);
   const rain = {type: "weather_check", raining: true};
   // The item arrives without the change that depends on the unknown condition.
@@ -249,4 +249,37 @@ it("reads the item and block names of the source version (#1680)", () => {
   // The map's own data keeps what it wrote.
   expect(read1[0]!.kind === "data" && deserializeStorage(read1[0]!.tag)).toEqual(parseSnbt("{mine:'minecraft:grass'}"));
   expect(JSON.stringify(placeable("1.20.3").table)).not.toContain("short_grass");
+});
+
+it("says which random enchantments Bedrock lacks, and leaves out those of data packs (#1040)", () => {
+  const read = (id: string, fn: object, version = "1.21.4") => {
+    const {problems, warnings, table} = readLootTable(one(item(id, {functions: [fn]})), undefined, version);
+    return {problems, warnings, functions: table!.pools[0]!.entries[0]!.functions};
+  };
+  expect(read("iron_sword", {function: "enchant_randomly", options: ["looting", "sweeping_edge"]})).toEqual({problems: [],
+    warnings: ["アイテムの効果: minecraft:enchant_randomly（sweeping_edge は BE にない） は BE で再現しない"], functions: [{kind: "enchantRandomly", options: ["looting", "sweeping_edge"]}]});
+  // Java does not give it to a bow either.
+  expect(read("bow", {function: "enchant_with_levels", levels: 5, options: ["power", "sweeping_edge"]}).warnings).toEqual([]);
+  expect(read("stick", {function: "enchant_randomly", options: "sharpness", only_compatible: false})).toMatchObject({problems: [],
+    warnings: [expect.stringContaining("sharpness は このアイテムに付かない")], functions: [{any: true}]});
+  expect(read("bow", {function: "enchant_randomly", options: ["demo:fast", "power"]})).toMatchObject({warnings: [], functions: [{options: ["power"]}],
+    problems: ["エンチャントの候補 demo:fast はデータパックの定義で、候補から除く"]});
+  expect(read("bow", {function: "enchant_randomly", options: "#demo:fast"})).toMatchObject({functions: [{options: []}], problems: [expect.stringContaining("#demo:fast")]});
+  // The old name, and no question of whether it fits.
+  expect(read("bow", {function: "enchant_randomly", enchantments: ["sweeping"]}, "1.20.4").functions).toEqual([{kind: "enchantRandomly", options: ["sweeping_edge"], any: true}]);
+  expect(JSON.stringify(read("iron_spear", {function: "enchant_randomly"}, "1.21.4"))).not.toContain("lunge");
+  expect(JSON.stringify(read("iron_spear", {function: "enchant_randomly"}, "1.21.11"))).toContain("lunge");
+});
+
+it("adds random enchantments to those of the item, and makes a new book (#1040)", () => {
+  const given = (id: string, ...list: object[]) => roll({"a:main": one(item(id, {functions: list}))}, "1.21.4");
+  const before = (level: number) => ({function: "set_enchantments", enchantments: {sharpness: level}}), sharpness = {function: "enchant_randomly", options: "sharpness"};
+  // The draw is level 1. Java keeps the higher level.
+  expect(given("iron_sword", before(3), sharpness)).toMatchObject([{enchantments: [["minecraft:sharpness", 3]]}]);
+  expect(given("iron_sword", before(3), {function: "enchant_randomly", options: "looting"})).toMatchObject([{enchantments: [["minecraft:sharpness", 3], ["minecraft:looting", 1]]}]);
+  const named = [{function: "set_count", count: 3}, {function: "set_name", name: "Notes"}];
+  expect(given("book", ...named, sharpness)).toEqual([{id: "minecraft:enchanted_book", amount: 1, enchantments: [["minecraft:sharpness", 1]]}]);
+  // Nothing fits: Java leaves the books of `enchant_randomly`, but `enchant_with_levels` still makes an enchanted one.
+  expect(given("book", ...named, {function: "enchant_randomly", options: []})).toMatchObject([{id: "minecraft:book", amount: 3, name: "Notes"}]);
+  expect(ids(given("book", ...named, {function: "enchant_with_levels", levels: 0, options: "mending"}))).toEqual(["enchanted_book*1"]);
 });

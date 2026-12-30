@@ -1444,7 +1444,7 @@ it("compiles loot tables and reports what they and loot lines cannot do (#894)",
       writeFileSync(file, typeof body === "string" ? body : JSON.stringify(body));
     };
     const item = (rest: object = {}) => ({ pools: [{ rolls: 1, entries: [{ type: "item", name: "stone", ...rest }] }] });
-    write("demo/loot_table/chest.json", item({ functions: [{ function: "enchant_randomly" }, { function: "set_count", count: 2 }] }));
+    write("demo/loot_table/chest.json", item({ functions: [{ function: "exploration_map" }, { function: "set_count", count: 2 }] }));
     write("demo/loot_table/outer.json", { pools: [{ rolls: 1, entries: [{ type: "loot_table", value: "demo:gone" }] }] });
     write("demo/loot_table/broken.json", "{");
     write("demo/loot_tables/old.json", item());
@@ -1459,7 +1459,7 @@ it("compiles loot tables and reports what they and loot lines cannot do (#894)",
       ["demo/function/a.mcfunction:3", "loot command unsupported", "loot の入力 kill は未対応"],
       ["demo/function/a.mcfunction:5", "block NBT unsupported", "バニラのルートテーブル minecraft:chests/b は変換後のワールドにない"],
       ["demo/loot_table/broken.json", "loot table unsupported", expect.stringContaining("定義を読めない")],
-      ["demo/loot_table/chest.json", "loot table unsupported", "アイテム修飾子 minecraft:enchant_randomly は未対応で、適用しない"],
+      ["demo/loot_table/chest.json", "loot table unsupported", "アイテム修飾子 minecraft:exploration_map は未対応で、適用しない"],
       ["demo/loot_table/outer.json", "loot table unsupported", "ルートテーブル demo:gone がデータパックにない"],
       ["minecraft/loot_table/chests/a.json", "vanilla loot table override limited", undefined],
     ]);
