@@ -663,7 +663,7 @@ class Assembler {
       return direct ? {kind: "full", run: marked(direct)} : {kind: "family", run: marked(c => rt.family(ir, c, site)), rewards: true};
     }
     const block = nodes[1]?.value;
-    if (route.kind === "world" && plainNative.has(command.name) && !(block?.kind === "block" && (block.sign || block.container)) && !lecternPlacement(command)
+    if (route.kind === "world" && plainNative.has(command.name) && !(block?.kind === "block" && (block.sign || block.container)) && !lecternPlacement(command, irTextFormat(ir))
       && !(rt.host.writeBlock && isRuntimeSetblock(command))) {
       return {kind: "native", run: (c, d) => { const result = rt.delegate(command, ir.source, c, site, d); return typeof result === "string" ? skip(result) : result; }, rewards: true};
     }

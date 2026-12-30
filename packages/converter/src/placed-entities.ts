@@ -36,7 +36,7 @@ const VILLAGER_PROFESSIONS = new Set(["armorer", "butcher", "cartographer", "cle
   "fletcher", "leatherworker", "librarian", "mason", "shepherd", "toolsmith", "weaponsmith"]);
 const DISPLAYS = new Set(["minecraft:block_display", "minecraft:item_display", "minecraft:text_display"]);
 /** 表示エンティティが保存するが、動かず燃えない表示では観測できない共通の値（sample-map 1,497 体で既定値のみ） */
-const DISPLAY_INERT = new Set(["id", "Pos", "Rotation", "UUID", "Tags", "Motion", "FallDistance", "fall_distance", "Fire", "Air", "OnGround", "PortalCooldown", "width", "height"]);
+const DISPLAY_INERT = new Set(["id", "Pos", "Rotation", "UUID", "Tags", "FallDistance", "fall_distance", "Fire", "Air", "OnGround", "PortalCooldown", "width", "height"]);
 /** 動的プロパティ1件の上限（`display.ts` の `spawnDisplay` と同じ） */
 const DISPLAY_NBT_BYTES = 32767;
 const SPECIAL = new Set(["minecraft:item", "minecraft:leash_knot",
@@ -81,6 +81,23 @@ function omittedTypeFields(type: string, entity: NbtCompound): [field: string, r
   }
   omitted.push(...nonDefaultLooks(type, entity));
   return omitted;
+}
+
+/** 成分の絶対値がこれより小さければ、止まっているとみなす。 */
+const STILL = 0.003;
+/** 床に立つ個体の `Motion` の y に残る、重力 1 tick 分（実測 -0.0784、poc/saved-motion）を含む幅。 */
+const GROUND_PULL = 0.08;
+
+/**
+ * 動いている個体の `Motion` を省略として返す（#802）。Java の NoGravity・Marker の防具立てや NoAI のモブは値を持ったまま
+ * 動かないが、BE で同じ速度を与えると動くため、復元しない（poc/saved-motion）。
+ */
+function omittedMotion(entity: NbtCompound): [field: string, reason: string][] {
+  const motion = list(child(entity, "Motion")).map(tag => number(tag) ?? 0);
+  const [x = 0, y = 0, z = 0] = motion;
+  const resting = Math.abs(y) < STILL || savedOnGround(entity) && y < 0 && y >= -GROUND_PULL;
+  if (Math.abs(x) < STILL && Math.abs(z) < STILL && resting) return [];
+  return [["Motion", `速度（Motion）の復元は未対応: ${motion.map(value => Number(value.toFixed(4))).join(" ")}`]];
 }
 
 function hasNonDefault(tag: NbtTag | undefined): boolean {
@@ -249,7 +266,7 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
     for (const field of OMITTED_FIELDS) {
       if (hasNonDefault(child(entity, field))) omit(field, "保存値の復元は未対応");
     }
-    for (const [field, reason] of omittedTypeFields(type, entity)) omit(field, reason);
+    for (const [field, reason] of [...omittedTypeFields(type, entity), ...omittedMotion(entity)]) omit(field, reason);
     const equipment = type === mannequinJavaType ? {items: prepared.state.equipment ?? [], issues: []}
       : javaEquipment(child(entity, "equipment"), child(entity, "ArmorItems"), child(entity, "HandItems"));
     for (const issue of equipment.issues) omit(issue.field, issue.reason);
@@ -375,8 +392,9 @@ function placeDisplay(entity: NbtCompound, type: string, dataVersion: number | u
     if ((projection.model ?? projection.packed) && pitch && number(pitch)) omitted.push(["Rotation", "表示エンティティの見た目: 個体の pitch は保持するが描画には反映しない"]);
   }
   if (upgraded?.kept.length) omitted.push(["item", `1.20.5 より前のアイテム NBT の ${upgraded.kept.join("・")} は components へ変換できず、そのまま保持`]);
+  omitted.push(...omittedMotion(entity));
   for (const [key, tag] of entity.value) {
-    if (DISPLAY_INERT.has(key) || (displayFields as readonly string[]).includes(key) || !hasNonDefault(tag)) continue;
+    if (key === "Motion" || DISPLAY_INERT.has(key) || (displayFields as readonly string[]).includes(key) || !hasNonDefault(tag)) continue;
     omitted.push([key, "表示エンティティでは保存値の復元は未対応"]);
   }
   return { encoded, omitted };

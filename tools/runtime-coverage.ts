@@ -2,7 +2,7 @@
 import {
   chainHostProfile, executorRejections, executorKinds, runtimeCommandRejection, executeLevelRejection, functionHostProfile, profileHost, readsWorldStep,
   entityNbtRejection, entityTarget, functionEntityArgumentRejection, evaluatesInRuntime, itemCommandRejection, prepareFallingBlocks, prepareItemBlocks,
-  lecternPlacement, lecternJavaVersion, normalizeCommandIR, prepareClickText,
+  lecternPlacement, placesLecterns, normalizeCommandIR, prepareClickText,
   prepareBlockPlacement, volumeIssue, blockItemValueRejection, blockNbtForm, functionBlockArgumentRejection, rewriteNativeCommand, setIrTextFormat, toCommandIR,
   placeTemplate, readPredicate, predicateProblems, readAdvancementDefinition, bedrockEntityType, UNSUMMONABLE, summonBoat, isSupportedCriterion,
   type CommandIR, type ExecuteStep, type ExecutionHost, type HostProfile, type LineRejection, type ParsedNode, type RewriteContext,
@@ -190,8 +190,8 @@ function assess(ir: CommandIR, ctx: RewriteContext, host: ExecutionHost): Assess
   if (sign && "reason" in sign) return fail(sign.kind === "container" ? blockNbtReason(String(sign.reason)) : "blockNbt", terminal);
   const blockItems = blockItemValueRejection(ir, ctx.mappings);
   if (blockItems) return fail("containerNbt", terminal);
-  const lectern = lecternPlacement(ir.command);
-  if (lectern && ("reason" in lectern || (ctx.sourceVersion ?? ctx.parser.options.version) !== lecternJavaVersion)) return fail("blockNbt", terminal);
+  const lectern = lecternPlacement(ir.command, ctx.parser.options.textFormat);
+  if (lectern && ("reason" in lectern || !placesLecterns(ctx.sourceVersion ?? ctx.parser.options.version))) return fail("blockNbt", terminal);
   // The bundled host has placeSign/placeLectern but no writeBlock. Ordinary setblock must
   // pass the native rewriter even though evaluatesInRuntime also supports a writeBlock host.
   const core = !!sign && "placement" in sign || !!lectern && !("reason" in lectern)

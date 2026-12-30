@@ -318,10 +318,10 @@ describe("command rewrite", () => {
 
   it("explains unsupported lectern book versions, payloads and placement modes", () => {
     const source = "setblock 1 2 3 lectern[has_book=true]{Book:{}}";
-    expect(rewriteCommand(source, { ...ctx, sourceVersion: "1.21.11" })).toMatchObject({
-      status: "unsupported", issues: [{ message: expect.stringContaining("Java 26.3") }],
+    expect(rewriteCommand(source, { ...ctx, sourceVersion: "1.20.4" })).toMatchObject({
+      status: "unsupported", issues: [{ message: expect.stringContaining("Java 1.20.5 以降") }],
     });
-    expect(rewriteCommand(source, { ...ctx, sourceVersion: "26.3" })).toMatchObject({
+    for (const sourceVersion of ["1.20.5", "26.3"]) expect(rewriteCommand(source, { ...ctx, sourceVersion })).toMatchObject({
       status: "unsupported", issues: [{ message: expect.stringContaining("written_book") }],
     });
     expect(rewriteCommand(source + " strict", { ...ctx, sourceVersion: "26.3" })).toMatchObject({
