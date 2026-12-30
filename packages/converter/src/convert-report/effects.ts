@@ -12,7 +12,7 @@ export interface EffectSource {
 
 /** 見た目の近似だけを知らせるコード */
 const APPEARANCE_CODES: ReadonlySet<string> = new Set([
-  "ENTITY_DISPLAY_APPEARANCE", "CMD_DISPLAY_MODEL", "CMD_ITEM_APPEARANCE", "DP_ITEM_APPEARANCE", "ITEM_APPEARANCE_LOST",
+  "ENTITY_DISPLAY_APPEARANCE", "CMD_DISPLAY_MODEL", "CMD_ITEM_APPEARANCE", "DP_ITEM_APPEARANCE", "ITEM_APPEARANCE_LOST", "ENTITY_ITEM_APPEARANCE",
 ]);
 const APPEARANCE_DETAIL = /^display: |^summon NBT (?:未対応|近似)キー: (?:Silent|Invisible)\b/;
 const APPEARANCE_FIELDS: ReadonlySet<string> = new Set(["Silent", "Invisible"]);
