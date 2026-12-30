@@ -1,3 +1,4 @@
+import type { Entity } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 
 type Fake = {id: string; typeId: string; tags: Set<string>; location: {x: number; y: number; z: number}; dimension: {id: string}; isValid: boolean; [key: string]: unknown};
@@ -41,6 +42,7 @@ import { probeHooks } from "./probe-hooks.ts";
 import { ageClock } from "./age-clock.ts";
 import type { SkipMode, SkipOptions } from "./line-skips.ts";
 import { RuntimeSession } from "./host.ts";
+import { setTeam } from "./teams.ts";
 import { budgetFailure } from "./tick-budget.ts";
 
 const parse = selectorParser();
@@ -193,6 +195,21 @@ it("compares positions, tags, entities and blocks that changed between ticks", (
   fake.block = "dirt";
   w.tick();
   expect(["near", "c", "b", "dirt"].map(w.score)).toEqual([4, 3, 2, 1]);
+});
+
+it("selects by the saved team of an entity, and of one that comes later (#2028)", () => {
+  for (const closures of [false, true]) for (const mode of ["skip", "check"] as const) {
+    fake.entities = [];
+    const w = world({"t:main": ["execute if entity @e[type=item,tag=a,team=red] run scoreboard players add red o 1", "execute if entity @e[type=item,tag=a,team=blue] run scoreboard players add blue o 1",
+      "execute if entity @e[type=item,tag=a,team=] run scoreboard players add none o 1", "execute as @e[type=item,tag=a] if entity @s[team=!red] run scoreboard players add other o 1"]}, mode, closures);
+    setTeam(addItem("a") as unknown as Entity, "red");
+    for (let i = 0; i < 3; i++) w.tick();
+    expect(["red", "blue", "none", "other"].map(w.score), `${closures} ${mode}`).toEqual([3, undefined, undefined, undefined]);
+    setTeam(addItem("a") as unknown as Entity, "blue");
+    w.tick();
+    expect(["red", "blue", "none", "other"].map(w.score), `${closures} ${mode}`).toEqual([4, 1, undefined, 1]);
+    expect(w.reports).toEqual([]);
+  }
 });
 
 it("asks Bedrock directly whether a block or a position is the same, and notices every change, also one that is taken back (#1878)", () => {
