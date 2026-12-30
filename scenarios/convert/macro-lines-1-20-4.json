@@ -472,8 +472,6 @@
   ],
   "knownDiffs": {
     "scores.t.#path_unknown": "知らないエンティティ NBT のパスへの data modify は、Java では成功して値が残らず、BE では失敗する（#492）",
-    "scores.t.#path_whole": "marker の data を複合でない値にする data modify は、Java では成功して data が空になり、BE では失敗する（#492）",
-    "scores.t.#turn_whole": "上の data modify が BE では失敗するため、data の中身が残る（#492）",
     "scores.t.#ran_any": "ブロック ID が穴の行は型紙にできない（DP_MACRO_ARGUMENT_TYPE）。存在しない ID のとき、Java は関数ごと動かず、BE はほかの行が動く（#615）",
     "blocks.20,-58,28": "ブロック ID が穴の setblock は型紙にできず、BE では置かれない（DP_MACRO_ARGUMENT_TYPE、#615）"
   }

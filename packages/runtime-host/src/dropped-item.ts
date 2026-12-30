@@ -3,7 +3,7 @@ import { nbt, type RuntimeState } from "@je2be/core/host";
 import { ageClock } from "./age-clock.ts";
 import { boardScores, moveScores } from "./move-scores.ts";
 import { copyLift } from "./lift.ts";
-import { copyFire } from "./entity-nbt.ts";
+import { copyFire, settleCustomData } from "./entity-nbt.ts";
 import { attempt } from "./host-result.ts";
 import { markReplaced } from "./replaced-entities.ts";
 import { savedProperty, saveLeaving } from "./leaving.ts";
@@ -115,6 +115,7 @@ function respawn(item: Entity, life: Life, stack: ItemStack, scores: RuntimeStat
     copy.setRotation(item.getRotation());
     copy.nameTag = item.nameTag;
     for (const tag of item.getTags()) copy.addTag(tag);
+    settleCustomData(item);
     for (const id of item.getDynamicPropertyIds()) copy.setDynamicProperty(id, item.getDynamicProperty(id));
     copyLift(item, copy);
     const delay = pickupDelay(item);
