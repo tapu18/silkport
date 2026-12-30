@@ -1,0 +1,493 @@
+{
+  "description": "コマンドブロックのチェーンで、clone と fill … hollow・outline の結果の値・条件付きブロック・配置を比べる（#1102）。チェーンから呼ぶ関数の return run も含む",
+  "setup": [
+    "scoreboard objectives add n dummy",
+    "scoreboard objectives add ok dummy",
+    "setblock 2 -50 2 oak_planks",
+    "setblock 4 -50 2 gold_block",
+    "setblock 6 -50 2 oak_planks",
+    "setblock 2 -50 4 oak_planks",
+    "setblock 4 -50 4 gold_block",
+    "setblock 6 -50 4 oak_planks",
+    "setblock 2 -50 6 oak_planks",
+    "setblock 4 -50 6 gold_block",
+    "setblock 6 -50 6 oak_planks",
+    "setblock 2 -50 8 oak_planks",
+    "setblock 4 -50 8 gold_block",
+    "setblock 6 -50 8 oak_planks",
+    "setblock 2 -50 10 oak_planks",
+    "setblock 4 -50 10 gold_block",
+    "setblock 6 -50 10 oak_planks",
+    "setblock 2 -50 16 oak_planks",
+    "setblock 4 -50 16 gold_block",
+    "setblock 6 -50 16 oak_planks",
+    "setblock 2 -50 18 oak_planks",
+    "setblock 4 -50 18 gold_block",
+    "setblock 6 -50 18 oak_planks",
+    "setblock 2 -50 12 stone",
+    "setblock 3 -50 12 granite",
+    "setblock 4 -50 12 stone",
+    "setblock 5 -50 12 gold_block",
+    "setblock 6 -50 12 stone",
+    "fill 20 -50 8 23 -47 11 glass",
+    "setblock 21 -49 3 glass"
+  ],
+  "datapack": {
+    "functions": {
+      "t:clone": [
+        "return run clone 2 -50 16 6 -50 16 12 -50 16"
+      ],
+      "t:hollow": [
+        "return run fill 20 -50 14 23 -47 17 stone hollow"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "execute store result score replace n store success score replace ok run clone 2 -50 2 6 -50 2 12 -50 2"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_replace ok 1"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score again n store success score again ok run clone 2 -50 2 6 -50 2 12 -50 2"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_again ok 1"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score masked n store success score masked ok run clone 2 -50 4 6 -50 4 12 -50 4 masked"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_masked ok 1"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score filtered n store success score filtered ok run clone 2 -50 6 6 -50 6 12 -50 6 filtered oak_planks"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_filtered ok 1"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score none n store success score none ok run clone 2 -50 8 6 -50 8 12 -50 8 filtered iron_block"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            11
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_none ok 1"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            12
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score move n store success score move ok run clone 2 -50 10 6 -50 10 12 -50 10 replace move"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            13
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_move ok 1"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            14
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score shared n store success score shared ok run clone 2 -50 12 6 -50 12 12 -50 12 filtered stone"
+        },
+        {
+          "pos": [
+            2,
+            -58,
+            15
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_shared ok 1"
+        },
+        {
+          "pos": [
+            4,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "execute store result score hollow n store success score hollow ok run fill 20 -50 2 23 -47 5 stone hollow"
+        },
+        {
+          "pos": [
+            4,
+            -58,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_hollow ok 1"
+        },
+        {
+          "pos": [
+            4,
+            -58,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score hollow_again n store success score hollow_again ok run fill 20 -50 2 23 -47 5 stone hollow"
+        },
+        {
+          "pos": [
+            4,
+            -58,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_hollow_again ok 1"
+        },
+        {
+          "pos": [
+            4,
+            -58,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score outline n store success score outline ok run fill 20 -50 8 23 -47 11 stone outline"
+        },
+        {
+          "pos": [
+            4,
+            -58,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_outline ok 1"
+        },
+        {
+          "pos": [
+            4,
+            -58,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score outline_again n store success score outline_again ok run fill 20 -50 8 23 -47 11 stone outline"
+        },
+        {
+          "pos": [
+            4,
+            -58,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players set after_outline_again ok 1"
+        },
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "execute store result score fn_clone n run function t:clone"
+        },
+        {
+          "pos": [
+            6,
+            -58,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score fn_hollow n run function t:hollow"
+        },
+        {
+          "pos": [
+            6,
+            -58,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute positioned 2 -50 18 run execute store result score relative n store success score relative ok run clone ~ ~ ~ ~4 ~ ~ ~10 ~ ~ masked"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 2 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 4 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "chainRoute": "runtime",
+  "observe": {
+    "scores": [
+      "n",
+      "ok"
+    ],
+    "blocks": [
+      {
+        "from": [
+          2,
+          -50,
+          2
+        ],
+        "to": [
+          16,
+          -50,
+          2
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          4
+        ],
+        "to": [
+          16,
+          -50,
+          4
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          6
+        ],
+        "to": [
+          16,
+          -50,
+          6
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          8
+        ],
+        "to": [
+          16,
+          -50,
+          8
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          10
+        ],
+        "to": [
+          16,
+          -50,
+          10
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          12
+        ],
+        "to": [
+          16,
+          -50,
+          12
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          14
+        ],
+        "to": [
+          16,
+          -50,
+          14
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          16
+        ],
+        "to": [
+          16,
+          -50,
+          16
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          18
+        ],
+        "to": [
+          16,
+          -50,
+          18
+        ]
+      },
+      {
+        "from": [
+          20,
+          -50,
+          2
+        ],
+        "to": [
+          23,
+          -47,
+          5
+        ]
+      },
+      {
+        "from": [
+          20,
+          -50,
+          8
+        ],
+        "to": [
+          23,
+          -47,
+          11
+        ]
+      },
+      {
+        "from": [
+          20,
+          -50,
+          14
+        ],
+        "to": [
+          23,
+          -47,
+          17
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.n",
+    "scores.ok",
+    "blocks"
+  ]
+}

@@ -49,3 +49,28 @@ it("keeps the outcome of the command that achieved the advancement", () => {
   // Asked after the command and after the reward function.
   expect(taken).toBe(2);
 });
+
+it("unlocks the recipes for the player who completes the advancement, before any reward function (#1097)", () => {
+  const trace: string[] = [];
+  const state: RuntimeState = new RuntimeState({entities: () => [player, {...player, id: "q", name: "Bob"}], readBlock: () => undefined,
+    runNative: (_command, {executor}) => { trace.push(`function ${executor}`); return {success: true, result: 1}; },
+    unlockRecipes: (id, recipes) => { trace.push(`${id} ${recipes.join(" ")}`); }});
+  state.advancements.setDefinitions(new Map([["test:a", readAdvancementDefinition({criteria: {a: {trigger: "impossible"}, b: {trigger: "impossible"}},
+    rewards: {recipes: ["test:x", "minecraft:stick", "test:y"], function: "test:reward"}})!]]));
+  state.functions.set("test:reward", [native("reward")]);
+  const change = (operation: "grant" | "revoke", target: {kind: "name"; value: string} | {kind: "selector"; selector: {variable: "a"; arguments: []}}, criterion?: string) => executeCommand(state, {source: "", context: [], command: {name: "advancement", nodes: [
+    {kind: "literal", name: operation, start: 0, end: 0}, {kind: "argument", name: "targets", start: 0, end: 0, value: target},
+    {kind: "literal", name: "only", start: 0, end: 0}, {kind: "argument", name: "advancement", start: 0, end: 0, value: {kind: "resource", id: "test:a", tag: false}},
+    ...(criterion ? [{kind: "argument" as const, name: "criterion", start: 0, end: 0, value: {kind: "string" as const, value: criterion}}] : []),
+  ]}});
+  const alice = {kind: "name", value: "Alice"} as const;
+  change("grant", alice, "a");
+  expect(trace).toEqual([]);
+  change("grant", alice, "b");
+  expect(trace.splice(0)).toEqual(["p test:x test:y", "function p"]);
+  change("grant", alice);
+  change("revoke", alice);
+  expect(trace).toEqual([]);
+  change("grant", {kind: "selector", selector: {variable: "a", arguments: []}});
+  expect(trace).toEqual(["p test:x test:y", "q test:x test:y", "function p", "function q"]);
+});
