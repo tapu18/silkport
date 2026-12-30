@@ -1,7 +1,9 @@
 import { readFileSync, rmSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { MappingTables } from "@je2be/core";
+import { rewriteCommand, type MappingTables } from "@je2be/core";
+import { loadRewriteContext } from "@je2be/converter";
 import { BedrockServer } from "./bedrock.ts";
+import { JavaServer } from "./java.ts";
 import { withSimulatedPlayer } from "./simulated-player.ts";
 import { rewriteResources } from "./rewrite-resources.ts";
 import { loadScenarios } from "./scenario/load.ts";
@@ -55,6 +57,49 @@ describe("sound and particle output", () => {
       ] as const) {
         expect(await bds.exec(command), command).toMatchObject({ ok: true, result: { successCount } });
       }
+    });
+  });
+
+  it("applies the volume and pitch factors of the mapping without losing listeners that Java reaches (#993)", async () => {
+    const resources = await rewriteResources();
+    const mappings = JSON.parse(readFileSync(resources.mappingsJson, "utf8")) as MappingTables;
+    const context = loadRewriteContext(resources, "snbt");
+    const rewrite = (command: string): string => {
+      const result = rewriteCommand(command, context);
+      if (result.status !== "rewritten") throw new Error(`${command}: ${JSON.stringify(result)}`);
+      return result.command;
+    };
+    const adjusted = Object.keys(mappings.soundAdjustments!);
+    expect(adjusted).toHaveLength(11);
+    const camel = "playsound minecraft:entity.camel.saddle master Listener";
+    const converted = [
+      [camel, "playsound mob.horse.leather Listener ~ ~ ~ 0.5 0.8"],
+      [`${camel} 8.5 -59 8.5 .5`, "playsound mob.horse.leather Listener 8.5 -59 8.5 0.25 0.8"],
+      [`${camel} 8.5 -59 8.5 1 2 0.5`, "playsound mob.horse.leather Listener 8.5 -59 8.5 0.5 1.6 0.25"],
+      [`${camel} 8.5 -59 8.5 3 1`, "playsound mob.horse.leather Listener 8.5 -59 8.5 3 0.8"],
+      ["playsound block.note_block.imitate.creeper record Listener 8.5 -59 8.5", "playsound random.fuse Listener 8.5 -59 8.5 1 0.5"],
+      ["playsound entity.parrot.imitate.hoglin master Listener 8.5 -59 8.5 1 2", "playsound mob.hoglin.ambient Listener 8.5 -59 8.5 0.6 3.8"],
+    ] as const;
+    for (const [java, bedrock] of converted) expect(rewrite(java)).toBe(bedrock);
+
+    // The distance is on either side of 16 × max(1, volume), which both editions use.
+    const reach: [command: string, heard: boolean][] = [["0.5", 16], ["1", 16], ["1.5", 24], ["3", 48]].flatMap(([volume, radius]) =>
+      [-1, 1].map((step): [string, boolean] => [`${camel} ${8.5 + Number(radius) + step} -59 8.5 ${volume} 1`, step < 0]));
+    reach.push([`${camel} 38.5 -59 8.5 1 1 0.01`, true]);
+
+    const java = await JavaServer.startCarpet({ forceload: [0, 0, 15, 15] });
+    try {
+      await java.spawnFakePlayer("Listener", [8.5, -59, 8.5]);
+      for (const [command, heard] of reach) expect(await java.exec(command), command).toMatch(heard ? /^Played sound/ : /too far away/);
+    } finally {
+      await java.stop();
+    }
+    await withListener(async (bds) => {
+      for (const command of [...converted.map(([, bedrock]) => bedrock).filter(command => !command.includes("~")),
+        `execute positioned 8.5 -59 8.5 run ${converted[0][1]}`, ...adjusted.map(id => rewrite(`playsound ${id} master Listener 8.5 -59 8.5`))]) {
+        expect(await bds.exec(command), command).toMatchObject({ ok: true, result: { successCount: 1 } });
+      }
+      for (const [command, heard] of reach) expect(await bds.exec(rewrite(command)), command).toMatchObject({ ok: true, result: { successCount: heard ? 1 : 0 } });
     });
   });
 

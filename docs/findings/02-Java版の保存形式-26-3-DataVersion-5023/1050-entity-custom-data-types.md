@@ -8,8 +8,8 @@
 
 | 個体 | 種類 |
 | --- | --- |
-| 保存済みと召喚 | `cow`・`husk`・`villager`・`armor_stand`・`mannequin`・`minecart`・`end_crystal`・`item_frame`・`text_display`・`block_display`・`item_display` |
-| 召喚だけ | `item`・`oak_boat`・`trident`・`area_effect_cloud`・`painting`、表示エンティティに乗せた `cow` |
+| 保存済みと召喚 | `cow`・`husk`・`villager`・`armor_stand`・`mannequin`・`minecart`・`end_crystal`・`item_frame`・`item`・`text_display`・`block_display`・`item_display` |
+| 召喚だけ | `oak_boat`・`trident`・`area_effect_cloud`・`painting`、表示エンティティに乗せた `cow` |
 
 - 26.3 では、測った全種類が同じ結果になった。`data get`、`data modify … set|append`、`data merge`、`data remove`、`execute store result entity`、`function … with entity @s data`、`nbt={data:{…}}` が使え、値は再起動後も残る（乗客の `cow` は、召喚直後の読み取りだけを測った）。
 - 26.3 では、`data` を整数か空の複合タグに置き換える命令は成功を返し、その後の `data get entity … data` は失敗する。
@@ -20,4 +20,4 @@
 
 上の 2 つと [datapack/entity-custom-data-java](../../../scenarios/datapack/entity-custom-data-java.json) は、BDS で 3 回流し、毎回 Java の記録と完全に一致した。
 
-保存済みの個体のうち、落下アイテム（#1201）と木別のボート（#879）は再配置そのものが未対応で、`data` も引き継がない。どちらも個体ごとに変換レポートに出る。
+保存済みの落下アイテムは、再配置（#1201）と一緒に `data` も引き継ぐ。木別のボート（#879）は再配置そのものが未対応で、`data` も引き継がない。個体ごとに変換レポートに出る。

@@ -64,6 +64,11 @@ vi.mock("./ticking-area.ts", () => ({loadTickingArea: async (name: string, {from
   fake.areas.set(name, chunks);
   fake.log.push("+" + name);
 }, releaseTickingArea: (name: string) => { fake.areas.delete(name); fake.log.push("-" + name); }}));
+vi.mock("./special-summon.ts", () => ({spawnSavedItem: (_dimension: unknown, [x, y, z]: number[]) => {
+  const entity = new FakeEntity("minecraft:item", {x: x!, y: y!, z: z!});
+  fake.entities.push(entity);
+  return entity;
+}}));
 import { TickingAreaError, world } from "@minecraft/server";
 import { nbt } from "@je2be/core/host";
 import { spawnInteraction } from "./interaction.ts";
@@ -260,4 +265,16 @@ describe("rectangles that share chunks (#1604)", () => {
     expect(fake.log).toEqual([`+${first}`, `-${first}`, `+${first}`, `-${first}`]);
     expect(fake.entities).toHaveLength(5);
   });
+});
+
+it("places a saved dropped item once, although an interrupted restore starts again (#1201)", async () => {
+  const uuid = "00000001-0000-0002-0000-000300000004";
+  const item: PlacedEntity = {type: "minecraft:item", dimension: "overworld", pos: {x: 1.5, y: 64, z: 1.5}, rot: {x: 0, y: 0}, uuid, tags: ["kept"], persistent: true,
+    equipment: [], scores: [["points", 7]], savedItem: {stack: {id: "minecraft:clock", amount: 3}, fields: {age: -32768, pickupDelay: 32767}, motion: [0, 0, 0]}};
+  expect(await restoreEntities([item])).toMatchObject({failures: 0, pending: 0});
+  // The world kept the entity but not the progress.
+  fake.properties.clear();
+  expect(await restoreEntities([item])).toMatchObject({failures: 0, pending: 0});
+  expect(fake.entities.map(entity => [entity.typeId, [...entity.tags], [...entity.properties.values()][0]])).toEqual([["minecraft:item", ["kept"], uuid]]);
+  expect(fake.setScore.mock.calls.slice(-2).map(([entity, score]) => [entity === fake.entities[0], score])).toEqual([[true, 7], [true, 7]]);
 });

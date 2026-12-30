@@ -1,5 +1,6 @@
 // ConvertReport の全分野からの警告の収集と重大度の判定。
 import { bossbarDisplayLoss, damageCauseLoss, forceloadAreaLoss, forceloadClearLoss, isAcceptedGameRule, isItemLoss, losesAdventureUse, losesItemEffect, spectateViewLoss } from "@je2be/core";
+import { losesSavedAdventureUse } from "../placed-dropped-items.ts";
 import type { ChainHazard, HazardSite } from "../chain-hazards.ts";
 import type { ConvertReport } from "../convert.ts";
 import type { PlacedItemIssue } from "../placed-items.ts";
@@ -130,7 +131,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   for (const d of report.displayCommands ?? []) add(d.area, "caution", d.where, d.reason, d.command, CMD_DISPLAY_MODEL);
   for (const d of report.datapacks.diagnostics) {
     const range = d.start !== undefined && d.end !== undefined ? `（${d.start + 1}〜${d.end} 文字目）` : "";
-    add("datapack", ["called function missing", "sign text approximated", "container NBT approximated", "advancement trigger approximated", "recipe result approximated", "advancement item components approximated", "score display approximated", "bossbar display approximated", "spectator view approximated", "attribute without effect", "damage cause approximated", "copper golem stop approximated", "summon NBT approximated", "selector frame unchecked", "dropped item replaced", "dropped item NBT partial", "frame item type limited", "mannequin NBT approximated", "item appearance approximated", "custom dimension condition never matches", "game rule without effect", "native rewrite changed", "vanilla loot table override limited", "recipe overlap unchecked", "advancement recipe reward unsupported"].includes(d.reason) || RECIPE_TAKE.test(d.error ?? "") ? "caution" : "action", `${d.pack}${d.path ? ` ${d.path}` : ""}${range}`, d.reason, d.command,
+    add("datapack", ["called function missing", "sign text approximated", "container NBT approximated", "advancement trigger approximated", "recipe result approximated", "advancement item components approximated", "score display approximated", "bossbar display approximated", "spectator view approximated", "attribute without effect", "damage cause approximated", "copper golem stop approximated", "summon NBT approximated", "selector frame unchecked", "dropped item replaced", "dropped item NBT partial", "frame item type limited", "mannequin NBT approximated", "item appearance approximated", "custom dimension condition never matches", "game rule without effect", "native rewrite changed", "vanilla loot table override limited", "recipe overlap unchecked"].includes(d.reason) || RECIPE_TAKE.test(d.error ?? "") ? "caution" : "action", `${d.pack}${d.path ? ` ${d.path}` : ""}${range}`, d.reason, d.command,
       d.reason === "native rewrite changed" ? rewriteWarningRule(d.error ?? "", "datapack")
         : d.reason === "runtime command unsupported" ? runtimeCommandRule(d.error)
         : d.reason === "native rewrite unsupported" ? recipeRule(d.error) : undefined,
@@ -145,7 +146,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   const entity = (e: ReportEntity): string => e.pos ? reportSite(e.dimension, [e.pos.x, e.pos.y, e.pos.z]) : `${e.dimension}（位置不明）`;
   const label = (e: ReportEntity, field?: string): string => `${e.type}${e.uuid ? `（UUID ${e.uuid}）` : ""}${field ? ` の ${field}` : ""}`;
   for (const e of report.entities.skipped) add("entity", "action", entity(e), e.reason, label(e));
-  for (const e of report.entities.fields) add("entity", "caution", entity(e), e.reason, label(e, e.field), undefined, { field: e.field });
+  for (const e of report.entities.fields) add("entity", losesSavedAdventureUse(e.reason) ? "action" : "caution", entity(e), e.reason, label(e, e.field), undefined, { field: e.field });
   for (const s of report.scores.skipped) add("score", "caution", `スコア ${s.objective}`, s.reason, `参加者 ${s.participant}`);
   for (const { objective, kind, value } of report.scores.unsupported ?? []) {
     const { severity, ...rule } = SCORE_OBJECTIVE_RULES[kind];

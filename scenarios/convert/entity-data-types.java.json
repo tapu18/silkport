@@ -9,10 +9,10 @@
         "bare": 0,
         "n_boat.nbt": 1,
         "s_itemdisplay.nothing": 0,
-        "n_trident.nothing": 0,
+        "n_cart.nbt": 1,
         "n_cart.none": 0,
         "s_cart.nbt": 1,
-        "n_cart.nbt": 1,
+        "n_trident.nothing": 0,
         "s_stand.wrong": 1,
         "n_cloud.none": 0,
         "n_cloud.wrong": 1,
@@ -21,6 +21,7 @@
         "s_text.none": 0,
         "n_text.none": 0,
         "n_cart.nothing": 0,
+        "s_item.empty": 1,
         "n_crystal.nbt": 1,
         "n_itemdisplay.nbt": 1,
         "s_mannequin.none": 0,
@@ -31,11 +32,12 @@
         "s_cow.nbt": 1,
         "s_husk.wrong": 1,
         "s_block.nbt": 1,
+        "s_item.nothing": 0,
         "s_stand.nbt": 1,
         "s_crystal.nothing": 0,
         "n_cart.empty": 1,
-        "n_trident.wrong": 1,
         "s_cow.empty": 1,
+        "n_trident.wrong": 1,
         "s_block.empty": 1,
         "n_mannequin.wrong": 1,
         "n_crystal.none": 0,
@@ -58,6 +60,7 @@
         "s_text.empty": 1,
         "s_block.wrong": 1,
         "s_block.none": 0,
+        "s_item.wrong": 1,
         "n_stand.wrong": 1,
         "n_painting.wrong": 1,
         "s_husk.empty": 1,
@@ -84,9 +87,9 @@
         "n_painting.nothing": 0,
         "s_crystal.nbt": 1,
         "n_text.empty": 1,
-        "n_trident.none": 0,
-        "n_boat.none": 0,
         "n_cow.wrong": 1,
+        "n_boat.none": 0,
+        "n_trident.none": 0,
         "n_husk.wrong": 1,
         "n_cow.nothing": 0,
         "n_cart.wrong": 1,
@@ -99,6 +102,7 @@
         "n_mannequin.nbt": 1,
         "n_villager.empty": 1,
         "n_frame.none": 0,
+        "s_item.nbt": 1,
         "n_item.nbt": 1,
         "n_villager.wrong": 1,
         "n_crystal.empty": 1,
@@ -133,6 +137,7 @@
         "s_itemdisplay.none": 0,
         "s_villager.empty": 1,
         "n_text.wrong": 1,
+        "s_item.none": 0,
         "s_crystal.empty": 1,
         "n_frame.nothing": 0,
         "s_text.nothing": 0,
@@ -1160,6 +1165,50 @@
               "flag": 1
             },
             "room": "boat"
+          },
+          "edited": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          },
+          "reloaded": {
+            "big": "9007199254740993",
+            "extra": 1,
+            "count": 18,
+            "list": [
+              1,
+              2
+            ],
+            "nested": {
+              "flag": 1,
+              "more": 2.5
+            },
+            "room": "changed"
+          }
+        },
+        "s_item": {
+          "macro": "item",
+          "macroReloaded": "changed",
+          "read": {
+            "big": "9007199254740993",
+            "ids": [
+              1,
+              2,
+              3
+            ],
+            "nested": {
+              "flag": 1
+            },
+            "room": "item"
           },
           "edited": {
             "big": "9007199254740993",

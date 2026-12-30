@@ -438,20 +438,24 @@ describe("カスタム data (#1050)", () => {
   const collect = (entities: NbtCompound[], version = 5023) => collectPlacedEntities(world(entities), false, version, []);
   const kept = (entity: { initialState?: { data?: string } } | undefined) => entity?.initialState?.data === undefined ? undefined : deserializeStorage(entity.initialState.data);
 
-  it("mob・落下しない種類・表示エンティティ・額縁の data を引き継ぎ、警告しない", () => {
+  it("mob・乗り物・落下アイテム・表示エンティティ・額縁の data を引き継ぎ、警告しない", () => {
     const { entities, frames, report } = collect([
       base("minecraft:pig", { data }), base("minecraft:minecart", { data }), base("minecraft:item_display", { data }),
+      base("minecraft:item", { data, Item: nbt.compound({ id: nbt.string("minecraft:stone"), count: nbt.int(1) }) }),
       base("minecraft:item_frame", { Facing: nbt.byte(1), data }),
     ]);
-    expect(entities.map(kept)).toEqual([data, data, data]);
+    expect(entities.map(kept)).toEqual([data, data, data, data]);
     expect(report.fields.filter(({ field }) => field === "data")).toEqual([]);
     // タグも名前もなくても、data を持つ額縁にはエンティティを付ける。
     expect(keepFrames({ frames, report }, []).map(kept)).toEqual([data]);
   });
 
   it("1.21.4 以前の data は、Java と同じく捨てる", () => {
-    const { entities, report } = collect([base("minecraft:pig", { data }), base("minecraft:item_display", { data })], 4189);
-    expect(entities.map(kept)).toEqual([undefined, undefined]);
+    const { entities, report } = collect([
+      base("minecraft:pig", { data }), base("minecraft:item_display", { data }),
+      base("minecraft:item", { data, Item: nbt.compound({ id: nbt.string("minecraft:stone"), count: nbt.int(1) }) }),
+    ], 4189);
+    expect(entities.map(kept)).toEqual([undefined, undefined, undefined]);
     expect(report.fields.filter(({ field }) => field === "data")).toEqual([]);
   });
 
@@ -459,5 +463,49 @@ describe("カスタム data (#1050)", () => {
     const { report } = collect([base("minecraft:painting", { variant: nbt.string("minecraft:kebab"), facing: nbt.byte(0), data })]);
     expect(report.fields).toMatchObject([{ type: "minecraft:painting", field: "data", reason: "Chunker に渡した絵画のカスタム data は引き継がれない" }]);
     expect(classifyReason("entity", report.fields[0]!.reason)?.code).toBe("ENTITY_CHUNKER_PAINTING_DATA");
+  });
+});
+
+describe("保存された落下アイテム (#1201)", () => {
+  const mappings: ItemMapping[] = ["apple", "clock", "stone"].map(id => ({ java: `minecraft:${id}`, bedrock: { id: `minecraft:${id}`, data: 0 } }) as unknown as ItemMapping);
+  const place = (snbt: string, dataVersion = 5023, items: ItemMapping[] = []) =>
+    collectPlacedEntities(world([base("minecraft:item", Object.fromEntries((parseSnbt(snbt) as NbtCompound).value))]), false, dataVersion, items);
+  const codes = (placed: ReturnType<typeof place>) => placed.report.fields.map(({ field, reason }) => [field, classifyReason("entity", reason)?.code]);
+
+  it("中身・Age・PickupDelay・所有者・速度・名前・タグを渡す", () => {
+    const { entities, report } = place('{UUID:[I;1,2,3,4],Health:5s,Age:-32768s,PickupDelay:32767s,NoGravity:1b,Motion:[0.5d,-0.25d,20d],Owner:[I;5,6,7,8],Thrower:[I;1,1,1,1],Tags:["a"],CustomName:"Name",Item:{id:"minecraft:clock",count:3,components:{"minecraft:custom_data":{k:1},"minecraft:custom_name":"Dial"}}}');
+    expect(report).toMatchObject({ scheduled: 1, skipped: [], fields: [] });
+    const [item] = entities, { components, ...stack } = item!.savedItem!.stack;
+    expect(item).toMatchObject({ type: "minecraft:item", uuid: "00000001-0000-0002-0000-000300000004", tags: ["a"], rot: { x: 10, y: 90 }, initialState: { name: { display: "Name" } } });
+    expect(stack).toEqual({ id: "minecraft:clock", amount: 3, name: "Dial" });
+    expect(nbtToPlain(deserializeStorage(components!))).toEqual({ "minecraft:custom_data": { k: 1 } });
+    // Java は 10 を超える速度の成分を 0 にして読み込む。
+    expect(item!.savedItem).toMatchObject({ fields: { age: -32768, pickupDelay: 32767, owner: [5, 6, 7, 8], thrower: [1, 1, 1, 1] }, motion: [0.5, -0.25, 0], noGravity: true });
+  });
+
+  it("1.20.4 以前の Count と tag を今の形で渡す", () => {
+    const { entities, report } = place(`{Item:{id:"minecraft:clock",Count:2b,tag:{k:1,display:{Name:'{"text":"Dial"}'}}}}`, 3700);
+    expect(report.fields).toEqual([]);
+    expect(entities[0]!.savedItem!.stack).toMatchObject({ id: "minecraft:clock", amount: 2, name: "Dial" });
+    expect(nbtToPlain(deserializeStorage(entities[0]!.savedItem!.stack.components!))).toEqual({ "minecraft:custom_data": { k: 1 } });
+  });
+
+  it("1.20.5〜1.21.3 の JSON の名前と数値の custom_model_data を今の形で渡す", () => {
+    const { entities } = place(`{Item:{id:"minecraft:clock",count:1,components:{"minecraft:custom_name":'{"text":"Dial"}',"minecraft:custom_model_data":7}}}`, 3839);
+    const { components, name } = entities[0]!.savedItem!.stack;
+    expect([name, nbtToPlain(deserializeStorage(components!))]).toEqual(["Dial", { "minecraft:custom_model_data": { floats: [7] } }]);
+  });
+
+  it("再現できない値を省いて報告し、アイテムがない個体と対応のない種類はスキップする", () => {
+    const partial = place('{Health:3s,Fire:20s,Invulnerable:1b,Item:{id:"minecraft:stone",count:1,components:{"minecraft:can_break":{blocks:"#minecraft:logs"},"minecraft:container":[],"minecraft:rarity":"epic","minecraft:max_stack_size":1}}}');
+    expect(partial.entities).toHaveLength(1);
+    expect(Object.fromEntries(codes(partial))).toMatchObject({
+      "Item.components.minecraft:can_break": "ENTITY_ITEM_ADVENTURE", "Item.components.minecraft:container": "ENTITY_ITEM_DATA",
+      Health: "ENTITY_ITEM_HEALTH", Fire: "ENTITY_FIELD_NOT_RESTORED",
+    });
+    expect(codes(partial)).toEqual(expect.arrayContaining([["Item", "ENTITY_ITEM_APPEARANCE"], ["Item", "ENTITY_ITEM_EFFECT"], ["Invulnerable", expect.any(String)]]));
+    const skipped = (placed: ReturnType<typeof place>) => [placed.entities.length, placed.report.skipped.map(({ reason }) => classifyReason("entity", reason)?.code)];
+    expect(skipped(place("{}"))).toEqual([0, ["ENTITY_ITEM_EMPTY"]]);
+    expect(skipped(place('{Item:{id:"minecraft:unknown_thing",count:1}}', 5023, mappings))).toEqual([0, ["ENTITY_ITEM_TYPE"]]);
   });
 });
