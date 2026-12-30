@@ -40,7 +40,7 @@ export type Action =
    */
   | { interact: { player: string; tag: string } }
   /**
-   * 試験プレイヤーが、ブロックの位置にある薄いもの（額縁など）を今の手持ちで右クリックする（play 専用、#1222）。face はその表の向き。
+   * 試験プレイヤーが、ブロックの位置にある薄いもの（額縁、ボタンなど）を今の手持ちで右クリックする（play 専用、#1222）。face はその表の向き。
    * Java は支えの面のすぐ手前を見て use once、BE は SimulatedPlayer.useItemInSlotOnBlock。届く距離へは先に play の run で動かしておく
    */
   | { useOn: { player: string; block: Vec3; face: Face } }

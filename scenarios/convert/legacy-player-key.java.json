@@ -1,0 +1,29 @@
+{
+  "java": "1.20.4",
+  "state": {
+    "scores": {
+      "t": {
+        "#key": 1,
+        "#first_key": 0,
+        "#sticks": 1,
+        "#other": 0,
+        "#presses": 2,
+        "#first_sticks": 1
+      }
+    },
+    "blocks": {
+      "5,-60,5": "minecraft:air",
+      "7,-60,5": "minecraft:gold_block"
+    },
+    "players": {
+      "Probe": {
+        "inventory": {
+          "minecraft:stick": 3
+        },
+        "level": 0,
+        "points": 0,
+        "spawn": null
+      }
+    }
+  }
+}
