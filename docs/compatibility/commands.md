@@ -209,7 +209,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `execute store … block` | [看板](#看板の文)と[容器の `Items`](#容器の中身)だけ | [看板](../findings/04-Script-API/1141-sign-text-nbt.md)、[容器](../findings/04-Script-API/889-container-nbt.md) |
 | `setblock`（中身を書かない容器） | 同じ状態の容器に置き直すと、Java は失敗して中身を残し、BE は失敗を返しつつ中身を空にする | [実測](../findings/04-Script-API/889-container-nbt.md) |
 | `damage` | 標準の種別の成否・量・無敵時間・難易度の補正・ノックバックは一致した。`generic`（種別の省略を含む）・`in_wall`・`cramming`・`dragon_breath`・`outside_border` は死亡メッセージが変わる（警告 `DP_DAMAGE_CAUSE`）。データパック独自の種別は行が失敗する（#1207） | [実測](../findings/05-コマンドの意味の違い/962-damage.md) |
-| `spectate` | 視点は、対象の目の位置と向きに毎 tick 合わせるカメラで近似する。成否・追従・解除の条件は一致した。クリーパーなどモブ固有の画面効果、プレイヤーの操作による観戦対象の切り替えは再現しない。牛など目の高さが違う種類がある（#801） | [実測](../findings/05-コマンドの意味の違い/1137-spectate.md) |
+| `spectate` | 視点は、対象の目の位置と向きに毎 tick 合わせるカメラで近似する。成否・追従・解除の条件は一致した。クリーパーなどモブ固有の画面効果、プレイヤーの操作による観戦対象の切り替えは再現しない。目の高さは Java の値を使う（小さい防具立てなどを除く。[実測](../findings/05-コマンドの意味の違い/801-eye-heights.md)） | [実測](../findings/05-コマンドの意味の違い/1137-spectate.md) |
 | `trigger`（プレイヤーの入力） | BE では `/je2be:trigger <名前>` と入力する（警告 `SCORE_TRIGGER_INPUT`） | [実測](../findings/04-Script-API/724-player-trigger-input.md) |
 | 大量の分岐 | 1 回の実行で分岐 10,000、命令 100,000、入れ子 128 を超えた処理と、1 tick で 4,000 ms（`load` は 5,000 ms）を超えた処理は止まる | [実測](../findings/08-性能/1242-branch-budget.md) |
 
