@@ -1,0 +1,358 @@
+{
+ "plain": {
+  "saved": "{id: \"minecraft:apple\", Count: 5b}",
+  "upgraded": "{count: 5, id: \"minecraft:apple\"}"
+ },
+ "model": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {CustomModelData: 12}}",
+  "upgraded": "{components: {\"minecraft:custom_model_data\": {floats: [12.0f]}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "own data": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {nested: {list: [1, 2], text: \"x\"}, key: 7s}}",
+  "upgraded": "{components: {\"minecraft:custom_data\": {nested: {text: \"x\", list: [1, 2]}, key: 7s}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "model, own data and damage": {
+  "saved": "{id: \"minecraft:iron_sword\", Count: 1b, tag: {CustomModelData: 3, Damage: 5, key: 7s}}",
+  "upgraded": "{components: {\"minecraft:custom_model_data\": {floats: [3.0f]}, \"minecraft:damage\": 5, \"minecraft:custom_data\": {key: 7s}}, count: 1, id: \"minecraft:iron_sword\"}"
+ },
+ "no damage": {
+  "saved": "{id: \"minecraft:shield\", Count: 1b, tag: {CustomModelData: 1, Damage: 0}}",
+  "upgraded": "{components: {\"minecraft:custom_model_data\": {floats: [1.0f]}}, count: 1, id: \"minecraft:shield\"}"
+ },
+ "unbreakable": {
+  "saved": "{id: \"minecraft:iron_sword\", Count: 1b, tag: {Damage: 0, Unbreakable: 1b}}",
+  "upgraded": "{components: {\"minecraft:unbreakable\": {}}, count: 1, id: \"minecraft:iron_sword\"}"
+ },
+ "hidden unbreakable": {
+  "saved": "{id: \"minecraft:iron_sword\", Count: 1b, tag: {Damage: 0, HideFlags: 4, Unbreakable: 1b}}",
+  "upgraded": "{components: {\"minecraft:unbreakable\": {}, \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:unbreakable\"]}}, count: 1, id: \"minecraft:iron_sword\"}"
+ },
+ "all hidden": {
+  "saved": "{id: \"minecraft:iron_pickaxe\", Count: 1b, tag: {Unbreakable: 1b, Damage: 0, HideFlags: 63, CanPlaceOn: [\"dirt\"], CanDestroy: [\"stone\"], Enchantments: [{lvl: 2s, id: \"minecraft:sharpness\"}]}}",
+  "upgraded": "{components: {\"minecraft:enchantments\": {\"minecraft:sharpness\": 2}, \"minecraft:unbreakable\": {}, \"minecraft:can_place_on\": {blocks: \"minecraft:dirt\"}, \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:enchantments\", \"minecraft:unbreakable\", \"minecraft:can_place_on\", \"minecraft:can_break\"]}, \"minecraft:can_break\": {blocks: \"minecraft:stone\"}}, count: 1, id: \"minecraft:iron_pickaxe\"}"
+ },
+ "additional hidden": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {HideFlags: 32}}",
+  "upgraded": "{count: 1, id: \"minecraft:stick\"}"
+ },
+ "attributes hidden": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {HideFlags: 2}}",
+  "upgraded": "{count: 1, id: \"minecraft:stick\"}"
+ },
+ "dye hidden": {
+  "saved": "{id: \"minecraft:leather_boots\", Count: 1b, tag: {Damage: 0, HideFlags: 64, display: {color: 255}}}",
+  "upgraded": "{components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:dyed_color\"]}, \"minecraft:dyed_color\": 255}, count: 1, id: \"minecraft:leather_boots\"}"
+ },
+ "every flag": {
+  "saved": "{id: \"minecraft:leather_boots\", Count: 1b, tag: {Damage: 0, HideFlags: 255}}",
+  "upgraded": "{components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:enchantments\", \"minecraft:dyed_color\"]}, \"minecraft:dyed_color\": 10511680}, count: 1, id: \"minecraft:leather_boots\"}"
+ },
+ "dyed": {
+  "saved": "{id: \"minecraft:leather_boots\", Count: 1b, tag: {Damage: 0, display: {color: 16711680}}}",
+  "upgraded": "{components: {\"minecraft:dyed_color\": 16711680}, count: 1, id: \"minecraft:leather_boots\"}"
+ },
+ "name and lore": {
+  "saved": "{id: \"minecraft:stick\", Count: 3b, tag: {display: {Lore: ['{\"text\":\"one\"}', '\"two\"'], Name: '{\"text\":\"Key\",\"color\":\"red\",\"italic\":false}'}}}",
+  "upgraded": "{components: {\"minecraft:lore\": [\"one\", \"two\"], \"minecraft:custom_name\": {color: \"red\", text: \"Key\", italic: 0b}}, count: 3, id: \"minecraft:stick\"}"
+ },
+ "plain name": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '\"Key\"'}}}",
+  "upgraded": "{components: {\"minecraft:custom_name\": \"Key\"}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "simple name object": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '{\"text\":\"Key\"}'}}}",
+  "upgraded": "{components: {\"minecraft:custom_name\": \"Key\"}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "name with parts": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '[{\"text\":\"A\",\"color\":\"red\"},{\"text\":\"B\",\"bold\":true}]'}}}",
+  "upgraded": "{components: {\"minecraft:custom_name\": {color: \"red\", extra: [{text: \"B\", bold: 1b}], text: \"A\"}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "enchantments": {
+  "saved": "{id: \"minecraft:iron_sword\", Count: 1b, tag: {Damage: 0, Enchantments: [{lvl: 3s, id: \"sharpness\"}, {lvl: 1s, id: \"minecraft:unbreaking\"}]}}",
+  "upgraded": "{components: {\"minecraft:enchantments\": {\"minecraft:sharpness\": 3, \"minecraft:unbreaking\": 1}}, count: 1, id: \"minecraft:iron_sword\"}"
+ },
+ "sweeping": {
+  "saved": "{id: \"minecraft:iron_sword\", Count: 1b, tag: {Damage: 0, Enchantments: [{lvl: 2s, id: \"minecraft:sweeping\"}]}}",
+  "upgraded": "{components: {\"minecraft:enchantments\": {\"minecraft:sweeping_edge\": 2}}, count: 1, id: \"minecraft:iron_sword\"}"
+ },
+ "glint": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {Enchantments: [{}]}}",
+  "upgraded": "{components: {\"minecraft:enchantment_glint_override\": 1b}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "stored enchantments": {
+  "saved": "{id: \"minecraft:enchanted_book\", Count: 1b, tag: {StoredEnchantments: [{lvl: 1s, id: \"minecraft:mending\"}]}}",
+  "upgraded": "{components: {\"minecraft:stored_enchantments\": {\"minecraft:mending\": 1}}, count: 1, id: \"minecraft:enchanted_book\"}"
+ },
+ "breakable blocks": {
+  "saved": "{id: \"minecraft:iron_pickaxe\", Count: 1b, tag: {Damage: 0, CanPlaceOn: [\"dirt\"], CanDestroy: [\"minecraft:stone\", \"oak_log[axis=x]\", \"#minecraft:logs\"]}}",
+  "upgraded": "{components: {\"minecraft:can_place_on\": {blocks: \"minecraft:dirt\"}, \"minecraft:can_break\": [{blocks: \"minecraft:stone\"}, {blocks: \"minecraft:oak_log\", state: {axis: \"x\"}}, {blocks: \"#minecraft:logs\"}]}, count: 1, id: \"minecraft:iron_pickaxe\"}"
+ },
+ "empty lists": {
+  "saved": "{id: \"minecraft:iron_pickaxe\", Count: 1b, tag: {Damage: 0, CanPlaceOn: [], CanDestroy: [], Enchantments: [], display: {Lore: []}}}",
+  "upgraded": "{components: {\"minecraft:enchantment_glint_override\": 1b}, count: 1, id: \"minecraft:iron_pickaxe\"}"
+ },
+ "written book": {
+  "saved": "{id: \"minecraft:written_book\", Count: 1b, tag: {generation: 1, pages: ['{\"text\":\"first\"}', '\"second\"'], title: \"Route\", author: \"Guide\", resolved: 1b}}",
+  "upgraded": "{components: {\"minecraft:written_book_content\": {generation: 1, pages: [{raw: \"first\"}, {raw: \"second\"}], author: \"Guide\", title: {raw: \"Route\"}, resolved: 1b}}, count: 1, id: \"minecraft:written_book\"}"
+ },
+ "writable book": {
+  "saved": "{id: \"minecraft:writable_book\", Count: 1b, tag: {pages: [\"first\", \"second\"]}}",
+  "upgraded": "{components: {\"minecraft:writable_book_content\": {pages: [{raw: \"first\"}, {raw: \"second\"}]}}, count: 1, id: \"minecraft:writable_book\"}"
+ },
+ "banner": {
+  "saved": "{id: \"minecraft:white_banner\", Count: 1b, tag: {BlockEntityTag: {Patterns: [{Pattern: \"mr\", Color: 5}], id: \"minecraft:banner\"}}}",
+  "upgraded": "{components: {\"minecraft:banner_patterns\": [{color: \"lime\", pattern: \"minecraft:rhombus\"}]}, count: 1, id: \"minecraft:white_banner\"}"
+ },
+ "potion": {
+  "saved": "{id: \"minecraft:splash_potion\", Count: 1b, tag: {Potion: \"minecraft:swiftness\", CustomPotionColor: 255}}",
+  "upgraded": "{components: {\"minecraft:potion_contents\": {potion: \"minecraft:swiftness\", custom_color: 255}}, count: 1, id: \"minecraft:splash_potion\"}"
+ },
+ "empty tag": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {}}",
+  "upgraded": "{count: 1, id: \"minecraft:stick\"}"
+ },
+ "repair cost": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {key: 1b, RepairCost: 3}}",
+  "upgraded": "{components: {\"minecraft:custom_data\": {key: 1b}, \"minecraft:repair_cost\": 3}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "renamed item": {
+  "saved": "{id: \"minecraft:scute\", Count: 1b, tag: {key: 1b}}",
+  "upgraded": "{components: {\"minecraft:custom_data\": {key: 1b}}, count: 1, id: \"minecraft:turtle_scute\"}"
+ },
+ "renamed chain": {
+  "saved": "{id: \"minecraft:chain\", Count: 2b}",
+  "upgraded": "{count: 2, id: \"minecraft:iron_chain\"}"
+ },
+ "attributes": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {AttributeModifiers: [{Slot: \"mainhand\", AttributeName: \"generic.attack_damage\", Operation: 0, UUID: [I; 1, 2, 3, 4], Amount: 4.0d, Name: \"x\"}]}}",
+  "upgraded": "{components: {\"minecraft:attribute_modifiers\": [{amount: 4.0d, id: \"minecraft:00000001-0000-0002-0000-000300000004\", slot: \"mainhand\", type: \"minecraft:attack_damage\", operation: \"add_value\"}]}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "textured head": {
+  "saved": "{id: \"minecraft:player_head\", Count: 1b, tag: {SkullOwner: {Properties: {textures: [{Value: \"e30=\"}]}, Id: [I; 1, 2, 3, 4]}}}",
+  "upgraded": "{components: {\"minecraft:profile\": {name: \"\", id: [I; 1, 2, 3, 4], properties: [{name: \"textures\", value: \"e30=\"}]}}, count: 1, id: \"minecraft:player_head\"}"
+ },
+ "trim": {
+  "saved": "{id: \"minecraft:iron_boots\", Count: 1b, tag: {Damage: 0, Trim: {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}}}",
+  "upgraded": "{components: {\"minecraft:trim\": {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}}, count: 1, id: \"minecraft:iron_boots\"}"
+ },
+ "bundle": {
+  "saved": "{id: \"minecraft:bundle\", Count: 1b, tag: {Items: [{id: \"minecraft:emerald\", Count: 4b, tag: {key: 1b}}]}}",
+  "upgraded": "{components: {\"minecraft:bundle_contents\": [{components: {\"minecraft:custom_data\": {key: 1b}}, count: 4, id: \"minecraft:emerald\"}]}, count: 1, id: \"minecraft:bundle\"}"
+ },
+ "block state": {
+  "saved": "{id: \"minecraft:oak_log\", Count: 1b, tag: {BlockStateTag: {axis: \"x\"}}}",
+  "upgraded": "{components: {\"minecraft:block_state\": {axis: \"x\"}}, count: 1, id: \"minecraft:oak_log\"}"
+ },
+ "entity tag": {
+  "saved": "{id: \"minecraft:item_frame\", Count: 1b, tag: {EntityTag: {Invisible: 1b, id: \"minecraft:item_frame\"}}}",
+  "upgraded": "{components: {\"minecraft:entity_data\": {Invisible: 1b, id: \"minecraft:item_frame\"}}, count: 1, id: \"minecraft:item_frame\"}"
+ },
+ "crossbow": {
+  "saved": "{id: \"minecraft:crossbow\", Count: 1b, tag: {Damage: 0, ChargedProjectiles: [{id: \"minecraft:arrow\", Count: 1b}], Charged: 1b}}",
+  "upgraded": "{components: {\"minecraft:charged_projectiles\": [{id: \"minecraft:arrow\"}]}, count: 1, id: \"minecraft:crossbow\"}"
+ },
+ "empty": {
+  "saved": "{id: \"minecraft:air\", Count: 1b}",
+  "upgraded": null
+ },
+ "enchantments hidden without any": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {HideFlags: 1}}",
+  "upgraded": "{components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:enchantments\"]}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "hidden glint": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {HideFlags: 1, Enchantments: [{}]}}",
+  "upgraded": "{components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:enchantments\"]}, \"minecraft:enchantment_glint_override\": 1b}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "dye hidden without one": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {HideFlags: 64}}",
+  "upgraded": "{components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:dyed_color\"]}, \"minecraft:dyed_color\": 10511680}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "adventure hidden without any": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {HideFlags: 28}}",
+  "upgraded": "{count: 1, id: \"minecraft:stick\"}"
+ },
+ "every flag and component": {
+  "saved": "{id: \"minecraft:leather_boots\", Count: 1b, tag: {Unbreakable: 1b, HideFlags: 127, Trim: {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}, Enchantments: [{lvl: 2s, id: \"protection\"}], display: {color: 255}, Damage: 0, CanPlaceOn: [\"dirt\"], CanDestroy: [\"stone\"]}}",
+  "upgraded": "{components: {\"minecraft:enchantments\": {\"minecraft:protection\": 2}, \"minecraft:unbreakable\": {}, \"minecraft:can_place_on\": {blocks: \"minecraft:dirt\"}, \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:enchantments\", \"minecraft:unbreakable\", \"minecraft:can_place_on\", \"minecraft:can_break\", \"minecraft:dyed_color\"]}, \"minecraft:can_break\": {blocks: \"minecraft:stone\"}, \"minecraft:trim\": {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}, \"minecraft:dyed_color\": 255}, count: 1, id: \"minecraft:leather_boots\"}"
+ },
+ "hidden stored enchantments": {
+  "saved": "{id: \"minecraft:enchanted_book\", Count: 1b, tag: {StoredEnchantments: [{lvl: 1s, id: \"minecraft:mending\"}], HideFlags: 32}}",
+  "upgraded": "{components: {\"minecraft:stored_enchantments\": {\"minecraft:mending\": 1}, \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:stored_enchantments\"]}}, count: 1, id: \"minecraft:enchanted_book\"}"
+ },
+ "hidden potion": {
+  "saved": "{id: \"minecraft:potion\", Count: 1b, tag: {HideFlags: 32, Potion: \"minecraft:swiftness\"}}",
+  "upgraded": "{components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:potion_contents\"]}, \"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}}, count: 1, id: \"minecraft:potion\"}"
+ },
+ "hidden potion and enchantments": {
+  "saved": "{id: \"minecraft:potion\", Count: 1b, tag: {HideFlags: 33, Potion: \"minecraft:swiftness\", Enchantments: [{lvl: 1s, id: \"sharpness\"}]}}",
+  "upgraded": "{components: {\"minecraft:enchantments\": {\"minecraft:sharpness\": 1}, \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:enchantments\", \"minecraft:potion_contents\"]}, \"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}}, count: 1, id: \"minecraft:potion\"}"
+ },
+ "hidden book": {
+  "saved": "{id: \"minecraft:written_book\", Count: 1b, tag: {pages: ['\"first\"'], title: \"Route\", HideFlags: 32, author: \"Guide\"}}",
+  "upgraded": "{components: {\"minecraft:written_book_content\": {pages: [{raw: \"first\"}], author: \"Guide\", title: {raw: \"Route\"}}, \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:written_book_content\"]}}, count: 1, id: \"minecraft:written_book\"}"
+ },
+ "hidden banner": {
+  "saved": "{id: \"minecraft:white_banner\", Count: 1b, tag: {HideFlags: 32, BlockEntityTag: {Patterns: [{Pattern: \"mr\", Color: 5}]}}}",
+  "upgraded": "{components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:banner_patterns\"]}, \"minecraft:banner_patterns\": [{color: \"lime\", pattern: \"minecraft:rhombus\"}]}, count: 1, id: \"minecraft:white_banner\"}"
+ },
+ "hidden bundle": {
+  "saved": "{id: \"minecraft:bundle\", Count: 1b, tag: {HideFlags: 32, Items: [{id: \"minecraft:emerald\", Count: 4b}]}}",
+  "upgraded": "{components: {\"minecraft:bundle_contents\": [{count: 4, id: \"minecraft:emerald\"}], \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:bundle_contents\"]}}, count: 1, id: \"minecraft:bundle\"}"
+ },
+ "hidden block state": {
+  "saved": "{id: \"minecraft:oak_log\", Count: 1b, tag: {HideFlags: 32, BlockStateTag: {axis: \"x\"}}}",
+  "upgraded": "{components: {\"minecraft:block_state\": {axis: \"x\"}, \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:block_state\"]}}, count: 1, id: \"minecraft:oak_log\"}"
+ },
+ "potion effects": {
+  "saved": "{id: \"minecraft:potion\", Count: 1b, tag: {custom_potion_effects: [{duration: 100, amplifier: 1b, id: \"minecraft:speed\"}]}}",
+  "upgraded": "{components: {\"minecraft:potion_contents\": {custom_effects: [{duration: 100, show_icon: 1b, amplifier: 1b, id: \"minecraft:speed\"}]}}, count: 1, id: \"minecraft:potion\"}"
+ },
+ "enchantment levels": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {Enchantments: [{lvl: 0s, id: \"sharpness\"}, {lvl: 300s, id: \"unbreaking\"}, {lvl: -1s, id: \"mending\"}]}}",
+  "upgraded": "{components: {\"minecraft:enchantments\": {\"minecraft:unbreaking\": 255}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "enchantment level 0": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {Enchantments: [{lvl: 0s, id: \"sharpness\"}]}}",
+  "upgraded": "{components: {\"minecraft:enchantment_glint_override\": 1b}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "name with events": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '{\"text\":\"K\",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/say x\"},\"hoverEvent\":{\"action\":\"show_text\",\"contents\":{\"text\":\"h\"}}}'}}}",
+  "upgraded": "{components: {\"minecraft:custom_name\": {click_event: {action: \"run_command\", command: \"/say x\"}, text: \"K\", hover_event: {action: \"show_text\", value: \"h\"}}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "translated name": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '{\"translate\":\"item.x\",\"with\":[\"a\",{\"text\":\"b\"}]}'}}}",
+  "upgraded": "{components: {\"minecraft:custom_name\": {with: [\"a\", \"b\"], translate: \"item.x\"}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "name with a font": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '{\"text\":\"K\",\"font\":\"minecraft:uniform\",\"color\":\"#FF00aa\"}'}}}",
+  "upgraded": "{components: {\"minecraft:custom_name\": {color: \"#FF00AA\", text: \"K\", font: \"minecraft:uniform\"}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "empty name": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '\"\"'}}}",
+  "upgraded": "{components: {\"minecraft:custom_name\": \"\"}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "name that is no text": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: \"Key\"}}}",
+  "upgraded": "{count: 1, id: \"minecraft:stick\"}"
+ },
+ "lore with styles": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Lore: ['{\"text\":\"a\",\"color\":\"gray\",\"italic\":false}', '{\"text\":\"\",\"extra\":[{\"text\":\"b\"},\"c\"]}', '\"\"']}}}",
+  "upgraded": "{components: {\"minecraft:lore\": [{color: \"gray\", text: \"a\", italic: 0b}, {extra: [\"b\", \"c\"], text: \"\"}, \"\"]}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "false and zero": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {Unbreakable: 0b, RepairCost: 0, CustomModelData: 0, Damage: 0, HideFlags: 0}}",
+  "upgraded": "{components: {\"minecraft:custom_model_data\": {floats: [0.0f]}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "damaged stick": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {Damage: 4}}",
+  "upgraded": "{components: {\"minecraft:damage\": 4}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "model above float": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {CustomModelData: 16777217}}",
+  "upgraded": "{components: {\"minecraft:custom_model_data\": {floats: [1.6777216E7f]}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "no attributes": {
+  "saved": "{id: \"minecraft:iron_sword\", Count: 1b, tag: {Damage: 0, AttributeModifiers: []}}",
+  "upgraded": "{components: {\"minecraft:attribute_modifiers\": []}, count: 1, id: \"minecraft:iron_sword\"}"
+ },
+ "big count": {
+  "saved": "{id: \"minecraft:stick\", Count: 127b}",
+  "upgraded": "{count: 1, id: \"minecraft:stick\"}"
+ },
+ "no items": {
+  "saved": "{id: \"minecraft:air\", Count: 0b}",
+  "upgraded": null
+ },
+ "empty bundle": {
+  "saved": "{id: \"minecraft:bundle\", Count: 1b, tag: {Items: []}}",
+  "upgraded": "{count: 1, id: \"minecraft:bundle\"}"
+ },
+ "map": {
+  "saved": "{id: \"minecraft:filled_map\", Count: 1b, tag: {map: 3}}",
+  "upgraded": "{components: {\"minecraft:map_id\": 3}, count: 1, id: \"minecraft:filled_map\"}"
+ },
+ "own map key": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {map: 3}}",
+  "upgraded": "{components: {\"minecraft:custom_data\": {map: 3}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "named head": {
+  "saved": "{id: \"minecraft:player_head\", Count: 1b, tag: {SkullOwner: {Properties: {textures: [{Value: \"e30=\", Signature: \"c2ln\"}]}, Id: [I; 1, 2, 3, 4], Name: \"Head\"}, display: {Name: '{\"text\":\"Head\"}'}}}",
+  "upgraded": "{components: {\"minecraft:custom_name\": \"Head\", \"minecraft:profile\": {name: \"Head\", id: [I; 1, 2, 3, 4], properties: [{signature: \"c2ln\", name: \"textures\", value: \"e30=\"}]}}, count: 1, id: \"minecraft:player_head\"}"
+ },
+ "head without an id": {
+  "saved": "{id: \"minecraft:player_head\", Count: 1b, tag: {SkullOwner: {Properties: {textures: [{Value: \"e30=\"}]}}}}",
+  "upgraded": "{components: {\"minecraft:profile\": {name: \"\", properties: [{name: \"textures\", value: \"e30=\"}]}}, count: 1, id: \"minecraft:player_head\"}"
+ },
+ "own block state on a stick": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {BlockStateTag: {level: 3}}}",
+  "upgraded": "{components: {\"minecraft:block_state\": {level: \"3\"}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "fireworks": {
+  "saved": "{id: \"minecraft:firework_rocket\", Count: 1b, tag: {Fireworks: {Flight: 2b}}}",
+  "upgraded": "{components: {\"minecraft:fireworks\": {flight_duration: 2b}}, count: 1, id: \"minecraft:firework_rocket\"}"
+ },
+ "sharp own keys": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {Potion: \"minecraft:water\", Items: [{id: \"minecraft:stone\", Count: 1b}], pages: [\"x\"]}}",
+  "upgraded": "{components: {\"minecraft:custom_data\": {pages: [\"x\"], Potion: \"minecraft:water\", Items: [{count: 1, id: \"minecraft:stone\"}]}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "trim hidden": {
+  "saved": "{id: \"minecraft:iron_boots\", Count: 1b, tag: {Damage: 0, HideFlags: 128, Trim: {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}}}",
+  "upgraded": "{components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:trim\"]}, \"minecraft:trim\": {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}}, count: 1, id: \"minecraft:iron_boots\"}"
+ },
+ "hidden map": {
+  "saved": "{id: \"minecraft:filled_map\", Count: 1b, tag: {HideFlags: 32, map: 3}}",
+  "upgraded": "{components: {\"minecraft:map_id\": 3, \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:map_id\"]}}, count: 1, id: \"minecraft:filled_map\"}"
+ },
+ "keys of other items": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {generation: 1, CustomPotionColor: 3, author: \"a\", SkullOwner: \"x\", filtered_title: \"f\", LodestoneTracked: 1b, instrument: \"i\", title: \"t\", custom_potion_effects: [], effects: [], Charged: 1b, Recipes: [], resolved: 1b}}",
+  "upgraded": "{components: {\"minecraft:custom_data\": {generation: 1, CustomPotionColor: 3, author: \"a\", SkullOwner: \"x\", filtered_title: \"f\", LodestoneTracked: 1b, instrument: \"i\", title: \"t\", custom_potion_effects: [], effects: [], Charged: 1b, Recipes: [], resolved: 1b}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "potion effect fields": {
+  "saved": "{id: \"minecraft:potion\", Count: 1b, tag: {custom_potion_effects: [{duration: 100, amplifier: 0b, ambient: 1b, id: \"minecraft:speed\", show_particles: 0b}, {duration: 20, show_icon: 0b, id: \"minecraft:haste\"}]}}",
+  "upgraded": "{components: {\"minecraft:potion_contents\": {custom_effects: [{duration: 100, show_icon: 0b, ambient: 1b, id: \"minecraft:speed\", show_particles: 0b}, {duration: 20, show_icon: 0b, id: \"minecraft:haste\"}]}}, count: 1, id: \"minecraft:potion\"}"
+ },
+ "loose name": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '{text:\"Key\"}'}}}",
+  "upgraded": "{count: 1, id: \"minecraft:stick\"}"
+ },
+ "lore that is no text": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Lore: [\"Key\", '\"b\"']}}}",
+  "upgraded": "{components: {\"minecraft:lore\": [\"b\"]}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "page that is no text": {
+  "saved": "{id: \"minecraft:written_book\", Count: 1b, tag: {title: \"T\", author: \"A\", pages: [\"plain\", '{\"text\":\"a\",\"color\":\"red\"}']}}",
+  "upgraded": "{components: {\"minecraft:written_book_content\": {pages: [{raw: \"plain\"}, {raw: {color: \"red\", text: \"a\"}}], author: \"A\", title: {raw: \"T\"}}}, count: 1, id: \"minecraft:written_book\"}"
+ },
+ "stored enchantments without a level": {
+  "saved": "{id: \"minecraft:enchanted_book\", Count: 1b, tag: {StoredEnchantments: [{lvl: 0s, id: \"mending\"}]}}",
+  "upgraded": "{count: 1, id: \"minecraft:enchanted_book\"}"
+ },
+ "block states of other types": {
+  "saved": "{id: \"minecraft:oak_log\", Count: 1b, tag: {BlockStateTag: {text: \"x\", level: 3s, lit: 1b, open: 0b}}}",
+  "upgraded": "{components: {\"minecraft:block_state\": {level: \"3\", lit: \"true\", text: \"x\", open: \"false\"}}, count: 1, id: \"minecraft:oak_log\"}"
+ },
+ "own trim fields": {
+  "saved": "{id: \"minecraft:iron_boots\", Count: 1b, tag: {Damage: 0, Trim: {material: \"gold\", pattern: \"coast\"}}}",
+  "upgraded": "{components: {\"minecraft:trim\": {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}}, count: 1, id: \"minecraft:iron_boots\"}"
+ },
+ "trim on a stick": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {Trim: {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}}}",
+  "upgraded": "{components: {\"minecraft:trim\": {material: \"minecraft:gold\", pattern: \"minecraft:coast\"}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "id without a namespace": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b}",
+  "upgraded": "{count: 1, id: \"minecraft:stick\"}"
+ },
+ "negative color": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {color: -1}}}",
+  "upgraded": "{components: {\"minecraft:dyed_color\": -1}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "own display key": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {color: 3, own: 1b}}}",
+  "upgraded": "{components: {\"minecraft:custom_data\": {display: {own: 1b}}, \"minecraft:dyed_color\": 3}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "head on a stick with an own key": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {SkullOwner: {Id: [I; 1, 2, 3, 4]}, key: 1b}}",
+  "upgraded": "{components: {\"minecraft:custom_data\": {SkullOwner: {Id: [I; 1, 2, 3, 4]}, key: 1b}}, count: 1, id: \"minecraft:stick\"}"
+ }
+}
