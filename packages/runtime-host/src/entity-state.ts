@@ -143,6 +143,9 @@ const dying = new Set<string>();
 export const markDying = (entity: Entity): void => { if (entity.typeId !== "minecraft:player") dying.add(entity.id); };
 export const isDying = (id: string): boolean => dying.size > 0 && dying.has(id);
 
+/** Damage to the mob is then cancelled by the listener below. */
+export const writeInvulnerable = (entity: Entity, invulnerable: boolean): void => entity.setDynamicProperty(invulnerableProperty, invulnerable || undefined);
+
 /** `Owner` and `Age` come first because they can be refused, and no mob refuses both. */
 export function applyStateFields(entity: Entity, {owner, thrower, pickupDelay: delay, age, invulnerable, health}: EntityFieldUpdate): void {
   if (owner !== undefined) writeOwner(entity, owner);
@@ -154,7 +157,7 @@ export function applyStateFields(entity: Entity, {owner, thrower, pickupDelay: d
     }
     if (delay !== undefined) setPickupDelay(entity, delay);
   }
-  if (invulnerable !== undefined) entity.setDynamicProperty(invulnerableProperty, invulnerable || undefined);
+  if (invulnerable !== undefined) writeInvulnerable(entity, invulnerable);
   const component = health === undefined ? undefined : healthOf(entity);
   if (component) {
     const value = health === null ? component.effectiveMax : Math.max(component.effectiveMin, Math.min(component.effectiveMax, health!));

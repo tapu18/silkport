@@ -48,7 +48,7 @@ const functionVersionUpgrade: Rule = {
 type UnsupportedInitialKey = { [K in keyof typeof initialEntityKeys]: typeof initialEntityKeys[K] extends "unsupported" ? K : never }[keyof typeof initialEntityKeys];
 /** 保存エンティティ・召喚の初期状態（core の initialEntityKeys）で再現しないキーの日本語名。NoAI は歩くモブの一部（core の noAiTypes）だけ再現する（#1179、#1295）。キーを足すと型で落ちる。 */
 const UNSUPPORTED_INITIAL_KEYS: Record<UnsupportedInitialKey | "NoAI", string> = {
-  Invulnerable: "ダメージを受けない設定", DeathLootTable: "倒したときのドロップ（ルートテーブル）", Marker: "防具立てのマーカー化（当たり判定なし）",
+  DeathLootTable: "倒したときのドロップ（ルートテーブル）", Marker: "防具立てのマーカー化（当たり判定なし）",
   Silent: "音を出さない設定", NoAI: "この種類の AI の停止", active_effects: "ステータス効果", Small: "防具立ての小型化", ShowArms: "防具立ての腕の表示",
   NoBasePlate: "防具立ての台座の非表示", CustomNameVisible: "名前の常時表示", Pose: "防具立てのポーズ",
 };
@@ -58,6 +58,7 @@ const initialStateRules: Rule[] = [
   { code: "ENTITY_HEALTH_INVALID", pattern: /^Health: expected a finite positive health/, message: "体力（Health）が 0 以下か数でなく、BE では初期化できない" },
   { code: "ENTITY_ARMOR_STAND_ONLY", pattern: /^(Invisible|NoGravity): implemented for armor stands only$/, summary: "透明化（Invisible）・重力の無効化（NoGravity）は防具立てでだけ再現し、ほかの種類では再現しない", message: (m) => `${m[1] === "Invisible" ? "透明化" : "重力の無効化"}（${m[1]}）は防具立てでだけ再現し、この種類では再現しない` },
   { code: "ENTITY_STATE_INVALID", pattern: /^(\w+): expected an integer boolean$/, summary: "真偽値のキーの値が整数でなく、再現しない", message: (m) => `${m[1]} の値が整数の真偽値でなく、再現しない`, remedy: "Java 側で値を 0b または 1b にする" },
+  { code: "ENTITY_INVULNERABLE", pattern: /^Invulnerable: Bedrock (?:breaks armor stands|has no cancelable)/, message: "ダメージを受けない設定（Invulnerable）は mob でだけ再現し、防具立て・乗り物・アイテムなどでは再現しない。BE では攻撃や爆発で壊れることがある", remedy: "防具立てはプレイヤーをアドベンチャーモードにすると殴っても壊れない。爆発は近くで起こさない" },
   { code: "ENTITY_AGE", pattern: /^Age: Bedrock cannot give this type an age$/, message: "成長までの時間（Age）はこの種類の BE のモブに設定できず、引き継がない" },
   { code: "ENTITY_NAME", pattern: /^(CustomName: |unsupported entity NBT: CustomName )/, message: "名前（CustomName）の一部を再現できない" },
   {
