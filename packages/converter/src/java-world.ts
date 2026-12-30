@@ -205,6 +205,17 @@ export class JavaWorld {
     return undefined;
   }
 
+  /** 保存済みのカスタムボスバー（ID → 保存値、#657）。Java 26.x の専用ファイルを優先し、旧版では level.dat 内の保存値を読む。 */
+  bossbars(): { source: string; entries: ReadonlyMap<string, NbtTag> } | undefined {
+    const file = "data/minecraft/custom_boss_events.dat";
+    const modern = join(this.dir, file);
+    const [source, bars] = existsSync(modern) ? [file, child(readGzipNbt(modern), "data")]
+      : ["level.dat Data.CustomBossEvents", child(child(readGzipNbt(join(this.dir, "level.dat")), "Data"), "CustomBossEvents")];
+    if (!bars) return undefined;
+    if (bars.type !== "compound") throw new Error(`${source} が compound ではない`);
+    return { source, entries: bars.value };
+  }
+
   private scoreboardRoot(): NbtCompound | undefined {
     const modern = join(this.dir, "data", "minecraft", "scoreboard.dat");
     const legacy = join(this.dir, "data", "scoreboard.dat");

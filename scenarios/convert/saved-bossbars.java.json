@@ -1,0 +1,26 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "value": {
+        "#same_plain_name": 0,
+        "#plain_value": 0,
+        "#plain_max": -3,
+        "#other_name": 1,
+        "#same_style": 0,
+        "#add_existing": 0,
+        "#same_name": 0,
+        "#same_color": 0,
+        "#saved_max": 40,
+        "#same_visible": 0,
+        "#plain_visible": 1,
+        "#changed": 8,
+        "#list": 2,
+        "#saved_value": 7,
+        "#setup": -3,
+        "#change": 1,
+        "#saved_visible": 0
+      }
+    }
+  }
+}

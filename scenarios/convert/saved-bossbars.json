@@ -1,0 +1,198 @@
+{
+  "description": "custom_boss_events.dat に保存されたカスタムボスバーを、変換後のランタイムが初期状態として引き継ぐ。値・最大値・表示の有無を照会し、同じ色・区切り・名前の設定が「変化なし」で失敗することを確かめる（#657）",
+  "setup": [
+    "scoreboard objectives add value dummy",
+    "bossbar add m2:saved {\"text\":\"Saved\",\"color\":\"red\"}",
+    "bossbar set m2:saved max 40",
+    "bossbar set m2:saved value 7",
+    "bossbar set m2:saved color purple",
+    "bossbar set m2:saved style notched_12",
+    "bossbar set m2:saved visible false",
+    "bossbar add m2:plain \"plain\"",
+    "execute store result bossbar m2:plain max run scoreboard players set #setup value -3"
+  ],
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "execute store result score #list value run bossbar list",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #saved_value value run bossbar get m2:saved value"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #saved_max value run bossbar get m2:saved max"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #saved_visible value run bossbar get m2:saved visible"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #plain_value value run bossbar get m2:plain value"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #plain_max value run bossbar get m2:plain max"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #plain_visible value run bossbar get m2:plain visible"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #same_color value run bossbar set m2:saved color purple"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #same_style value run bossbar set m2:saved style notched_12"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            11
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #same_name value run bossbar set m2:saved name {\"text\":\"Saved\",\"color\":\"red\"}"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            12
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #same_visible value run bossbar set m2:saved visible false"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            13
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #same_plain_name value run bossbar set m2:plain name {\"text\":\"plain\"}"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            14
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #other_name value run bossbar set m2:saved name \"Saved\""
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            15
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #add_existing value run bossbar add m2:saved \"again\""
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            16
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #change value run bossbar set m2:saved value 8"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            17
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #changed value run bossbar get m2:saved value"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 2 -60 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "value"
+    ]
+  },
+  "requiredObservations": [
+    "scores.value"
+  ],
+  "chainRoute": "runtime"
+}
