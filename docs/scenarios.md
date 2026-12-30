@@ -34,7 +34,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
 - `ticks`：tick を進める。Java は `/tick freeze` の状態から `/tick step` で決定的に進む。BE は実時間で待つ（止められない）。
 - `input: {player, command}`：`players` の試験プレイヤーが入力するコマンド（#724）。`play` 専用。Java は `execute store success storage je2be_scenario:input ok byte 1 as <player> at @s run <command>` で実行して成否を取り、BE は変換後の入口（`trigger` は `/je2be:trigger`）をプレイヤー本人の `Entity.runCommand` で実行し、`successCount` が 1 以上なら成功とする。GameTest の `chat` ではコマンドが実行されないため。`observe.inputs: true` で各入力の成否を実行順に `inputs.<番号>` として比べる。プレイヤーの権限レベルとチャット UI は確かめない（#421）。例は `convert/trigger-input`
 - `interact: {player, tag}`：`players` の試験プレイヤーが、タグで1体に決まるエンティティを今の手持ちで右クリックする（#1182）。`play` 専用。Java は Carpet の偽プレイヤーがエンティティの位置から 0.5 上を見て `use once`、BE は GameTest の `interactWithEntity` で行う。届く位置へは先に `run` の `tp` で動かす。結果はスコアやプレイヤーの所持品で観測する。例は `tier3/copper-golem-held-item`
-- `useOn: {player, block, face}`：`players` の試験プレイヤーが、ブロックの位置にある薄いもの（額縁など）を今の手持ちで右クリックする（#1222）。`play` 専用。`face` は表の向き（床に置いた額縁なら `up`）。Java は支えの面のすぐ手前を見て `use once`、BE は GameTest の `useItemInSlotOnBlock` で行う。BE は続けて使うと受け付けないので、間を 10 tick 以上空ける。例は `convert/item-frame-puzzle`
+- `useOn: {player, block, face}`：`players` の試験プレイヤーが、ブロックの位置にある薄いもの（額縁、ボタンなど）を今の手持ちで右クリックする（#1222）。`play` 専用。`face` は表の向き（床に置いた額縁なら `up`）。Java は支えの面のすぐ手前を見て `use once`、BE は GameTest の `useItemInSlotOnBlock` で行う。BE は続けて使うと受け付けないので、間を 10 tick 以上空ける。例は `convert/item-frame-puzzle`
 - `drop: {player}`：`players` の試験プレイヤーが、手に持った 1 スタックを捨てるキーで投げる（#1796）。`play` 専用。Java は Carpet の `dropStack once`（次の tick に投げる）、BE は GameTest の `dropSelectedItem` で行う。例は `convert/item-thrower`
 - `restart: true`：Java を保存・停止して同じワールドを再起動し、再び tick を停止する。起動から停止までには tick が進み得るため、境界時刻の期待値には使わない。`bedrockPending` か `bedrockRuntime: "actions"` の `actions` 専用（BE の扱いは下の `bedrockRuntime: "actions"` を参照）。
 - `observe`：比べる対象。スコアは目的変数ごと、ブロックは範囲、エンティティは指定のタグのどれかを持つものを「種類 タグ一覧」ごとに数える。
@@ -51,7 +51,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
   - `tick` コマンドのない 1.20.2 以前では、`ticks` は実時間で進む
   - 1.20.2 の Carpet では、偽プレイヤーをセレクタの `name=` で選べない
   - 改名されたブロック（1.20.3 の `grass` → `short_grass`、1.21.9 の `chain` → `iron_chain`）は、記録には元の名前を残し、BE と比べるときに今の名前へ直す。エンティティの種類の改名は直さない
-  - `bedrockRuntime` とは併用できない。`players` は、Carpet を固定した版（1.20.2・1.20.4・1.20.5・1.21.1。`packages/bridge/src/scenario/legacy-carpet.json`）だけで使える（#1630）。旧版の Carpet は初回の実行時に取得する。例は `convert/macro-lines-players-1-20-4`。ボタンで操作する検証用マップにも入れない
+  - `bedrockRuntime` とは併用できない。`players` は、Carpet を固定した版（1.20.2・1.20.4・1.20.5・1.21.1。`packages/bridge/src/scenario/legacy-carpet.json`）だけで使える（#1630）。旧版の Carpet は初回の実行時に取得する。例は `convert/macro-lines-players-1-20-4` と `convert/legacy-player-key`（旧形式の `tag` の所持品とボタン）。ボタンで操作する検証用マップにも入れない
   - 例は `tier3/legacy-item-key`（旧形式のアイテムと有効パックのブロック）と `convert/renamed-block-1-20-4`
 - `knownDiffs`：調査済みの差分と理由。ここにない差分はテストの失敗になる。差分がなくなったら消す（残っていると失敗になる）。理由には受け持ちの Issue 番号を添える。storage の入れ子の compound は、その下のキー（`storage.probe:result.values.align_xyz`）を書くとキーごとに分けて比べ、書いていないキーの差分は失敗のまま残る（#584）。
 
@@ -161,7 +161,7 @@ JE2BE_JAVA_VERSION=1.20.6 JE2BE_RECORD=1 npx vitest run --config vitest.servers.
 
 ### 試験プレイヤーとワールドのスポーン（#358）
 
-`players: ["Probe"]` を指定すると Java は固定版 Carpet の偽プレイヤー、BE は GameTest の試験プレイヤーを生成する。位置は 8.5 -59 8.5。Java の setup 前、BE の setup/play 前に生成し、GameTest が自動設定する個人リスポーン地点は API で解除する。旧版は、Carpet を固定した 1.20.2・1.20.4・1.20.5 だけで使える（#1630、#1667）。Vanilla/Carpet の同値性比較には使わない。
+`players: ["Probe"]` を指定すると Java は固定版 Carpet の偽プレイヤー、BE は GameTest の試験プレイヤーを生成する。位置は 8.5 -59 8.5。Java の setup 前、BE の setup/play 前に生成し、GameTest が自動設定する個人リスポーン地点は API で解除する。旧版は、Carpet を固定した 1.20.2・1.20.4・1.20.5・1.21.1 だけで使える（#1630、#1667、#1089）。Vanilla/Carpet の同値性比較には使わない。
 
 `bedrockRuntime: "actions"` でも `players` を使える。BE は試験プレイヤーの生成・初期位置への移動完了後に操作を開始する。
 

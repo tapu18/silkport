@@ -5,6 +5,7 @@ import { isRaised } from "./above-plates.ts";
 import { dimensionOf } from "./dimension.ts";
 import { isDying } from "./entity-state.ts";
 import { bedrockDimension } from "./native.ts";
+import { isMovingType, isPistonPart, movingPart } from "./moving-pistons.ts";
 import { isDisplayRider } from "./passengers.ts";
 import { currentId } from "./replaced-entities.ts";
 
@@ -14,7 +15,11 @@ import { currentId } from "./replaced-entities.ts";
 export function blockIs(block: Block | undefined, {id, states, except}: BedrockBlockCheck): boolean | undefined {
   // Bedrock takes granite for stone (#1500).
   if (block && sharesId(id) && block.typeId !== id) return false;
-  return block && block.matches(id, states) && !(except && block.matches(id, except));
+  if (!block) return;
+  const found = block.matches(id, states) && !(except && block.matches(id, except));
+  // Java shows the head of a piston that goes out, and the base of one that comes back, as a `moving_piston` (#1473).
+  if (found) return !isPistonPart(id) || !movingPart(block);
+  return isMovingType(id) && !!movingPart(block);
 }
 
 export interface DirectReads {
