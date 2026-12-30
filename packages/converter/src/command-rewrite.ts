@@ -1,6 +1,7 @@
 import { assessEntityNbt } from "@je2be/core";
 import type { LecternStructures } from "./lectern-structures.ts";
 import { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
+import { signTextsInChunk } from "./sign-texts.ts";
 import { containerLocksInChunk, type ContainerLockIssue } from "./container-locks.ts";
 import { movesFacings, rememberedTypes, savedFacings, testedFacings } from "./remembered-blocks.ts";
 import { loadBlocksInChunk, powersLoadBlock, type LoadBlockIssue } from "./load-blocks.ts";
@@ -45,7 +46,7 @@ import {
   setIrTextFormat,
   type LoadBlockTable,
   signClickKey,
-  type SignClickTable,
+  type SignClickTable, type SignTextTable,
   type NbtCompound,
   type ParseOptions,
   type RecipeTable, type RememberedBlocks, type RewriteContext,
@@ -418,7 +419,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   omittedFunctions?: ReadonlySet<string>;
   /** The entities of the world and its structures, with their tags. */
   savedEntities?: () => Iterable<TaggedEntity>;
-}): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks; pendingTicks: PendingTick[] } {
+}): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; signTexts: SignTextTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks; pendingTicks: PendingTick[] } {
   const world = new JavaWorld(javaDir);
   const dataVersion = world.dataVersion();
   const grammar = worldRewriteContext(res, dataVersion, mappings);
@@ -455,6 +456,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   const blocks: CommandBlockInfo[] = [];
   const comparators: Comparator[] = [];
   const signClicks: SignClickTable = [];
+  const signTexts: SignTextTable = [];
   const signReports: SignClickReport[] = [];
   const containerLocks: ContainerLockTable = [];
   const lockIssues: ContainerLockIssue[] = [];
@@ -476,6 +478,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       itemRestores.push(...placedItemsInChunk(chunk, dimension, dataVersion, placedItems, mappings ?? ctx?.mappings));
       savedBlocksInChunk(chunk, dimension, savedBlocks, ctx?.blockDefaults);
       if (blockMappings) pendingTicks.push(...savedTicksInChunk(chunk, dimension, blockMappings, ctx?.blockDefaults));
+      signTexts.push(...signTextsInChunk(chunk, dimension, ctx, dataVersion, ctx?.blockDefaults));
       const locks = containerLocksInChunk(chunk, dimension, ctx, dataVersion, ctx?.blockDefaults);
       containerLocks.push(...locks.table);
       lockIssues.push(...locks.issues);
@@ -677,5 +680,5 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     chains: groups.map((group, index) => ({ blocks: group.blocks, decision: chains[index]!, ...(repeatOrder.has(index) ? { order: repeatOrder.get(index)! } : {}) })),
   });
   hazards.push(...inputOrder.hazards);
-  return { report: { textFormat, counts, commandBlocks, chains, hazards, ...(signReports.length ? { signs: signReports } : {}), ...(lockIssues.length ? { containerLocks: lockIssues } : {}), ...(loadIssues.length ? { loadBlocks: loadIssues } : {}) }, executorLines, runtimeChains, signClicks, containerLocks, ...(remembered && {remembered}), loadBlocks, placedItems, itemRestores, savedBlocks, pendingTicks };
+  return { report: { textFormat, counts, commandBlocks, chains, hazards, ...(signReports.length ? { signs: signReports } : {}), ...(lockIssues.length ? { containerLocks: lockIssues } : {}), ...(loadIssues.length ? { loadBlocks: loadIssues } : {}) }, executorLines, runtimeChains, signClicks, signTexts, containerLocks, ...(remembered && {remembered}), loadBlocks, placedItems, itemRestores, savedBlocks, pendingTicks };
 }

@@ -14,7 +14,7 @@ export { copyNbt } from "./runtime/nbt-mutation.ts";
 export { prepareSignPlacement } from "./features/text/prepare-sign.ts";
 export { prepareBlockPlacement } from "./features/block_nbt/prepare-placement.ts";
 export { containerId } from "./features/block_nbt/placement.ts";
-export { literalItemsRejection, blockItemValueRejection, entityItemValueRejection, blockItemWarnings, blockNbtForm, functionBlockArgumentRejection, blockNbtNeedsWritablePhase, blockStepRejection, isBlockDataStep } from "./features/block_nbt/capability.ts";
+export { literalItemsRejection, blockItemValueRejection, entityItemValueRejection, blockItemWarnings, signTextWarnings, blockNbtForm, functionBlockArgumentRejection, blockNbtNeedsWritablePhase, blockStepRejection, isBlockDataStep } from "./features/block_nbt/capability.ts";
 export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
 export { vineCandidates, vineGrowth, vinePart } from "./features/block/vine.ts";
 export { facings, loadedFacing, losesFacing, lostFacingFilter, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
@@ -22,6 +22,7 @@ export { comparedMovingBlock, movingBlockStates, movingBlockStructures, prepareM
 export { movingBlockKey, type MovingBlockTable } from "./features/block_nbt/moving-piston-keys.ts";
 export { alsoMatched, sharesId } from "./features/block/shared-ids.ts";
 export { lostStateWarnings, prepareBlockPredicates } from "./features/block/predicate.ts";
+export { blankSign, loadSign, signFace, signSideNbt, signSides, type KeptSign, type SignTextTable } from "./features/block_nbt/sign.ts";
 export { compileSignClicks, signFacing, signOpFeaturesDataVersion } from "./features/text/sign-click.ts";
 export { containerLockKey, lockFamily, lockRejection, lockTest, normalizeLock, type ContainerLock, type ContainerLockTable } from "./features/block_nbt/lock.ts";
 export { bedrockTemplate, structureName, templateMirror, templateRotation, type LoadBlock, type LoadBlockTable } from "./features/block_nbt/load-block.ts";

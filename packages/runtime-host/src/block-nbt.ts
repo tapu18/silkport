@@ -1,7 +1,7 @@
 import type { Block, Container, ItemStack } from "@minecraft/server";
 import {
   child, copyNbt, equalNbt, nbt, nbtOrigin,
-  type BlockNbtRead, type ContainerPlacement, type ExecutionHost, type ExecutionResult, type ItemBlocks, type NbtCompound, type NbtTag, type Position, type TextFormat,
+  type BlockNbtRead, type ContainerPlacement, type ExecutionHost, type ExecutionResult, type ItemBlocks, type NbtCompound, type NbtTag, type Position, type SignLineResolver, type TextFormat,
 } from "@je2be/core/host";
 import { stackEditor } from "./stack-edit.ts";
 import { containerLock, isComparableLock, setContainerLock } from "./container-locks.ts";
@@ -10,6 +10,7 @@ import { bedrockDimension } from "./native.ts";
 import { editLoadBlock, loadBlockRoot, loadBlockType } from "./load-blocks.ts";
 import { awaitsLoot, forgetSavedLoot } from "./saved-loot.ts";
 import { isMovingBlock, movingPistonRoot, UnreadableMovingBlock } from "./moving-pistons.ts";
+import { editSign, signRoot } from "./sign-nbt.ts";
 import { potItem, potType, UnreadablePot } from "./decorated-pot.ts";
 import { bookshelfItems, bookshelfType, writtenBookContent } from "./bookshelf.ts";
 
@@ -45,7 +46,7 @@ function javaSlots(block: Block): Slots | undefined {
 const numeric = (tag: NbtTag | undefined): number | undefined =>
   tag && (typeof tag.value === "number" || typeof tag.value === "bigint") ? Math.trunc(Number(tag.value)) : undefined;
 
-/** Sign wax is the only writable block NBT besides container items. */
+/** Sign wax, which needs no other data of the sign. Every other path goes through `edit` below. */
 export const blockNbtStore: NonNullable<ExecutionHost["blockNbtStore"]> = (dimension, position, path) => {
   const block = at(dimension, position);
   if (!block) return fail("block NBT store target is not loaded");
@@ -98,7 +99,7 @@ export function blockNbt(itemIds: ReadonlyMap<string, string>) {
     if (!books && !sign && !slots && !pot && !withoutItems.has(block.typeId)) return;
     const root = nbt.compound({});
     if (position) for (const [axis, key] of ["x", "y", "z"].entries()) root.value.set(key, nbt.int(position[axis]!));
-    if (sign) root.value.set("is_waxed", nbt.byte(Number(sign.isWaxed)));
+    if (sign) for (const [key, value] of signRoot(block, sign).value) root.value.set(key, value);
     if (books) root.value.set("Items", nbt.list("compound", books));
     if (pot) {
       const stack = potItem(block);
@@ -118,9 +119,11 @@ export function blockNbt(itemIds: ReadonlyMap<string, string>) {
     return root;
   }
 
-  function edit(dimension: string, position: Position, change: (root: NbtCompound) => ExecutionResult, format: TextFormat, blocks?: ItemBlocks): ExecutionResult {
+  function edit(dimension: string, position: Position, change: (root: NbtCompound) => ExecutionResult, format: TextFormat, blocks?: ItemBlocks, resolve?: SignLineResolver): ExecutionResult {
     const block = at(dimension, position);
     if (block?.typeId === loadBlockType) return editLoadBlock(block, change);
+    const sign = block?.getComponent("minecraft:sign");
+    if (block && sign) return editSign(block, sign, position, change, resolve);
     const slots = block && javaSlots(block);
     if (!slots) return fail("the target block is not loaded or exposes no single container to the Script API");
     const root = virtual(block, position, true)!;

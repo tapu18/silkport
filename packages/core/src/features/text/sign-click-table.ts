@@ -1,7 +1,12 @@
 // Shared by the converter and the game bundle. No parser or rewriter imports.
 
 /** One converter-validated line command: serialized IR and its terminal native delegate. */
-export interface SignClickLine { command: string; native?: string }
+export interface SignClickLine {
+  command: string;
+  native?: string;
+  /** Which of the four lines has the click, so that a command that writes this line can take it away (#1141). */
+  line?: number;
+}
 
 /** Clicks of one sign. `id` is the BE block type that must still be at the position. */
 export interface SignClicks {

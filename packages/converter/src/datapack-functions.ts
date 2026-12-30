@@ -1,5 +1,5 @@
 import {
-  blockItemValueRejection, blockItemWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternJavaVersion, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
+  blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternJavaVersion, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
   type ArgumentValue, type CommandIR,
 } from "@je2be/core";
 import type { FunctionCall, NativeLine, PackReader } from "./datapack-collection.ts";
@@ -243,6 +243,7 @@ function collectTerminal({ rewrite, grammar, nativeContext, collection: { diagno
   const loot = lootCommandTable(terminal);
   if (loot !== undefined) lootSites.push({...site, id: loot, ...(command?.name === "data" && {block: true})});
   for (const error of [...itemCommandWarnings(terminal), ...blockItemWarnings(terminal)]) diagnostics.push({...site, reason: approximationReason("item", error), error});
+  for (const error of signTextWarnings(terminal)) diagnostics.push({...site, reason: "sign text approximated", error});
   if (["scoreboard", "summon", "gamerule", "bossbar", "spectate", "attribute", "damage", "data"].includes(command?.name ?? "")) {
     const warnings = runtimeFamilies.flatMap(family => family.assess({status: "parsed", ir: terminal}).warnings)
       // `data` lines report only the mannequin approximations here; their other differences have their own checks (#1053).

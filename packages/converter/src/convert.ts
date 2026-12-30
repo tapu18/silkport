@@ -9,7 +9,7 @@ import { LecternStructures } from "./lectern-structures.ts";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, lowInteractionEyes, minedBlockTable, movingBlockStates, potionRules, RuntimeState, serializeStorage, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type LoadBlockTable, type SignClickTable, type TemplateContents } from "@je2be/core";
+import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, lowInteractionEyes, minedBlockTable, movingBlockStates, potionRules, signRules, RuntimeState, serializeStorage, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
 import { writePendingTicks, type PendingTick } from "./bedrock-db.ts";
@@ -262,6 +262,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     let commands: CommandRewriteReport | undefined;
     let runtimeChains: Record<string, RuntimeChain> | undefined;
     let signClicks: SignClickTable = [];
+    let signTexts: SignTextTable = [];
     let containerLocks: ContainerLockTable = [];
     let remembered: RememberedBlocks | undefined;
     let loadBlocks: LoadBlockTable = [];
@@ -285,6 +286,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         datapacks.report.diagnostics.push(...prepared.executorLines);
         runtimeChains = prepared.runtimeChains;
         signClicks = prepared.signClicks;
+        signTexts = prepared.signTexts;
         containerLocks = prepared.containerLocks;
         remembered = prepared.remembered;
         placedItems = prepared.placedItems;
@@ -353,9 +355,9 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(resources.models && {resources: resources.models}),
         objectives, entities, datapacks: datapackData, storageData: JSON.stringify(storageEntries), nativeCommands: datapacks.nativeCommands,
         ...(runtimeChains && {chains: runtimeChains}), items, lecterns, ...(blockStates && {blockStates}), ...(datapacks.macroBlocks && {macroBlocks: datapacks.macroBlocks}), ...(remembered && {rememberedBlocks: remembered}), movingBlocks, minedBlocks,
-        signClicks, savedForceload: forceload.areas, bossbars, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
+        signClicks, signTexts, savedForceload: forceload.areas, bossbars, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
         ...(loadBlocks.length && {loads: {loadBlocks, structureTemplates, ...(templateContents.length && {templateContents})}}),
-        ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), potionRules: potionRules(version), ...(savedLoot && {loot: savedLoot}),
+        ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), potionRules: potionRules(version), signRules: signRules(version), ...(savedLoot && {loot: savedLoot}),
       });
       displayCommands = displayWarnings.commands;
       resourceIssues = displayWarnings.resources;
