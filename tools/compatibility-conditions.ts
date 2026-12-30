@@ -159,6 +159,7 @@ const entryLoss: Record<LootEntryName, string[]> = {
   item: ["items without one Bedrock item fail the command"], empty: [], group: [], alternatives: [], sequence: [],
   loot_table: ["vanilla tables are not shipped; naming one fails the command"],
 };
+const randomEnchantments = "drawn as in Java; an enchantment Bedrock does not allow on the item is then left out with a warning, and those of data packs are not candidates";
 const functionLoss: Record<LootFunctionName, string[]> = {
   set_count: ["number providers other than constant, uniform and binomial"],
   set_components: [itemValues, "removing components the item has by default"],
@@ -167,11 +168,13 @@ const functionLoss: Record<LootFunctionName, string[]> = {
   set_nbt: [itemValues, "unmapped vanilla keys are left out with a warning"],
   set_written_book_pages: [itemValues, "long pages may be split to fit Bedrock"],
   set_enchantments: ["Java enchantments outside Bedrock's item, level and combination limits are approximated with a warning"],
+  enchant_randomly: [randomEnchantments], enchant_with_levels: [randomEnchantments],
   set_damage: ["only constant and uniform providers; uses Bedrock maximum durability"],
   set_custom_model_data: ["comparison data only; resource-pack appearance is not transferred"],
   apply_bonus: [], explosion_decay: [], enchanted_count_increase: [],
 };
 const lootSource = "only the loot source of /loot; blocks, mobs, fishing and chests keep Bedrock's own tables";
+const enchantTests = "packages/bridge/src/loot-enchant.data.test.ts; packages/runtime-host/src/item-command.servers.test.ts";
 const lootScenario = "scenarios/datapack/loot.json", lootTest = bedrockScenarioTest;
 
 /** Ledger verdicts of the loot entries and functions `loot … loot` evaluates (#894). */
@@ -180,6 +183,10 @@ export function lootVerdicts(root: string, java: string, bedrock: string): {entr
   verifyBedrockScenarioTest(root);
   const verdict = (name: string, loss: string[]): [string, Verdict] => {
     // set_nbt left the game with 1.20.5, so the scenario, recorded on the fixed version, cannot hold it.
+    if (name === "enchant_randomly" || name === "enchant_with_levels") return [`minecraft:${name}`, {
+      method: "runtime", implementation: "partial", loss: [...loss, lootSource], issue: 1040,
+      evidence: { confidence: "measured", source: enchantTests, scope: `Java ${java} / BDS ${bedrock}: every item matches Java's for the same random numbers; other items and options unverified` },
+    }];
     if (name !== "set_nbt" && !scenario.includes(`"minecraft:${name}"`)) throw new Error(`${lootScenario} does not use ${name}`);
     return [`minecraft:${name}`, {
       method: "runtime", implementation: "partial", loss: [...loss, lootSource], issue: ["set_written_book_pages", "set_enchantments", "set_damage", "set_custom_model_data", "apply_bonus", "explosion_decay", "enchanted_count_increase"].includes(name) ? 1012 : 894,
