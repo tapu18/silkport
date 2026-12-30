@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { rewriteCommand, type RewriteContext } from "@je2be/core";
+import { bedrockEntityType, rewriteCommand, type RewriteContext } from "@je2be/core";
 import { rowKey, unknown, type Family, type Row, type Verdict } from "./compatibility-inventory.ts";
 
 export interface LedgerServerVersions {
@@ -22,6 +22,10 @@ export const REGISTRY_EVIDENCE_TESTS = {
     path: "packages/runtime-host/src/marker.servers.test.ts",
     marker: "preserves marker NBT and identities",
   },
+  mannequin: {
+    path: "packages/bridge/src/mannequin-convert.servers.test.ts",
+    marker: "converts saved, ordinary and macro mannequins",
+  },
   soundParticles: {
     path: "packages/bridge/src/sound-particles.servers.test.ts",
     marker: "checks every distinct mapped ID",
@@ -29,16 +33,36 @@ export const REGISTRY_EVIDENCE_TESTS = {
 } as const satisfies Record<string, EvidenceTestRef>;
 
 const particleLoss = ["particle options (including color where applicable)", "delta", "speed", "count", "force", "viewers"];
-const customEntities = new Set(["marker", "interaction", "mannequin", "text_display", "item_display", "block_display"].map(id => "minecraft:" + id));
+
+/** Entities replaced with an entity of the converter's own pack. The vanilla ID probe of the rewrite test skips them. */
+const dedicatedEntities: Record<string, { issue: number; source: string; scope: string }> = {
+  marker: { issue: 500, source: REGISTRY_EVIDENCE_TESTS.marker.path, scope: "dedicated entity, typed data and UUID survive restart; client rendering unverified" },
+  mannequin: { issue: 182, source: REGISTRY_EVIDENCE_TESTS.mannequin.path,
+    scope: "dedicated entity; saved, summoned and macro-summoned ones are selected by type, updated by data and kept over a restart; poses other than standing and crouching are approximated" },
+  interaction: { issue: 182, source: "scenarios/convert/interaction-data.json",
+    scope: "dedicated entity; custom data of saved and macro-summoned ones matches Java before and after a restart; client rendering unverified" },
+  ...Object.fromEntries(["block_display", "item_display", "text_display"].map(id => [id, { issue: 182,
+    source: "scenarios/convert/display-summon.json; scenarios/convert/display-placed.json",
+    scope: "dedicated entity; data get on summoned and saved ones matches Java; client rendering unverified" }])),
+  ...Object.fromEntries(["item_frame", "glow_item_frame"].map(id => [id, { issue: 1222,
+    source: "scenarios/datapack/summon-frames.json; scenarios/datapack/saved-frames.json",
+    scope: "summoned frames, and saved frames that commands can select (#1416), are a block with a dedicated entity; player-placed frames stay blocks without selection; client rendering unverified" }])),
+};
 
 export function readServerVersions(file: string): LedgerServerVersions {
   return JSON.parse(readFileSync(file, "utf8")) as LedgerServerVersions;
 }
 
+/** Scenarios behind the dedicated entities. BDS compares a scenario only while it has `bedrockRuntime`. */
+function dedicatedScenarios(): EvidenceTestRef[] {
+  return Object.values(dedicatedEntities).flatMap(({ source }) => source.split("; ")).filter(path => path.startsWith("scenarios/"))
+    .map(path => ({ path, marker: '"bedrockRuntime"' }));
+}
+
 /** Verify that the real-server tests backing registry evidence still exist and retain the expected checks. */
 export function verifyRegistryEvidenceTests(
   root: string,
-  tests: readonly EvidenceTestRef[] = Object.values(REGISTRY_EVIDENCE_TESTS),
+  tests: readonly EvidenceTestRef[] = [...Object.values(REGISTRY_EVIDENCE_TESTS), ...dedicatedScenarios()],
 ): void {
   for (const { path, marker } of tests) {
     const file = join(root, path);
@@ -74,9 +98,11 @@ export function registryVerdict(
       },
     };
   }
-  if (family === "entity" && id === "minecraft:marker") {
-    return {method: "asset", implementation: "partial", loss: null, issue: 500,
-      evidence: {confidence: "measured", source: REGISTRY_EVIDENCE_TESTS.marker.path, scope: `${versionTag}: dedicated entity, typed data and UUID survive restart; client rendering unverified`}};
+  if (family === "entity" && bedrockEntityType(id)?.startsWith("je2be:")) {
+    const dedicated = dedicatedEntities[id.slice("minecraft:".length)];
+    if (!dedicated) throw new Error(`Name the evidence of the dedicated entity of ${id}`);
+    return { method: "asset", implementation: "partial", loss: null, issue: dedicated.issue,
+      evidence: { confidence: "measured", source: dedicated.source, scope: `${versionTag}: ${dedicated.scope}` } };
   }
   if (family === "entity" || family === "effect") {
     const probe = family === "entity" ? `execute if entity @e[type=${id}]` : `effect give @e[type=pig] ${id} 20`;
@@ -88,12 +114,6 @@ export function registryVerdict(
       return {
         method: "rewrite", implementation: "partial", loss: null, issue: 72,
         evidence: { confidence: "measured", source: REGISTRY_EVIDENCE_TESTS.rewrite.path, scope: `${versionTag}: ${detail}` },
-      };
-    }
-    if (family === "entity" && customEntities.has(id)) {
-      return {
-        method: "asset", implementation: "planned", loss: null, issue: null,
-        evidence: { confidence: "estimated", source: "docs/design.md §5.8", scope: "Custom entity candidate; behavior and data migration unverified" },
       };
     }
     const value = unknown(REGISTRY_EVIDENCE_TESTS.rewrite.path, 72);
