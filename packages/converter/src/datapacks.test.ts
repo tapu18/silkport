@@ -982,6 +982,21 @@ it("reports runtime scoreboard alias loss at its function line without omitting 
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
+it("reports what BE cannot show of a styled objective name, and nothing for named colors (#787)", () => {
+  const lines = ['scoreboard objectives add a dummy {"text":"A","color":"gold","bold":true}',
+    'scoreboard objectives add b dummy {"text":"B","color":"#ff5454"}', 'scoreboard objectives add c dummy {"text":"C","underlined":true}'];
+  const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}]]);
+  try {
+    const result = collectDatapacks(world, {mappings, blocksJson: ""});
+    expect(result.packs[0]!.functions["demo:a"]).toHaveLength(3);
+    expect(result.report.diagnostics).toEqual([
+      {pack: "one", path: "data/demo/function/a.mcfunction:2", reason: "score display approximated", command: lines[1], error: expect.stringContaining("#ff5454")},
+      {pack: "one", path: "data/demo/function/a.mcfunction:3", reason: "score display approximated", command: lines[2], error: expect.stringContaining("下線")},
+    ]);
+    expect(classifyReason("datapack", result.report.diagnostics[0]!.reason)).toMatchObject({code: "DP_SCORE_DISPLAY"});
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
 it("reports where a boss bar is added as an approximated display, in fixed and macro lines (#949)", () => {
   const lines = ['bossbar add demo:bar "bar"', "bossbar set demo:bar value 3", '$bossbar add demo:$(id) "bar"'];
   const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}]]);
