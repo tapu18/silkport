@@ -9,7 +9,7 @@ import { rewriteRuntimeNative, type RuntimeBlockTable } from "../command/runtime
 import { blockItemWarnings } from "../features/block_nbt/capability.ts";
 import { prepareFallingBlocks } from "../features/entity/special-summon.ts";
 import { itemCommandRejection } from "../features/item/command.ts";
-import { lecternJavaVersion, lecternPlacement } from "../features/lectern/placement.ts";
+import { lecternPlacement } from "../features/lectern/placement.ts";
 import { lootCommandRejection } from "../features/loot/command.ts";
 import { macroRecipes, type RecipeTable } from "../features/recipe/rewrite.ts";
 import type { MappingLookup } from "../mappings/mappings.ts";
@@ -187,7 +187,7 @@ function lineRejection(ir: CommandIR, profile: HostProfile, options: MacroLineOp
   if (loot) return {kind: "lootCommand", error: loot};
   if (!blocks || !line.command || ["return", "function"].includes(line.command.name) || terminalRoute(line).kind !== "world") return;
   // An instantiated line is not in the table of delegated lines: only the runtime's own rewrite can delegate it (#452).
-  const lectern = lecternPlacement(line.command);
+  const lectern = lecternPlacement(line.command, irTextFormat(ir));
   if (lectern && !("reason" in lectern)) return;
   const native = rewriteRuntimeNative(line.command, line.source, blocks, recipes);
   if (native.status === "invalid") return {kind: "native", error: native.message};
