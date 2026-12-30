@@ -786,6 +786,19 @@ it("既定から変えられたワールドボーダーを、ディメンショ�
   expect(collectWarnings(empty)).toEqual([]);
 });
 
+it("移した保存済みボスバーの近似と、移せない登録プレイヤー・読めない保存値を報告する (#657)", () => {
+  const source = "level.dat Data.CustomBossEvents";
+  const report: ConvertReport = { ...empty, bossbars: { source, restored: [{ id: "a:b", players: 0 }, { id: "a:c", players: 2 }], errors: [{ id: "a:d", reason: "invalid bossbar Name" }] } };
+  const warnings = collectWarnings(report);
+  expect(warnings.map(w => [w.code, w.severity, w.where, w.what])).toEqual([
+    ["WORLD_BOSSBAR_DISPLAY", "caution", source, "ボスバー a:b"], ["WORLD_BOSSBAR_DISPLAY", "caution", source, "ボスバー a:c"],
+    ["WORLD_BOSSBAR_PLAYERS", "caution", source, "ボスバー a:c の登録プレイヤー 2 人"], ["WORLD_BOSSBAR_UNREADABLE", "action", source, "ボスバー a:d"],
+  ]);
+  const markdown = renderMarkdownReport(report, warnings, ctx);
+  for (const { code } of warnings) expect(markdown).toContain(code);
+  expect(markdown).toContain("保存済みのボスバー 2 本を初期化パックに入れた");
+});
+
 describe("見た目の区分（#1798）", () => {
   const field = (x: number, name: string, reason: string) => ({ type: "minecraft:item_display", dimension: "minecraft:overworld", uuid: `u${x}`, pos: { x, y: 64, z: 0 }, field: name, reason });
   const line = (n: number, reason: string, command: string, error?: string, effectOnly?: { command: "particle" | "playsound"; id: string }) =>

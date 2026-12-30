@@ -106,7 +106,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setRecipeResults(data.recipeResults ?? [], new Map(data.itemIds));
   setLoadBlockRegistry(new LoadBlockRegistry(data.loadBlocks ?? [], data.structureTemplates ?? [], storedLoadBlocks(), properties.set));
   setTemplateContents(data.templateContents ?? [], storedTemplateLoads(), properties.set);
-  initialize(data.objectives, data.entities, storage, data.savedForceload).then(state => {
+  initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars).then(state => {
     // Like Java, a tag naming an unloaded function is skipped; the rest of the world still starts (#630).
     const loadStart = Date.now();
     const {skippedTags} = loadDatapacks(state, datapacks);

@@ -37,7 +37,7 @@ function common(reading: Reading) {
     maxBlockModifications: reading.gameRules.maxBlockModifications,
     settings: { Time: settings.Time, rainLevel: settings.rainLevel, lightningLevel: settings.lightningLevel, spawn: reading.settings.raisedSpawn?.y },
     border: Object.values(reading.worldBorders as Reading[]).filter(({ centerX }) => centerX).map(({ centerX, centerZ, lerpTarget, lerpTime }) => ({ centerX, centerZ, lerpTarget, moving: lerpTime > 0 })),
-    forcedChunks: reading.forcedChunks, storage: reading.storage, datapacks: reading.datapacks,
+    forcedChunks: reading.forcedChunks, storage: reading.storage, bossbars: { bars: reading.bossbars.bars, restored: reading.bossbars.report.restored, errors: reading.bossbars.report.errors }, datapacks: reading.datapacks,
     commandBlocks: mapValues(reading.commandBlocks, ({ customName: _text, ...block }: Reading) => block),
     savedBlocks: reading.savedBlocks, ticks: reading.ticks, loadBlocks: reading.loadBlocks,
     // Scale moves the sheep, and from 1.21.2 on the stand of the test does not take the chestplate.
@@ -70,6 +70,9 @@ describe("worlds that Java saved (#1786)", () => {
     expect(versions.filter(version => !existsSync(recordedZip(version)))).toEqual([]);
   });
   const base = common(read(latest));
+  it("reads the saved boss bar with the values that the commands set (#657)", () => {
+    expect(base.bossbars).toEqual({ bars: { "w:bar": { Name: "Bar", Value: 20, Max: 50, Visible: 0, Color: "red", Overlay: "notched_6", Players: [] } }, restored: [{ id: "w:bar", players: 0 }], errors: [] });
+  });
   it.each(versions)("reads the world of %s as that of the latest version", version => {
     const known = gaps.filter(({ until }) => versions.indexOf(version) <= versions.indexOf(until)).flatMap(gap => gap.differences);
     expect(differences(common(read(version)), base).sort()).toEqual(known.sort());

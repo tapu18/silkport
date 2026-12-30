@@ -19,6 +19,7 @@ export const loadBlocks: InitPackData["loadBlocks"];
 export const structureTemplates: InitPackData["structureTemplates"];
 export const templateContents: InitPackData["templateContents"];
 export const savedForceload: InitPackData["savedForceload"];
+export const bossbars: InitPackData["bossbars"];
 export const maxBlockModifications: InitPackData["maxBlockModifications"];
 export const itemListArrays: InitPackData["itemListArrays"];
 export const bundlesListOne: InitPackData["bundlesListOne"];

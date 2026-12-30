@@ -22,6 +22,7 @@ import { collectDatapacks } from "./datapacks.ts";
 import type { DisplayCommandWarning } from "./display-pack.ts";
 import { configureOutputWorld, initScriptModule, writeInitPack } from "./init-pack-writer.ts";
 import { collectInitialGameRules, type InitialGameRulesReport } from "./initial-game-rules.ts";
+import { collectInitialBossbars, type SavedBossbarReport } from "./initial-bossbars.ts";
 import type { RaisedSpawn } from "./initial-spawn.ts";
 import { collectInitialWorldSettings, type DifficultyLockWarning } from "./initial-world-settings.ts";
 import { assertMappingNotices, writeMappingNotices } from "./license-notices.ts";
@@ -82,6 +83,8 @@ export interface ConvertReport {
     /** scoreboard.dat に保存されたチーム。BE ワールドには移さない（#642） */
     teams?: SavedTeam[] };
   storage: { entries: number; errors: { source: string; reason: string }[] };
+  /** 保存済みのカスタムボスバー（#657）。1 本もなければ省く */
+  bossbars?: SavedBossbarReport;
   gameRules?: InitialGameRulesReport;
   difficultyLock?: DifficultyLockWarning;
   /** 固体ブロックの中にあり、Java で立つ高さに上げた初期スポーン（#1766） */
@@ -239,6 +242,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
   const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications } = collectInitialGameRules(source);
   const initial = collectInitialWorldSettings(source.dir);
   const { storageEntries, storageErrors } = collectInitialStorage(source);
+  const { bossbars, report: bossbarReport } = collectInitialBossbars(source);
   const version = source.dataVersion();
   // エンティティが terrain region から専用 region に移ったのは Java 1.17。
   const legacy = version === undefined || version < 2724;
@@ -349,7 +353,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(resources.models && {resources: resources.models}),
         objectives, entities, datapacks: datapackData, storageData: JSON.stringify(storageEntries), nativeCommands: datapacks.nativeCommands,
         ...(runtimeChains && {chains: runtimeChains}), items, lecterns, ...(blockStates && {blockStates}), ...(datapacks.macroBlocks && {macroBlocks: datapacks.macroBlocks}), ...(remembered && {rememberedBlocks: remembered}), movingBlocks, minedBlocks,
-        signClicks, savedForceload: forceload.areas, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
+        signClicks, savedForceload: forceload.areas, bossbars, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
         ...(loadBlocks.length && {loads: {loadBlocks, structureTemplates, ...(templateContents.length && {templateContents})}}),
         ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), potionRules: potionRules(version), ...(savedLoot && {loot: savedLoot}),
       });
@@ -369,6 +373,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       ...(initial.raisedSpawn && { raisedSpawn: initial.raisedSpawn }),
       ...(initial.worldBorders.length ? { worldBorders: initial.worldBorders } : {}),
       storage: { entries: storageEntries.length, errors: storageErrors },
+      ...(bossbarReport && { bossbars: bossbarReport }),
       scores: { objectives: objectives.length, participants: objectives.reduce((n, o) => n + o.scores.length, 0)
         + entities.reduce((n, e) => n + e.scores.length, 0), skipped, ...(unsupported.length ? { unsupported } : {}), ...(triggers.length ? { triggers } : {}), ...(teams.length ? { teams } : {}) },
       entities: placed.report,

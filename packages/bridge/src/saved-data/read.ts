@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import AdmZip from "adm-zip";
-import { blockAt, blockEntities, child, commandBlocksInChunk, MappingLookup, nbtToPlain, parseSnbt, readNbt, RegionFile, type MappingTables, type NbtCompound, type NbtTag } from "@je2be/core";
+import { blockAt, blockEntities, child, commandBlocksInChunk, deserializeStorage, MappingLookup, nbtToPlain, parseSnbt, readNbt, RegionFile, type MappingTables, type NbtCompound, type NbtTag } from "@je2be/core";
 import {
-  analyzeWorldConversion, collectInitialGameRules, collectInitialStorage, collectInitialWorldSettings, collectPlacedEntities, containerLocksInChunk, decompress, emptyPlacedItemReport, JavaWorld, loadBlockDefaults,
+  analyzeWorldConversion, collectInitialBossbars, collectInitialGameRules, collectInitialStorage, collectInitialWorldSettings, collectPlacedEntities, containerLocksInChunk, decompress, emptyPlacedItemReport, JavaWorld, loadBlockDefaults,
   loadBlocksInChunk, placedItemsInChunk, readJavaValidationContext, savedBlocksInChunk, savedTicksInChunk, type RewriteResources, type SavedBlocks,
 } from "@je2be/converter";
 import { paths } from "../paths.ts";
@@ -75,6 +75,7 @@ export function readings(directory: string): Record<string, unknown> {
     worldBorders: () => keyed(world.worldBorders(), one => one.dimension ?? "all"),
     forcedChunks: () => Object.fromEntries([...world.forcedChunks()].map(([dimension, list]) => [dimension, list.map(({ x, z }) => `${x},${z}`).sort()])),
     storage: () => ({ values: Object.fromEntries([...world.storage()].map(([id, value]) => [id, nbtToPlain(value)]).sort()), errors: collectInitialStorage(world).storageErrors }),
+    bossbars: () => { const { bossbars, report } = collectInitialBossbars(world); return { bars: Object.fromEntries(bossbars.map(([id, bar]) => [id, nbtToPlain(deserializeStorage(bar))])), report }; },
     generated: () => world.generatedStructures(),
     datapacks: () => readJavaValidationContext(directory).datapacks.length,
     commandBlocks: () => keyed(inChunks(chunk => commandBlocksInChunk(chunk, "minecraft:overworld", known)), placeOf),

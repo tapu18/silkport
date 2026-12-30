@@ -8,7 +8,7 @@ import {
   GENERATED_STRUCTURE_RULES, HAZARD_RULES, ITEM_CONTAINER_LOCK, ITEM_RULES, LOAD_BLOCK_RULES, omittedRule,
   recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_UNSUPPORTED,
   SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
-  WORLD_BORDER_UNSUPPORTED, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_RAISED,
+  WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_RAISED,
   WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
@@ -172,6 +172,14 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   for (const { dimension, source, size, centerX, centerZ, lerpTarget, lerpTime } of report.worldBorders ?? []) {
     const moving = lerpTime > 0 && lerpTarget !== size ? `、直径 ${lerpTarget} へ変化中` : "";
     add("world_setting", "action", source, "", `${dimension ?? "全ディメンション"} のワールドボーダー（直径 ${size}、中心 (${centerX}, ${centerZ})${moving}）`, WORLD_BORDER_UNSUPPORTED);
+  }
+  if (report.bossbars) {
+    const { source, restored, errors } = report.bossbars;
+    for (const { id, players } of restored) {
+      add("world_setting", "caution", source, "", `ボスバー ${id}`, WORLD_BOSSBAR_DISPLAY);
+      if (players) add("world_setting", "caution", source, "", `ボスバー ${id} の登録プレイヤー ${players} 人`, WORLD_BOSSBAR_PLAYERS);
+    }
+    for (const { id, reason } of errors) add("world_setting", "action", source, reason, id && `ボスバー ${id}`, WORLD_BOSSBAR_UNREADABLE);
   }
   for (const s of report.storage.errors) add("storage", "action", `storage ${s.source}`, s.reason);
   for (const { dimension, regionFiles, entityFiles } of report.customDimensions ?? []) {
