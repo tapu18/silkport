@@ -295,7 +295,7 @@ describe("Markdown のレポート", () => {
       "Java コマンドを解析できない: 不明なコマンドかサブコマンド 'playsound'",
       "看板の配置を変換できない: BE に対応するブロック状態がない（unknown）",
       "書見台の本の設置には has_book=true と非通電の状態が必要",
-      "本入り書見台の変換は Java 26.3 のコマンドに対応",
+      "本入り書見台の変換は Java 1.20.5 以降のコマンドに対応",
     ];
     const chain = { head: at(0), blocks: reasons.map((_, z) => at(z + 1).pos), status: "runtime" as const, launcherId: "c9", reason: "x",
       skipped: reasons.map((reason, z) => ({ at: at(z + 1), reason })) };

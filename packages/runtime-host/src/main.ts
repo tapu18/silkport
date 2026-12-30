@@ -5,6 +5,7 @@ import { setWindBurstRules, tickWindBursts, trackWindBursts } from "./wind-burst
 import { trackPassengers } from "./passengers.ts";
 import { trackDecodedNbt } from "./decoded-nbt.ts";
 import { trackDisplays } from "./display.ts";
+import { setOldEyeHeights } from "./eye-height.ts";
 import { registerInteractions, setLowInteractionEyes } from "./interaction.ts";
 import { ActionFormData } from "@minecraft/server-ui";
 import { world, system } from "@minecraft/server";
@@ -106,6 +107,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setItemListArrays(data.itemListArrays === true);
   setBundlesListOne(data.bundlesListOne === true);
   setLowInteractionEyes(data.lowInteractionEyes === true);
+  setOldEyeHeights(data.oldEyeHeights);
   setPotionRules(data.potionRules);
   setTeamMembers(data.teamMembers ?? []);
   setWindBurstRules(data.windBurstRules);

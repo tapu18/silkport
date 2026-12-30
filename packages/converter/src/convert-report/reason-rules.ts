@@ -198,6 +198,8 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CHAIN_DROPPED_ITEM_NBT", pattern: WHOLE_ITEM, message: `チェーンの${WHOLE_ITEM_MESSAGE}`, remedy: WHOLE_ITEM_REMEDY },
     { code: "CHAIN_SELECTOR_NAME_TARGET", pattern: SELECTOR_NAME_TARGET, message: `チェーンの${SELECTOR_NAME_TARGET_MESSAGE}`, remedy: SELECTOR_NAME_TARGET_REMEDY },
     { code: "CHAIN_FRAME_SELECTOR", pattern: FRAME_SELECTOR, message: `チェーンの${FRAME_SELECTOR_MESSAGE}`, remedy: FRAME_SELECTOR_REMEDY },
+    { code: "CHAIN_ITEM_APPEARANCE", pattern: /^アイテムの見た目: /, message: `チェーンが置く${ITEM_APPEARANCE}`, remedy: ITEM_LOSS_REMEDY },
+    { code: "CHAIN_ITEM_EFFECT", pattern: /^アイテムの効果: /, message: `チェーンが置く${ITEM_EFFECT}`, remedy: ITEM_LOSS_REMEDY },
     { code: "CHAIN_BLOCK_TAG", pattern: BLOCK_TAG, message: "チェーンの execute if|unless block のブロックタグ（#…）が Java で定義されていないか、変換時に読み取れない", remedy: BLOCK_TAG_REMEDY },
     { code: "CHAIN_BLOCK_STATE_LOST", pattern: BLOCK_STATE, message: `チェーンの${BLOCK_STATE_MESSAGE}`, remedy: BLOCK_STATE_REMEDY },
     { code: "CHAIN_BLOCK_TAG_AMBIGUOUS", pattern: BLOCK_TAG_AMBIGUOUS, message: `チェーンの${BLOCK_TAG_AMBIGUOUS_MESSAGE}`, remedy: BLOCK_TAG_AMBIGUOUS_REMEDY },

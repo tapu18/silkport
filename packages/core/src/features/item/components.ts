@@ -39,7 +39,7 @@ const componentKey = (name: string) => name.includes(":") ? name : "minecraft:" 
 const custom = "minecraft:custom_data", model = "minecraft:custom_model_data", glint = "minecraft:enchantment_glint_override";
 const adventure = {"minecraft:can_break": "canBreak", "minecraft:can_place_on": "canPlaceOn"} as const;
 /** Only the look or the tooltip changes. */
-const appearance = new Set(["dyed_color", "hide_additional_tooltip", "hide_tooltip", "item_model", "rarity", "tooltip_display", "tooltip_style", "trim"].map(key => "minecraft:" + key));
+export const appearanceComponents: ReadonlySet<string> = new Set(["dyed_color", "hide_additional_tooltip", "hide_tooltip", "item_model", "rarity", "tooltip_display", "tooltip_style", "trim"].map(key => "minecraft:" + key));
 /** The item works differently in Bedrock, but it is still the same item for the map's conditions. */
 const effects = new Set(["attribute_modifiers", "consumable", "food", "max_damage", "max_stack_size", "use_cooldown"].map(key => "minecraft:" + key));
 const effectPrefix = "アイテムの効果: ";
@@ -297,7 +297,7 @@ function applyComponent(spec: StackSpec, {key, value, bedrockBlocks}: ItemCompon
       return true;
     }
   }
-  if (appearance.has(key)) look("は BE で再現しない");
+  if (appearanceComponents.has(key)) look("は BE で再現しない");
   else if (effects.has(key)) losses.effects.push(key);
   else return false;
   return true;

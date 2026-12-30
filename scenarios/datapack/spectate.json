@@ -884,8 +884,5 @@
   "requiredObservations": [
     "scores.r",
     "scores.ok"
-  ],
-  "knownDiffs": {
-    "scores.r.#eye_c": "牛の目の高さが BDS の頭の位置と違う（#801）"
-  }
+  ]
 }

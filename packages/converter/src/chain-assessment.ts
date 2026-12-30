@@ -1,7 +1,7 @@
 import type { BlockTags } from "./block-tags.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import {
-  achievableAdvancements, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsFilledBlocks, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternJavaVersion, lecternPlacement, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
+  achievableAdvancements, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsFilledBlocks, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isWorldTimeQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
   volumeIssue,
   type CommandIR, type ExecutorKinds, type RewriteContext, type RuntimeState,
 } from "@je2be/core";
@@ -330,7 +330,7 @@ export class ChainAssessment {
     if (command.name === "function") return this.assessFunction(command.nodes[0]?.value, frame);
     if (command.name === "return") return command.run && this.assess(command.run, frame);
     const { lecterns } = this.options;
-    const lectern = lecternPlacement(command);
+    const lectern = lecternPlacement(command, irTextFormat(ir));
     if (lectern && lecterns) return this.assessLectern(ir, lectern, lecterns, frame);
     const block = command.nodes[1]?.value;
     if (command.name === "setblock" && block?.kind === "block" && (block.sign || block.container)) {
@@ -363,9 +363,9 @@ export class ChainAssessment {
 
   private assessLectern(ir: CommandIR, lectern: NonNullable<ReturnType<typeof lecternPlacement>>, lecterns: LecternStructures, frame: Frame): string | undefined {
     // The runtime has no other way to place the book, and BE rejects the lectern rewrite, so the line fails (#760).
-    if ("reason" in lectern) return this.skip(lectern.reason, frame);
     const version = frame.origin === "block" ? this.options.grammarVersion : irGrammarVersion(ir);
-    if (version !== lecternJavaVersion) return this.skip("本入り書見台の変換は Java 26.3 のコマンドに対応", frame);
+    if (!placesLecterns(version)) return this.skip(lecternVersionReason, frame);
+    if ("reason" in lectern) return this.skip(lectern.reason, frame);
     if (frame.origin === "block") {
       // Listing the stops of a rejected chain must not add structures to the pack.
       if (!this.options.onStop) lecterns.add(lectern.book);
@@ -373,6 +373,8 @@ export class ChainAssessment {
     else if (!lecterns.ids.has(JSON.stringify(lectern.book))) {
       return this.skip("本入り書見台の構造が対象の Java 文法から生成されていない", frame);
     }
+    // As for other open lines, a function line's lost components are in the data pack report.
+    if (!frame.stack.size) this.blockUnresolved ??= lectern.warnings.at(-1);
     this.deferForNbt();
   }
 
@@ -391,8 +393,8 @@ export class ChainAssessment {
 
   /** A command a runtime family runs. */
   private assessRuntimeCommand(ir: CommandIR, command: NonNullable<CommandIR["command"]>): string | undefined {
-    // A game rule set earlier in the chain takes effect at the delegation, so read it in the writable phase (#898).
-    if (isGameRuleQuery(command)) this.deferred = true;
+    // A game rule or time set earlier in the chain takes effect at the delegation, so read it in the writable phase (#898, #829).
+    if (isGameRuleQuery(command) || isWorldTimeQuery(command)) this.deferred = true;
     // Script API spawns and kills, and commands delegated per selected entity (#608), need the writable phase.
     if (["summon", "kill", "tag", "effect", "tp", "teleport", "rotate", "spectate", "attribute", "damage", "experience", "xp", "tellraw", "forceload"].includes(command.name)) this.deferForNbt();
     // The name of a boss bar is resolved when it is set, like the text of a tellraw with nbt components (#949).
