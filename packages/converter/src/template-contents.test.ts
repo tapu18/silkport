@@ -77,13 +77,14 @@ it("reports data by what a gimmick can lose, and nothing for empty values", () =
 
 it("takes entities without their saved identity, and reports those that a load does not make", () => {
   const contents = reader();
-  for (const [pos, data] of [["1.5d,0.0d,2.5d", 'id:"minecraft:marker",Pos:[90d,0d,90d],Rotation:[30f,0f],Tags:["a"],UUID:[I;1,2,3,4]'], ["0.5d,0.5d,0.1d", 'id:"minecraft:item",Item:{id:"minecraft:apple",count:1}'], ["0.5d,0.5d,0.1d", 'id:"minecraft:item",Item:{id:"minecraft:apple",count:1}']]) {
+  for (const [pos, data] of [["1.5d,0.0d,2.5d", 'id:"minecraft:marker",Pos:[90d,0d,90d],Rotation:[30f,0f],Tags:["a"],UUID:[I;1,2,3,4]'], ["0.5d,0.5d,0.1d", 'id:"minecraft:item",Item:{id:"minecraft:apple",count:1}'], ["0.5d,0.5d,0.1d", 'id:"minecraft:experience_orb"'], ["0.5d,0.5d,0.1d", 'id:"minecraft:experience_orb"']]) {
     contents.entity(tag(`{pos:[${pos}],blockPos:[0,0,0],nbt:{${data}}}`));
   }
   const {contents: {entities}, issues} = contents.result();
-  expect(entities).toEqual([expect.objectContaining({type: "je2be:marker", pos: {x: 1.5, y: 0, z: 2.5}, rot: {x: 0, y: 30}, tags: ["a"]})]);
+  const apple = expect.objectContaining({type: "minecraft:item", pos: {x: 0.5, y: 0.5, z: 0.1}, savedItem: expect.objectContaining({stack: {id: "minecraft:apple", amount: 1}})});
+  expect(entities).toEqual([expect.objectContaining({type: "je2be:marker", pos: {x: 1.5, y: 0, z: 2.5}, rot: {x: 0, y: 30}, tags: ["a"]}), apple]);
   expect(Object.keys(entities[0]!)).not.toContain("uuid");
-  expect(issues).toEqual([{kind: "lost", entity: true, reason: expect.stringMatching(/minecraft:item: .*（2 件）$/)}]);
+  expect(issues).toEqual([{kind: "lost", entity: true, reason: expect.stringMatching(/minecraft:experience_orb: .*（2 件）$/)}]);
 });
 
 it("takes an empty compound for a container that has no saved data", () => {
