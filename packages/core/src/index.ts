@@ -118,7 +118,7 @@ export { displayPassengerTag, passengerTypes } from "./features/entity/passenger
 export { canStopType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
 export { mannequinReasons, mannequinType, mannequinJavaType } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby, summonedBabyChance } from "./features/entity/babies.ts";
-export { noAiRejection, updateEntityField, type EntityFieldUpdate } from "./features/entity_nbt/fields.ts";
+export { keptCustomData, noAiRejection, updateEntityField, type EntityFieldUpdate } from "./features/entity_nbt/fields.ts";
 
 export { displayTypes, displayFields, isDisplayType, isDisplayField, legacyDisplayBlockState } from "./features/entity/display-schema.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";

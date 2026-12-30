@@ -229,9 +229,10 @@
 | `ENTITY_ITEM_HEALTH` | 保存された落下アイテムの体力（Health）は引き継がない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_CHUNKER_FRAME_FIELD` | Chunker は額縁を BE のブロックへ変換し、この保存値は引き継がない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_CHUNKER_TAGS` | 変換後の BE で同じ位置・向き・絵柄の絵画が見つからなかった絵画のタグは BE に移らず、tag= で選ぶコマンドの対象にならない | 対処は未定（変換器の対応を待つ） |
-| `ENTITY_FRAME_UNREADABLE` | 保存された額縁の位置・向きを読み取れないか UUID が重複しているため、タグと名前が BE に移らず、コマンドで選べない | Java 側で同じ位置に額縁を作り直す |
+| `ENTITY_FRAME_UNREADABLE` | 保存された額縁の位置・向きを読み取れないか UUID が重複しているため、タグ・名前・カスタム data が BE に移らず、コマンドで選べない | Java 側で同じ位置に額縁を作り直す |
 | `ENTITY_FRAME_ITEM` | 保存された額縁の中のアイテムに一意に対応する BE のアイテム ID がなく、コマンドの条件とデータの読み取りに使えない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_CHUNKER_PAINTING_NAME` | 保存された絵画の名前（CustomName）は BE に移らない | 対処は未定（変換器の対応を待つ） |
+| `ENTITY_CHUNKER_PAINTING_DATA` | 保存された絵画のカスタム data は BE に移らず、data や nbt= で読むコマンドは値を見つけない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_NO_POSITION` | 保存データから位置を読み取れない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_DUPLICATE_UUID` | 同じ UUID のエンティティが複数保存されている | Java 側で重複したエンティティを 1 体にする |
 | `ENTITY_NAME` | 名前（CustomName）の一部を再現できない | 対処は未定（変換器の対応を待つ） |

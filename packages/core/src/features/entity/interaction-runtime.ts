@@ -1,4 +1,6 @@
 import { interactionLimitations, interactionSummonFields } from "./interaction.ts";
+import { irTextFormat } from "../../command/ir-codec.ts";
+import { losesCustomData } from "../entity_nbt/fields.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
 import type { CommandIR } from "../../command/parser.ts";
@@ -22,9 +24,10 @@ export const interactionRuntime = {
     const nodes = ir.command!.nodes;
     const position = nodes.find(n => n.value?.kind === "coordinates");
     const initial = nodes.find(n => n.value?.kind === "nbt")?.value;
+    const source = initial?.kind === "nbt" && initial.value.type === "compound" ? initial.value : nbt.compound({});
     return state.host?.summonInteraction?.(context.dimension,
       position ? resolvePosition(position, ir.source, context, state.host) : context.position,
-      initial?.kind === "nbt" && initial.value.type === "compound" ? initial.value : nbt.compound({}))
+      losesCustomData("minecraft:interaction", irTextFormat(ir)) ? nbt.compound(new Map([...source.value].filter(([key]) => key !== "data"))) : source)
       ?? {success: false, error: "interaction summon host is unavailable"};
   },
 };

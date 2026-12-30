@@ -1,0 +1,245 @@
+{
+  "description": "保存済みと召喚した各種のエンティティのカスタム data を、読み取り・変更・マクロ・nbt=・置き換え・再起動の後に照合する（#1050）。s_ は保存済み、n_ は召喚した個体。木別のボート（#879）は保存個体の再配置が未対応なので、召喚だけを見る。",
+  "setup": [
+    "scoreboard objectives add ok dummy",
+    "summon cow 4.5 -60 4.5 {Tags:[\"s_cow\"],data:{room:\"cow\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon husk 8.5 -60 4.5 {Tags:[\"s_husk\"],PersistenceRequired:1b,data:{room:\"husk\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon armor_stand 12.5 -60 4.5 {Tags:[\"s_stand\"],data:{room:\"stand\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon item 16.5 -60 4.5 {Tags:[\"s_item\"],Age:-32768s,PickupDelay:32767s,Item:{id:\"minecraft:stone\",count:1},data:{room:\"item\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon minecart 20.5 -60 4.5 {Tags:[\"s_cart\"],data:{room:\"cart\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon end_crystal 28.5 -60 4.5 {Tags:[\"s_crystal\"],data:{room:\"crystal\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon text_display 32.5 -58 4.5 {Tags:[\"s_text\"],text:\"a\",data:{room:\"text\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon block_display 36.5 -58 4.5 {Tags:[\"s_block\"],block_state:\"minecraft:stone\",data:{room:\"block\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon item_display 40.5 -58 4.5 {Tags:[\"s_itemdisplay\"],item:{id:\"minecraft:stone\",count:1},data:{room:\"itemdisplay\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon item_frame 44.5 -60 4.5 {Tags:[\"s_frame\"],Facing:1b,data:{room:\"frame\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon villager 48.5 -60 4.5 {Tags:[\"s_villager\"],data:{room:\"villager\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "summon mannequin 52.5 -60 4.5 {Tags:[\"s_mannequin\"],data:{room:\"mannequin\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+    "setblock 30 -58 29 minecraft:stone",
+    "setblock 30 -57 29 minecraft:stone",
+    "setblock 31 -58 29 minecraft:stone"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:read": [
+        "$data modify storage probe:result $(name).read set from entity @e[tag=$(name),limit=1] data",
+        "$execute as @e[tag=$(name),limit=1] run function probe:macro with entity @s data",
+        "$data modify storage probe:result $(name).macro set from storage probe:tmp macro",
+        "$execute store success score $(name).nbt ok if entity @e[tag=$(name),nbt={data:{nested:{flag:1b}}}]"
+      ],
+      "probe:macro": [
+        "$data modify storage probe:tmp macro set value \"$(room)\""
+      ],
+      "probe:edit": [
+        "$data modify entity @e[tag=$(name),limit=1] data.room set value \"changed\"",
+        "$data merge entity @e[tag=$(name),limit=1] {data:{extra:1s,nested:{more:2.5d}}}",
+        "$data modify entity @e[tag=$(name),limit=1] data.list set value [1b]",
+        "$data modify entity @e[tag=$(name),limit=1] data.list append value 2b",
+        "$execute store result entity @e[tag=$(name),limit=1] data.count int 2 run data get entity @e[tag=$(name),limit=1] data.big 0.000000000000001",
+        "$data remove entity @e[tag=$(name),limit=1] data.ids",
+        "$data modify storage probe:result $(name).edited set from entity @e[tag=$(name),limit=1] data"
+      ],
+      "probe:clear": [
+        "$execute store success score $(name).wrong ok run data modify entity @e[tag=$(name),limit=1] data set value 1",
+        "$execute store success score $(name).none ok run data get entity @e[tag=$(name),limit=1] data",
+        "$execute store success score $(name).empty ok run data modify entity @e[tag=$(name),limit=1] data set value {}",
+        "$execute store success score $(name).nothing ok run data get entity @e[tag=$(name),limit=1] data"
+      ],
+      "probe:reload": [
+        "$data modify storage probe:result $(name).reloaded set from entity @e[tag=$(name),limit=1] data",
+        "$execute as @e[tag=$(name),limit=1] run function probe:macro with entity @s data",
+        "$data modify storage probe:result $(name).macroReloaded set from storage probe:tmp macro"
+      ],
+      "probe:replace": [
+        "data modify entity @e[tag=n_item,limit=1] data.replaced set value 1b",
+        "data modify entity @e[tag=n_item,limit=1] Item set value {id:\"minecraft:dirt\",count:2}",
+        "data modify storage probe:result replacedItem set from entity @e[tag=n_item,limit=1] data",
+        "data modify entity @e[tag=n_painting,limit=1] data.replaced set value 1b",
+        "data modify entity @e[tag=n_painting,limit=1] variant set value \"minecraft:aztec\"",
+        "data modify storage probe:result replacedPainting set from entity @e[tag=n_painting,limit=1] data"
+      ],
+      "probe:summon": [
+        "summon cow 4.5 -60 20.5 {Tags:[\"n_cow\"],data:{room:\"cow\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon husk 8.5 -60 20.5 {Tags:[\"n_husk\"],PersistenceRequired:1b,data:{room:\"husk\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon armor_stand 12.5 -60 20.5 {Tags:[\"n_stand\"],data:{room:\"stand\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon item 16.5 -60 20.5 {Tags:[\"n_item\"],Age:-32768s,PickupDelay:32767s,Item:{id:\"minecraft:stone\",count:1},data:{room:\"item\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon minecart 20.5 -60 20.5 {Tags:[\"n_cart\"],data:{room:\"cart\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon oak_boat 24.5 -60 20.5 {Tags:[\"n_boat\"],data:{room:\"boat\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon end_crystal 28.5 -60 20.5 {Tags:[\"n_crystal\"],data:{room:\"crystal\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon text_display 32.5 -58 20.5 {Tags:[\"n_text\"],text:\"a\",data:{room:\"text\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon block_display 36.5 -58 20.5 {Tags:[\"n_block\"],block_state:\"minecraft:stone\",data:{room:\"block\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon item_display 40.5 -58 20.5 {Tags:[\"n_itemdisplay\"],item:{id:\"minecraft:stone\",count:1},data:{room:\"itemdisplay\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon item_frame 44.5 -60 20.5 {Tags:[\"n_frame\"],Facing:1b,data:{room:\"frame\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon villager 48.5 -60 20.5 {Tags:[\"n_villager\"],data:{room:\"villager\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon mannequin 52.5 -60 20.5 {Tags:[\"n_mannequin\"],data:{room:\"mannequin\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon trident 56.5 -50 20.5 {Tags:[\"n_trident\"],NoGravity:1b,data:{room:\"trident\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon area_effect_cloud 60.5 -58 20.5 {Tags:[\"n_cloud\"],Duration:-1,WaitTime:20000,data:{room:\"cloud\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}",
+        "summon painting 30.5 -58 30.5 {Tags:[\"n_painting\"],facing:0b,variant:\"minecraft:kebab\",data:{room:\"painting\",big:9007199254740993L,ids:[I;1,2,3],nested:{flag:1b}}}"
+      ],
+      "probe:all_read": [
+        "function probe:read {name:\"s_cow\"}",
+        "function probe:read {name:\"s_husk\"}",
+        "function probe:read {name:\"s_stand\"}",
+        "function probe:read {name:\"s_item\"}",
+        "function probe:read {name:\"s_cart\"}",
+        "function probe:read {name:\"s_crystal\"}",
+        "function probe:read {name:\"s_text\"}",
+        "function probe:read {name:\"s_block\"}",
+        "function probe:read {name:\"s_itemdisplay\"}",
+        "function probe:read {name:\"s_frame\"}",
+        "function probe:read {name:\"s_villager\"}",
+        "function probe:read {name:\"s_mannequin\"}",
+        "function probe:read {name:\"n_cow\"}",
+        "function probe:read {name:\"n_husk\"}",
+        "function probe:read {name:\"n_stand\"}",
+        "function probe:read {name:\"n_item\"}",
+        "function probe:read {name:\"n_cart\"}",
+        "function probe:read {name:\"n_boat\"}",
+        "function probe:read {name:\"n_crystal\"}",
+        "function probe:read {name:\"n_text\"}",
+        "function probe:read {name:\"n_block\"}",
+        "function probe:read {name:\"n_itemdisplay\"}",
+        "function probe:read {name:\"n_frame\"}",
+        "function probe:read {name:\"n_villager\"}",
+        "function probe:read {name:\"n_mannequin\"}",
+        "function probe:read {name:\"n_trident\"}",
+        "function probe:read {name:\"n_cloud\"}",
+        "function probe:read {name:\"n_painting\"}"
+      ],
+      "probe:all_edit": [
+        "function probe:edit {name:\"s_cow\"}",
+        "function probe:edit {name:\"s_husk\"}",
+        "function probe:edit {name:\"s_stand\"}",
+        "function probe:edit {name:\"s_item\"}",
+        "function probe:edit {name:\"s_cart\"}",
+        "function probe:edit {name:\"s_crystal\"}",
+        "function probe:edit {name:\"s_text\"}",
+        "function probe:edit {name:\"s_block\"}",
+        "function probe:edit {name:\"s_itemdisplay\"}",
+        "function probe:edit {name:\"s_frame\"}",
+        "function probe:edit {name:\"s_villager\"}",
+        "function probe:edit {name:\"s_mannequin\"}",
+        "function probe:edit {name:\"n_cow\"}",
+        "function probe:edit {name:\"n_husk\"}",
+        "function probe:edit {name:\"n_stand\"}",
+        "function probe:edit {name:\"n_item\"}",
+        "function probe:edit {name:\"n_cart\"}",
+        "function probe:edit {name:\"n_boat\"}",
+        "function probe:edit {name:\"n_crystal\"}",
+        "function probe:edit {name:\"n_text\"}",
+        "function probe:edit {name:\"n_block\"}",
+        "function probe:edit {name:\"n_itemdisplay\"}",
+        "function probe:edit {name:\"n_frame\"}",
+        "function probe:edit {name:\"n_villager\"}",
+        "function probe:edit {name:\"n_mannequin\"}",
+        "function probe:edit {name:\"n_trident\"}",
+        "function probe:edit {name:\"n_cloud\"}",
+        "function probe:edit {name:\"n_painting\"}"
+      ],
+      "probe:all_reload": [
+        "function probe:reload {name:\"s_cow\"}",
+        "function probe:reload {name:\"s_husk\"}",
+        "function probe:reload {name:\"s_stand\"}",
+        "function probe:reload {name:\"s_item\"}",
+        "function probe:reload {name:\"s_cart\"}",
+        "function probe:reload {name:\"s_crystal\"}",
+        "function probe:reload {name:\"s_text\"}",
+        "function probe:reload {name:\"s_block\"}",
+        "function probe:reload {name:\"s_itemdisplay\"}",
+        "function probe:reload {name:\"s_frame\"}",
+        "function probe:reload {name:\"s_villager\"}",
+        "function probe:reload {name:\"s_mannequin\"}",
+        "function probe:reload {name:\"n_cow\"}",
+        "function probe:reload {name:\"n_husk\"}",
+        "function probe:reload {name:\"n_stand\"}",
+        "function probe:reload {name:\"n_item\"}",
+        "function probe:reload {name:\"n_cart\"}",
+        "function probe:reload {name:\"n_boat\"}",
+        "function probe:reload {name:\"n_crystal\"}",
+        "function probe:reload {name:\"n_text\"}",
+        "function probe:reload {name:\"n_block\"}",
+        "function probe:reload {name:\"n_itemdisplay\"}",
+        "function probe:reload {name:\"n_frame\"}",
+        "function probe:reload {name:\"n_villager\"}",
+        "function probe:reload {name:\"n_mannequin\"}",
+        "function probe:reload {name:\"n_trident\"}",
+        "function probe:reload {name:\"n_cloud\"}",
+        "function probe:reload {name:\"n_painting\"}"
+      ],
+      "probe:all_clear": [
+        "function probe:clear {name:\"s_cow\"}",
+        "function probe:clear {name:\"s_husk\"}",
+        "function probe:clear {name:\"s_stand\"}",
+        "function probe:clear {name:\"s_item\"}",
+        "function probe:clear {name:\"s_cart\"}",
+        "function probe:clear {name:\"s_crystal\"}",
+        "function probe:clear {name:\"s_text\"}",
+        "function probe:clear {name:\"s_block\"}",
+        "function probe:clear {name:\"s_itemdisplay\"}",
+        "function probe:clear {name:\"s_frame\"}",
+        "function probe:clear {name:\"s_villager\"}",
+        "function probe:clear {name:\"s_mannequin\"}",
+        "function probe:clear {name:\"n_cow\"}",
+        "function probe:clear {name:\"n_husk\"}",
+        "function probe:clear {name:\"n_stand\"}",
+        "function probe:clear {name:\"n_item\"}",
+        "function probe:clear {name:\"n_cart\"}",
+        "function probe:clear {name:\"n_boat\"}",
+        "function probe:clear {name:\"n_crystal\"}",
+        "function probe:clear {name:\"n_text\"}",
+        "function probe:clear {name:\"n_block\"}",
+        "function probe:clear {name:\"n_itemdisplay\"}",
+        "function probe:clear {name:\"n_frame\"}",
+        "function probe:clear {name:\"n_villager\"}",
+        "function probe:clear {name:\"n_mannequin\"}",
+        "function probe:clear {name:\"n_trident\"}",
+        "function probe:clear {name:\"n_cloud\"}",
+        "function probe:clear {name:\"n_painting\"}"
+      ],
+      "probe:bare": [
+        "summon cow 4.5 -60 40.5 {Tags:[\"bare\"]}",
+        "execute store success score bare ok run data get entity @e[tag=bare,limit=1] data",
+        "summon item_display 8.5 -58 40.5 {Tags:[\"ride\"],Passengers:[{id:\"minecraft:cow\",Tags:[\"rider\"],data:{room:\"rider\"}}]}",
+        "data modify storage probe:result rider set from entity @e[tag=rider,limit=1] data"
+      ]
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "function probe:summon"
+    },
+    {
+      "run": "function probe:all_read"
+    },
+    {
+      "run": "function probe:all_edit"
+    },
+    {
+      "run": "function probe:replace"
+    },
+    {
+      "run": "function probe:bare"
+    },
+    {
+      "restart": true
+    },
+    {
+      "run": "function probe:all_reload"
+    },
+    {
+      "run": "function probe:all_clear"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "ok"
+    ],
+    "storage": [
+      "probe:result"
+    ]
+  },
+  "requiredObservations": [
+    "scores.ok",
+    "storage.probe:result"
+  ]
+}

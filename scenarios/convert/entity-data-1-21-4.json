@@ -1,0 +1,88 @@
+{
+  "description": "1.21.4 のワールドでは marker だけがカスタム data を持ち、ほかの種類への書き込みは成功しても残らない。26.3 の結果は convert/entity-data-types（#1050）",
+  "java": {
+    "version": "1.21.4"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "fill 4 90 4 28 90 24 stone",
+    "summon pig 6.5 91 10.5 {Tags:[\"s_pig\"],NoGravity:1b,data:{k:1}}",
+    "summon interaction 10.5 91 10.5 {Tags:[\"s_interaction\"],NoGravity:1b,data:{k:1}}",
+    "summon marker 14.5 91 10.5 {Tags:[\"s_marker\"],NoGravity:1b,data:{k:1}}",
+    "summon text_display 22.5 91 10.5 {Tags:[\"s_text_display\"],NoGravity:1b,data:{k:1}}",
+    "summon armor_stand 26.5 91 10.5 {Tags:[\"s_armor_stand\"],NoGravity:1b,data:{k:1}}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:summon": [
+        "summon pig 6.5 91 20.5 {Tags:[\"n_pig\"],NoGravity:1b,data:{k:1}}",
+        "summon interaction 10.5 91 20.5 {Tags:[\"n_interaction\"],NoGravity:1b,data:{k:1}}",
+        "summon marker 14.5 91 20.5 {Tags:[\"n_marker\"],NoGravity:1b,data:{k:1}}",
+        "summon item 18.5 91 20.5 {Tags:[\"n_item\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:stone\",count:1},data:{k:1}}",
+        "summon text_display 22.5 91 20.5 {Tags:[\"n_text_display\"],NoGravity:1b,data:{k:1}}",
+        "summon armor_stand 26.5 91 20.5 {Tags:[\"n_armor_stand\"],NoGravity:1b,data:{k:1}}"
+      ],
+      "t:test": [
+        "$execute store success score #$(name).read t store result score #$(name).k t run data get entity @e[tag=$(name),limit=1] data.k",
+        "$execute store success score #$(name).macro t run function t:macro with entity @e[tag=$(name),limit=1] data",
+        "$execute store success score #$(name).modify t run data modify entity @e[tag=$(name),limit=1] data.k set value 5",
+        "$execute store success score #$(name).merge t run data merge entity @e[tag=$(name),limit=1] {data:{m:2}}",
+        "$execute store result score #$(name).after t run data get entity @e[tag=$(name),limit=1] data.k",
+        "$execute store result score #$(name).nbt t if entity @e[tag=$(name),nbt={data:{k:5}}]",
+        "$execute store success score #$(name).wrong t run data modify entity @e[tag=$(name),limit=1] data set value 1",
+        "$execute store success score #$(name).empty t run data get entity @e[tag=$(name),limit=1] data"
+      ],
+      "t:macro": [
+        "$scoreboard players set #seen t $(k)",
+        "return 1"
+      ],
+      "t:go": [
+        "function t:summon",
+        "function t:test {name:\"s_pig\"}",
+        "function t:test {name:\"s_interaction\"}",
+        "function t:test {name:\"s_marker\"}",
+        "function t:test {name:\"s_text_display\"}",
+        "function t:test {name:\"s_armor_stand\"}",
+        "function t:test {name:\"n_pig\"}",
+        "function t:test {name:\"n_interaction\"}",
+        "function t:test {name:\"n_marker\"}",
+        "function t:test {name:\"n_item\"}",
+        "function t:test {name:\"n_text_display\"}",
+        "function t:test {name:\"n_armor_stand\"}"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:go"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t"
+  ]
+}

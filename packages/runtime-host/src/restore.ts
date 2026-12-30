@@ -169,6 +169,7 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
       if (entity && entity.getDynamicProperty(entry.type + "_ready") !== true) { entity.remove(); entity = undefined; }
       entity ??= placeDisplay(entry.dimension, entry.pos, entry.type, entry.displayNbt, entry.uuid ?? randomUuid(), entry.tags, entry.rot, entry.onGround);
       placed?.(entity);
+      if (entry.initialState) applyEntityInitialState(entity, entry.initialState, attempt);
       keepScoreboard(entity);
       return;
     }
