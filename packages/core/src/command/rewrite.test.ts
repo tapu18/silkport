@@ -346,7 +346,9 @@ describe("command rewrite", () => {
     });
     expect(rw("give @a stone 2")).toMatchObject({ status: "unchanged", command: "give @a stone 2" });
     expect(rw("scoreboard objectives add t dummy {\"text\":\"Time\"}")).toMatchObject({ command: 'scoreboard objectives add t dummy "Time"' });
-    expect(rw('scoreboard objectives add t dummy {"text":"Time","color":"red"}')).toMatchObject({ command: "scoreboard objectives add t dummy", issues: [{ severity: "warning" }] });
+    expect(rw('scoreboard objectives add t dummy {"text":"Time","color":"red"}')).toMatchObject({ command: 'scoreboard objectives add t dummy "§cTime"', issues: [] });
+    expect(rw('scoreboard objectives add t dummy {"text":"Time","underlined":true}')).toMatchObject({ command: 'scoreboard objectives add t dummy "Time"', issues: [{ severity: "warning" }] });
+    expect(rw('scoreboard objectives add t dummy {"translate":"a.b"}')).toMatchObject({ command: "scoreboard objectives add t dummy", issues: expect.arrayContaining([{ severity: "warning", message: expect.stringContaining("動的な表示名") }]) });
   });
 
   it("keeps a Bedrock block condition from matching blocks that once shared the ID (#1500)", () => {
