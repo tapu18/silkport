@@ -47,6 +47,8 @@ const formNotes: Record<string, string> = {
   "random (roll|value) <range>": "値の並びは Java と違う。`roll` は英語の文を全員のチャットに出す。`value` は実行者への表示を出さない",
   "random reset *": "何もせず成功し、結果は常に 0（Java は消した乱数列の数）",
   "setblock <pos> <block>": "NBT 付きで置けるのは、文のある看板、本を載せた書見台、`Items` を持つ容器だけ",
+  "time of <clock> query …": "時計は `minecraft:overworld` だけ。ジ・エンドの時計は BE にない",
+  "time query …": "timeline はバニラの 4 種だけ。ジ・エンドで実行した `time query time` は、その時計が BE にないため失敗する",
   "time set <timemarker>": "`day`・`noon`・`night`・`midnight` だけ",
   "summon <entity> …": "NBT のキーごとの扱いは[エンティティと NBT](entities.md#召喚と保存エンティティの初期状態)",
 };
