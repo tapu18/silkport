@@ -9,7 +9,7 @@ import { dimensionOf } from "./dimension.ts";
 import { bedrockDimension } from "./native.ts";
 import { editLoadBlock, loadBlockRoot, loadBlockType } from "./load-blocks.ts";
 import { awaitsLoot, forgetSavedLoot } from "./saved-loot.ts";
-import { isMovingBlock, movingPistonRoot, UnreadableMovingBlock } from "./moving-pistons.ts";
+import { isMovingType, movingPart, movingPartRoot, movingPistonRoot, UnreadableMovingBlock } from "./moving-pistons.ts";
 import { editSign, signRoot } from "./sign-nbt.ts";
 import { potItem, potType, UnreadablePot } from "./decorated-pot.ts";
 import { bookshelfItems, bookshelfType, writtenBookContent } from "./bookshelf.ts";
@@ -85,8 +85,9 @@ export function blockNbt(itemIds: ReadonlyMap<string, string>) {
       if (position) for (const [axis, key] of ["x", "y", "z"].entries()) load.value.set(key, nbt.int(position[axis]!));
       return load;
     }
-    if (isMovingBlock(block)) {
-      const root = movingPistonRoot(block);
+    const part = movingPart(block);
+    if (part || isMovingType(block.typeId)) {
+      const root = part ? movingPartRoot(block, part) : movingPistonRoot(block);
       if (position) for (const [axis, key] of ["x", "y", "z"].entries()) root.value.set(key, nbt.int(position[axis]!));
       return root;
     }
