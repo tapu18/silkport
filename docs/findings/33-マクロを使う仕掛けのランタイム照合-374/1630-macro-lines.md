@@ -31,7 +31,8 @@
 | `data modify entity @s item set from storage ….$(phase)[$(i)]…` | ある要素 2 通り、範囲外 | 一致 |
 | `data modify entity @s text set value …$(v)…` | 文字 2 通り、同じ値の書き直し | 成否は一致（画面の文字は見ていない） |
 | `data modify entity @s $(path) set value $(v)`（marker） | `data.v`、`data.n.m[{a:1}].b`、`Rotation[0]` | 一致 |
-| 同上 | 知らないパス `Foo.bar`、`data` を複合でない値にする | **違う**（下） |
+| 同上 | `data` を複合でない値にする | 一致（#1050 から。それまでは BE だけ失敗した） |
+| 同上 | 知らないパス `Foo.bar` | **違う**（下） |
 | `setblock $(x) -58 $(z) stone_button[face=floor] destroy` | 空気、板材の上書き、`~4` と `~`、読めない `20.5`・`^1` | 一致（ボタンの水平の向きは BE の状態にないので見ていない） |
 | `execute if score … run setblock $(x) … <色>_concrete` | 色ごとに 1 か所 | 一致 |
 | `setblock 26 $(y) 24 gold_block` | 置ける高さ、同じブロック、世界の外の 400 | 一致 |
@@ -45,7 +46,6 @@
 | 行 | Java | BE | 受け持ち |
 | --- | --- | --- | --- |
 | marker の `Foo.bar` に `1` | 成功 1（値は残らない） | 失敗 0 | #492 |
-| marker の `data` に `3` | 成功 1。`data` が空になる | 失敗 0。元の `data` が残る | #492 |
 | ブロック ID の穴に `gold_block` | 置く | 置かない（`DP_MACRO_ARGUMENT_TYPE`） | #615 |
 | ブロック ID の穴に存在しない ID | 関数ごと動かない | その行だけ失敗し、ほかの行は動く | #615 |
 | 同じ tick の `recipe give X` → `take X` | `take` は 2 人とも成功し、忘れる | `take` は 0 で、後の tick でも覚えたまま | #1687 |

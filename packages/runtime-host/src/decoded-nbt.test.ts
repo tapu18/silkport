@@ -21,7 +21,7 @@ import { applyEntityFields, dataChunks, readEntityField, writeCustomData } from 
 
 let next = 0;
 const compound = (source: string) => parseSnbt(source) as NbtCompound;
-function spawn(typeId: "je2be:marker" | "je2be:interaction", data: NbtCompound) {
+function spawn(typeId: "je2be:marker" | "je2be:interaction" | "minecraft:pig", data: NbtCompound) {
   const properties = new Map<string, unknown>();
   const entity = {
     id: `e${next++}`, typeId, properties, triggerEvent: () => {}, getDynamicProperty: (key: string) => properties.get(key),
@@ -50,14 +50,14 @@ const path = (...keys: string[]): NbtPathNode[] => keys.map(key => ({kind: "key"
 
 beforeEach(() => { trackDecodedNbt(); });
 
-it.each(["je2be:marker", "je2be:interaction"] as const)("decodes the data of a %s once until its text changes", type => {
+it.each(["je2be:marker", "je2be:interaction", "minecraft:pig"] as const)("decodes the data of a %s once until its text changes", type => {
   const entity = spawn(type, compound("{a:1}"));
   // What the runtime wrote needs no decoding, unlike the same text from an earlier start.
   expect(decodesOf(() => { expect(read(entity, "data")).toEqual(compound("{a:1}")); })).toBe(0);
   for (const [key, text] of entity.properties) if (typeof text === "string" && text.includes("\"a\"")) entity.properties.set(key, serializeStorage(compound("{data:{a:7}}")));
   expect(decodesOf(() => { read(entity, "data"); expect(read(entity, "data")).toEqual(compound("{a:7}")); })).toBe(1);
   // The commit is the same again after two writes, and the text is not.
-  const commit = () => entity.getDynamicProperty(type === "je2be:marker" ? "je2be:marker_nbt" : "je2be:interaction_data_nbt");
+  const commit = () => entity.getDynamicProperty(({"je2be:marker": "je2be:marker_nbt", "je2be:interaction": "je2be:interaction_data_nbt", "minecraft:pig": "je2be:entity_data_nbt"})[type]);
   const first = commit();
   for (const a of [2, 3]) writeCustomData(entity, nbt.compound({a: nbt.int(a)}));
   expect(commit()).toBe(first);
@@ -103,7 +103,7 @@ it("follows a property that something else wrote", () => {
   expect(read(entity, "width")).toEqual(nbt.float(3));
 });
 
-it.each(["je2be:marker", "je2be:interaction"] as const)("changes no kept value of a %s when a command edits what it read", type => {
+it.each(["je2be:marker", "je2be:interaction", "minecraft:pig"] as const)("changes no kept value of a %s when a command edits what it read", type => {
   const source = "{n:1,c:{x:1,y:{z:2}},l:[1,2,3],o:[{k:1},{k:2}],i:[I;1,2,3]}";
   const entity = spawn(type, compound(source));
   const edits: [Parameters<typeof writeVirtualEntity>[2], boolean?][] = [

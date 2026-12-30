@@ -123,5 +123,9 @@
       "probe:result"
     ]
   },
-  "bedrockPending": "interaction と marker 以外へのカスタム data の対応は #1050 で追跡する。"
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.ok",
+    "storage.probe:result"
+  ]
 }

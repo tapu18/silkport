@@ -51,3 +51,12 @@ it("stops copper golems only (#1179)", () => {
   // #1295: other walking mobs stop the same way.
   for (const type of ["minecraft:cat", "minecraft:villager"]) expect(prepare("{NoAI:1b}", type)).toEqual({state: {noAi: true}, issues: []});
 });
+it("keeps the custom data that Java keeps: of every type since 1.21.5, and only of markers before (#1050)", () => {
+  for (const type of ["minecraft:pig", "minecraft:item", "minecraft:end_crystal"]) {
+    const {state, issues} = prepare("{data:{a:1L,b:[I;1]}}", type);
+    expect([deserializeStorage(state.data!), issues]).toEqual([parseSnbt("{a:1L,b:[I;1]}"), []]);
+    for (const [source, format] of [["{data:{a:1}}", "json"], ["{data:{}}", "snbt"], ["{data:1}", "snbt"]] as const) expect(prepare(source, type, format)).toEqual({state: {}, issues: []});
+  }
+  // Markers and interactions read it from their own NBT.
+  for (const type of ["minecraft:marker", "minecraft:interaction"]) expect(prepare("{data:{a:1}}", type).state).toEqual({});
+});
