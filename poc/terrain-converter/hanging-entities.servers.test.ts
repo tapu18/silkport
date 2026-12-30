@@ -114,6 +114,8 @@ it.each(versions)("converts hanging entities from Java %s through Chunker and lo
         'summon minecraft:armor_stand 7.5 -50 8.5 {Tags:["replaced"]}',
       ];
       for (const command of commands) expect(await java.exec(command), command).toMatch(/Summoned/);
+      // Stopping within a tick or two of the summon saves a falling speed without OnGround, which the report then lists (#2008).
+      await expect.poll(() => java.exec("execute if entity @e[tag=replaced,nbt={OnGround:1b}]"), { timeout: 30_000 }).toMatch(/passed/);
     } finally {
       await java.stop();
     }
@@ -133,6 +135,9 @@ it.each(versions)("converts hanging entities from Java %s through Chunker and lo
       expect.objectContaining({ variant: "minecraft:kebab", Tags: ["probe"], CustomName: modern ? "probe" : '"probe"', Pos: paintingPositions[0] }),
       expect.objectContaining({ variant: "minecraft:pool", Pos: paintingPositions[1] }),
     ]));
+    // Landed: only one tick of gravity is left in Motion, the same on every run.
+    const stands = sourceRegion.filter(entity => child(entity, "id")?.value === "minecraft:armor_stand");
+    expect(stands.map(nbtToPlain)).toEqual([expect.objectContaining({ Motion: [0, -0.0784000015258789, 0], OnGround: 1 })]);
     writeTestMap(source, modern, dataVersion);
 
     const direct = join(work, "chunker");
