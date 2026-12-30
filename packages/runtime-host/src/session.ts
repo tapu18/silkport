@@ -1,4 +1,4 @@
-import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsFilledBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, functionCall, LineClosures, readsResult, resolvePosition, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch } from "@je2be/core/host";
+import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, functionCall, LineClosures, readsResult, resolvePosition, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch } from "@je2be/core/host";
 import { world, type Entity, type Player } from "@minecraft/server";
 import { shownActionBar } from "./bossbars.ts";
 import { BlockReads } from "./block-reads.ts";
@@ -14,13 +14,14 @@ import { directReads } from "./direct-reads.ts";
 import { LineSkips } from "./line-skips.ts";
 import { bedrockDimension, executeNative, scoreBlindTerminal, type NativeCommand, type NativeCommandResolver } from "./native.ts";
 import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
-import { refusedOverlap } from "./clone-area.ts";
+import { copiedArea, refusedOverlap } from "./clone-area.ts";
 import { rememberedWrite } from "./remembered-blocks.ts";
 import { forgetPots } from "./decorated-pot.ts";
 import { beginCustomData, changingCustomData, endCustomData, flushCustomData } from "./entity-nbt.ts";
 import { runRewrite, type RewriteHost } from "./rewrites.ts";
 import { runSelected } from "./selected-targets.ts";
 import { moveScores } from "./move-scores.ts";
+import { unlockRecipes } from "./recipe-rewards.ts";
 import { followRotation } from "./followed-rotation.ts";
 import { amongCommandBlocks } from "./stand-pitch.ts";
 import { beginPending, endPending } from "./pending-markers.ts";
@@ -134,7 +135,7 @@ function fillArea(command: NonNullable<CommandIR["command"]>, context: Execution
   if (command.name !== "fill") return {};
   const [from, to] = ["from", "to"].map(name => resolvePosition(command.nodes.find(node => node.name === name)!, source, context, host));
   const limit = host?.gameRule?.(BLOCK_LIMIT_RULE);
-  return {fill: {corners: [from!, to!], limit: typeof limit === "number" ? limit : BEDROCK_BLOCK_LIMIT, count: readsResult(source) && countsFilledBlocks(command)}};
+  return {fill: {corners: [from!, to!], limit: typeof limit === "number" ? limit : BEDROCK_BLOCK_LIMIT, count: readsResult(source) && countsBlocks(command)}};
 }
 
 /** What the host needs to count the items of a `clear` when the line reads the number (#1316). */
@@ -219,7 +220,7 @@ export class RuntimeSession {
     this.diagnostics = options.diagnostics ?? new Diagnostics(options.warn);
     const direct = state.host ? undefined : directReads;
     state.host ??= executionHost((terminal, context, source, origin) => {
-      const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...shownActionBar(terminal, context, state), ...(terminal.nodes.some(node => node.name === "destination") && {follow: () => followRotation(terminal, context, state)})});
+      const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...copiedArea(terminal, context, source, state.host), ...shownActionBar(terminal, context, state), ...(terminal.nodes.some(node => node.name === "destination") && {follow: () => followRotation(terminal, context, state)})});
       const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, source, () => { this.observed = false; this.skips?.worldChanged(); flushCustomData(this.dataLost); }, state.lines && this.skips) ?? this.native(context, withArea(native));
       const defer = (command: string) => this.deferChainCommand(source, withArea({command, completion: "synchronous"}), context);
       // A command-block chain delegates what the converter planned. In the launcher callback, other global delegates
@@ -322,6 +323,13 @@ export class RuntimeSession {
       if (code !== "UNSUPPORTED" && code !== "NO_BE_COMMAND") this.diagnostics.report(code, {function: id, line}, source, error);
     };
     state.host.diagnostic = message => this.diagnostics.report("STORE_FAILED", state.executing, undefined, message);
+    state.host.unlockRecipes = (id, recipes) => {
+      const source = `recipe reward ${recipes.join(", ")}`;
+      // In order with the `recipe` lines that the callback puts off.
+      if (this.restricted) { this.deferRun(source, () => unlockRecipes(id, recipes)); return; }
+      const result = unlockRecipes(id, recipes);
+      if (!result.success) this.diagnostics.report("STORE_FAILED", state.executing, undefined, `${source}: ${result.error}`);
+    };
     const forms = new ClickForms(this, options.clickForm);
     state.host.showClickText = (ir, context) => {
       if (this.restricted) {
@@ -485,10 +493,14 @@ export class RuntimeSession {
   }
 
   deferChainCommand(source: string, native: NativeCommand, context: ExecutionContext): CommandResult {
+    return this.deferRun(source, () => this.runTracked(context, native));
+  }
+  /** Run a change of BE at the next writable sync, between the score changes before and after it. */
+  private deferRun(source: string, run: () => CommandResult): CommandResult {
     if (!this.consistent) return {success: false, error: "inconsistent session"};
     if (this.unknownNative) return {status: "unknown"};
     this.beginRestricted();
-    this.pendingNative.push({changes: this.pendingScores!.take(), after: snapshot(this.state.scores), source, run: () => this.runTracked(context, native)});
+    this.pendingNative.push({changes: this.pendingScores!.take(), after: snapshot(this.state.scores), source, run});
     return {status: "unknown"};
   }
 

@@ -30,7 +30,7 @@ export { bedrockEffect } from "./features/effect/ids.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
 export { deserializeCommandIR, deserializeStorage, serializeStorage } from "./command/ir-codec.ts";
 export type { CommandIR } from "./command/parser.ts";
-export { countsFilledBlocks, readsResult } from "./features/block/fill-count.ts";
+export { countsBlocks, readsResult } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT } from "./features/block/volume.ts";
 export { BLOCK_LIMIT_RULE } from "./features/game_rule/rules.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
@@ -114,4 +114,4 @@ export { countsWithTool, minedJavaBlock, type MinedBlockTable } from "./runtime/
 export { eventCriterion } from "./runtime/scores.ts";
 export { scoreboardView } from "./runtime/scoreboard-view.ts";
 export type { EventCriterion, ScoreChanges, ScoreWatch } from "./runtime/scores.ts";
-export type { RecipeTable } from "./features/recipe/rewrite.ts";
+export { recipeArgument, type RecipeTable } from "./features/recipe/rewrite.ts";

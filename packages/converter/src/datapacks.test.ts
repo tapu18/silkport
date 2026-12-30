@@ -899,6 +899,34 @@ it("delegates lines for converted recipes and reports lines for the others (#104
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
+it("keeps the converted recipes that an advancement unlocks and reports the others (#1097)", () => {
+  const recipe = (ingredient: string) => JSON.stringify({type: "minecraft:crafting_shapeless", ingredients: [ingredient], result: {id: "minecraft:stick"}});
+  const advancement = (...recipes: string[]) => JSON.stringify({criteria: {a: {trigger: "minecraft:impossible"}}, rewards: {recipes}});
+  const world = packWorld([
+    // Java passes over a recipe that does not exist. Bedrock unlocks its own.
+    ["one", 42, "advancement", {"some.json": advancement("demo:plate", "demo:cook", "demo:gone", "stick", "minecraft:torch"), "none.json": advancement("demo:cook"), "vanilla.json": advancement("minecraft:stick")}],
+    // A later pack's recipes count too.
+    ["two", 42, "recipe", {"plate.json": recipe("minecraft:flint"), "cook.json": JSON.stringify({type: "minecraft:smelting"})}],
+  ]);
+  try {
+    const known = new MappingLookup({schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [],
+      items: ["stick", "flint"].map(id => ({javaId: `minecraft:${id}`, bedrockId: `minecraft:${id}`}))});
+    const read = (rewrite?: Parameters<typeof collectDatapacks>[1]) => {
+      const {packs, report} = collectDatapacks(world, rewrite);
+      const warnings = collectWarnings({scores: {skipped: []}, entities: {skipped: [], fields: []}, storage: {errors: []}, datapacks: report} as unknown as ConvertReport);
+      return {recipes: Object.fromEntries(packs.flatMap(pack => Object.entries(pack.advancements ?? {}).map(([id, {recipes}]) => [id, recipes]))),
+        warned: warnings.filter(({code}) => code === "DP_RECIPE_REWARD").map(({where, severity, detail}) => [where, severity, detail])};
+    };
+    expect(read({mappings: known, blocksJson: ""})).toEqual({
+      recipes: {"demo:some": ["demo:plate"], "demo:none": undefined, "demo:vanilla": undefined},
+      warned: expect.arrayContaining([["one demo:some", "action", "demo:cook"], ["one demo:none", "action", "demo:cook"]]),
+    });
+    // Without the mappings, no recipe is converted.
+    expect(read().recipes).toEqual({"demo:some": undefined, "demo:none": undefined, "demo:vanilla": undefined});
+    expect(read().warned).toContainEqual(["one demo:some", "action", "demo:plate, demo:cook, demo:gone"]);
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
 it("separates item components that only look different from those that work differently (#895)", () => {
   const lines = ["give @s stick[tooltip_display={}]", "give @s stick[food={nutrition:1,saturation:1}]", "give @s stick[entity_data={id:'pig'}]", "give @s stick[unbreakable={}]"];
   const world = packWorld([["one", 42, "function", {"a.mcfunction": `${lines.join("\n")}\n`}]]);
