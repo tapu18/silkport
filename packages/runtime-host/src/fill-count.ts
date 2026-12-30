@@ -1,10 +1,10 @@
-import { nativeCommandLines, sharesId } from "@je2be/core/host";
+import { BEDROCK_BLOCK_LIMIT, nativeCommandLines, sharesId } from "@je2be/core/host";
 import { BlockPermutation, BlockTypes, BlockVolume, world, type BlockFilter } from "@minecraft/server";
 import type { Bounds } from "./block-writes.ts";
 import { volume } from "./fill-split.ts";
 import { attempt } from "./host-result.ts";
 
-// Java's result of `fill` (#1085, #1016). BDS reports successCount 1 however many blocks a fill changes.
+// Java's result of `fill` (#1085, #1016) and `clone` (#1102). BDS reports successCount 1 however many blocks they write.
 
 export type State = {id: string; states: Record<string, string | number | boolean>};
 type Fill = {placed: State; mode: "replace" | "keep" | "destroy"; filters?: State[]};
@@ -47,49 +47,82 @@ function aliasesOf(id: string): readonly string[] {
 }
 
 /**
- * Count, before the fill, the blocks it will change in these boxes, each within Bedrock's limit. Undefined when the
- * volume cannot be read; the fill then fails too.
+ * How many blocks of the boxes, each within Bedrock's limit, pass one of the filters (without filters, every block
+ * does) and differ from the placed state, if there is one. Throws when a part cannot be read.
  *
  * `getBlocks` selects a position when any of its layers passes the whole filter. The second layer holds the water of a
  * waterlogged block, and is air for all other blocks of a 16x16x16 section that has had one. A section that never held a
  * block returns nothing, not even its air. So air is never asked for: it is what the blocks leave of the volume (#1477).
  */
+function countBlocks(dimension: string, boxes: readonly Bounds[], filters: readonly State[] | undefined, placed?: State): number {
+  const target = world.getDimension(dimension);
+  // Java does not count a block that already has the placed state.
+  const unchanged = placed && {excludePermutations: [BlockPermutation.resolve(placed.id, placed.states)]};
+  const whole = new Set(filters?.filter(({states}) => !Object.keys(states).length).map(({id}) => id));
+  const partial = filters?.filter(({id}) => !whole.has(id)) ?? [];
+  const solid = [...whole].filter(id => id !== AIR && id !== WATER), partialIds = [...new Set(partial.map(({id}) => id))];
+  let count = 0;
+  for (const box of boxes) {
+    const [x, y, z] = box.from, [x2, y2, z2] = box.to;
+    const find = (filter: BlockFilter) => target.getBlocks(new BlockVolume({x, y, z}, {x: x2, y: y2, z: z2}), filter);
+    const number = (filter: BlockFilter) => find(filter).getCapacity();
+    const blocks = () => number({excludeTypes: [AIR]});
+    if (!filters) {
+      count += !placed ? volume(box) : placed.id === AIR ? blocks() : volume(box) - blocks() + number({excludeTypes: [AIR], ...unchanged});
+      continue;
+    }
+    if (whole.has(AIR) && placed?.id !== AIR) count += volume(box) - blocks();
+    // Without the positions that have a block other than water, only the water that is a block itself remains.
+    if (whole.has(WATER)) count += number({excludeTypes: [AIR], ...(placed?.id === WATER && unchanged)}) - number({excludeTypes: [AIR, WATER]});
+    if (solid.length && number({includeTypes: solid})) {
+      count += number({includeTypes: solid, excludeTypes: solid.flatMap(aliasesOf).filter(id => !whole.has(id)), ...unchanged});
+    }
+    if (partialIds.length) for (const location of find({includeTypes: partialIds, ...unchanged}).getBlockLocationIterator()) {
+      const block = target.getBlock(location);
+      if (block && partial.some(({id, states}) => block.typeId === id && block.matches(id, states))) count++;
+    }
+  }
+  return count;
+}
+
+const air: State = {id: AIR, states: {}};
+const total = (boxes: readonly Bounds[]) => boxes.reduce((sum, box) => sum + volume(box), 0);
+/** The part of the box that `hollow` empties and `outline` leaves alone. */
+function inside({from, to}: Bounds): Bounds[] {
+  const inner: Bounds = {from: from.map(n => n + 1) as Bounds["from"], to: to.map(n => n - 1) as Bounds["to"]};
+  return inner.from.every((n, axis) => n <= inner.to[axis]!) ? [inner] : [];
+}
+
+/**
+ * Count, before the fill, the blocks it will change in these boxes, each within Bedrock's limit. Undefined when the
+ * volume cannot be read; the fill then fails too.
+ */
 export function countFill(dimension: string, boxes: readonly Bounds[], command: string): number | undefined {
-  const fill = filledStates(command);
+  const [, plain = command, shell] = /^(.*) (hollow|outline)$/.exec(command) ?? [];
+  const fill = filledStates(plain);
   if (!fill) return;
   const {placed, mode, filters} = fill;
   // Java breaks every block that is not air and places it again, so it also counts those with the placed state.
-  if (mode === "destroy" && placed.id !== AIR) return boxes.reduce((sum, box) => sum + volume(box), 0);
+  if (mode === "destroy" && placed.id !== AIR) return total(boxes);
   const result = attempt(() => {
-    const target = world.getDimension(dimension);
-    // Java does not count a block that already has the placed state.
-    const unchanged = {excludePermutations: [BlockPermutation.resolve(placed.id, placed.states)]};
-    const replaced = filters ?? (mode === "keep" ? [{id: AIR, states: {}}] : undefined);
-    const whole = new Set(replaced?.filter(({states}) => !Object.keys(states).length).map(({id}) => id));
-    const partial = replaced?.filter(({id}) => !whole.has(id)) ?? [];
-    const solid = [...whole].filter(id => id !== AIR && id !== WATER), partialIds = [...new Set(partial.map(({id}) => id))];
-    let count = 0;
-    for (const box of boxes) {
-      const [x, y, z] = box.from, [x2, y2, z2] = box.to;
-      const find = (filter: BlockFilter) => target.getBlocks(new BlockVolume({x, y, z}, {x: x2, y: y2, z: z2}), filter);
-      const number = (filter: BlockFilter) => find(filter).getCapacity();
-      const blocks = () => number({excludeTypes: [AIR]});
-      if (!replaced) {
-        count += placed.id === AIR ? blocks() : volume(box) - blocks() + number({excludeTypes: [AIR], ...unchanged});
-        continue;
-      }
-      if (whole.has(AIR) && placed.id !== AIR) count += volume(box) - blocks();
-      // Without the positions that have a block other than water, only the water that is a block itself remains.
-      if (whole.has(WATER)) count += number({excludeTypes: [AIR], ...(placed.id === WATER && unchanged)}) - number({excludeTypes: [AIR, WATER]});
-      if (solid.length && number({includeTypes: solid})) {
-        count += number({includeTypes: solid, excludeTypes: solid.flatMap(aliasesOf).filter(id => !whole.has(id)), ...unchanged});
-      }
-      if (partialIds.length) for (const location of find({includeTypes: partialIds, ...unchanged}).getBlockLocationIterator()) {
-        const block = target.getBlock(location);
-        if (block && partial.some(({id, states}) => block.typeId === id && block.matches(id, states))) count++;
-      }
-    }
-    return count;
+    const count = countBlocks(dimension, boxes, filters ?? (mode === "keep" ? [air] : undefined), placed);
+    if (!shell) return count;
+    const inner = boxes.flatMap(inside), kept = count - countBlocks(dimension, inner, undefined, placed);
+    return shell === "hollow" ? kept + countBlocks(dimension, inner, undefined, air) : kept;
   });
+  return result.ok ? result.value : undefined;
+}
+
+/**
+ * Count, before the clone, the blocks it will copy from this box. Java also counts those that the destination already
+ * has. Undefined when the box is beyond Bedrock's limit or cannot be read; the clone then fails too.
+ */
+export function countClone(dimension: string, box: Bounds, command: string): number | undefined {
+  if (volume(box) > BEDROCK_BLOCK_LIMIT) return;
+  const lines = nativeCommandLines(command), filters = lines.flatMap(line => clonedFilter(line) ?? []);
+  if (filters.length && filters.length < lines.length) return;
+  const result = attempt(() => / masked(?: |$)/.test(command)
+    ? countBlocks(dimension, [box], undefined, air)
+    : countBlocks(dimension, [box], filters.length ? filters : undefined));
   return result.ok ? result.value : undefined;
 }

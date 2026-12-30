@@ -1,9 +1,10 @@
 import { dimensionId, hasBedrockDimension, type ActionBarText, type CommandIR, nativeCommandLines, plainNumber, type CommandResult, type ExecutionContext, type Position } from "@je2be/core/host";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
+import type { Bounds } from "./block-writes.ts";
 import { countHeld, heldTotal } from "./clear-count.ts";
 import { holdTeleported } from "./exact-rotation.ts";
-import { countFill } from "./fill-count.ts";
+import { countClone, countFill } from "./fill-count.ts";
 import { blockBox, fillBox, splitBox, volume, writable } from "./fill-split.ts";
 import { settleTeleported } from "./above-plates.ts";
 import { runTickingArea } from "./forced-areas.ts";
@@ -30,6 +31,8 @@ export type NativeCommand = {
   command: string; completion: "synchronous" | "deferred";
   /** A `fill`: its corners, Java's limit when the command runs, and whether the number of changed blocks is read. */
   fill?: {corners: readonly [Position, Position]; limit: number; count: boolean};
+  /** A `clone` whose number of copied blocks is read: its source. */
+  copied?: Bounds;
   /** A `clear` whose number is read: count what it removes, or for `maxCount` 0 what these players hold. */
   clear?: "removed" | {players: readonly string[]};
   /** A block write with `^` coordinates: the same command with the resolved ones, to know what it writes. */
@@ -108,7 +111,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   }
   if (findsEntities(native.command)) releaseKills();
   const commands = lines.map(line => contextFree ? line : `${prefix} run ${line}`);
-  const count = native.fill?.count ? countFill(dimension, boxes, native.command) : undefined;
+  const count = native.fill?.count ? countFill(dimension, boxes, native.command) : native.copied && countClone(dimension, native.copied, native.command);
   const {clear} = native;
   if (clear && clear !== "removed") {
     // The query changes nothing, so the runtime answers it without Bedrock's command.
@@ -147,7 +150,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   else yieldActionBar(native.command);
   if (!result.ok) return {success: false, error: result.error.message};
   if (result.value.status === "unknown") return result.value;
-  if (turned) return {success: true, result: remembered!.name === "clone" ? result.value.successCount || turned : turned};
+  if (turned) return {success: true, result: remembered!.name === "clone" ? count || result.value.successCount || turned : turned};
   const left = held?.ok && result.value.successCount > 0 ? attempt(heldTotal) : undefined;
   const removed = held?.ok && left?.ok ? held.value - left.value : undefined;
   return result.value.successCount > 0

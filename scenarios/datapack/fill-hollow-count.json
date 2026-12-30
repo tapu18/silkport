@@ -1,0 +1,317 @@
+{
+  "description": "fill … hollow・outline の変更数を比べる（#1102）。内側だけが変わる範囲、内側のない小さい範囲、同じブロックが混ざる範囲、水入りのブロック、一度も書かれていない区画を含む",
+  "setup": [
+    "scoreboard objectives add n dummy",
+    "scoreboard objectives add ok dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "t:run": [
+        "fill 10 -50 2 13 -47 5 glass",
+        "fill 18 -50 2 21 -47 5 emerald_block",
+        "fill 26 -50 2 29 -47 5 glass",
+        "setblock 34 -50 2 granite",
+        "setblock 35 -50 2 stone",
+        "setblock 37 -47 5 andesite",
+        "setblock 35 -49 3 granite",
+        "setblock 36 -49 4 stone",
+        "setblock 42 -50 2 hay_block[axis=x]",
+        "setblock 43 -50 2 hay_block[axis=y]",
+        "setblock 43 -49 3 hay_block[axis=x]",
+        "fill 50 -50 2 51 -49 3 glass",
+        "fill 10 -50 10 13 -47 13 emerald_block",
+        "setblock 11 -49 11 air",
+        "setblock 12 -49 11 air",
+        "setblock 19 -49 11 glass",
+        "fill 26 -50 10 29 -47 13 glass",
+        "setblock 27 -49 11 oak_fence[waterlogged=true]",
+        "setblock 28 -48 12 water",
+        "setblock 26 -49 11 oak_fence[waterlogged=true]",
+        "setblock 35 -49 11 oak_fence[waterlogged=true]",
+        "fill 50 -50 10 53 -47 13 glass",
+        "fill 2 -50 18 5 -47 21 emerald_block",
+        "fill 10 -50 18 13 -47 21 glass",
+        "setblock 18 -50 18 granite",
+        "setblock 19 -50 18 stone",
+        "setblock 21 -47 21 andesite",
+        "setblock 19 -49 19 granite",
+        "setblock 20 -49 20 stone",
+        "setblock 26 -50 18 hay_block[axis=x]",
+        "setblock 27 -50 18 hay_block[axis=y]",
+        "setblock 27 -49 19 hay_block[axis=x]",
+        "fill 34 -50 18 35 -49 19 glass",
+        "fill 50 -50 18 53 -47 21 emerald_block",
+        "setblock 51 -49 19 air",
+        "setblock 52 -49 19 air",
+        "setblock 3 -49 27 glass",
+        "fill 10 -50 26 13 -47 29 glass",
+        "setblock 11 -49 27 oak_fence[waterlogged=true]",
+        "setblock 12 -48 28 water",
+        "setblock 10 -49 27 oak_fence[waterlogged=true]",
+        "setblock 19 -49 27 oak_fence[waterlogged=true]",
+        "execute store result score hollow_air n store success score hollow_air ok run fill 2 -50 2 5 -47 5 emerald_block hollow",
+        "execute store result score hollow_air_again n store success score hollow_air_again ok run fill 2 -50 2 5 -47 5 emerald_block hollow",
+        "execute store result score hollow_solid n store success score hollow_solid ok run fill 10 -50 2 13 -47 5 emerald_block hollow",
+        "execute store result score hollow_solid_again n store success score hollow_solid_again ok run fill 10 -50 2 13 -47 5 emerald_block hollow",
+        "execute store result score hollow_same n store success score hollow_same ok run fill 18 -50 2 21 -47 5 emerald_block hollow",
+        "execute store result score hollow_same_again n store success score hollow_same_again ok run fill 18 -50 2 21 -47 5 emerald_block hollow",
+        "execute store result score hollow_clear n store success score hollow_clear ok run fill 26 -50 2 29 -47 5 air hollow",
+        "execute store result score hollow_clear_again n store success score hollow_clear_again ok run fill 26 -50 2 29 -47 5 air hollow",
+        "execute store result score hollow_mixed n store success score hollow_mixed ok run fill 34 -50 2 37 -47 5 stone hollow",
+        "execute store result score hollow_state n store success score hollow_state ok run fill 42 -50 2 45 -47 5 hay_block[axis=x] hollow",
+        "execute store result score hollow_small n store success score hollow_small ok run fill 50 -50 2 51 -49 3 emerald_block hollow",
+        "execute store result score hollow_small_again n store success score hollow_small_again ok run fill 50 -50 2 51 -49 3 emerald_block hollow",
+        "execute store result score hollow_one n store success score hollow_one ok run fill 2 -50 10 2 -50 10 emerald_block hollow",
+        "execute store result score hollow_one_again n store success score hollow_one_again ok run fill 2 -50 10 2 -50 10 emerald_block hollow",
+        "execute store result score hollow_inside n store success score hollow_inside ok run fill 10 -50 10 13 -47 13 emerald_block hollow",
+        "execute store result score hollow_inside_again n store success score hollow_inside_again ok run fill 10 -50 10 13 -47 13 emerald_block hollow",
+        "execute store result score hollow_shell n store success score hollow_shell ok run fill 18 -50 10 21 -47 13 emerald_block hollow",
+        "execute store result score hollow_shell_again n store success score hollow_shell_again ok run fill 18 -50 10 21 -47 13 emerald_block hollow",
+        "execute store result score hollow_wet n store success score hollow_wet ok run fill 26 -50 10 29 -47 13 emerald_block hollow",
+        "execute store result score hollow_wet_air n store success score hollow_wet_air ok run fill 34 -50 10 37 -47 13 glass hollow",
+        "execute store result score outline_air n store success score outline_air ok run fill 42 -50 10 45 -47 13 emerald_block outline",
+        "execute store result score outline_air_again n store success score outline_air_again ok run fill 42 -50 10 45 -47 13 emerald_block outline",
+        "execute store result score outline_solid n store success score outline_solid ok run fill 50 -50 10 53 -47 13 emerald_block outline",
+        "execute store result score outline_solid_again n store success score outline_solid_again ok run fill 50 -50 10 53 -47 13 emerald_block outline",
+        "execute store result score outline_same n store success score outline_same ok run fill 2 -50 18 5 -47 21 emerald_block outline",
+        "execute store result score outline_same_again n store success score outline_same_again ok run fill 2 -50 18 5 -47 21 emerald_block outline",
+        "execute store result score outline_clear n store success score outline_clear ok run fill 10 -50 18 13 -47 21 air outline",
+        "execute store result score outline_clear_again n store success score outline_clear_again ok run fill 10 -50 18 13 -47 21 air outline",
+        "execute store result score outline_mixed n store success score outline_mixed ok run fill 18 -50 18 21 -47 21 stone outline",
+        "execute store result score outline_state n store success score outline_state ok run fill 26 -50 18 29 -47 21 hay_block[axis=x] outline",
+        "execute store result score outline_small n store success score outline_small ok run fill 34 -50 18 35 -49 19 emerald_block outline",
+        "execute store result score outline_small_again n store success score outline_small_again ok run fill 34 -50 18 35 -49 19 emerald_block outline",
+        "execute store result score outline_one n store success score outline_one ok run fill 42 -50 18 42 -50 18 emerald_block outline",
+        "execute store result score outline_one_again n store success score outline_one_again ok run fill 42 -50 18 42 -50 18 emerald_block outline",
+        "execute store result score outline_inside n store success score outline_inside ok run fill 50 -50 18 53 -47 21 emerald_block outline",
+        "execute store result score outline_inside_again n store success score outline_inside_again ok run fill 50 -50 18 53 -47 21 emerald_block outline",
+        "execute store result score outline_shell n store success score outline_shell ok run fill 2 -50 26 5 -47 29 emerald_block outline",
+        "execute store result score outline_shell_again n store success score outline_shell_again ok run fill 2 -50 26 5 -47 29 emerald_block outline",
+        "execute store result score outline_wet n store success score outline_wet ok run fill 10 -50 26 13 -47 29 emerald_block outline",
+        "execute store result score outline_wet_air n store success score outline_wet_air ok run fill 18 -50 26 21 -47 29 glass outline",
+        "execute store result score hollow_sky n store success score hollow_sky ok run fill 2 100 2 13 106 13 emerald_block hollow",
+        "execute store result score outline_sky n store success score outline_sky ok run fill 22 100 2 33 106 13 emerald_block outline",
+        "execute store result score hollow_flat n store success score hollow_flat ok run fill 2 90 2 13 90 13 emerald_block hollow",
+        "execute store result score outline_flat n store success score outline_flat ok run fill 22 90 2 33 90 13 emerald_block outline",
+        "execute store result score returned n run function t:returned"
+      ],
+      "t:returned": [
+        "return run fill 2 80 2 6 84 6 emerald_block hollow"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function t:run"
+    },
+    {
+      "ticks": 1
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "n",
+      "ok"
+    ],
+    "blocks": [
+      {
+        "from": [
+          2,
+          -50,
+          2
+        ],
+        "to": [
+          5,
+          -47,
+          5
+        ]
+      },
+      {
+        "from": [
+          10,
+          -50,
+          2
+        ],
+        "to": [
+          13,
+          -47,
+          5
+        ]
+      },
+      {
+        "from": [
+          18,
+          -50,
+          2
+        ],
+        "to": [
+          21,
+          -47,
+          5
+        ]
+      },
+      {
+        "from": [
+          26,
+          -50,
+          2
+        ],
+        "to": [
+          29,
+          -47,
+          5
+        ]
+      },
+      {
+        "from": [
+          50,
+          -50,
+          2
+        ],
+        "to": [
+          51,
+          -49,
+          3
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          10
+        ],
+        "to": [
+          2,
+          -50,
+          10
+        ]
+      },
+      {
+        "from": [
+          10,
+          -50,
+          10
+        ],
+        "to": [
+          13,
+          -47,
+          13
+        ]
+      },
+      {
+        "from": [
+          18,
+          -50,
+          10
+        ],
+        "to": [
+          21,
+          -47,
+          13
+        ]
+      },
+      {
+        "from": [
+          42,
+          -50,
+          10
+        ],
+        "to": [
+          45,
+          -47,
+          13
+        ]
+      },
+      {
+        "from": [
+          50,
+          -50,
+          10
+        ],
+        "to": [
+          53,
+          -47,
+          13
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          18
+        ],
+        "to": [
+          5,
+          -47,
+          21
+        ]
+      },
+      {
+        "from": [
+          10,
+          -50,
+          18
+        ],
+        "to": [
+          13,
+          -47,
+          21
+        ]
+      },
+      {
+        "from": [
+          34,
+          -50,
+          18
+        ],
+        "to": [
+          35,
+          -49,
+          19
+        ]
+      },
+      {
+        "from": [
+          42,
+          -50,
+          18
+        ],
+        "to": [
+          42,
+          -50,
+          18
+        ]
+      },
+      {
+        "from": [
+          50,
+          -50,
+          18
+        ],
+        "to": [
+          53,
+          -47,
+          21
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          26
+        ],
+        "to": [
+          5,
+          -47,
+          29
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.n",
+    "scores.ok",
+    "blocks"
+  ]
+}

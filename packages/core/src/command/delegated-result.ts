@@ -1,4 +1,4 @@
-import { countsFilledBlocks } from "../features/block/fill-count.ts";
+import { countsBlocks } from "../features/block/fill-count.ts";
 import { gameRuleSettingResult } from "../features/game_rule/command.ts";
 import type { CommandIR } from "./parser.ts";
 import type { MacroArgument } from "./macro-arguments.ts";
@@ -9,7 +9,7 @@ type Command = NonNullable<CommandIR["command"]>;
 const single = new Set(["say", "setblock", "setworldspawn", "summon"]);
 /** Commands whose number the host works out itself (#1085, #1119, #1316), or that Bedrock reports like Java (#1043). */
 const counted = (command: Command): boolean =>
-  countsFilledBlocks(command) || ["clear", "recipe"].includes(command.name) || command.name === "effect" && command.nodes[0]?.name === "give";
+  countsBlocks(command) || ["clear", "recipe"].includes(command.name) || command.name === "effect" && command.nodes[0]?.name === "give";
 /** Commands whose Java result is the number of targets. Bedrock reports 1 for any number. */
 const perTarget = new Set(["tag", "tp", "teleport", "effect", "title", "tellraw", "spawnpoint"]);
 

@@ -1,0 +1,492 @@
+{
+  "description": "clone の結果の値（写したブロックの数）を、replace・masked・filtered と force・move で比べる（#1102）。写す先がすでに同じ範囲、重なる範囲、水入りの区画、一度も書かれていない区画を含む",
+  "setup": [
+    "scoreboard objectives add n dummy",
+    "scoreboard objectives add ok dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "t:run": [
+        "setblock 2 -50 2 glass",
+        "setblock 4 -50 2 gold_block",
+        "setblock 6 -50 2 glass",
+        "setblock 2 -50 4 glass",
+        "setblock 4 -50 4 gold_block",
+        "setblock 6 -50 4 glass",
+        "setblock 2 -50 6 glass",
+        "setblock 4 -50 6 gold_block",
+        "setblock 6 -50 6 glass",
+        "setblock 2 -50 8 glass",
+        "setblock 4 -50 8 gold_block",
+        "setblock 6 -50 8 glass",
+        "setblock 12 -50 8 emerald_block",
+        "setblock 13 -50 8 emerald_block",
+        "setblock 14 -50 8 emerald_block",
+        "setblock 15 -50 8 emerald_block",
+        "setblock 16 -50 8 emerald_block",
+        "setblock 12 -50 10 emerald_block",
+        "setblock 13 -50 10 emerald_block",
+        "setblock 14 -50 10 emerald_block",
+        "setblock 15 -50 10 emerald_block",
+        "setblock 16 -50 10 emerald_block",
+        "setblock 2 -50 12 glass",
+        "setblock 4 -50 12 gold_block",
+        "setblock 6 -50 12 glass",
+        "setblock 2 -50 14 glass",
+        "setblock 4 -50 14 gold_block",
+        "setblock 6 -50 14 glass",
+        "setblock 2 -50 16 glass",
+        "setblock 4 -50 16 gold_block",
+        "setblock 6 -50 16 glass",
+        "setblock 12 -50 16 emerald_block",
+        "setblock 13 -50 16 emerald_block",
+        "setblock 14 -50 16 emerald_block",
+        "setblock 15 -50 16 emerald_block",
+        "setblock 16 -50 16 emerald_block",
+        "setblock 2 -50 18 hay_block[axis=x]",
+        "setblock 3 -50 18 hay_block[axis=y]",
+        "setblock 4 -50 18 hay_block[axis=x]",
+        "setblock 6 -50 18 gold_block",
+        "setblock 2 -50 20 water_cauldron[level=1]",
+        "setblock 3 -50 20 cauldron",
+        "setblock 4 -50 20 water_cauldron[level=3]",
+        "setblock 6 -50 20 water_cauldron[level=1]",
+        "setblock 2 -50 22 glass",
+        "setblock 4 -50 22 gold_block",
+        "setblock 6 -50 22 glass",
+        "setblock 12 -50 22 glass",
+        "setblock 14 -50 22 emerald_block",
+        "setblock 16 -50 22 emerald_block",
+        "setblock 2 -50 24 glass",
+        "setblock 4 -50 24 gold_block",
+        "setblock 6 -50 24 glass",
+        "setblock 12 -50 24 glass",
+        "setblock 14 -50 24 gold_block",
+        "setblock 16 -50 24 glass",
+        "setblock 2 -50 26 glass",
+        "setblock 4 -50 26 gold_block",
+        "setblock 6 -50 26 glass",
+        "setblock 2 -50 28 glass",
+        "setblock 4 -50 28 gold_block",
+        "setblock 6 -50 28 glass",
+        "setblock 12 -50 28 glass",
+        "setblock 14 -50 28 gold_block",
+        "setblock 16 -50 28 glass",
+        "setblock 2 -50 30 glass",
+        "setblock 4 -50 30 gold_block",
+        "setblock 6 -50 30 glass",
+        "setblock 12 -50 30 emerald_block",
+        "setblock 13 -50 30 emerald_block",
+        "setblock 14 -50 30 emerald_block",
+        "setblock 15 -50 30 emerald_block",
+        "setblock 16 -50 30 emerald_block",
+        "setblock 2 -50 32 glass",
+        "setblock 4 -50 32 gold_block",
+        "setblock 6 -50 32 glass",
+        "setblock 12 -50 32 glass",
+        "setblock 13 -50 32 emerald_block",
+        "setblock 14 -50 32 gold_block",
+        "setblock 15 -50 32 emerald_block",
+        "setblock 16 -50 32 glass",
+        "setblock 2 -50 34 glass",
+        "setblock 4 -50 34 gold_block",
+        "setblock 6 -50 34 glass",
+        "setblock 12 -50 34 emerald_block",
+        "setblock 13 -50 34 emerald_block",
+        "setblock 14 -50 34 emerald_block",
+        "setblock 15 -50 34 emerald_block",
+        "setblock 16 -50 34 emerald_block",
+        "setblock 2 -50 36 glass",
+        "setblock 4 -50 36 gold_block",
+        "setblock 6 -50 36 glass",
+        "setblock 12 -50 36 glass",
+        "setblock 13 -50 36 emerald_block",
+        "setblock 14 -50 36 emerald_block",
+        "setblock 15 -50 36 emerald_block",
+        "setblock 16 -50 36 glass",
+        "setblock 12 -50 40 emerald_block",
+        "setblock 13 -50 40 emerald_block",
+        "setblock 14 -50 40 emerald_block",
+        "setblock 15 -50 40 emerald_block",
+        "setblock 16 -50 40 emerald_block",
+        "setblock 2 -50 42 glass",
+        "setblock 4 -50 42 gold_block",
+        "setblock 6 -50 42 glass",
+        "setblock 2 -50 44 glass",
+        "setblock 4 -50 44 gold_block",
+        "setblock 6 -50 44 glass",
+        "setblock 2 -50 46 glass",
+        "setblock 4 -50 46 gold_block",
+        "setblock 6 -50 46 glass",
+        "setblock 2 -50 48 glass",
+        "setblock 4 -50 48 gold_block",
+        "setblock 6 -50 48 glass",
+        "setblock 2 -50 50 glass",
+        "setblock 4 -50 50 gold_block",
+        "setblock 6 -50 50 glass",
+        "setblock 2 -50 52 glass",
+        "setblock 4 -50 52 gold_block",
+        "setblock 6 -50 52 glass",
+        "setblock 34 -30 2 oak_fence[waterlogged=true]",
+        "setblock 36 -30 2 gold_block",
+        "setblock 38 -30 2 water",
+        "setblock 34 -30 4 oak_fence[waterlogged=true]",
+        "setblock 36 -30 4 gold_block",
+        "setblock 38 -30 4 water",
+        "setblock 34 -30 6 oak_fence[waterlogged=true]",
+        "setblock 36 -30 6 gold_block",
+        "setblock 38 -30 6 water",
+        "setblock 34 -30 8 oak_fence[waterlogged=true]",
+        "setblock 36 -30 8 gold_block",
+        "setblock 38 -30 8 water",
+        "setblock 34 -30 10 oak_fence[waterlogged=true]",
+        "setblock 35 -30 10 oak_fence",
+        "setblock 36 -30 10 gold_block",
+        "setblock 38 -30 10 water",
+        "execute store result score replace n store success score replace ok run clone 2 -50 2 6 -50 2 12 -50 2",
+        "execute store result score replace_again n store success score replace_again ok run clone 2 -50 2 6 -50 2 12 -50 2",
+        "execute store result score force n store success score force ok run clone 2 -50 4 6 -50 4 12 -50 4 replace force",
+        "execute store result score force_again n store success score force_again ok run clone 2 -50 4 6 -50 4 12 -50 4 replace force",
+        "execute store result score masked n store success score masked ok run clone 2 -50 6 6 -50 6 12 -50 6 masked",
+        "execute store result score masked_again n store success score masked_again ok run clone 2 -50 6 6 -50 6 12 -50 6 masked",
+        "execute store result score masked_over n store success score masked_over ok run clone 2 -50 8 6 -50 8 12 -50 8 masked",
+        "execute store result score masked_over_again n store success score masked_over_again ok run clone 2 -50 8 6 -50 8 12 -50 8 masked",
+        "execute store result score masked_air n store success score masked_air ok run clone 2 -50 10 6 -50 10 12 -50 10 masked",
+        "execute store result score filtered n store success score filtered ok run clone 2 -50 12 6 -50 12 12 -50 12 filtered glass",
+        "execute store result score filtered_again n store success score filtered_again ok run clone 2 -50 12 6 -50 12 12 -50 12 filtered glass",
+        "execute store result score filtered_none n store success score filtered_none ok run clone 2 -50 14 6 -50 14 12 -50 14 filtered iron_block",
+        "execute store result score filtered_air n store success score filtered_air ok run clone 2 -50 16 6 -50 16 12 -50 16 filtered air",
+        "execute store result score filtered_air_again n store success score filtered_air_again ok run clone 2 -50 16 6 -50 16 12 -50 16 filtered air",
+        "execute store result score filtered_state n store success score filtered_state ok run clone 2 -50 18 6 -50 18 12 -50 18 filtered hay_block[axis=x]",
+        "execute store result score filtered_state_again n store success score filtered_state_again ok run clone 2 -50 18 6 -50 18 12 -50 18 filtered hay_block[axis=x]",
+        "execute store result score filtered_split n store success score filtered_split ok run clone 2 -50 20 6 -50 20 12 -50 20 filtered water_cauldron",
+        "execute store result score filtered_split_again n store success score filtered_split_again ok run clone 2 -50 20 6 -50 20 12 -50 20 filtered water_cauldron",
+        "execute store result score same_part n store success score same_part ok run clone 2 -50 22 6 -50 22 12 -50 22",
+        "execute store result score same_all n store success score same_all ok run clone 2 -50 24 6 -50 24 12 -50 24",
+        "execute store result score move n store success score move ok run clone 2 -50 26 6 -50 26 12 -50 26 replace move",
+        "execute store result score move_same n store success score move_same ok run clone 2 -50 28 6 -50 28 12 -50 28 replace move",
+        "execute store result score move_masked n store success score move_masked ok run clone 2 -50 30 6 -50 30 12 -50 30 masked move",
+        "execute store result score move_masked_same n store success score move_masked_same ok run clone 2 -50 32 6 -50 32 12 -50 32 masked move",
+        "execute store result score move_filtered n store success score move_filtered ok run clone 2 -50 34 6 -50 34 12 -50 34 filtered glass move",
+        "execute store result score move_filtered_same n store success score move_filtered_same ok run clone 2 -50 36 6 -50 36 12 -50 36 filtered glass move",
+        "execute store result score air n store success score air ok run clone 2 -50 38 6 -50 38 12 -50 38",
+        "execute store result score air_over n store success score air_over ok run clone 2 -50 40 6 -50 40 12 -50 40",
+        "execute store result score overlap_force n store success score overlap_force ok run clone 2 -50 42 6 -50 42 4 -50 42 replace force",
+        "execute store result score overlap_masked n store success score overlap_masked ok run clone 2 -50 44 6 -50 44 4 -50 44 masked force",
+        "execute store result score overlap n store success score overlap ok run clone 2 -50 46 6 -50 46 4 -50 46",
+        "execute store result score self n store success score self ok run clone 2 -50 48 6 -50 48 2 -50 48 replace force",
+        "execute store result score returned n run function t:returned",
+        "execute store result score outside n store success score outside ok run clone 2 -50 52 6 -50 52 12 400 52",
+        "execute store result score wet n store success score wet ok run clone 34 -30 2 38 -30 2 44 -30 2",
+        "execute store result score wet_masked n store success score wet_masked ok run clone 34 -30 4 38 -30 4 44 -30 4 masked",
+        "execute store result score wet_water n store success score wet_water ok run clone 34 -30 6 38 -30 6 44 -30 6 filtered water",
+        "execute store result score wet_air n store success score wet_air ok run clone 34 -30 8 38 -30 8 44 -30 8 filtered air",
+        "execute store result score wet_fence n store success score wet_fence ok run clone 34 -30 10 38 -30 10 44 -30 10 filtered oak_fence",
+        "execute store result score sky n store success score sky ok run clone 34 100 2 45 106 13 34 100 34",
+        "execute store result score sky_masked n store success score sky_masked ok run clone 34 100 2 45 106 13 34 100 34 masked",
+        "execute store result score sky_air n store success score sky_air ok run clone 34 100 2 45 106 13 34 100 34 filtered air"
+      ],
+      "t:returned": [
+        "return run clone 2 -50 50 6 -50 50 12 -50 50"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function t:run"
+    },
+    {
+      "ticks": 1
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "n",
+      "ok"
+    ],
+    "blocks": [
+      {
+        "from": [
+          2,
+          -50,
+          2
+        ],
+        "to": [
+          16,
+          -50,
+          2
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          4
+        ],
+        "to": [
+          16,
+          -50,
+          4
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          6
+        ],
+        "to": [
+          16,
+          -50,
+          6
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          8
+        ],
+        "to": [
+          16,
+          -50,
+          8
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          10
+        ],
+        "to": [
+          16,
+          -50,
+          10
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          12
+        ],
+        "to": [
+          16,
+          -50,
+          12
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          14
+        ],
+        "to": [
+          16,
+          -50,
+          14
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          16
+        ],
+        "to": [
+          16,
+          -50,
+          16
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          22
+        ],
+        "to": [
+          16,
+          -50,
+          22
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          24
+        ],
+        "to": [
+          16,
+          -50,
+          24
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          26
+        ],
+        "to": [
+          16,
+          -50,
+          26
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          28
+        ],
+        "to": [
+          16,
+          -50,
+          28
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          30
+        ],
+        "to": [
+          16,
+          -50,
+          30
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          32
+        ],
+        "to": [
+          16,
+          -50,
+          32
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          34
+        ],
+        "to": [
+          16,
+          -50,
+          34
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          36
+        ],
+        "to": [
+          16,
+          -50,
+          36
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          38
+        ],
+        "to": [
+          16,
+          -50,
+          38
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          40
+        ],
+        "to": [
+          16,
+          -50,
+          40
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          42
+        ],
+        "to": [
+          16,
+          -50,
+          42
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          44
+        ],
+        "to": [
+          16,
+          -50,
+          44
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          46
+        ],
+        "to": [
+          16,
+          -50,
+          46
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          48
+        ],
+        "to": [
+          16,
+          -50,
+          48
+        ]
+      },
+      {
+        "from": [
+          2,
+          -50,
+          50
+        ],
+        "to": [
+          16,
+          -50,
+          50
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.n",
+    "scores.ok",
+    "blocks"
+  ]
+}
