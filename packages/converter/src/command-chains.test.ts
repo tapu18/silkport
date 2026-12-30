@@ -1266,7 +1266,7 @@ it("runs container NBT in the writable phase and names unsupported paths (#889)"
   for (const line of ["data remove block 1 2 3 Items[0]", "data get block 1 2 3 Items", `execute if data block 1 2 3 Items[0] run ${score}`]) {
     expect(compile(line, score), line).toMatchObject({deferred: "nbt", skipped: []});
   }
-  expect(compile(score, "data remove block 1 2 3 Lock")).toMatchObject({skipped: [{reason: "unsupported block NBT: block key Lock cannot be written"}]});
+  expect(compile(score, "data remove block 1 2 3 Lock")).toMatchObject({skipped: [{reason: "unsupported block NBT: Java 1.21.2 and later have no block key Lock"}]});
   expect(compile(`execute if data block 1 2 3 BurnTime run ${score}`)).toMatchObject({reason: "unsupported block NBT: block key BurnTime is not exposed"});
   expect(compile("data get block 1 2 3 Items[{id:\"a:b\"}]")).toMatchObject({reason: "unsupported block NBT: no unambiguous Bedrock item mapping for a:b"});
 });

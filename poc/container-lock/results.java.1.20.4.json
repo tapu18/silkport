@@ -1,0 +1,326 @@
+{
+  "commands": {
+    "data get block 8 80 10 Lock": [
+      "8, 80, 10 has the following block data: \"a\"",
+      "\"a\"",
+      "8, 80, 10 has the following block data: \"a\""
+    ],
+    "data get block 8 80 10 lock": [
+      "Found no elements matching lock",
+      "\"a\"",
+      "Found no elements matching lock"
+    ],
+    "data remove block 8 80 10 Lock": [
+      "ok",
+      "none",
+      "Nothing changed. The specified properties already have these values"
+    ],
+    "data modify block 8 80 10 Lock set value \"b\"": [
+      "ok",
+      "\"b\"",
+      "Nothing changed. The specified properties already have these values"
+    ],
+    "data modify block 8 80 10 Lock set value \"a\"": [
+      "Nothing changed. The specified properties already have these values",
+      "\"a\"",
+      "Nothing changed. The specified properties already have these values"
+    ],
+    "data modify block 8 80 10 Lock set value \"\"": [
+      "ok",
+      "none",
+      "ok"
+    ],
+    "data modify block 8 80 10 Lock set value 5": [
+      "ok",
+      "none",
+      "ok"
+    ],
+    "data modify block 8 80 10 Lock set value {}": [
+      "ok",
+      "none",
+      "ok"
+    ],
+    "data modify block 8 80 10 Lock set value {items:\"minecraft:stone\"}": [
+      "ok",
+      "none",
+      "ok"
+    ],
+    "data modify block 8 80 10 Lock set from storage t:t v": [
+      "ok",
+      "\"stored\"",
+      "Nothing changed. The specified properties already have these values"
+    ],
+    "data modify block 8 80 10 Lock set string storage t:t v 1 3": [
+      "ok",
+      "\"to\"",
+      "Nothing changed. The specified properties already have these values"
+    ],
+    "data modify block 8 80 10 Lock merge value {a:1}": [
+      "Expected object, got: \"a\"",
+      "\"a\"",
+      "Expected object, got: \"a\""
+    ],
+    "data modify block 8 80 10 Lock append value \"b\"": [
+      "Expected list, got: \"a\"",
+      "\"a\"",
+      "Expected list, got: \"a\""
+    ],
+    "data modify block 8 80 10 lock set value {items:\"minecraft:stone\"}": [
+      "ok",
+      "\"a\"",
+      "ok"
+    ],
+    "data merge block 8 80 10 {Lock:\"b\"}": [
+      "ok",
+      "\"b\"",
+      "Nothing changed. The specified properties already have these values"
+    ],
+    "data merge block 8 80 10 {Lock:\"\"}": [
+      "ok",
+      "none",
+      "ok"
+    ],
+    "data merge block 8 80 10 {Lock:5}": [
+      "ok",
+      "none",
+      "ok"
+    ],
+    "data merge block 8 80 10 {Items:[]}": [
+      "Nothing changed. The specified properties already have these values",
+      "\"a\"",
+      "Nothing changed. The specified properties already have these values"
+    ],
+    "execute store result block 8 80 10 Lock int 1 run data get storage t:t v": [
+      "Storage t:t has the following contents: \"stored\"",
+      "none",
+      "Storage t:t has the following contents: \"stored\""
+    ],
+    "setblock 8 80 10 barrel": [
+      "Could not set the block",
+      "\"a\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel[facing=up]": [
+      "Changed the block at 8, 80, 10",
+      "\"a\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel destroy": [
+      "Changed the block at 8, 80, 10",
+      "none",
+      "Changed the block at 8, 80, 10"
+    ],
+    "setblock 8 80 10 barrel{}": [
+      "Could not set the block",
+      "\"a\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel{Items:[]}": [
+      "Could not set the block",
+      "\"a\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel{Lock:\"a\"}": [
+      "Could not set the block",
+      "\"a\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel{Lock:\"b\"}": [
+      "Could not set the block",
+      "\"a\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel{Lock:5}": [
+      "Could not set the block",
+      "\"a\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel{lock:{items:\"minecraft:stone\"}}": [
+      "Could not set the block",
+      "\"a\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 chest": [
+      "Changed the block at 8, 80, 10",
+      "none",
+      "Could not set the block"
+    ],
+    "fill 8 80 10 8 80 10 barrel[facing=up]": [
+      "Successfully filled 1 block(s)",
+      "\"a\"",
+      "No blocks were filled"
+    ],
+    "fill 8 80 10 8 80 10 barrel{Lock:\"b\"}": [
+      "No blocks were filled",
+      "\"a\"",
+      "No blocks were filled"
+    ],
+    "setblock 8 80 10 barrel[facing=up]{Lock:\"b\"}": [
+      "Changed the block at 8, 80, 10",
+      "\"b\"",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel[facing=up]{Items:[]}": [
+      "Changed the block at 8, 80, 10",
+      "none",
+      "Could not set the block"
+    ],
+    "setblock 8 80 10 barrel{Lock:\"b\"} destroy": [
+      "Changed the block at 8, 80, 10",
+      "\"b\"",
+      "Changed the block at 8, 80, 10"
+    ],
+    "length": "1 [t]",
+    "filters": {
+      "data block 8 80 10 Lock": true,
+      "data block 8 80 10 {Lock:\"a\"}": true,
+      "data block 8 80 10 {Lock:\"b\"}": false,
+      "block 8 80 10 barrel{Lock:\"a\"}": true,
+      "block 8 80 10 barrel{Lock:\"b\"}": false
+    },
+    "cloned": "\"a\""
+  },
+  "blocks": {
+    "chest": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "trapped_chest": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "barrel": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "hopper": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "dispenser": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "dropper": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "furnace": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "blast_furnace": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "smoker": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "brewing_stand": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "white_shulker_box": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "beacon": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "\"a\""
+    ],
+    "ender_chest": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "none"
+    ],
+    "jukebox": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "none"
+    ],
+    "lectern": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "none"
+    ],
+    "decorated_pot": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "none"
+    ],
+    "chiseled_bookshelf": [
+      "Changed the block at 8, 80, 10",
+      "ok",
+      "none"
+    ]
+  },
+  "opens": {
+    "x": {
+      "(empty hand)": false,
+      "(no name)": false,
+      "(offhand)": false,
+      "(book title)": false,
+      "\"x\"": true,
+      "{\"text\":\"x\"}": true,
+      "{\"text\":\"x\",\"color\":\"red\"}": true,
+      "[\"x\"]": true,
+      "{\"text\":\"\",\"extra\":[{\"text\":\"x\",\"bold\":true}]}": true,
+      "\"X\"": false,
+      "\"x \"": false,
+      "\"§cx\"": false
+    },
+    "": {
+      "(empty hand)": true,
+      "(no name)": true
+    },
+    "Stick": {
+      "(no name)": false,
+      "\"Stick\"": true
+    },
+    "Stone": {
+      "{\"translate\":\"block.minecraft.stone\"}": true
+    },
+    "block.minecraft.stone": {
+      "{\"translate\":\"block.minecraft.stone\"}": false
+    },
+    "§cx": {
+      "\"§cx\"": true,
+      "{\"text\":\"x\",\"color\":\"red\"}": false,
+      "\"x\"": false
+    },
+    "{\"text\":\"x\"}": {
+      "\"x\"": false
+    }
+  },
+  "double": {
+    "locked 8, clicked 8, (no name)": [
+      false,
+      false
+    ],
+    "locked 8, clicked 8, \"x\"": [
+      true,
+      true
+    ],
+    "locked 8, clicked 9, (no name)": [
+      false,
+      false
+    ],
+    "locked 8, clicked 9, \"x\"": [
+      true,
+      true
+    ]
+  }
+}

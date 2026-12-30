@@ -28,6 +28,12 @@ export const bundlesListOne = (dataVersion: number | undefined): boolean => data
  */
 export const lowInteractionEyes = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
 
+/**
+ * Whether containers are locked by `Lock`, the name of an item, instead of the predicate in `lock`: up to Java 1.21.1
+ * (#1089, poc/container-lock).
+ */
+export const locksByName = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
+
 /** The versions whose babies and rabbits have other eye heights than the newest: 26.1, and all up to 1.21.11 (#801, poc/eye-height). */
 export type OldEyeHeights = "26.1" | "1.21.11";
 /** Undefined for the newest heights, since 26.2. */

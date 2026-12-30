@@ -1,6 +1,6 @@
-// The `lock` of containers saved in the Java world (#1031). Chunker drops it, so the runtime gets it as a table.
+// The `lock` of containers saved in the Java world (#1031, #1089). Chunker drops it, so the runtime gets it as a table.
 import {
-  blockAt, blockEntities, child, containerLockKey, lockFamily, lockRejection, normalizeLock, serializeStorage, textFormatFor,
+  blockAt, blockEntities, child, containerLockKey, lockFamily, lockName, lockRejection, locksByName, nbt, normalizeLock, serializeStorage, textFormatFor,
   type BlockDefaults, type ContainerLock, type ContainerLockTable, type MappingLookup, type NbtCompound, type NbtTag, type RewriteContext,
 } from "@je2be/core";
 
@@ -19,23 +19,42 @@ const num = (tag: NbtTag | undefined): number => tag && typeof tag.value === "nu
 /** Block entities that read `lock`, and `Lock` before Java 1.21.2 (poc/container-lock/results.java.json). */
 const lockable = /^minecraft:(?:chest|trapped_chest|copper_chest|barrel|hopper|dispenser|dropper|furnace|blast_furnace|smoker|brewing_stand|shulker_box|crafter|beacon)$/;
 
+/** The versions of a block entity: its data, and the world whose Java loads it. */
+export interface LockVersions { data: number | undefined; world: number | undefined }
+
+/**
+ * The lock as the Java version of the world loads it. Before 1.21.2 it is a name. A newer Java turns the name in a chunk or
+ * template of an older one into a condition on the custom name (poc/container-lock/legacy.servers.test.ts).
+ */
+function loadedLock(be: NbtCompound, {data, world}: LockVersions): {name: string} | {lock: NbtCompound; json: boolean} | undefined {
+  const json = textFormatFor(data) === "json", name = data === undefined || locksByName(data) ? lockName(child(be, "Lock")) : undefined;
+  if (locksByName(world ?? data)) return name === undefined ? undefined : {name};
+  if (name === undefined) {
+    const lock = normalizeLock(child(be, "lock"), json);
+    return lock && {lock, json};
+  }
+  // Java writes the name as JSON in every version, and since 1.21.5 the quotes belong to the text that the item needs.
+  return {lock: nbt.compound({components: nbt.compound({"minecraft:custom_name": nbt.string(JSON.stringify(name))})}), json: textFormatFor(world) === "json"};
+}
+
 /**
  * The lock in the data of one block entity, or why the runtime cannot compare it. `partner` is the offset of the other half of
  * a large chest. `state` is read only for a lock that is kept.
  */
-export function savedLock(be: NbtCompound, json: boolean, mappings: MappingLookup | undefined, state: () => {name: string; properties: Record<string, string>} | undefined): ContainerLock | {reason: string} | undefined {
-  const id = child(be, "id"), old = child(be, "Lock"), lock = normalizeLock(child(be, "lock"), json);
+export function savedLock(be: NbtCompound, versions: LockVersions, mappings: MappingLookup | undefined, state: () => {name: string; properties: Record<string, string>} | undefined): ContainerLock | {reason: string} | undefined {
+  const id = child(be, "id");
   if (id?.type !== "string" || !lockable.test(id.value)) return;
-  if (!lock) return old?.type === "string" && old.value ? {reason: "1.21.1 以前の Lock（アイテムの名前）は未対応"} : undefined;
+  const loaded = loadedLock(be, versions);
+  if (!loaded) return;
   if (!mappings) return {reason: "ワールドの版の文法がない"};
-  const rejected = lockRejection(lock, json, mappings);
+  const rejected = "lock" in loaded && lockRejection(loaded.lock, loaded.json, mappings);
   if (rejected) return {reason: rejected};
   const block = state(), mapped = block && mappings.block(block.name, block.properties);
   if (mapped?.status !== "mapped") return {reason: "BE のブロックを特定できない"};
   const {type, facing} = block!.properties ?? {};
   const [dx, dz] = clockwise[facing ?? ""] ?? [0, 0], sign = type === "left" ? 1 : type === "right" ? -1 : 0;
   return {
-    id: lockFamily(mapped.target.id), lock: serializeStorage(lock), ...(json && {json}),
+    id: lockFamily(mapped.target.id), ...("name" in loaded ? loaded : {lock: serializeStorage(loaded.lock), ...(loaded.json && {json: true as const})}),
     ...(sign && {partner: [sign * dx, 0, sign * dz] as [number, number, number]}),
   };
 }
@@ -43,10 +62,10 @@ export function savedLock(be: NbtCompound, json: boolean, mappings: MappingLooku
 export function containerLocksInChunk(chunk: NbtCompound, dimension: string, ctx: RewriteContext | undefined, worldDataVersion: number | undefined, defaults?: BlockDefaults): {table: ContainerLockTable; issues: ContainerLockIssue[]} {
   const table: ContainerLockTable = [], issues: ContainerLockIssue[] = [];
   const version = num(child(chunk, "DataVersion"));
-  const json = textFormatFor(Number.isFinite(version) ? version : worldDataVersion) === "json";
+  const versions = {data: Number.isFinite(version) ? version : worldDataVersion, world: worldDataVersion};
   for (const be of blockEntities(chunk)) {
     const pos: [number, number, number] = [num(child(be, "x")), num(child(be, "y")), num(child(be, "z"))];
-    const lock = savedLock(be, json, ctx?.mappings, () => blockAt(chunk, ...pos, defaults));
+    const lock = savedLock(be, versions, ctx?.mappings, () => blockAt(chunk, ...pos, defaults));
     if (!lock) continue;
     if ("reason" in lock) { issues.push({dimension, pos, container: String(child(be, "id")!.value), reason: lock.reason}); continue; }
     const {partner, ...entry} = lock;

@@ -1,5 +1,6 @@
-// `setblock` of a container with `Items` (#889) or `lock` (#1031). The runtime places the block, then writes them.
+// `setblock` of a container with `Items` (#889) or `lock` (#1031, `Lock` before Java 1.21.2). The runtime places the block, then writes them.
 import type { ItemBlocks } from "../../command/arguments.ts";
+import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import type { CommandIR } from "../../command/parser.ts";
 import type { RewriteIRContext } from "../../command/rewrite-ir.ts";
 import type { NbtCompound } from "../../nbt/nbt.ts";
@@ -40,8 +41,11 @@ export function compileContainerPlacement(command: CommandIR["command"], ctx: Re
   const losses: Losses = {looks: [], effects: []};
   const items = literalItemsRejection(fields.get("Items"), ctx.mappings, json, losses);
   if (items) return reject(items);
-  const lock = lockRejection(fields.get("lock"), json, ctx.mappings);
-  const warnings = [...fields.keys()].filter(key => key !== "Items" && (key !== "lock" || lock)).map(key => `容器 NBT の ${key} を省略した`);
+  const version = ctx.sourceVersion ?? ctx.parser.options.version;
+  // Java 1.21.1 and earlier drop `lock` themselves (#1089).
+  const named = version !== undefined && isEarlierJavaRelease(version, "1.21.2");
+  const kept = new Set(["Items", ...(named ? ["Lock", "lock"] : lockRejection(fields.get("lock"), json, ctx.mappings) ? [] : ["lock"])]);
+  const warnings = [...fields.keys()].filter(key => !kept.has(key)).map(key => `容器 NBT の ${key} を省略した`);
   const bedrockBlocks = nbtItemBlocks(block.nbt, ctx.mappings);
   return {placement: {...mapped.target, mode, ...(bedrockBlocks && {bedrockBlocks})}, warnings: [...warnings, ...lossWarnings(losses)]};
 }
