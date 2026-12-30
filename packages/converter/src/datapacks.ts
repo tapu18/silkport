@@ -32,6 +32,7 @@ export function collectDatapacks(world: string, rewrite?: DatapackRewrite) {
   const converted = rewrite && collection.recipeSources.size ? convertRecipes(collection.recipeSources, collection.itemTags, rewrite.mappings, loadVanillaRecipes()) : undefined;
   for (const problem of converted?.problems ?? []) diagnostics.push(problem);
   if (rewrite) resolveCrafts(collection, converted?.recipes.known ?? {}, rewrite);
+  resolveUnlocks(collection, rewrite && (converted?.recipes.known ?? {}));
   for (const report of collection.recipeLines) report(converted?.recipes.known ?? {});
   const blockTags = new BlockTags(() => readBlockTags(context, inputs.worldGrammar, collection.tagPacks), rewrite?.mappings);
   const native = resolveNativeDelegation(collection, blockTags, converted?.recipes.known);
@@ -67,6 +68,21 @@ function resolveCrafts({ packs, recipeSources, diagnostics }: DatapackCollection
     if (met) trigger.crafts = crafts;
     else triggers[criterion] = { reason: reasons.join("; ") };
     if (reasons.length) diagnostics.push({ pack: pack.name, path: id, reason: met ? "advancement trigger approximated" : "advancement trigger unsupported", error: `${criterion}: ${reasons.join("; ")}` });
+  }
+}
+
+/**
+ * Leave each advancement the recipes to unlock that the output pack has, and report those it lacks (#1097). Java passes
+ * over a recipe that no pack defines. Without `known`, no recipe was read.
+ */
+function resolveUnlocks({ packs, diagnostics }: DatapackCollection, known: ConvertedRecipes["known"] | undefined): void {
+  for (const pack of packs) for (const [id, definition] of Object.entries(pack.advancements ?? {})) {
+    const { recipes = [] } = definition;
+    const kept = recipes.filter(recipe => known && Object.hasOwn(known, recipe) && known[recipe]);
+    const lost = recipes.filter(recipe => !known || Object.hasOwn(known, recipe) && !known[recipe]);
+    if (kept.length) definition.recipes = kept;
+    else delete definition.recipes;
+    if (lost.length) diagnostics.push({ pack: pack.name, path: id, reason: "advancement recipe reward unsupported", error: lost.join(", ") });
   }
 }
 

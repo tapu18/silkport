@@ -458,7 +458,7 @@ export function lineTracer(session: RuntimeSession, traced: number, usesPosition
     else if (name === "writeEntityFields" || name === "writeEntityItemNbt") touch(`fields ${String(args[0])}`, ...(args[1] as {tags?: unknown}).tags === undefined ? [] : ["anything"]);
     else if (name === "writeEntityTransform") touch(`place ${String(args[0])}`);
     else if (name === "editBlockNbt" || name === "blockNbtStore") touch(`block ${text(args.slice(0, 2))}`);
-    else if (name === "settleTeleport" || name === "spectate" || name === "broadcast" || name === "writeExperience" || name === "writeEntityAttribute") return;
+    else if (name === "settleTeleport" || name === "spectate" || name === "broadcast" || name === "writeExperience" || name === "unlockRecipes" || name === "writeEntityAttribute") return;
     else if (name === "placeSign" || name === "placeContainer" || name === "placeLectern" || name === "writeBlock") touch("blocks");
     else touch("anything");
   }

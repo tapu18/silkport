@@ -215,7 +215,7 @@ const effects: Readonly<Record<string, number>> = {
   random: 0, shuffle: 0, broadcast: 0, worldTime: 0, showClickText: 0, readEntityAttributes: 0,
   summonMarker: 0, summonInteraction: 0, summonDisplay: 0, summonEntity: 0,
   killEntity: 0, writeEntityFields: 0, writeEntityTransform: 0, settleTeleport: 0,
-  spectate: PLACE, writeExperience: PLACE | FIELDS, writeEntityAttribute: PLACE | FIELDS,
+  unlockRecipes: 0, spectate: PLACE, writeExperience: PLACE | FIELDS, writeEntityAttribute: PLACE | FIELDS,
   editBlockNbt: 0, blockNbtStore: 0, placeContainer: BLOCKS | ENTITIES, placeSign: BLOCKS | ENTITIES, placeLectern: BLOCKS | ENTITIES, writeBlock: BLOCKS | ENTITIES,
 };
 /** Delegated commands that change nothing a line can read. */
