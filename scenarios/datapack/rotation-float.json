@@ -1,0 +1,213 @@
+{
+  "description": "BDS が下位の桁を落とす向き（33.3 など）の float を、保存・tp・rotate・NBT の書き込み・summon・再起動のそれぞれで Java と比べる（#803）",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "summon marker 4.5 -60 8.5 {Tags:[\"marker\",\"all\"],Rotation:[33.3f,12.7f]}",
+    "summon armor_stand 8.5 -60 8.5 {NoGravity:1b,Tags:[\"stand\",\"all\"],Rotation:[33.3f,12.7f]}",
+    "summon item_display 12.5 -60 8.5 {Tags:[\"display\",\"all\"],Rotation:[33.3f,12.7f]}",
+    "summon interaction 16.5 -60 8.5 {Tags:[\"box\",\"all\"],Rotation:[33.3f,12.7f]}"
+  ],
+  "datapack": {
+    "functions": {}
+  },
+  "actions": [
+    {
+      "run": "data modify storage r:v saved.marker set from entity @e[type=marker,tag=marker,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v saved.stand set from entity @e[type=armor_stand,tag=stand,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v saved.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v saved.box set from entity @e[type=interaction,tag=box,limit=1] Rotation"
+    },
+    {
+      "run": "execute as @e[type=marker,tag=marker,limit=1] at @s run tp @s ~ ~ ~ 77.7 -8.4"
+    },
+    {
+      "run": "execute as @e[type=armor_stand,tag=stand,limit=1] at @s run tp @s ~ ~ ~ 77.7 -8.4"
+    },
+    {
+      "run": "execute as @e[type=item_display,tag=display,limit=1] at @s run tp @s ~ ~ ~ 77.7 -8.4"
+    },
+    {
+      "run": "execute as @e[type=interaction,tag=box,limit=1] at @s run tp @s ~ ~ ~ 77.7 -8.4"
+    },
+    {
+      "run": "data modify storage r:v tp_self.marker set from entity @e[type=marker,tag=marker,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_self.stand set from entity @e[type=armor_stand,tag=stand,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_self.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_self.box set from entity @e[type=interaction,tag=box,limit=1] Rotation"
+    },
+    {
+      "run": "execute as @e[tag=all] run rotate @s 0 0"
+    },
+    {
+      "run": "execute positioned 4.5 -60 10.5 rotated 12.34 5.67 run tp @e[type=marker,tag=marker,limit=1] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "execute positioned 8.5 -60 10.5 rotated 12.34 5.67 run tp @e[type=armor_stand,tag=stand,limit=1] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "execute positioned 12.5 -60 10.5 rotated 12.34 5.67 run tp @e[type=item_display,tag=display,limit=1] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "execute positioned 16.5 -60 10.5 rotated 12.34 5.67 run tp @e[type=interaction,tag=box,limit=1] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "data modify storage r:v tp_context.marker set from entity @e[type=marker,tag=marker,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_context.stand set from entity @e[type=armor_stand,tag=stand,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_context.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_context.box set from entity @e[type=interaction,tag=box,limit=1] Rotation"
+    },
+    {
+      "run": "execute at @e[type=marker,tag=marker,limit=1] run tp @e[type=marker,tag=marker,limit=1] ~ ~ ~ ~100.1 ~-3.3"
+    },
+    {
+      "run": "execute at @e[type=armor_stand,tag=stand,limit=1] run tp @e[type=armor_stand,tag=stand,limit=1] ~ ~ ~ ~100.1 ~-3.3"
+    },
+    {
+      "run": "execute at @e[type=item_display,tag=display,limit=1] run tp @e[type=item_display,tag=display,limit=1] ~ ~ ~ ~100.1 ~-3.3"
+    },
+    {
+      "run": "execute at @e[type=interaction,tag=box,limit=1] run tp @e[type=interaction,tag=box,limit=1] ~ ~ ~ ~100.1 ~-3.3"
+    },
+    {
+      "run": "data modify storage r:v tp_relative.marker set from entity @e[type=marker,tag=marker,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_relative.stand set from entity @e[type=armor_stand,tag=stand,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_relative.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v tp_relative.box set from entity @e[type=interaction,tag=box,limit=1] Rotation"
+    },
+    {
+      "run": "execute as @e[tag=all] run rotate @s -21.1 17.9"
+    },
+    {
+      "run": "data modify storage r:v rotate.marker set from entity @e[type=marker,tag=marker,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v rotate.stand set from entity @e[type=armor_stand,tag=stand,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v rotate.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v rotate.box set from entity @e[type=interaction,tag=box,limit=1] Rotation"
+    },
+    {
+      "run": "data modify entity @e[type=marker,tag=marker,limit=1] Rotation[0] set value 0.1f"
+    },
+    {
+      "run": "data modify entity @e[type=armor_stand,tag=stand,limit=1] Rotation[0] set value 0.1f"
+    },
+    {
+      "run": "data modify entity @e[type=item_display,tag=display,limit=1] Rotation[0] set value 0.1f"
+    },
+    {
+      "run": "data modify entity @e[type=interaction,tag=box,limit=1] Rotation[0] set value 0.1f"
+    },
+    {
+      "run": "data modify storage r:v nbt.marker set from entity @e[type=marker,tag=marker,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v nbt.stand set from entity @e[type=armor_stand,tag=stand,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v nbt.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v nbt.box set from entity @e[type=interaction,tag=box,limit=1] Rotation"
+    },
+    {
+      "run": "execute store result score #marker r run data get entity @e[type=marker,tag=marker,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #stand r run data get entity @e[type=armor_stand,tag=stand,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #display r run data get entity @e[type=item_display,tag=display,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #box r run data get entity @e[type=interaction,tag=box,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "summon marker 20.5 -60 8.5 {Tags:[\"fresh\"],Rotation:[-0.7f,45.6f]}"
+    },
+    {
+      "run": "data modify storage r:v summoned set from entity @e[type=marker,tag=fresh,limit=1] Rotation"
+    },
+    {
+      "run": "tp @e[type=item_display,tag=display,limit=1] @e[type=marker,tag=fresh,limit=1]"
+    },
+    {
+      "run": "data modify storage r:v tp_entity.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "run": "data modify storage r:v kept.marker set from entity @e[type=marker,tag=marker,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v kept.stand set from entity @e[type=armor_stand,tag=stand,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v kept.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v kept.box set from entity @e[type=interaction,tag=box,limit=1] Rotation"
+    },
+    {
+      "restart": true
+    },
+    {
+      "run": "data modify storage r:v restarted.marker set from entity @e[type=marker,tag=marker,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v restarted.stand set from entity @e[type=armor_stand,tag=stand,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v restarted.display set from entity @e[type=item_display,tag=display,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v restarted.box set from entity @e[type=interaction,tag=box,limit=1] Rotation"
+    }
+  ],
+  "observe": {
+    "storage": [
+      "r:v"
+    ],
+    "scores": [
+      "r"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "storage.r:v",
+    "scores.r"
+  ],
+  "knownDiffs": {
+    "storage.r:v.tp_self.display": "角度付きの tp を委譲すると、表示エンティティのピッチが前の値のまま読める（#1991）。",
+    "storage.r:v.tp_context.display": "角度付きの tp を委譲すると、表示エンティティのピッチが前の値のまま読める（#1991）。",
+    "storage.r:v.tp_relative.display": "角度付きの tp を委譲すると、表示エンティティのピッチが前の値のまま読める（#1991）。"
+  }
+}

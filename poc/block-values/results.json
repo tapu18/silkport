@@ -237,6 +237,10 @@
    "thick true"
   ]
  },
+ "vine": {
+  "placed with age 0": "random",
+  "placed with age 1": "keeps it"
+ },
  "outside": {
   "bamboo_growth": {
    "age_bit": [

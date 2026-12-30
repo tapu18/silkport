@@ -3,6 +3,7 @@ import type { TextFormat } from "../../command/arguments.ts";
 import { serializeStorage } from "../../command/ir-codec.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { entityFieldRejection, updateEntityField, type EntityFieldUpdate } from "../entity_nbt/fields.ts";
+import { isLivingType } from "./living.ts";
 import { canStopType, noAiTypeRejection } from "./no-ai.ts";
 
 import { javaEquipment, type EquipmentItem, type InitialStateIssue } from "./initial-equipment.ts";
@@ -12,7 +13,7 @@ export { equipmentReasons, javaEquipment, type EquipmentItem, type InitialStateI
 
 /** Shared by summon and saved-entity placement. Unsupported flags are never simulated by an inert property. */
 export const initialEntityKeys = {
-  Invulnerable: "unsupported", PersistenceRequired: "spawn", DeathLootTable: "unsupported", Invisible: "armor_stand",
+  Invulnerable: "living", PersistenceRequired: "spawn", DeathLootTable: "unsupported", Invisible: "armor_stand",
   NoGravity: "armor_stand", Marker: "unsupported", Health: "health", Silent: "unsupported", NoAI: "no_ai", CustomName: "name",
   active_effects: "unsupported", Small: "unsupported", ShowArms: "unsupported", NoBasePlate: "unsupported",
   CustomNameVisible: "unsupported", Pose: "unsupported", equipment: "equipment", Age: "baby", IsBaby: "baby",
@@ -21,6 +22,8 @@ export interface EntityInitialState {
   persistent?: boolean;
   mannequin?: {pose: MannequinPose; scale: 1 | 1.2};
   invisible?: boolean;
+  /** Only when Java's flag is set (#971). */
+  invulnerable?: true;
   noGravity?: boolean;
   noAi?: boolean;
   health?: number;
@@ -32,6 +35,11 @@ export interface EntityInitialState {
   /** Java item IDs. The host maps them to Bedrock IDs when it applies them. */
   equipment?: EquipmentItem[];
 }
+/** Why `Invulnerable` of a type is not reproduced (poc/entity-data-fields, poc/armor-stand-invulnerable). */
+const invulnerableRejection = (type: string): string | undefined => {
+  if (type === "minecraft:armor_stand") return "Invulnerable: Bedrock breaks armor stands without a damage event to cancel";
+  return isLivingType(type) ? undefined : `Invulnerable: Bedrock has no cancelable damage event for ${type}`;
+};
 export function prepareEntityInitialState(type: string, source: NbtCompound, textFormat: TextFormat = "snbt") {
   const mannequin = type === mannequinJavaType ? mannequinInitialState(source) : undefined;
   const state: EntityInitialState = mannequin?.state ?? {};
@@ -42,7 +50,7 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
     if (!Object.hasOwn(initialEntityKeys, field)) continue;
     const mode = initialEntityKeys[field as keyof typeof initialEntityKeys];
     if (mode === "unsupported") {
-      reject(field, field === "Invulnerable" ? "Invulnerable: not applied to summoned or placed entities; write it with the data command" : entityFieldRejection(field, true) ?? `${field}: no generic Bedrock setter for this Java entity state`);
+      reject(field, entityFieldRejection(field, true) ?? `${field}: no generic Bedrock setter for this Java entity state`);
     } else if (mode === "no_ai" && !canStopType(type)) {
       reject(field, noAiTypeRejection(type));
     } else if (mode === "baby") {
@@ -69,7 +77,12 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
       }
     } else {
       if (!["byte", "short", "int"].includes(value.type)) { reject(field, `${field}: expected an integer boolean`); continue; }
-      if (mode === "no_ai") state.noAi = Boolean(value.value);
+      if (mode === "living") {
+        if (!value.value) continue;
+        const reason = invulnerableRejection(type);
+        if (reason) reject(field, reason);
+        else state.invulnerable = true;
+      } else if (mode === "no_ai") state.noAi = Boolean(value.value);
       else if (mode === "spawn") state.persistent = Boolean(value.value);
       else if (type !== "minecraft:armor_stand") reject(field, `${field}: implemented for armor stands only`);
       else if (field === "NoGravity") state.noGravity = Boolean(value.value);

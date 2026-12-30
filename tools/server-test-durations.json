@@ -228,6 +228,9 @@
     "packages/bridge/src/rewrite.servers.test.ts": {
       "seconds": 47
     },
+    "packages/bridge/src/saved-display-items.servers.test.ts": {
+      "seconds": 60
+    },
     "packages/bridge/src/saved-forceload.servers.test.ts": {
       "seconds": 17
     },
