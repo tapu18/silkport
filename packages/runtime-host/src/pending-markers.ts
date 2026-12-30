@@ -1,4 +1,5 @@
 import type { Dimension, Entity, Vector2, Vector3 } from "@minecraft/server";
+import { wrappedRotation } from "./exact-rotation.ts";
 
 // Markers that a tick summons and has not shown to Bedrock yet (#1877). Data packs summon a marker to calculate with its place
 // and kill it a few lines later, so most of them never need an entity. A marker is spawned, with those summoned before it,
@@ -8,12 +9,6 @@ import type { Dimension, Entity, Vector2, Vector3 } from "@minecraft/server";
 // `presentEntity` gives the marker as it is, for code that uses only what `PendingMarker` has.
 
 export const markerType = "je2be:marker";
-
-/** Bedrock's yaw and pitch after `setRotation`: 32-bit arithmetic that wraps to -180…180. */
-function wrapped(angle: number): number {
-  const turned = Math.fround(Math.fround(angle) + 180) % 360;
-  return Math.fround((turned < 0 ? Math.fround(turned + 360) : turned) - 180);
-}
 
 /** The part of `Entity` that the runtime uses of a marker, with the answers that Bedrock gives for `je2be:marker`. */
 export class PendingMarker {
@@ -35,7 +30,7 @@ export class PendingMarker {
   get location(): Vector3 { return this.entity ? this.entity.location : {...this.#at}; }
   getHeadLocation(): Vector3 { return this.location; }
   getRotation(): Vector2 { return this.entity ? this.entity.getRotation() : {...this.#rotation}; }
-  setRotation({x, y}: Vector2): void { this.#rotation = {x: wrapped(x), y: wrapped(y)}; }
+  setRotation(rotation: Vector2): void { this.#rotation = wrappedRotation(rotation); }
   /** The hit box of pack/entities/marker.json. */
   getAABB(): {center: Vector3; extent: Vector3} {
     if (this.entity) return this.entity.getAABB();
