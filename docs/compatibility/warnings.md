@@ -214,7 +214,7 @@
 | `ENTITY_DISPLAY_UNREADABLE` | 表示エンティティの保存値を読み取れない、または大きすぎるため再配置しない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_DISPLAY_APPEARANCE` | 表示エンティティは位置・タグ・NBT を保持し、対応する見た目を近似する | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_DISPLAY_FIELD` | 表示エンティティのこの保存値は再現しない | 対処は未定（変換器の対応を待つ） |
-| `ENTITY_DISPLAY_ITEM` | 表示エンティティの旧形式のアイテムを components に変換しない | 対処は未定（変換器の対応を待つ） |
+| `ENTITY_DISPLAY_ITEM` | 表示エンティティの旧形式のアイテムに components へ変換できないキーがある | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_JAVA_ONLY` | Java 専用のエンティティで、BE に同じものがない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_UNSUMMONABLE` | BE では召喚できない種類で、再配置しない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_NO_BEDROCK_TYPE` | BE に対応する種類がなく、再配置しない | 対処は未定（変換器の対応を待つ） |
