@@ -1,4 +1,5 @@
 import { applyEntityInitialState, applyEquipment, initialSpawnOptions } from "./entity-initial-state.ts";
+import { spawnBoat } from "./boats.ts";
 import { attachFrame } from "./frames.ts";
 import { placeDisplay } from "./display.ts";
 import { placeInteraction } from "./interaction.ts";
@@ -204,7 +205,8 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
       return;
     }
     const state = entry.initialState ?? {persistent: entry.persistent};
-    const entity = spawnAged(entry.type, spawnEvent => dimension.spawnEntity(entry.type, entry.pos, { initialRotation: entry.rot.y, ...initialSpawnOptions(state), ...(spawnEvent && {spawnEvent}) }), startsAsBaby(state));
+    const {boatWood, pos: {x, y, z}} = entry;
+    const entity = boatWood ? spawnBoat(dimension, [x, y, z], entry.type.replace("minecraft:", ""), boatWood) : spawnAged(entry.type, spawnEvent => dimension.spawnEntity(entry.type, entry.pos, { initialRotation: entry.rot.y, ...initialSpawnOptions(state), ...(spawnEvent && {spawnEvent}) }), startsAsBaby(state));
     removeRiders(entity);
     withoutLlamas(entity);
     if (entry.uuid) attempt("UUID", () => entity.setDynamicProperty(javaUuidProperty, entry.uuid));

@@ -50,7 +50,7 @@ function common(reading: Reading) {
 }
 
 /** Types that came later, and the boat, which 1.21.2 split by wood (#879). */
-const changedTypes = new Set(["bogged", "copper_golem", "happy_ghast", "mannequin", "boat"]);
+const changedTypes = new Set(["bogged", "copper_golem", "happy_ghast", "mannequin"]);
 
 /** What the readers miss in older worlds: the last version concerned and the differences from the latest version. The PR of the issue removes its row. */
 const gaps: { issue: number; until: string; differences: string[] }[] = [

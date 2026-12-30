@@ -7,7 +7,7 @@ import { matchesItem, readItemTest, type EquippedItem, type ItemTest } from "../
 import { bounds, inBounds, keys, object, resourceIds, type Bounds } from "../../runtime/predicate-json.ts";
 import type { Craft, CraftingRecipe } from "./crafting.ts";
 import type { AdvancementDefinition } from "./state.ts";
-import { bedrockEntityType } from "../../command/bedrock-command-ids.ts";
+import { bedrockBodyType } from "../entity/boat.ts";
 
 /** Triggers the runtime grants naturally. The compatibility ledger reads this list. */
 export const runtimeTriggers = ["tick", "using_item", "inventory_changed", "location", "consume_item", "player_interacted_with_entity", "player_hurt_entity", "player_killed_entity", "entity_hurt_player",
@@ -95,7 +95,7 @@ export function readAdvancementTrigger(raw: unknown, mappings?: MappingLookup, s
         if (p.kind === "all" || p.kind === "any") p.terms.forEach(checkTypes);
         else if (p.kind === "not") checkTypes(p.term);
         else if (p.kind === "entity") for (const type of p.properties.type ?? []) {
-          if (!bedrockEntityType(type)) throw Error(`unsupported target entity ${type}`);
+          if (!bedrockBodyType(type)) throw Error(`unsupported target entity ${type}`);
         }
       };
       checkTypes(p);

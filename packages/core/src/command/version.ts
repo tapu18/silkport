@@ -28,6 +28,9 @@ export const bundlesListOne = (dataVersion: number | undefined): boolean => data
  */
 export const lowInteractionEyes = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
 
+/** Whether every boat is a `boat` or `chest_boat` with its wood in `Type`: up to Java 1.21.1 (#879). */
+export const singleBoatType = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
+
 /**
  * How a version spreads thrown potions, or undefined for the newest rules (#1790, docs/findings/04-Script-API/1790-custom-potions.md):
  * measured from the point of the hit since 1.21.2, from box to box since 1.21.6, and clouds shorten custom effects since 1.21.5.

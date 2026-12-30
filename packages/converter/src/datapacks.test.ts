@@ -1542,6 +1542,17 @@ it("reports the frame selectors and the frame keys that Bedrock cannot reproduce
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
 
+it("reports the boat selectors that players' boats can meet (#879)", () => {
+  const lines = ["kill @e[type=oak_boat]", "execute as @e[type=oak_boat,tag=a] run say", "kill @e[type=pig]"];
+  const world = packWorld([["one", 42, "function", { "a.mcfunction": `${lines.join("\n")}\n` }]]);
+  try {
+    const { report } = collectDatapacks(world, { mappings, blocksJson: "" });
+    const warnings = collectWarnings({ datapacks: report, entities: { skipped: [], fields: [] }, scores: { skipped: [] }, storage: { errors: [] } } as unknown as ConvertReport);
+    expect(warnings.map(w => [w.what, w.code, w.severity])).toEqual([[lines[0], "DP_BOAT_SELECTOR", "caution"]]);
+    expect(classifyReason("chain", report.diagnostics[0]!.error!)).toMatchObject({ code: "CHAIN_BOAT_SELECTOR" });
+  } finally { rmSync(world, { recursive: true, force: true }); }
+});
+
 it("makes one structure per item that summoned frames show (#1222)", () => {
   const frame = (data: string) => `summon item_frame ~ ~ ~ {Facing:1b,Item:{id:"minecraft:clock",count:1${data}}}`, heart = ',components:{"minecraft:custom_data":{a:1}}';
   const world = packWorld([["one", 42, "function", { "a.mcfunction": [frame(""), frame(heart), `execute as @a run ${frame(heart)}`].join("\n") }]]);

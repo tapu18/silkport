@@ -345,18 +345,24 @@ describe("見た目・中身に関わる保存値 (#856・#1002)", () => {
     ["修飾子だけの scale", `{id:"minecraft:pig",${at},attributes:[{id:"minecraft:scale",base:1d,modifiers:[{id:"a:b",amount:1d,operation:"add_value"}]}]}`, ["scale"], "ENTITY_SCALE", "修飾子 1 件"],
     ["LootTable", `{id:"minecraft:chest_minecart",${at},LootTable:"minecraft:chests/abandoned_mineshaft",LootTableSeed:5L}`, ["LootTable"], "ENTITY_LOOT_TABLE", "minecraft:chests/abandoned_mineshaft"],
     ["クッション", `{id:"minecraft:cushion",${at},color:"brown",block_pos:[I;1,2,3]}`, ["color", "block_pos"], "ENTITY_CUSHION", "brown"],
-    ["ボートの木材", `{id:"minecraft:boat",${at},Type:"cherry"}`, ["Type"], "ENTITY_BOAT_TYPE", "cherry"],
     ["重力のない防具立ての速度 (#802)", `{id:"minecraft:armor_stand",${at},NoGravity:1b,Motion:[0.25d,0.5d,-0.125d]}`, ["Motion"], "ENTITY_MOTION", "0.25 0.5 -0.125"],
     ["歩いている個体の速度 (#802)", `{id:"minecraft:cow",${at},OnGround:1b,Motion:[0.0339d,-0.0784000015258789d,0d]}`, ["Motion"], "ENTITY_MOTION", "0.0339 -0.0784 0"],
     ["落ち始めた個体の速度 (#802)", `{id:"minecraft:cow",${at},OnGround:0b,Motion:[0d,-0.0784000015258789d,0d]}`, ["Motion"], "ENTITY_MOTION", "0 -0.0784 0"],
     ["marker の速度 (#802)", `{id:"minecraft:marker",${at},Motion:[0d,1d,0d]}`, ["Motion"], "ENTITY_MOTION", "0 1 0"],
-    ["チェスト付きボートの木材", `{id:"minecraft:chest_boat",${at},Type:"birch"}`, ["Type"], "ENTITY_BOAT_TYPE", "birch"],
   ])("%s を注意として報告する", (_name, entity, fields, code, detail) => {
     const { report, warnings } = collect([entity]);
     expect(report).toMatchObject({ scheduled: 1, skipped: [] });
     expect(report.fields.map(issue => issue.field)).toEqual(fields);
     expect(warnings.map(warning => warning.code)).toEqual(fields.map(() => code));
     expect(warnings[0]).toMatchObject({ severity: "caution", area: "entity", detail: expect.stringContaining(detail) });
+  });
+
+  it("ボートの木の種類を、種類の名前か Type から引き継ぐ (#879)", () => {
+    const entities = ["oak_boat", "pale_oak_boat", "bamboo_chest_raft", "boat", 'chest_boat",Type:"birch', 'boat",Type:"minecraft:cherry'].map(id => `{id:"minecraft:${id}",${at}}`);
+    const placed = collectPlacedEntities(world(entities.map(entity => parseSnbt(entity) as NbtCompound)), false, 5023, []);
+    expect(placed.report).toMatchObject({ skipped: [], fields: [] });
+    expect(placed.entities.map(({ type, boatWood }) => [type, boatWood])).toEqual([["minecraft:boat", undefined], ["minecraft:boat", "pale_oak"], ["minecraft:chest_boat", "bamboo"],
+      ["minecraft:boat", undefined], ["minecraft:chest_boat", "birch"], ["minecraft:boat", "cherry"]]);
   });
 
   it("既定値と、ボート以外の Type は警告しない", () => {

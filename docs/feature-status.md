@@ -115,7 +115,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 
 | 要素 | 現状 | 主な制限・誤差 | 予定 | 詳しく |
 | --- | --- | --- | --- | --- |
-| 通常のエンティティの `summon` | 一部対応 | BE にある種類を、タグ・向き・名前・装備・年齢つきで召喚できる。幼体が出る割合も Java に合わせる。落下アイテム・絵画・効果の雲・三叉槍・シュルカーの弾・落下ブロック・火の玉・額縁は別の方法で召喚する。木の種類別のボートはオークになる。小さい火の玉などは召喚できない。`Passengers` は表示エンティティに乗せた mob 1 体だけで、ほかは省く | 段階2 [#668]、[#879]、[#1213] | [BE が拒む種類](findings/05-コマンドの意味の違い/964-summon-types.md)、[落下ブロックと火の玉](findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[額縁](findings/04-Script-API/1222-summoned-frames.md)、[NBT なし](findings/57-NBT-のない-summon-449/01-NBT-のない-summon-449.md)、[タグと向き](findings/05-コマンドの意味の違い/459-summon-tags-rotation.md)、[装備](findings/60-summon-の装備-671/01-summon-の装備-671.md)、[幼体](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md) |
+| 通常のエンティティの `summon` | 一部対応 | BE にある種類を、タグ・向き・名前・装備・年齢つきで召喚できる。幼体が出る割合も Java に合わせる。落下アイテム・絵画・効果の雲・三叉槍・シュルカーの弾・落下ブロック・火の玉・額縁は別の方法で召喚する。ボートの木の種類も再現し、セレクタで見分ける（プレイヤーが置いたボートはオークとして扱う）。小さい火の玉などは召喚できない。`Passengers` は表示エンティティに乗せた mob 1 体だけで、ほかは省く | 段階2 [#668]、[#1213] | [BE が拒む種類](findings/05-コマンドの意味の違い/964-summon-types.md)、[ボート](findings/04-Script-API/879-boat-woods.md)、[落下ブロックと火の玉](findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[額縁](findings/04-Script-API/1222-summoned-frames.md)、[NBT なし](findings/57-NBT-のない-summon-449/01-NBT-のない-summon-449.md)、[タグと向き](findings/05-コマンドの意味の違い/459-summon-tags-rotation.md)、[装備](findings/60-summon-の装備-671/01-summon-の装備-671.md)、[幼体](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md) |
 | 無敵・AI 停止・消音・ポーズなどの状態 | 未対応 | 設定を省いて召喚・再配置する（警告あり）。透明化は防具立てだけ、重力なしは防具立て・落下アイテム・落下ブロック・三叉槍・シュルカーの弾だけ再現する | 段階2 [#182] | [初期状態の台帳](entity-initial-state.md) |
 | `marker` | 対応済み | 専用の見えないエンティティに置き換え、`data`・タグ・UUID を保つ。縦の向きも保つ。クライアントで見えないことは未確認 | — | [代替方式](findings/53-marker-の代替と仮想-NBT-484/01-marker-の代替と仮想-NBT-484.md)、[ランタイム](findings/53-marker-の代替と仮想-NBT-484/02-marker-runtime-500.md) |
 | `interaction` | 一部対応 | 当たり判定とクリックの記録を再現する。大きさは変換時にわかる値だけ。実クライアントの右クリックと反応音は未確認 | 段階1 [#421] | [ランタイムの実測](findings/04-Script-API/491-interaction-runtime.md) |
@@ -173,7 +173,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#858]: https://github.com/tapu18/silkport/issues/858
 [#874]: https://github.com/tapu18/silkport/issues/874
 [#876]: https://github.com/tapu18/silkport/issues/876
-[#879]: https://github.com/tapu18/silkport/issues/879
 [#880]: https://github.com/tapu18/silkport/issues/880
 [#884]: https://github.com/tapu18/silkport/issues/884
 [#888]: https://github.com/tapu18/silkport/issues/888

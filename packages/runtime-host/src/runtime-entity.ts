@@ -1,5 +1,6 @@
-import { dimensionId, javaEntityType, type EntityRelation, type Position, type Rotation, type RuntimeEntity } from "@je2be/core/host";
+import { dimensionId, type EntityRelation, type Position, type Rotation, type RuntimeEntity } from "@je2be/core/host";
 import { GameMode, type Entity, type Player, type Vector3 } from "@minecraft/server";
+import { javaTypeOf } from "./boats.ts";
 import { entityRotation } from "./entity-nbt.ts";
 import { heldRelation } from "./entity-state.ts";
 import { isHeldKill } from "./held-kills.ts";
@@ -97,7 +98,7 @@ class LazyEntity implements RuntimeEntity {
   }
 
   get id() { return this.#id ??= this.#entity.id; }
-  get type() { return this.#type ??= this.#known?.type ?? javaEntityType(this.#typeId ??= this.#entity.typeId); }
+  get type() { return this.#type ??= this.#known?.type ?? javaTypeOf(this.#entity, this.#typeId ??= this.#entity.typeId); }
   get tags() { return this.#tags ??= this.#known?.tags ?? this.#entity.getTags(); }
   get position(): Position {
     return this.#position ??= this.#known?.position ?? javaPosition(this.#entity, this.id, this.#location);

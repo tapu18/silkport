@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import {
-  bedrockEntityType, compileSignClicks, isSpecialSummon, summonBoat, displayTypes, gameRules, initialEntityKeys, nbt, noAiTypes, parseSnbt, predicateProblems, readAdvancementDefinition,
+  bedrockEntityType, compileSignClicks, isSpecialSummon, boatOf, displayTypes, gameRules, initialEntityKeys, nbt, noAiTypes, parseSnbt, predicateProblems, readAdvancementDefinition,
   readPredicate, rewriteCommand, runtimeConditions, runtimeTriggers, UNSUMMONABLE, writeNbt, type RewriteContext,
 } from "@je2be/core";
 import { collectDatapacks, GEYSER_SOURCE, reportCodes, WARNING_AREAS, type WarningArea } from "@je2be/converter";
@@ -150,9 +150,9 @@ function entityTypeTable(registries: Registries): string {
   return table(["扱い", "種類"], [
     ["専用の代替エンティティで召喚・再配置する", ids(id => replaced.has(id))],
     ["BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は再配置しない", ids(isSpecialSummon)],
-    ["オークのボートとして召喚する（オーク以外は警告あり）。セレクタの `type=` には使えず、保存済みの個体は再配置しない", ids(id => !!summonBoat(id))],
+    ["同じ木の BE のボートになる。セレクタの `type=` は木の種類まで見分ける。プレイヤーやディスペンサーが置いたボートはオークとして扱う（警告 `CHAIN_BOAT_SELECTOR`・`DP_BOAT_SELECTOR`）", ids(id => !!boatOf(id))],
     ["BE に種類はあるが、`summon` で召喚できない", ids(id => !replaced.has(id) && !isSpecialSummon(id) && UNSUMMONABLE.has(id) && !!bedrockEntityType(id))],
-    ["BE に対応する種類がない（セレクタの `type=` にも使えない）", ids(id => !replaced.has(id) && !summonBoat(id) && !bedrockEntityType(id))],
+    ["BE に対応する種類がない（セレクタの `type=` にも使えない）", ids(id => !replaced.has(id) && !boatOf(id) && !bedrockEntityType(id))],
     ["召喚できる", "上記以外"],
   ]);
 }

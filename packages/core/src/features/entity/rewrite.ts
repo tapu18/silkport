@@ -6,11 +6,11 @@ import { isMarkerSummon, markerSummonWarnings } from "./marker.ts";
 import { interactionLimitations, interactionSummonFields } from "./interaction.ts";
 // kill・tag・teleport（tp）・summon の書き換え（#346・#449）。意味の照合は scenarios/convert/。
 import { quoteIfNeeded } from "../../command/bedrock-string.ts";
-import { bedrockEntityType } from "../../command/bedrock-command-ids.ts";
+import { bedrockBodyType } from "./boat.ts";
 import { irTextFormat } from "../../command/ir-codec.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
-import { isSpecialSummon } from "./special-summon.ts";
-import { boatApproximation, boatWarning, noBedrockSummon, runtimeSummonReason, summonBoat, summonInitial } from "./summon.ts";
+import { isSpecialSummon, prepareBoat } from "./special-summon.ts";
+import { noBedrockSummon, runtimeSummonReason, summonInitial } from "./summon.ts";
 
 interface EntityEditor {
   replace(start: number, end: number, text: string): void;
@@ -79,20 +79,18 @@ export function rewriteSummon(nodes: ParsedNode[], ed: EntityEditor, ir: Command
     for (const warning of prepared?.warnings ?? []) ed.unsupported(warning);
     return ed.unsupported(`${entity.value.id} の召喚はランタイムで扱う`);
   }
-  const boat = entity?.value?.kind === "resource" ? summonBoat(entity.value.id) : undefined;
   if (initial?.kind === "nbt") {
-    if (boat && !boat.oak) ed.unsupported(boatApproximation);
     if (initial.value.type === "compound") {
       const type = entity?.value?.kind === "resource" ? entity.value.id : "";
       for (const issue of prepareEntityInitialState(type, initial.value).issues) ed.unsupported(initialStateWarning(issue));
-      for (const key of initial.value.value.keys()) if (key !== "Tags" && key !== "Rotation" && !Object.hasOwn(initialEntityKeys, key) && !(type === mannequinJavaType && isMannequinInitialKey(key))) ed.unsupported(`summon NBT 未対応キー: ${key} (no initial-state mapping)`);
+      const handled = prepareBoat(type, initial.value)?.handled;
+      for (const key of initial.value.value.keys()) if (!handled?.has(key) && key !== "Tags" && key !== "Rotation" && !Object.hasOwn(initialEntityKeys, key) && !(type === mannequinJavaType && isMannequinInitialKey(key))) ed.unsupported(`summon NBT 未対応キー: ${key} (no initial-state mapping)`);
     }
     return ed.unsupported("summon の NBT はランタイムで扱う（初期状態の共通表を適用）");
   }
   if (entity?.value?.kind !== "resource") return;
   if (UNSUMMONABLE.has(entity.value.id)) return ed.unsupported(`BE で召喚できない種類 ${entity.value.id}`);
-  const type = boat?.type ?? bedrockEntityType(entity.value.id);
-  if (boat && !boat.oak) ed.warn(boatWarning);
+  const type = bedrockBodyType(entity.value.id);
   if (!type) return ed.unsupported(noBedrockSummon(entity.value.id));
   const reason = runtimeSummonReason(entity.value.id);
   if (reason) return ed.unsupported(reason);

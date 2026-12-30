@@ -1,4 +1,4 @@
-import { bedrockMotif, paintingSize, mannequinJavaType, bedrockEntityType, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, legacyDisplayItem, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
+import { bedrockMotif, paintingSize, mannequinJavaType, bedrockBodyType, boatOf, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, legacyDisplayItem, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
 import type { JavaWorld } from "./java-world.ts";
 import { editActors } from "./bedrock-db.ts";
 import { hasDefaultHealth } from "./java-default-health.ts";
@@ -28,7 +28,7 @@ export function placedEntityType(type: string): { type: string } | { error: stri
   if (UNSUMMONABLE.has(type)) return { error: `BE で召喚できない種類 ${type}` };
   const spawn = SPAWN_IDS.get(type);
   if (spawn) return { type: spawn };
-  const bedrock = bedrockEntityType(type);
+  const bedrock = bedrockBodyType(type);
   if (!bedrock) return { error: `BE に対応する種類がない ${type}` };
   return { type: bedrock.includes(":") ? bedrock : `minecraft:${bedrock}` };
 }
@@ -74,10 +74,6 @@ function omittedTypeFields(type: string, entity: NbtCompound): [field: string, r
     if (color) omitted.push(["color", `クッションの色の復元は未対応: ${color}`]);
     const block = child(entity, "block_pos");
     if (block?.type === "intArray") omitted.push(["block_pos", `クッションの設置座標の復元は未対応: ${[...block.value].join(" ")}`]);
-  }
-  if (type === "minecraft:boat" || type === "minecraft:chest_boat") {
-    const wood = string(child(entity, "Type"))?.replace(/^minecraft:/, "");
-    if (wood && wood !== "oak") omitted.push(["Type", `ボートの木材の復元は未対応: ${wood}`]);
   }
   omitted.push(...nonDefaultLooks(type, entity));
   return omitted;
@@ -223,6 +219,8 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
       ...(vehicle?.uuid && { vehicle: vehicle.uuid }),
       ...(uuid ? { uuid } : {}), tags: [], persistent: false, equipment: [], scores: [],
     };
+    const wood = boatOf(type, entity)?.wood;
+    if (wood && wood !== "oak") next.boatWood = wood;
     if (type === "minecraft:marker") {
       next.persistent = true;
       const data = child(entity, "data");
