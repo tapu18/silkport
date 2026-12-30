@@ -31,7 +31,7 @@ export { bedrockEffect } from "./features/effect/ids.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
 export { deserializeCommandIR, deserializeStorage, serializeStorage } from "./command/ir-codec.ts";
 export type { CommandIR } from "./command/parser.ts";
-export { countsFilledBlocks, readsResult } from "./features/block/fill-count.ts";
+export { countsBlocks, readsResult } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT } from "./features/block/volume.ts";
 export { BLOCK_LIMIT_RULE } from "./features/game_rule/rules.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
