@@ -346,6 +346,10 @@ describe("見た目・中身に関わる保存値 (#856・#1002)", () => {
     ["LootTable", `{id:"minecraft:chest_minecart",${at},LootTable:"minecraft:chests/abandoned_mineshaft",LootTableSeed:5L}`, ["LootTable"], "ENTITY_LOOT_TABLE", "minecraft:chests/abandoned_mineshaft"],
     ["クッション", `{id:"minecraft:cushion",${at},color:"brown",block_pos:[I;1,2,3]}`, ["color", "block_pos"], "ENTITY_CUSHION", "brown"],
     ["ボートの木材", `{id:"minecraft:boat",${at},Type:"cherry"}`, ["Type"], "ENTITY_BOAT_TYPE", "cherry"],
+    ["重力のない防具立ての速度 (#802)", `{id:"minecraft:armor_stand",${at},NoGravity:1b,Motion:[0.25d,0.5d,-0.125d]}`, ["Motion"], "ENTITY_MOTION", "0.25 0.5 -0.125"],
+    ["歩いている個体の速度 (#802)", `{id:"minecraft:cow",${at},OnGround:1b,Motion:[0.0339d,-0.0784000015258789d,0d]}`, ["Motion"], "ENTITY_MOTION", "0.0339 -0.0784 0"],
+    ["落ち始めた個体の速度 (#802)", `{id:"minecraft:cow",${at},OnGround:0b,Motion:[0d,-0.0784000015258789d,0d]}`, ["Motion"], "ENTITY_MOTION", "0 -0.0784 0"],
+    ["marker の速度 (#802)", `{id:"minecraft:marker",${at},Motion:[0d,1d,0d]}`, ["Motion"], "ENTITY_MOTION", "0 1 0"],
     ["チェスト付きボートの木材", `{id:"minecraft:chest_boat",${at},Type:"birch"}`, ["Type"], "ENTITY_BOAT_TYPE", "birch"],
   ])("%s を注意として報告する", (_name, entity, fields, code, detail) => {
     const { report, warnings } = collect([entity]);
@@ -369,6 +373,22 @@ describe("見た目・中身に関わる保存値 (#856・#1002)", () => {
     ]);
     expect(report).toMatchObject({ scheduled: 9, skipped: [], fields: [] });
     expect(warnings).toEqual([]);
+  });
+
+  it("止まっている個体の Motion は警告しない (#802)", () => {
+    const { report, warnings } = collect([
+      `{id:"minecraft:armor_stand",${at},OnGround:1b,Motion:[0d,-0.0784000015258789d,0d]}`,
+      `{id:"minecraft:minecart",${at},OnGround:1b,Motion:[0d,0d,5.8207660781829145E-12d]}`,
+      `{id:"minecraft:pig",${at},NoAI:1b,Motion:[0d,0d,0d]}`, `{id:"minecraft:pig",${at}}`,
+    ]);
+    expect(report).toMatchObject({ scheduled: 4, fields: [] });
+    expect(warnings).toEqual([]);
+  });
+
+  it("表示エンティティの Motion は、0 でないときだけ報告する (#802)", () => {
+    const display = (motion: string) => `{id:"minecraft:item_display",${at},Motion:[${motion}]}`;
+    expect(collect([display("0d,0d,0d")]).warnings).toEqual([]);
+    expect(collect([display("0d,0.5d,0d")]).warnings).toMatchObject([{ code: "ENTITY_MOTION", severity: "caution" }]);
   });
 
   const looks = [JAVA_DEFAULT_LOOKS, LEGACY_LOOKS].flatMap(table => Object.entries(table).flatMap(([type, keys]) =>
