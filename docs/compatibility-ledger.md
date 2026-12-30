@@ -22,7 +22,7 @@
 1行に1項目を置く。安定キーは `(family, id)`。生成順はキー順で、Java 側の出典を `javaSource` に持つ。
 
 - `method` は `native`（ネイティブ）、`rewrite`（書き換え）、`runtime`（ランタイム）、`asset`（素材作成）、`approximation`（近似）、`impossible`（不可能）、`uninvestigated`（未調査）。
-- `implementation` は `unknown`（不明）、`planned`（設計上の候補）、`partial`（確認範囲内で出力あり）、`output`（出力対応）、`loss-only`（イベント等を捨てる処理と警告のみ）。初版では機能全体の `output` 判定は付けていない。
+- `implementation` は `unknown`（不明）、`planned`（設計上の候補）、`partial`（確認範囲内で出力あり）、`output`（出力対応）、`loss-only`（イベント等を捨てる処理と警告のみ）。初版では機能全体の `output` 判定は付けていない。`runtime` と `planned` の組は、未実装の候補に新しく使わない。BDS に構文がない形で方式が決まっていないものは、`uninvestigated` のまま、受け持ちの Issue と実測の根拠を付ける（[#566 の判断](https://github.com/tapu18/silkport/issues/566#issuecomment-7362828238)）。
 - `loss` は確認した欠落や条件付きの制約。詳細が未確認の場合は `null`。`issue` は根拠になった実装または今後の検証を追跡する Issue 番号。未割り当ては `null`。族全体の追跡先と段階の未承認案は [#106 の提案](proposals/compatibility-milestones.md) を参照する。
 - `evidence` に確度 `measured`（実測）、`estimated`（推定）、`unconfirmed`（未確認）、出典と確認範囲を持つ。実測は記録された Java・BDS・必要な対応表の版に限定する。
 - `frequency` は `lines`（コマンド行）、`definitions`（JSON定義ファイル）、`maps`（その項目を使う上位ZIPの本数）。未計数の欄は `null`、計数対象内で未検出なら `0`。コーパスを渡さなければ `frequency` 全体が `null`。
@@ -34,9 +34,14 @@
 対応表付きの音・粒子は近似扱い。BDS で成功件数 1 が返ったという実測には架空 ID も含まれるため、各 ID の再生・描画は引き続き未確認。
 エンティティの ID はセレクター書き換えに限る。配置・振る舞いは別途確認が要る。
 音・粒子・エンティティ・効果の実測根拠は、生成器に固定のサーバー版を書かず、`tools/servers.json` の Java・BDS 版を `evidence.scope` に記録する（#585）。これは CI と版上げ手順で `packages/bridge/src/sound-particles.servers.test.ts` と `packages/bridge/src/rewrite.servers.test.ts` が対象版に対して通ることを前提とする。生成器は両テストファイルが存在し対応する検証を含むこと、および `servers/mappings/mappings.json` の revision が `packages/converter/src/geyser-source.ts` の `GEYSER_SOURCE.revision` と一致することを確かめ、満たさない場合は失敗する。
-`runtime` は、Java で記録したシナリオをランタイムがフェイクホスト上で実行し、Java の結果と照合した形に限る（#343）。対象のシナリオと試験は `tools/compatibility-runtime.ts` に列挙する。試験ファイルが存在しないか、シナリオ名を含まなければ生成は失敗する。
+`runtime` は、Java で記録したシナリオをランタイムが実行し、Java の結果と照合した形に限る（#343）。対象のシナリオと試験は `tools/compatibility-runtime.ts` に列挙する。試験ファイルが存在しないか、シナリオ名を含まなければ生成は失敗する。
 シナリオの各行の `execute` 修飾句と、ランタイム自身が評価する末尾（`function`、`return`、スコア・storage・schedule、ブロック API で書く単純な `setblock`、`run` のない条件）に付ける。フェイクホストのネイティブ実行に任せた末尾（`summon` など）には付けない。マクロの `$` 行は固定の形として数えない。
-確度は実測だが範囲は「フェイクホストでの照合」で、BDS での実行（#200・#102）、他の値と文脈は未確認。
+確度はどれも実測で、照合した場所を `evidence.scope` で区別する（#558）。
+
+- 「BDS での照合」：変換した後のランタイムを BDS で動かし、フェイクホストに加えて BDS でも Java と照合した形。シナリオが `bedrockRuntime` を持ち（`bedrockPending` なし）、`packages/bridge/src/scenario/scenarios.servers.test.ts` が照合する。シナリオの `knownDiffs` に書いた差分は除く
+- 「フェイクホストだけでの照合」：BDS では照合していない形。範囲の文に、BDS での照合を受け持つ開いた Issue を書く。シナリオの `setup` だけに出る形も、BDS では Java が作ったワールドを変換して始めるため、こちらに入る
+
+BDS で照合しないシナリオを載せるときは、一覧の `fakeOnly` に受け持ちの Issue を書く。`fakeOnly` のないシナリオから `bedrockRuntime` が消えたとき、BDS で照合するシナリオに `fakeOnly` が残っているとき、BDS の試験が消えたか照合をやめたときは、生成が失敗する。`loot_condition` の行も同じ文言で区別する。どちらも、他の値と文脈は未確認。
 Geyser 対応表の出典と許諾表示は [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) にある。
 
 ## 族ごとの追跡先（#106）
