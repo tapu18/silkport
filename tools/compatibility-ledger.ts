@@ -8,7 +8,7 @@ import { applyVerdicts } from "./compatibility-verdicts.ts";
 import { attachCorpus } from "./compatibility-corpus.ts";
 import { findConfidenceDrops, formatConfidenceDropError, readServerVersions, registryVerdict, verifyRegistryEvidenceTests } from "./compatibility-registry.ts";
 import { conditionVerdicts, lootVerdicts, triggerVerdicts } from "./compatibility-conditions.ts";
-import { runtimeScenarioLines } from "./compatibility-runtime.ts";
+import { runtimeScenarioLines, shapeEvidence, type ShapeEvidence } from "./compatibility-runtime.ts";
 import { executableShapes, executeModifiers, matchedModifiers, methods, probeShape, registries, rowKey, terminalShape, textActions, unknown, type Family, type Row, type Verdict } from "./compatibility-inventory.ts";
 
 const { values } = parseArgs({ options: {
@@ -64,8 +64,9 @@ for (const id of modifiers.keys()) {
 // Only the exact grammar shapes exercised by the runtime-vs-Java scenario tests receive runtime
 // evidence: execute modifiers of every scenario line, and terminals the runtime evaluates itself
 // rather than delegating to the fake host's native commands.
-const runtimeEvidence = new Map<string, Set<string>>();
-for (const { id, source, lines } of runtimeScenarioLines(root)) {
+const runtimeEvidence = new Map<string, ShapeEvidence>();
+for (const { id, source, lines, bedrockLines, bedrockIssue } of runtimeScenarioLines(root)) {
+  const onBedrock = new Set(bedrockLines);
   for (const line of lines) {
     const parsed = context.parser.parse(line);
     if (!parsed.ok) throw new Error(`Scenario ${id}: cannot parse ${line}`);
@@ -77,18 +78,21 @@ for (const { id, source, lines } of runtimeScenarioLines(root)) {
     }
     for (const shape of shapes) {
       if (!rows.has(rowKey("command", shape))) throw new Error(`Scenario ${id}: shape ${shape} is not in the ledger`);
-      runtimeEvidence.set(shape, (runtimeEvidence.get(shape) ?? new Set()).add(source));
+      const evidence: ShapeEvidence = runtimeEvidence.get(shape) ?? { sources: new Set(), bedrock: false, issues: new Set() };
+      evidence.sources.add(source);
+      if (onBedrock.has(line)) evidence.bedrock = true;
+      else evidence.issues.add(bedrockIssue);
+      runtimeEvidence.set(shape, evidence);
     }
   }
 }
-for (const [shape, sources] of runtimeEvidence) {
+for (const [shape, evidence] of runtimeEvidence) {
   const row = rows.get(rowKey("command", shape))!;
   row.method = "runtime";
   row.implementation = "partial";
   row.loss = null;
   row.issue = null;
-  row.evidence = { confidence: "measured", source: [...sources].sort().join(" / "),
-    scope: "Compared with Java on a fake host (フェイクホストでの照合): concrete scenario inputs executed by the runtime and compared with Java's recorded state. BDS (#200, #102), other values and contexts unverified" };
+  row.evidence = shapeEvidence(evidence, { java, bedrock });
 }
 for (const [family, registry] of Object.entries(registries) as [keyof typeof registries, string][]) {
   const entries = registryData["minecraft:" + registry]?.entries;
@@ -97,7 +101,7 @@ for (const [family, registry] of Object.entries(registries) as [keyof typeof reg
 }
 // Loot conditions and advancement triggers the runtime evaluates itself (#582), and loot entries and functions (#894).
 const loot = lootVerdicts(root, java, bedrock);
-for (const [family, verdicts] of [["loot_condition", conditionVerdicts(root, java)], ["advancement_trigger", triggerVerdicts(root, java, bedrock)],
+for (const [family, verdicts] of [["loot_condition", conditionVerdicts(root, java, bedrock)], ["advancement_trigger", triggerVerdicts(root, java, bedrock)],
   ["loot_entry", loot.entries], ["loot_function", loot.functions]] as const) {
   for (const [id, verdict] of verdicts) {
     const row = rows.get(rowKey(family, id));
