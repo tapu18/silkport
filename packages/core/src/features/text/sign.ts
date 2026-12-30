@@ -3,9 +3,10 @@ import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import type { CommandIR } from "../../command/parser.ts";
 import { StringReader } from "../../command/reader.ts";
 import type { RewriteIRContext as RewriteContext } from "../../command/rewrite-ir.ts";
-import type { NbtTag } from "../../nbt/nbt.ts";
+import { nbt, type NbtTag } from "../../nbt/nbt.ts";
+import { blankSide, shownExactly, signColors, signFace, signLineParts, signNbt, type SignData, type SignFace, type SignSideData } from "../block_nbt/sign.ts";
+import { normalizeComponent } from "./component.ts";
 import { profileText } from "./components.ts";
-import { toRawText } from "./rawtext.ts";
 import type { SignClicks } from "./sign-click-table.ts";
 
 export interface SignPlacement {
@@ -15,18 +16,20 @@ export interface SignPlacement {
   front: string;
   back: string;
   waxed: boolean;
+  /** What Java saves for the sign, where the shown text does not tell it (#1141). */
+  data?: NbtTag;
   /** Fixed click commands registered at the placed position (#589). */
   clicks?: SignClicks;
 }
 
 type SignCompilation = { placement: SignPlacement; warnings: string[] } | { reason: string };
 
-function signLine(input: NbtTag | undefined, format: TextFormat, warnings: Set<string>): string {
-  if (!input || (input.type === "string" && !input.value)) return "";
+function signLine(input: NbtTag | undefined, format: TextFormat, warnings: Set<string>): NbtTag {
+  if (!input || (input.type === "string" && !input.value)) return nbt.string("");
   let text = input;
   if (format === "json") {
     if (input.type !== "string") throw Error("JSON テキストを格納した文字列が必要");
-    if (input.value.trim() === "null") return "";
+    if (input.value.trim() === "null") return nbt.string("");
     const reader = new StringReader(input.value);
     text = readJsonText(reader);
     reader.skipWhitespace();
@@ -34,15 +37,10 @@ function signLine(input: NbtTag | undefined, format: TextFormat, warnings: Set<s
   }
   const kinds = [...profileText(text).kinds].filter(kind => kind !== "text" && kind !== "empty");
   if (kinds.length) throw Error(`看板ではテキスト成分 ${kinds.join("、")} を変換できない`);
-  const { rawtext, issues } = toRawText(text, { selector: () => ({ ok: false, message: "看板ではセレクタを変換できない" }) });
-  for (const issue of issues) {
-    if (issue.severity === "unsupported") throw Error(issue.message);
-    // Click events are compiled separately by compileSignClicks.
-    if (/'click_?[eE]vent'/.test(issue.message)) continue;
-    warnings.add(issue.message);
-  }
-  const line = rawtext.rawtext.map(part => part.text).join("");
-  return line.includes("§") ? line + "§r" : line;
+  const line = normalizeComponent(text);
+  // Click events are compiled separately by compileSignClicks.
+  for (const warning of signLineParts(line).warnings) if (!/'click_?[eE]vent'/.test(warning)) warnings.add(warning);
+  return line;
 }
 
 /** Compile static text against the grammar and block mappings used for the source world or pack. */
@@ -72,31 +70,41 @@ export function compileSignPlacement(command: CommandIR["command"], ctx: Rewrite
         warnings.add(`看板 NBT の ${key} を省略した`);
       }
     }
-    const side = (key: string): string => {
+    const side = (key: string): SignSideData => {
       const value = fields.get(key);
       if (value && value.type !== "compound") throw Error(`${key} は compound が必要`);
       const data = value?.value;
-      const messages = data?.get("messages");
+      const messages = data?.get("messages"), color = data?.get("color"), glow = data?.get("has_glowing_text");
       if (messages && (messages.type !== "list" || messages.value.length !== 4)) throw Error(`${key}.messages は4行が必要`);
       for (const [field, tag] of data ?? []) {
-        if (field === "messages" || (field === "color" && tag.type === "string" && tag.value === "black")
+        if (field === "messages" || (field === "color" && tag.type === "string" && (signColors as readonly string[]).includes(tag.value))
           || (field === "has_glowing_text" && tag.type === "byte" && tag.value === 0)) continue;
         warnings.add(`看板 NBT の ${key}.${field} を省略した`);
       }
-      return Array.from({ length: 4 }, (_, i) => {
+      const lines = Array.from({ length: 4 }, (_, i) => {
         const line = key === "front_text" && hasLegacy ? fields.get(legacy[i]!) : messages?.value[i];
         try {
           return signLine(line, hasLegacy ? "json" : ctx.parser.options.textFormat, warnings);
         } catch (error) {
           throw Error(`${key} の ${i + 1} 行目: ${String(error instanceof Error ? error.message : error)}`);
         }
-      }).join("\n");
+      });
+      return {
+        ...blankSide(), messages: lines, glow: glow?.type === "byte" && glow.value !== 0,
+        ...(color?.type === "string" && (signColors as readonly string[]).includes(color.value) && { color: color.value }),
+      };
     };
-    const front = side("front_text"), back = side("back_text");
+    const sides = [side("front_text"), side("back_text")] as const;
+    // Only translated parts give a raw text, and those were refused above.
+    const [front, back] = sides.map(signFace).map((face: SignFace) => typeof face === "string" ? face : "") as [string, string];
     if (front.length > 512 || back.length > 512) throw Error("各面のテキストは512文字まで");
     const wax = fields.get("is_waxed");
     if (wax && (wax.type !== "byte" || (wax.value !== 0 && wax.value !== 1))) throw Error("is_waxed は真偽値が必要");
-    return { placement: { ...mapped.target, mode, front, back, waxed: wax?.value === 1 }, warnings: [...warnings] };
+    const flag = fields.get("allow_op_features");
+    const op = flag?.type === "byte" && flag.value !== 0 && !(version && isEarlierJavaRelease(version, "26.3"));
+    const data: SignData = { front_text: sides[0], back_text: sides[1], waxed: wax?.value === 1, op };
+    const told = !op && sides.every((value, i) => value.color === "black" && shownExactly(value, [front, back][i]!));
+    return { placement: { ...mapped.target, mode, front, back, waxed: data.waxed, ...(!told && { data: signNbt(data, false) }) }, warnings: [...warnings] };
   } catch (error) {
     return { reason: `看板の配置を変換できない: ${error instanceof Error ? error.message : String(error)}` };
   }

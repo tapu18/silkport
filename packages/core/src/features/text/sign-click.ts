@@ -1,6 +1,7 @@
 // Conversion only: compiles Java sign click commands into fixed runtime commands (#589).
 import { readJsonText, type TextFormat } from "../../command/arguments.ts";
 import { StringReader } from "../../command/reader.ts";
+import { SIGN_GATE_DATA_VERSION } from "../../command/version.ts";
 import type { RewriteContext } from "../../command/rewrite.ts";
 import type { CommandIR } from "../../command/parser.ts";
 import type { NbtTag } from "../../nbt/nbt.ts";
@@ -12,7 +13,7 @@ import { standingSignFacing, wallSignFacing, type SignClickLine, type SignClicks
  * (4903) has no such gate (measured, #589). A sign saved before the gate ran its commands in the release that saved
  * it. 5002 is the gate's DataFix version in the 26.3 server code (read, not measured).
  */
-export const signOpFeaturesDataVersion = 5002;
+export const signOpFeaturesDataVersion = SIGN_GATE_DATA_VERSION;
 
 /** Roots that need more than Java's gamemaster level (commands.json of the fixed 26.3 server). */
 const aboveGamemaster = new Set([
@@ -78,7 +79,7 @@ export function compileSignClicks(fields: ReadonlyMap<string, NbtTag>, format: T
       if ("issues" in compiled) { issues.push(...compiled.issues.map(issue => `看板の ${where}: ${issue}`)); continue; }
       issues.push(...compiled.nested.map(issue => `看板の ${where}: ${issue}`));
       if (terminalAboveGamemaster(compiled.ir)) { issues.push(`看板の ${where}: 権限レベル2を超える命令は Java でも失敗する: ${source}`); continue; }
-      lines.push({command: compiled.command, ...(compiled.native !== undefined ? {native: compiled.native} : {})});
+      lines.push({line: i, command: compiled.command, ...(compiled.native !== undefined ? {native: compiled.native} : {})});
     }
     return lines;
   };

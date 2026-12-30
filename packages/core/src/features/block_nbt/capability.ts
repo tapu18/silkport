@@ -1,5 +1,5 @@
 // Which block NBT the runtime evaluates: the `Items` (#889) and `lock` (#1031) of containers the Script API can open,
-// the `item` of decorated pots for reading (#1033), `LootTable` when a command sets it (#1032), and the name of LOAD structure blocks (#1048).
+// the texts of signs (#1141), the `item` of decorated pots for reading (#1033), `LootTable` when a command sets it (#1032), and the name of LOAD structure blocks (#1048).
 import type { NbtPathNode } from "../../command/arguments.ts";
 import { irTextFormat } from "../../command/ir-codec.ts";
 import type { CommandIR, ExecuteStep, ParsedNode } from "../../command/parser.ts";
@@ -17,6 +17,8 @@ import { bundleContents, isBundle } from "../item/legacy-stack.ts";
 import { componentStackSpec, lossWarnings, type Losses } from "../item/components.ts";
 import { loadBlockKeys } from "./load-block.ts";
 import { lockRejection } from "./lock.ts";
+import { signOpKey, signSides } from "./sign.ts";
+import { signLiteral, writesSign } from "./sign-text.ts";
 import { movingBlockKey, movingPistonValues } from "./moving-piston-keys.ts";
 
 /** Item components the host reads back from a Bedrock stack, including the stored Java item_name. */
@@ -26,9 +28,10 @@ const writtenBook = "minecraft:written_book_content";
  * Single values of a block root. `is_waxed` belongs to signs, those of moving pistons are only read (#1420), and the rest to
  * LOAD structure blocks. Java saves no `block_state` for a moving piston, but maps test it for `blockState`: it never matches.
  */
-const rootKeys = new Set<string>(["x", "y", "z", "is_waxed", "block_state", movingBlockKey, ...movingPistonValues, ...loadBlockKeys]);
-/** Keys that commands can write: those of a container, and the name of a LOAD structure block. */
-const writableKeys = new Set(["Items", "lock", "name"]);
+const rootKeys = new Set<string>(["x", "y", "z", "is_waxed", signOpKey, "block_state", movingBlockKey, ...movingPistonValues, ...loadBlockKeys]);
+const signKeys: ReadonlySet<string> = new Set([...signSides, "is_waxed", signOpKey]);
+/** Keys that commands can write: those of a container or a sign, and the name of a LOAD structure block. */
+const writableKeys = new Set(["Items", "lock", "name", ...signKeys]);
 const stackKeys = new Set(["id", "count", "Slot", "components"]);
 const modifications = new Set(["set", "merge", "insert", "prepend", "append"]);
 const prefix = "unsupported block NBT: ";
@@ -80,7 +83,7 @@ function rootFilter(filter: NbtTag, access: Access = "read"): string | undefined
       const reason = stackFilter(value, access);
       if (reason) return reason;
     } else if (key === "blockState") return "blockState is compared only by the name of a block that Bedrock can tell apart, outside macro lines";
-    else if (key !== "lock" && !rootKeys.has(key)) return `block key ${key} is not exposed`;
+    else if (key !== "lock" && !signKeys.has(key) && !rootKeys.has(key)) return `block key ${key} is not exposed`;
   }
 }
 
@@ -121,7 +124,7 @@ export function blockPathRejection(path: readonly NbtPathNode[] | undefined, acc
   }
   const [first, entry, ...parts] = rest;
   if (first?.kind !== "key") return "the path must start with Items";
-  if (first.key === "lock") return;
+  if (first.key === "lock" || writesSign(rest)) return;
   if (first.key === "item") return access === "read" ? stackPathRejection(rest.slice(1), access) : "block key item cannot be written";
   if (first.key !== "Items") return rootKeys.has(first.key) && !entry ? undefined : `block key ${first.key} is not exposed`;
   if (entry?.kind === "key") return `Items is a list and has no key ${entry.key}`;
@@ -243,7 +246,7 @@ export function blockStepRejection(step: ExecuteStep): string | undefined {
   else if (step.kind === "store" && step.nodes[1]?.name === "block") {
     const path = pathOf(step.nodes[3]), first = path?.[0];
     reason = first?.kind === "key" && first.key === "is_waxed" && path!.length === 1 ? undefined
-      : first?.kind === "key" && first.key !== "Items" ? `block key ${first.key} cannot be written` : blockPathRejection(path, "write");
+      : first?.kind === "key" && first.key !== "Items" && !signKeys.has(first.key) ? `block key ${first.key} cannot be written` : blockPathRejection(path, "write");
   }
   return reason && prefix + reason;
 }
@@ -382,13 +385,21 @@ function writtenStacks(command: CommandIR["command"]): NbtTag[] {
   const entries = (tag: NbtTag | undefined) => tag?.type === "list" ? tag.value : [];
   if (!path) return value.type === "compound" ? entries(value.value.get("Items")) : [];
   const first = belowRoot(path)[0], [, , key, component] = path;
-  if (first?.kind === "key" && first.key === "lock") return [];
+  if (first?.kind === "key" && (first.key === "lock" || signKeys.has(first.key))) return [];
   if (path.length === 1) return nodes[4]?.name === "set" ? entries(value) : [value];
   if (path.length === 2) return [value];
   if (key?.kind !== "key") return [];
   if (path.length === 3) return [nbt.compound({[key.key]: value})];
   return key.key === "components" && component?.kind === "key" && path.length === 4
     ? [nbt.compound({components: nbt.compound({[component.key]: value})})] : [];
+}
+
+/** What signs do not show of the text that a supported `data merge|modify block` writes (#1141). */
+export function signTextWarnings(ir: CommandIR): string[] {
+  const form = blockNbtForm(ir);
+  if (form?.status !== "runtime" || form.kind !== "write") return [];
+  const {nodes} = ir.command!, literal = nodes.find(node => node.value?.kind === "nbt")?.value, path = pathOf(nodes[3]);
+  return literal?.kind === "nbt" ? signLiteral(path && belowRoot(path), literal.value, irTextFormat(ir) === "json").warnings : [];
 }
 
 /** What a supported `data merge|modify block` loses of the items written in it, as `itemCommandWarnings` (#1059). */
@@ -427,7 +438,8 @@ export function blockItemValueRejection(ir: CommandIR, mappings: MappingLookup):
     if (source?.kind === "block") reasons.push(pathIds(pathOf(source.path), check));
     const literal = nodes.find(node => node.value?.kind === "nbt")?.value;
     if (nodes[1]?.name === "block" && literal?.kind === "nbt") {
-      reasons.push(literalLock(pathOf(nodes[3]), literal.value, check), ...writtenStacks(command).map(stack => writtenStack(stack, check)));
+      const path = pathOf(nodes[3]);
+      reasons.push(signLiteral(path && belowRoot(path), literal.value, check.json).reason, literalLock(pathOf(nodes[3]), literal.value, check), ...writtenStacks(command).map(stack => writtenStack(stack, check)));
     }
   }
   const reason = reasons.find(value => value);

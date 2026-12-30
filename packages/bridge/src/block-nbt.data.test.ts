@@ -209,13 +209,13 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
   it("names the path, item or component it cannot hold", () => {
     for (const [line, reason] of [
       ["data get block 0 0 0", "reading the whole block NBT is not supported"],
-      ["data get block 0 0 0 front_text.messages", "block key front_text is not exposed"],
+      ["data get block 0 0 0 Text1", "block key Text1 is not exposed"],
       ["data merge block 0 0 0 {Items:[],LootTable:\"a:b\"}", "block key LootTable cannot be written"],
       ["data remove block 0 0 0 Lock", "block key Lock cannot be written"],
       ["data get block 0 0 0 Items[0].tag", "item key tag is not exposed"],
       ["data get block 0 0 0 Items[0].components.\"minecraft:lore\"", "item component minecraft:lore cannot be read from a Bedrock container"],
       ["execute if data block 0 0 0 Items[{components:{\"minecraft:custom_name\":\"x\"}}] run say x", "item component minecraft:custom_name cannot be read from a Bedrock container"],
-      ["function a:b with block 0 0 0 front_text", "block key front_text is not exposed"],
+      ["function a:b with block 0 0 0 Text1", "block key Text1 is not exposed"],
       ["execute if block 0 0 0 chest{Lock:\"a\"} run say x", "block key Lock is not exposed"],
       ["execute unless block 0 0 0 chest{Items:[{components:{\"minecraft:lore\":[]}}]} run say x", "item component minecraft:lore cannot be read from a Bedrock container"],
       ["execute if block 0 0 0 chest{Items:[{id:\"minecraft:not_an_item\"}]} run say x", "no unambiguous Bedrock item mapping for minecraft:not_an_item"],

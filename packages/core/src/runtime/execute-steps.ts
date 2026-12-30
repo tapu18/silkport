@@ -2,7 +2,7 @@ import { executeSummoner } from "../features/entity/execute-summon.ts";
 import { isDisplayField } from "../features/entity/display-schema.ts";
 import { countItems, itemConditionRejection } from "../features/item/command.ts";
 import { blockStepRejection } from "../features/block_nbt/capability.ts";
-import { countBlockItems, editContainer, leastItems, readBlockRoot } from "../features/block_nbt/registration.ts";
+import { countBlockItems, editBlock, leastItems, readBlockRoot } from "../features/block_nbt/registration.ts";
 import { endsAtLegacyCount, writtenLegacyCount } from "../features/item/legacy-count.ts";
 import type { ArgumentValue, NbtPathNode, TextFormat } from "../command/arguments.ts";
 import type { CommandIR, ExecuteStep, ParsedNode } from "../command/parser.ts";
@@ -434,7 +434,7 @@ const stores = new Map<string, Compile>([
         if ("success" in root) return root;
         const legacy = endsAtLegacyCount(store.path);
         const value: typeof store.value = outcome => legacy ? writtenLegacyCount(store.value(outcome)) : store.value(outcome);
-        const apply: Store = outcome => reportStoreFailure(host, editContainer(host, dimension, target, edited =>
+        const apply: Store = outcome => reportStoreFailure(host, editBlock(state, dimension, target, edited =>
           setNbtPath(edited, store.path, value(outcome), storageLists(textFormat)) ? {success: true, result: 1} : {success: false, error: "nothing changed"}, textFormat ?? "snbt", store.path));
         return [{...branch, stores: [...branch.stores, apply]}];
       }
