@@ -295,7 +295,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "ENTITY_DISPLAY_UNREADABLE", pattern: /^表示エンティティの NBT/, message: "表示エンティティの保存値を読み取れない、または大きすぎるため再配置しない" },
     { code: "ENTITY_DISPLAY_APPEARANCE", pattern: /^表示エンティティの見た目/, message: "表示エンティティは位置・タグ・NBT を保持し、対応する見た目を近似する" },
     { code: "ENTITY_DISPLAY_FIELD", pattern: /^表示エンティティでは保存値の復元は未対応$/, message: "表示エンティティのこの保存値は再現しない" },
-    { code: "ENTITY_DISPLAY_ITEM", pattern: /^1\.20\.5 より前のアイテム NBT/, message: "表示エンティティの旧形式のアイテムを components に変換しない" },
+    { code: "ENTITY_DISPLAY_ITEM", pattern: /^1\.20\.5 より前のアイテム NBT/, message: "表示エンティティの旧形式のアイテムに components へ変換できないキーがある" },
     { code: "ENTITY_JAVA_ONLY", pattern: /^Java 専用/, message: "Java 専用のエンティティで、BE に同じものがない" },
     { code: "ENTITY_UNSUMMONABLE", pattern: /^BE で召喚できない種類 /, message: "BE では召喚できない種類で、再配置しない" },
     { code: "ENTITY_NO_BEDROCK_TYPE", pattern: /^BE に対応する種類がない /, message: "BE に対応する種類がなく、再配置しない" },

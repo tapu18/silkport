@@ -330,7 +330,7 @@ Java UUID は個体の `je2be:java_uuid`、タグは BE のタグに保持する
 
 初期値は Java の読み戻し形式へ正規化する。変形は `translation`・`scale`・左右の quaternion の float リスト、表示寸法は float、duration は int、テキストのフラグと不透明度は byte とする。`start_interpolation` は保存パスに現れず、既定の空 `item` は存在しない。複合体変形と正の等方スケール＋平行移動の行列を受け、一般行列の分解は未対応として報告する。
 
-`data modify|merge|remove entity`・`execute store … entity`・`from entity` は、書いた値を現在の仮想 NBT に編集し、召喚と同じ `prepareDisplay` で正規化してから保存と投影を更新する（#890）。失敗した書き込みは保存も投影も変えない。`text` のスコア・セレクタは Java と同じく書いた時点で解決し、結果の文字を保存する。保持できない値（一般行列、`keybind`・`nbt`・`object` の文字）は、キー名を付けて変換レポートと実行時の診断に出す。表示の更新は、文字は同じ形状を書き換え、アイテムとブロックは生成済みのモデルの番号を選び直す。補間と、召喚後の変形の描画は対象外（#659）。旧版の `item`（`Count`・`tag`）と `block_state`（`Name`・`Properties`）は版境界の正規化で 26.3 の形にそろえる。根拠は[実測](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md)。
+`data modify|merge|remove entity`・`execute store … entity`・`from entity` は、書いた値を現在の仮想 NBT に編集し、召喚と同じ `prepareDisplay` で正規化してから保存と投影を更新する（#890）。失敗した書き込みは保存も投影も変えない。`text` のスコア・セレクタは Java と同じく書いた時点で解決し、結果の文字を保存する。保持できない値（一般行列、`keybind`・`nbt`・`object` の文字）は、キー名を付けて変換レポートと実行時の診断に出す。表示の更新は、文字は同じ形状を書き換え、アイテムとブロックは生成済みのモデルの番号を選び直す。補間と、召喚後の変形の描画は対象外（#659）。旧版の `item`（`Count`・`tag`）と `block_state`（`Name`・`Properties`）は版境界の正規化で 26.3 の形にそろえる。1.20.4 以前が保存した `item` は、Java 26.3 がワールドを開いたときの値にする（[実測](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/824-saved-legacy-items.md)、#824）。根拠は[実測](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md)。
 
 `text_display` は安定版 Script API の `TextPrimitive` を付け、静的テキスト・背景 ARGB・深度テスト・平行移動・個体の向き・等方スケール・描画距離を近似する。形状は再起動後と個体ロード時に再構築し、アンロード・削除時に解放する。非等方スケール、quaternion の投影、軸限定 billboard、文字の不透明度・折返し・行揃え、照明・影・描画間引き・補間、形状上限による表示欠落は変換レポートに明記する。クライアントでの見た目の一致は未確認で、層4で別途比較する。
 

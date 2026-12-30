@@ -55,3 +55,10 @@ it("writes the model number of a display as floats", () => {
   same(modern('{id:"a",Count:1b,tag:{CustomModelData:5}}', "display"), '{id:"a",count:1,components:{"minecraft:custom_model_data":{floats:[5f]}}}');
   same(legacy('{id:"a",count:1,components:{"minecraft:custom_model_data":{floats:[5f]}}}', "display"), '{id:"a",Count:1b,tag:{CustomModelData:5}}');
 });
+
+it("writes the name and lore of 26.3 as the JSON text of Java 1.20.4 (#824)", () => {
+  same(legacy('{id:"a",count:1,components:{"minecraft:custom_name":{text:"Key",color:"red",italic:0b},"minecraft:lore":["one",{"text":"two",bold:1b}]}}', "display"),
+    `{id:"a",Count:1b,tag:{display:{Name:'{"text":"Key","color":"red","italic":false}',Lore:['"one"','{"text":"two","bold":true}']}}}`);
+  // Commands of these versions wrote JSON text, which stays as it is.
+  same(legacy(`{id:"a",count:1,components:{"minecraft:custom_name":'"Key"'}}`), `{id:"a",Count:1b,tag:{display:{Name:'"Key"'}}}`);
+});
