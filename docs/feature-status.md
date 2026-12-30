@@ -49,7 +49,7 @@ Java 版のどの要素が統合版（BE）に移るかを、マップ作者・�
 | 初期ゲームモード・難易度・時刻・天候 | 対応済み | 難易度のロックは移らない（警告あり）。専用サーバーでは `server.properties` の難易度が優先された | — | [ワールド設定の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/654-初期ワールド設定.md) |
 | 初期スポーン | 対応済み | 固体ブロックの中を指すときは、Java で立つ高さに上げる（レポートの情報に出す） | — | [Java で立つ高さの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/1766-initial-spawn-in-floor.md) |
 | ワールドボーダー | 未対応 | 保存された範囲の制限は失われる。既定から変えてあれば警告する（段階的な縮小・拡大の途中も含む） | `worldborder` コマンドと保存値：段階2 [#1945] | [保存形式の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/867-ワールドボーダー.md) |
-| カスタムボスバー（保存済み） | 未対応 | 失われる。警告なし | 段階2 [#657] | [#657] |
+| カスタムボスバー（保存済み） | 一部対応 | 名前・値・最大値・表示の有無・色・区切りを移す。表示はアクションバーの文字での近似になる。登録済みのプレイヤーは移らず、`bossbar set … players` を実行するまで誰にも表示されない（いずれも警告あり） | — | [保存形式と引き継ぎの実測](findings/05-コマンドの意味の違い/657-saved-bossbars.md) |
 | 同梱リソースパック | 一部対応 | `item_display` が見せるアイテムのモデルとテクスチャだけを移す。ほかの独自のテクスチャ・モデル・フォント・音は移らない（警告あり）。見た目は未確認 | 段階2 以降 | [同梱パックのモデル](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/1639-resource-pack-models.md)、[設計 5.8](design.md#58-代替エンティティ) |
 | ワールドに保存した構造物 | 一部対応 | LOAD ストラクチャーブロックの名前の切り替え・赤石での起動と、`place template` で配置できる。LOAD では構造物の中のエンティティ、容器の中身と鍵、書見台の本も復元する。`place template` ではこれらが、どちらでも水が失われる（警告あり） | 段階2 [#1071] | [#908] |
 
@@ -162,7 +162,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#604]: https://github.com/tapu18/silkport/issues/604
 [#607]: https://github.com/tapu18/silkport/issues/607
 [#615]: https://github.com/tapu18/silkport/issues/615
-[#657]: https://github.com/tapu18/silkport/issues/657
 [#659]: https://github.com/tapu18/silkport/issues/659
 [#668]: https://github.com/tapu18/silkport/issues/668
 [#683]: https://github.com/tapu18/silkport/issues/683

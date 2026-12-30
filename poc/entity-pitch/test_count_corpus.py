@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from count_corpus import classify
+from count_corpus import classify, fold
 
 
 class PitchCounts(unittest.TestCase):
@@ -31,6 +31,12 @@ class PitchCounts(unittest.TestCase):
     def test_legacy_detect_and_namespaced_tp(self):
         self.assertEqual(classify('execute @e[type=armor_stand] ~ ~ ~ detect ~ ~-1 ~ stone 0 tp @s ^ ^ ^1'), {('local', 'armor_stand')})
         self.assertEqual(classify('minecraft:tp @e[type=minecraft:marker] ~ ~ ~ 0 0'), {('tp_zero_pitch', 'marker')})
+
+    def test_other_types_are_named_and_folded(self):
+        found = classify('execute as @e[type=minecraft:villager] at @s run tp @s ^ ^ ^1 ~ ~')
+        self.assertEqual(found, {('local', 'villager'), ('tp_relative_pitch', 'villager')})
+        self.assertEqual({fold(kind) for _, kind in found}, {'other_explicit'})
+        self.assertEqual([fold(kind) for kind in ('pig', 'unresolved')], ['pig', 'unresolved'])
 
 
 if __name__ == '__main__':

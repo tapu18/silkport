@@ -1,5 +1,5 @@
 import { system, world } from "@minecraft/server";
-import { deserializeStorage, RESTORE_AREA_SIDE, RuntimeState } from "@je2be/core/host";
+import { deserializeStorage, readBossbarNbt, RESTORE_AREA_SIDE, RuntimeState } from "@je2be/core/host";
 import { restoreOrInitialize } from "./persistence.ts";
 import { restoreEntities } from "./restore.ts";
 import { projectAllScores } from "./holders.ts";
@@ -10,7 +10,7 @@ import type { ObjectiveData, PlacedEntity, SavedForceloadArea } from "@je2be/cor
 export const INIT_PROPERTY = "je2be:initialized";
 export const INIT_LOG_MARK = "[je2be] initialized";
 
-export async function initialize(objectives: ObjectiveData, entities: PlacedEntity[], storage: {id: string; chunks: string[]}[] = [], savedForceload: SavedForceloadArea[] = []): Promise<RuntimeState> {
+export async function initialize(objectives: ObjectiveData, entities: PlacedEntity[], storage: {id: string; chunks: string[]}[] = [], savedForceload: SavedForceloadArea[] = [], bossbars: [string, string][] = []): Promise<RuntimeState> {
   const state = restoreOrInitialize({get: key => world.getDynamicProperty(key), set: (key, value) => world.setDynamicProperty(key, value)}, () => {
     const initial = new RuntimeState();
     for (const [id, scores, criterion, enabled, display] of objectives) {
@@ -21,6 +21,7 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
       for (const [holder, score] of scores) if (!initial.scores.set(holder, id, score)) throw Error(`invalid initial score ${id}/${holder}`);
     }
     for (const entry of storage) initial.storage.values.set(entry.id, deserializeStorage(entry.chunks.join("")));
+    for (const [id, bar] of bossbars) initial.bossbars.restore(id, readBossbarNbt(deserializeStorage(bar)));
     return initial;
   });
   projectAllScores(state);
