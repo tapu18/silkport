@@ -1,5 +1,6 @@
 import { applyEntityInitialState, applyEquipment, initialSpawnOptions } from "./entity-initial-state.ts";
 import { attachFrame } from "./frames.ts";
+import { turn } from "./exact-rotation.ts";
 import { placeDisplay } from "./display.ts";
 import { placeInteraction } from "./interaction.ts";
 import { randomUuid } from "./java-uuid.ts";
@@ -210,7 +211,7 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
     if (entry.uuid) attempt("UUID", () => entity.setDynamicProperty(javaUuidProperty, entry.uuid));
     attempt("Rotation", () => {
       if (entry.type === mannequinType) applyTransform(entity, {rotation: [entry.rot.y, entry.rot.x]});
-      else { entity.setRotation(entry.rot); holdStandPitch(entity, entry.rot.x); }
+      else { turn(entity, entry.rot); holdStandPitch(entity, entry.rot.x); }
     });
     if (entry.initialState) applyEntityInitialState(entity, entry.initialState, attempt);
     if (entry.invisible) attempt("Invisible", () => applyArmorStandInvisibility(entity, true));

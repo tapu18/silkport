@@ -7,6 +7,7 @@ import { golemWeather, isCopperGolem, writeGolemWeather } from "./copper-golem.t
 import { canStop, isStopped, readNoAi, writeNoAi } from "./no-ai.ts";
 import { readInteraction, writeInteractionFields } from "./interaction.ts";
 import { canFloat, floats, liftedImpulse, setFloating, verticalMotion } from "./lift.ts";
+import { heldRotation, holdRotation } from "./exact-rotation.ts";
 import { settleAbovePlates } from "./above-plates.ts";
 import { frameRotation, settleFrame } from "./frames.ts";
 import { forgetOnGround, keepOnGround, onGround } from "./on-ground.ts";
@@ -53,12 +54,12 @@ export function trackEntityNbt() {
 export function entityRotation(entity: Entity) {
   const hung = frameRotation(entity);
   if (hung) return hung;
-  const {x, y} = entity.getRotation();
   if (isDisplayType(entity.typeId) || entity.typeId === mannequinType) {
     const pitch = entity.getDynamicProperty(entity.typeId === mannequinType ? mannequinPitchProperty : displayPitchProperty);
-    return {x: typeof pitch === "number" ? pitch : 0, y};
+    return {x: typeof pitch === "number" ? pitch : 0, y: heldRotation(entity).y};
   }
-  return {x: entity.typeId === "minecraft:armor_stand" ? standPitch(entity, x) : x, y};
+  const {x, y} = entity.getRotation();
+  return heldRotation(entity, {x: entity.typeId === "minecraft:armor_stand" ? standPitch(entity, x) : x, y});
 }
 
 export function entityMotion(entity: Entity): Position {
@@ -80,6 +81,7 @@ export function applyTransform(entity: Entity, transform: EntityTransform): void
     if (!position && entity.typeId === "minecraft:player") {
       if (!entity.tryTeleport(entity.location, {rotation: angles})) throw Error("player rotation failed");
     } else if (!position || Math.abs(angles.x) > 89) entity.setRotation(angles);
+    holdRotation(entity, angles);
     if (isDisplayType(entity.typeId)) entity.setDynamicProperty(displayPitchProperty, angles.x || undefined);
     if (entity.typeId === mannequinType) {
       entity.setDynamicProperty(mannequinPitchProperty, angles.x || undefined);

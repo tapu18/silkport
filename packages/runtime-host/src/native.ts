@@ -2,6 +2,7 @@ import { dimensionId, hasBedrockDimension, type ActionBarText, type CommandIR, n
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
 import { countHeld, heldTotal } from "./clear-count.ts";
+import { holdTeleported } from "./exact-rotation.ts";
 import { countFill } from "./fill-count.ts";
 import { blockBox, fillBox, splitBox, volume, writable } from "./fill-split.ts";
 import { settleTeleported } from "./above-plates.ts";
@@ -133,6 +134,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   }
   settleSpectators?.();
   settleTurns?.();
+  if (applied) holdTeleported(dimensionOf(dimension), native.command, context, () => context.executor === undefined ? undefined : currentEntity(context.executor));
   if (applied) follow?.();
   settleBlocks?.(applied);
   // Bedrock changes nothing, and fails, where only the facing that it does not have differs.
