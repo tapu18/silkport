@@ -323,6 +323,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "ENTITY_COLOR", pattern: /^体・首輪の色の復元は未対応/, message: "体や首輪の色（Color・CollarColor）を引き継がない" },
     { code: "ENTITY_SIZE", pattern: /^大きさの種類の復元は未対応/, message: "スライム・ファントム・サケなどの大きさ（Size・size・type）を引き継がない" },
     { code: "ENTITY_LOOK_STATE", pattern: /^個体の状態の復元は未対応/, message: "見た目や挙動に関わる個体の状態（毛刈り・鞍・発光・お座り・飼いならし・チェスト・帯電など）を引き継がない" },
+    { code: "ENTITY_MOTION", pattern: /^速度（Motion）の復元は未対応/, message: "保存された速度（Motion）を引き継がず、止まった状態で再配置する。速度を読むコマンドの結果と、動いていた個体の行き先が Java と変わる" },
     { code: "ENTITY_FIELD_NOT_RESTORED", pattern: /^保存値の復元は未対応$/, message: "この保存値は再現しない" },
     { code: "ENTITY_FIELD", pattern: JAPANESE, message: "エンティティの属性の一部を再現しない" },
   ],
