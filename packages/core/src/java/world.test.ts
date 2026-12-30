@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nbt, writeNbt, type NbtCompound, type NbtTag } from "../nbt/nbt.ts";
-import { blockAt, nbtToPlain, paletteEntry, readCommandStorage, readScoreboard, readTeams, RegionFile, rewriteRegion } from "./world.ts";
+import { blockAt, nbtToPlain, paletteEntry, readCommandStorage, readScoreboard, readTeamMembers, readTeams, RegionFile, rewriteRegion } from "./world.ts";
 
 /** パレットと、各位置のパレット番号からセクションを作る（Java の詰め方：long をまたがない） */
 function section(y: number, palette: NbtTag[], indexAt: (i: number) => number): NbtCompound {
@@ -183,6 +183,15 @@ describe("saved teams (#642)", () => {
       { name: "easy", members: 0, options: { displayName: "Easy mode", prefix: "生存者" } },
       { name: "dynamic", members: 0, options: { suffix: '{"selector":"@p"}' } },
     ]);
+  });
+
+  it("reads the members with their team (#758)", () => {
+    expect(readTeamMembers(saved(5023, nbt.list("compound", [
+      nbt.compound({ Name: nbt.string("red"), Players: nbt.list("string", [nbt.string("Alice"), nbt.string("00000001-0000-0002-0000-000300000004")]) }),
+      nbt.compound({ Name: nbt.string("none") }),
+      nbt.compound({ Name: nbt.string("blue"), Players: nbt.list("string", [nbt.string("#fake")]) }),
+    ])))).toEqual([["Alice", "red"], ["00000001-0000-0002-0000-000300000004", "red"], ["#fake", "blue"]]);
+    expect(readTeamMembers(saved(5023))).toEqual([]);
   });
 
   it("returns nothing for missing or empty Teams", () => {

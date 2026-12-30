@@ -95,7 +95,7 @@ function selectorTable(context: RewriteContext): string {
     return mark(verdict.handled);
   };
   const notes: Record<string, string> = {
-    "`team`": "所属を移していないため、誰もチームに入っていない扱いになる。`team=a` は常に不一致、`team=!a` は全員に一致する",
+    "`team`": "Java で保存された所属だけ。`team` コマンドは動かないため、所属はゲーム中に変わらない",
     "`name`": "ほかの BE コマンドでは、プレイヤー以外の名前の比べ方が異なる（警告 `CMD_SELECTOR_NAME`・`DP_SELECTOR_NAME`）。村人の職業などデータで変わる種類の名前は読めない（警告 `CHAIN_SELECTOR_NAME_TARGET`・`DP_SELECTOR_NAME_TARGET`）",
     "`dx`・`dy`・`dz`": "BE コマンドで選ぶときは、箱の面に接するだけのエンティティも選ぶことがある（警告 `CMD_SELECTOR_VOLUME_TOUCH`・`DP_SELECTOR_VOLUME_TOUCH`）",
     "`nbt`（`data`・`BlockState`・`active_effects`）": "`marker` と `interaction` の `data`、[落下ブロックの種類](entities.md#落下ブロックの-blockstate)、効果の `id` だけ",
@@ -107,7 +107,7 @@ function selectorTable(context: RewriteContext): string {
   return table(["条件", "`execute as` など", "`kill`・`tag`・`effect`・`tp`", "ほかの BE コマンド（`gamemode` など）", "差"], options.map(([label, option, all = "e"]) => {
     const target = (variable: string) => `@${variable}${option ? `[${option}]` : ""}`;
     const players = ok(`gamemode survival ${target(option.startsWith("type") ? "s" : "a").replace(/^@s\[type=[^\]]*\]$/, "@a")}`);
-    // The runtime accepts team= but holds no membership (#758).
+    // Membership is what the world was saved with (#758).
     const core = ok(`execute as ${target(all)} run say a`);
     return [label, label === "`team`" && core === "○" ? "△" : core, ok(`kill ${target(all)}`), option.startsWith("type") ? "—" : players, notes[label] ?? ""];
   }));

@@ -158,13 +158,17 @@ describe("警告コード", () => {
     expect(md).not.toContain("DP_EXECUTE_STEP");
   });
 
-  it("保存済みチームは名前と未移植であることを Markdown と JSON に出し、なければ警告しない (#642)", () => {
+  it("保存済みチームは名前と失われる設定を Markdown と JSON に出し、なければ警告しない (#642・#758)", () => {
     const scores = { ...empty.scores, teams: [{ name: "Enemy", members: 2, options: { friendlyFire: "false", color: "dark_red" } }] };
     const warnings = collectWarnings({ ...empty, scores });
     expect(JSON.parse(JSON.stringify(warnings))).toEqual([expect.objectContaining({ code: "SCORE_TEAM_UNSUPPORTED", severity: "action", area: "score", where: "チーム Enemy", what: "メンバー 2、friendlyFire=false、color=dark_red" })]);
-    expect(renderMarkdownReport({ ...empty, scores }, warnings, ctx)).toMatch(/\| チーム Enemy \| `メンバー 2、friendlyFire=false、color=dark_red` \| [^|]*BE ワールドに移していない[^|]* \|[^|]*\| SCORE_TEAM_UNSUPPORTED \|/);
+    expect(renderMarkdownReport({ ...empty, scores }, warnings, ctx)).toMatch(/\| チーム Enemy \| `メンバー 2、friendlyFire=false、color=dark_red` \| [^|]*所属だけを移し[^|]* \|[^|]*\| SCORE_TEAM_UNSUPPORTED \|/);
     expect(collectWarnings(empty)).toEqual([]);
     expect(collectWarnings({ ...empty, scores: { ...empty.scores, teams: [] } })).toEqual([]);
+    // Members are kept, so a team without settings loses nothing.
+    expect(collectWarnings({ ...empty, scores: { ...empty.scores, teams: [{ name: "a", members: 1, options: {} }] } })).toEqual([]);
+    expect(collectWarnings({ ...empty, scores: { ...empty.scores, teams: [{ name: "a", members: 3, options: {}, missing: 1 }] } }))
+      .toMatchObject([{ code: "SCORE_TEAM_MEMBER_MISSING", severity: "caution", where: "チーム a", what: "メンバー 3 のうち 1" }]);
   });
 
   it("保存済み目的変数の未対応の判定基準と描画の種類を Markdown と JSON に出し、なければ警告しない (#855)", () => {
