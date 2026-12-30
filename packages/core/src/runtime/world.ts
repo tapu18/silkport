@@ -1,5 +1,5 @@
 import { watchEffectGive } from "../features/effect/give-result.ts";
-import { lecternJavaVersion, lecternPlacement } from "../features/lectern/placement.ts";
+import { lecternPlacement, placesLecterns } from "../features/lectern/placement.ts";
 import { isAirId } from "../mappings/mappings.ts";
 import type { TextFormat } from "../command/arguments.ts";
 import type { CommandIR, ParsedNode } from "../command/parser.ts";
@@ -78,8 +78,8 @@ export function isRuntimeSetblock(command: NonNullable<CommandIR["command"]>): b
 }
 
 export function* executeWorldCommand(state: RuntimeState, command: NonNullable<CommandIR["command"]>, context: ExecutionContext, source: string, grammarVersion?: string, textFormat: TextFormat = "snbt"): Frame<ExecutionResult | undefined> {
-  const lectern = lecternPlacement(command);
-  if (lectern && !("reason" in lectern) && grammarVersion === lecternJavaVersion && state.host?.placeLectern) {
+  const lectern = lecternPlacement(command, textFormat);
+  if (lectern && !("reason" in lectern) && placesLecterns(grammarVersion) && state.host?.placeLectern) {
     return state.host.placeLectern(context.dimension, blockPosition(command.nodes[0]!, source, context, state.host), lectern.book, lectern.keep);
   }
   const [position, block] = command.nodes;

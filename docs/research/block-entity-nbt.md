@@ -9,7 +9,7 @@ BE の `setblock` 単体で指定できるのはブロック ID・状態・配�
 | 型 | BE での手段 | 根拠と実測先 |
 | --- | --- | --- |
 | 看板の文 | **Script API**。配置成功後に面ごとに書く。 | `Block.getComponent` 4317、`BlockSignComponent.getRawText` 6680、`getText` 6693、`setText(RawMessage \| string, side?)` 6725、`SignSide` 2834。色とワックスは 6743・6752。#494 で面、行・改行、置き換え失敗時の挙動を実測。クリックや Java のリッチテキストは同じ型で渡せると仮定せず、#347 の対応範囲と照合する。 |
-| 書見台の本 | **静的な構造を配置、実測済み**。Java 26.3 の `setblock` に含まれる本を1ブロックの構造に変換する。 | BDS 1.26.66.1 でページ本文・順序・初期ページ・向きを照合した。定義と制約は下記。 |
+| 書見台の本 | **静的な構造を配置、実測済み**。Java 1.20.5 以降の `setblock` に含まれる本を1ブロックの構造に変換する。 | BDS 1.26.66.1 でページ本文・順序・初期ページ・向きを照合した。定義と制約は下記。 |
 | 容器の中身（チェスト・樽・シュルカーボックス・かまど） | **Script API**。種類ごとのスロットへ書く。単純なスタックでは `replaceitem block` も候補。 | `BlockInventoryComponent.container` 5853、`Container.getItem` 7822・`setItem` 7910。チェストの例は 5830–5840。かまどは `BlockRecipeProcessingComponent` 6333、`getInputItem` 6361、`getOutputItem` 6391、`setInputItem` 6409 も候補。#179 で種類別の API の有無、スロット番号の対応、出力・燃焼時間・処理進捗、アイテム成分の損失を実測。かまどの入力口から処理状態全体を設定できるとは判断しない。 [BE の replaceitem 仕様](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/replaceitem?view=minecraft-bedrock-stable) |
 | 構造ブロックの設定 | **構造操作で代替する候補、実測待ち**。保存・読込が目的なら `structure save/load`、保存・読込用 API を検討する。 | `StructureManager.createFromWorld` 23703・`place` 23794。範囲や回転など API で指定できる値と、その位置に置いた構造ブロックの設定・起動・保存範囲を再現することは別。構造ブロックの設定を書き換える部品は `BlockComponentTypes` 49 に見当たらない。#179 で静的構造への封入や用途ごとの代替を実測。 [BE の structure 仕様](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/structure?view=minecraft-bedrock-stable) |
 | コマンドブロックの内容 | **構造アセット**。静的に変換できるコマンドと設定を持つブロックを構造として置く。 | [既存 PoC](../../poc/mcstructure-version/version.servers.test.ts) と [実測記録](../findings/06-ブロック-座標/01-ブロック-座標.md#ブロック座標) で自前の `.mcstructure` に入れたコマンドブロックが動いた。コマンド文字列を設定する部品は `BlockComponentTypes` 49 に見当たらない。#179 でコーパスに必要な実行条件・向き・チェーンの成否を照合する。実行時に任意の文字列を書き込む手段は未確認。 |
@@ -44,6 +44,6 @@ BE の `setblock` 単体で指定できるのはブロック ID・状態・配�
 
 ### コマンドで置く書見台（#495）
 
-Java 26.3 の `has_book=true`・非通電の書見台と、コンポーネント形式の `written_book` 1冊を変換する。ページは静的な文字列で、1〜50ページ、各256文字まで。フィルター付きや装飾付きのテキスト、マクロ、ほかの入力版、`destroy`・`strict` は対象外。指定のない `Page` は0とする。
+Java 1.20.5 以降の `has_book=true`・非通電の書見台と、コンポーネント形式の `written_book` 1冊を変換する（[版ごとの書き方](../findings/50-コマンドで置く書見台-495/749-lectern-book-versions.md)、#749）。`minecraft:` は省ける。ページは `text` と `extra` だけの静的なテキストで、1〜50ページ、各256文字まで。併記した `custom_name` などの成分は落とし、変換レポートに出す。フィルター付きや装飾付きのテキスト、マクロ、1.20.4 以前の `tag` 形式、`destroy`・`strict` は対象外。指定のない `Page` は0とする。
 
 変換時に1ブロックの `.mcstructure` を作り、ランタイムで Java の実行位置から座標を求めて配置する。書き込み可能なフェーズで対象を確認し、`keep` は空気のときにだけ置く。同じ向き・本文・タイトル・著者の既存の本は維持する。Script API で現在のページと世代を取得できないため、その2項目だけを変更する再配置は扱わない。任意の本の更新は #179、クライアントでの開き方・表示は #421 で追跡する。
