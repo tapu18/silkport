@@ -58,8 +58,8 @@ it("matches Java advancement commands, selectors and rewards in Node and across 
     }
     const converted = collectDatapacks(java.worldDirectory);
     expect(converted.report.diagnostics).toEqual([{
-      pack: "je2be-scenario", path: "pack.mcmeta", reason: "pack filter unsupported",
-      error: '遮断ルール [{"namespace":"minecraft","path":"advancement/.*"}]',
+      pack: "je2be-scenario", path: "pack.mcmeta", reason: "pack filter vanilla advancements",
+      error: 'バニラの進捗: 遮断ルール [{"namespace":"minecraft","path":"advancement/.*"}]',
     }]);
     packs = converted.packs;
   } finally { await java.stop(); }

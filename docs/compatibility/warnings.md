@@ -129,7 +129,10 @@
 | `DP_LOOT_OVERRIDE` | バニラのルートテーブルの置き換えは loot コマンドと、関数で容器に LootTable を設定する行からだけ使う。BE のブロックの破壊・モブ・釣り・容器の中身は変わらない | Java 側で、中身を変えたい容器には、あらかじめアイテムを入れておく |
 | `DP_BUILTIN_PACK` | Java 組み込みのデータパック（実験的機能など）は同梱しない | 対処は未定（変換器の対応を待つ） |
 | `DP_OVERLAY` | pack.mcmeta のオーバーレイを選べず、オーバーレイの中身を使っていない | Java 側で overlays の directory と formats を確かめる |
-| `DP_FILTER` | pack.mcmeta の filter.block によるリソースの遮断を再現できない。進捗・クラフト・ドロップなどの動作が Java と異なる場合がある | 対象パターンを確認し、影響を受ける進行条件やクラフト・ドロップの制限を BE で確認し、必要に応じて調整する |
+| `DP_FILTER` | pack.mcmeta の filter.block が遮断する対象（詳細に挙げたもの）を BE では遮断できない。バニラのルートテーブルなら、Java では出ないドロップが BE では出る。下位のデータパックのものなら、Java では消える定義が BE では残る | 詳細に挙げた対象が作品の進行に関わるかを確かめる。下位のデータパックのものは、Java 側でそのパックから消せば BE でもなくなる |
+| `DP_FILTER_RECIPE_PARTIAL` | pack.mcmeta の filter.block がバニラのレシピの一部だけを遮断している。BE では遮断できず、Java では作れない物が BE では作れる | 作れると困る物があるかを確かめる。その種類のレシピ（詳細に挙げたクラフト・石切台など）をすべて遮断する形なら、BE でも作れなくなる |
+| `DP_FILTER_RECIPE` | pack.mcmeta の filter.block が遮断するバニラのレシピ（詳細に挙げた種類）を、BE でも作れないようにした。BE に組み込まれた特殊なクラフト（花火・道具の修理など）と、鍛冶台での防具の装飾は、BE では作れるまま残る | 残るものが作れると困る場合だけ、その材料を渡さないようにする |
+| `DP_FILTER_ADVANCEMENT` | pack.mcmeta の filter.block がバニラの進捗を遮断している。BE にはバニラの進捗がないため、違いは出ない | 不要 |
 | `DP_PACK_FORMAT` | pack.mcmeta の pack_format を読み取れず、パックの関数・タグ・進捗・predicate を読んでいない | Java 側で pack.mcmeta の pack_format（または min_format・max_format）を確かめる |
 | `DP_GRAMMAR_UNAVAILABLE` | パックの版に合うコマンド文法がなく、パックの関数・タグ・進捗・predicate を読んでいない | 詳細の案内に従って版別文法を導入し、変換し直す。対象外の版は変換できない |
 | `DP_GRAMMAR_AMBIGUOUS` | pack_format だけでは文法の版が一つに決まらず、パックの関数・タグ・進捗・predicate を読んでいない | 対処は未定（変換器の対応を待つ） |

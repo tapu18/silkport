@@ -1,0 +1,16 @@
+{
+  "vanilla": {
+    "crafting_table: minecraft:WorkBench_recipeId": "ok",
+    "crafting_table: minecraft:WorkBench_recipeId_from_oak": "ok",
+    "stick: minecraft:stick": "ok",
+    "planks: minecraft:oak_planks": "ok",
+    "pack_recipe: probe:own": "ok"
+  },
+  "blocked": {
+    "crafting_table: minecraft:WorkBench_recipeId": 35,
+    "crafting_table: minecraft:WorkBench_recipeId_from_oak": 35,
+    "stick: minecraft:stick": 35,
+    "planks: minecraft:oak_planks": 35,
+    "pack_recipe: probe:own": "ok"
+  }
+}

@@ -12,28 +12,6 @@ export function readPackMetadata(entries: PackEntries): unknown {
   try { return JSON.parse(entries.get("pack.mcmeta")?.toString("utf8") ?? ""); } catch { return undefined; }
 }
 
-/** Remove the recipes a pack's filter blocks, and report the filter: other resources of lower packs stay. */
-export function applyPackFilter(name: string, metadata: unknown, { diagnostics, recipeSources }: DatapackCollection): void {
-  if (!metadata || typeof metadata !== "object" || !("filter" in metadata)) return;
-  const filter = metadata.filter as { block?: unknown } | null;
-  if (!Array.isArray(filter?.block) || !filter.block.length) return;
-  diagnostics.push({
-    pack: name, path: "pack.mcmeta", reason: "pack filter unsupported",
-    error: `遮断ルール ${JSON.stringify(filter.block)}`,
-  });
-  for (const [id, {file}] of recipeSources) if (filter.block.some(rule => blocksResource(rule, id.split(":")[0]!, file))) recipeSources.delete(id);
-}
-
-/** Java removes a lower pack's resource when both patterns of a filter rule find a match; a missing pattern matches all. */
-function blocksResource(rule: unknown, namespace: string, path: string): boolean {
-  if (!rule || typeof rule !== "object") return false;
-  const finds = (pattern: unknown, value: string) => {
-    if (pattern === undefined) return true;
-    try { return typeof pattern === "string" && new RegExp(pattern).test(value); } catch { return false; }
-  };
-  return finds("namespace" in rule ? rule.namespace : undefined, namespace) && finds("path" in rule ? rule.path : undefined, path);
-}
-
 /** Lay the overlays the world's version selects over the pack's own files. */
 export function applyOverlays(name: string, metadata: unknown, entries: PackEntries, grammars: readonly CommandGrammar[], dataVersion: number | undefined, { diagnostics, omitted }: Pick<DatapackCollection, "diagnostics" | "omitted">): void {
   if (!metadata || typeof metadata !== "object" || !("overlays" in metadata)) return;
