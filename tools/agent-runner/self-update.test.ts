@@ -1,8 +1,55 @@
-import { describe, expect, it } from 'vitest';
-import { codeWarning, recoverySteps } from './self-update.ts';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { parseImports, traceImports } from '../import-trace.ts';
+import { checkoutBlockers, codeWarning, lockChanged, recoverySteps } from './self-update.ts';
+
+describe('self-update with a changed package-lock.json (#2049)', () => {
+  it('is not held back by the lock file, but still by uncommitted changes', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'je2be-self-update-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const run = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args],
+      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const git = async (args: string[]) => run(...args);
+    const commit = (lock: string) => { writeFileSync(join(dir, 'package-lock.json'), lock); run('add', '.'); run('commit', '-m', lock); };
+    run('init');
+    run('symbolic-ref', 'HEAD', 'refs/heads/main'); // `init -b` needs Git 2.28.
+    commit('old');
+    run('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    expect(await lockChanged(git, 'main')).toBe(false);
+    commit('new');
+    run('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    run('reset', '--hard', 'HEAD~1');
+    expect(await lockChanged(git, 'main')).toBe(true);
+    expect(await checkoutBlockers(git, 'main')).toEqual([]);
+    writeFileSync(join(dir, 'package-lock.json'), 'edited');
+    expect(await checkoutBlockers(git, 'main')).toEqual(['checkout に未コミットの変更がある']);
+  });
+
+  // The runner updates its checkout without npm ci, so what runs there must work with outdated node_modules.
+  // If this fails, drop the package, or make checkoutBlockers hold the update back when that package changes.
+  it('loads no npm package from the runner or the scripts PM runs in its checkout', () => {
+    const root = fileURLToPath(new URL('../../', import.meta.url));
+    const files = traceImports([
+      'tools/agent-runner.ts', 'tools/decisions.ts', 'tools/milestone-blockers.ts',
+      ...readdirSync(join(root, 'tools/agent-runner')).filter(name => name.endsWith('.ts') && !name.endsWith('.test.ts')).map(name => `tools/agent-runner/${name}`),
+    ], root);
+    expect([...files]).toEqual(expect.arrayContaining(['tools/decisions-board.ts', 'tools/flaky-tests.ts', 'tools/milestone-blockers-graph.ts']));
+    const packages = [...files].filter(file => file.endsWith('.ts')).flatMap(file => {
+      const source = readFileSync(join(root, file), 'utf8');
+      const exported = [...source.matchAll(/^\s*export\s+(?!type\s)(?:\*[^;]*?|\{[^}]*\})\s+from\s+["']([^"']+)["']/gm)].map(match => match[1]!);
+      return [...parseImports(source).map(item => item.specifier), ...exported]
+        .filter(specifier => !/^(node:|\.)/.test(specifier)).map(specifier => `${file}: ${specifier}`);
+    });
+    expect(packages).toEqual([]);
+  });
+});
 
 describe('self-update recovery steps (#614)', () => {
-  it('tells the owner to pull, npm ci and restart when package-lock.json changed', () => {
+  it('tells the owner to pull, npm ci and restart when an older runner was held back by package-lock.json', () => {
     const { steps, ownerAction } = recoverySteps('main', ['package-lock.json が変わっている（npm ci が要る）']);
     expect(ownerAction).toBe(true);
     expect(steps).toEqual([
