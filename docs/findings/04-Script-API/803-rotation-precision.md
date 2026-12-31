@@ -19,6 +19,7 @@ turned = float(float(angle) + 180) mod 360   （負なら 360 を足して float
 
 - `je2be:marker`・`je2be:item_display`・`je2be:interaction`・防具立て・牛・トロッコの 6 種類で、`setRotation`・`teleport`・`tryTeleport`・`tp @s ~ ~ ~ <ヨー> <ピッチ>`・`execute rotated … run tp @s ~ ~ ~ ~ ~` のどれで書いても、311 組の角度のヨーとピッチが、この式とビット単位で一致した
 - 311 組のうち 165 組で、ヨーが書いた float と違う値になった（範囲外から直した分を含む）
+- `setRotation` で書いた向きは、牛を除く 5 種類で 20 tick 後もヨーが変わらなかった。ピッチはトロッコだけ 0 になり、ほかの 4 種類は変わらなかった。牛は AI が自分で向きを変えることがあるので、20 tick 後の比較に入れない（#2039）
 - 根拠: [`poc/entity-rotation`](../../../poc/entity-rotation/)（`results.json`。`JE2BE_ROTATION_RECORD=1` で取り直す）
 
 ## ランタイムでの扱い
