@@ -205,10 +205,6 @@
       "it"
     ]
   },
-  "knownDiffs": {
-    "scores.t.#a.near": "BE は、Java ではまとまらない同じ落下アイテムを 1 体にまとめる（#2022）",
-    "scores.t.#b.near": "BE は、Java ではまとまらない同じ落下アイテムを 1 体にまとめる（#2022）"
-  },
   "requiredObservations": [
     "scores.t",
     "storage.t:o"

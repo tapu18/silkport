@@ -324,7 +324,7 @@ it('swaps itself in when base code changes and no CLI runs, but not while a CLI 
   await expect(access(join(f.root, '.git', 'agent-runner', 'lock'))).rejects.toThrow();
 });
 
-it('does not swap itself in from a dirty, other-branch, diverged or npm-install-needing checkout, or when disabled', async () => {
+it('does not swap itself in from a dirty, other-branch, or diverged checkout, or when disabled', async () => {
   const f = await fixture();
   f.env.JE2BE_AGENT_RUNNER_SUPERVISED = '1';
   await f.update(d => { d.baseCode = 'new-file\ntree'; });
@@ -332,10 +332,9 @@ it('does not swap itself in from a dirty, other-branch, diverged or npm-install-
     ['dirty', d => { d.dirty = true; }, '未コミットの変更がある'],
     ['branch', d => { d.checkoutBranch = 'topic'; }, 'main ではなく topic にいる'],
     ['diverged', d => { d.ffFails = true; }, 'fast-forward できない'],
-    ['package-lock', d => { d.lockChanged = true; }, 'npm ci が要る'],
   ];
   for (const [name, setup, reason] of cases) {
-    await f.update(d => { delete d.dirty; delete d.checkoutBranch; delete d.ffFails; delete d.lockChanged; setup(d); });
+    await f.update(d => { delete d.dirty; delete d.checkoutBranch; delete d.ffFails; setup(d); });
     const result = await f.runCode();
     expect(result.code, name).toBe(0);
     expect(result.stdout, name).toContain(reason);
@@ -343,16 +342,22 @@ it('does not swap itself in from a dirty, other-branch, diverged or npm-install-
     expect((await f.state()).codeWarning, name).toContain(reason);
     expect((await f.state()).codeWarning, name).toContain('復旧手順: 1. ');
     expect(result.stdout, name).toContain('復旧手順: 1. ');
-    if (name === 'package-lock') {
-      expect((await f.state()).codeWarning).toContain('`git pull --ff-only && npm ci`');
-      expect(result.stdout).toContain('`npm run agents` で管理プログラムを起動し直す');
-    }
-    expect((await f.load()).calls.some(call => call[0] === 'npm'), name).toBe(false);
   }
-  await f.update(d => { delete d.lockChanged; });
+  await f.update(d => { delete d.ffFails; });
   await writeFile(f.config, JSON.stringify({ repo: 'owner/repo', selfUpdate: false }));
   expect((await f.runCode()).stdout).toContain('selfUpdate が false');
   expect((await f.load()).calls.some(call => call[1] === 'merge')).toBe(false);
+});
+
+it('swaps itself in when package-lock.json changed too, and leaves npm ci to the owner (#2049)', async () => {
+  const f = await fixture();
+  f.env.JE2BE_AGENT_RUNNER_SUPERVISED = '1';
+  await f.update(d => { d.baseCode = 'new-file\ntree'; d.lockChanged = true; });
+  const result = await f.runCode();
+  expect(result.code).toBe(75);
+  expect(result.stdout).toContain('npm ci が要ります');
+  expect((await f.state()).codeWarning).toBeUndefined();
+  expect((await f.load()).calls.some(call => call[0] === 'npm')).toBe(false);
 });
 
 it('continues the same claim, attempt count and worktree after swapping itself in', async () => {

@@ -1,5 +1,6 @@
 import { ItemStack, type Container, type Entity, type EquipmentSlot, type Player, type RawMessage } from "@minecraft/server";
 import { bundleContents, isBundle, itemComponentProblem, itemComponentsProperty, endsAtLegacyCount, settleLegacyCount, writtenLegacyCount, joinLore, splitLore, isProbedEquipmentPath, legacyEquipmentSlots, legacyInventory, probedEquipmentTypes, deserializeStorage, serializeStorage, child, nameTagComponent, nbt, equalNbt, mergeNbt, removeNbtPath, nbtOrigin, setNbtOrigin, setNbtPath, storageLists, getNbtPath, matchesNbt, type EquippedItem, type NbtPathNode, type NbtCompound, type NbtTag, type ItemNbtWrite, type ListOptions, type RuntimeState, type TextFormat } from "@je2be/core/host";
+import { droppedStack } from "./apart-items.ts";
 import { bannerId } from "./banners.ts";
 import { writeItemStack } from "./dropped-item.ts";
 import { fillFrame, frameItem, isFrame } from "./frames.ts";
@@ -370,7 +371,7 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
         return stack ? readStack(stack, parts) : [];
       }
       if (field !== "Item" || entity.typeId !== "minecraft:item") return unsupported(field + " has no supported Bedrock entity representation on " + entity.typeId);
-      const item = entity.getComponent("minecraft:item")?.itemStack;
+      const item = droppedStack(entity);
       if (!item) return [];
       if (!whole) return readStack(item, parts);
       javaId(item);
@@ -450,7 +451,7 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
   /** Java changes the stack in place. Bedrock needs a new entity for a dropped item (dropped-item.ts, #1353) and a structure for a frame (#1417). */
   function writeItem(entity: Entity, path: readonly NbtPathNode[], value: NbtTag | undefined, merge: boolean, {textFormat, blocks, edit}: ItemNbtWrite) {
     const frame = isFrame(entity);
-    const stack = frame ? frameItem(entity) : entity.getComponent("minecraft:item")?.itemStack ?? unsupported("the dropped item has no stack");
+    const stack = frame ? frameItem(entity) : droppedStack(entity) ?? unsupported("the dropped item has no stack");
     const fresh = !edit && !merge && value !== undefined && path.length === 2 && key(path[1]) === "components";
     const legacy = !edit && endsAtLegacyCount(path);
     if (legacy && value) value = writtenLegacyCount(value);

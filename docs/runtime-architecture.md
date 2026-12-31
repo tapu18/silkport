@@ -479,6 +479,7 @@ BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・
 - 説明があれば最後の行の末尾につなぎ、なければ 1 行足す。データを消すと元の説明に戻る。
 - BE の上限は 1 行が JSON で 1,000 文字、全体で 100 行。BE は渡した行をもう一度 `rawtext` で包んでから数えるので、包んだ形で 1,000 文字に収める（[実測](findings/04-Script-API/1468-frame-banners.md)）。1 行に入らない分は次の行に続け、100 行を超えたら理由を付けて失敗する。読むときは、見つけた順につなぐ。
 - BE は説明の文字列が同じものだけを重ねる。compound のキーは並べ替えてから書く。
+- Java がまとめない落下アイテム（`PickupDelay: 32767`・`Age: -32768`）の中身には、同じ JSON に、個体ごとに違う印 `je2be:apart` を足す（#2022、`packages/runtime-host/src/apart-items.ts`）。BE は中身が同じ個体をまとめるため。`splitLore` は印を成分に含めない。落下アイテムの中身は `droppedStack` で読む（印を消して返す）。拾われたときとホッパーに入ったときに、持ち物・容器から印を消す。
 - `getLore()` はこの行も返す。説明を読み書きするコードは `itemLore`・`setItemLore`・`storeItemComponents` を使う。
 - 遊んだ後のワールドにこの形が残る。形を変えるときは、この形も読めるようにする。JSON の `schemaVersion` で見分けられる。
 - 実クライアントでの見え方は未確認。
@@ -541,7 +542,7 @@ BE にチームはなく、ランタイムの状態（`Scoreboard.teams`、中�
 
 BE に書けないセレクタ（`nbt=`・`predicate=`・`advancements=`・種別タグ・`@r` 以外の `sort=random,limit=N`）を持つ `tag`・`effect`・`tp`・`tellraw` は、中核（`features/entity/native-targets.ts`）が対象を選び、1体ずつ `@s` の命令として委譲する。`tp … facing entity` は `eyes` の形も含めて中核が角度を求める。角度を付けた `tp` の後は、BE が保てないピッチをホスト（`writeEntityTransform`）に書く。BE に丸ごと委譲した `tp` の後は、ホスト（`runtime-host/src/stand-pitch.ts`）が防具立ての向きを読んで保持中のピッチを更新する。`tp … <個体>` は BE がピッチを 0 にするため、移動先のピッチを `followed-rotation.ts` が書く（#603）。スコア・セレクタ・`nbt` 成分を含む `tellraw` は、`@s` の意味が変わるため展開しない。
 
-`NoAI` で止めた mob のうち、速さを 0 にするだけでは止まらない種類（core の `isHeldType`）は、`no-ai.ts` が毎 tick、コマンドの前に覚えた位置へ戻す（#1306、[実測](findings/04-Script-API/1306-noai-held-mobs.md)）。エンティティを動かす経路を足すときは、直後に `notePlace(entity)` を呼ぶか、`watchPlaces()` で囲む。呼ばないと、1 ブロック以内の移動は次の tick に戻される。Tier3 の実装の関数呼び出しは囲んであるが、`Rewrite.start` のイベントや interval から直接動かす分は囲んでいない。
+`NoAI` で止めた mob は、種類を問わず `no-ai.ts` が毎 tick、コマンドの前に覚えた位置へ戻す（#1306・#2041、[実測](findings/04-Script-API/1306-noai-held-mobs.md)、[獲物の隣と殴打](findings/04-Script-API/2041-noai-prey.md)）。乗り手は降りない。エンティティを動かす経路を足すときは、直後に `notePlace(entity)` を呼ぶか、`watchPlaces()` で囲む。呼ばないと、1 ブロック以内の移動は次の tick に戻される。Tier3 の実装の関数呼び出しは囲んであるが、`Rewrite.start` のイベントや interval から直接動かす分は囲んでいない。
 
 止めた mob の向き（ヨー・ピッチ）は、種類を問わず `no-ai.ts` が論理値で持つ（#1954、[実測](findings/05-コマンドの意味の違い/1954-noai-rotation.md)）。BE はピッチを毎 tick 10 度ずつ 0 に戻し、個体が自分でヨーも変えるため、毎 tick コマンドの前に書き直し、`entityRotation` は論理値を返す。向きを変える経路を足すときは、直後に `noteFacing(entity)` を呼ぶか、`watchFacings()` で囲む。囲んでいる範囲は位置と同じ。防具立てと違い、ほかの書き手による向きと個体の動きを区別できないので、向きを変え得る `tp` のコマンドブロックは変換器がランタイムへ移す（`converter/src/held-moves.ts`）。`NoAI` を外すと、論理値を消して書き直しをやめる。
 
