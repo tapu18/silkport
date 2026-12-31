@@ -1,0 +1,17 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "device_speed:target",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "components": {
+      "minecraft:collision_box": {"width": 0, "height": 0},
+      "minecraft:custom_hit_test": {"hitboxes": [{"width": 0, "height": 0, "pivot": [0, -1000, 0]}]},
+      "minecraft:physics": {"has_gravity": false, "has_collision": false},
+      "minecraft:persistent": {},
+      "minecraft:damage_sensor": {"triggers": [{"cause": "all", "deals_damage": false}]}
+    }
+  }
+}
