@@ -1,0 +1,35 @@
+{
+  "format_version": "1.21.0",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "probe:hunter",
+      "is_spawnable": false,
+      "is_summonable": true
+    },
+    "components": {
+      "minecraft:collision_box": {"width": 0.6, "height": 1.8},
+      "minecraft:physics": {},
+      "minecraft:persistent": {},
+      "minecraft:health": {"value": 20, "max": 20},
+      "minecraft:follow_range": {"value": 10, "max": 10},
+      "minecraft:behavior.nearest_attackable_target": {
+        "priority": 1,
+        "must_see": false,
+        "reselect_targets": true,
+        "within_radius": 10,
+        "entity_types": [{"filters": {"test": "is_family", "subject": "other", "value": "cow"}, "max_dist": 10}]
+      },
+      "minecraft:environment_sensor": {
+        "triggers": [{"filters": {"test": "has_target", "value": true}, "event": "probe:report_target"}]
+      }
+    },
+    "events": {
+      "probe:report_target": {
+        "sequence": [
+          {"queue_command": {"command": "scriptevent probe:hunter seen", "target": "self"}},
+          {"queue_command": {"command": "scriptevent probe:prey seen", "target": "target"}}
+        ]
+      }
+    }
+  }
+}
