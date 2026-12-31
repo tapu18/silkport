@@ -13,9 +13,11 @@ export function boardScores(entity: Entity): BoardScore[] {
   });
 }
 
-/** Give the scores of the entity with the ID `old` to the entity that replaces it. The runtime's own values win over `board`. */
+/** Give the scores and the team of the entity with the ID `old` to the entity that replaces it. The runtime's own values win over `board`. */
 export function moveScores(old: string, board: readonly BoardScore[], copy: Entity, scores: RuntimeState["scores"]): void {
   for (const [id, score] of board) if (!scores.objectives.has(id)) world.scoreboard.getObjective(id)?.setScore(copy, score);
+  const team = scores.teams.of(old);
+  if (team !== undefined) { scores.teams.leave(old); scores.teams.join(copy.id, team); }
   for (const id of scores.objectives.keys()) {
     const score = scores.get(old, id);
     if (score === undefined) continue;

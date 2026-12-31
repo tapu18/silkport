@@ -50,12 +50,13 @@ import { BossbarState } from "../features/bossbar/state.ts";
 import { gameRuleRuntime } from "../features/game_rule/command.ts";
 import { difficultyRuntime, worldSetting } from "../features/world_setting/command.ts";
 import { randomRuntime } from "../features/random/command.ts";
+import { teamRuntime } from "../features/team/command.ts";
 import { spectateRuntime } from "../features/spectate/command.ts";
 import { attributeRuntime } from "../features/attribute/command.ts";
 import { damageRuntime } from "../features/damage/command.ts";
 import { experienceRuntime } from "../features/player/experience.ts";
 
-const synchronousFamilies = [displayRuntime, markerRuntime, interactionRuntime, summonRuntime, scoreRuntime, storageRuntime, blockNbtRuntime, scheduleRuntime, entityNbtRuntime, itemRuntime, lootRuntime, killRuntime, rotateRuntime, timeQueryRuntime, gameRuleRuntime, difficultyRuntime, randomRuntime, bossbarRuntime, spectateRuntime, attributeRuntime, damageRuntime, experienceRuntime] as const;
+const synchronousFamilies = [displayRuntime, markerRuntime, interactionRuntime, summonRuntime, scoreRuntime, storageRuntime, blockNbtRuntime, scheduleRuntime, entityNbtRuntime, itemRuntime, lootRuntime, killRuntime, rotateRuntime, timeQueryRuntime, gameRuleRuntime, difficultyRuntime, randomRuntime, bossbarRuntime, teamRuntime, spectateRuntime, attributeRuntime, damageRuntime, experienceRuntime] as const;
 export const runtimeFamilies = [...synchronousFamilies, nativeTargetsRuntime, spreadPlayersRuntime, forceloadRuntime, advancementRuntime, clickRuntime, nbtTextRuntime] as const;
 
 /**

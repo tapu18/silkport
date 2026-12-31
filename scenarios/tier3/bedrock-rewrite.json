@@ -11,6 +11,7 @@
     "functions": {
       "t3:inspect": [
         "team add t3guard",
+        "team modify t3guard friendlyFire false",
         "team join t3guard @e[type=armor_stand,tag=guard,distance=..8]",
         "scoreboard players set @e[team=t3guard] guards 5",
         "execute if entity @e[team=t3guard] run setblock ~ ~2 ~ minecraft:gold_block",

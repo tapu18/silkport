@@ -28,5 +28,5 @@ it("finds the teleports that turn (#603)", () => {
   expect(plain.map(turningTeleport)).toEqual(plain.map(() => undefined));
   expect(["tp @s ~ ~ ~ 0 5", "tp @s @e[tag=a]", "execute as @a run tp @s ~ ~ ~ facing @p"].map(turningTeleport)).toEqual([{self: true, steep: false}, {self: true, steep: false}, {self: true, steep: false}]);
   expect(["tp @e[tag=a] @s", "tp @e[tag=a]", "tp @e[tag=\"a b\"] 1 2 3 4 5"].map(turningTeleport)).toEqual([{self: false, steep: false}, {self: false, steep: false}, {self: false, steep: false}]);
-  expect(["tp @e[tag=a] 1 2 3 0 -90", "tp @s ~ ~ ~ ~ ~5", "tp @s ~ ~ ~ 90 45"].map(command => turningTeleport(command)?.steep)).toEqual([true, true, false]);
+  expect(["tp @e[tag=a] 1 2 3 0 -90", "tp @s ~ ~ ~ ~ ~5", "tp @s ~ ~ ~ ~ ~", "tp @s ~ ~ ~ 90 45"].map(command => turningTeleport(command)?.steep)).toEqual([true, true, true, false]);
 });

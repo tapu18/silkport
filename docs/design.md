@@ -327,7 +327,7 @@ Java UUID は個体の `je2be:java_uuid`、タグは BE のタグに保持する
 
 表示3種は [判断 #503](https://github.com/tapu18/silkport/issues/503) の案1に従い、`je2be:text_display`・`je2be:item_display`・`je2be:block_display` と型付き仮想 NBT を生成パックに同梱する。`summon` は NBT の有無にかかわらずランタイムで初期化し、Java の種類を使うセレクタと `data get` に公開する（#461）。個体の `je2be:java_uuid` に論理 UUID、`je2be:display_nbt` に schemaVersion 1 の型付き codec で表示フィールドを保存する。文字列上限は 32,767 UTF-8 byte。初期化中に失敗した個体は削除し、容量超過を成功扱いしない。
 
-保存済みの Java 個体（#640）は、変換時に同じ `prepareDisplay` で正規化した仮想 NBT を初期化パックに書き、初回読み込みで召喚と同じ配置処理（`placeDisplay`）に渡す。26.2 以前の保存形式（`block_state {Name, Properties}`、JSON テキスト、型の混ざった数値リスト）は #782 の規則でそろえる。UUID の重複は変換時に除くため、復元では他の個体を走査せず、再試行の照合は個体のチャンク内だけで行う。UUID スコアは他の保存個体と同じく `selectScores` で移す。BE の表示用の個体は向きの縦成分（pitch）を保持しないため、`Rotation[1]` は個体の動的プロパティ `je2be:display_pitch` に持ち、`data get`・テキストの投影はそこから読む。乗客の個体と、テキストを静的な文字にできない個体は再配置せず、レポートに出す。
+保存済みの Java 個体（#640）は、変換時に同じ `prepareDisplay` で正規化した仮想 NBT を初期化パックに書き、初回読み込みで召喚と同じ配置処理（`placeDisplay`）に渡す。26.2 以前の保存形式（`block_state {Name, Properties}`、JSON テキスト、型の混ざった数値リスト）は #782 の規則でそろえる。UUID の重複は変換時に除くため、復元では他の個体を走査せず、再試行の照合は個体のチャンク内だけで行う。UUID スコアは他の保存個体と同じく `selectScores` で移す。BE の表示用の個体は向きの縦成分（pitch）も保持するため、`data get`・テキストの投影は marker と同じく BE の向きから読む（#1991、[実測](findings/04-Script-API/1991-display-pitch.md)）。乗客の個体と、テキストを静的な文字にできない個体は再配置せず、レポートに出す。
 
 初期値は Java の読み戻し形式へ正規化する。変形は `translation`・`scale`・左右の quaternion の float リスト、表示寸法は float、duration は int、テキストのフラグと不透明度は byte とする。`start_interpolation` は保存パスに現れず、既定の空 `item` は存在しない。複合体変形と正の等方スケール＋平行移動の行列を受け、一般行列の分解は未対応として報告する。
 
@@ -406,7 +406,7 @@ M0 の結論（#11、2026-11-15 確定）：
 - 判定基準 `minecraft.mined:<ブロック>`（#1425）は `playerBreakBlock` で数える。変換器は、ワールドの目的変数と `scoreboard objectives add` が名指すブロックだけの BE → Java の逆引きを `scripts/data.js` の `minedBlocks` に書く。数える道具は Java で測った表（core の `mined-tools.ts`）で決め、BE で区別できないブロックは未対応として報告する。加算はコマンドブロックのチェーンの後、tick 関数の前に反映し、Java と同じく次の tick 関数が最初に読む。
 - 棒の使用・死亡・退出の判定基準も、採掘と同じ時点で加算する。`kill` と `damage` によるプレイヤーの死亡だけは、Java と同じく次の行が読めるよう、命令の直後に加算する（#1485）。 [実測](findings/05-コマンドの意味の違い/1485-score-event-order.md)
 - 保存済みのカスタムボスバー（#657）は、26.x の `data/minecraft/custom_boss_events.dat`、なければ `level.dat` の `Data.CustomBossEvents` から読み、`scripts/data.js` の `bossbars` に入れて、ランタイムの初回の状態にする。登録プレイヤーは UUID で保存され、ランタイムが使う名前に直せないため移さず、`WORLD_BOSSBAR_PLAYERS`（注意）を出す。表示の近似は `WORLD_BOSSBAR_DISPLAY`（注意）、読めない保存値は `WORLD_BOSSBAR_UNREADABLE`（要対応）で知らせる。[実測](findings/05-コマンドの意味の違い/657-saved-bossbars.md)
-- `scoreboard.dat` の保存済みチーム（`data.Teams`、#642）は、メンバーの所属だけを移す（#758）。再配置するエンティティは動的プロパティ `je2be:team`、プレイヤーと架空の名前は初期化パックの `teamMembers` に持ち、`team=` の評価に使う。色や味方への攻撃などの設定は移さず、チームごとに名前・メンバー数・設定を `SCORE_TEAM_UNSUPPORTED`（要対応）として、再配置しないエンティティの所属は `SCORE_TEAM_MEMBER_MISSING`（注意）として変換レポートに出す。`team` コマンドで所属を変えることは #1976 で扱う（BE 対応の調査は #359）。
+- `scoreboard.dat` の保存済みチーム（`data.Teams`、#642）は、メンバーの所属だけを移す（#758）。チームの名前は初期化パックの `teams`、エンティティの所属は `entities[].team`、プレイヤーと架空の名前の所属は `teamMembers` に入れ、ランタイムの初回の状態にする。以後の所属はランタイムの状態（`Scoreboard.teams`）が正本で、`team add`・`remove`・`empty`・`join`・`leave` で変わり、`team=` と predicate の `team` がこれを読む（#1976）。色や味方への攻撃などの設定は移さず、チームごとに名前・メンバー数・設定を `SCORE_TEAM_UNSUPPORTED`（要対応）として、再配置しないエンティティの所属は `SCORE_TEAM_MEMBER_MISSING`（注意）として変換レポートに出す。[実測](findings/05-コマンドの意味の違い/1976-team-membership.md)。
 - 省いた種類・属性と、復元対象に結び付かなかった UUID スコアを変換レポートに残す。初回の復元で起きたエラーはコンテンツログに残す。storage は次項の初期データとして復元する。
 - **ランタイムの初期状態（#94 承認、実装済み）**：変換器は Java の `command_storage_*.dat` を型付きで読み、版付き初期データを分割してパックへ埋め込む。ランタイムはスコア初期化と UUID 対応の順序を合わせて初期値を取り込み、検証後にスコアと storage の初回世代を確定する。初回世代の確定後に実行を許し、中断した未確定世代は捨てて再試行する。既存の確定状態を初期値で上書きしない。型付きの値と分割は `initial-storage.test.ts` と `initial-storage.servers.test.ts`、失敗後の再開と確定値の優先は `initialize.test.ts`、`load`・`tick` の起動順は `startup.servers.test.ts` で確認する。
 
@@ -639,7 +639,7 @@ BE 側の実装の項目（`warnings`・`summary`・`differences`・`status` は
 | 演出 | 音（`playsound`・`stopsound`、#189）、粒子（`particle`、#188）、表示エンティティの一般行列の分解と機械生成のアニメーション（#659） |
 | 搭乗 | `ride`（#179）、表示エンティティに乗せた mob 1 体（#1426、段階1で対応済み）以外の `Passengers`（#668） |
 | データ駆動 | カスタムディメンション（`execute in`、#718）、`item modify`・`item_modifier`（#180、#718） |
-| チーム | `team` コマンドによる所属の変更（#1976）と見た目（#179）。保存済みの所属と `team=` セレクタは対応済み（#758） |
+| チーム | `team modify` による見た目・味方への攻撃などの設定と `team list`（#179）。所属の変更と `team=` は対応済み（#758・#1976） |
 | 位置とブロック | `execute positioned over`（#683）、`setblock`・`fill`・`clone` の `strict`（#574） |
 | その他 | 容器以外のブロック NBT（構造ブロックなど、#607）、コンポーネントの族の網羅（#180）、リソースパック（8章の例外を除く）、村人の取引、見た目の再現 |
 
