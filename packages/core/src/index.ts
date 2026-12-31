@@ -9,7 +9,7 @@ export * from "./mappings/block-reads.ts";
 export * from "./command/index.ts";
 
 export * from "./runtime/index.ts";
-export { prepareClickText } from "./features/text/prepare-click.ts";
+export { prepareClickText, prepareMacroClickText, storedClickProblems } from "./features/text/prepare-click.ts";
 export { copyNbt } from "./runtime/nbt-mutation.ts";
 export { prepareSignPlacement } from "./features/text/prepare-sign.ts";
 export { prepareBlockPlacement } from "./features/block_nbt/prepare-placement.ts";
@@ -69,7 +69,7 @@ export { functionEntityArgumentRejection } from "./runtime/function-arguments.ts
 export type { Block, EntityTransform, ExecutionHost, Heightmap, Position, Rotation, RuntimeEntity } from "./runtime/context.ts";
 export { entityTarget, resolvePosition, selectEntities } from "./runtime/context.ts";
 export * from "./runtime/datapacks.ts";
-export { lineJumps, type LineJumps } from "./runtime/function-table.ts";
+export { fileLines, lineJumps, type LineJumps } from "./runtime/function-table.ts";
 export * from "./runtime/init-pack.ts";
 export { selfTypeAfter } from "./runtime/self-type.ts";
 export { targetEntityType } from "./features/entity_nbt/virtual.ts";

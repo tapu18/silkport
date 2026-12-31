@@ -52,6 +52,22 @@ describe("placed container items (#842)", () => {
     expect(plan("potion", `Potion:"minecraft:swiftness"`)).toEqual({ restore: {}, covered: new Set(), looks: new Set() });
   });
 
+  it("puts what changes how an item works before what only changes its look (#1800)", () => {
+    const report = inspect([
+      ...[0, 1].map(x => `{id:"minecraft:chest",x:${x},y:2,z:3,Items:[{Slot:0b,id:"minecraft:potion",Count:1b,tag:{CustomPotionColor:3,HideFlags:32}}]}`),
+      `{id:"minecraft:dispenser",x:9,y:2,z:3,Items:[{Slot:0b,id:"minecraft:splash_potion",Count:1b,tag:{CustomPotionColor:3,HideFlags:32,custom_potion_effects:[{id:"minecraft:instant_damage",amplifier:28b}]}}]}`,
+    ], 3700);
+    const converted: ConvertReport = { scores: { objectives: 0, participants: 0, skipped: [] }, storage: { entries: 0, errors: [] }, entities: { scheduled: 0, skipped: [], fields: [] },
+      datapacks: { functions: 0, omitted: [], nativeLines: { delegated: 0, undelegated: 0 }, diagnostics: [] }, placedItems: report };
+    const warnings = collectWarnings(converted);
+    expect(warnings.map(({ code, severity, effect }) => [code, severity, effect])).toEqual([
+      ["ITEM_DATA_LOST", "caution", "cosmetic"], ["ITEM_DATA_LOST", "caution", "cosmetic"], ["ITEM_DATA_LOST", "caution", undefined]]);
+    const markdown = renderMarkdownReport(converted, warnings, { converterVersion: "test", chunkerVersion: "test", mappingJavaVersion: "test" });
+    const potion = markdown.indexOf("minecraft:overworld (9, 2, 3) の minecraft:dispenser"), looks = markdown.indexOf("### 見た目・音だけが変わるもの（2 件）");
+    expect(potion).toBeGreaterThan(0);
+    expect(looks).toBeGreaterThan(potion);
+  });
+
   it("merges the same stack in several slots and separates different data", () => {
     const key = (slot: number, data: string) => `{Slot:${slot}b,id:"minecraft:stick",count:1,components:{"minecraft:custom_data":${data},"minecraft:food":{}}}`;
     expect(inspect([chest([key(0, "{a:1}"), key(4, "{a:2}")].join(","))])).toEqual({ containers: 1, items: 2, issues: [

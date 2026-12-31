@@ -67,6 +67,7 @@ it.each([
         const name = legacy ? oldName : `minecraft:${modernName}`;
         expect(await java.exec(`gamerule ${name} ${value}`), name).toContain(String(value));
       }
+      expect(await java.exec(`gamerule ${legacy ? "doPatrolSpawning" : "minecraft:spawn_patrols"} false`)).toContain("false");
       const [fireName, fireValue] = fireRule(legacy);
       expect(await java.exec(`gamerule ${fireName} ${fireValue}`), fireName).toContain(String(fireValue));
       expect(await java.exec(`gamerule ${unsupportedRule} 9`)).toContain("9");
@@ -108,6 +109,11 @@ it.each([
         expect(values.get(name.toLowerCase()), name).toBe(expected);
       }
       expect(values.get("dofiretick")).toBe("false");
+      for (const [event, on] of [["minecraft:pillager_patrols_event", false], ["minecraft:wandering_trader_event", true]] as const) {
+        const from = bds.log.length;
+        bds.console(`mobevent ${event}`);
+        await expect.poll(() => /set to:? (true|false)/i.exec(bds.log.slice(from).join("\n"))?.[1]?.toLowerCase(), { timeout: 5000 }).toBe(String(on));
+      }
     };
     let bds = await BedrockServer.start({ world: out, worldSettings: "preserve", tickingArea: false });
     try {

@@ -137,7 +137,7 @@ const value = one(
   obj({kind: lit("itemPredicate"), id: str, tag: bool, alternatives: arr(arr(obj({key: str, negated: bool}, {op: lit("=", "~"), value: nbt, looseLists: bool})))}),
   obj({kind: lit("nbt"), value: nbt}, {bedrockBlocks: itemBlocks, fallingBlock: obj(blockState), fallingJava: obj({id: str}, {properties: record(str)})}),
   obj({kind: lit("nbtPath"), path: arr(one(obj({kind: lit("key"), key: str}, {legacyCount: bool}), obj({kind: lit("index"), index: num}), obj({kind: lit("all")}), obj({kind: lit("filter"), filter: nbt}, {compound: bool, looseLists: bool})))}, {copy: obj({to: lit("legacy", "modern"), at: lit("stack", "display", "root")})}),
-  obj({kind: lit("text"), format: lit("json", "snbt"), value: nbt}, {nbtText: lit("compact"), clicks: obj({choices: arr(obj({label: str, command: str, permission: lit("operator", "trigger")}, {native: str}))}, {chat: str, hints: arr(str)})}), obj({kind: lit("resource"), id: str, tag: bool}),
+  obj({kind: lit("text"), format: lit("json", "snbt"), value: nbt}, {nbtText: lit("compact"), clicks: obj({choices: arr(obj({label: str, command: str, permission: lit("operator", "trigger")}, {native: str}))}, {chat: str, hints: arr(str), filled: x => x === true})}), obj({kind: lit("resource"), id: str, tag: bool}),
   obj({kind: lit("particle"), id: str}, {options: nbt}), obj({kind: lit("range"), range}), obj({kind: lit("time"), ticks: num}),
 );
 const node = one(

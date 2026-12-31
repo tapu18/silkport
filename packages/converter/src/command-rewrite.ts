@@ -28,6 +28,7 @@ import {
   nbt,
   normalizeCommandIR,
   prepareClickText,
+  storedClickProblems,
   rewriteCommand,
   rewriteRegion,
   selectCommandGrammar,
@@ -67,6 +68,8 @@ import type { BlockTags } from "./block-tags.ts";
 import { NativeKills, type PackFunctions } from "./native-kills.ts";
 import { chainStops, compileRuntimeChain, deferredBedrock, deferredMacro, deferredNbt, deferredReads, deferredRepeatOrder, deferredReward, deferredSuccess, deferredTrigger, groupCommandChains, markShared, sharedBlocks, sharedStateReason, type ChainDecision } from "./command-chains.ts";
 import { effectOnly, type EffectOnly } from "./effect-only.ts";
+import { reportSite } from "./convert-report/text.ts";
+import type { References, WorldLine } from "./warning-references.ts";
 import { executorDiagnostics, type FunctionSites } from "./executor-lines.ts";
 import type { TaggedEntity } from "./stoppable-tags.ts";
 import type { Diagnostic } from "./datapacks.ts";
@@ -146,6 +149,8 @@ export interface CommandBlockRewrite {
   error?: string;
   /** 粒子・音だけを出し、成否を条件付きブロックや比較器も読まない（#1798） */
   effectOnly?: EffectOnly;
+  /** 召喚する個体を選ぶ行（#1800） */
+  references?: References;
 }
 
 export interface CommandRewriteReport {
@@ -423,7 +428,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   omittedFunctions?: ReadonlySet<string>;
   /** The entities of the world and its structures, with their tags. */
   savedEntities?: () => Iterable<TaggedEntity>;
-}): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; signTexts: SignTextTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks; pendingTicks: PendingTick[]; packFunctions: PackFunctions } {
+}): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; signTexts: SignTextTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks; pendingTicks: PendingTick[]; packFunctions: PackFunctions; worldLines: WorldLine[] } {
   const world = new JavaWorld(javaDir);
   const dataVersion = world.dataVersion();
   const grammar = worldRewriteContext(res, dataVersion, mappings);
@@ -504,6 +509,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   const results = new Map<string, { entry: CommandBlockRewrite; replacement?: string; disable?: boolean }>();
   const rewritten = new Map<string, RewriteResult>();
   const successRead = successReadBlocks(blocks, comparators), compared = successReadBlocks([], comparators);
+  const worldLines: WorldLine[] = [];
   const standTurns = new Map<string, NonNullable<ReturnType<typeof losesStandPitch>>>();
   /** Sources that may move a mob which the runtime keeps in place (#1306). */
   const heldMoves = new Set<string>();
@@ -526,8 +532,9 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       if (turns) standTurns.set(source, turns);
       if (ir && movesHeldMob(ir)) heldMoves.add(source);
       const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
+      if (ir) worldLines.push({ where: reportSite(block.dimension, block.pos), ir: normalized?.ok ? normalized.ir : ir });
       if (normalized?.ok) {
-        for (const message of prepareClickText(normalized.ir, ctx)) entry.issues.push({severity: "warning", message});
+        for (const message of [...prepareClickText(normalized.ir, ctx), ...storedClickProblems(normalized.ir)]) entry.issues.push({severity: "warning", message});
         for (const message of assessEntityNbt({status: "parsed", ir: normalized.ir}).warnings) entry.issues.push({severity: "warning", message});
       }
     }
@@ -535,6 +542,10 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     const native = r.status === "rewritten" || r.status === "unchanged" ? r.command : undefined;
     if (native !== undefined) entry.bedrock = native;
     results.set(key(block.dimension, block.pos), { entry, ...(native === undefined ? {} : { replacement: native }) });
+  }
+  for (const [at, { front, back }] of signClicks) for (const { command } of [...front, ...back]) {
+    const decoded = deserializeCommandIR(command), [dimension, ...pos] = at.split(" ");
+    if (decoded.ok) worldLines.push({ where: `${reportSite(dimension!, pos.map(Number))} の看板`, ir: decoded.document.ir });
   }
   const executorLines = functionSites ? executorDiagnostics(functions, functionSites, () => {
     if (!ctx || invalidPack) return undefined;
@@ -713,5 +724,5 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     chains: groups.map((group, index) => ({ blocks: group.blocks, decision: chains[index]!, ...(repeatOrder.has(index) ? { order: repeatOrder.get(index)! } : {}) })),
   });
   hazards.push(...inputOrder.hazards);
-  return { report: { textFormat, counts, commandBlocks, chains, hazards, ...(signReports.length ? { signs: signReports } : {}), ...(lockIssues.length ? { containerLocks: lockIssues } : {}), ...(loadIssues.length ? { loadBlocks: loadIssues } : {}) }, executorLines, runtimeChains, signClicks, signTexts, containerLocks, ...(remembered && {remembered}), loadBlocks, placedItems, itemRestores, savedBlocks, pendingTicks, packFunctions: kills?.functions ?? new Map() };
+  return { report: { textFormat, counts, commandBlocks, chains, hazards, ...(signReports.length ? { signs: signReports } : {}), ...(lockIssues.length ? { containerLocks: lockIssues } : {}), ...(loadIssues.length ? { loadBlocks: loadIssues } : {}) }, executorLines, runtimeChains, signClicks, signTexts, containerLocks, ...(remembered && {remembered}), loadBlocks, placedItems, itemRestores, savedBlocks, pendingTicks, packFunctions: kills?.functions ?? new Map(), worldLines };
 }

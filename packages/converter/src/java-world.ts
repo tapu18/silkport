@@ -327,7 +327,7 @@ export class JavaWorld {
 
   /**
    * Chunker 用コピーのスポナーを、中のモブを残したまま止める（#898）。BE のスポナーは doMobSpawning = false でも湧く。
-   * 試練のスポナーは対象にしない。
+   * 試練のスポナーは対象にしない。Chunker が中身を落とすため、BE では元から湧かない（#1017）。
    */
   stopSpawnersInChunkerCopy(): void {
     for (const dimension of this.dimensions()) {

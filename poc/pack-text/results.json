@@ -1,0 +1,27 @@
+{
+ "problems": {
+  "valid": [],
+  "glyph: not an image": [],
+  "glyph: not a square": [],
+  "lang: line without =": [],
+  "languages.json: not JSON": [],
+  "manifest: not JSON": [
+   "[WARN] [Packs] Pack Manifest version 0 is deprecated, please include format_version 2 in your manifest.json.",
+   "[WARN] Configured pack (id: <uuid>, version: 1.0.0) was not found and was ignored"
+  ]
+ },
+ "successCount": {
+  "title: private use characters": 1,
+  "actionbar: glyphs, spaces and a score": 1,
+  "title: key of the pack": 1,
+  "subtitle: key with an argument": 1,
+  "title: unknown key": 1,
+  "title: empty text": 1,
+  "sample background: languages": 1,
+  "sample result: languages": 1,
+  "sample background: letters": 1,
+  "sample result: letters": 1,
+  "sample background: glyphs": 1,
+  "sample result: glyphs": 1
+ }
+}

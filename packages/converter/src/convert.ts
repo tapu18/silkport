@@ -12,7 +12,7 @@ import { join, relative } from "node:path";
 import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, locksByName, lowInteractionEyes, minedBlockTable, movingBlockStates, oldEyeHeights, potionRules, signRules, singleBoatType, RuntimeState, serializeStorage, windBurstRules, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
-import { writePendingTicks, type PendingTick } from "./bedrock-db.ts";
+import { stopMobEvents, writePendingTicks, type PendingTick } from "./bedrock-db.ts";
 import { holdUnderEntities } from "./saved-ticks.ts";
 import { runChunker } from "./chunker-process.ts";
 import { terrainCommandMappings, writeChunkerBlockMappings } from "./chunker-block-mappings.ts";
@@ -28,6 +28,7 @@ import { collectInitialWorldSettings, type DifficultyLockWarning } from "./initi
 import { assertMappingNotices, writeMappingNotices } from "./license-notices.ts";
 import { JavaWorld, type CustomDimension, type GeneratedStructures, type SavedWorldBorder, type WorldResourcePack } from "./java-world.ts";
 import { collectSavedForceload, type SavedForceloadReport } from "./saved-forceload.ts";
+import { DISPLAY_SETTINGS, markReferences, type References, type WorldLine } from "./warning-references.ts";
 import { assertPlainWorldTree, copyWorldTree } from "./world-copy.ts";
 import type { PackFunctions } from "./native-kills.ts";
 import { collectPlacedEntities, keepFrames, restorePaintingTags, type PlacedEntityReport } from "./placed-entities.ts";
@@ -63,6 +64,8 @@ export interface SkippedScore {
   objective: string;
   participant: string;
   reason: string;
+  /** このスコアを読む行（#1800） */
+  references?: References;
 }
 
 /** 保存済みの目的変数の設定のうち、ランタイムが再現しないもの（#855） */
@@ -81,6 +84,8 @@ export interface ConvertReport {
     unsupported?: UnsupportedObjective[];
     /** プレイヤーが /trigger で変える目的変数（保存済みと、関数・コマンドブロックで追加するもの）。BE では /je2be:trigger で入力する（#724） */
     triggers?: string[];
+    /** unsupported と triggers の目的変数を読む行（#1800）。見つかったものだけ */
+    references?: ({ objective: string } & References)[];
     /** scoreboard.dat に保存されたチーム。所属だけを移す（#642・#758）。missing は、再配置しないため所属を移せないエンティティの数 */
     teams?: (SavedTeam & { missing?: number })[] };
   storage: { entries: number; errors: { source: string; reason: string }[] };
@@ -121,7 +126,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** UUID のスコアを、再配置時に BE のエンティティへ設定する。chunkerUuids は Chunker に渡した額縁・絵画の UUID。 */
 export function selectScores(scores: ObjectiveScores[], entities: PlacedEntity[] = [], chunkerUuids: ReadonlySet<string> = new Set()): { objectives: ObjectiveScores[]; skipped: SkippedScore[] } {
   const byUuid = new Map(entities.filter((e) => e.uuid).map((e) => [e.uuid, e]));
-  const skipped: SkippedScore[] = scores.flatMap(o => (o.displayLoss ?? []).map(reason => ({objective: o.objective, participant: "表示設定", reason})));
+  const skipped: SkippedScore[] = scores.flatMap(o => (o.displayLoss ?? []).map(reason => ({objective: o.objective, participant: DISPLAY_SETTINGS, reason})));
   const objectives = scores.map((o) => ({
     ...o,
     scores: o.scores.filter((s) => {
@@ -254,7 +259,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     const added = bedrock.filter(id => !datapacks.packs.some(pack => Object.hasOwn(pack.functions, id)));
     if (added.length) datapackData.packs = [{functions: Object.fromEntries(added.map(id => [id, []])), tags: {}}, ...datapackData.packs];
   }
-  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications } = collectInitialGameRules(source);
+  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications, stoppedMobEvents } = collectInitialGameRules(source);
   const initial = collectInitialWorldSettings(source.dir);
   const { storageEntries, storageErrors } = collectInitialStorage(source);
   const { bossbars, report: bossbarReport } = collectInitialBossbars(source);
@@ -291,6 +296,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     let savedLoot: SavedLoot | undefined;
     let pendingTicks: PendingTick[] = [];
     let packFunctions: PackFunctions | undefined;
+    let worldLines: WorldLine[] | undefined;
     if (work || opts.ownedInput) {
       if (work) {
         input = join(work, "java");
@@ -312,6 +318,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         savedBlocks = prepared.savedBlocks;
         pendingTicks = prepared.pendingTicks;
         packFunctions = prepared.packFunctions;
+        worldLines = prepared.worldLines;
         savedLoot = resolveSavedLoot(savedBlocks.loot, {
           tables: new Map(datapackData.packs.flatMap(pack => Object.entries(pack.lootTables ?? {}))),
           predicates: new Map(datapackData.packs.flatMap(pack => Object.entries(pack.predicates ?? {}))),
@@ -352,6 +359,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       runChunker(opts.java, chunkerArgs);
       if (!existsSync(join(outDir, "level.dat"))) throw new Error(`Chunker の出力に level.dat がない: ${outDir}`);
       if (savedLoot) writeSavedLoot(join(outDir, "db"), savedLoot);
+      if (stoppedMobEvents) stopMobEvents(join(outDir, "db"), stoppedMobEvents);
       writePendingTicks(join(outDir, "db"), holdUnderEntities(pendingTicks, placed.entities));
       const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signClicks.length > 0;
       const runtimeData = [datapackData, runtimeChains, signClicks];
@@ -388,7 +396,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     }
     const blockIssues = [...savedBlocks?.issues ?? [], ...savedLoot?.issues ?? []];
     const triggers = triggerObjectives(objectives, [runtimeChains, datapackData], commands?.commandBlocks.map(block => block.java));
-    return {
+    const report: ConvertReport = {
       ...(gameRules && { gameRules }),
       ...(initial.difficultyLock && { difficultyLock: initial.difficultyLock }),
       ...(initial.raisedSpawn && { raisedSpawn: initial.raisedSpawn }),
@@ -411,6 +419,8 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       ...(blockIssues.length ? { savedBlocks: blockIssues } : {}),
       ...(commands ? { commands } : {}),
     };
+    if (worldLines) markReferences(report, { datapacks: datapackData, functionSites: datapacks.functionSites, worldLines, issueTags: placed.issueTags });
+    return report;
   } finally {
     if (work) rmSync(work, { recursive: true, force: true });
     if (mappingsWork) rmSync(mappingsWork, { recursive: true, force: true });

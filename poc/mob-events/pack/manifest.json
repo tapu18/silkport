@@ -1,0 +1,50 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc mob events",
+    "description": "略奪隊・行商人の発生と mobevent、ネザーポータルを調べる PoC（#1017）",
+    "uuid": "699a5679-e7f5-468f-b197-96045b7c740a",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "35b714c0-be1c-4829-951b-d0100e03f3fc",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    },
+    {
+      "type": "data",
+      "uuid": "d6148eec-10c2-4c61-867d-eb920b88de9d",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    },
+    {
+      "module_name": "@minecraft/server-gametest",
+      "version": "1.0.0-beta"
+    }
+  ]
+}

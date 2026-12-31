@@ -9,7 +9,12 @@ export const clickOffers = {
   block: '/execute at @s run setblock ~1 ~ ~ diamond_block',
   more: '/function probe:more',
   less: '/function probe:less',
+  filled: '/function probe:by {n:7}',
+  stored: '/function probe:by {n:30}',
+  filled_trigger: '/trigger choice set 9',
 };
+/** Offers with functions of their own below. The others are one fixed tellraw each. */
+const ownOffers = new Set(["more", "less", "filled", "stored", "filled_trigger"]);
 const from = (count: number, score: number) => [`data modify storage probe:click count set value ${count}`, `scoreboard players add @s clicked ${score}`];
 const button = (text: string, command: string) => ({text, click_event: {action: "run_command", command}});
 // A settings menu as maps write it (#910): the macro value is in the condition, and the text reads storage between fixed choices.
@@ -23,12 +28,20 @@ export const clickDatapack = {functions: {
     `$execute unless data storage probe:click {count:$(max)} ${menu([button("< ", clickOffers.less), count, button(" >", clickOffers.more)])}`,
     `$execute if data storage probe:click {count:$(max)} ${menu([button("< ", clickOffers.less), count, {text: " >", color: "gray"}])}`,
   ],
+  "probe:by": ["$scoreboard players add @s clicked $(n)"],
+  // Macro values in the text and in its commands, and a text stored by one line and shown by another (#1116).
+  "probe:filled": [`$tellraw @a[tag=click_recipient] ${JSON.stringify(["pick: ", button("add $(n)", "/function probe:by {n:$(n)}"), button(" fixed", clickOffers.block)])}`],
+  "probe:filled_trigger": [`$tellraw @a[tag=click_recipient] ${JSON.stringify(button("set $(n)", "/trigger choice set $(n)"))}`],
+  "probe:store": [`$data modify storage probe:click line set value ${JSON.stringify(button("stored $(n)", "/function probe:by {n:$(n)}"))}`],
+  "probe:offer_filled": ["scoreboard players add #offers clicked 1", "function probe:filled {n:7}"],
+  "probe:offer_filled_trigger": ["scoreboard players add #offers clicked 1", "function probe:filled_trigger {n:9}"],
+  "probe:offer_stored": ["scoreboard players add #offers clicked 1", "function probe:store {n:30}", `tellraw @a[tag=click_recipient] ${JSON.stringify({nbt: "line", storage: "probe:click", interpret: true})}`],
   ...Object.fromEntries(["more", "less"].map(id => [`probe:offer_${id}`, [
     "scoreboard players add #offers clicked 1",
     "execute unless data storage probe:click count run data modify storage probe:click count set value 1",
     "function probe:menu {max:2}",
   ]])),
-  ...Object.fromEntries(Object.entries(clickOffers).filter(([id]) => id !== "more" && id !== "less").map(([id, command]) => [`probe:offer_${id}`, [
+  ...Object.fromEntries(Object.entries(clickOffers).filter(([id]) => !ownOffers.has(id)).map(([id, command]) => [`probe:offer_${id}`, [
     "scoreboard players add #offers clicked 1",
     `tellraw @a[tag=click_recipient] ${JSON.stringify({text: id, click_event: {action: "run_command", command}})}`,
   ]])),

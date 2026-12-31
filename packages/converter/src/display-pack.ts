@@ -8,6 +8,7 @@ import {
 import { MIN_ENGINE_VERSION } from "./bedrock-target.ts";
 import { copySource, DisplaySources, mayWriteSource, namedTags, writtenIds } from "./display-sources.ts";
 import type { PackGeometry, ResourcePackModels } from "./resource-pack.ts";
+import type { References } from "./warning-references.ts";
 import { registerWorldPack, stableUuid } from "./world-packs.ts";
 
 type Kind = typeof modelDisplayKinds[number];
@@ -16,6 +17,8 @@ export interface DisplayCommandWarning {
   where: string;
   command: string;
   reason: string;
+  /** 召喚する個体を選ぶ行（#1800） */
+  references?: References;
 }
 
 type Command = NonNullable<CommandIR["command"]>;

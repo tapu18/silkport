@@ -24,15 +24,9 @@ type SavedRules = ReadonlyMap<string, RuleValue>;
 /** BE に移せる別の設定によって、対応するルールのない設定と同じ動作になる理由。 */
 function coveredBySaved(id: string, value: RuleValue, saved: SavedRules): string | undefined {
   if (id === "max_block_modifications" && Number(value) > BEDROCK_BLOCK_LIMIT) return `ランタイムが値を保持し、${BEDROCK_BLOCK_LIMIT} ブロックを超える fill を分割して実行する。超える clone と、fill の hollow・outline は実行できず、命令ごとに知らせる`;
-  if (id === "spawner_blocks_work" && value === false && saved.get("spawn_mobs") === false) return "変換時にスポナーを止めた。試練のスポナーは変えていないが、spawn_mobs = false の実測では Java・BE とも湧かなかった";
+  if (id === "spawner_blocks_work" && value === false) return "変換時にスポナーを止めた。試練のスポナーは、変換で中身の設定が残らないため BE では湧かない";
   if (id === "spread_vines" && value === false && saved.get("random_tick_speed") === 0) return "random_tick_speed = 0 でツタは伸びない";
   if (id === "spawn_monsters" && value === false && saved.get("spawn_mobs") === false) return "spawn_mobs = false で敵対モブも自然発生しない";
-}
-/** 対応する設定で一部が揃うときの補足。行商人と略奪隊が BE の doMobSpawning で止まるかは測っていない。 */
-function savedNote(id: string, value: RuleValue, saved: SavedRules): string {
-  if (id === "spawner_blocks_work" && value === false) return "。普通のスポナーは変換時に止めたが、試練のスポナーは止めていない";
-  return (id === "spawn_patrols" || id === "spawn_wandering_traders") && value === false && saved.get("spawn_mobs") === false
-    ? "。spawn_mobs = false は BE に移したが、これで止まるかは確認していない" : "";
 }
 
 function readValue(tag: NbtTag, type: "bool" | "integer"): RuleValue | undefined {
@@ -59,8 +53,11 @@ export function collectInitialGameRules(world: JavaWorld): {
   stopSpawners: boolean;
   /** ランタイムが使う max_block_modifications の保存値（#1016）。既定値なら省く */
   maxBlockModifications?: number;
+  /** 止める `mobevent` のイベント（#1017）。なければ省く */
+  stoppedMobEvents?: string[];
 } {
   const settings = new Map<string, NbtTag>();
+  const mobEvents = new Map<string, boolean>();
   const saved = world.gameRules();
   if (!saved) return { settings, stopSpawners: false };
   const issues: GameRuleIssue[] = [];
@@ -92,7 +89,7 @@ export function collectInitialGameRules(world: JavaWorld): {
       const { effect, reason } = unsupportedGameRuleEffect(rule, value)!;
       const same = effect === "same" ? reason : coveredBySaved(known.id, value, values);
       if (effect === "same" || same !== undefined) covered.push({ name, value, reason: same ?? reason });
-      else issues.push({ name, value, code: "GAME_RULE_UNSUPPORTED", severity: effect, reason: reason + savedNote(known.id, value, values) });
+      else issues.push({ name, value, code: "GAME_RULE_UNSUPPORTED", severity: effect, reason });
       continue;
     }
     const { target } = mapped;
@@ -106,13 +103,17 @@ export function collectInitialGameRules(world: JavaWorld): {
     } else if (target.type === "waypoints") {
       // BDS の playerWaypoints は off=0、everyone=1 の int。
       settings.set(key, nbt.int(value ? 1 : 0));
+    } else if (target.type === "mobevent") {
+      mobEvents.set(target.name, value === true);
     } else {
       settings.set(key, nbt.byte(mapped.value ? 1 : 0));
     }
   }
+  const stoppedMobEvents = [...mobEvents].filter(([, on]) => !on).map(([name]) => name).sort();
   const limit = values.get("max_block_modifications");
   return {
-    settings, report: { source: saved.source, applied: settings.size, issues, covered }, stopSpawners,
+    settings, report: { source: saved.source, applied: settings.size + mobEvents.size, issues, covered }, stopSpawners,
     ...(typeof limit === "number" && limit !== BEDROCK_BLOCK_LIMIT && { maxBlockModifications: limit }),
+    ...(stoppedMobEvents.length && { stoppedMobEvents }),
   };
 }

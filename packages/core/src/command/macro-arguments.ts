@@ -1,5 +1,6 @@
 import type { NbtCompound, NbtTag } from "../nbt/nbt.ts";
 import { equalNbt } from "../runtime/nbt-mutation.ts";
+import { profileText } from "../features/text/components.ts";
 import { ARGUMENT_PARSERS, type ArgumentOptions, type ArgumentValue } from "./arguments.ts";
 import { itemPredicateMacroProblem } from "./item-predicate-macro.ts";
 import { normalizeCommandIR } from "./normalize-command.ts";
@@ -145,6 +146,12 @@ function keepFallingBlock(template: ArgumentValue | undefined, value: ArgumentVa
     ? {...value, fallingBlock: template.fallingBlock, ...(template.fallingJava && {fallingJava: template.fallingJava})} : value;
 }
 
+/** A filled tellraw text with clicks gets its choices when it is shown (#1116). Its template has those compiled at conversion. */
+function keepClicks(template: ArgumentValue | undefined, value: ArgumentValue): ArgumentValue {
+  if (value.kind !== "text" || !profileText(value.value).styles.has("click")) return value;
+  return {...value, clicks: {filled: true, choices: template?.kind === "text" && template.clicks?.choices || []}};
+}
+
 /** The template with its hole arguments replaced. Node offsets follow the new text. */
 export function bindMacroArguments(ir: CommandIR, edits: MacroEdits): CommandIR {
   let source = "";
@@ -162,14 +169,14 @@ export function bindMacroArguments(ir: CommandIR, edits: MacroEdits): CommandIR 
     }
     return position + offset;
   };
-  const nodes = (list: ParsedNode[]) => list.map(node => {
+  const nodes = (list: ParsedNode[], command?: string) => list.map(node => {
     const edit = edits.get(node.start);
-    return {...node, start: move(node.start), end: move(node.end), ...(edit && {value: keepFallingBlock(node.value, edit.value)})};
+    return {...node, start: move(node.start), end: move(node.end), ...(edit && {value: command === "tellraw" ? keepClicks(node.value, edit.value) : keepFallingBlock(node.value, edit.value)})};
   });
   const bind = ({context, command}: CommandIR): CommandIR => ({
     source,
     context: context.map(step => ({...step, nodes: nodes(step.nodes)})),
-    ...(command && {command: {...command, nodes: nodes(command.nodes), ...(command.run && {run: bind(command.run)})}}),
+    ...(command && {command: {...command, nodes: nodes(command.nodes, command.name), ...(command.run && {run: bind(command.run)})}}),
   });
   return bind(ir);
 }

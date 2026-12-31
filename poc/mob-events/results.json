@@ -1,0 +1,36 @@
+{
+  "patrols off": {
+    "traderLooked": true,
+    "trader": true,
+    "patrol": false
+  },
+  "traders off": {
+    "traderLooked": false,
+    "trader": false,
+    "patrol": true
+  },
+  "doMobSpawning = false": {
+    "traderLooked": false,
+    "trader": false,
+    "patrol": false
+  },
+  "trial spawner": {
+    "doMobSpawning = false": false,
+    "doMobSpawning = true": true,
+    "required_player_range = 0": false
+  },
+  "nether portal": [
+    {
+      "mode": "survival",
+      "ticks": 82,
+      "reached": "minecraft:nether",
+      "again": null
+    },
+    {
+      "mode": "creative",
+      "ticks": 2,
+      "reached": "minecraft:nether",
+      "again": null
+    }
+  ]
+}

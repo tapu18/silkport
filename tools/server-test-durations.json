@@ -693,6 +693,9 @@
     "poc/mannequin/mannequin.servers.test.ts": {
       "seconds": 6
     },
+    "poc/mob-events/mob-events.servers.test.ts": {
+      "seconds": 151
+    },
     "poc/marker/marker.servers.test.ts": {
       "seconds": 23
     },
@@ -704,6 +707,9 @@
     },
     "poc/mob-pitch/mob-pitch.servers.test.ts": {
       "seconds": 33
+    },
+    "poc/molang-detect/molang-detect.servers.test.ts": {
+      "seconds": 41
     },
     "poc/painting/bedrock.servers.test.ts": {
       "seconds": 13

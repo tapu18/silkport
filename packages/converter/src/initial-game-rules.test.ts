@@ -13,11 +13,11 @@ const off = nbt.byte(0);
 it("separates rules that stop progress from minor differences, with a reason for each", () => {
   const result = collect({
     "minecraft:allow_entering_nether_using_portals": off, "minecraft:max_block_modifications": nbt.int(100000), "minecraft:spawn_monsters": off,
-    "minecraft:log_admin_commands": off, "minecraft:spawn_patrols": off, "minecraft:spread_vines": off, "axiom:do_block_drops": off,
+    "minecraft:log_admin_commands": off, "minecraft:spread_vines": off, "axiom:do_block_drops": off,
   });
   expect(result).toEqual({ stopSpawners: false, covered: ["minecraft:max_block_modifications"], issues: {
     "minecraft:allow_entering_nether_using_portals": "action", "minecraft:spawn_monsters": "action",
-    "minecraft:log_admin_commands": "caution", "minecraft:spawn_patrols": "caution", "minecraft:spread_vines": "caution", "axiom:do_block_drops": "action",
+    "minecraft:log_admin_commands": "caution", "minecraft:spread_vines": "caution", "axiom:do_block_drops": "action",
   } });
 });
 
@@ -28,8 +28,8 @@ it("does not warn where BE behaves the same, alone or through another saved rule
   })).toEqual({ stopSpawners: true, issues: {}, covered: [
     "minecraft:spawn_monsters", "minecraft:spread_vines", "minecraft:spawner_blocks_work", "minecraft:show_advancement_messages", "minecraft:reduced_debug_info",
   ] });
-  // Trial spawners are not stopped, and spawn where BE's doMobSpawning is on.
-  expect(collect({ "minecraft:spawner_blocks_work": off })).toEqual({ stopSpawners: true, covered: [], issues: { "minecraft:spawner_blocks_work": "action" } });
+  // Trial spawners lose what they spawn in the conversion, so spawn_mobs makes no difference (#1017).
+  expect(collect({ "minecraft:spawner_blocks_work": off })).toEqual({ stopSpawners: true, covered: ["minecraft:spawner_blocks_work"], issues: {} });
 });
 
 // Java 1.20.4 to 1.21.1 default to 1, later versions to 0; an updated world keeps 1 under the new name.
@@ -48,6 +48,14 @@ it("gives the runtime a changed block limit (#1016)", () => {
   expect(convert({ "minecraft:max_block_modifications": nbt.int(32768) })).not.toHaveProperty("maxBlockModifications");
   // Command blocks that stay in Bedrock ignore a lower limit.
   expect(convert({ "minecraft:max_block_modifications": nbt.int(100) })).toMatchObject({ maxBlockModifications: 100, report: { issues: [{ severity: "caution" }] } });
+});
+
+it("stops patrols and wandering traders with mobevent, whatever spawn_mobs is (#1017)", () => {
+  const patrols = "minecraft:pillager_patrols_event", traders = "minecraft:wandering_trader_event";
+  expect(convert({ "minecraft:spawn_patrols": off, "minecraft:spawn_wandering_traders": off, "minecraft:spawn_mobs": off }))
+    .toMatchObject({ stoppedMobEvents: [patrols, traders], report: { applied: 3, issues: [], covered: [] } });
+  expect(convert({ doPatrolSpawning: nbt.string("true"), doTraderSpawning: nbt.string("false") })).toMatchObject({ stoppedMobEvents: [traders], report: { issues: [] } });
+  expect(convert({ "minecraft:spawn_patrols": nbt.byte(1), "minecraft:spawn_wandering_traders": nbt.byte(1) })).not.toHaveProperty("stoppedMobEvents");
 });
 
 it("turns the fire spread radius into doFireTick only where BE has the same switch", () => {

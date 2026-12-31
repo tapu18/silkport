@@ -1,0 +1,77 @@
+{
+ "packsOffered": 1,
+ "received": {
+  "title: private use characters": [
+   {
+    "type": "set_title_json",
+    "text": "{\"rawtext\":[{\"text\":\"\"}]}\n"
+   }
+  ],
+  "actionbar: glyphs, spaces and a score": [
+   {
+    "type": "action_bar_message_json",
+    "text": "{\"rawtext\":[{\"text\":\"§f    \"},{\"text\":\"33\"},{\"text\":\"   \"}]}\n"
+   }
+  ],
+  "title: key of the pack": [
+   {
+    "type": "set_title_json",
+    "text": "{\"rawtext\":[{\"translate\":\"probe:title.pass\"}]}\n"
+   }
+  ],
+  "subtitle: key with an argument": [
+   {
+    "type": "set_subtitle_json",
+    "text": "{\"rawtext\":[{\"translate\":\"probe:title.win\",\"with\":{\"rawtext\":[{\"text\":\"A\"}]}}]}\n"
+   }
+  ],
+  "title: unknown key": [
+   {
+    "type": "set_title_json",
+    "text": "{\"rawtext\":[{\"translate\":\"probe:title.missing\"}]}\n"
+   }
+  ],
+  "title: empty text": [
+   {
+    "type": "set_title_json",
+    "text": "{\"rawtext\":[{\"text\":\"\"}]}\n"
+   }
+  ],
+  "sample background: languages": [
+   {
+    "type": "set_title_json",
+    "text": "{\"rawtext\":[{\"text\":\"背\"}]}\n"
+   }
+  ],
+  "sample result: languages": [
+   {
+    "type": "action_bar_message_json",
+    "text": "{\"rawtext\":[{\"text\":\"A耂WIN考く耄33老者緑者緑者緑者緑者緑者緑者緑者緑\"},{\"translate\":\"probe:close\"}]}\n"
+   }
+  ],
+  "sample background: letters": [
+   {
+    "type": "set_title_json",
+    "text": "{\"rawtext\":[{\"text\":\"\"}]}\n"
+   }
+  ],
+  "sample result: letters": [
+   {
+    "type": "action_bar_message_json",
+    "text": "{\"rawtext\":[{\"text\":\"A  WIN  く  33緑緑緑緑緑緑緑緑\"},{\"translate\":\"probe:close\"}]}\n"
+   }
+  ],
+  "sample background: glyphs": [
+   {
+    "type": "set_title_json",
+    "text": "{\"rawtext\":[{\"text\":\"\"}]}\n"
+   }
+  ],
+  "sample result: glyphs": [
+   {
+    "type": "action_bar_message_json",
+    "text": "{\"rawtext\":[{\"text\":\"      \"},{\"translate\":\"probe:close\"}]}\n"
+   }
+  ]
+ }
+}
