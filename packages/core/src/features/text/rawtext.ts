@@ -1,4 +1,4 @@
-// Java のテキスト（JSON / SNBT の text component）を BE の rawtext に変える（design.md 5.3、#62）。
+// Java のテキスト（JSON / SNBT の text component）を BE の rawtext に変える（docs/design/conversion.md、#62）。
 // 書式は BE の § コードで表す。クリック・ホバーは BE にないため落とし、警告にする（UI の再設計は 5.9）。
 // BE が rawtext を受理することは BDS で実測した（rewrite.servers.test.ts、成分の種類ごとの成功件数は text.servers.test.ts、#347）。
 // 見た目の一致は未確認（層4、#114）。成分の頻度は docs/text-components.md。

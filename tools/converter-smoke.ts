@@ -148,7 +148,7 @@ export default {
 `;
 
 /**
- * tier3 のワールドの変換できない関数を、BE 側の TypeScript 実装（kind: "bedrock"）で置き換える書き直しの束（design.md 5.12）。
+ * tier3 のワールドの変換できない関数を、BE 側の TypeScript 実装（kind: "bedrock"）で置き換える書き直しの束（docs/design/tier3-rewrites.md）。
  * 変換器はこれを型検査してバンドルする。検証の記録は形だけで、ハッシュは変換器の計算と同じ形で求める。
  */
 function writeRewriteBundle(bundle: string): void {

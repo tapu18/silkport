@@ -1,6 +1,6 @@
 # 落ちたアイテムの `Age` などの書き込みで、そのアイテムだけを比べ直す（#1928）
 
-2026-12-30、開発機（Intel Core i5-11400、WSL2）、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。前は main `2dc6aaea`、後はこの Issue の変更。同じ変換結果のランタイム（`main.js`）だけを入れ替えた。対象は許諾作品 1 本目「巻き戻しサテライト ver1.4」（作者 Sukyakura、JE 1.20.4、[許諾台帳](../../world-permissions.md)）。前の計測は [#1886](1886-permitted-work-1-after-candidates.md)、仕組みは[ランタイムの構成](../../runtime-architecture.md)。
+2026-12-30、開発機（Intel Core i5-11400、WSL2）、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。前は main `2dc6aaea`、後はこの Issue の変更。同じ変換結果のランタイム（`main.js`）だけを入れ替えた。対象は許諾作品 1 本目「巻き戻しサテライト ver1.4」（作者 Sukyakura、JE 1.20.4、[許諾台帳](../../world-permissions.md)）。前の計測は [#1886](1886-permitted-work-1-after-candidates.md)、仕組みは[ランタイムの構成](../../runtime/reuse.md)。
 
 - **アイテムが床にある間の `runTick` の中央値は 71・73・71 → 51・52・51 ms**（3 巡）。TPS は 12.0〜12.3 → 16.4〜16.8
 - アイテムがない間の差は、揺れに埋もれる

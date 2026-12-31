@@ -5,7 +5,7 @@ description: Java 版ワールドを統合版へ変換し、変換レポート�
 
 # 未対応の仕掛けを1件書き直す（Tier3）
 
-変換器が決定的に扱えなかった仕掛けを、意味と遊びを保ったまま書き直す。書き直しは Java のコマンドでも、BE 側の実装（Script API と BE のコマンド）でも書ける。決めたことの根拠は `docs/design.md` 5.12 にある。
+変換器が決定的に扱えなかった仕掛けを、意味と遊びを保ったまま書き直す。書き直しは Java のコマンドでも、BE 側の実装（Script API と BE のコマンド）でも書ける。決めたことの根拠は `docs/design/tier3-rewrites.md` にある。
 
 コマンドは bash で、リポジトリのルートから実行する。シェルの変数（`WORK`・`WORLD`・`JE2BE_*`）が呼び出しごとに消える環境では、毎回定義し直す。1回に扱うのは1件。検証を通らない書き直しは採用しない。「書き直せない」と理由を付けて報告するのも正しい結果である。
 
@@ -114,7 +114,7 @@ jq '.diagnostics, .uncounted, .limits' "$WORK/context.json"
 
 書き直す前に、項目とシナリオを書いて、元の仕掛けだけを動かす。
 
-`$WORK/rewrites/rewrites.json` に項目を書く。形は[設計 5.12](../../../docs/design.md#512-tier3-の書き直し)。ハッシュと `verification` は書かない（検証のコマンドが書く）。
+`$WORK/rewrites/rewrites.json` に項目を書く。形は[設計 5.12](../../../docs/design/tier3-rewrites.md#512-tier3-の書き直し)。ハッシュと `verification` は書かない（検証のコマンドが書く）。
 
 ```json
 {

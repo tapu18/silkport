@@ -40,7 +40,7 @@ export interface BedrockStartOptions {
   closures?: boolean | undefined;
 }
 
-/** 使い回しの検証モードで流す指定か（定期の全件。docs/runtime-architecture.md「使い回しの検証モード」） */
+/** 使い回しの検証モードで流す指定か（定期の全件。docs/runtime/reuse.md「使い回しの検証モード」） */
 export const verifyReuse = (): boolean => process.env.JE2BE_VERIFY_REUSE === "1";
 /** 何も変えない行を飛ばすのをやめる（JE2BE_SKIP_LINES=off）、飛ばすはずの行も動かして比べる（check）、数だけを出す（skip）の指定。なければ製品の既定のまま */
 export const skipLines = (): SkipSwitch | undefined => {
