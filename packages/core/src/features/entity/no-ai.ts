@@ -21,7 +21,7 @@ const heldTypes: ReadonlySet<string> = new Set(types(`
 `));
 
 /**
- * Java types whose `NoAI` the runtime reproduces. Left out are types that were not measured (#2042). Their warning stays.
+ * Java types whose `NoAI` the runtime reproduces. Left out are types that were not measured (#2148). Their warning stays.
  */
 export const noAiTypes: ReadonlySet<string> = new Set([...walking, ...heldTypes]);
 

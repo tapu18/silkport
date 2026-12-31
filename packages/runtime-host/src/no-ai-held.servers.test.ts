@@ -113,7 +113,8 @@ const ops = {
 system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
   if (id !== "test:held") return;
   (async () => {
-    while (!session || !saved.every(one)) await system.waitTicks(1);
+    // By the second step, some that are not stopped have blown up or become another mob.
+      while (!session || !(message === "first" ? saved : stopped).every(one)) await system.waitTicks(1);
     await ops[message]();
     out("done", {});
   })().catch(error => out("error", {error: String(error) + error.stack}));

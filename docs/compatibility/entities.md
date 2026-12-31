@@ -79,7 +79,7 @@
 | `Invisible`、`NoGravity` | △ | 防具立てだけ反映する。`NoGravity` は[落下アイテムなど](#ランタイムが別の方法で召喚する種類)の召喚にも使える |
 | `Invulnerable` | △ | mob だけ反映する。`kill`・奈落・クリエイティブのプレイヤーの攻撃は Java と同じく通る。防具立て・乗り物・エンドクリスタル・落下アイテムなどでは省く（警告あり。[防具立て](#防具立ての-invulnerable)） |
 | `Health` | △ | BE の体力の範囲に収める。最大体力が Java と違う種類では割合が変わる |
-| `NoAI` | △ | モブの一部（`armadillo`・`cat`・`chicken`・`copper_golem`・`cow`・`fox`・`horse`・`pig`・`polar_bear`・`sheep`・`villager`・`wolf`・`allay`・`bat`・`bee`・`blaze`・`camel`・`evoker`・`frog`・`ghast`・`goat`・`guardian`・`iron_golem`・`llama`・`magma_cube`・`panda`・`rabbit`・`shulker`・`skeleton`・`slime`・`vindicator`・`wandering_trader`・`witch`・`zombie`）だけ反映する。ほかの種類では省く（警告あり） |
+| `NoAI` | △ | モブの一部（`armadillo`・`cat`・`chicken`・`copper_golem`・`cow`・`fox`・`horse`・`pig`・`polar_bear`・`sheep`・`villager`・`wolf`・`allay`・`bat`・`bee`・`blaze`・`camel`・`evoker`・`frog`・`ghast`・`goat`・`guardian`・`iron_golem`・`llama`・`magma_cube`・`panda`・`rabbit`・`shulker`・`skeleton`・`slime`・`vindicator`・`wandering_trader`・`witch`・`zombie`・`bogged`・`breeze`・`camel_husk`・`cave_spider`・`creaking`・`creeper`・`donkey`・`drowned`・`elder_guardian`・`enderman`・`endermite`・`happy_ghast`・`hoglin`・`husk`・`mooshroom`・`mule`・`ocelot`・`parched`・`parrot`・`phantom`・`piglin`・`piglin_brute`・`pillager`・`ravager`・`silverfish`・`skeleton_horse`・`sniffer`・`snow_golem`・`spider`・`stray`・`strider`・`trader_llama`・`turtle`・`vex`・`wither_skeleton`・`zoglin`・`zombie_horse`・`zombie_villager`・`zombified_piglin`）だけ反映する。ほかの種類では省く（警告あり） |
 | `CustomName` | △ | 固定の文字だけ。翻訳・スコア・セレクタを含む名前は省く |
 | `data` | ○ | `marker` と `interaction` を含む全種類。1.21.4 以前のワールド・パックでは、Java と同じく `marker` だけが持つ |
 | `Age`、`IsBaby` | ○ | 幼体・成体を合わせる。`Age` は幼体を持つ種類、`IsBaby` はゾンビの仲間とピグリン・ゾグリンだけ反映し、ほかの種類では Java と同じく無視する。オタマジャクシと行商人の `Age` は省く（警告あり） |

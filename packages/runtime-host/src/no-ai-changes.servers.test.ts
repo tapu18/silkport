@@ -36,13 +36,8 @@ const dim = () => world.getDimension("overworld");
 const out = (kind, row) => console.warn("CHANGE_TEST " + JSON.stringify({kind, ...row}));
 const one = tag => dim().getEntities({tags: [tag]})[0];
 const heal = () => { for (const e of dim().getEntities()) e.getComponent("minecraft:health")?.resetToMaxValue(); };
-/** What each mob without the flag turned into. The new mob has no tag. */
-const became = {};
-world.afterEvents.entitySpawn.subscribe(({entity, cause}) => {
-  if (cause !== "Transformed" || !entity.isValid) return;
-  const {x, z} = entity.location, pen = pens.find(pen => Math.abs(pen.x - x) < 4 && Math.abs(pen.z - z) < 4);
-  if (pen) (became[pen.name] ??= []).push(entity.typeId.slice("minecraft:".length));
-});
+/** The mobs in the pen of each one without the flag. What it turned into has no tag. */
+const inPens = () => Object.fromEntries(pens.filter(({free}) => free).map(({name, x, z}) => [name, dim().getEntities({location: {x: x - 3, y: 87, z: z - 3}, volume: {x: 6, y: 5, z: 6}, excludeTypes: ["minecraft:player", "minecraft:item", "minecraft:xp_orb"]}).map(({typeId}) => typeId.slice("minecraft:".length))]));
 let players = 0;
 const guests = () => pens.filter(({player}) => player).map(({x, z}) => spawnSimulatedPlayer({dimension: dim(), x: x + 1.5, y: 88, z: z + 0.5}, "guest" + players++, GameMode.Survival));
 /** The type and the place of each stopped mob at the end, how far it was from there before it was put back, and whether it shook. */
@@ -60,7 +55,7 @@ const ops = {
     const mobs = await watch(1000);
     let grass = 0;
     for (const {x, z, floor} of pens) if (floor) for (let dx = -3; dx <= 2; dx++) for (let dz = -3; dz <= 2; dz++) if (dim().getBlock({x: x + dx, y: 87, z: z + dz}).typeId === "minecraft:grass_block") grass++;
-    out("held", {mobs, became, exploded: pens.filter(({player, name}) => player && !one(name)).map(({name}) => name), grass});
+    out("held", {mobs, free: inPens(), grass});
   },
   async second() {
     guests();
@@ -117,9 +112,11 @@ it("keeps a stopped mob from turning into another, blowing up and teleporting, o
     const {held} = await measure("first");
     kept(held.mobs);
     expect(held.grass).toBe(4 * 36);
-    // Without the flag, each of them changes by then.
-    expect(Object.keys(held.became).sort()).toEqual(pens.filter(({free, player}) => free && !player).map(({name}) => name).sort());
-    expect(held.exploded).toEqual(["free_creeper", "free_charged"]);
+    // Without the flag, the creepers blow up and each of the others is another mob by then.
+    for (const {name, type, free, player} of pens) if (free) {
+      if (player) expect(held.free[name], name).toEqual([]);
+      else { expect(held.free[name], name).toHaveLength(1); expect(held.free[name], name).not.toContain(type); }
+    }
     bds = await bds.restart();
     const {restarted, released} = await measure("second");
     kept(restarted.mobs);
