@@ -103,7 +103,7 @@ describe("saved forceload areas", () => {
 
   it("loads them before the entities, so that no chunk is released and loaded again (#1604)", async () => {
     fake.restore.mockImplementationOnce(async () => {
-      expect(fake.createArea).toHaveBeenCalledExactlyOnceWith("je2be_saved_forceload_0", {
+      expect(fake.createArea).toHaveBeenCalledExactlyOnceWith("je2be_saved_forceload_nether_-2_3_-1_4", {
         dimension: "nether", from: {x: -32, y: 0, z: 48}, to: {x: -16, y: 0, z: 64},
       });
       return {failures: 0, pending: 0, missing: 0, loaded: 1, elapsedMs: 0};
