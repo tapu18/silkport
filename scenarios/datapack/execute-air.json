@@ -88,20 +88,20 @@
     "scores.r"
   ],
   "knownDiffs": {
-    "scores.r.#air_if_cave_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#air_unless_cave_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#air_if_void_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#air_unless_void_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#cave_if_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#cave_unless_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#cave_if_void_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#cave_unless_void_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#void_if_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#void_unless_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#void_if_cave_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#void_unless_cave_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#cave_air_all": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#cave_air_all_unless": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。",
-    "scores.r.#cave_air_masked_unless": "Java の masked は比較元の air だけを飛ばし、cave_air は比べる。BE の空気は1種類なので、どれも飛ばす（#1223）。"
+    "scores.r.#air_if_cave_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#air_unless_cave_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#air_if_void_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#air_unless_void_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#cave_if_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#cave_unless_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#cave_if_void_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#cave_unless_void_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#void_if_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#void_unless_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#void_if_cave_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#void_unless_cave_air": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#cave_air_all": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#cave_air_all_unless": "BE の空気は1種類だけで、変換後は air・cave_air・void_air を見分けられない。条件ではどれも同じ空気とみなす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。",
+    "scores.r.#cave_air_masked_unless": "Java の masked は比較元の air だけを飛ばし、cave_air は比べる。BE の空気は1種類なので、どれも飛ばす（#1223）。恒久の差：docs/compatibility/commands.md「既知の誤差」。"
   }
 }

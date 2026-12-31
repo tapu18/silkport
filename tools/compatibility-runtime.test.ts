@@ -48,7 +48,7 @@ describe("runtime evidence for the compatibility ledger", () => {
   it("leaves out lines that failed in Java or whose own result is a known difference", () => {
     const store = (kind: string, holder: string) => `execute store ${kind} score ${holder} r run say hi`;
     const actions = [store("success", "#failed"), store("success", "#ok"), store("result", "#zero"), store("result", "#known")];
-    const { dir } = checkout({ ...onBedrock, actions: actions.map(run => ({ run })), knownDiffs: { "scores.r.#known": "differs" } },
+    const { dir } = checkout({ ...onBedrock, actions: actions.map(run => ({ run })), knownDiffs: { "scores.r.#known": "differs (#1)" } },
       { r: { "#failed": 0, "#ok": 1, "#zero": 0, "#known": 3 } });
     expect(bedrockScenarioEvidence(dir)[0]!.lines).toEqual(actions.slice(1, 3));
   });

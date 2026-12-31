@@ -34,7 +34,8 @@ function textReferences(tag: NbtTag, add: (family: Family, id: string) => void):
   }
 }
 
-function commandReferences(nodes: ParsedNode[], add: (family: Family, id: string) => void): void {
+/** The registry IDs and text actions one parsed line names. */
+export function commandReferences(nodes: ParsedNode[], add: (family: Family, id: string) => void): void {
   let command: string | undefined;
   let previous: ParsedNode | undefined;
   for (const node of nodes) {

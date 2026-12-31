@@ -47,7 +47,7 @@
   ],
   "observe": { "scores": ["clock", "ok"] },
   "knownDiffs": {
-    "scores.ok.#end_time": "BE にはジ・エンドの時計がなく、ランタイムは推測の値を返さずに失敗する（#829）。値は起動からの tick 数で揺れるので消してある"
+    "scores.ok.#end_time": "BE にはジ・エンドの時計がなく、ランタイムは推測の値を返さずに失敗する（#829）。値は起動からの tick 数で揺れるので消してある。恒久の差：docs/compatibility/commands.md「time」"
   },
   "bedrockRuntime": "actions"
 }

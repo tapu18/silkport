@@ -12,6 +12,7 @@ import { collectDatapacks, GEYSER_SOURCE, reportCodes, WARNING_AREAS, type Warni
 import { virtualEntityKeys } from "../packages/core/src/features/entity_nbt/virtual.ts";
 import { eventCriteria } from "../packages/core/src/runtime/scores.ts";
 import { commandForms, executeForms, reasonsText, type FormRow } from "./compatibility-forms.ts";
+import { clickSupport, componentSupport, hoverNote, hoverProbes, textSupport } from "./compatibility-item-text.ts";
 import { runtimeCommandCoverage } from "./runtime-coverage.ts";
 
 export interface DetailInput {
@@ -227,84 +228,33 @@ function initialTable(): string {
 
 // --- items and text ---
 
-const componentValues = ["{}", "1", "1b", '"a"', "[]", '["a"]', '{levels:{"minecraft:sharpness":1}}', '{"minecraft:sharpness":1}', '{title:"a",author:"b",pages:["c"]}', '{blocks:"stone"}'];
-/** The limits of supported components. A newly supported component must be described here. */
-const blockListNote = "ブロック ID の列挙だけ。タグ・状態・NBT の条件とマクロ行では失敗する。BE で同じ ID になるブロック（色違いのベッドなど）と、昔 ID を共有していたブロック（`stone` と花崗岩など）は区別しない";
-const comparedNote = "条件で比べる値は残る。条件は有無と完全一致（`=`）だけ";
-const lookNote = "アイテムは渡すが、この見た目は再現しない（警告は注意）", effectNote = "アイテムは渡すが、この働きは再現しない（警告は要対応）";
-const componentNotes: Record<string, string> = {
-  "minecraft:custom_name": "書式つきの固定の文字だけ。255 バイトで切る。16 進の色は 16 色のうち近い色にし、取り消し線・下線は落とす（警告あり）",
-  "minecraft:lore": "固定の文字だけ。書式は `custom_name` と同じ。20 行・1 行 50 文字を超えると、BE での表示は未確認（警告あり）",
-  "minecraft:item_name": "`custom_name` がなければ BE の名前として付ける。容器・エンティティの NBT 読み出し、`nbt=`、進捗の条件に使う値も残る",
-  "minecraft:damage": "BE の耐久値に収まる値だけ。それ以外は実行時に失敗する", "minecraft:unbreakable": "耐久値のないアイテムでは何もしない",
-  "minecraft:can_break": blockListNote, "minecraft:can_place_on": blockListNote,
-  "minecraft:custom_model_data": `見た目は変わらない。${comparedNote}`, "minecraft:enchantment_glint_override": `光沢は変わらない。${comparedNote}`,
-  "minecraft:dyed_color": lookNote, "minecraft:hide_additional_tooltip": lookNote, "minecraft:hide_tooltip": lookNote, "minecraft:trim": lookNote,
-  "minecraft:item_model": lookNote, "minecraft:rarity": lookNote, "minecraft:tooltip_display": lookNote, "minecraft:tooltip_style": lookNote,
-  "minecraft:attribute_modifiers": effectNote, "minecraft:consumable": effectNote, "minecraft:food": effectNote, "minecraft:max_damage": effectNote,
-  "minecraft:max_stack_size": effectNote, "minecraft:use_cooldown": effectNote,
-  "minecraft:enchantments": "BE で付かない種類・組み合わせは省き、上限を超えるレベルは下げる（警告あり）",
-  "minecraft:stored_enchantments": "エンチャント済みの本だけ。BE の組み合わせとレベルの制限は enchantments と同じ", "minecraft:custom_data": "型を保つ。積み重なるアイテムでは説明の見えない部分に入れ、説明がなければ1行増える（[方式](../runtime-architecture.md#積み重なるアイテムの独自データ981)）",
-  "minecraft:written_book_content": "署名済みの本の初版だけ。256 バイトを超えるページは分割し、全体で 50 ページまで。題は 16 バイトまで。ページのクリック操作は落とす（警告あり）",
-  "minecraft:potion_contents": "飲む・投げる・残留するポーションだけ。効果の矢では失敗する。色と名前、BE にない効果は省く（警告あり）。[効果の範囲と残る違い](#独自の効果を付けたポーション)",
-  "minecraft:count": "個数の完全一致と範囲（`count~{min:1}`）",
-};
 function componentBlocks(context: RewriteContext, registries: Registries): Record<string, string> {
-  const accepts = (line: string) => runtimeCommandCoverage(line, context).handled;
   const components = entriesOf(registries, "data_component_type");
-  const gives = (id: string) => componentValues.map(value => `give @s minecraft:${id === "minecraft:written_book_content" ? "written_book" : id === "minecraft:stored_enchantments" ? "enchanted_book" : id === "minecraft:enchantments" ? "iron_sword" : id === "minecraft:potion_contents" ? "potion" : "stone"}[${id}=${value}]`).filter(accepts);
-  const given = components.filter(id => gives(id).length);
-  const loses = (line: string) => { const result = rewriteCommand(line, context); return "issues" in result && result.issues.some(issue => /^アイテムの(見た目|効果): /.test(issue.message)); };
-  const give = (id: string) => given.includes(id) ? gives(id).every(loses) ? "△" : "○" : "×";
-  const tested = [...components, "minecraft:count", ...entriesOf(registries, "data_component_predicate_type").filter(id => !components.includes(id))]
-    .filter(id => componentValues.some(value => accepts(`clear @s *[${id}=${value}]`) || accepts(`clear @s *[${id}~${value}]`)));
-  const note = (id: string) => {
-    const text = componentNotes[id];
-    if (!text) throw new Error(`Describe the limits of item component ${id} in componentNotes`);
-    return text;
-  };
+  const support = componentSupport(context, components, entriesOf(registries, "data_component_predicate_type"));
   return {
     "item-components": table(["コンポーネント", "`give`・`item replace`", "条件（`clear`・`if items`）", "制限"],
-      [...new Set([...given, ...tested])].map(id => [code(short(id)), give(id), mark(tested.includes(id)), note(id)])),
-    "item-components-unsupported": list(components.filter(id => !given.includes(id) && !tested.includes(id))),
+      [...support].map(([id, { give, tested, note }]) => [code(short(id)), states[give], mark(tested), note])),
+    "item-components-unsupported": list(components.filter(id => !support.has(id))),
   };
 }
 
-const warns = (result: ReturnType<typeof rewriteCommand>) => "issues" in result && result.issues.some(issue => issue.severity === "warning");
 function textBlocks(context: RewriteContext): Record<string, string> {
-  const outcome = (command: string) => {
-    const verdict = runtimeCommandCoverage(command, context);
-    if (!verdict.handled && verdict.reason === "syntax") throw new Error(`Text probe does not parse: ${command}`);
-    if (!verdict.handled) return "×";
-    return warns(rewriteCommand(command, context)) ? "△" : "○";
-  };
+  const outcome = (command: string) => states[textSupport(context, command)];
   const parts: [string, string, string][] = [
     ["`text`", '{text:"a"}', ""], ["`translate`・`with`", '{translate:"a",with:["b"]}', "翻訳キーが BE で同じ文になるとは限らない。`fallback` は警告なしで落とす"],
     ["`score`", '{score:{name:"@s",objective:"a"}}', ""], ["`selector`", '{selector:"@a"}', "`separator` は落とす"], ["`nbt`（storage・entity・block）", '{storage:"a:b",nbt:"c"}', "行ごと失敗する"],
     ["`keybind`", '{keybind:"key.jump"}', "行ごと失敗する"], ["`object`", '{sprite:"block/stone"}', "行ごと失敗する"],
     ["色の名前・太字などの書式", '{text:"a",color:"red",bold:true}', "見た目の一致は未確認"], ["16 進の色", '{text:"a",color:"#123456"}', "16 色のうち近い色にする"],
-    ["`hover_event`", '{text:"a",hover_event:{action:"show_text",value:"b"}}', "文字は出るが、説明は落とす"], ["`font`・`insertion`・`shadow_color`", '{text:"a",font:"a:b",insertion:"c"}', "落とす"],
+    ["`hover_event`", `{text:"a",hover_event:{${hoverProbes.show_text}}}`, hoverNote], ["`font`・`insertion`・`shadow_color`", '{text:"a",font:"a:b",insertion:"c"}', "落とす"],
   ];
   const sign = (text: string) => outcome(`setblock 0 0 0 minecraft:oak_sign{front_text:{messages:[${text},"","",""]}}`);
-  const clicks: [string, string][] = [
-    ["`run_command`：`trigger`", 'action:"run_command",command:"trigger a"'], ["`run_command`：`function`", 'action:"run_command",command:"function a:b"'],
-    ["`run_command`：`setblock`", 'action:"run_command",command:"setblock 0 0 0 stone"'], ["`run_command`：`execute`", 'action:"run_command",command:"execute as @s run function a:b"'],
-    ["`run_command`：`tp` などほかの命令", 'action:"run_command",command:"tp @s 0 0 0"'], ["`suggest_command`", 'action:"suggest_command",command:"a"'],
-    ["`open_url`", 'action:"open_url",url:"https://example.com"'], ["`copy_to_clipboard`", 'action:"copy_to_clipboard",value:"a"'],
-    ["`change_page`", 'action:"change_page",page:1'], ["`show_dialog`", 'action:"show_dialog",dialog:"a:b"'], ["`custom`", 'action:"custom",id:"a:b"'],
-  ];
-  const signClick = (event: string) => {
-    const front = parseSnbt(`{messages:[{text:"a",click_event:{${event}}},"","",""]}`);
-    return mark(!!compileSignClicks(new Map([["front_text", front]]), "snbt", context, true).clicks);
-  };
   return {
     "text-parts": table(["成分・書式", "`tellraw`・`title`", "`setblock` で置く看板", "差・制限"], parts.map(([label, text, note]) => {
       const tellraw = outcome(`tellraw @a ${text}`), placed = sign(text);
       if (outcome(`title @a actionbar ${text}`) !== tellraw) throw new Error(`tellraw and title differ for ${label}`);
       return [label, tellraw, placed === "○" ? tellraw : placed, note];
     })),
-    "click-actions": table(["クリックの操作", "`tellraw`（フォーム）", "看板"], clicks.map(([label, event]) =>
-      [label, mark(runtimeCommandCoverage(`tellraw @a {text:"a",click_event:{${event}}}`, context).handled), signClick(event)])),
+    "click-actions": table(["クリックの操作", "`tellraw`（フォーム）", "看板"], clickSupport(context).map(({ label, tellraw, sign }) => [label, mark(tellraw), mark(sign)])),
   };
 }
 

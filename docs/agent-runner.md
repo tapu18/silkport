@@ -171,6 +171,7 @@ PM の主な仕事は、プロジェクトの進め方の批判的なレビュ�
 基本の整備では、開いている Issue のうち `status:*` 未設定のものも分類する。依存完了・承認不要・現在の段階で着手可能・1つの PR で完了・機械的な完了条件が揃ったものを `status:ready` にする。条件不足や未完了の依存があれば `status:blocked` として阻害要因・解除条件を本文に残す。依存以外の阻害要因は、本文に独立した `Blocked: <理由>` 行で記録する。人の判断が必要なら `needs-approval` も付ける。新規作成時も同じ判定で状態ラベルを付ける。着手権のある作業・進行中・レビュー中・明示的に中断された作業には介入しない。worker が止めた Issue の依存行の付け替えと解消済みの `Blocked:` 行の削除には [作業手順の例外](workflow.md#4-中断する) を適用する。ready が0件なら、その理由と解除条件を報告する。状態未設定の Issue を実装担当が直接拾う仕組みにはせず、PM が条件を確認してからキューに入れる。
 
 - 巡回ごとに `npm run flaky` を1回実行し（前回の巡回が3日より前なら `-- --since <前回の日時>`）、`追跡なし` の揺れを追跡 Issue に結び付ける。PR を2回以上落としていて隔離に登録されていないものは、追跡 Issue に `npm run quarantine` のコマンドを書いて worker に渡す。表の読み方と隔離の目安は [workflow.md](workflow.md#揺れる実機テスト)（#1279）。
+- 巡回ごとに `npm run known-diffs` を1回実行し、「受け持ちが要る」に出たシナリオの項目に、受け持ちの Issue を用意する（[scenarios.md](scenarios.md#理由の-issue-の開閉を確かめる)、#2026）。
 - 巡回の終わりに着手可能な ready を10件前後そろえる。足りない場合は、族の追跡 Issue や大きな Issue から、1回の worker 起動で完了できる子 Issue を切る（#271）。
 - 同じファイルを編集するだけの理由で依存を足さない。競合は後からマージする側が rebase で解消する。表の形を変えるなど、構造の変更が後続作業の前提になる場合は依存として先に置いてよい。
 
@@ -392,7 +393,17 @@ worker が依存や判断を待つ場合、待つ Issue を本文に `Depends on
 - ロックの PID が自分
 - 実行中の worker・PM の CLI がない。状態ファイルで開始済み・未終了の起動を探し、記録したプロセスグループが残っていれば実行中とみなす。PID の記録がない古い起動は実行中とみなす
 - checkout が base のブランチにいて、追跡中のファイルに未コミットの変更がなく、`origin/<base>` へ fast-forward できる
-- `package-lock.json` が変わっていない（`npm ci` が要る変更は入れ替わらない。管理プログラムは `npm install` / `npm ci` を自動では実行しない）
+
+`package-lock.json` が変わっていても入れ替わる（#2049）。管理プログラムは `npm install` / `npm ci` を自動では実行しないので、入れ替わった後の root の `node_modules` は古いことがある。その場合は端末に知らせる。root の checkout で動くものが `node_modules` に頼るかは次のとおり。
+
+| root で動くもの | `node_modules` |
+| --- | --- |
+| 管理プログラム（`tools/agent-runner.ts`、`tools/agent-runner/`） | 使わない。`node:` の組み込みと相対パスだけを import する |
+| PM 巡回の `npm run decisions`・`npm run blockers`・`npm run flaky` | 使わない（同上） |
+| worker の準備（`tools/agent-runner/prepare.ts`）、`tools/new-worktree.sh` | root のものは使わない。worktree ごとに `npm ci` する。ただし管理プログラムの worktree は root の下にあるため、`npm ci` が済むまでは Node の探索が root の `node_modules` に届く |
+| 変換・試験・対応表の作成など、ほかの `npm run`（所有者の手元の実行と、PM 巡回が調査でまれに使う集計） | 使うものがある。端末に知らせが出ていたら、先に root で `npm ci` を実行する |
+
+上の 2 行は `tools/agent-runner/self-update.test.ts` が守る（npm パッケージの import が入ると落ちる）。パッケージが必要になったら、そのパッケージが変わったときに見送る条件を `checkoutBlockers` に足す。
 
 入れ替わり方は、終了コードで外側に知らせる方式にした。checkout を `git merge --ff-only origin/<base>` で進め、状態ファイルに `selfUpdate`（入れ替え前後のコードのハッシュ）を保存し、ロックを外して終了コード 75 で終わる。監視プロセスは終了コード 75 なら同じ引数で起動し直し、それ以外の終了コードではそのコードで終わる。新しいプロセスは同じ状態ファイルを読むため、claim・起動回数・worktree はそのまま続く。`--once` で入れ替わった場合も、新しいプロセスが `--once` でもう1回巡回する。自分で新しいプロセスを起動して終わる方式は、端末の Ctrl+C や systemd の管理から外れるため採らなかった。
 
@@ -406,7 +417,7 @@ worker が依存や判断を待つ場合、待つ Issue を本文に `Depends on
 | 未コミットの変更がある | `git status` で確かめ、コミットするか `git stash push -m <名前>` で退避する |
 | fast-forward できない・失敗した | `git log --oneline origin/<base>..HEAD` で base にない commit を確かめ、別ブランチへ移してから `git reset --hard origin/<base>` |
 | ロックの持ち主が自分ではない | `.git/agent-runner/lock` の PID を確かめ、別の管理プログラムを止める |
-| `package-lock.json` が変わった | 管理プログラムを止め（Ctrl+C）、`git pull --ff-only && npm ci` の後、`npm run agents` で起動し直す |
+| `package-lock.json` が変わった（#2049 より前の管理プログラムだけが出す） | 管理プログラムを止め（Ctrl+C）、`git pull --ff-only && npm ci` の後、`npm run agents` で起動し直す |
 | `selfUpdate` が `false`・監視プロセスなしで起動 | 管理プログラムを止め、`git pull --ff-only` の後、`npm run agents` で起動し直す |
 | CLI が実行中 | 操作は不要。終了後の巡回で入れ替わる |
 

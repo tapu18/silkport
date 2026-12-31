@@ -103,7 +103,7 @@ export { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey, po
 export { filledMap, mapIdKey, mapLook, mapNumber } from "./features/item/map.ts";
 export { componentBlocks, componentStackSpec, isItemLoss, losesItemEffect, lossWarnings, nbtItemBlocks, prepareItemBlocks, stackSpec, type Losses, type StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
-export { itemComponentsProperty, joinLore, savedLoreLine, splitLore, type RawLore } from "./features/item/lore-data.ts";
+export { apartKey, itemComponentsProperty, joinLore, savedLoreLine, splitLore, type RawLore } from "./features/item/lore-data.ts";
 export { VANILLA_ITEM_KEYS } from "./command/legacy-item-keys.ts";
 export { parseJsonText } from "./features/item/name.ts";
 

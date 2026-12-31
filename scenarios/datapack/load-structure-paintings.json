@@ -193,6 +193,6 @@
     ]
   },
   "knownDiffs": {
-    "scores.t.#a.inv2": "BE の絵画は体力を持たず、ランタイムは Invulnerable を読み書きしない。書く命令は失敗し、関数の後続の行は続く（#a.after）。#1181"
+    "scores.t.#a.inv2": "BE の絵画は体力を持たず、ランタイムは Invulnerable を読み書きしない。書く命令は失敗し、関数の後続の行は続く（#a.after）。#1181。恒久の差：docs/compatibility/entities.md の `Invulnerable`"
   }
 }
