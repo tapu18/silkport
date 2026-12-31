@@ -55,6 +55,25 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
   - 例は `tier3/legacy-item-key`（旧形式のアイテムと有効パックのブロック）と `convert/renamed-block-1-20-4`
 - `knownDiffs`：調査済みの差分と理由。ここにない差分はテストの失敗になる。差分がなくなったら消す（残っていると失敗になる）。理由には受け持ちの Issue 番号を添える。storage の入れ子の compound は、その下のキー（`storage.probe:result.values.align_xyz`）を書くとキーごとに分けて比べ、書いていないキーの差分は失敗のまま残る（#584）。
 
+### 書き直しの検証用のシナリオ
+
+Tier3 の検証のコマンド（`npm run verify:rewrite`、#978、[設計 5.12](design.md#512-tier3-の書き直し)）に渡すシナリオは、同じ形式に `world` を足し、仕掛けの本文を書かない。作品の断片を含むので、リポジトリの外に置く。
+
+```json
+"world": {
+  "functions": ["t3:show"],
+  "definitions": ["data/t3/predicate/ready.json"],
+  "chains": [{ "dimension": "minecraft:overworld", "head": [1040, 65, -312], "at": [6, -58, 2] }],
+  "positions": [{ "from": [1044, 70, -312], "to": [8, -56, 4] }]
+}
+```
+
+- 書き直しの対象の関数・チェーン・定義は、`rewrites.json` の `target` から自動で入る。`functions`・`definitions`・`chains` には、ほかに要るものを書く。`definitions` に書けるのは `recipe`・`advancement`・`predicate`・`loot_table`（旧版では複数形）。タグなどは `datapack` に書く
+- チェーンはオーバーワールドの `at` に、元の並び・種類・向き・条件付き・常時実行のまま、`actions` より先に置く。`at` を省くと元の座標に置く。`dimension` を省くとオーバーワールドから探す
+- `positions` は、元と書き直しの本文にある `from` の座標を `to` に置き換える。3つの整数が並んだ形だけが対象で、小数や相対座標は変えない
+- `datapack.functions` には、ワールドにも書き直しにもない補助の関数だけを書ける
+- `play` と `requiredObservations` が必要。`java`・`bedrock`・`bedrockRewrite`・`bedrockPending`・`bedrockRuntime`・`knownDiffs` は書けない
+
 ### データパックと BE 未実行
 
 ```json
