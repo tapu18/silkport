@@ -5,7 +5,7 @@
 根拠：
 
 - **Java と BDS の照合**：シナリオ [`datapack/noai-held`](../../../scenarios/datapack/noai-held.json) と [Java の記録](../../../scenarios/datapack/noai-held.java.json)
-- **種類ごと**：[`no-ai-held.servers.test.ts`](../../../packages/runtime-host/src/no-ai-held.servers.test.ts)（製品のランタイムで 22 種類、保存個体と召喚）
+- **種類ごと**：[`no-ai-held.servers.test.ts`](../../../packages/runtime-host/src/no-ai-held.servers.test.ts)（製品のランタイムで、当時 22 種類、保存個体と召喚。#2041 から 34 種類）
 - **一時プローブ**：手段を比べた表。プローブはコミットしていない（方法と結果は下）
 
 ## Java の `NoAI`
@@ -42,11 +42,11 @@
 
 - **戻すのは、動いていない tick でも要る。** 位置が違うときだけ `teleport` すると、スライム 0.42・マグマキューブ 0.52・ウサギ 0.15 ブロックの跳ねが 1 tick 見えた。毎 tick 戻すと 0 だった
 - **成分グループのイベントは使えない。** 固定版 BDS の定義（`entities.brarchive`）で読める種類には、行動をまとめて外すイベントがない。`piglin`・`goat`・`frog`・`bee`・`allay` は定義が入っていない
-- **猫も、獲物が近いと動く。** 速さを 0 にした猫（#1295 の反映対象）が、ウサギの近くで 300 tick に 2.75 ブロック動いた回が 1 回あった（別の 1 回は 0.006）。#2041 で扱う
+- **猫も、獲物が近いと動く。** 速さを 0 にした猫（#1295 の反映対象）が、ウサギの近くで 300 tick に 2.75 ブロック動いた回が 1 回あった（別の 1 回は 0.006）。#2041 で、#1295 の種類も毎 tick 戻すようにした（[実測](2041-noai-prey.md)）
 
 ## ランタイムの手段
 
-`allay`・`bat`・`bee`・`blaze`・`camel`・`evoker`・`frog`・`ghast`・`goat`・`guardian`・`iron_golem`・`llama`・`magma_cube`・`panda`・`rabbit`・`shulker`・`skeleton`・`slime`・`vindicator`・`wandering_trader`・`witch`・`zombie`（core の `isHeldType`）で反映し、警告を出さない。
+`allay`・`bat`・`bee`・`blaze`・`camel`・`evoker`・`frog`・`ghast`・`goat`・`guardian`・`iron_golem`・`llama`・`magma_cube`・`panda`・`rabbit`・`shulker`・`skeleton`・`slime`・`vindicator`・`wandering_trader`・`witch`・`zombie` で反映し、警告を出さない。#2041 からは、#1295 の種類も同じ手段で止める。
 
 1. 速さを 0 にする（#1295 と同じ）
 2. 毎 tick、コマンドの前に、覚えた位置へ戻す。位置は動的プロパティにも残す。ランタイムのコマンドで動いたら、その先を新しい位置にする。乗っている間は戻さない

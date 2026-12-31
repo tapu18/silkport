@@ -602,7 +602,7 @@ function checkExecuteStep(kind: string, nodes: ParsedNode[], ed: Editor): void {
       if (first?.value?.kind === "resource" && !hasBedrockDimension(first.value.id)) ed.unsupported(`カスタムディメンション ${first.value.id} は BE にない`);
       return;
     case "positioned":
-      if (first?.kind === "literal" && first.name === "over") ed.unsupported("execute positioned over は BE にない");
+      if (first?.kind === "literal" && first.name === "over") ed.unsupported("execute positioned over は BE にないため、ランタイムが必要");
       return;
     case "if":
     case "unless": {

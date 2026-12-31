@@ -126,7 +126,6 @@ it.skipIf(!existsSync(commandsJson))("breaks unsupported reasons down by grammar
 it.skipIf(!existsSync(commandsJson))("uses runtime context selectors while allowing native terminal selectors and rejects missing host readers", () => {
   const {base: context} = fixture();
   const cases = [
-    ["execute positioned over world_surface run return 1", "blockRead"],
     ["execute as @e[sort=sideways] run return 1", "selector"],
     ["function confidential:secret with entity @s", "entityNbt"],
     ["function confidential:secret with entity @s Brain", "entityNbt"],
@@ -137,6 +136,7 @@ it.skipIf(!existsSync(commandsJson))("uses runtime context selectors while allow
   for (const [source, reason] of cases) expect(runtimeCommandCoverage(source, context), source).toEqual({handled: false, reason});
   expect(runtimeCommandCoverage("execute as @e[level=1,y_rotation=170..-170,type=#minecraft:skeletons] run return 1", context)).toEqual({handled: true, route: "core"});
   expect(runtimeCommandCoverage("function confidential:secret with entity @s data.quest", context)).toEqual({handled: true, route: "core"});
+  expect(runtimeCommandCoverage("execute positioned over world_surface run return 1", context)).toEqual({handled: true, route: "core"});
   expect(runtimeCommandCoverage("execute if loaded ~ ~ ~ run return 1", context)).toEqual({handled: true, route: "core"});
   expect(runtimeCommandCoverage("execute if biome ~ ~ ~ minecraft:plains run return 1", context)).toEqual({handled: true, route: "core"});
   expect(runtimeCommandCoverage("execute if blocks ~ ~ ~ ~ ~ ~ ~ ~ ~ all", context)).toEqual({handled: true, route: "core"});
