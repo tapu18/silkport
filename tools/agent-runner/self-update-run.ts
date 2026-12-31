@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { command } from './process.ts';
-import { checkoutBlockers, codeWarning, formatSteps, recoverySteps, runningClis, SUPERVISED_ENV } from './self-update.ts';
+import { checkoutBlockers, codeWarning, formatSteps, lockChanged, recoverySteps, runningClis, SUPERVISED_ENV } from './self-update.ts';
 import type { Context } from './context.ts';
 import type { GitHub } from './github.ts';
 import type { Store } from './state.ts';
@@ -28,6 +28,7 @@ export function createSelfUpdate(context: Context, { git }: GitHub, { state, sav
     blocked.push(...await checkoutBlockers(git, config.base));
     if (!blocked.length) {
       try {
+        const staleModules = await lockChanged(git, config.base);
         await git(['merge', '--ff-only', `origin/${config.base}`]);
         // Once HEAD moved, the code on disk is no longer what runs: restart even if origin moved again meanwhile.
         const now = await codeAt('HEAD', context);
@@ -37,6 +38,7 @@ export function createSelfUpdate(context: Context, { git }: GitHub, { state, sav
           delete state.codeWarning;
           await save();
           log(`管理プログラムのコードを origin/${config.base} に進めました。新しいコードで起動し直すため終了します`);
+          if (staleModules) log('package-lock.json も変わりました。管理プログラムの動作には影響しませんが、root の checkout で変換や試験を実行する前に npm ci が要ります');
           return 'restart';
         }
       } catch (error) { blocked.push(`fast-forward に失敗: ${String(error).split('\n')[0]}`); }
