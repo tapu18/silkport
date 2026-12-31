@@ -81,7 +81,6 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
     const ctx = context();
     for (const [source, expected] of [
       ["random value 1..3 a:b", "native"],
-      ["damage @s 1 a:b", "damageType"],
       ["execute summon illusioner run say x", "summonType"],
       ["execute in a:b run say x", "dimension"], ["team add a", "native"],
     ] as const) {
@@ -121,9 +120,9 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
     }
   });
 
-  it("runs Java's own damage types in the runtime (#962)", () => {
+  it("runs Java's own damage types and those of data packs in the runtime (#962, #1207)", () => {
     const ctx = context();
-    for (const source of ["damage @s 0.5", "damage @s 4.5 minecraft:out_of_world", "damage @e[tag=a,limit=1] 1 explosion at ~ ~ ~", "damage @s 6 arrow by @n[type=arrow] from @p", "execute as @a run damage @s 2 lava"]) {
+    for (const source of ["damage @s 0.5", "damage @s 4.5 minecraft:out_of_world", "damage @e[tag=a,limit=1] 1 explosion at ~ ~ ~", "damage @s 6 arrow by @n[type=arrow] from @p", "execute as @a run damage @s 2 lava", "damage @s 1 a:b"]) {
       expect(reason(source, ctx), source).toBe("core");
     }
   });

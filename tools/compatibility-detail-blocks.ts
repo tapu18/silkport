@@ -363,8 +363,8 @@ function triggerBlocks(context: RewriteContext, registries: Registries): Record<
   const notes: Record<typeof runtimeTriggers[number], string> = {
     tick: "—", location: "20 tick ごとの検査。何 tick 目に検査するかは Java と比べていない", using_item: "使い始めた次の tick から評価する。弓の使用は実測できていない",
     inventory_changed: "装備だけの変更では達成しない。位置などのプレイヤー条件は、変更の後で処理するときに調べる", consume_item: "バニラで食べられる・飲めるアイテムだけ。`consumable` を付けたアイテムは達成しない",
-    player_interacted_with_entity: "実クライアントの右クリックでの確認は未実施（#421）", player_hurt_entity: "ダメージの条件（`damage`）は未対応",
-    player_killed_entity: "`killing_blow` は `source_entity`・`direct_entity` だけ。火の玉・ウィザーの頭蓋による撃破は比べていない", entity_hurt_player: "`damage` は攻撃者の条件だけ。ダメージの量・種類のタグは未対応",
+    player_interacted_with_entity: "実クライアントの右クリックでの確認は未実施（#421）", player_hurt_entity: "`damage` は攻撃者・`dealt`・`type.tags` だけ。種類と量は `damage` コマンドで確かめた。ゲーム自身が与えるダメージでは近似（#2035）",
+    player_killed_entity: "`killing_blow` は `source_entity`・`direct_entity`・`tags` だけ。火の玉・ウィザーの頭蓋による撃破は比べていない", entity_hurt_player: "`damage` は攻撃者・`dealt`・`type.tags` だけ。種類と量は `damage` コマンドで確かめた。ゲーム自身が与えるダメージでは近似（#2035）",
     used_totem: "両手に持つと、Java は利き手、BE はオフハンドのトーテムを使う", item_durability_changed: "利き手の道具を自分の操作で使ったときだけ。防具とオフハンドの消耗では達成しない",
     item_used_on_block: "`location` は `match_tool` と、対応する `predicate` の条件だけ。クリエイティブで素手でも反応するブロックに使うと `default_block_use` になる", default_block_use: "`location` は対応する `predicate` の条件だけ。素手の操作は実測できていない",
     any_block_use: "`item_used_on_block` と `default_block_use` のどちらかに当たる操作。Java の記録とは比べていない",
@@ -392,14 +392,14 @@ function packDirectories({ context, reports, java }: DetailInput): string {
     const write = (path: string, content: string | Uint8Array) => { const file = join(world, path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, content); };
     write("level.dat", gzipSync(writeNbt({ name: "", tag: nbt.compound({ Data: nbt.compound({ DataVersion: nbt.int(java.dataVersion), DataPacks: nbt.compound({ Enabled: nbt.list("string", [nbt.string("file/probe")]), Disabled: nbt.list("string", []) }) }) }) }, "java")));
     write("datapacks/probe/pack.mcmeta", JSON.stringify({ pack: { description: "", min_format: 1, max_format: 9999 } }));
-    const files: Record<string, string> = { function: "say a", advancement: JSON.stringify({ criteria: { a: { trigger: "minecraft:impossible" } } }), recipe: JSON.stringify({ type: "minecraft:crafting_shapeless", ingredients: ["minecraft:dirt", "minecraft:feather"], result: { id: "minecraft:diamond" } }), predicate: JSON.stringify({ type: "minecraft:random_chance", chance: 1 }) };
+    const files: Record<string, string> = { function: "say a", advancement: JSON.stringify({ criteria: { a: { trigger: "minecraft:impossible" } } }), recipe: JSON.stringify({ type: "minecraft:crafting_shapeless", ingredients: ["minecraft:dirt", "minecraft:feather"], result: { id: "minecraft:diamond" } }), damage_type: JSON.stringify({ message_id: "a", scaling: "never", exhaustion: 0 }), predicate: JSON.stringify({ type: "minecraft:random_chance", chance: 1 }) };
     for (const name of elements) write(`datapacks/probe/data/probe/${name}/a.${name === "function" ? "mcfunction" : name === "structure" ? "nbt" : "json"}`, files[name] ?? "{}");
     const { report } = collectDatapacks(world, { mappings: context.mappings, blocksJson: join(reports, "blocks.json") });
     // Without npm run setup:grammars the pack's contents are not read, but the omitted directories are the same.
-    if (report.diagnostics.some(one => one.reason !== "unavailable")) throw new Error(`The probe pack is not read cleanly: ${JSON.stringify(report.diagnostics)}`);
+    if (report.diagnostics.some(one => !["unavailable", "damage type approximated"].includes(one.reason))) throw new Error(`The probe pack is not read cleanly: ${JSON.stringify(report.diagnostics)}`);
     // Nested directories are reported by their first segment.
     const omitted = new Set(report.omitted), read = elements.filter(name => !omitted.has(name.split("/")[0]!));
-    return `- 変換する：${list(read)}、タグは \`tags/function\`・\`tags/entity_type\`\n- 変換しない（警告 \`DP_OMITTED\`）：${list(elements.filter(name => !read.includes(name)))}、上記以外のタグ`;
+    return `- 変換する：${list(read)}、タグは \`tags/function\`・\`tags/entity_type\`・\`tags/damage_type\`\n- 変換しない（警告 \`DP_OMITTED\`）：${list(elements.filter(name => !read.includes(name)))}、上記以外のタグ`;
   } finally { rmSync(world, { recursive: true, force: true }); }
 }
 

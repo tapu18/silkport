@@ -15,9 +15,7 @@ const key = (name: string) => "minecraft:" + name;
 const namespaced = (id: string) => id.includes(":") ? id : key(id);
 const field = (tag: NbtTag | undefined, name: string) => tag?.type === "compound" ? tag.value.get(name) : undefined;
 const numeric = (tag: NbtTag | undefined) => typeof tag?.value === "number" ? tag.value : undefined;
-/** Names that only items have, unlike those of `currentId`. */
-const renamedItems = new Map([[key("scute"), key("turtle_scute")]]);
-const itemId = (id: string) => { const name = currentId(namespaced(id), sourceVersion); return renamedItems.get(name) ?? name; };
+const itemId = (id: string) => currentId(namespaced(id), sourceVersion);
 
 const bookKeys = new Set(["pages", "title", "author", "generation", "resolved", "filtered_pages", "filtered_title"]);
 const potionKeys = new Set(["Potion", "CustomPotionColor", "custom_potion_effects"]);

@@ -1,5 +1,6 @@
 import type { Predicate } from "./predicates.ts";
 import type { AdvancementDefinition } from "../features/advancement/state.ts";
+import type { DamageType } from "../features/damage/types.ts";
 import type { LootTable } from "../features/loot/table.ts";
 import type { RuntimeState } from "./command.ts";
 import type { LineJumps } from "./function-table.ts";
@@ -7,8 +8,9 @@ import type { LineJumps } from "./function-table.ts";
 type Pack = { functions: Record<string, string[]>; /** File lines of functions with blank, comment or joined lines (#905). */ functionLines?: Record<string, LineJumps>; tags: Record<string, unknown>; advancements?: Record<string, AdvancementDefinition>; predicates?: Record<string, Predicate>; lootTables?: Record<string, LootTable> };
 export type RegistryTagData = { tags: Record<string, string[]>; aliases?: Record<string, string[]> };
 /** `block` has only the tags that the world's block conditions name (#1275). */
-export type RegistryTags = { entity_type?: RegistryTagData; block?: Pick<RegistryTagData, "tags"> };
-export type Datapacks = { schemaVersion: 1; packs: Pack[]; registryTags?: RegistryTags; /** Functions whose body is a Bedrock implementation instead of Java lines (#1152). */ bedrock?: string[] };
+/** `damage_type` has only the tags that advancements name (#1207). */
+export type RegistryTags = { damage_type?: Pick<RegistryTagData, "tags">; entity_type?: RegistryTagData; block?: Pick<RegistryTagData, "tags"> };
+export type Datapacks = { schemaVersion: 1; packs: Pack[]; registryTags?: RegistryTags; /** Damage types that the packs define or change (#1207). */ damageTypes?: Record<string, DamageType>; /** Functions whose body is a Bedrock implementation instead of Java lines (#1152). */ bedrock?: string[] };
 export type EntityTypeTags = {
   tags: ReadonlyMap<string, ReadonlySet<string>>;
   aliases: ReadonlyMap<string, readonly string[]>;
@@ -28,6 +30,10 @@ export function loadDatapacks(state: RuntimeState, data: Datapacks): { skippedTa
   state.predicates.entityTypeTags = state.entityTypeTags;
   state.blockTags.clear();
   for (const [id, members] of Object.entries(data.registryTags?.block?.tags ?? {})) state.blockTags.set(id, members);
+  state.damageTypes.clear();
+  for (const [id, type] of Object.entries(data.damageTypes ?? {})) state.damageTypes.set(id, type);
+  state.damageTags.clear();
+  for (const [id, members] of Object.entries(data.registryTags?.damage_type?.tags ?? {})) state.damageTags.set(id, new Set(members));
   state.predicates.definitions.clear();
   state.lootTables.clear();
   state.bedrockFunctions.clear();

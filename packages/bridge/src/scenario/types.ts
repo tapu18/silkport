@@ -40,7 +40,7 @@ export type Action =
    */
   | { interact: { player: string; tag: string } }
   /**
-   * 試験プレイヤーが、ブロックの位置にある薄いもの（額縁など）を今の手持ちで右クリックする（play 専用、#1222）。face はその表の向き。
+   * 試験プレイヤーが、ブロックの位置にある薄いもの（額縁、ボタンなど）を今の手持ちで右クリックする（play 専用、#1222）。face はその表の向き。
    * Java は支えの面のすぐ手前を見て use once、BE は SimulatedPlayer.useItemInSlotOnBlock。届く距離へは先に play の run で動かしておく
    */
   | { useOn: { player: string; block: Vec3; face: Face } }
@@ -97,6 +97,9 @@ export interface ScenarioDatapack {
   functionTags?: Record<string, { values: (string | { id: string; required?: boolean })[]; replace?: boolean }>;
   entityTypeTags?: ScenarioDatapack["functionTags"];
   blockTags?: ScenarioDatapack["functionTags"];
+  /** 名前空間:パス → ダメージ種別の JSON。Java は起動時にだけ読むので、起動前に置く（#1207） */
+  damageTypes?: Record<string, unknown>;
+  damageTypeTags?: ScenarioDatapack["functionTags"];
 }
 
 /** 作品の版と、その版のサーバーで有効にするパック（#1448） */

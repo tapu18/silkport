@@ -9,6 +9,7 @@ import { mapSelectorNbt, normalizeArguments } from "./normalize-arguments.ts";
 import type { CommandNormalization } from "./normalize-command.ts";
 import type { CommandIR, ParsedNode } from "./parser.ts";
 import { CommandSyntaxError, StringReader } from "./reader.ts";
+import { idRenamer } from "./renamed-nbt.ts";
 import { parseSnbt } from "./snbt.ts";
 import { mapTextPaths } from "./text-nbt-paths.ts";
 
@@ -585,8 +586,13 @@ function normalizeAttribute(ir: CommandIR): CommandIR {
   return { ...ir, command: { ...command, nodes, ...(command.run ? { run: normalizeAttribute(command.run) } : {}) } };
 }
 
+/** The item `scute` became `turtle_scute` (#1461). */
+const names = idRenamer("1.20.5");
+
 /** Java 1.20.4 → 1.20.5. 元のコマンド文字列と診断位置を保持する。 */
 export function normalize1_20_5ItemsAndText(ir: CommandIR): CommandNormalization {
-  const summoned = normalizeSummonedItem(normalizeAttribute(ir));
+  const renamed = names.command(normalizeAttribute(ir));
+  if (!renamed.ok) return renamed;
+  const summoned = normalizeSummonedItem(renamed.ir);
   return summoned.ok ? normalizeArguments(summoned.ir, normalizeValue) : summoned;
 }

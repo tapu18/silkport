@@ -166,6 +166,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/command/normalize-summoned-attributes.ts",
   "packages/core/src/command/reader.ts",
   "packages/core/src/command/renamed-ids.ts",
+  "packages/core/src/command/renamed-nbt.ts",
   "packages/core/src/command/snbt.ts",
   "packages/core/src/command/text-nbt-paths.ts",
   "packages/core/src/command/text-values.ts",

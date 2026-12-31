@@ -97,7 +97,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `gamerule`・`forceload` | 一部対応 | BE に相当するルールを変更・照会できる（`locator_bar` の照会を除く）。相当するルールがなく影響の小さい設定は成功だけさせる。`forceload` は相対座標も使え、Java の上限の 256 チャンクまで、合計で最大 10 領域（100 チャンク以上は最大 3 領域に分ける）。`query` は未対応 | 段階2 [#1017] | [判定](compatibility-ledger.md#ゲームルールの判定318)、[`forceload`](findings/05-コマンドの意味の違い/684-forceload-relative.md) |
 | `attribute` | 一部対応 | 全部の形と 40 属性の成否・結果値・保存は動く。最大体力・移動速度・攻撃力・防具・落下ダメージなど 9 属性はゲームの動きにも反映する（届く距離は短くする方、安全な落下距離は長くする方だけ）。残り 31 属性は値だけを保持し、レポートに出る。召喚・保存エンティティの `attributes` も同じ状態に渡す | 段階2 [#1205] | [成否・結果値・反映](findings/05-コマンドの意味の違い/961-attribute.md)、[召喚・保存データ](findings/05-コマンドの意味の違い/1206-attribute-nbt.md) |
 | `experience`・`xp` | 一部対応 | `add`・`set`・`query` と負の points は、Java の float の進捗まで含めて Java と同じ値・結果になる。BE は 24791 レベルまでしか持てず、超える行は失敗する。全部のブロックを BE で実行できるチェーンの `add` は BE の `xp` のままで、レベルの増減でレベル内のポイントが四捨五入になる | — | [Java と BE の値](findings/05-コマンドの意味の違い/550-experience.md) |
-| `damage` | 一部対応 | 標準の 51 種の成否・量・無敵時間・難易度の補正・ノックバックは Java と同じ。`generic` など 5 種は死亡メッセージが変わる。データパック独自の種別は行が失敗する | 段階2 [#1207] | [種別と原因の対応・残る差](findings/05-コマンドの意味の違い/962-damage.md) |
+| `damage` | 一部対応 | 標準の 51 種の成否・量・無敵時間・難易度の補正・ノックバックは Java と同じ。`generic` など 5 種は死亡メッセージが変わる。データパックの種別は、性質（`scaling` とタグ）の近い原因で与える。死亡メッセージ・被弾の音は引き継がない。無敵時間中の追撃は防具の計算が少し違う | 横断 [#2034] | [種別と原因の対応・残る差](findings/05-コマンドの意味の違い/962-damage.md)、[データパックの種別](findings/05-コマンドの意味の違い/1207-damage-types-of-packs.md) |
 | `random` | 一部対応 | `random value`・`roll`（範囲だけを指定する形）と `random reset *` が動く。値の並びは Java と違う。乱数列の名前・シードを指定した形は失敗し、レポートに出る | — | [範囲・成否・出力](findings/05-コマンドの意味の違い/947-random.md) |
 | `rotate` | 対応済み | 角度・`facing <位置>`・`facing entity` が動く。mob のピッチは保てない。防具立てと marker は保ち、後の `tp` の角度にも従う | 段階2 [#604] | [実測](findings/05-コマンドの意味の違い/948-rotate-and-random-selection.md) |
 | `bossbar` | 一部対応 | 全部の形と `execute store … bossbar` の成否・結果値・保存は Java と同じ。表示は、名前と █ を並べた文字をアクションバーに出す近似。`title … actionbar` の文は、ボスバーの下の行に並べる（#1847） | — | [成否・結果値・保存・表示](findings/05-コマンドの意味の違い/949-bossbar.md) |
@@ -185,7 +185,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1119]: https://github.com/tapu18/silkport/issues/1119
 [#1120]: https://github.com/tapu18/silkport/issues/1120
 [#1205]: https://github.com/tapu18/silkport/issues/1205
-[#1207]: https://github.com/tapu18/silkport/issues/1207
 [#1213]: https://github.com/tapu18/silkport/issues/1213
 [#1940]: https://github.com/tapu18/silkport/issues/1940
 [#1941]: https://github.com/tapu18/silkport/issues/1941
@@ -197,3 +196,4 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1947]: https://github.com/tapu18/silkport/issues/1947
 [#1976]: https://github.com/tapu18/silkport/issues/1976
 [#2024]: https://github.com/tapu18/silkport/issues/2024
+[#2034]: https://github.com/tapu18/silkport/issues/2034

@@ -2,7 +2,7 @@ import { system, world, type Entity, type EntityDamageSource, type ItemStack, ty
 import { achieveAdvancements, itemComponentsProperty, type AdvancementEvent, type EventCriterion, type ExecutionResult, type ItemOperation, type RewardCall, type RuntimeState } from "@je2be/core/host";
 import { attackerOf, carried, credited, creditedPlayer, creditHit, damage, entity, inventoryOf, item, sameStack } from "./advancement-events.ts";
 import { craftingOpen } from "./crafting.ts";
-import { hurtByCommand } from "./damage.ts";
+import { takeCommandHit } from "./damage.ts";
 
 // Java grants an advancement inside the command that achieves it and runs the reward before the next line. Bedrock's
 // after events arrive when all functions of the tick have run, so the effects of the runtime's own commands are read
@@ -42,12 +42,6 @@ export function achievedChange({player, slot, beforeItemStack, itemStack}: Playe
   change.started = true;
   if (sameStack(change.after, itemStack)) changes.splice(at, 1);
   return true;
-}
-
-/** The hit of the running `damage`, seen in the before event. */
-let hit: {victim: Entity; source: EntityDamageSource} | undefined;
-export function noteCommandHit(victim: Entity, source: EntityDamageSource): void {
-  if (hurtByCommand(victim)) hit = {victim, source};
 }
 
 /** Two stacks that differ only in their components count as the same when neither side can tell them apart. */
@@ -130,17 +124,15 @@ export class CommandEvents {
   private hits(run: () => ExecutionResult): ExecutionResult {
     const {triggers} = this.state.advancements;
     if (!triggers.has("player_hurt_entity") && !triggers.has("player_killed_entity") && !triggers.has("entity_hurt_player")) return run();
-    hit = undefined;
-    const result = run(), dealt = hit as {victim: Entity; source: EntityDamageSource} | undefined;
-    hit = undefined;
-    if (!result.success || !dealt?.victim.isValid) return result;
-    const {victim, source} = dealt, attacker = attackerOf(source);
-    current().hits.push(hitKey(victim.id, source));
+    const result = run(), hit = takeCommandHit();
+    if (!result.success || !hit?.victim.isValid) return result;
+    const {victim, source, type, dealt, unseen} = hit, attacker = attackerOf(source), done = damage(source, {type, dealt});
+    if (!unseen) current().hits.push(hitKey(victim.id, source));
     if (isPlayer(attacker)) creditHit(victim, attacker);
     // Java grants a fatal hit's kill before the hit itself (#1134).
-    if (dead(victim)) this.killed(victim, source);
-    if (isPlayer(attacker)) this.achieve({trigger: "player_hurt_entity", player: entity(attacker), entity: entity(victim)});
-    if (isPlayer(victim)) this.achieve({trigger: "entity_hurt_player", player: entity(victim), ...damage(source)});
+    if (dead(victim)) this.killed(victim, source, done);
+    if (isPlayer(attacker)) this.achieve({trigger: "player_hurt_entity", player: entity(attacker), entity: entity(victim), ...done});
+    if (isPlayer(victim)) this.achieve({trigger: "entity_hurt_player", player: entity(victim), ...done});
     return result;
   }
 
@@ -153,9 +145,9 @@ export class CommandEvents {
     for (const victim of victims) if (dead(victim)) this.killed(victim);
     return result;
   }
-  private killed(victim: Entity, source?: EntityDamageSource): void {
+  private killed(victim: Entity, source?: EntityDamageSource, done?: ReturnType<typeof damage>): void {
     current().deaths.add(victim.id);
     const player = creditedPlayer(victim, source && attackerOf(source));
-    if (player && player.id !== victim.id) this.achieve({trigger: "player_killed_entity", player: entity(player), entity: entity(victim), ...(source && damage(source))});
+    if (player && player.id !== victim.id) this.achieve({trigger: "player_killed_entity", player: entity(player), entity: entity(victim), ...done});
   }
 }
