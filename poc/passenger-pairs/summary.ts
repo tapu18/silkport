@@ -38,7 +38,8 @@ export function summarizeBedrock(run: Record<string, Row>): Record<string, strin
       if (settled?.on !== true) return row.added![k] === "no seat" ? "no seat" : `refused (${row.added![k]})`;
       if (!kept.every(look => look?.on === true)) return "leaves";
       const lower = pair.stack && k > 0;
-      const later = see(row.killedLater), stand = rider !== "shulker" && !["bat", "cod"].includes(pair.vehicle);
+      // Where riders leave a corpse varies: mostly at its feet, now and then at the height of the seat.
+      const later = see(row.killedLater), stand = rider !== "shulker" && !mobs.includes(pair.vehicle);
       return [`height ${height(settled.at)}`, beside(settled.at) && `beside ${beside(settled.at)}`,
         !lower && (Math.abs(see(row.moved)!.at[1] - settled.at[1]) < 0.01 ? "tp at once" : Math.abs(see(row.movedNext)!.at[1] - settled.at[1]) < 0.01 ? "tp a tick late" : "tp later"),
         !lower && (see(row.movedLater)!.yaw === 90 ? "turns with tp" : "does not turn with tp"),

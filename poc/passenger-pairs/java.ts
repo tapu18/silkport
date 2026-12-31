@@ -68,6 +68,8 @@ export async function runJava(): Promise<Record<string, JavaRow>> {
     await step(phases.later); await note("moved_later");
     java = await java.restart();
     await java.exec("tick freeze");
+    // A loaded shulker is in the middle of a block until its first tick, which may or may not have passed.
+    await step(1);
     await note("restarted");
     await run("kill");
     await step(1); await note("killed_next");
