@@ -3,8 +3,8 @@ import { deserializeStorage, readBossbarNbt, RESTORE_AREA_SIDE, RuntimeState } f
 import { restoreOrInitialize } from "./persistence.ts";
 import { restoreEntities } from "./restore.ts";
 import { projectAllScores } from "./holders.ts";
-import { chunkCount } from "./restore-batches.ts";
-import { forgetReleasedAreas, loadTickingArea } from "./ticking-area.ts";
+import { missingSavedForceload, readSavedForceload, restoreSavedForceload } from "./saved-forceload.ts";
+import { forgetReleasedAreas } from "./ticking-area.ts";
 import type { ObjectiveData, PlacedEntity, SavedForceloadArea } from "@je2be/core/host";
 
 export const INIT_PROPERTY = "je2be:initialized";
@@ -25,20 +25,21 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
     return initial;
   });
   projectAllScores(state);
+  readSavedForceload(savedForceload);
   if (world.getDynamicProperty(INIT_PROPERTY)) {
-    if (savedForceload.length) await restoreSavedForceload(savedForceload);
+    await restoreSavedForceload();
     return state;
   }
   const count = objectives.reduce((total, [, scores]) => total + scores.length, 0);
   // Before the entities, so that their chunks are not released and loaded again (#1604).
-  await restoreSavedForceload(savedForceload, RESTORE_AREA_SIDE ** 2);
+  await restoreSavedForceload(RESTORE_AREA_SIDE ** 2);
   const {failures, pending, missing, loaded, elapsedMs} = await restoreEntities(entities);
   if (pending === 0) {
     world.setDynamicProperty(INIT_PROPERTY, true);
-    if (savedForceload.some((_, index) => !world.tickingAreaManager.hasTickingArea(forceloadId(index)))) {
+    if (missingSavedForceload()) {
       // Let BDS release the temporary entity area before allocating the areas that left it no room.
       await system.waitTicks(1);
-      await restoreSavedForceload(savedForceload);
+      await restoreSavedForceload();
     }
   }
   forgetReleasedAreas();
@@ -48,25 +49,4 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
   if (pending) console.warn(`[je2be] starting without ${missing} of ${entities.length} entities: ${pending} areas did not load; ` +
     "reopen the world to place them");
   return state;
-}
-
-const forceloadId = (index: number) => `je2be_saved_forceload_${index}`;
-
-/** Skips the areas that would leave fewer than `reserve` chunks for the restore of entities. */
-async function restoreSavedForceload(areas: SavedForceloadArea[], reserve = 0): Promise<void> {
-  // Script API areas are scoped to this pack and disappear when the world closes.
-  for (const [index, area] of areas.entries()) {
-    const id = forceloadId(index);
-    try {
-      const manager = world.tickingAreaManager;
-      if (manager.hasTickingArea(id)) continue;
-      if (reserve && manager.chunkCount + chunkCount(area) + reserve > manager.maxChunkCount) continue;
-      const dimension = world.getDimension(area.dimension);
-      const from = {x: area.min.x * 16, y: 0, z: area.min.z * 16};
-      const to = {x: area.max.x * 16, y: 0, z: area.max.z * 16};
-      await loadTickingArea(id, {dimension, from, to});
-    } catch (error) {
-      console.warn(`[je2be] saved forceload area deferred until next world load ${JSON.stringify(area)}: ${error}`);
-    }
-  }
 }
