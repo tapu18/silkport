@@ -67,7 +67,6 @@ describe("macroLineRejection (#808)", () => {
     ["$return run data modify entity @s HandItems[$(i)] set value {}", "entityNbt", "HandItems"],
     ["$data get block $(x) $(y) $(z)", "blockNbt", "unsupported block NBT: reading the whole"],
     ["$team add $(t)", "native", "team の実行時書き換えは未対応"],
-    ['$tellraw @a {text:"$(v)",click_event:{action:"run_command",command:"say a"}}', "native", "クリック付き tellraw"],
   ])("reports %s", (source, kind, error) => {
     expect(reject(source)).toEqual({kind, error: expect.stringContaining(error)});
   });
@@ -84,6 +83,8 @@ describe("macroLineRejection (#808)", () => {
     "$summon pig ~ ~ ~ $(nbt)", "$summon pig ~ ~ ~ {Tags:$(tags),Rotation:[$(yaw)f,0f]}", "$summon block_display ~ ~ ~ {transformation:$(m)}",
     // Delegated as the text with its values filled in (#942).
     '$tellraw @a {text:"$(v)"}', '$tellraw @a "$(v)"', "$tellraw $(who) $(text)", '$tellraw @a [{text:"a",color:"$(color)"},$(part)]',
+    // Shown with a form, whose unsupported commands `prepareMacroClickText` reports (#1116).
+    '$tellraw @a {text:"$(v)",click_event:{action:"run_command",command:"say a"}}',
     '$tellraw @a {score:{name:"$(holder)",objective:"$(objective)"}}', '$execute as @a run tellraw @s {text:"$(v)"}',
     '$title @a title "$(v)"', '$title @a subtitle {text:"$(v)",color:"red"}', '$title $(who) actionbar [{text:"a"},{text:"$(v)"}]', "$title @a times $(in) $(stay) $(out)",
   ])("stays silent when some value runs: %s", source => {

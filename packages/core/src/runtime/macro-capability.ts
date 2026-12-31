@@ -39,7 +39,8 @@ const key = (name: string): NbtPathNode => ({kind: "key", key: name});
 /** Paths that some NBT operation supports: an entity vector component to read and store, a removable entity field, and an item count in a container. */
 const supportedPaths: NbtPathNode[][] = [[key("Pos"), {kind: "index", index: 0}], [key("CustomName")], [key("Items"), {kind: "index", index: 0}, key("count")]];
 
-function read(argument: MacroArgument, sample: string, template: MacroTemplate): ArgumentValue | undefined {
+/** The argument with `sample` in every hole. Undefined when it does not read as the argument. */
+export function readMacroSample(argument: MacroArgument, sample: string, template: MacroTemplate): ArgumentValue | undefined {
   const reader = new StringReader(argument.parts.map(part => typeof part === "string" ? part : sample).join(""));
   try {
     const value = ARGUMENT_PARSERS[argument.parser]!(reader, argument.properties, {...template, macroSample: true});
@@ -53,7 +54,7 @@ function read(argument: MacroArgument, sample: string, template: MacroTemplate):
 /** The argument read with the first pair of samples that it accepts. */
 function readPair(argument: MacroArgument, template: MacroTemplate): [ArgumentValue, ArgumentValue] | [] {
   for (const [first, second] of pairs) {
-    const a = read(argument, first, template), b = read(argument, second, template);
+    const a = readMacroSample(argument, first, template), b = readMacroSample(argument, second, template);
     if (a && b) return [a, b];
   }
   return [];
@@ -119,7 +120,7 @@ function standIns(argument: MacroArgument, template: MacroTemplate, compounds: C
   if (argument.parser === "minecraft:entity" && whole) return [self];
   if (argument.parser === "minecraft:nbt_path" && whole) return supportedPaths.map(path => ({kind: "nbtPath", path}));
   if (argument.parser === "minecraft:component" || argument.parser === "minecraft:message") {
-    const values = textSamples.flatMap(sample => read(argument, sample, template) ?? []);
+    const values = textSamples.flatMap(sample => readMacroSample(argument, sample, template) ?? []);
     return values.length ? values : undefined;
   }
   const [a, b] = readPair(argument, template);

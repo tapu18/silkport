@@ -1,6 +1,6 @@
 import {
   packTypeOf,
-  boatSelectorWarnings, blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, placesLecterns, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
+  boatSelectorWarnings, blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, placesLecterns, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareMacroClickText, storedClickProblems, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
   type ArgumentValue, type CommandIR,
 } from "@je2be/core";
 import type { FunctionCall, NativeLine, PackReader } from "./datapack-collection.ts";
@@ -138,19 +138,20 @@ function judgeMacroLine(reader: PackReader, ir: CommandIR, blocks: ReturnType<ty
   if (click) {
     // Holes elsewhere in the line, such as in an execute condition, leave the choices fixed (#910).
     const filled = ir.macro?.arguments.some(argument => argument.start === text?.text.start);
-    const problems = filled ? ["クリック付きの文にマクロの値が入るため、選択肢を変換時に固定できない"] : nativeContext ? prepareClickText(ir, nativeContext) : [];
+    const problems = nativeContext ? (filled ? prepareMacroClickText : prepareClickText)(ir, nativeContext) : [];
     for (const error of problems) diagnostics.push({...site, reason: "click event unsupported", error});
   }
   if (rejection && !(click && rejection.kind === "native")) diagnostics.push({...site, reason: macroRejectionReasons[rejection.kind], error: rejection.error});
   else if (!rejection) for (const error of macroLineWarnings(ir)) {
     diagnostics.push({...site, reason: approximationReason(terminal, error), error});
   }
-  if (!rejection) diagnoseItemWrites(ir, site, diagnostics);
+  if (!rejection) diagnoseWrites(ir, site, diagnostics);
   if (!rejection && packTypeOf(terminalOf(ir), ir.macro)) reader.collection.damageSites.push({...site, ir: terminalOf(ir)});
 }
 
-/** What a write into the stack of a dropped item (#1353) or a frame (#1417) does not keep or allow, and what a read of a whole item leaves out (#1497). */
-function diagnoseItemWrites(ir: CommandIR, site: LineSite, diagnostics: PackReader["collection"]["diagnostics"]): void {
+/** What a write into the stack of a dropped item (#1353) or a frame (#1417) does not keep or allow, what a read of a whole item leaves out (#1497), and which clicks of a stored text do not work (#1116). */
+function diagnoseWrites(ir: CommandIR, site: LineSite, diagnostics: PackReader["collection"]["diagnostics"]): void {
+  for (const error of storedClickProblems(ir)) diagnostics.push({...site, reason: "click event unsupported", error});
   for (const error of wholeItemReadWarnings(ir)) diagnostics.push({...site, reason: "dropped item NBT partial", error});
   for (const error of itemWriteWarnings(ir)) diagnostics.push({...site, reason: error === itemWriteReplaces ? "dropped item replaced" : "frame item type limited", error});
 }
@@ -181,7 +182,7 @@ function compileLine(reader: PackReader, draft: FunctionDraft, line: FunctionLin
     checkBlockConditions(reader, ir, site);
     diagnoseSummons(reader, ir, site);
     for (const error of equipmentReadWarnings(ir)) diagnostics.push({...site, reason: "entity equipment target unchecked", error});
-    diagnoseItemWrites(ir, site, diagnostics);
+    diagnoseWrites(ir, site, diagnostics);
     for (const error of selectorNameWarnings(ir)) diagnostics.push({...site, reason: "selector name unchecked", error});
     for (const error of boatSelectorWarnings(ir)) diagnostics.push({...site, reason: "selector boat unchecked", error});
     for (const error of frameSelectorWarnings(ir)) diagnostics.push({...site, reason: "selector frame unchecked", error});

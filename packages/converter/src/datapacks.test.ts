@@ -667,7 +667,6 @@ it("keeps the click choices of a macro tellraw whose holes are outside the text 
     const result = collectDatapacks(world, {mappings: new MappingLookup({schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [], items: []}), blocksJson: ""});
     expect(result.report.diagnostics).toEqual([
       expect.objectContaining({path: "data/demo/function/a.mcfunction:2", reason: "click event unsupported", error: expect.stringContaining("権限")}),
-      expect.objectContaining({path: "data/demo/function/a.mcfunction:3", reason: "click event unsupported", error: expect.stringContaining("マクロの値")}),
     ]);
     const choices = result.packs[0]!.functions["demo:a"]!.map(line => {
       const decoded = deserializeCommandIR(line);
@@ -676,7 +675,31 @@ it("keeps the click choices of a macro tellraw whose holes are outside the text 
       while (ir.command?.run) ir = ir.command.run;
       return clickText(ir)?.choices.map(({label, permission}) => [label, permission]);
     });
-    expect(choices).toEqual([[["add", "operator"]], [], undefined]);
+    expect(choices).toEqual([[["add", "operator"]], [], []]);
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
+it("reports clicks that need a value or storage and that BE cannot offer (#1116)", () => {
+  const text = (command: string) => `[{"text":"$(label)","clickEvent":{"action":"run_command","value":"${command}"}}]`;
+  const stored = (command: string) => `data modify storage demo:s line set value '{"text":"x","clickEvent":{"action":"run_command","value":"${command}"}}'`;
+  const supported = [
+    `$tellraw @s ${text("/trigger t set $(v)")}`, `$tellraw @s ${text("/function demo:add {by:$(v)}")}`, `$tellraw @s ${text("/function demo:$(v)")}`,
+    `$tellraw @s ${text("/setblock ~ ~ ~ stone")}`, `$${stored("/trigger t set $(v)")}`, stored("/function demo:add"), `$data modify storage demo:s line set value {text:'$(v)'}`,
+  ];
+  const reported = [
+    `$tellraw @s ${text("/setblock ~ ~$(v) ~ stone")}`, `$tellraw @s ${text("/$(v)")}`, `$tellraw @s ${text("/op @s")}`,
+    `$tellraw @s [{"keybind":"key.jump"},{"text":"$(v)","clickEvent":{"action":"run_command","value":"/function demo:add"}}]`,
+    `$${stored("/give @s $(v)")}`, stored("/setblock ~ ~ ~ stone"),
+    `data modify storage demo:s line set value {text:'x',clickEvent:{action:'open_url',value:'https://example.org'}}`,
+  ];
+  const world = packWorld([["one", 42, "function", {"a.mcfunction": `${[...supported, ...reported].join("\n")}\n`, "add.mcfunction": "say a\n"}]]);
+  try {
+    const result = collectDatapacks(world, {mappings: new MappingLookup({schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [], items: []}), blocksJson: ""});
+    const clicks = result.report.diagnostics.filter(({reason}) => reason === "click event unsupported");
+    expect(clicks.map(({path, error}) => [Number(path!.split(":").at(-1)) - supported.length, error])).toEqual([
+      [1, expect.stringContaining("マクロの値")], [2, expect.stringContaining("マクロの値")], [3, expect.stringContaining("権限")],
+      [4, expect.stringContaining("rawtext")], [5, expect.stringContaining("storage")], [6, expect.stringContaining("storage")], [7, expect.stringContaining("open_url")],
+    ]);
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 

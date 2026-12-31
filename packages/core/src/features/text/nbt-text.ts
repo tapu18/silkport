@@ -18,6 +18,7 @@ import { canStopType } from "../entity/no-ai.ts";
 import { readBlockPath } from "../item/legacy-count.ts";
 import { equipmentTargetRejection, matchVirtualEntityPath, unsupportedEntityPath } from "../entity_nbt/virtual.ts";
 import { componentChildren, normalizeComponent, unwrapElement, withChildren } from "./component.ts";
+import { shownClicks } from "./click-command.ts";
 import { profileText } from "./components.ts";
 import { interpretNbt } from "./nbt-decode.ts";
 import { compactText, prettyRuns } from "./nbt-format.ts";
@@ -109,7 +110,7 @@ function readReference(state: RuntimeState, context: ExecutionContext, component
 }
 
 /** Replace the nbt components of a text by what they show. Scores and selectors stay for BE's rawtext. */
-function resolveText({value, format, nbtText}: TextValue, read: (component: NbtCompound) => NbtTag[]): NbtTag {
+function resolveText({value, format, nbtText}: TextValue, read: (component: NbtCompound) => NbtTag[], interpretedText?: (text: NbtTag) => void): NbtTag {
   const resolve = (text: NbtTag, depth: number): NbtTag => mapComponent(text, (component, part) => {
     if (!component.value.has("nbt") || ["text", "translate", "score", "selector", "keybind"].some(key => component.value.has(key))) return;
     if (depth > MAX_DEPTH) return nbt.string("");
@@ -117,6 +118,7 @@ function resolveText({value, format, nbtText}: TextValue, read: (component: NbtC
     const shown = read(component).map(unwrapElement).flatMap((tag): NbtTag[] => {
       if (flag("interpret")) {
         const interpreted = interpretNbt(tag, format === "json");
+        if (interpreted) interpretedText?.(interpreted);
         return interpreted ? [resolve(interpreted, depth + 1)] : [];
       }
       if (nbtText === "compact") return [nbt.string(compactText(tag, format === "json"))];
@@ -204,13 +206,26 @@ export const nbtTextRuntime = {
   },
 };
 
+/** The chat line and the choices of a text that macro values filled (#1116). Other lines are returned as they are. */
+function showFilledClicks(ir: CommandIR): CommandIR | {error: string} {
+  const node = ir.command?.nodes.find((n): n is ParsedNode & {value: TextValue} => n.value?.kind === "text");
+  if (!node?.value.clicks?.filled) return ir;
+  const {choices, hints} = shownClicks(node.value.value, node.value.format, node.value.clicks.choices);
+  const chat = clickChat(node.value.value, hints);
+  return "reason" in chat ? {error: chat.reason} : replaceText(ir, node, {...node.value, clicks: {...chat, choices}});
+}
+
 /** The line with its nbt components replaced by their current values. A line without any is returned as it is. */
 export function resolveNbtText(state: RuntimeState, ir: CommandIR, context: ExecutionContext): CommandIR | {error: string} {
   const node = nbtTextNode(ir);
-  if (!node) return ir;
+  if (!node) return showFilledClicks(ir);
   try {
-    const value = resolveText(node.value, component => readReference(state, context, component, node.value.format));
-    const {clicks} = node.value;
+    let {clicks} = node.value, brought = false;
+    const value = resolveText(node.value, component => readReference(state, context, component, node.value.format), text => {
+      // An interpreted value can bring clicks that conversion has not seen (#1116).
+      brought ||= ir.command!.name === "tellraw" && profileText(text).styles.has("click");
+    });
+    if (brought || clicks?.filled) clicks = shownClicks(brought ? value : node.value.value, node.value.format, clicks?.choices ?? []);
     if (!clicks) return replaceText(ir, node, {...node.value, value});
     const chat = clickChat(value, clicks.hints ?? []);
     return "reason" in chat ? {error: chat.reason} : replaceText(ir, node, {...node.value, value, clicks: {...clicks, ...chat}});
