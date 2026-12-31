@@ -1,7 +1,8 @@
 import type { EffectOnly } from "./effect-only.ts";
+import type { References } from "./warning-references.ts";
 import { losesAdventureUse, losesItemEffect, type LineRejection, type MacroLineRejection } from "@je2be/core";
 
-export type Diagnostic = { pack: string; path: string; reason: string; start?: number; end?: number; command?: string; error?: string; /** The line only shows or plays something, and nothing uses its outcome (#1798). */ effectOnly?: EffectOnly };
+export type Diagnostic = { pack: string; path: string; reason: string; start?: number; end?: number; command?: string; error?: string; /** The line only shows or plays something, and nothing uses its outcome (#1798). */ effectOnly?: EffectOnly; /** Lines that select what this line summons (#1800). */ references?: References };
 
 /** Diagnostic reasons of lines the runtime rejects; the report maps each to a stable code (#624). */
 export const lineRejectionReasons: Record<LineRejection["kind"], string> = {

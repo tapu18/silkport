@@ -11,6 +11,8 @@ const terminalOf = (ir: CommandIR): CommandIR["command"] => ir.command?.run ? te
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** `:` and `/` are left out of tags here, so that a function path that contains the word is not a mention of it. */
 const word = "[\\w.+:/-]";
+/** Whether the text has the name as a whole word. */
+export const mentions = (text: string, name: string): boolean => new RegExp(`(?<!${word})${escaped(name)}(?!${word})`).test(text);
 type Given = {tag: string; kind: ExecutorKinds};
 const summonedTags = (command: CommandIR["command"]): Given[] => {
   const [type, ...rest] = command?.nodes ?? [], data = rest.find(({value}) => value?.kind === "nbt")?.value;
@@ -30,7 +32,7 @@ function addedTag(command: CommandIR["command"]): Given | undefined {
 }
 
 /** The line with `$()` where a macro value goes. A compiled line holds stand-ins there. */
-function writtenSource({source, macro}: CommandIR): string {
+export function writtenSource({source, macro}: CommandIR): string {
   let written = "", from = 0;
   for (const {start, end, parts} of [...macro?.arguments ?? []].sort((a, b) => a.start - b.start)) {
     written += source.slice(from, start) + parts.map(part => typeof part === "string" ? part : "$()").join("");
@@ -67,7 +69,7 @@ export function stoppableTags(state: RuntimeState, commands: readonly CommandIR[
   commands.forEach(collect);
   if (!tags.size) return tags;
 
-  const mentions = new Map([...tags.keys()].map(tag => [tag, {
+  const patternsOf = new Map([...tags.keys()].map(tag => [tag, {
     encoded: JSON.stringify(tag).slice(1, -1), all: new RegExp(`(?<!${word})${escaped(tag)}(?!${word})`, "g"), selected: new RegExp(`\\btag\\s*=\\s*!?\\s*["']?${escaped(tag)}(?!${word})`, "g"),
   }]));
   const check = (ir: CommandIR) => {
@@ -78,13 +80,13 @@ export function stoppableTags(state: RuntimeState, commands: readonly CommandIR[
       && nodes.some(({name}) => name === "from" || name === "string")) return tags.clear();
     const patterns = macroTags(source), given = ir.macro ? [] : [...summonedTags(command), addedTag(command)].flatMap(found => found ? [found.tag] : []);
     for (const tag of tags.keys()) {
-      const {all, selected} = mentions.get(tag)!;
+      const {all, selected} = patternsOf.get(tag)!;
       const others = [...source.matchAll(all)].length - [...source.matchAll(selected)].length;
       const removed = command?.name === "tag" && nodes.some(({name}) => name === "remove");
       if (others > (given.includes(tag) || removed ? 1 : 0) || patterns.some(pattern => pattern.test(tag))) tags.delete(tag);
     }
   };
-  const relevant = (serialized: string) => serialized.includes("Tags") || serialized.includes('"macro"') || [...mentions.values()].some(({encoded}) => serialized.includes(encoded));
+  const relevant = (serialized: string) => serialized.includes("Tags") || serialized.includes('"macro"') || [...patternsOf.values()].some(({encoded}) => serialized.includes(encoded));
   for (const [, line] of state.functions.search(relevant)) check(line);
   commands.forEach(check);
   if (tags.size) for (const {type, tags: held} of saved()) {

@@ -96,6 +96,10 @@ function explain(code: string, message: string, detail: string | undefined): str
   return described && described !== message ? `${message}（詳細: ${described}）` : message;
 }
 
+/** 対象を使うほかの行が見つかった警告を、行の多い順に先に出す。ほかは元の順（#1800） */
+const usedFirst = (warnings: readonly ReportWarning[]): ReportWarning[] => [...warnings].sort((a, b) => (b.references?.count ?? 0) - (a.references?.count ?? 0));
+const usedBy = ({ references }: ReportWarning): string => references ? `。ほか ${references.count} 行がこの対象を使う（例: ${references.sites.join("、")}）` : "";
+
 /** 止める行の表に、チェーン 1 本あたり出す理由の種類の上限 */
 export const MARKDOWN_STOP_REASONS = 3;
 const stopSite = (stop: ChainStop): string => stop.function ? `関数 ${stop.function} の ${stop.line} 行目` : reportSite(stop.at.dimension, stop.at.pos);
@@ -138,6 +142,8 @@ export function renderMarkdownReport(report: ConvertReport, warnings: readonly R
   lines.push(`- 要対応: ${count("action")} 件、注意: ${count("caution")} 件、情報: ${count("info")} 件`);
   const effects = (effect: ReportWarning["effect"]) => warnings.filter(w => w.severity !== "info" && w.effect === effect).length;
   lines.push(`- 要対応と注意の内訳: 動きが変わり得るもの ${effects(undefined)} 件、人に見えないもの ${effects("invisible")} 件、見た目・音だけが変わるもの ${effects("cosmetic")} 件`);
+  const used = warnings.filter(w => !w.effect && w.references).length;
+  lines.push(`- 動きが変わり得るもののうち、ほかのコマンドが対象を使うもの: ${used} 件（先に確かめる）`);
   lines.push("", "### 検査した範囲", "");
   for (const p of processed) lines.push(`- ${p}`);
   lines.push("", "### 検査していない範囲", "");
@@ -171,21 +177,22 @@ export function renderMarkdownReport(report: ConvertReport, warnings: readonly R
   lines.push(...renderChainStops(report));
   lines.push("", "## 詳細", "");
   if (!warnings.length) lines.push("警告はありません。");
-  else lines.push(`同じ分野・重大度・コードの警告が ${MARKDOWN_ROWS_PER_CODE} 件を超える場合は、先頭の ${MARKDOWN_ROWS_PER_CODE} 件だけを示します。全件は JSON レポートの \`warnings\` にあります。`, "");
+  else lines.push(`同じ分野・重大度・コードの警告が ${MARKDOWN_ROWS_PER_CODE} 件を超える場合は、先頭の ${MARKDOWN_ROWS_PER_CODE} 件だけを示します。全件は JSON レポートの \`warnings\` にあります。`, "",
+    "保存済みのエンティティ・召喚する個体・目的変数の警告には、対象を使うほかの行を「なぜ」に書き、表の先に出します。先に見る場所を示すもので、壊れているという意味ではありません。書いていない警告は、使う行が見つからなかったか、数えていないものです。影響がないという意味ではありません。", "");
   for (const kind of REMEDY_KINDS) {
     // 直す・確かめる項目を先に、処理の記録を最後に出す。
-    if (kind === "none") lines.push(...renderInvisible(invisible), ...renderCosmetic(cosmetic));
+    if (kind === "none") lines.push(...renderInvisible(usedFirst(invisible)), ...renderCosmetic(cosmetic));
     const ofKind = kinds(kind);
     if (!ofKind.length) continue;
     lines.push(`### ${REMEDY_KIND[kind].heading}（${ofKind.length} 件）`, "", REMEDY_KIND[kind].note, "");
     for (const severity of SEVERITIES) for (const area of Object.keys(WARNING_AREAS) as WarningArea[]) {
-      const group = ofKind.filter(w => w.severity === severity && w.area === area);
+      const group = usedFirst(ofKind.filter(w => w.severity === severity && w.area === area));
       if (!group.length) continue;
       lines.push(`#### ${SEVERITY[severity]}: ${WARNING_AREAS[area]}（${group.length} 件）`, "");
       lines.push("| どこが | 何が | なぜ | 対処 | コード |", "| --- | --- | --- | --- | --- |");
       for (const [c, same] of groupBy(group, w => w.code)) {
         for (const w of same.slice(0, MARKDOWN_ROWS_PER_CODE)) {
-          lines.push(`| ${cell(w.where)} | ${w.what ? code(w.what) : "—"} | ${cell(explain(w.code, w.message, w.detail))} | ${cell(w.remedy)} | ${w.code} |`);
+          lines.push(`| ${cell(w.where)} | ${w.what ? code(w.what) : "—"} | ${cell(explain(w.code, w.message, w.detail) + usedBy(w))} | ${cell(w.remedy)} | ${w.code} |`);
         }
         const omitted = same.length - MARKDOWN_ROWS_PER_CODE;
         if (omitted > 0) lines.push(`| ほか ${omitted} 件（全件は JSON レポートを参照） | — | — | — | ${c} |`);
