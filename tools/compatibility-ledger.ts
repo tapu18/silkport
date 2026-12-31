@@ -8,7 +8,8 @@ import { applyVerdicts } from "./compatibility-verdicts.ts";
 import { attachCorpus } from "./compatibility-corpus.ts";
 import { findConfidenceDrops, formatConfidenceDropError, readServerVersions, registryVerdict, verifyRegistryEvidenceTests } from "./compatibility-registry.ts";
 import { conditionVerdicts, lootVerdicts, triggerVerdicts } from "./compatibility-conditions.ts";
-import { commandIssue, familyIssues, untrackedRows } from "./compatibility-issues.ts";
+import { commandIssue, untrackedRows } from "./compatibility-issues.ts";
+import { itemTextVerdicts } from "./compatibility-item-text.ts";
 import { runtimeEvidence, shapeEvidence, withoutEffect, type RuntimeEvidence } from "./compatibility-runtime.ts";
 import { executableShapes, executeModifiers, matchedModifiers, methods, probeShape, registries, rowKey, runtimeEvaluatesProbe, terminalShape, textActions, unknown, type Family, type Row, type Verdict } from "./compatibility-inventory.ts";
 
@@ -115,12 +116,13 @@ for (const [family, verdicts] of [["loot_condition", conditionVerdicts(root, jav
   }
 }
 const jar = join(root, "servers", `java-${java}`, "versions", java, `server-${java}.jar`);
-for (const [family, kind] of [["click", "Click"], ["hover", "Hover"]] as const) {
-  for (const id of textActions(jar, kind)) {
-    add(family, id, `${kind}Event$Action`, { method: "uninvestigated", implementation: "loss-only", loss: [`${family} action`], issue: familyIssues[family],
-      evidence: { confidence: "unconfirmed", source: "packages/core/src/features/text/rawtext.ts", scope: "Rawtext conversion drops the event with a warning; UI replacement uninvestigated" } });
-  }
-}
+// Item components, clicks and hovers share their judgement with the tables of docs/compatibility (#2027).
+const actions = { click: textActions(jar, "Click"), hover: textActions(jar, "Hover") };
+const itemText = itemTextVerdicts({ root, context, versions: { java, bedrock },
+  components: Object.keys(registryData["minecraft:data_component_type"]!.entries), clicks: actions.click, hovers: actions.hover });
+for (const [id, verdict] of itemText.component) Object.assign(rows.get(rowKey("component", id))!, verdict);
+for (const id of actions.click) add("click", id, "ClickEvent$Action", itemText.click.get(id)!);
+for (const id of actions.hover) add("hover", id, "HoverEvent$Action", itemText.hover.get(id)!);
 
 type Corpus = Awaited<ReturnType<typeof attachCorpus>>;
 /** Without corpus inputs, keep the frequencies of the previous ledger and the totals written next to it (#586). */
