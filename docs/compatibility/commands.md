@@ -325,7 +325,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | --- | --- |
 | `killed`・`killed_by` の `giant`・`illusioner` | BE に対応するエンティティがない |
 | `killed`・`killed_by` の `mannequin` | 代替エンティティは攻撃せず、通常のダメージも受けない |
-| `teamkill.<色>`・`killedByTeam.<色>` | チームの色で決まるが、ランタイムが持つのは所属だけで、色を持たない。色を変える `team modify` も実行しない |
+| `teamkill.<色>`・`killedByTeam.<色>` | チームの色で決まるが、ランタイムが持つのは所属だけで、色を持たない。色を変える `team modify` も実行しない（#2156） |
 
 ワールドに保存済みの目的変数も同じ基準で調べる。未対応の基準は `dummy` として値だけを移し、警告 `SCORE_CRITERION_UNSUPPORTED` を出す。ハート表示などの `RenderType` は数値で表示し、警告 `SCORE_RENDER_TYPE_UNSUPPORTED` を出す。
 
