@@ -25,5 +25,4 @@ Java で x=4096〜4159・z=-4096 の 4 チャンクと、ネザーの 1 チャ�
 
 ## 残る違い
 
-- BE のコマンドブロックに残した `tickingarea remove`・`remove_all` は、Script API の領域に届かない（`remove_all` は [#684](684-forceload-relative.md) の実測）。
-- 上限で復元を省いたチャンクは、解除しても結果の値に入らない。
+- BE の `tickingarea remove_all` は、Script API の領域を消さない（[#684](684-forceload-relative.md) の実測）。コマンドブロックに残る解除の扱いは #2112 で追う。
