@@ -35,7 +35,7 @@ export function routeMarkdown(worlds: readonly { file: string; actions: readonly
   if (!all.some(({ counts }) => ways.some((way) => counts[way]))) return [];
   const cell = (text: string) => text.replaceAll("|", "\\|");
   const rows = ["", "## 移動の経路", "",
-    "`move` の直前の位置から行き先まで、歩いて行ける経路が見つかったか。隙間を跳ぶ・はしご・伏せる・閉じた扉・4 ブロック以上の落下は「経路なし」になるので、不具合の一覧ではなく、人が歩いて確かめる場所の一覧。判定（通過／要確認）には使わない。", "",
+    "`move` の直前の位置から行き先まで、歩いて行ける経路が見つかったか。隙間を跳ぶ・はしご・伏せる・閉じた扉・4 ブロック以上の落下は「経路なし」になるので、不具合の一覧ではなく、人が歩いて確かめる場所の一覧。経路ありにならなかった移動は、上の「人の条件」にも数える。", "",
     `| ワールド | ${ways.map((way) => names[way]).join(" | ")} | 下の一覧の行 |`, `| --- |${" ---: |".repeat(ways.length + 1)}`,
     ...all.map(({ file, counts, places }) => `| ${file} | ${ways.map((way) => counts[way]).join(" | ")} | ${places.length} |`)];
   if (all.some(({ places }) => places.length)) {

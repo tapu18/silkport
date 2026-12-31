@@ -27,7 +27,7 @@ export function parseActions(text: string): PlayerAction[] {
     if (!step || typeof step !== "object" || Array.isArray(step)) return fail("オブジェクトではありません");
     const fields = step as Record<string, unknown>, kind = fields.do;
     if (typeof kind !== "string" || !Object.hasOwn(kinds, kind)) return fail(`do は ${Object.keys(kinds).join("・")} のどれか`);
-    const allowed: readonly string[] = ["do", "label", "ticks", "when", ...kinds[kind as keyof typeof kinds]];
+    const allowed: readonly string[] = ["do", "label", "scene", "ticks", "when", ...kinds[kind as keyof typeof kinds]];
     const unknown = Object.keys(fields).find((key) => !allowed.includes(key));
     if (unknown) return fail(`${kind} に使えない項目があります: ${unknown}`);
     const whole = (key: string, value: unknown) =>
@@ -70,11 +70,13 @@ export function parseActions(text: string): PlayerAction[] {
     };
     const { label, dimension, land, route } = fields;
     if (label !== undefined && (typeof label !== "string" || /[\r\n]/.test(label))) return fail("label は 1 行の文字列");
+    const { scene } = fields;
+    if (scene !== undefined && (typeof scene !== "string" || !scene.trim() || /[\r\n]/.test(scene))) return fail("scene は空でない 1 行の文字列");
     if (dimension !== undefined && !dimensions.includes(dimension as string)) return fail(`dimension は ${dimensions.join("・")} のどれか`);
     if (land !== undefined && typeof land !== "boolean") return fail("land は true か false");
     if (route !== undefined && typeof route !== "boolean") return fail("route は true か false");
     if (kind === "wait" && fields.ticks === undefined) return fail("wait には ticks が必要です");
-    const common = { ...(label !== undefined && { label }), ticks: fields.ticks === undefined ? defaultTicks : whole("ticks", fields.ticks), ...(fields.when !== undefined && { when: conditions() }) };
+    const common = { ...(label !== undefined && { label }), ...(scene !== undefined && { scene }), ticks: fields.ticks === undefined ? defaultTicks : whole("ticks", fields.ticks), ...(fields.when !== undefined && { when: conditions() }) };
     switch (kind as keyof typeof kinds) {
       case "move": return { ...common, do: "move", to: position("to", false), ...(dimension !== undefined && { dimension: dimension as "overworld" }), ...(land && { land }), ...(route === false && { route }) };
       case "press": return { ...common, do: "press", ...spot() };
