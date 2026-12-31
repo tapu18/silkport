@@ -1,0 +1,45 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "ok": {
+        "#effect_clear": 1,
+        "#title": 1,
+        "#tellraw": 1,
+        "#give": 1,
+        "#stopsound": 1,
+        "#give_one": 1,
+        "#gamemode": 1,
+        "#playsound": 1,
+        "#tp": 1,
+        "#xp_points": 1,
+        "#effect_give": 1,
+        "#xp_levels": 1,
+        "#clear_partly": 1,
+        "#clear": 1,
+        "#tag": 1,
+        "#spawnpoint": 1,
+        "#title_clear": 1
+      }
+    },
+    "blocks": {
+      "4,-60,4": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,9": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,14": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,19": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,24": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,29": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,34": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,39": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,44": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,49": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,54": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "4,-60,59": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "14,-60,4": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "14,-60,9": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "14,-60,14": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "14,-60,19": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]",
+      "14,-60,24": "minecraft:redstone_wire[east=none,north=side,power=1,south=side,west=none]"
+    }
+  }
+}

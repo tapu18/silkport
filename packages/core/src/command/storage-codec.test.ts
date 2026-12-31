@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { nbt, type NbtCompound, type NbtTag } from "../nbt/nbt.ts";
-import { deserializeStorage, serializeStorage, storageSteps } from "./ir-codec.ts";
+import { deserializeStorage, serializeStorage, storablePart, storageSteps } from "./ir-codec.ts";
 
 /** The payload as it was made before #796: check, encode to a tree, stringify. */
 function reference(value: unknown): string {
@@ -15,6 +15,7 @@ const numbers = [0, -0, 1, -128, 2147483647, 0.1, 1e21, 1e-7, 5e-324, 1.79769313
 const longs = [0n, -1n, 9007199254740993n, (1n << 63n) - 1n, -(1n << 63n)];
 const scalars: NbtTag[] = [
   ...(["byte", "short", "int", "float", "double"] as const).flatMap(type => numbers.map((value): NbtTag => ({type, value}))),
+  ...(["float", "double"] as const).flatMap(type => [Infinity, -Infinity, NaN].map((value): NbtTag => ({type, value}))),
   ...strings.map(nbt.string), ...longs.map(nbt.long),
   {type: "byteArray", value: new Int8Array()}, {type: "byteArray", value: Int8Array.of(-128, 0, 127)},
   {type: "intArray", value: new Int32Array()}, {type: "intArray", value: Int32Array.of(-2147483648, 7)},
@@ -52,7 +53,7 @@ it("writes the same text for random trees (#796)", () => {
 it("keeps the text or the error for values out of the usual shape (#796)", () => {
   const odd: unknown[] = [
     {value: 1, type: "int"}, {type: "list", value: [], elementType: "end"}, {value: new Map(), type: "compound"},
-    {type: "int", value: NaN}, {type: "double", value: Infinity}, {type: "int", value: "1"}, {type: "int", value: 1n}, {type: "int"},
+    {type: "int", value: NaN}, {type: "short", value: Infinity}, {type: "float", value: "Infinity"}, {type: "int", value: "1"}, {type: "int", value: 1n}, {type: "int"},
     {type: "int", value: 1, extra: 1}, {type: "int", elementType: "int", value: 1}, {type: "string", value: 1}, {type: "string", value: undefined},
     {type: "long", value: 1}, {type: "long", value: 1n << 63n}, {type: "long", value: -(1n << 63n) - 1n},
     {type: "byteArray", value: [1]}, {type: "intArray", value: new Int8Array(1)}, {type: "longArray", value: new Int32Array(1)},
@@ -68,4 +69,25 @@ it("keeps the text or the error for values out of the usual shape (#796)", () =>
     expectSame({type: "compound", value: new Map([["ok", nbt.int(1)], ["odd", tag]])});
     expectSame({type: "compound", value: new Map([["list", {type: "list", elementType: "compound", value: [tag]}]])});
   }
+});
+
+it("keeps infinities and NaN, and refuses the names it does not write (#1951)", () => {
+  const value = nbt.compound({a: nbt.float(Infinity), b: nbt.double(-Infinity), c: nbt.list("double", [nbt.double(NaN), nbt.double(1)])});
+  const text = serializeStorage(value);
+  expect(text).toContain('["object",["type","float"],["value",["number","Infinity"]]]');
+  expect(deserializeStorage(text)).toEqual(value);
+  expect(() => deserializeStorage(text.replace('"Infinity"', '"infinity"'))).toThrow("invalid encoded value");
+  expect(() => deserializeStorage(text.replace('"float"', '"int"'))).toThrow("invalid storage");
+});
+
+it("leaves out only the values that cannot be saved and names them (#1951)", () => {
+  const long = {type: "long", value: 1n << 63n} as NbtTag, int = {type: "int", value: NaN} as NbtTag;
+  const value = nbt.compound({ok: nbt.float(Infinity), long, "a b": nbt.compound({int, near: nbt.int(1)}), l: nbt.list("int", [nbt.int(1), int, nbt.int(3)])});
+  const paths: string[] = [], part = storablePart(value, path => paths.push(path));
+  expect(paths).toEqual(["long", '"a b".int', "l[1]"]);
+  expect(deserializeStorage(serializeStorage(part))).toEqual(nbt.compound({ok: nbt.float(Infinity), "a b": nbt.compound({near: nbt.int(1)}), l: nbt.list("int", [nbt.int(1), nbt.int(3)])}));
+  expect(value.value.has("long")).toBe(true);
+  const sound = nbt.compound({a: nbt.int(1)});
+  expect(storablePart(sound, path => paths.push(path))).toBe(sound);
+  expect(paths).toHaveLength(3);
 });

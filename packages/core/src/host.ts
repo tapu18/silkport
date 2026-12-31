@@ -2,6 +2,7 @@
 // ここに載せるのは Node / DOM の API を使わず、パーサや文法表を引き込まないモジュールだけにする
 // （tools/build-runtime-host.ts がバンドルの入力を検査する）。runtime-host は core の内部パスを直接参照しない。
 export type { ItemBlocks, NbtPathNode, TextFormat } from "./command/arguments.ts";
+export { areaChunks, namedTickingArea } from "./features/forceload/command.ts";
 export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
 export { vineCandidates, vineGrowth } from "./features/block/vine.ts";
 export type { BedrockBlockCheck } from "./mappings/mappings.ts";
@@ -29,7 +30,7 @@ export { damageType, ignoresArmor, ignoresResistance, naturalDamageType, scaleDa
 export type { DamageRequest } from "./features/damage/command.ts";
 export { bedrockEffect } from "./features/effect/ids.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
-export { deserializeCommandIR, deserializeStorage, serializeStorage } from "./command/ir-codec.ts";
+export { deserializeCommandIR, deserializeStorage, serializeStorage, storablePart } from "./command/ir-codec.ts";
 export type { CommandIR } from "./command/parser.ts";
 export { countsBlocks, readsResult } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT } from "./features/block/volume.ts";

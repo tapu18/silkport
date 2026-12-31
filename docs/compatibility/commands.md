@@ -196,9 +196,10 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `effect give`（成否と結果の値） | ランタイムは変わった対象を数えて Java に合わせる。粒子の表示だけが変わる場合は Java が成功、変換後は失敗になる。同じ tick に即時効果を重ねた2回目は Java が失敗、変換後は成功になる（#1119）。コマンドブロックのまま残るチェーンは合わせず、効果が変わらなくても後ろの条件付きブロックが動く（#1120）。残る効果は一致する | [実測](../findings/05-コマンドの意味の違い/917-effect-give-result.md) |
 | `kill`（防具立て） | BE の `kill` は装備だけを落とす。ランタイムの `kill` でも、コマンドブロックに残る `kill` でも、Java と同じく落ちないように直す。成否と比較器の強さも Java と一致した | [ランタイム](../findings/05-コマンドの意味の違い/709-armor-stand-kill-drops.md)、[コマンドブロック](../findings/05-コマンドの意味の違い/741-native-kill-equipment.md) |
 | `kill`（装備を持つ mob） | ゾンビの装備（落下確率が既定か 0）は Java と同じく落ちず、狐がくわえたものは同じく落ちる。確実に落ちる `drop_chances` の装備とアレイの手持ちは、Java だけが落とす。`DeathLootTable` は使えず、種類の戦利品が落ちる（#1972） | [実測](../findings/05-コマンドの意味の違い/742-mob-kill-drops.md) |
+| 複数の対象を取る命令（比較器の強さ） | コマンドブロックに残る `kill`（防具立てを選ばないもの）・`effect`・`tp`・`give`・`clear`・`xp`・`gamemode`・`title`・`spawnpoint`・`scoreboard players reset` は、読む比較器の強さが対象の数になる（`tp <対象> <エンティティ>` は対象の数＋1で、1体でも 2）。Java は 1。比較器が点くかどうかと、条件付きブロックの動きは同じ。強さを見分ける回路だけが影響を受ける | [実測](../findings/05-コマンドの意味の違い/1959-native-target-count.md) |
 | `tp`（向き） | BE は、ランタイムが管理しない個体の縦の向きを数 tick で 0 に戻す。ランタイムが向きを設定した防具立ては保つ。通常の mob は、`NoAI` なら Java だけが向きを保ち、AI があれば Java でも次の tick に 0 へ戻る | [防具立て](../findings/05-コマンドの意味の違い/427-entity-pitch.md)、[通常の mob](../findings/05-コマンドの意味の違い/604-mob-pitch.md) |
 | `spawnpoint`・`setworldspawn` | リスポーン時の向きを落とす | [形の表](#spawnpoint) |
-| `forceload` | 領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md) |
+| `forceload` | コマンドで追加した領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した。Java で保存済みのチャンクの解除は、ランタイムが実行するときだけ効く | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md)、[保存済みの解除](../findings/05-コマンドの意味の違い/1960-saved-forceload-remove.md) |
 | `scoreboard objectives add`・`modify … displayname`（色・書式） | 固定の文字の色・書式は `§` コードにして表示名に入れる。16 進の色は 16 色のうち近い色にし、取り消し線・下線は落とす（警告あり）。画面での見た目は確かめていない | [実測](../findings/05-コマンドの意味の違い/787-styled-objective-name.md) |
 | `scoreboard players display name` | 別名は保存するが、画面には元の保持者名が出る | [実測](../findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | `scoreboard objectives add`（統計の基準） | [対応する評価基準](#スコアの評価基準)だけ。ほかの基準の目的は作れず、行が失敗する | [実測](../findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) |
@@ -599,7 +600,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | --- | --- | --- |
 | `forceload add <from> …` | ○ | ランタイム。全体で 10 領域まで。100〜256 チャンクの範囲は最大 3 領域に分ける |
 | `forceload query …` | × | forceload query は tickingarea で照会できない |
-| `forceload remove …` | ○ | ランタイム。追加したときと同じ範囲だけを解除できる |
+| `forceload remove …` | ○ | ランタイム。コマンドで追加した領域は、追加したときと同じ範囲だけを解除できる。Java で保存済みのチャンクは、範囲が一部だけ重なっても解除できる |
 
 ### function
 

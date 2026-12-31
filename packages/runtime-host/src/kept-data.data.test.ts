@@ -115,11 +115,10 @@ it.each(both)("reads what the lines before wrote to a %s (closures: %s)", (type,
 it.each(both)("reads the old data of a %s after a write that failed (closures: %s)", (type, closures) => {
   const entity = add(1, type, "{a:1}");
   const {session, read, write} = start(closures);
-  const infinite = nbt.compound({l: nbt.list("double", [nbt.double(Infinity)])});
-  for (const warm of [true, false]) for (const update of [{data: compound("{a:2}"), tags: ["a", "x"]}, {data: infinite}]) {
+  for (const warm of [true, false]) {
     if (warm) read(1);
     entity.refuse = "tag";
-    expect(write(1, update)).toMatchObject({success: false});
+    expect(write(1, {data: compound("{a:2}"), tags: ["a", "x"]})).toMatchObject({success: false});
     entity.refuse = undefined;
     const kept = read(1);
     session.endTick();
@@ -127,6 +126,22 @@ it.each(both)("reads the old data of a %s after a write that failed (closures: %
     session.beginTick();
   }
   expect([reports, warned]).toEqual([[], []]);
+});
+
+it.each(both)("keeps infinite values of a %s, and drops only a value that cannot be saved (closures: %s)", (type, closures) => {
+  add(1, type, "{a:1}");
+  const {session, read, write} = start(closures);
+  const infinite = nbt.compound({l: nbt.list("double", [nbt.double(Infinity), nbt.double(NaN)]), f: nbt.float(-Infinity)});
+  expect(write(1, {data: infinite})).toMatchObject({success: true});
+  session.endTick(); session.beginTick();
+  expect([read(1), warned]).toEqual([{value: infinite}, []]);
+  expect(write(1, {data: nbt.compound({bad: nbt.int(NaN), near: nbt.int(2)})})).toMatchObject({success: true});
+  const kept = read(1);
+  session.endTick();
+  expect([kept, read(1)]).toEqual([{value: compound("{near:2}")}, {value: compound("{near:2}")}]);
+  expect(warned).toEqual([expect.stringMatching(/STORE_FAILED .*bad cannot be saved/)]);
+  expect(reports).toEqual([]);
+  session.beginTick();
 });
 
 it.each(both)("keeps the old data of a %s that Bedrock does not take at the end of the tick, and says so once (closures: %s)", (type, closures) => {

@@ -18,7 +18,7 @@ import { bedrockNumbers, plainNumber as num } from "./bedrock-number.ts";
 import { quoteIfNeeded, quoteScoreKey } from "./bedrock-string.ts";
 import { rewriteKill, rewriteSummon, rewriteTag, rewriteTeleport } from "../features/entity/rewrite.ts";
 import { bossbarDisplayLoss } from "../features/bossbar/command.ts";
-import { areaChunks, FORCELOAD_CHUNKS, forceloadAreaLoss, forceloadClearLoss, readForceload, TICKING_AREA_CHUNKS, writtenArea } from "../features/forceload/command.ts";
+import { areaChunks, FORCELOAD_CHUNKS, forceloadAreaLoss, forceloadClearLoss, readForceload, TICKING_AREA_CHUNKS, tickingAreaName, writtenArea } from "../features/forceload/command.ts";
 import { damageRewriteIssue } from "../features/damage/command.ts";
 import { spectateViewLoss } from "../features/spectate/command.ts";
 import { attributeRuntime } from "../features/attribute/command.ts";
@@ -412,7 +412,7 @@ const COMMANDS: Record<string, CommandHandler> = {
       return ed.warn(forceloadAreaLoss);
     }
     const {minX, minZ, maxX, maxZ} = area;
-    const name = `je2be_fl_${[minX, minZ, maxX, maxZ].map(n => n < 0 ? `n${-n}` : `p${n}`).join("_")}`;
+    const name = tickingAreaName(area);
     const replacement = operation === "add"
       ? `tickingarea add ${minX * 16} 0 ${minZ * 16} ${maxX * 16 + 15} 0 ${maxZ * 16 + 15} ${name}`
       : `tickingarea remove ${name}`;

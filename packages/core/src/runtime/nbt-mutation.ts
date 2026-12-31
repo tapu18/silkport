@@ -55,7 +55,8 @@ export function equalNbt(a: NbtTag, b: NbtTag): boolean {
   if ((a.type === "byteArray" && b.type === "byteArray") || (a.type === "intArray" && b.type === "intArray") || (a.type === "longArray" && b.type === "longArray")) {
     return a.value.length === b.value.length && a.value.every((value, i) => value === b.value[i]);
   }
-  return a.value === b.value;
+  // Java compares NaN as equal to itself (#1951).
+  return a.value === b.value || (Number.isNaN(a.value) && Number.isNaN(b.value));
 }
 
 /**

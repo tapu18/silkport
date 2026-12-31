@@ -158,7 +158,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       state.host!.executionCharged = (_, branches) => smoke.charged(branches);
     }
     smoke?.phase("load");
-    const commit = () => { commitState(properties, state); saveBlockLimit(properties); };
+    const commit = () => { commitState(properties, state, undefined, message => diagnostics.once(message, message)); saveBlockLimit(properties); };
     runLoad(runtime, loadStart);
     commit();
     session = runtime;
