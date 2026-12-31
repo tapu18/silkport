@@ -45,7 +45,7 @@ BDS 1.26.71.1 と、Java 版 1.20.4・1.20.6・1.21.1・1.21.2・1.21.4・1.21.5
 | 割れたとき | `projectileHitBlock`・`projectileHitEntity` が渡すポーションはもう無効だが、`id` は読める。その tick の `runInterval` は、`beforeEvents.entityRemove` の後、当たったイベントの前に動く |
 | 残留するポーション | 当たったイベントより前、同じ tick に BE の雲が現れる。位置はブロックの中央に寄る。移動でき、dynamic property を持てる。602 tick で消える |
 | 飲んだとき | `itemCompleteUse` がスタックを渡す |
-| 発射装置から出たとき | ポーションに持ち主がなく、どのスタックから出たかを知る方法は見つからなかった |
+| 発射装置から出たとき | ポーションに持ち主がなく、どのスタックから出たかはイベントからわからない。中身の変化からわかる（[#1805](1805-dispensed-potions.md)） |
 | `addEffect` | 強さは 255 まで付く。弱くて長い同じ効果は、強いものを置き換えず、強いものが切れた後にも現れない |
 | `applyDamage` | 魔法のダメージ 1,610,612,736 が効く |
 | `Potions.getAllEffectTypes()` | ID は `nightvision`・`long_nightvision` を除いて Java と同じ。`luck` はない |

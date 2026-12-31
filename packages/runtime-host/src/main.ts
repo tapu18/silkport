@@ -1,6 +1,7 @@
 import { tickAttributes, trackAttributes } from "./attributes.ts";
 import { tickStopped, trackStopped } from "./no-ai.ts";
 import { setSingleBoatType } from "./boats.ts";
+import { findShots, registerDispensers, setDispensers } from "./dispensers.ts";
 import { setPotionRules, tickPotions, trackPotions } from "./potions.ts";
 import { setWindBurstRules, tickWindBursts, trackWindBursts } from "./wind-bursts.ts";
 import { trackPassengers } from "./passengers.ts";
@@ -81,6 +82,7 @@ trackPassengers();
 trackDamage();
 trackEnded(() => created);
 trackPotions();
+registerDispensers();
 trackWindBursts();
 trackDecodedNbt();
 trackDisplays(data.displayModels, data.itemModels);
@@ -116,6 +118,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setSingleBoatType(data.singleBoatType === true);
   setOldEyeHeights(data.oldEyeHeights);
   setPotionRules(data.potionRules);
+  setDispensers(data.dispensers, properties.set);
   setTeamMembers(data.teamMembers ?? []);
   setWindBurstRules(data.windBurstRules);
   setSavedLoot(data.savedLoot ?? [], storedSavedLoot(), properties.set);
@@ -181,6 +184,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       tickPotions();
       tickWindBursts();
     }, () => {
+      findShots();
       fillSavedLoot(state);
       forgetReplaced();
       restorePaintings();
