@@ -139,6 +139,10 @@
   "saved": "{id: \"minecraft:bundle\", Count: 1b, tag: {Items: [{id: \"minecraft:emerald\", Count: 4b, tag: {key: 1b}}]}}",
   "upgraded": "{components: {\"minecraft:bundle_contents\": [{components: {\"minecraft:custom_data\": {key: 1b}}, count: 4, id: \"minecraft:emerald\"}]}, count: 1, id: \"minecraft:bundle\"}"
  },
+ "bundle with single stacks": {
+  "saved": "{id: \"minecraft:bundle\", Count: 1b, tag: {Items: [{id: \"minecraft:emerald\", Count: 1b}, {id: \"minecraft:chain\", Count: 1b}]}}",
+  "upgraded": "{components: {\"minecraft:bundle_contents\": [{id: \"minecraft:emerald\"}, {id: \"minecraft:iron_chain\"}]}, count: 1, id: \"minecraft:bundle\"}"
+ },
  "block state": {
   "saved": "{id: \"minecraft:oak_log\", Count: 1b, tag: {BlockStateTag: {axis: \"x\"}}}",
   "upgraded": "{components: {\"minecraft:block_state\": {axis: \"x\"}}, count: 1, id: \"minecraft:oak_log\"}"
@@ -218,6 +222,10 @@
  "name with events": {
   "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '{\"text\":\"K\",\"clickEvent\":{\"action\":\"run_command\",\"value\":\"/say x\"},\"hoverEvent\":{\"action\":\"show_text\",\"contents\":{\"text\":\"h\"}}}'}}}",
   "upgraded": "{components: {\"minecraft:custom_name\": {click_event: {action: \"run_command\", command: \"/say x\"}, text: \"K\", hover_event: {action: \"show_text\", value: \"h\"}}}, count: 1, id: \"minecraft:stick\"}"
+ },
+ "lore with other clicks": {
+  "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Lore: ['{\"text\":\"a\",\"clickEvent\":{\"action\":\"open_url\",\"value\":\"https://example.com/\"}}', '{\"text\":\"a\",\"clickEvent\":{\"action\":\"change_page\",\"value\":\"2\"}}', '{\"translate\":\"t\",\"with\":[1,300,1.5]}']}}}",
+  "upgraded": "{components: {\"minecraft:lore\": [{click_event: {action: \"open_url\", url: \"https://example.com/\"}, text: \"a\"}, {click_event: {action: \"change_page\", page: 2}, text: \"a\"}, {with: [1b, 300s, 1.5f], translate: \"t\"}]}, count: 1, id: \"minecraft:stick\"}"
  },
  "translated name": {
   "saved": "{id: \"minecraft:stick\", Count: 1b, tag: {display: {Name: '{\"translate\":\"item.x\",\"with\":[\"a\",{\"text\":\"b\"}]}'}}}",
