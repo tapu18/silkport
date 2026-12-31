@@ -526,3 +526,17 @@ describe("保存された落下アイテム (#1201)", () => {
     expect(skipped(place('{Item:{id:"minecraft:unknown_thing",count:1}}', 5023, mappings))).toEqual([0, ["ENTITY_ITEM_TYPE"]]);
   });
 });
+
+describe("collectPlacedEntities: 村人の職業と服装 (#1936)", () => {
+  const villager = (id: string, profession: string, level = 1) => base(id, { VillagerData: nbt.compound({ profession: nbt.string(profession), type: nbt.string("minecraft:desert"), level: nbt.int(level) }) });
+  it("職業と服装を渡し、反映できないものを理由付きで残す", () => {
+    const { entities, report } = collectPlacedEntities(world([villager("minecraft:villager", "minecraft:nitwit"), villager("minecraft:villager", "minecraft:none", 2),
+      villager("minecraft:villager", "other:miner"), villager("minecraft:zombie_villager", "minecraft:farmer")]), false, 5023, []);
+    expect(entities.map(({ type, initialState }) => [type, initialState?.villager])).toEqual([
+      ["minecraft:villager_v2", { profession: "nitwit", clothes: "desert" }], ["minecraft:villager_v2", { profession: "none", clothes: "desert" }],
+      ["minecraft:villager_v2", { profession: "none", clothes: "desert" }], ["minecraft:zombie_villager_v2", undefined],
+    ]);
+    expect(report.fields.map(({ type, field }) => [type, field])).toEqual([["minecraft:villager", "VillagerData.level"], ["minecraft:villager", "VillagerData.profession"], ["minecraft:zombie_villager", "VillagerData"]]);
+    for (const { reason } of report.fields) expect(classifyReason("entity", reason)?.code, reason).toBe("ENTITY_VILLAGER");
+  });
+});
