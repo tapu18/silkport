@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { Scoreboard } from "./scores.ts";
+import { isSupportedCriterion, Scoreboard, stateCriteria } from "./scores.ts";
 
 it("変わったキーと、取り出した時点の値だけを watch に記録する (#770, #1365)", () => {
   const scores = new Scoreboard();
@@ -63,4 +63,29 @@ it("tracks a holder for as long as a reset would remove something (#1162)", () =
     scores.reset("x");
     expect(scores.tracks("x")).toBe(false);
   }
+});
+
+it("keeps commands from writing the criteria that show a player's state, as Java does (#2052)", () => {
+  const scores = new Scoreboard(), watched: number[] = [];
+  scores.watchPlayers = () => { watched.push(scores.readOnly.size); };
+  for (const criterion of stateCriteria) expect(isSupportedCriterion(criterion)).toBe(true);
+  for (const criterion of ["air", "xp", "minecraft.health"]) expect(isSupportedCriterion(criterion)).toBe(false);
+  scores.addObjective("d"); scores.addObjective("hp", "health"); scores.addObjective("food", "food");
+  expect(watched).toEqual([0]);
+  scores.set("x", "hp", 20); scores.set("x", "d", 7);
+  expect(scores.assign("x", "hp", 5)).toBe(false);
+  expect(scores.change("x", "hp", 1)).toBeUndefined();
+  expect(scores.operation("x", "hp", "=", "x", "d")).toBeUndefined();
+  expect(scores.store("x", "hp", 5)).toBe(false);
+  expect(scores.get("x", "hp")).toBe(20);
+  expect(scores.assign("y", "hp", 5)).toBe(false); expect(scores.get("y", "hp")).toBeUndefined();
+  // Storing and reading create an unset score, and a swap writes its own target before it fails.
+  expect(scores.store("y", "hp", 5)).toBe(false); expect(scores.get("y", "hp")).toBe(0);
+  expect(scores.operation("z", "d", "=", "z", "hp")).toBe(0); expect(scores.get("z", "hp")).toBe(0);
+  expect(scores.operation("x", "d", "><", "x", "hp")).toBeUndefined();
+  expect([scores.get("x", "d"), scores.get("x", "hp")]).toEqual([20, 20]);
+  expect(scores.reset("x", "hp")).toBe(1);
+  scores.removeObjective("hp"); expect([...scores.readOnly]).toEqual(["food"]);
+  scores.removeObjective("food"); scores.addObjective("hp");
+  expect(scores.assign("x", "hp", 5)).toBe(true);
 });

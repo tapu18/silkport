@@ -966,7 +966,7 @@ it("separates item components that only look different from those that work diff
 it("keeps unsupported runtime-owned lines out of native delegation and reports their reasons (#771)", () => {
   const rejected = [
     "scoreboard players list *",
-    "scoreboard objectives add obj health",
+    "scoreboard objectives add obj air",
     "summon minecraft:block_display ~ ~ ~ {transformation:[1f,0f,0f,0f,0f,2f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f]}",
   ];
   const nbtLine = "data modify entity @s Glowing set value 1b";
@@ -978,7 +978,7 @@ it("keeps unsupported runtime-owned lines out of native delegation and reports t
     expect(result.nativeCommands.map(([line]) => line)).toEqual(delegated);
     expect(result.report.nativeLines).toEqual({delegated: delegated.length, undelegated: 0});
     const errors = ["unsupported runtime command: scoreboard: unsupported score form",
-      "unsupported runtime command: scoreboard: unsupported score form: criterion health", "unsupported runtime command: summon: Error: transformation: matrix decomposition supports positive uniform scale and translation only"];
+      "unsupported runtime command: scoreboard: unsupported score form: criterion air", "unsupported runtime command: summon: Error: transformation: matrix decomposition supports positive uniform scale and translation only"];
     expect(result.report.diagnostics).toEqual([
       ...rejected.map((command, i) => ({pack: "one", path: `data/demo/function/a.mcfunction:${i + 1}`, reason: "runtime command unsupported", command, error: errors[i]})),
       {pack: "one", path: `data/demo/function/a.mcfunction:${rejected.length + 1}`, reason: "entity NBT unsupported", command: nbtLine, error: expect.stringMatching(/^unsupported entity NBT: /)},

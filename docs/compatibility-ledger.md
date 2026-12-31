@@ -125,7 +125,7 @@ JSONL の `command` 行は文法の形ごとに集計する。次の表は `scor
 | `minecraft.custom:play_time`、`minecraft.custom:minecraft.sneak_time` | 1、3 | approximation | オンラインのプレイヤーと `isSneaking` を tick ごとに観測する。両版の姿勢判定と tick 内の更新時点には差があり得る。 |
 | `trigger` | 14 | runtime | 固定版 BDS に Java と同じプレイヤー向け `/trigger` 入力はない。ランタイムのカスタムコマンド `/je2be:trigger <目的変数> [add\|set <値>]`（権限 Any、source のプレイヤー本人）で入力し、有効化・消費は #446・#416 と共有する。Java との照合は `scenarios/convert/trigger-input`（#724）。入力するコマンド名が Java と違うため、変換レポートで案内する。実クライアントのチャット入力と権限は #421 で確かめる。 |
 | `minecraft.custom:minecraft.bell_ring` | 1 | impossible | 固定版 API に発音したことと発音者を返す鐘イベントがない。ブロックへの操作だけでは、当たった面や別の要因による発音を区別できない。 |
-| `health` | 1 | impossible | `entityHealthChanged` は体力を返す。Java のスコアに含まれる現在の吸収量を返す API は固定版にない。 |
+| `health` | 1 | runtime | tick 関数の直前に体力を読み、変わった値だけを書く。吸収量を返す API は固定版にないため、効果の強さと受けたダメージから数える（#2052）。 |
 | `custom:damage_taken` | 1 | impossible | `entityHurt` のダメージだけから Java の軽減・吸収後の値と 1/10 単位の丸めを復元できない。 |
 | `minecraft.used:zombie_spawn_egg` | 1 | impossible | ブロックへの使用とアイテム使用のイベントに分かれる。非消費の使用も含め、生成結果と操作したプレイヤーを対応づける API は固定版にない。 |
 | `minecraft.custom:minecraft.jump` | 1 | impossible | ボタンや `isJumping` は入力を示す。Java が統計に加える離地を表すイベントは固定版にない。 |

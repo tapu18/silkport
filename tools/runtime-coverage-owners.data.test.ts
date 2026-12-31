@@ -65,7 +65,7 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
   it("separates scoreboard criteria, numberformat, and display text", () => {
     const ctx = context();
     expect(reason("scoreboard objectives add walk minecraft.custom:minecraft.walk_one_cm", ctx)).toBe("scoreObjective");
-    expect(reason("scoreboard objectives add hp health", ctx)).toBe("scoreObjective");
+    expect(reason("scoreboard objectives add hp air", ctx)).toBe("scoreObjective");
     expect(reason("scoreboard objectives modify side numberformat blank", ctx)).toBe("scoreObjective");
     expect(reason("scoreboard objectives add side dummy {\"selector\":\"@p\"}", ctx)).toBe("scoreDisplay");
     expect(reason("scoreboard objectives modify side displayname {\"selector\":\"@p\"}", ctx)).toBe("scoreDisplay");
