@@ -48,6 +48,8 @@ export const MEASUREMENT_TESTS = [
   "poc/molang-detect/molang-detect.servers.test.ts",
   "poc/repeat-density/density.servers.test.ts",
   "poc/repeat-performance/performance.servers.test.ts",
+  "poc/spreadplayers/blocks.servers.test.ts",
+  "poc/spreadplayers/java.servers.test.ts",
   "poc/structure-block/java.servers.test.ts",
   "poc/summon-nbt/summon-nbt.servers.test.ts",
   "poc/teleport-chunks/teleport-chunks.servers.test.ts",

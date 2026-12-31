@@ -519,6 +519,10 @@ const COMMANDS: Record<string, CommandHandler> = {
     ed.unsupported(warnings[0] ?? "attribute の実行にはランタイムが必要");
   },
   damage: (nodes, _head, _ctx, ed) => ed.unsupported(damageRewriteIssue(nodes)),
+  spreadplayers: (nodes, _head, _ctx, ed) => {
+    const teams = arg(nodes, "respectTeams")?.value;
+    ed.unsupported(teams?.kind === "bool" && teams.value ? "`respectTeams` の `true` は、チームの所属を追えないため実行できない" : "spreadplayers の実行にはランタイムが必要");
+  },
   gamerule: (nodes, head, _ctx, ed) => rewriteGameRule(nodes, head, ed),
   recipe: (nodes, _head, ctx, ed) => rewriteRecipe(nodes, ed, ctx.recipes),
   scoreboard: (nodes, _head, _ctx, ed) => {

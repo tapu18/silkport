@@ -42,6 +42,7 @@ import { markerRuntime } from "../features/entity/marker.ts";
 import { killRuntime } from "../features/entity/kill.ts";
 import { rotateRuntime } from "../features/entity/rotate.ts";
 import { nativeTargetsRuntime } from "../features/entity/native-targets.ts";
+import { spreadPlayersRuntime } from "../features/entity/spread-players.ts";
 import { forceloadRuntime } from "../features/forceload/command.ts";
 import { timeQueryRuntime } from "../features/time/query.ts";
 import { bossbarRuntime } from "../features/bossbar/command.ts";
@@ -55,7 +56,7 @@ import { damageRuntime } from "../features/damage/command.ts";
 import { experienceRuntime } from "../features/player/experience.ts";
 
 const synchronousFamilies = [displayRuntime, markerRuntime, interactionRuntime, summonRuntime, scoreRuntime, storageRuntime, blockNbtRuntime, scheduleRuntime, entityNbtRuntime, itemRuntime, lootRuntime, killRuntime, rotateRuntime, timeQueryRuntime, gameRuleRuntime, difficultyRuntime, randomRuntime, bossbarRuntime, spectateRuntime, attributeRuntime, damageRuntime, experienceRuntime] as const;
-export const runtimeFamilies = [...synchronousFamilies, nativeTargetsRuntime, forceloadRuntime, advancementRuntime, clickRuntime, nbtTextRuntime] as const;
+export const runtimeFamilies = [...synchronousFamilies, nativeTargetsRuntime, spreadPlayersRuntime, forceloadRuntime, advancementRuntime, clickRuntime, nbtTextRuntime] as const;
 
 /**
  * Whether the runtime evaluates this line's terminal itself rather than delegating it to `ExecutionHost.runNative`.
@@ -448,7 +449,7 @@ export function compileExecute(host: ExecutionHost | undefined, ir: CommandIR): 
   return modifiers as Modifier[];
 }
 
-type TerminalRoute = {kind: "click"} | {kind: "nbtText"} | {kind: "targets"} | {kind: "forceload"} | {kind: "advancement"; command: NonNullable<ReturnType<typeof readAdvancementCommand>>}
+type TerminalRoute = {kind: "click"} | {kind: "nbtText"} | {kind: "targets"} | {kind: "spread"} | {kind: "forceload"} | {kind: "advancement"; command: NonNullable<ReturnType<typeof readAdvancementCommand>>}
   | {kind: "family"; family: typeof synchronousFamilies[number]} | {kind: "rejected"; error: string} | {kind: "world"};
 
 /** How a terminal other than `return` and `function` runs. Depends only on the line and its text format. */
@@ -469,6 +470,7 @@ function routeTerminal(ir: CommandIR): TerminalRoute {
   const family = synchronousFamilies.find(entry => entry.assess({status: "parsed", ir}).status === "runtime");
   if (family) return {kind: "family", family};
   if (nativeTargetsRuntime.assess({status: "parsed", ir}).status === "runtime") return {kind: "targets"};
+  if (spreadPlayersRuntime.assess({status: "parsed", ir}).status === "runtime") return {kind: "spread"};
   if (forceloadRuntime.assess({status: "parsed", ir}).status === "runtime") return {kind: "forceload"};
   // Entity NBT and runtime-owned state have no native BE counterpart: report why instead of delegating it (#771).
   const rejection = entityNbtRejection(ir) ?? runtimeCommandRejection(ir) ?? itemCommandRejection(ir) ?? lootCommandRejection(ir);
@@ -594,6 +596,7 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
       return yield clickText(shown) ? {kind: "click", ir: shown, context} : {kind: "native", command: shown.command!, context, source: ir.source};
     }
     if (route.kind === "targets") return yield* nativeTargetsRuntime.execute(state, ir, context);
+    if (route.kind === "spread") return yield* spreadPlayersRuntime.execute(state, ir, context);
     if (route.kind === "forceload") return yield* forceloadRuntime.execute(state, ir, context);
     if (route.kind === "advancement") return yield* advancementRuntime.execute(state, route.command, context);
     const setting = route.kind === "world" ? worldSetting(state, ir, context) : undefined;

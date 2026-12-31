@@ -1,0 +1,129 @@
+{
+  "description": "spreadplayers をコマンドブロックのチェーンで動かし、条件付きブロックの成否、結果の値、後ろの命令が読む位置を Java と比べる（#1941）",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add ok dummy",
+    "summon armor_stand 8.5 -60 12.5 {NoGravity:1b,Tags:[\"s\",\"a\"]}",
+    "summon armor_stand 10.5 -60 12.5 {NoGravity:1b,Tags:[\"s\"]}",
+    "summon armor_stand 12.5 -60 12.5 {NoGravity:1b,Tags:[\"s\"]}"
+  ],
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "spreadplayers 32 32 3 10 false @e[tag=s]",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set #spread_ok r 1",
+          "conditional": true
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #count r run spreadplayers 32 32 5 5 false @e[tag=s]"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #high r if entity @e[tag=s,x=20,y=-60.2,z=20,dx=24,dy=0,dz=24]"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute as @e[tag=a] store result score #y r run data get entity @s Pos[1] 10"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "spreadplayers 32 32 0 10 under -61 false @e[tag=s]"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "scoreboard players set #refused r 1",
+          "conditional": true
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store success score #none ok run spreadplayers 32 32 0 10 false @e[tag=absent]"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            10
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #under r run spreadplayers 32 32 2 10 under -50 false @e[tag=s]"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 2 -60 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    }
+  ],
+  "chainRoute": "runtime",
+  "observe": {
+    "scores": [
+      "r",
+      "ok"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r",
+    "scores.ok"
+  ]
+}

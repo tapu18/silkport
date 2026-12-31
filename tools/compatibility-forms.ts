@@ -34,6 +34,7 @@ const alternatives: Record<string, string[]> = {
 };
 const namedAlternatives: Record<string, string[]> = { integrity: ["0.5"], delta: ["1 1 1"], speed: ["1"], count: ["5"],
   // Cycles with nbt_path, so that the fourth pair reads container items into an entity's list and the sixth an entity field into container items.
+  respectTeams: ["false"],
   sourcePath: ["Tags", "Pos[0]", "Items[0].count", "Items[0].count", "Items[0].count", "Pos[0]"], timemarker: ["minecraft:day", "a:b"] };
 const registryAlternatives: Record<string, string[]> = {
   "minecraft:entity_type": ["minecraft:illusioner"], "minecraft:mob_effect": ["minecraft:luck"], "minecraft:recipe": ["a:b"],
