@@ -1,4 +1,5 @@
-import { BlockVolume, type Dimension } from "@minecraft/server";
+import type { Dimension } from "@minecraft/server";
+import { filledBelow } from "./block-column.ts";
 import { isNoFloor } from "./no-floor.ts";
 
 // Java の `spreadplayers` が、ブロックの列のどこにエンティティを立たせるか（#1941）。
@@ -18,17 +19,7 @@ export function landingOf(dimension: Dimension, x: number, z: number, highest = 
     if (air && above) break;
     above = air;
   }
-  const floor = y < min ? undefined : floorBelow(dimension, x, z, y, min);
+  const floor = y < min ? undefined : filledBelow(dimension, x, z, y, min).next().value;
   if (floor === undefined || isNoFloor(dimension.getBlock({x, y: floor, z})!.typeId)) return;
   return floor + 1;
-}
-
-/** The highest block under `y` that is not air. */
-function floorBelow(dimension: Dimension, x: number, z: number, y: number, min: number): number | undefined {
-  const top = y - 1;
-  if (top < min) return;
-  const from = Math.min(top, dimension.getTopmostBlock({x, z}, top)?.y ?? min);
-  let floor: number | undefined;
-  for (const at of dimension.getBlocks(new BlockVolume({x, y: from, z}, {x, y: top, z}), {excludeTypes: ["minecraft:air"]}).getBlockLocationIterator()) floor = Math.max(floor ?? at.y, at.y);
-  return floor;
 }

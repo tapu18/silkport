@@ -461,20 +461,19 @@ it("keeps functions with unsupported selector NBT and warns at the source line",
 });
 
 it("keeps functions with execute steps the function host cannot run and warns at each line (#624)", () => {
-  const lines = ["execute positioned over world_surface run say", "execute summon minecraft:item run say", "execute if data entity @s Brain run say"];
+  const lines = ["execute summon minecraft:item run say", "execute if data entity @s Brain run say"];
   const world = packWorld([["one", 42, "function", { "a.mcfunction": `say\n${lines.join("\n")}\n` }]]);
   try {
     const result = collectDatapacks(world, {mappings, blocksJson: ""});
-    expect(result.packs[0]!.functions["demo:a"]).toHaveLength(4);
+    expect(result.packs[0]!.functions["demo:a"]).toHaveLength(3);
     expect(result.nativeCommands).toEqual([["say", "say"]]);
     expect(result.report.diagnostics).toEqual([
-      {pack: "one", path: "data/demo/function/a.mcfunction:2", reason: "execute step unsupported", command: lines[0], error: "unsupported execute step: execute positioned over"},
-      {pack: "one", path: "data/demo/function/a.mcfunction:3", reason: "execute step unsupported", command: lines[1], error: "unsupported execute step: execute summon minecraft:item (BE で召喚できない種類)"},
-      {pack: "one", path: "data/demo/function/a.mcfunction:4", reason: "entity NBT unsupported", command: lines[2], error: expect.stringMatching(/^unsupported entity NBT: /)},
+      {pack: "one", path: "data/demo/function/a.mcfunction:2", reason: "execute step unsupported", command: lines[0], error: "unsupported execute step: execute summon minecraft:item (BE で召喚できない種類)"},
+      {pack: "one", path: "data/demo/function/a.mcfunction:3", reason: "entity NBT unsupported", command: lines[1], error: expect.stringMatching(/^unsupported entity NBT: /)},
     ]);
-    expect(result.report.diagnostics.map(d => classifyReason("datapack", d.reason)?.code)).toEqual(["DP_EXECUTE_STEP", "DP_EXECUTE_STEP", "DP_ENTITY_NBT"]);
+    expect(result.report.diagnostics.map(d => classifyReason("datapack", d.reason)?.code)).toEqual(["DP_EXECUTE_STEP", "DP_ENTITY_NBT"]);
     // A chain reports the same text for its block (#963).
-    expect(classifyReason("chain", result.report.diagnostics[1]!.error!)).toMatchObject({code: "CHAIN_UNSUPPORTED"});
+    expect(classifyReason("chain", result.report.diagnostics[0]!.error!)).toMatchObject({code: "CHAIN_UNSUPPORTED"});
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
@@ -705,7 +704,7 @@ it("reports clicks that need a value or storage and that BE cannot offer (#1116)
 
 it("warns at macro lines that fail for every value of their holes, and not at the others (#808)", () => {
   const reported: [string, string, string][] = [
-    ["$execute positioned over world_surface as @e[tag=$(tag)] run say", "execute step unsupported", "DP_EXECUTE_STEP"],
+    ["$execute as @e[tag=$(tag)] summon minecraft:item run say", "execute step unsupported", "DP_EXECUTE_STEP"],
     ["$execute if data entity @e[tag=$(tag),limit=1] Brain run say", "entity NBT unsupported", "DP_ENTITY_NBT"],
     ["$execute as @e[tag=$(tag),nbt={Inventory:[]}] run say", "entity NBT selector unsupported", "DP_ENTITY_NBT_SELECTOR"],
     ["$data merge entity $(uuid) {start_interpolation:0,text:'$(text)'}", "entity NBT unsupported", "DP_ENTITY_NBT"],
@@ -716,7 +715,7 @@ it("warns at macro lines that fail for every value of their holes, and not at th
     ["$summon pig ~ ~ ~ {Silent:$(silent)b,Tags:['$(tag)']}", "summon NBT approximated", "DP_SUMMON_NBT"],
   ];
   const silent = [
-    "$setblock $(x) $(y) $(z) stone", "$data modify storage demo:a k set value $(v)", "$data modify entity @s $(path) set value 1",
+    "$execute positioned over world_surface as @e[tag=$(tag)] run say", "$setblock $(x) $(y) $(z) stone", "$data modify storage demo:a k set value $(v)", "$data modify entity @s $(path) set value 1",
     "$data merge entity @s $(nbt)", "$execute in $(dimension) run say", "$kill @e[type=$(type)]", "$summon pig ~ ~ ~ $(nbt)",
     "$scoreboard players reset * $(objective)",
   ];
