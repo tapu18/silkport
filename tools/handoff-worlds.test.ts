@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { expect, it, onTestFinished } from "vitest";
 import type { PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 import { describeAction, parseActions, readActions } from "./handoff-actions.ts";
-import { markdown, passes, resolveRewrites, verdict } from "./handoff-worlds.ts";
+import { markdown, passes, resolveRewrites, statusLines, verdict } from "./handoff-worlds.ts";
 
 type Measured = Parameters<typeof passes>[0];
 const run: Measured["bedrock"] = {
@@ -69,6 +69,27 @@ it("書き直しの場所と件数を出し、要対応があるのに書き直�
   expect(cells(world({}))).toEqual(["—", "通過 |"]);
   // 自作のワールドは書き直しの対象にしない
   expect(cells({ ...left, name: "crafting-recipes" })).toEqual(["—", "通過 |"]);
+});
+
+it("#48 の表に貼る 1 行を、作品ごとに一式の名前・コミット・判定で出す (#1911)", () => {
+  const judged = (w: Measured) => ({ ...w, ok: passes(w) });
+  const left = { ...world({}), name: "other", warnings: { bySeverity: { action: 2 }, byCode: {} } };
+  const worlds = [judged({ ...world({}), name: "representative-map" }), judged(world({})), judged(left), judged(world({ UNCLASSIFIED: 1 }))];
+  expect(statusLines("20261231-0000000", { commit: "0000000", dirty: false, worlds })).toEqual([
+    "demo: `20261231-0000000`（コミット `0000000`）。判定：通過",
+    "other: `20261231-0000000`（コミット `0000000`）。判定：通過（書き直しなし）",
+    "demo: `20261231-0000000`（コミット `0000000`）。判定：要確認",
+  ]);
+  expect(statusLines("x-dirty", { commit: "0000000", dirty: true, worlds: worlds.slice(1, 2) })).toEqual(["demo: `x-dirty`（コミット `0000000`、未コミットの変更あり）。判定：通過"]);
+});
+
+it("人に見えないものがあれば、判定を変えずに種類の数を並べる (#1909)", () => {
+  const w: Measured = { ...world({}), invisible: { kinds: [{ kind: "particle", id: "minecraft:dust", lines: 3, entities: 0 }], packs: [] } };
+  expect(row(w)!.split(" | ").at(-1)).toBe("通過（見えないもの 1 種） |");
+  expect(verdict({ ...w, ok: passes(w) })).toBe("通過");
+  expect(row({ ...w, warnings: { bySeverity: { action: 1 }, byCode: {} } })!.split(" | ").at(-1)).toBe("通過（書き直しなし）（見えないもの 1 種） |");
+  expect(row({ ...w, invisible: { kinds: [], packs: [] } })!.split(" | ").at(-1)).toBe("通過 |");
+  expect(statusLines("x", { commit: "0000000", dirty: false, worlds: [{ ...w, ok: passes(w) }] })).toEqual(["demo: `x`（コミット `0000000`）。判定：通過（見えないもの 1 種）"]);
 });
 
 it("手順があれば、どの操作の後にも止まらないことを条件に足す (#1520)", () => {

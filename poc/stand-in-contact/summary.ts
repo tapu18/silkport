@@ -33,9 +33,11 @@ export function summarize(run: Run): Summary {
 export type Record3 = Record<string, Record<string, string | string[]>>;
 export const combine = (runs: Summary[]): Record3 => Object.fromEntries(Object.entries(runs[0]!).map(([row, cells]) =>
   [row, Object.fromEntries(Object.keys(cells).map(kind => { const all = runs.map(run => run[row]![kind]!); return [kind, new Set(all).size === 1 ? all[0]! : all]; }))]));
-/** The new run, with the recorded values where the recorded runs did not agree, and for the pig, whose own steps and jumps vary. */
+/** Bubbles carry an entity up and down, and it is slow for a moment where it turns. So the speed at one tick does not tell "moved" from "keeps moving" (#1869). */
+const sameInBubbles = (a: string, b: string) => a.replace("keeps moving", "moved") === b.replace("keeps moving", "moved");
+/** The new run, with the recorded values where the recorded runs did not agree, for the pig, whose own steps and jumps vary, and where only the speed in the bubbles differs. */
 export const settle = (run: Summary, recorded: Record3): Record3 => Object.fromEntries(Object.entries(run).map(([row, cells]) =>
   [row, Object.fromEntries(Object.entries(cells).map(([kind, value]) => {
     const before = recorded[row]?.[kind];
-    return [kind, before !== undefined && (Array.isArray(before) || kind === "pig") ? before : value];
+    return [kind, before !== undefined && (Array.isArray(before) || kind === "pig" || (row === "bubbles" && sameInBubbles(before, value))) ? before : value];
   }))]));
