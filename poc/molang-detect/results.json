@@ -1,0 +1,24 @@
+{
+"rounds": [6],
+"delays": {
+ "hunter has_target false": [{"script":0,"tag":1,"event":1,"property":2}],
+ "hunter has_target true": [{"script":0,"tag":1,"event":1,"property":2}],
+ "player blocking false": [{"tag":1,"event":1,"property":2}],
+ "player blocking true": [{"tag":1,"event":1,"property":2}],
+ "player gliding false": [{"script":0,"tag":1,"event":1,"property":2}],
+ "player gliding true": [{"script":0,"tag":1,"event":1,"property":2}],
+ "player in_lava false": [{"tag":1,"event":1,"property":2}],
+ "player in_lava true": [{"tag":1,"event":1,"property":2}],
+ "player in_water false": [{"script":1,"tag":1,"event":1,"property":2}],
+ "player in_water true": [{"script":1,"tag":1,"event":1,"property":2}],
+ "player sneaking false": [{"script":0,"tag":1,"event":1,"property":2}],
+ "player sneaking true": [{"script":0,"tag":1,"event":1,"property":2}],
+ "stand_in in_lava false": [{"tag":1,"event":1,"property":2}],
+ "stand_in in_lava true": [{"tag":1,"event":1,"property":2}],
+ "stand_in in_water false": [{"script":1,"tag":1,"event":1,"property":2}],
+ "stand_in in_water true": [{"script":1,"tag":1,"event":1,"property":2}],
+ "stand_in on_fire false": [{"script":1,"tag":2,"event":2,"property":3}],
+ "stand_in on_fire true": [{"script":0,"tag":1,"event":1,"property":2}]
+},
+"targets": [{"truth":["cow0","cow1"],"pairs":["hunter:hunter0 prey:cow0","hunter:hunter1 prey:cow1"],"afterScript":0,"gaps":[1]}]
+}

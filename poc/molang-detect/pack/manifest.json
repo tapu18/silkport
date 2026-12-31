@@ -1,0 +1,18 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc molang detect",
+    "description": "エンティティの定義と Molang で検知した状態がスクリプトに届くまでを測る PoC（#1632）",
+    "uuid": "e36ec3da-32db-49d9-92c5-904ddbdea78c",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    { "type": "script", "language": "javascript", "uuid": "7bb29712-fd15-4648-b82b-b45a47bdc384", "version": [0, 1, 0], "entry": "scripts/main.js" },
+    { "type": "data", "uuid": "d0e62767-ec03-4775-94e0-4e476c14dfa7", "version": [0, 1, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.13.0-beta" },
+    { "module_name": "@minecraft/server-gametest", "version": "1.0.0-beta" }
+  ]
+}
