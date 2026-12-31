@@ -42,7 +42,6 @@ import { probeHooks } from "./probe-hooks.ts";
 import { ageClock } from "./age-clock.ts";
 import type { SkipMode, SkipOptions } from "./line-skips.ts";
 import { RuntimeSession } from "./host.ts";
-import { setTeam } from "./teams.ts";
 import { budgetFailure } from "./tick-budget.ts";
 
 const parse = selectorParser();
@@ -197,17 +196,27 @@ it("compares positions, tags, entities and blocks that changed between ticks", (
   expect(["near", "c", "b", "dirt"].map(w.score)).toEqual([4, 3, 2, 1]);
 });
 
-it("selects by the saved team of an entity, and of one that comes later (#2028)", () => {
+it("selects by team, and notices a member that comes, moves or leaves and a team that goes (#1976, #2028)", () => {
   for (const closures of [false, true]) for (const mode of ["skip", "check"] as const) {
     fake.entities = [];
     const w = world({"t:main": ["execute if entity @e[type=item,tag=a,team=red] run scoreboard players add red o 1", "execute if entity @e[type=item,tag=a,team=blue] run scoreboard players add blue o 1",
-      "execute if entity @e[type=item,tag=a,team=] run scoreboard players add none o 1", "execute as @e[type=item,tag=a] if entity @s[team=!red] run scoreboard players add other o 1"]}, mode, closures);
-    setTeam(addItem("a") as unknown as Entity, "red");
+      "execute if entity @e[type=item,tag=a,team=] run scoreboard players add none o 1", "execute as @e[type=item,tag=a] if entity @s[team=!red] run scoreboard players add other o 1",
+      "team join red @e[type=item,tag=red]"]}, mode, closures);
+    const {teams} = w.state.scores, counts = () => ["red", "blue", "none", "other"].map(w.score);
+    teams.add("red");
+    teams.add("blue");
+    const first = addItem("a").id;
     for (let i = 0; i < 3; i++) w.tick();
-    expect(["red", "blue", "none", "other"].map(w.score), `${closures} ${mode}`).toEqual([3, undefined, undefined, undefined]);
-    setTeam(addItem("a") as unknown as Entity, "blue");
-    w.tick();
-    expect(["red", "blue", "none", "other"].map(w.score), `${closures} ${mode}`).toEqual([4, 1, undefined, 1]);
+    expect(counts(), `${closures} ${mode}`).toEqual([undefined, undefined, 3, 3]);
+    teams.join(first, "red");
+    for (let i = 0; i < 3; i++) w.tick();
+    expect(counts(), `${closures} ${mode}`).toEqual([3, undefined, 3, 3]);
+    teams.join(first, "blue");
+    for (let i = 0; i < 2; i++) w.tick();
+    expect(counts(), `${closures} ${mode}`).toEqual([3, 2, 3, 5]);
+    teams.remove("blue");
+    for (let i = 0; i < 2; i++) w.tick();
+    expect(counts(), `${closures} ${mode}`).toEqual([3, 2, 5, 7]);
     expect(w.reports).toEqual([]);
   }
 });

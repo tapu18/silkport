@@ -34,7 +34,6 @@ class FakeHost implements ExecutionHost {
   readonly state = new RuntimeState(this);
   readonly delegated: {command: string; context: ExecutionContext}[] = [];
   delegate?: ExecutionHost["runNative"];
-  private readonly teams = new Set<string>();
   private nextEntityId: number;
 
   constructor(candidates: FakeEntity[] = [], blocks = new Map<string, Block>(), forcedChunks = new Set<string>()) {
@@ -151,21 +150,6 @@ class FakeHost implements ExecutionHost {
 
   runNative(command: Parameters<NonNullable<ExecutionHost["runNative"]>>[0], context: Parameters<NonNullable<ExecutionHost["runNative"]>>[1], source: string) {
     if (this.delegate) return this.delegate(command, context, source);
-    if (command.name === "team") {
-      const [action, team, members] = command.nodes;
-      if (team?.value?.kind !== "word" && team?.value?.kind !== "string") throw new Error("Expected fixture team name");
-      const name = team.value.value;
-      if (action?.name === "add") {
-        if (this.teams.has(name)) throw new Error("Duplicate fixture team");
-        this.teams.add(name);
-        return {success: true, result: this.teams.size} as const;
-      }
-      const target = entityTarget(members?.value);
-      const entities = target && selectEntities(this, context, target, this.state.scores);
-      if (action?.name !== "join" || !this.teams.has(name) || !Array.isArray(entities) || !entities.length) throw new Error("Invalid fixture team join");
-      for (const entity of entities) entity.team = name;
-      return {success: true, result: entities.length} as const;
-    }
     if (command.name === "forceload" && command.nodes[0]?.name === "add") {
       const column = command.nodes[1]?.value;
       if (column?.kind !== "coordinates" || column.coordinates.length !== 2
@@ -367,7 +351,7 @@ it("ends a function that returns a missing function without a result, as Java re
 
 it("filters player gamemodes, team membership and runtime scores before applying limit", () => {
   const candidates = ([
-    {id: "entity-1", type: "minecraft:player", name: "Builder", gamemode: "creative", team: "red"},
+    {id: "entity-1", type: "minecraft:player", name: "Builder", gamemode: "creative"},
     {id: "entity-2", type: "minecraft:player", name: "Explorer", gamemode: "survival"},
     {id: "entity-3", type: "minecraft:marker"},
   ] as const).map((entity): RuntimeEntity => ({
@@ -378,6 +362,8 @@ it("filters player gamemodes, team membership and runtime scores before applying
   expect(run("scoreboard objectives add __proto__ dummy").success).toBe(true);
   expect(run("scoreboard players set Explorer __proto__ 4").success).toBe(true);
   expect(run("scoreboard players set @e[type=marker] __proto__ 4").success).toBe(true);
+  expect(run("team add red").success).toBe(true);
+  expect(run("team join red Builder").success).toBe(true);
   expect(run("execute if entity @e[gamemode=creative,team=red]")).toEqual({success: true, result: 1});
   expect(run("execute if entity @e[gamemode=!creative,team=]")).toEqual({success: true, result: 1});
   expect(run("scoreboard players remove @e[scores={__proto__=4},gamemode=!creative,limit=1] __proto__ 1"))

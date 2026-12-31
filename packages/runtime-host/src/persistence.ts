@@ -5,12 +5,14 @@ export interface Properties {
   get(key: string): unknown;
   set(key: string, value?: string): void;
 }
-type Entry = { kind: "score" | "storage" | "schedule" | "advancement" | "bossbar"; id: string; generation: number; chunks: number; slot: number; criterion?: string; enabled?: string[] };
+type Entry = { kind: "score" | "storage" | "schedule" | "advancement" | "bossbar" | "team"; id: string; generation: number; chunks: number; slot: number; criterion?: string; enabled?: string[] };
 type Index = { version: 1; generation: number; entries: Entry[] };
 type Marker = { version: 2; generation: number; chunks: number };
 const indexKey = (generation: number, chunk: number) => `je2be:state:index:${generation}:${chunk}`;
 const marker = "je2be:state:commit";
 const scheduleId = "queue";
+/** All teams are one unit. States from before #1976 have none. */
+const teamsId = "all";
 /**
  * The logical tick of the committed generation when only the clock has moved since (#877): {"generation", "tick"}.
  * It counts only while its generation is the committed one; otherwise the schedule unit's own tick does. A runtime that
@@ -67,7 +69,7 @@ function readIndex(properties: Properties, raw = properties.get(marker)): {index
   for (const e of index.entries) {
     const validCriterion = e.criterion === undefined ||
       (e.kind === "score" && typeof e.criterion === "string" && (e.criterion === "trigger" || eventCriterion(e.criterion) === e.criterion));
-    if ((e.kind !== "score" && e.kind !== "storage" && e.kind !== "advancement" && e.kind !== "bossbar" && !(e.kind === "schedule" && e.id === scheduleId)) || typeof e.id !== "string" || !Number.isSafeInteger(e.generation) || e.generation < 1 || e.generation > index.generation || !Number.isSafeInteger(e.slot) || e.slot < 0 || !Number.isSafeInteger(e.chunks) || e.chunks < 1 || !validCriterion || (e.enabled !== undefined && (e.criterion !== "trigger" || !Array.isArray(e.enabled) || !e.enabled.every(x => typeof x === "string"))) || seen.has(`${e.kind}:${e.id}`)) throw Error("invalid state index entry");
+    if ((e.kind !== "score" && e.kind !== "storage" && e.kind !== "advancement" && e.kind !== "bossbar" && !(e.kind === "team" && e.id === teamsId) && !(e.kind === "schedule" && e.id === scheduleId)) || typeof e.id !== "string" || !Number.isSafeInteger(e.generation) || e.generation < 1 || e.generation > index.generation || !Number.isSafeInteger(e.slot) || e.slot < 0 || !Number.isSafeInteger(e.chunks) || e.chunks < 1 || !validCriterion || (e.enabled !== undefined && (e.criterion !== "trigger" || !Array.isArray(e.enabled) || !e.enabled.every(x => typeof x === "string"))) || seen.has(`${e.kind}:${e.id}`)) throw Error("invalid state index entry");
     seen.add(`${e.kind}:${e.id}`);
   }
   return {index, chunks: committed.version === 2 ? committed.chunks : 0};
@@ -96,6 +98,7 @@ function unitNames(state: RuntimeState): Unit[] {
   for (const id of state.storage.values.keys()) result.push({name: `storage:${id}`, kind: "storage", id});
   for (const id of state.advancements.progress.keys()) result.push({name: `advancement:${id}`, kind: "advancement", id});
   for (const id of state.bossbars.bars.keys()) result.push({name: `bossbar:${id}`, kind: "bossbar", id});
+  if (state.scores.teams.known) result.push({name: `team:${teamsId}`, kind: "team", id: teamsId});
   // Always present, so that the clock can start without writing the index again (#877).
   result.push({name: `schedule:${scheduleId}`, kind: "schedule", id: scheduleId});
   return result.sort((a, b) => a.name.localeCompare(b.name));
@@ -112,6 +115,7 @@ function serializeUnit(state: RuntimeState, {name, kind, id}: Unit, warn: (messa
     playerNames: [...state.scores.playerNames.get(id) ?? []].sort(([a], [b]) => a.localeCompare(b))});
   if (kind === "storage") return serializeNbt(state.storage.values.get(id)!, name, warn);
   if (kind === "bossbar") return serializeNbt(bossbarNbt(state.bossbars.get(id)!), name, warn);
+  if (kind === "team") return JSON.stringify(state.scores.teams.snapshot());
   if (kind === "advancement") return JSON.stringify([...state.advancements.progress.get(id)!].sort(([a], [b]) => a.localeCompare(b)).map(([advancement, criteria]) =>
     [advancement, [...criteria].sort()]));
   return JSON.stringify(state.schedule.snapshot());
@@ -126,6 +130,7 @@ export function restoreState(properties: Properties, host?: ExecutionHost): Runt
     const data = payload(properties, e);
     if (e.kind === "storage") state.storage.values.set(e.id, deserializeStorage(data));
     else if (e.kind === "bossbar") state.bossbars.restore(e.id, readBossbarNbt(deserializeStorage(data)));
+    else if (e.kind === "team") state.scores.teams.restore(JSON.parse(data));
     else if (e.kind === "advancement") state.advancements.restorePlayer(e.id, JSON.parse(data));
     else if (e.kind === "schedule") {
       const schedule = JSON.parse(data);
@@ -180,7 +185,7 @@ const timed = <T>(profile: CommitProfile | undefined, field: "readMs" | "seriali
 };
 /**
  * Commit changed units together; a failed write leaves the previous marker untouched.
- * Objectives, players' advancements and boss bars without a change mark (takeChanged) and storage IDs neither touched
+ * Objectives, players' advancements, boss bars and teams without a change mark (takeChanged) and storage IDs neither touched
  * (StorageState.takeTouched) nor replaced are reused from the last commit without serializing them or reading the
  * stored chunks back. When only the logical tick moved, only the clock property is written (#877).
  * `warn` hears of each value that cannot be saved, again whenever its unit is serialized.
@@ -188,7 +193,7 @@ const timed = <T>(profile: CommitProfile | undefined, field: "readMs" | "seriali
 export function commitState(properties: Properties, state: RuntimeState, profile?: CommitProfile, warn: (message: string) => void = message => console.warn(message)): void {
   const cache = caches.get(state);
   caches.delete(state);
-  const changedScores = state.scores.takeChanged(), touchedStorage = state.storage.takeTouched(), changedPlayers = state.advancements.takeChanged(), changedBars = state.bossbars.takeChanged();
+  const changedScores = state.scores.takeChanged(), touchedStorage = state.storage.takeTouched(), changedPlayers = state.advancements.takeChanged(), changedBars = state.bossbars.takeChanged(), changedTeams = state.scores.teams.takeChanged();
   try {
     const raw = timed(profile, "readMs", () => properties.get(marker));
     const trusted = cache !== undefined && cache.properties === properties && raw === cache.marker ? cache : undefined;
@@ -216,7 +221,7 @@ export function commitState(properties: Properties, state: RuntimeState, profile
       const prior = old.get(unit.name);
       const kept = trusted?.units.get(unit.name);
       const storage = unit.kind === "storage" ? state.storage.values.get(unit.id) : undefined;
-      if (prior && kept && (unit.kind === "score" ? !changedScores.has(unit.id) : unit.kind === "advancement" ? !changedPlayers.has(unit.id) : unit.kind === "bossbar" ? !changedBars.has(unit.id) :
+      if (prior && kept && (unit.kind === "score" ? !changedScores.has(unit.id) : unit.kind === "advancement" ? !changedPlayers.has(unit.id) : unit.kind === "bossbar" ? !changedBars.has(unit.id) : unit.kind === "team" ? !changedTeams :
         unit.kind === "storage" && !touchedStorage.has(unit.id) && kept.storage === storage)) {
         entries.push(prior); units.set(unit.name, kept); continue;
       }

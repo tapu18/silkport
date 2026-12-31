@@ -24,7 +24,7 @@ const word = (next: Partial<CommandTreeNode>): CommandTreeNode => ({ type: "argu
 const literal = (children: Record<string, CommandTreeNode>): CommandTreeNode => ({ type: "literal", children });
 const tree: CommandTreeNode = { type: "root", children: {
   function: literal({ name: { type: "argument", parser: "minecraft:function", executable: true } }),
-  team: literal({ add: literal({ team: { type: "argument", parser: "minecraft:team", executable: true } }) }),
+  team: literal({ list: literal({ team: { type: "argument", parser: "minecraft:team", executable: true } }) }),
   scoreboard: literal({ players: literal({ set: literal({ targets: { type: "argument", parser: "minecraft:score_holder", children: {
     objective: word({ children: { score: { type: "argument", parser: "brigadier:integer", executable: true } } }),
   } } }) }) }),
@@ -33,7 +33,7 @@ const tree: CommandTreeNode = { type: "root", children: {
 const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const jsonHash = (value: unknown) => hash(JSON.stringify(value));
 const set = (name: string) => `scoreboard players set ${name} t 1`;
-const unsupported = "team add fixture";
+const unsupported = "team list fixture";
 const overworld = "minecraft:overworld";
 const recipe = JSON.stringify({ type: "minecraft:crafting_shapeless", ingredients: ["minecraft:stick"],
   result: { id: "minecraft:stick", components: { "minecraft:custom_data": { fixture: 1 }, "!minecraft:rarity": {} } } });

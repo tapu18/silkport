@@ -285,11 +285,10 @@ class Followed implements RuntimeEntity, Record<keyof RuntimeEntity, unknown> {
   readonly #skips: LineSkips;
   readonly #hint: EntityHint | undefined;
   constructor(entity: RuntimeEntity, skips: LineSkips, hint?: EntityHint) { this.#entity = entity; this.#skips = skips; this.#hint = hint; }
-  // None of these changes while the entity exists: only a player has a name, and a team is given once, on placing the entity (`setTeam`).
+  // None of these changes while the entity exists: only a player has a name.
   get id() { return this.#entity.id; }
   get type() { return this.#entity.type; }
   get name() { return this.#entity.name; }
-  get team() { return this.#entity.team; }
   get tags() { this.#skips.readTags(this.id); return this.#entity.tags; }
   hasTag(tag: string): boolean {
     // The selection already depends on who has the tags it asked for.
@@ -370,6 +369,8 @@ export class LineSkips implements LineObserver, SelectionObserver {
   #storageOf: (id: string) => NbtTag | undefined = () => undefined;
   readonly #advancements = new Map<string, Cell>();
   readonly #holders = new Cell();
+  /** Who is in which team, as one thing: it seldom changes. */
+  readonly #teams = new Cell();
   readonly #predicates = new WeakMap<object, number>();
   #predicateCount = 0;
   #entityById: NonNullable<ExecutionHost["entityById"]>;
@@ -381,9 +382,10 @@ export class LineSkips implements LineObserver, SelectionObserver {
     this.#host = state.host!;
     this.#entityById = state.host!.entityById!.bind(state.host);
     this.#state = state;
-    const targets = [state.scores, state.storage, state.advancements, state.host!].map(target => target as unknown as Record<string, unknown>);
+    const targets = [state.scores, state.scores.teams, state.storage, state.advancements, state.host!].map(target => target as unknown as Record<string, unknown>);
     const before = targets.map(target => Object.getOwnPropertyDescriptors(target));
     this.#followScores(state.scores);
+    this.#followTeams(state.scores.teams);
     this.#followState(state);
     this.#followHost(state.host as unknown as Record<string, unknown>);
     for (const [i, target] of targets.entries()) for (const [name, {value: following}] of Object.entries(Object.getOwnPropertyDescriptors(target))) {
@@ -808,6 +810,21 @@ export class LineSkips implements LineObserver, SelectionObserver {
       };
     }
     this.#opaque(scores, ["triggers"]);
+  }
+  #followTeams(teams: RuntimeState["scores"]["teams"]): void {
+    const board = teams as unknown as Record<string, (...args: unknown[]) => unknown>;
+    for (const name of ["of", "has", "size"]) {
+      const read = board[name]!;
+      board[name] = (...args) => { if (this.#reader) this.#note(this.#teams); return read.apply(teams, args); };
+    }
+    for (const name of ["add", "remove", "empty", "join", "leave"]) {
+      const write = board[name]!;
+      board[name] = (...args) => {
+        const changed = write.apply(teams, args);
+        if (changed) { this.#changed("team"); this.#tell(this.#teams, "team"); } else if (this.#reader) this.#note(this.#teams);
+        return changed;
+      };
+    }
   }
   /** Reads through these are not followed: a line that uses one runs every time. */
   #opaque(target: object, names: readonly string[]): void {

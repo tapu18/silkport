@@ -20,6 +20,7 @@ export const structureTemplates: InitPackData["structureTemplates"];
 export const templateContents: InitPackData["templateContents"];
 export const savedForceload: InitPackData["savedForceload"];
 export const bossbars: InitPackData["bossbars"];
+export const teams: InitPackData["teams"];
 export const teamMembers: InitPackData["teamMembers"];
 export const maxBlockModifications: InitPackData["maxBlockModifications"];
 export const itemListArrays: InitPackData["itemListArrays"];

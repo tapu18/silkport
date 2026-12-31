@@ -82,7 +82,7 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
     for (const [source, expected] of [
       ["random value 1..3 a:b", "native"],
       ["execute summon illusioner run say x", "summonType"],
-      ["execute in a:b run say x", "dimension"], ["team add a", "native"],
+      ["execute in a:b run say x", "dimension"], ["team list a", "native"],
     ] as const) {
       expect(reason(source, ctx), source).toBe(expected);
       expect(runtimeReasons[expected][1], expected).toBe(2);

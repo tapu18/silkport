@@ -20,7 +20,7 @@ const conditionLoss: Record<Condition, string[]> = {
   entity_scores: ["entity targets other than this", "score limit providers other than score of this or a fixed holder", "score provider scale", "noninteger limits"],
   entity_properties: [
     "entity targets other than this",
-    "entity predicate fields other than type, distance, location, flags, nbt, equipment, slots, effects, vehicle, passenger and type_specific for players (team #1976, stepping_on, movement, components, predicates…)",
+    "entity predicate fields other than type, distance, location, flags, nbt, equipment, slots, effects, team, vehicle, passenger and type_specific for players (stepping_on, movement, components, predicates…)",
     "type_specific: types other than player, player fields other than gamemode, level and looking_at (stats, recipes, advancements, input…)",
     "slots: ranges other than container, hotbar, inventory, weapon, armor head to feet and player.cursor; containers of mobs",
     "nbt fields other than Tags, OnGround, NoGravity, XpLevel, PickupDelay, interaction fields, text of text_display, and stacks with id, count, custom_data, custom_model_data, damage and enchantment_glint_override (until 1.20.4 tag with custom keys, CustomModelData and display.Name)",

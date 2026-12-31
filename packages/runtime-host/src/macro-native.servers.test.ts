@@ -5,7 +5,7 @@ import { loadScenarios, readGolden } from "../../bridge/src/scenario/load.ts";
 import { runBedrockRuntimeActions } from "../../bridge/src/scenario/load-tick.ts";
 import { repoRoot } from "../../bridge/src/paths.ts";
 
-it("executes native macro tag/tp and diagnoses unsupported macro terminals in the product pack", async () => {
+it("executes native macro tag/tp and a macro team add in the product pack", async () => {
   const scenario = loadScenarios().find(s => s.id === "datapack/macro-shapes")!;
   const {java} = JSON.parse(readFileSync(join(repoRoot, "tools/servers.json"), "utf8")) as {java: {version: string}};
   const {state, log} = await runBedrockRuntimeActions(scenario, java.version);
@@ -14,6 +14,5 @@ it("executes native macro tag/tp and diagnoses unsupported macro terminals in th
   expect(state.entityPoses).toEqual(golden.entityPoses);
   expect(state.storage?.["m2:shapes"]).toEqual(golden.storage?.["m2:shapes"]);
   const warnings = log.filter(line => line.includes("[je2be] NO_BE_COMMAND "));
-  expect(warnings, warnings.join("\n")).toHaveLength(1);
-  expect(warnings.some(line => line.includes("team の実行時書き換えは未対応"))).toBe(true);
+  expect(warnings).toEqual([]);
 });

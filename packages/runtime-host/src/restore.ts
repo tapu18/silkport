@@ -13,7 +13,6 @@ import { holdStandPitch } from "./stand-pitch.ts";
 import { applyArmorStandInvisibility, applyTransform, javaUuidProperty, setEntityName } from "./entity-nbt.ts";
 import { removeRiders, spawnAged } from "./mob-age.ts";
 import { spawnSavedItem } from "./special-summon.ts";
-import { setTeam } from "./teams.ts";
 import { spawnVillager } from "./villagers.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
 import { mountDisplay } from "./passengers.ts";
@@ -26,7 +25,10 @@ const RETRY = "je2be:entity_retry:";
 const AREAS = ["je2be_entity_init", "je2be_entity_init_next"] as const;
 const ENTITIES_PER_TICK = 32;
 
-export async function restoreEntities(entities: PlacedEntity[]) {
+/** What keeps the teams of placed entities. `save` runs before a wait, in which the world can be saved with the progress (#1976). */
+export type TeamKeeper = {join: (entity: Entity, team: string) => void; save: () => void};
+
+export async function restoreEntities(entities: PlacedEntity[], teams?: TeamKeeper) {
   let progress = Number(world.getDynamicProperty(PROGRESS) ?? 0);
   let pending = 0;
   let failures = 0;
@@ -110,12 +112,13 @@ export async function restoreEntities(entities: PlacedEntity[]) {
               }));
             }
           };
-          placeEntity(entry, dimension, findRestored, attempt);
+          placeEntity(entry, dimension, findRestored, attempt, undefined, teams);
           index++;
           if (retry !== undefined) world.setDynamicProperty(key, index);
           advance(index);
-          if (index % ENTITIES_PER_TICK === 0) await system.waitTicks(1);
+          if (index % ENTITIES_PER_TICK === 0) { teams?.save(); await system.waitTicks(1); }
         }
+        teams?.save();
       }
       world.setDynamicProperty(key, undefined);
     } catch (error) {
@@ -153,14 +156,14 @@ function restoredIn(dimension: Dimension) {
  * Place one saved entity. Shared with the templates of LOAD blocks, whose entities have no UUID of their own (#1067).
  * `placed` receives a display.
  */
-export function placeEntity(entry: PlacedEntity, dimension: Dimension, findRestored: ReturnType<typeof restoredIn>, attempt: (field: string, run: () => void) => void, placed?: (entity: Entity) => void): void {
+export function placeEntity(entry: PlacedEntity, dimension: Dimension, findRestored: ReturnType<typeof restoredIn>, attempt: (field: string, run: () => void) => void, placed?: (entity: Entity) => void, teams?: TeamKeeper): void {
   // What Java saves in scoreboard.dat instead of the entity.
   const keepScoreboard = (entity: Entity) => {
     for (const [objective, score] of entry.scores) attempt("score." + objective, () => {
       world.scoreboard.getObjective(objective)!.setScore(entity, score);
     });
     const {team} = entry;
-    if (team !== undefined) attempt("team", () => setTeam(entity, team));
+    if (team !== undefined) attempt("team", () => { teams?.join(entity, team); });
   };
   attempt("spawn", () => {
     if (entry.displayNbt !== undefined) {

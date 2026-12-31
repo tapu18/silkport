@@ -30,11 +30,11 @@ it("adopts a verified function, chain and Bedrock implementation through the CLI
   const source = join(work, "source");
   const rewrites = join(work, "rewrites");
   const run = (name: string, bundle?: string) => convertCli(source, join(work, name), bundle);
-  const originalFunction = "execute store success score fixture_function t run team add tierfn";
-  const originalBedrock = "execute store success score fixture_bedrock t run team add tierbedrock";
+  const originalFunction = "execute store success score fixture_function t run team list";
+  const originalBedrock = "execute store success score fixture_bedrock t run team list";
   const pack = { functions: { "demo:main": [originalFunction], "demo:bedrock": [originalBedrock] } };
   const blocks: ScenarioCommandBlock[] = [
-    { pos: [2, -57, 2], kind: "impulse", facing: "south", alwaysActive: false, command: "team add tierchain" },
+    { pos: [2, -57, 2], kind: "impulse", facing: "south", alwaysActive: false, command: "team list" },
     { pos: [2, -57, 3], kind: "chain", facing: "south", alwaysActive: true, conditional: true, command: "scoreboard players set fixture_chain t 1" },
     { pos: [8, -57, 2], kind: "impulse", facing: "south", alwaysActive: false, command: "function demo:main" },
     { pos: [12, -57, 2], kind: "impulse", facing: "south", alwaysActive: false, command: "function demo:bedrock" },
@@ -121,7 +121,7 @@ export default { functions: { "demo:bedrock"(call) { call.scores.set("fixture_be
     expect(functionItem.warnings.length).toBeGreaterThan(0);
     expect(chainItem.warnings.length).toBeGreaterThan(0);
     const apply = (entries: unknown[]) => write(join(rewrites, "rewrites.json"), JSON.stringify({ schemaVersion: 1, rewrites: entries }));
-    const badHelper = "team add unsupported\n";
+    const badHelper = "team list\n";
     const badFiles = [files[0]!, { ...files[1]!, sha256: hash(badHelper) }];
     write(join(rewrites, files[1]!.path), badHelper);
     apply([
@@ -183,7 +183,7 @@ it("adopts one item that removes a recipe and changes a chain with its reader, a
     ],
   };
   const blocks: ScenarioCommandBlock[] = [
-    { pos: [2, -57, 2], kind: "impulse", facing: "south", alwaysActive: false, command: "team add tiercomposite" },
+    { pos: [2, -57, 2], kind: "impulse", facing: "south", alwaysActive: false, command: "team list" },
     { pos: [2, -57, 3], kind: "chain", facing: "south", alwaysActive: true, conditional: true, command: "scoreboard players set opened t 1" },
     { pos: [6, -57, 2], kind: "impulse", facing: "south", alwaysActive: false, command: "function demo:reader" },
     { pos: [10, -57, 2], kind: "impulse", facing: "south", alwaysActive: false, command: "function demo:trade" },

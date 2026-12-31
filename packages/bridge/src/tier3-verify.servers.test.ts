@@ -23,7 +23,7 @@ it("records a rewrite that passes and one that fails, and adopts only the bodies
   const world = join(work, "world"), rewrites = join(work, "rewrites"), scenario = join(work, "scenarios/gate.json");
   const pack = "je2be-scenario", head = [40, -57, 40], dimension = "minecraft:overworld";
   const functions = {
-    "t3:join": ["team add t3red", "team join t3red @e[type=armor_stand,tag=p1]", "function t3:count", "setblock 44 -50 40 minecraft:tuff_bricks"],
+    "t3:join": ["team add t3red", "team join t3red @e[type=armor_stand,tag=p1]", "team modify t3red friendlyFire false", "function t3:count", "setblock 44 -50 40 minecraft:tuff_bricks"],
     "t3:count": ["execute store result score #red t if entity @e[team=t3red]", "execute store result score #all t if entity @e[type=armor_stand]"],
   };
   const convert = (name: string, ...flags: string[]) => {
@@ -38,7 +38,7 @@ it("records a rewrite that passes and one that fails, and adopts only the bodies
       await loadScenarioDatapack(server, { functions }, [], version);
       await server.exec("scoreboard objectives add t dummy");
       await javaAction(server, { commandBlocks: [
-        { pos: [40, -57, 40], kind: "impulse", facing: "south", alwaysActive: false, command: "team add t3chain" },
+        { pos: [40, -57, 40], kind: "impulse", facing: "south", alwaysActive: false, command: "team list" },
         { pos: [40, -57, 41], kind: "chain", facing: "south", conditional: true, command: "function t3:join" },
       ] }, []);
       await server.dump({});
