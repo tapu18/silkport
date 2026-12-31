@@ -249,11 +249,11 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
   const templates = mappings && new TemplateStructures(mappings, tables?.items, resources.models?.items, source.dataVersion());
   templates?.addGenerated(javaDir, generatedStructures);
   const lecterns = new LecternStructures(templates?.reservesAssetId);
-  const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, ...(templates && {templates})} : undefined);
-  const datapackData: Datapacks = { schemaVersion: 1, packs: datapacks.packs, ...(datapacks.registryTags && {registryTags: datapacks.registryTags}), ...(datapacks.damageTypes && {damageTypes: datapacks.damageTypes}) };
   const rewrites = opts.bedrockRewrites ?? [];
+  const bedrock = [...new Set(rewrites.flatMap(({functions}) => functions))];
+  const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, ...(templates && {templates})} : undefined, bedrock);
+  const datapackData: Datapacks = { schemaVersion: 1, packs: datapacks.packs, ...(datapacks.registryTags && {registryTags: datapacks.registryTags}), ...(datapacks.damageTypes && {damageTypes: datapacks.damageTypes}) };
   if (rewrites.length) {
-    const bedrock = [...new Set(rewrites.flatMap(({functions}) => functions))];
     datapackData.bedrock = bedrock;
     // Functions that only the implementations add have no file in any pack.
     const added = bedrock.filter(id => !datapacks.packs.some(pack => Object.hasOwn(pack.functions, id)));

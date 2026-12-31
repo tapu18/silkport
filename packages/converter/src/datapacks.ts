@@ -20,8 +20,11 @@ import { readDatapackDirectory, readDatapackZip } from "./zip.ts";
 
 export { lineRejectionReasons, macroRejectionReasons, type Diagnostic } from "./datapack-diagnostics.ts";
 
-/** Preserve pack order and tag definitions, including replace and optional references. */
-export function collectDatapacks(world: string, rewrite?: DatapackRewrite) {
+/**
+ * Preserve pack order and tag definitions, including replace and optional references.
+ * `implemented` are the functions that the adopted Bedrock implementations provide.
+ */
+export function collectDatapacks(world: string, rewrite?: DatapackRewrite, implemented?: readonly string[]) {
   const collection = newCollection();
   const { packs, diagnostics } = collection;
   const inputs = loadInputs(world, rewrite);
@@ -43,7 +46,7 @@ export function collectDatapacks(world: string, rewrite?: DatapackRewrite) {
   const damage = resolveDamageTypes(context, inputs.worldGrammar, collection.tagPacks, namedDamageTags(collection), diagnostics);
   checkDamageTypes(damage, collection);
   checkReferences(collection);
-  checkFunctionCalls(collection);
+  checkFunctionCalls(collection, implemented);
   const nativeLines = reportNativeDelegation(native, collection);
 
   const { macroBlocks } = collection;
