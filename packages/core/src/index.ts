@@ -69,7 +69,7 @@ export { functionEntityArgumentRejection } from "./runtime/function-arguments.ts
 export type { Block, EntityTransform, ExecutionHost, Heightmap, Position, Rotation, RuntimeEntity } from "./runtime/context.ts";
 export { entityTarget, resolvePosition, selectEntities } from "./runtime/context.ts";
 export * from "./runtime/datapacks.ts";
-export { lineJumps, type LineJumps } from "./runtime/function-table.ts";
+export { fileLines, lineJumps, type LineJumps } from "./runtime/function-table.ts";
 export * from "./runtime/init-pack.ts";
 export { selfTypeAfter } from "./runtime/self-type.ts";
 export { targetEntityType } from "./features/entity_nbt/virtual.ts";
