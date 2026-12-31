@@ -70,6 +70,10 @@ it("matches Java client choices, trigger consumption, OP checks and current play
       await click("wrapped", "commands.trigger.add.success");
       await click("more", "commands.function.scheduled.single", {choices: [clickOffers.less, clickOffers.more]});
       await click("less", "commands.function.scheduled.single", {choices: [clickOffers.less]});
+      await click("filled", "commands.function.scheduled.single", {choices: [clickOffers.filled, clickOffers.block]});
+      await click("stored", "commands.function.scheduled.single");
+      await run(`scoreboard players enable ${bot} choice`);
+      await click("filled_trigger", "commands.trigger.set.success");
       // Save and compile the same source pack, with the production mappings and text compiler.
       converted = collectDatapacks(java.worldDirectory, {mappings: rewrite.mappings, blocksJson: resources.blocksJson});
       expect(converted.report.diagnostics).toEqual([]);
@@ -131,6 +135,9 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   p.commandPermissionLevel = CommandPermissionLevel.GameDirectors;
   await choose("function",true); await choose("block"); await choose("wrapped");
   await choose("more",false,1); menus.push(offered); await choose("less"); menus.push(offered);
+  await choose("filled"); menus.push(offered); await choose("stored"); menus.push(offered);
+  state.scores.setTriggerEnabled(p.name,"choice",true);
+  await choose("filled_trigger"); menus.push(offered);
   // Cancelled, out-of-range, stale and disconnected form responses cannot run a command.
   const before = state.scores.get(p.name,"clicked");
   await offer("function"); reply({canceled:true}); await system.waitTicks(1);
@@ -152,8 +159,8 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
       expect(line).not.toContain("CLICK_ERROR");
       const result = JSON.parse(line.split("CLICK_RESULT ")[1]!);
       expect(result.observations).toEqual(observations);
-      expect(result.formCalls).toBe(13);
-      expect(result.menus).toEqual([["< ", " >"], ["< "]]);
+      expect(result.formCalls).toBe(16);
+      expect(result.menus).toEqual([["< ", " >"], ["< "], ["add 7", " fixed"], ["stored 30"], ["set 9"]]);
     } finally {await bds.stop();}
   } finally {rmSync(dir, {recursive:true, force:true});}
 }, 150_000);
