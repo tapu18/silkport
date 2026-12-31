@@ -990,7 +990,7 @@ it("reports unsupported advancement conditions and unresolved predicate referenc
     writeFileSync(join(dir, "pack.mcmeta"), JSON.stringify({pack: {min_format: 42, max_format: 42}}));
     writeFileSync(join(dir, "data", "probe", "advancement", "events.json"), JSON.stringify({criteria: {
       tick: {trigger: "minecraft:tick", conditions: {player: [{condition: "minecraft:reference", name: "probe:missing"}]}},
-      damage: {trigger: "minecraft:player_hurt_entity", conditions: {damage: {dealt: {min: 2}}}},
+      damage: {trigger: "minecraft:player_hurt_entity", conditions: {damage: {taken: {min: 2}}}},
       component: {trigger: "minecraft:using_item", conditions: {item: {components: {"minecraft:damage": 1}}}},
       custom: {trigger: "minecraft:using_item", conditions: {item: {predicates: {"minecraft:custom_data": {id: "key"}}}}},
       manual: {trigger: "minecraft:impossible"},
@@ -998,7 +998,7 @@ it("reports unsupported advancement conditions and unresolved predicate referenc
     const result = collectDatapacks(world);
     const errors = result.report.diagnostics.filter(d => d.reason === "advancement trigger unsupported");
     expect(errors.map(d => d.error)).toEqual(expect.arrayContaining([
-      "tick: missing predicate probe:missing", "damage: unsupported field damage", "component: unsupported component minecraft:damage",
+      "tick: missing predicate probe:missing", "damage: unsupported damage field taken", "component: unsupported component minecraft:damage",
     ]));
     expect(errors).toHaveLength(3);
     expect(result.packs[0]!.advancements!["probe:events"]!.criteria).toHaveLength(5);

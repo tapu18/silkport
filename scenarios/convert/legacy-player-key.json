@@ -1,0 +1,140 @@
+{
+  "description": "作品の版の偽プレイヤー（#1449）: 1.20.4 で、床のボタンを押すと、旧形式の tag の付いた鍵を持つプレイヤーがいるかを Inventory で調べて扉の印を置く。同じ種類で tag のない棒だけを持って押したときは開かず、鍵を受け取ってから押すと開く",
+  "java": {
+    "version": "1.20.4"
+  },
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "scoreboard objectives add t dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "t3:give": [
+        "give @a stick{t3_key:1b} 2"
+      ],
+      "t3:press": [
+        "scoreboard players add #presses t 1",
+        "execute store result score #key t if entity @a[nbt={Inventory:[{id:\"minecraft:stick\",tag:{t3_key:1b}}]}]",
+        "execute store result score #other t if entity @a[nbt={Inventory:[{id:\"minecraft:stick\",tag:{t3_key:2b}}]}]",
+        "execute store result score #sticks t if entity @a[nbt={Inventory:[{id:\"minecraft:stick\"}]}]",
+        "execute if score #presses t matches 1 run scoreboard players operation #first_key t = #key t",
+        "execute if score #presses t matches 1 run scoreboard players operation #first_sticks t = #sticks t",
+        "execute if score #presses t matches 1 if score #key t matches 1 run setblock 5 -60 5 gold_block",
+        "execute if score #presses t matches 2 if score #key t matches 1 run setblock 7 -60 5 gold_block"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            12,
+            -60,
+            8
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t3:press"
+        },
+        {
+          "pos": [
+            20,
+            -60,
+            8
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t3:give"
+        }
+      ]
+    },
+    {
+      "run": "setblock 12 -59 8 stone_button[face=floor,facing=north]"
+    }
+  ],
+  "play": [
+    {
+      "run": "gamemode survival Probe"
+    },
+    {
+      "run": "give Probe stick 1"
+    },
+    {
+      "run": "tp Probe 12.5 -60 6.5"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          12,
+          -59,
+          8
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 40
+    },
+    {
+      "run": "setblock 20 -60 7 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "useOn": {
+        "player": "Probe",
+        "block": [
+          12,
+          -59,
+          8
+        ],
+        "face": "up"
+      }
+    },
+    {
+      "ticks": 40
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ],
+    "players": [
+      "Probe"
+    ],
+    "blocks": [
+      {
+        "from": [
+          5,
+          -60,
+          5
+        ]
+      },
+      {
+        "from": [
+          7,
+          -60,
+          5
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#presses",
+    "scores.t.#key",
+    "scores.t.#first_key",
+    "scores.t.#other",
+    "players",
+    "blocks"
+  ]
+}

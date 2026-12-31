@@ -48,7 +48,7 @@ function convert({ ns, functions, tags }: FuzzProgram, parser: CommandParser): {
   const { version, dataVersion } = serverVersion;
   const reader: PackReader = {
     name: PACK, pack, parser, collection, grammar: { version, dataVersion, textFormat: "snbt", source: { functionDirectory: "function" } },
-    entityTypeTags: {}, blockTags: {}, rewrite: undefined, nativeContext: undefined, nativeLines: [], templates: undefined, templateDirectory: "structure",
+    entityTypeTags: {}, blockTags: {}, damageTypes: {}, damageTypeTags: {}, rewrite: undefined, nativeContext: undefined, nativeLines: [], templates: undefined, templateDirectory: "structure",
   };
   for (const [name, lines] of Object.entries(functions)) compileFunction(reader, `data/${ns}/function/${name}.mcfunction`, `${ns}:${name}`, Buffer.from(functionText(lines)));
   for (const [name, values] of Object.entries(tags)) pack.tags[`${ns}:${name}`] = { values };

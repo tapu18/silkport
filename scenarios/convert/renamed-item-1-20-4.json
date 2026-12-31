@@ -1,0 +1,142 @@
+{
+  "description": "改名されたアイテム（#1461）: 1.20.4 の chain と scute は、1.21.9 と 1.20.5 で iron_chain と turtle_scute になった。容器・落下アイテムの NBT、アイテムの引数、粒子、ルートテーブル、predicate に書いた旧い名前を比べる",
+  "java": {
+    "version": "1.20.4"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "t:start": [
+        "setblock 10 -59 20 chest{Items:[{Slot:0b,id:\"minecraft:chain\",Count:3b},{Slot:1b,id:\"scute\",Count:2b}]}",
+        "execute store result score #chest.items t run data get block 10 -59 20 Items",
+        "execute store success score #chest.chain t if block 10 -59 20 chest{Items:[{id:\"minecraft:chain\"}]}",
+        "execute store success score #chest.chain.path t if data block 10 -59 20 Items[{id:\"minecraft:chain\"}]",
+        "execute store success score #chest.scute t if block 10 -59 20 chest{Items:[{id:\"minecraft:scute\"}]}",
+        "execute store success score #chest.scute.path t if data block 10 -59 20 Items[{id:\"minecraft:scute\"}]",
+        "data modify block 10 -59 20 Items append value {Slot:2b,id:\"minecraft:scute\",Count:4b}",
+        "item replace block 10 -59 20 container.3 with minecraft:scute 5",
+        "item replace block 10 -59 20 container.4 with minecraft:chain 6",
+        "execute store result score #chest.slot2 t run data get block 10 -59 20 Items[{Slot:2b}].Count",
+        "execute store result score #chest.slot3 t run data get block 10 -59 20 Items[{Slot:3b}].Count",
+        "execute store result score #chest.slot4 t run data get block 10 -59 20 Items[{Slot:4b}].Count",
+        "setblock 14 -59 20 chest",
+        "loot insert 14 -59 20 loot t:old",
+        "execute store result score #loot.items t run data get block 14 -59 20 Items",
+        "summon item 4.5 -58 10.5 {Tags:[\"chain\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:chain\",Count:5b}}",
+        "execute store success score #drop.chain t if entity @e[type=item,tag=chain]",
+        "execute store result score #drop.chain.count t run data get entity @e[type=item,tag=chain,limit=1] Item.Count",
+        "execute store success score #drop.chain.nbt t if entity @e[type=item,nbt={Item:{id:\"minecraft:chain\"}}]",
+        "execute store success score #drop.chain.other t if entity @e[type=item,tag=chain,nbt={Item:{id:\"minecraft:stone\"}}]",
+        "execute store success score #drop.chain.data t if data entity @e[type=item,tag=chain,limit=1] {Item:{id:\"minecraft:chain\"}}",
+        "execute store success score #drop.chain.predicate t as @e[type=item,tag=chain] if predicate t:chain",
+        "summon item 8.5 -58 10.5 {Tags:[\"scute\"],NoGravity:1b,PickupDelay:32767s,Age:-32768s,Item:{id:\"minecraft:scute\",Count:5b}}",
+        "execute store success score #drop.scute t if entity @e[type=item,tag=scute]",
+        "execute store result score #drop.scute.count t run data get entity @e[type=item,tag=scute,limit=1] Item.Count",
+        "execute store success score #drop.scute.nbt t if entity @e[type=item,nbt={Item:{id:\"minecraft:scute\"}}]",
+        "execute store success score #drop.scute.other t if entity @e[type=item,tag=scute,nbt={Item:{id:\"minecraft:stone\"}}]",
+        "execute store success score #drop.scute.data t if data entity @e[type=item,tag=scute,limit=1] {Item:{id:\"minecraft:scute\"}}",
+        "execute store success score #drop.scute.predicate t as @e[type=item,tag=scute] if predicate t:scute",
+        "particle item minecraft:scute 10 -55 10 0 0 0 0 1",
+        "particle item minecraft:chain 10 -55 10 0 0 0 0 1",
+        "scoreboard players set #end t 1"
+      ]
+    },
+    "lootTables": {
+      "t:old": {
+        "type": "minecraft:chest",
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:chain"
+              }
+            ]
+          },
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:scute"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "predicates": {
+      "t:chain": {
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "nbt": "{Item:{id:\"minecraft:chain\"}}"
+        }
+      },
+      "t:scute": {
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "nbt": "{Item:{id:\"minecraft:scute\"}}"
+        }
+      }
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:start"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 20
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#chest.items",
+    "scores.t.#chest.chain",
+    "scores.t.#chest.chain.path",
+    "scores.t.#chest.scute",
+    "scores.t.#chest.scute.path",
+    "scores.t.#chest.slot2",
+    "scores.t.#chest.slot3",
+    "scores.t.#chest.slot4",
+    "scores.t.#loot.items",
+    "scores.t.#drop.chain",
+    "scores.t.#drop.chain.count",
+    "scores.t.#drop.chain.nbt",
+    "scores.t.#drop.chain.other",
+    "scores.t.#drop.chain.data",
+    "scores.t.#drop.chain.predicate",
+    "scores.t.#drop.scute",
+    "scores.t.#drop.scute.count",
+    "scores.t.#drop.scute.nbt",
+    "scores.t.#drop.scute.other",
+    "scores.t.#drop.scute.data",
+    "scores.t.#drop.scute.predicate",
+    "scores.t.#end"
+  ]
+}

@@ -86,7 +86,7 @@ function boatAliases(types: string[]): Record<string, string[]> {
   };
 }
 
-export function vanillaDefinitions(jar: string, version: string, path: RegExp): Definitions {
+export function vanillaDefinitions(jar: string, version: string, path: RegExp, read: (bytes: Uint8Array, id: string) => unknown = readRegistryTag): Definitions {
   const bundle = new AdmZip(jar);
   const server = bundle.getEntry(`META-INF/versions/${version}/server-${version}.jar`);
   if (!server) throw new Error(`Java ${version}: bundled server JAR missing`);
@@ -96,7 +96,7 @@ export function vanillaDefinitions(jar: string, version: string, path: RegExp): 
     const match = path.exec(entry.entryName);
     if (!match) continue;
     const id = `${match[1]}:${match[3]}`;
-    definitions[id] = readRegistryTag(entry.getData(), id);
+    definitions[id] = read(entry.getData(), id);
   }
   return definitions;
 }

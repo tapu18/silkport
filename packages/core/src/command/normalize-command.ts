@@ -8,7 +8,7 @@ import { normalize1_21_4CustomModelData } from "./normalize-1-21-4.ts";
 import { normalize1_21_5BannerTooltip } from "./normalize-1-21-5-banner.ts";
 import { normalize1215Equipment } from "./normalize-1-21-5-equipment.ts";
 import { normalize1_21_5Potion } from "./normalize-1-21-5-potion.ts";
-import { normalize1_21_9Chain, normalize1_21_9NbtChain, normalize1_21_9SpawnRotation } from "./normalize-1-21-9.ts";
+import { normalize1_21_9Chain, normalize1_21_9SpawnRotation } from "./normalize-1-21-9.ts";
 import { normalize1_21_11Worldborder } from "./normalize-1-21-11.ts";
 import { normalize26_1NbtText, normalize26_1Time } from "./normalize-26-1.ts";
 import { normalize26_2TeamColor } from "./normalize-26-2.ts";
@@ -40,7 +40,7 @@ const boundaries: readonly {
     const potion = normalize1_21_5Potion(normalize1_21_5BannerTooltip(ir));
     return potion.ok ? normalize1215Equipment(potion.ir) : potion;
   } },
-  { from: "1.21.8", to: "1.21.9", apply: ir => normalize1_21_9NbtChain(normalize1_21_9Chain(normalize1_21_9SpawnRotation(ir))) },
+  { from: "1.21.8", to: "1.21.9", apply: ir => normalize1_21_9Chain(normalize1_21_9SpawnRotation(ir)) },
   { from: "1.21.10", to: "1.21.11", apply: normalize1_21_11Worldborder },
   { from: "1.21.11", to: "26.1", apply: ir => normalize26_1NbtText(normalize26_1Time(ir)) },
   { from: "26.1", to: "26.2", apply: normalize26_2TeamColor },

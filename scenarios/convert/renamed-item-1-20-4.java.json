@@ -1,0 +1,31 @@
+{
+  "java": "1.20.4",
+  "state": {
+    "scores": {
+      "t": {
+        "#chest.slot2": 4,
+        "#chest.chain.path": 1,
+        "#drop.chain.count": 5,
+        "#drop.chain.predicate": 1,
+        "#drop.chain.data": 1,
+        "#drop.scute": 1,
+        "#drop.scute.predicate": 1,
+        "#loot.items": 2,
+        "#drop.chain": 1,
+        "#chest.slot3": 5,
+        "#drop.scute.nbt": 1,
+        "#chest.slot4": 6,
+        "#chest.chain": 1,
+        "#chest.items": 2,
+        "#drop.scute.count": 5,
+        "#end": 1,
+        "#drop.scute.data": 1,
+        "#chest.scute.path": 1,
+        "#drop.scute.other": 0,
+        "#chest.scute": 1,
+        "#drop.chain.nbt": 1,
+        "#drop.chain.other": 0
+      }
+    }
+  }
+}

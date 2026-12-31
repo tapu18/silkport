@@ -171,19 +171,20 @@ it("reports reads the host cannot answer as errors, and scores read by value_che
 
 it("reads the names of the source version in items, blocks and entity NBT (#1680)", () => {
   const tables = {schemaVersion: 1 as const, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}},
-    items: ["short_grass", "iron_chain"].map(id => ({javaId: `minecraft:${id}`, bedrockId: `minecraft:${id}`})),
+    items: ["short_grass", "iron_chain", "turtle_scute"].map(id => ({javaId: `minecraft:${id}`, bedrockId: `minecraft:${id}`})),
     blocks: ["short_grass", "iron_chain"].map(id => ({java: {id: `minecraft:${id}`, states: {}}, bedrock: {id: `minecraft:${id}`, states: {}}}))};
   const mappings = new MappingLookup(tables);
   const hand = (id: string) => ({condition: "minecraft:entity_properties", entity: "this", predicate: {equipment: {mainhand: {items: [id]}}}});
   const block = (id: string) => ({condition: "minecraft:location_check", predicate: {block: {blocks: [id]}}});
-  for (const [old, current, last, next] of [["grass", "short_grass", "1.20.2", "1.20.3"], ["chain", "iron_chain", "1.21.8", "1.21.9"]] as const) {
+  for (const [old, current, last, next] of [["grass", "short_grass", "1.20.2", "1.20.3"], ["chain", "iron_chain", "1.21.8", "1.21.9"], ["scute", "turtle_scute", "1.20.4", "1.20.5"]] as const) {
+    const isBlock = old !== "scute";
     for (const id of [old, `minecraft:${old}`, current]) {
       expect(readPredicate(hand(id), mappings, last)).toMatchObject({kind: "entity", properties: {equipment: {mainhand: {items: [`minecraft:${current}`]}}}});
-      expect(readPredicate(block(id), mappings, last)).toMatchObject({kind: "location", location: {block: {blocks: [`minecraft:${current}`], bedrock: [{id: `minecraft:${current}`}]}}});
+      if (isBlock) expect(readPredicate(block(id), mappings, last)).toMatchObject({kind: "location", location: {block: {blocks: [`minecraft:${current}`], bedrock: [{id: `minecraft:${current}`}]}}});
     }
     // Java of the next release does not load these files.
     expect(predicateProblems(readPredicate(hand(old), mappings, next))).toEqual([`equipment: inexact item mapping minecraft:${old}`]);
-    expect(predicateProblems(readPredicate(block(old), mappings, next))).toEqual([`block mapping minecraft:${old}: unknown-block`]);
+    if (isBlock) expect(predicateProblems(readPredicate(block(old), mappings, next))).toEqual([`block mapping minecraft:${old}: unknown-block`]);
 
     const holds = (id: string, version: string) => {
       const state = new PredicateState(), dropped = {id: "e", type: "minecraft:item", tags: [], position: [0, 0, 0] as [number, number, number], dimension: context.dimension, eyeHeight: 0, rotation: [0, 0] as [number, number]};

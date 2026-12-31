@@ -25,7 +25,7 @@ export { armorFactor, attributeValue, creativeModifiers, damageBeforeArmor, defa
 export type { AttributeId, AttributeModifiers, AttributeRecord, EntityAttributes } from "./features/attribute/value.ts";
 export { bossbarText } from "./features/bossbar/display.ts";
 export { bossbarNbt, readBossbarNbt } from "./features/bossbar/state.ts";
-export { damageType, isProjectileDamage, scaleDamage, type DamageType, type Difficulty } from "./features/damage/types.ts";
+export { damageType, ignoresArmor, ignoresResistance, naturalDamageType, scaleDamage, unscaleDamage, type DamageType, type Difficulty } from "./features/damage/types.ts";
 export type { DamageRequest } from "./features/damage/command.ts";
 export { bedrockEffect } from "./features/effect/ids.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";

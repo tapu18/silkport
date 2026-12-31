@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { convertRecipes, craftingRecipe, recipeLockItem } from "./recipes.ts";
 import type { VanillaRecipes } from "./vanilla-recipes.ts";
 
-const items = ["stick", "flint", "brick", "diamond", "paper", "gunpowder", "oak_planks", "birch_planks", "gold_block", "iron_sword", "water_bucket", "potion", "red_dye", "leather_boots", "short_grass", "iron_chain"]
+const items = ["stick", "flint", "brick", "diamond", "paper", "gunpowder", "oak_planks", "birch_planks", "gold_block", "iron_sword", "water_bucket", "potion", "red_dye", "leather_boots", "short_grass", "iron_chain", "turtle_scute"]
   .map(id => ({ javaId: `minecraft:${id}`, bedrockId: `minecraft:${id}` }));
 const mappings = new MappingLookup({ schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, blocks: [],
   items: [...items, { javaId: "minecraft:red_bed", bedrockId: "minecraft:bed", data: 14 }, { javaId: "minecraft:blue_bed", bedrockId: "minecraft:bed", data: 11 }] });
@@ -108,6 +108,15 @@ it("reads what a recipe takes and makes for recipe_crafted, or says why it is no
   // The names of the source version (#1680).
   const old = new Map([["a:old", { pack: "p", path: "a:old", file: "a:old", version: "1.20.2", raw: { type: "minecraft:crafting_shapeless", ingredients: [{ item: "minecraft:grass" }], result: { item: "minecraft:grass", count: 2 } } }]]);
   expect(craftingRecipe("a:old", old, { "a:old": true }, mappings, vanilla)).toEqual({ cells: [["minecraft:short_grass"]], result: { id: "minecraft:short_grass", count: 2 } });
+});
+
+it.each([["scute", "turtle_scute", "1.20.4", "1.20.5"], ["chain", "iron_chain", "1.20.4", "1.21.9"]])("reads %s in recipes as %s up to Java %s (#1461)", (old, current, last, next) => {
+  const recipe = (version: string) => ({ "a:x": { type: "minecraft:crafting_shapeless",
+    ingredients: [version === "1.21.9" ? `minecraft:${old}` : { item: `minecraft:${old}` }], result: { [version === last ? "item" : "id"]: old, count: 2 } } });
+  const read = convert(recipe(last), { version: last });
+  expect(read.problems).toEqual({});
+  expect(read.files["a:x"]!["minecraft:recipe_shapeless"]).toMatchObject({ ingredients: [{ item: `minecraft:${current}` }], result: { item: `minecraft:${current}`, count: 2 } });
+  expect(convert(recipe(next), { version: next }).problems).toEqual({ "a:x": `a:x: 結果 minecraft:${old}: BE に同じアイテムがない` });
 });
 
 it("reads the item names of the source version in ingredients and results (#1680)", () => {

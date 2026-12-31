@@ -8,8 +8,8 @@
 
 <!-- generated:pack-directories -->
 
-- 変換する：`advancement`、`function`、`loot_table`、`predicate`、`recipe`、`structure`、タグは `tags/function`・`tags/entity_type`
-- 変換しない（警告 `DP_OMITTED`）：`banner_pattern`、`block_transformer`、`cat_sound_variant`、`cat_variant`、`chat_type`、`chicken_sound_variant`、`chicken_variant`、`context_float_provider`、`context_int_provider`、`cow_sound_variant`、`cow_variant`、`damage_type`、`decorated_pot_pattern`、`dialog`、`dimension`、`dimension_type`、`enchantment`、`enchantment_provider`、`frog_variant`、`instrument`、`item_modifier`、`jukebox_song`、`painting_variant`、`pig_sound_variant`、`pig_variant`、`slot_source`、`sulfur_cube_archetype`、`test_environment`、`test_instance`、`timeline`、`trade_set`、`trial_spawner`、`trim_material`、`trim_pattern`、`villager_trade`、`wolf_sound_variant`、`wolf_variant`、`world_clock`、`worldgen/biome`、`worldgen/block_state_provider`、`worldgen/carver`、`worldgen/density_function`、`worldgen/feature`、`worldgen/flat_level_generator_preset`、`worldgen/material_condition`、`worldgen/material_rule`、`worldgen/multi_noise_biome_source_parameter_list`、`worldgen/noise`、`worldgen/noise_settings`、`worldgen/placed_feature`、`worldgen/processor_list`、`worldgen/structure`、`worldgen/structure_set`、`worldgen/template_pool`、`worldgen/world_preset`、`zombie_nautilus_variant`、上記以外のタグ
+- 変換する：`advancement`、`damage_type`、`function`、`loot_table`、`predicate`、`recipe`、`structure`、タグは `tags/function`・`tags/entity_type`・`tags/damage_type`
+- 変換しない（警告 `DP_OMITTED`）：`banner_pattern`、`block_transformer`、`cat_sound_variant`、`cat_variant`、`chat_type`、`chicken_sound_variant`、`chicken_variant`、`context_float_provider`、`context_int_provider`、`cow_sound_variant`、`cow_variant`、`decorated_pot_pattern`、`dialog`、`dimension`、`dimension_type`、`enchantment`、`enchantment_provider`、`frog_variant`、`instrument`、`item_modifier`、`jukebox_song`、`painting_variant`、`pig_sound_variant`、`pig_variant`、`slot_source`、`sulfur_cube_archetype`、`test_environment`、`test_instance`、`timeline`、`trade_set`、`trial_spawner`、`trim_material`、`trim_pattern`、`villager_trade`、`wolf_sound_variant`、`wolf_variant`、`world_clock`、`worldgen/biome`、`worldgen/block_state_provider`、`worldgen/carver`、`worldgen/density_function`、`worldgen/feature`、`worldgen/flat_level_generator_preset`、`worldgen/material_condition`、`worldgen/material_rule`、`worldgen/multi_noise_biome_source_parameter_list`、`worldgen/noise`、`worldgen/noise_settings`、`worldgen/placed_feature`、`worldgen/processor_list`、`worldgen/structure`、`worldgen/structure_set`、`worldgen/template_pool`、`worldgen/world_preset`、`zombie_nautilus_variant`、上記以外のタグ
 
 <!-- /generated -->
 
@@ -131,9 +131,9 @@ Java で一度も開けていない容器は、中身の代わりにルートテ
 | `location` | 20 tick ごとの検査。何 tick 目に検査するかは Java と比べていない |
 | `consume_item` | バニラで食べられる・飲めるアイテムだけ。`consumable` を付けたアイテムは達成しない |
 | `player_interacted_with_entity` | 実クライアントの右クリックでの確認は未実施（#421） |
-| `player_hurt_entity` | ダメージの条件（`damage`）は未対応 |
-| `player_killed_entity` | `killing_blow` は `source_entity`・`direct_entity` だけ。火の玉・ウィザーの頭蓋による撃破は比べていない |
-| `entity_hurt_player` | `damage` は攻撃者の条件だけ。ダメージの量・種類のタグは未対応 |
+| `player_hurt_entity` | `damage` は攻撃者・`dealt`・`type.tags` だけ。種類と量は `damage` コマンドで確かめた。ゲーム自身が与えるダメージでは近似（#2035） |
+| `player_killed_entity` | `killing_blow` は `source_entity`・`direct_entity`・`tags` だけ。火の玉・ウィザーの頭蓋による撃破は比べていない |
+| `entity_hurt_player` | `damage` は攻撃者・`dealt`・`type.tags` だけ。種類と量は `damage` コマンドで確かめた。ゲーム自身が与えるダメージでは近似（#2035） |
 | `used_totem` | 両手に持つと、Java は利き手、BE はオフハンドのトーテムを使う |
 | `item_durability_changed` | 利き手の道具を自分の操作で使ったときだけ。防具とオフハンドの消耗では達成しない |
 | `item_used_on_block` | `location` は `match_tool` と、対応する `predicate` の条件だけ。クリエイティブで素手でも反応するブロックに使うと `default_block_use` になる |
