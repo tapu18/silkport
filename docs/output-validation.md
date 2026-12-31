@@ -221,6 +221,7 @@ npm run handoff:worlds -- \
 - 出力先は既定で `~/.local/share/silkport/handoff/<日付>-<コミット>/`（リポジトリの外。`--out` で変えられる。既にあればエラー）。未コミットの変更があると末尾に `-dirty` が付く
 - 書き直し（Tier3）は、このホストの `~/.local/share/silkport/rewrites/<仮名>/rewrites/` に置く。ここに `rewrites.json` があれば、指定しなくても取り込む（#1884）。別の場所のものを使うときは `--rewrites <仮名>=<ディレクトリ>`、あえて入れないときは `--no-rewrites <仮名>` を付ける。使った場所は標準出力と `handoff.md` に出る。作品の本文を含むため、リポジトリに入れない。作り方は [skill](../.claude/skills/tier3-rewrite/SKILL.md)
 - 書き直しと一緒に残すものは、同じ `~/.local/share/silkport/rewrites/<仮名>/` の `scenarios/`（シナリオと Java の記録）、`verify/`（手で取った検証の記録。`npm run verify:rewrite` の記録は `rewrites/verification/` に入る）、`tools/`（作り直しのスクリプト）に置く。Issue の作業ディレクトリ（`h<番号>/`）で作ったものは、Issue を閉じる前にここへ写す
+- 汎用の修正で要らなくなった書き直しは、消さずに `~/.local/share/silkport/rewrites/<仮名>/retired/<ID>/` へ移し、理由と照合の結果を `README.md` に書く。`rewrites.json` に残すと、取り込まれずに要対応 `TIER3_REWRITE_REJECTED` が出る（#2007）
 - 操作の手順（`--actions <仮名>=<JSON>`）は、このホストの `~/.local/share/silkport/actions/<仮名>.json` に置く。作品の座標を含むため、リポジトリの中のファイルはエラーにする。代表マップの手順は自作なので `packages/bridge/src/representative-map/handoff-actions.json` にあり、何も渡さなくても使う
 - `--maps-only` を付けると、代表マップと独自クラフトを作らず `--map` の作品だけを確かめる。手順を書いて試すときに使う。所有者に渡す一式には付けない
 - 2026-12-23 の実行では約 8 分かかった。実サーバーのロック（`server-tests.lock`）を取るため、ほかの実サーバーテストとは同時に動かない

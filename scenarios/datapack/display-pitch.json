@@ -1,0 +1,206 @@
+{
+  "description": "BE へ委譲した tp が表示エンティティ 3 種類に付けるピッチ（90 度を含む）を、移動、5 tick 後、再起動の後、感圧板の上のそれぞれで Java と比べる（#1991）",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "setblock 16 -60 8 stone_pressure_plate",
+    "summon text_display 4.5 -60 8.5 {Tags:[\"text\",\"all\"],Rotation:[33.3f,12.7f]}",
+    "summon item_display 8.5 -60 8.5 {Tags:[\"item\",\"all\"],Rotation:[33.3f,12.7f]}",
+    "summon block_display 12.5 -60 8.5 {Tags:[\"block\",\"all\"],Rotation:[33.3f,12.7f]}",
+    "summon item_display 16.5 -60 8.5 {Tags:[\"plate\",\"all\"],Rotation:[20f,-90f]}"
+  ],
+  "datapack": {
+    "functions": {}
+  },
+  "actions": [
+    {
+      "run": "data modify storage r:v saved.text set from entity @e[type=text_display,tag=text,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v saved.item set from entity @e[type=item_display,tag=item,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v saved.block set from entity @e[type=block_display,tag=block,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v saved.plate set from entity @e[type=item_display,tag=plate,limit=1] Rotation"
+    },
+    {
+      "run": "execute as @e[type=text_display,tag=text,limit=1] at @s run tp @s ~ ~ ~ 45 90"
+    },
+    {
+      "run": "execute as @e[type=item_display,tag=item,limit=1] at @s run tp @s ~ ~ ~ 45 90"
+    },
+    {
+      "run": "execute as @e[type=block_display,tag=block,limit=1] at @s run tp @s ~ ~ ~ 45 90"
+    },
+    {
+      "run": "data modify storage r:v down.text set from entity @e[type=text_display,tag=text,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v down.item set from entity @e[type=item_display,tag=item,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v down.block set from entity @e[type=block_display,tag=block,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v down.plate set from entity @e[type=item_display,tag=plate,limit=1] Rotation"
+    },
+    {
+      "run": "execute as @e[type=text_display,tag=text,limit=1] at @s run tp @s ~ ~1 ~"
+    },
+    {
+      "run": "execute as @e[type=item_display,tag=item,limit=1] at @s run tp @s ~ ~1 ~"
+    },
+    {
+      "run": "execute as @e[type=block_display,tag=block,limit=1] at @s run tp @s ~ ~1 ~"
+    },
+    {
+      "run": "data modify storage r:v moved.text set from entity @e[type=text_display,tag=text,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v moved.item set from entity @e[type=item_display,tag=item,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v moved.block set from entity @e[type=block_display,tag=block,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v moved.plate set from entity @e[type=item_display,tag=plate,limit=1] Rotation"
+    },
+    {
+      "run": "tp @e[type=text_display,tag=text,limit=1] 4.5 -60 9.5 -30 -90"
+    },
+    {
+      "run": "tp @e[type=item_display,tag=item,limit=1] 8.5 -60 9.5 -30 -90"
+    },
+    {
+      "run": "tp @e[type=block_display,tag=block,limit=1] 12.5 -60 9.5 -30 -90"
+    },
+    {
+      "run": "data modify storage r:v up.text set from entity @e[type=text_display,tag=text,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v up.item set from entity @e[type=item_display,tag=item,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v up.block set from entity @e[type=block_display,tag=block,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v up.plate set from entity @e[type=item_display,tag=plate,limit=1] Rotation"
+    },
+    {
+      "run": "execute positioned 4.5 -60 10.5 rotated 12.34 5.67 run tp @e[tag=text] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "execute positioned 8.5 -60 10.5 rotated 12.34 5.67 run tp @e[tag=item] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "execute positioned 12.5 -60 10.5 rotated 12.34 5.67 run tp @e[tag=block] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "execute store result score #shallow_text r run data get entity @e[type=text_display,tag=text,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #shallow_item r run data get entity @e[type=item_display,tag=item,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #shallow_block r run data get entity @e[type=block_display,tag=block,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #shallow_plate r run data get entity @e[type=item_display,tag=plate,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute positioned 4.5 -60 10.5 rotated 60 90 run tp @e[tag=text] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "execute positioned 8.5 -60 10.5 rotated 60 90 run tp @e[tag=item] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "execute positioned 12.5 -60 10.5 rotated 60 90 run tp @e[tag=block] ~ ~ ~ ~ ~"
+    },
+    {
+      "run": "data modify storage r:v steep.text set from entity @e[type=text_display,tag=text,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v steep.item set from entity @e[type=item_display,tag=item,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v steep.block set from entity @e[type=block_display,tag=block,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v steep.plate set from entity @e[type=item_display,tag=plate,limit=1] Rotation"
+    },
+    {
+      "run": "execute positioned 4.5 -60 10.5 run tp @e[type=text_display,tag=text,limit=1] ~ ~ ~ facing ~ ~3 ~3"
+    },
+    {
+      "run": "execute positioned 8.5 -60 10.5 run tp @e[type=item_display,tag=item,limit=1] ~ ~ ~ facing ~ ~3 ~3"
+    },
+    {
+      "run": "execute positioned 12.5 -60 10.5 run tp @e[type=block_display,tag=block,limit=1] ~ ~ ~ facing ~ ~3 ~3"
+    },
+    {
+      "run": "execute store result score #facing_text r run data get entity @e[type=text_display,tag=text,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #facing_item r run data get entity @e[type=item_display,tag=item,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #facing_block r run data get entity @e[type=block_display,tag=block,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "execute store result score #facing_plate r run data get entity @e[type=item_display,tag=plate,limit=1] Rotation[1] 10"
+    },
+    {
+      "run": "tp @e[type=text_display,tag=text,limit=1] 4.5 -60 8.5 45 90"
+    },
+    {
+      "run": "tp @e[type=item_display,tag=item,limit=1] 8.5 -60 8.5 45 90"
+    },
+    {
+      "run": "tp @e[type=block_display,tag=block,limit=1] 12.5 -60 8.5 45 90"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "run": "data modify storage r:v kept.text set from entity @e[type=text_display,tag=text,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v kept.item set from entity @e[type=item_display,tag=item,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v kept.block set from entity @e[type=block_display,tag=block,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v kept.plate set from entity @e[type=item_display,tag=plate,limit=1] Rotation"
+    },
+    {
+      "restart": true
+    },
+    {
+      "run": "data modify storage r:v restarted.text set from entity @e[type=text_display,tag=text,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v restarted.item set from entity @e[type=item_display,tag=item,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v restarted.block set from entity @e[type=block_display,tag=block,limit=1] Rotation"
+    },
+    {
+      "run": "data modify storage r:v restarted.plate set from entity @e[type=item_display,tag=plate,limit=1] Rotation"
+    }
+  ],
+  "observe": {
+    "storage": [
+      "r:v"
+    ],
+    "scores": [
+      "r"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "storage.r:v",
+    "scores.r"
+  ]
+}

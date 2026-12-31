@@ -3,7 +3,7 @@ import { displayModel, displayModelProperty, deserializeStorage, serializeStorag
 import { raisedBy, settleAbovePlates } from "./above-plates.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
 import { turn } from "./exact-rotation.ts";
-import { displayPitchProperty, entityRotation, javaUuidProperty } from "./entity-nbt.ts";
+import { entityRotation, javaUuidProperty } from "./entity-nbt.ts";
 import { settleItemLists } from "./item-lists.ts";
 import { summonUuid } from "./java-uuid.ts";
 import { holdOnGround } from "./on-ground.ts";
@@ -122,10 +122,7 @@ export function placeDisplay(dimension: string, position: {x:number; y:number; z
     for (const tag of tags) {
       if (!tag.length || tag.length >= 256 || (!entity.addTag(tag) && !entity.hasTag(tag))) throw Error("display tag was rejected");
     }
-    if (rotation) {
-      turn(entity, rotation);
-      if (rotation.x) entity.setDynamicProperty(displayPitchProperty, rotation.x);
-    }
+    if (rotation) turn(entity, rotation);
     if (modelIds.size && typeId !== "je2be:text_display") {
       const id = modelId(typeId, deserializeStorage(encoded));
       if (id) entity.setProperty(displayModelProperty, id);

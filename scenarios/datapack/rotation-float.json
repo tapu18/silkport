@@ -204,10 +204,5 @@
   "requiredObservations": [
     "storage.r:v",
     "scores.r"
-  ],
-  "knownDiffs": {
-    "storage.r:v.tp_self.display": "角度付きの tp を委譲すると、表示エンティティのピッチが前の値のまま読める（#1991）。",
-    "storage.r:v.tp_context.display": "角度付きの tp を委譲すると、表示エンティティのピッチが前の値のまま読める（#1991）。",
-    "storage.r:v.tp_relative.display": "角度付きの tp を委譲すると、表示エンティティのピッチが前の値のまま読める（#1991）。"
-  }
+  ]
 }

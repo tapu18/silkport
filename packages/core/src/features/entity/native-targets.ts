@@ -129,6 +129,9 @@ function readPlan(ir: CommandIR): Plan | undefined {
   return plan;
 }
 
+/** For a command that is not used any more. */
+export function forgetNativeTargets(command: Command): void { plans.delete(command); }
+
 const none: ExecutionResult = {success: false, error: "no entity was found"};
 
 /**
