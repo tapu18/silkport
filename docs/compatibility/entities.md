@@ -266,6 +266,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | 画面に出るもの | アイテムの種類。名前・`custom_data` などはランタイムが覚え、後のコマンドで読める |
 | 額縁の回転 | 種類が変わる書き換えでは、召喚・保存したときの `ItemRotation` に戻る。プレイヤーが回した分は残らない |
 | プレイヤーが取り出したアイテム | コマンドに値を直接書いた `Item` のほかは、名前や `custom_data` のないアイテムが出てくる |
+| 地図 | `summon` に書いた地図と書き換えた地図に、保存済みの額縁と同じ地図の番号（BE の `map_uuid`）を入れる（[実測](../findings/04-Script-API/1849-frame-maps.md)）。ワールドに地図データがない番号は、番号も絵もない地図に変わる（警告 `CHAIN_ITEM_APPEARANCE`・`DP_ITEM_APPEARANCE`、注意）。ほかから写した地図に番号が入るのは、その番号がコマンド・データパック・保存済みの額縁のどれかに出てくるとき。LOAD ストラクチャーブロックと `place template` の構造物の中の額縁は、番号が入らない（警告あり） |
 | 旗 | 色と柄が出る。柄が出るのは、`Item` に値を直接書く行と、`summon` に書いた旗だけ。ほかから写した旗は、同じ色と柄を額縁に直接書く行があれば柄も出て、なければ色だけになる。`Item` 全体の読み取りには、どちらでも柄と `tooltip_display` が残る（[実測](../findings/04-Script-API/1468-frame-banners.md)）。`banner_patterns` だけを読み書きするパス、`give`・`item replace`・`loot` で渡す柄つきの旗、BE にない柄は使えない |
 | 旧形式（1.20.4 以前）の `Item set value {id,Count,tag}` | `tag` を[コマンドに書くアイテムの範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)で変換する。旗では `BlockEntityTag.Patterns` も変換する。直せないキー（`RepairCost`・`AttributeModifiers` など）を含む値は、その行が失敗する（要対応） |
 | 旧形式の `Item.Count` | 読み書きできる（[旧形式の個数](#旧形式の個数-count)） |

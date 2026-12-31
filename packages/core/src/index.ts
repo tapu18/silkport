@@ -100,6 +100,7 @@ export { earlyLootProblems, lootConditions, lootItems, lootTexts, type LootFunct
 export { bannerData, bannerLook, bannerTable, bannerTablePath, bedrockBanner, bedrockPatterns, legacyBannerTag, patternsKey } from "./features/item/banner.ts";
 export type { WindBurstRules } from "./features/entity/wind-burst.ts";
 export { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey, potionEffects, readPotion, type PotionRules } from "./features/item/potion.ts";
+export { filledMap, mapIdKey, mapLook, mapNumber } from "./features/item/map.ts";
 export { componentBlocks, componentStackSpec, isItemLoss, losesItemEffect, lossWarnings, nbtItemBlocks, prepareItemBlocks, stackSpec, type Losses, type StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
 export { itemComponentsProperty, joinLore, savedLoreLine, splitLore, type RawLore } from "./features/item/lore-data.ts";

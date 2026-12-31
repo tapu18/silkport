@@ -220,9 +220,9 @@ it("puts the frames of a template into its structure as blocks, with structures 
     expect(blocks["1 0 1"]!.entity).not.toHaveProperty("Item");
     expect(blocks["0 1 0"]).toMatchObject({name: "minecraft:frame", states: {facing_direction: 1}, entity: {ItemRotation: 180, Item: {Name: "minecraft:diamond_sword", tag: {Damage: 5}}}});
     expect(blocks["0 1 0"]!.entity!.Item.tag).not.toHaveProperty("display");
-    // The map frame is placed empty.
-    expect(blocks["2 1 0"]).toMatchObject({name: "minecraft:frame", states: {facing_direction: 2}});
-    expect(blocks["2 1 0"]!.entity).not.toHaveProperty("Item");
+    // The map has no number (#1849).
+    expect(blocks["2 1 0"]).toMatchObject({name: "minecraft:frame", states: {facing_direction: 2, item_frame_map_bit: 1}, entity: {Item: {Name: "minecraft:filled_map"}}});
+    expect(blocks["2 1 0"]!.entity!.Item.tag?.map_uuid).toBeUndefined();
     const mirrored = structureBlocks(templates.assets.get(contents.frames.mirrored)!);
     expect([mirrored["0 0 1"]!.entity!.ItemRotation, mirrored["0 1 0"]!.entity!.ItemRotation]).toEqual([-135, -180]);
     expect(templates.rewrite({id: "probe:room", position: "~ ~ ~", rotation: "none", mirror: "left_right"})).toEqual({command: expect.stringContaining(`structure load ${contents.frames.mirrored} `)});
@@ -233,8 +233,8 @@ it("puts the frames of a template into its structure as blocks, with structures 
       ["approximated", "minecraft:item_frame の Fixed: BE の額縁は固定できず、プレイヤーが壊したりアイテムを回したりできる（1 件）"],
       ["approximated", "minecraft:item_frame の Invisible: BE の額縁は見えなくできない（1 件）"],
       ["approximated", "minecraft:item_frame の Tags: BE の額縁はブロックでタグを持たず、tag= で選べない（1 件）"],
+      ["approximated", "minecraft:item_frame の中の minecraft:filled_map: minecraft:map_id の地図の絵は、コマンドで額縁に入れた地図だけに出る。ほかでは番号も絵もない地図に変わる（1 件）"],
       ["lost", "minecraft:item_frame の中の minecraft:diamond_sword: 1 個しか重ねられないアイテムの成分（custom_data など）は構造物の額縁では復元しない（1 件）"],
-      ["lost", "minecraft:item_frame の中の minecraft:filled_map: アイテムのコンポーネント minecraft:map_id をこの値で再現できない（1 件）"],
       ["lost", "minecraft:item_frame: 1 ブロックに複数の額縁があり、BE では 1 個だけ置く（1 件）"],
       ["lost", "minecraft:item_frame: minecraft:barrel と同じブロックにあり、BE では置けない（1 件）"],
     ]);

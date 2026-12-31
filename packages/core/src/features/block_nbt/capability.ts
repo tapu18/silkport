@@ -16,6 +16,7 @@ import { equipmentTargetRejection, targetEntityType, unsupportedEntityPath } fro
 import { bannerData } from "../item/banner.ts";
 import { bundleContents, isBundle } from "../item/legacy-stack.ts";
 import { componentStackSpec, lossWarnings, type Losses } from "../item/components.ts";
+import { filledMap, mapIdKey } from "../item/map.ts";
 import { loadBlockKeys } from "./load-block.ts";
 import { lockRejection } from "./lock.ts";
 import { signOpKey, signSides } from "./sign.ts";
@@ -167,6 +168,18 @@ function assignedLootTable(nodes: readonly ParsedNode[], path: readonly NbtPathN
   return /^(?:[a-z0-9_.-]+:|(?=.))[a-z0-9_./-]*$/.test(id) ? id.includes(":") ? id : "minecraft:" + id : undefined;
 }
 
+/**
+ * `remove … item` and `set value []|{}` for `item`: the runtime puts an empty pot over the pot (#1921). No script can put an
+ * item into a pot, so every other write of `item` stays unsupported.
+ */
+function emptiesPot(nodes: readonly ParsedNode[], path: readonly NbtPathNode[] | undefined): boolean {
+  const [key] = path ?? [];
+  if (path?.length !== 1 || key?.kind !== "key" || key.key !== "item") return false;
+  if (nodes[0]?.name === "remove") return true;
+  const value = nodes[4]?.name === "set" && nodes[5]?.name === "value" && nodes[6]?.value?.kind === "nbt" ? nodes[6].value.value : undefined;
+  return value?.type === "list" ? !value.value.length : value?.type === "compound" && !value.value.size;
+}
+
 /** Classify `data` commands that read or write block NBT; undefined when no block is involved. */
 export function blockNbtForm(ir: CommandIR): BlockNbtForm | undefined {
   const command = ir.command;
@@ -212,6 +225,7 @@ export function blockNbtForm(ir: CommandIR): BlockNbtForm | undefined {
   if (operation?.name !== "remove" && operation?.name !== "modify") return unsupported("unknown data operation");
   const table = assignedLootTable(nodes, path);
   if (table !== undefined) return {status: "runtime", kind: "loot", target, table};
+  if (emptiesPot(nodes, path)) return {status: "runtime", kind: "write", target, operation: operation.name};
   const first = path?.[0];
   if (first?.kind === "key" && !writableKeys.has(first.key)) return unsupported(`block key ${first.key} cannot be written`);
   const reason = blockPathRejection(path, modification?.name === "set" ? "assign" : "write");
@@ -276,9 +290,10 @@ type Check = {mappings: MappingLookup; json: boolean; losses?: Losses; lockName?
 function literalSpec(tag: NbtTag, json: boolean, blocks: (id: string) => readonly string[] | undefined, losses?: Losses): ReturnType<typeof componentStackSpec> | undefined {
   const id = tag.type === "compound" ? tag.value.get("id") : undefined, components = tag.type === "compound" ? tag.value.get("components") : undefined;
   if (components?.type !== "compound") return;
-  // Signed books need their own item. Enchanted books take every enchantment.
+  // Signed books and maps need their own item. Enchanted books take every enchantment.
   const book = [...components.value.keys()].some(name => name === writtenBook || "minecraft:" + name === writtenBook);
-  const item = id?.type === "string" ? id.value : book ? writtenBook.replace("_content", "") : "minecraft:enchanted_book";
+  const map = components.value.has(mapIdKey) || components.value.has("map_id");
+  const item = id?.type === "string" ? id.value : map ? filledMap : book ? writtenBook.replace("_content", "") : "minecraft:enchanted_book";
   return componentStackSpec(item.includes(":") ? item : "minecraft:" + item, components, json, blocks, losses);
 }
 
@@ -411,7 +426,9 @@ export function blockItemWarnings(ir: CommandIR): string[] {
   if (form ? form.status !== "runtime" || form.kind !== "write" : ir.command?.name !== "data" || !writesItem(ir)) return [];
   const {nodes} = ir.command!, type = nodes[1]?.name === "entity" ? targetEntityType(nodes[2]?.value) : undefined;
   // The converter makes a structure for a whole stack that a command sets (#1417).
-  const framed = type !== undefined && isFrameType(type) && nodes[4]?.name === "set" && pathOf(nodes[3])?.length === 1;
+  const path = pathOf(nodes[3]), last = path?.at(-1);
+  // It also makes them for the maps whose numbers it finds in the commands (#1849).
+  const framed = type !== undefined && isFrameType(type) && nodes[4]?.name === "set" && (path?.length === 1 || last?.kind === "key" && last.key === mapIdKey);
   const losses: Losses = {looks: [], effects: [], framed};
   const literal = ir.command!.nodes.find(node => node.value?.kind === "nbt")?.value;
   const blocks = literal?.kind === "nbt" ? literal.bedrockBlocks : undefined;
