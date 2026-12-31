@@ -38,6 +38,7 @@ it("keeps every saved and summoned mob with Invulnerable from damage as Java doe
     const healths = async () => Object.fromEntries((await java.dump({entities: true})).entities!.flatMap(entity =>
       entity.tags.filter(tag => tag !== "probe").map(tag => [tag, (entity.nbt as {Health?: number}).Health ?? null])));
     await java.exec("function probe:summon");
+    await java.exec("tick freeze"); // An allay heals the lost 1 within several ticks, before dump() saves the world (#2036).
     const seen = [await healths()];
     for (const step of [["hit"], ["free", "hit"]]) {
       for (const name of step) await java.exec(`function probe:${name}`);

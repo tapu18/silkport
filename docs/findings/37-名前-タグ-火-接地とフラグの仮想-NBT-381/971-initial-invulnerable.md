@@ -9,6 +9,7 @@ Java 26.3 と BDS 1.26.71.1 での実測。
 - [entity-initial-invulnerable](../../../scenarios/datapack/entity-initial-invulnerable.json)（[Java の記録](../../../scenarios/datapack/entity-initial-invulnerable.java.json)）：牛と村人の `Invulnerable` は 1 と読め、`damage … mob_attack` と 60 tick の溶岩で体力が減らない。`out_of_world` の 3 ダメージと `kill` は通る。`0b` に戻すと次の攻撃で減る。`Invulnerable:0b` の牛は溶岩で死ぬ。26 項目がすべて一致した。
 - [initial-invulnerable.servers.test.ts](../../../packages/runtime-host/src/initial-invulnerable.servers.test.ts)（[Java の記録](../../../packages/runtime-host/src/initial-invulnerable.java.json)）：BE にある 85 種類の mob で、フラグがある間は `damage` で体力が減らず、`0b` に戻すと減ることが一致した。ウィザーとウォーデンは、フラグがある間だけを比べる。フラグを外しても、ウィザーは BE で、ウォーデンは Java で、減らないことがあったため。
 - エンダードラゴンは部位でダメージを受けるので、照合していない。
+- Java のアレイは、`damage` で減った 1 が数 tick で戻る。当てた直後は 10 回とも 19 で、`dump()` の後までに 6 tick 以下なら 19、7 tick 以上なら 20 と保存された。`tick freeze` 中は、当てた 1 秒後の `dump()` でも直後の値と同じだった。このため、Java の記録は `tick freeze` の中で取る（[#2036 の実測](https://github.com/tapu18/silkport/issues/2036)）。
 
 ## 防具立て
 
