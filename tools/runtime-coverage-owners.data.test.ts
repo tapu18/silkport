@@ -120,6 +120,12 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
     }
   });
 
+  it("runs spreadplayers in the runtime, except with respectTeams true (#1941)", () => {
+    const ctx = context();
+    for (const source of ["spreadplayers 0 0 1 10 false @a", "spreadplayers ~ ~ 5 5 under 64 false @e[tag=a]", "execute store result score @s x run spreadplayers 0.5 0 0 10 false @a[team=a]"]) expect(reason(source, ctx), source).toBe("core");
+    expect(reason("spreadplayers 0 0 1 10 true @a", ctx)).not.toBe("core");
+  });
+
   it("runs Java's own damage types and those of data packs in the runtime (#962, #1207)", () => {
     const ctx = context();
     for (const source of ["damage @s 0.5", "damage @s 4.5 minecraft:out_of_world", "damage @e[tag=a,limit=1] 1 explosion at ~ ~ ~", "damage @s 6 arrow by @n[type=arrow] from @p", "execute as @a run damage @s 2 lava", "damage @s 1 a:b"]) {

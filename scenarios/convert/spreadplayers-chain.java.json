@@ -1,0 +1,17 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "r": {
+        "#under": 3,
+        "#y": -600,
+        "#count": 3,
+        "#spread_ok": 1,
+        "#high": 3
+      },
+      "ok": {
+        "#none": 0
+      }
+    }
+  }
+}
