@@ -188,6 +188,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `clone`・`fill`・`setblock` | ブロックの ID は 28 通りの配置で一致した。`destroy` で落ちるもの・更新の順序・`setblock` の結果値は比べていない | 同上 |
 | `fill`（結果の値） | Java の結果は変えたブロックの数、BE は成功すると 1。ランタイムは、BE で実行できるすべての形（`hollow`・`outline` も含む）で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1016-fill-volume.md)、[hollow・outline](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
 | `clone`（結果の値） | Java の結果は写したブロックの数（写す先がすでに同じブロックの分も含む）、BE は成功すると 1。ランタイムは、BE で実行できるすべての形で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
+| `clone`（押されている感圧板） | 上に何も乗らない写し先は、Java では元の感圧板が次に調べる tick に戻り、BE では写した次の tick に戻る。石の感圧板だけを測った | [実測](../findings/06-ブロック-座標/1778-saved-block-tick-differences.md) |
 | `fill`・`clone`（32,768 ブロックを超える範囲） | BE は何も変えずに失敗する。`fill` は `max_block_modifications` の値まで、ランタイムが分割して実行する。`clone` と、`fill` の `hollow`・`outline` は実行できず、変換レポートが行ごとに知らせる | 同上 |
 | `effect give`（成否と結果の値） | ランタイムは変わった対象を数えて Java に合わせる。粒子の表示だけが変わる場合は Java が成功、変換後は失敗になる。同じ tick に即時効果を重ねた2回目は Java が失敗、変換後は成功になる（#1119）。コマンドブロックのまま残るチェーンは合わせず、効果が変わらなくても後ろの条件付きブロックが動く（#1120）。残る効果は一致する | [実測](../findings/05-コマンドの意味の違い/917-effect-give-result.md) |
 | `kill`（防具立て） | BE の `kill` は装備だけを落とす。ランタイムの `kill` でも、コマンドブロックに残る `kill` でも、Java と同じく落ちないように直す。成否と比較器の強さも Java と一致した | [ランタイム](../findings/05-コマンドの意味の違い/709-armor-stand-kill-drops.md)、[コマンドブロック](../findings/05-コマンドの意味の違い/741-native-kill-equipment.md) |
@@ -270,6 +271,18 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 - `fill … replace` と `clone … filtered` は BE のコマンドで選ぶので、途中の頭と本体も、頭とピストンとして選ぶ。
 
 `if|unless block` の行には、変換レポートが状態の名前つきで警告 `DP_BLOCK_STATE_LOST`（関数）・`CHAIN_BLOCK_STATE_LOST`（コマンドブロック）・`SIGN_CLICK_BLOCK_STATE_LOST`（看板）を出す。`fill … replace` と `clone … filtered` の行は未対応として報告する。
+
+## 保存されたブロックの予約
+
+押された状態で保存された感圧板・ボタンなどは、Java が保存した予約（`block_ticks`）を移すので、Java と同じ tick に戻る。次の場合は BE が先に戻る（[実測](../findings/06-ブロック-座標/1778-saved-block-tick-differences.md)）。押されたまま残ることはない。
+
+| 状況 | Java | 変換後の BE |
+| --- | --- | --- |
+| 予約の時刻を過ぎてから初めて読み込むチャンク | チャンクを読み込んでから、予約の残りの tick が過ぎて戻る | 読み込んだときに戻る |
+| 反応した状態のトリップワイヤーフック | 糸と同じ tick に戻る | 読み込んだときに戻る。糸は Java と同じ |
+| 信号を出している的 | 予約の tick まで信号を出す。予約がなければ出し続ける | 読み込んだときから信号を出さない |
+
+変換レポートには出ない。
 
 ## スコアの評価基準
 
