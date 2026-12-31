@@ -49,7 +49,7 @@ const BUILTIN_IDS = new Map([
 ]);
 
 /** The ID that 1.21 gives the modifier of a UUID. */
-function modifierId(ints: ArrayLike<number>): string {
+export function modifierId(ints: ArrayLike<number>): string {
   const hex = Array.from(ints, part => (part >>> 0).toString(16).padStart(8, "0")).join("");
   const canonical = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
   return `minecraft:${BUILTIN_IDS.get(canonical) ?? canonical}`;
@@ -80,7 +80,7 @@ export function normalize1_21Attribute(ir: CommandIR): CommandIR {
 }
 
 /** The modifiers that the game named by their text and not by their UUID, which it drew. */
-const NAMED_IDS = new Map([
+export const NAMED_MODIFIER_IDS = new Map([
   ["Random spawn bonus", "random_spawn_bonus"], ["Random zombie-spawn bonus", "zombie_random_spawn_bonus"], ["Leader zombie bonus", "leader_zombie_bonus"],
   ["Zombie reinforcement caller charge", "reinforcement_caller_charge"], ["Zombie reinforcement callee charge", "reinforcement_callee_charge"],
 ]);
@@ -90,7 +90,7 @@ function upgradeModifier(tag: NbtTag): NbtTag[] {
   if (tag.type !== "compound") return [];
   const uuid = tag.value.get("UUID"), name = tag.value.get("Name"), amount = tag.value.get("Amount"), operation = tag.value.get("Operation");
   if (uuid?.type !== "intArray" || uuid.value.length !== 4) return [];
-  const named = name?.type === "string" ? NAMED_IDS.get(name.value) : undefined;
+  const named = name?.type === "string" ? NAMED_MODIFIER_IDS.get(name.value) : undefined;
   return [nbt.compound({
     id: nbt.string(named ? `minecraft:${named}` : modifierId(uuid.value)), amount: nbt.double(typeof amount?.value === "number" ? amount.value : 0),
     operation: nbt.string(OPERATIONS[Number(operation?.value ?? 0)] ?? OPERATIONS[0]!),
