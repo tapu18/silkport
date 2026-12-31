@@ -1,5 +1,5 @@
 // #1765: 押された状態で保存された感圧板などが戻る時期。Java は保存した block_ticks の予約で戻し、予約がなければ戻さない。
-// 予約を Chunker の出力に書き足した BE と、読み込みからの tick で比べる。
+// 予約を Chunker の出力に書き足した BE と、読み込みからの tick で比べる。残る差（#1778）は、最後の照合に書く。
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -15,7 +15,9 @@ import { rewriteResources } from "./rewrite-resources.ts";
 import { loadScenarioDatapack, startScenarioJava } from "./scenario/datapack.ts";
 import { javaTicks } from "./scenario/run-java.ts";
 
-interface Cell { id: string; block: string; on: string; x: number; z: number; states?: string; delay?: number; stand?: string; rider?: string }
+interface Cell { id: string; block: string; on: string; x: number; z: number; states?: string; delay?: number; stand?: string; rider?: string;
+  /** ほかの操作でできるブロック。saved は保存の前、later は読み込みの後。 */
+  made?: "saved" | "later" }
 const plates: Record<string, string> = {
   oak_pressure_plate: "powered=true", stone_pressure_plate: "powered=true", polished_blackstone_pressure_plate: "powered=true",
   light_weighted_pressure_plate: "power=1", heavy_weighted_pressure_plate: "power=1",
@@ -26,14 +28,15 @@ const parts: Record<string, [on: string, delay: number, states?: string]> = {
   observer: ["powered=true", 10, "facing=up"], detector_rail: ["powered=true", 20], lightning_rod: ["powered=true", 8],
   waxed_oxidized_lightning_rod: ["powered=true", 8], lectern: ["powered=true", 10, "has_book=true"],
   sculk_sensor: ["sculk_sensor_phase=active", 30, "power=10"], calibrated_sculk_sensor: ["sculk_sensor_phase=active", 10, "power=10"],
+  target: ["power=15", 8],
 };
-const stand = "armor_stand", FAR_ID = "stone_pressure_plate.far", KEPT_ID = "rider.kept";
+const stand = "armor_stand", FAR_ID = "stone_pressure_plate.far", KEPT_ID = "rider.kept", HOOK_ID = "tripwire_hook.line", COPY_ID = "clone.copy", EARLY_ID = "stone_pressure_plate.early";
 const cells: Cell[] = [
   // 防具立てが押した感圧板。gone は保存の前に、stays は読み込みの 49 tick 後に消える。set は setblock で置いただけ。
   ...Object.entries(plates).flatMap(([block, on], i): Cell[] => ["gone", "stays", "set"].map((kind, j) =>
     ({ id: `${block}.${kind}`, block, on, x: 3 + i * 4, z: 3 + j * 4, ...(kind === "set" ? { states: on } : { stand: kind }) }))),
   // 予約が、変換後に防具立てを置き直すより早い。
-  { id: "stone_pressure_plate.early", block: "stone_pressure_plate", on: "powered=true", x: 27, z: 3, stand: "stays", delay: 2 },
+  { id: EARLY_ID, block: "stone_pressure_plate", on: "powered=true", x: 27, z: 3, stand: "stays", delay: 2 },
   // 60 tick 目に初めて読み込むチャンク。
   { id: FAR_ID, block: "stone_pressure_plate", on: "powered=true", x: 200, z: 3, stand: "gone" },
   // 感圧板のマスの text_display に乗った村人が押す。stand は台、rider は村人が消える時期。
@@ -41,7 +44,12 @@ const cells: Cell[] = [
   { id: "rider.only", block: "stone_pressure_plate", on: "powered=true", x: 47, z: 3, stand: "kept", rider: "stays" },
   { id: KEPT_ID, block: "stone_pressure_plate", on: "powered=true", x: 51, z: 3, stand: "kept", rider: "kept" },
   { id: "tripwire.line", block: "tripwire", on: "powered=true", x: 35, z: 3, stand: "gone" },
-  { id: "tripwire_hook.line", block: "tripwire_hook", on: "powered=true", x: 34, z: 3 },
+  { id: HOOK_ID, block: "tripwire_hook", on: "powered=true", x: 34, z: 3, made: "saved" },
+  // 的の信号は、隣のレッドストーンの粉で見る。
+  { id: "target.tick.wire", block: "redstone_wire", on: "power=15", x: 44, z: 19, made: "saved" },
+  { id: "target.none.wire", block: "redstone_wire", on: "power=15", x: 44, z: 23, made: "saved" },
+  // 防具立てが押している感圧板を、103 tick 目に clone した先。防具立ては写らない。
+  { id: COPY_ID, block: "stone_pressure_plate", on: "powered=true", x: 60, z: 3, made: "later" },
   ...Object.entries(parts).flatMap(([block, [on, delay, states]], i): Cell[] => [true, false].map((tick, j) =>
     ({ id: `${block}.${tick ? "tick" : "none"}`, block, on, x: 3 + i * 4, z: 19 + j * 4, states: [on, states].filter(Boolean).join(), ...(tick && { delay }) }))),
 ];
@@ -50,6 +58,7 @@ const at = ({ x, z }: Cell) => `${x} -60 ${z}`;
 const events: Record<number, string[]> = {
   49: ["kill @e[tag=stays]"],
   100: pressed.map(({ x, z }) => `summon ${stand} ${x}.5 -60 ${z}.5 {Tags:["again"]}`),
+  103: ["clone 7 -60 3 7 -60 3 60 -60 3"],
   140: ["kill @e[tag=again]"],
 };
 const FAR = 60, END = 190;
@@ -106,7 +115,8 @@ async function javaTimes(saved: string): Promise<Times> {
       "setblock 34 -60 3 tripwire_hook[facing=east]", "setblock 36 -60 3 tripwire_hook[facing=west]"]) await java.exec(command);
     for (const cell of cells) {
       const { block, states, x, z } = cell;
-      if (cell.id !== "tripwire_hook.line") expect(await java.exec(`setblock ${at(cell)} ${block}${states ? `[${states}]` : ""} strict`)).toMatch(/^Changed/);
+      if (cell.made) continue;
+      expect(await java.exec(`setblock ${at(cell)} ${block}${states ? `[${states}]` : ""} strict`)).toMatch(/^Changed/);
       if (!cell.id.endsWith(".line")) await java.exec(`setblock ${x + 1} -60 ${z} redstone_wire`);
     }
     // 糸を置いた後に、フックをつなぎ直す。
@@ -118,7 +128,7 @@ async function javaTimes(saved: string): Promise<Times> {
       : `summon ${stand} ${x}.5 -60 ${z}.5 {Tags:["${tag}"]}`);
     await javaTicks(java, 3);
     await java.exec("kill @e[tag=gone]");
-    for (const cell of cells) if (cell.stand || cell.id === "tripwire_hook.line") expect(await java.exec(`execute if block ${at(cell)} ${cell.block}[${cell.on}]`), cell.id).toBe("Test passed");
+    for (const cell of cells) if (cell.stand || cell.made === "saved") expect(await java.exec(`execute if block ${at(cell)} ${cell.block}[${cell.on}]`), cell.id).toBe("Test passed");
     await java.exec("forceload remove 200 3");
     await loadScenarioDatapack(java, datapack, []);
     for (const objective of ["t", ...objectives]) await java.exec(`scoreboard objectives add ${objective} dummy`);
@@ -197,6 +207,11 @@ it("releases the parts that were saved pressed when Java does", async () => {
   const work = mkdtempSync(join(tmpdir(), "je2be-saved-ticks-"));
   try {
     const { loaded: javaLoaded, [FAR_ID]: javaFar, ...java } = await javaTimes(join(work, "java")), golden = new URL("./saved-ticks.java.json", import.meta.url);
+    // 残り 2 の予約は、起動の直後なので Java でも 1 tick 遅れることがある（6 回に 1 回）。
+    expect([62, 63]).toContain(java[EARLY_ID]![0]);
+    java[EARLY_ID]![0] = 62;
+    // 写す前は空気なので、読み込んだ tick になる。
+    java[COPY_ID]![0] = 0;
     const text = `{\n${Object.entries(java).map(([id, times]) => `  ${JSON.stringify(id)}: ${JSON.stringify(times)}`).join(",\n")}\n}\n`;
     if (process.env.JE2BE_RECORD === "1") writeFileSync(golden, text);
     expect(java).toEqual(JSON.parse(readFileSync(golden, "utf8")));
@@ -210,10 +225,17 @@ it("releases the parts that were saved pressed when Java does", async () => {
     // BE の予約の時刻はワールドの tick なので、過ぎてから読み込むとすぐに戻る。
     expect(loaded![0]).toBeGreaterThanOrEqual(FAR);
     expect(far![0]! - loaded![0]!).toBeLessThanOrEqual(1);
-    // BE のフックは、糸より先に、読み込んだときに戻る。
-    const hook = "tripwire_hook.line";
-    expect(bedrock[hook]![0]).toBeLessThanOrEqual(java[hook]![0]!);
-    expect({ ...bedrock, [hook]: [java[hook]![0], ...bedrock[hook]!.slice(1)] }).toEqual(java);
+    // BE のフックは糸より先に、的の信号は予約の有無によらず、読み込んだときに戻る。
+    for (const id of [HOOK_ID, ...Object.keys(java).filter(id => id.startsWith("target."))]) {
+      expect(bedrock[id]![0], id).toBeGreaterThanOrEqual(0);
+      expect(bedrock[id]![0], id).toBeLessThan(8);
+      bedrock[id]![0] = java[id]![0]!;
+    }
+    // clone した先の感圧板は、Java では写した予約の tick（元と同じ）に、BE では次の tick に戻る。
+    expect(java[COPY_ID]!.slice(1)).toEqual([103, 121]);
+    expect(bedrock[COPY_ID]!.slice(1)).toEqual([103, 104]);
+    bedrock[COPY_ID] = java[COPY_ID]!;
+    expect(bedrock).toEqual(java);
     expect(restarted[KEPT_ID]).toEqual(java[KEPT_ID]);
   } finally { rmSync(work, { recursive: true, force: true }); }
 }, 300_000);
