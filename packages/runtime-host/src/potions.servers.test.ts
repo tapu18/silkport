@@ -28,7 +28,7 @@ interface Trial {
   from?: "give" | "replace" | "loot";
   /** The target 5.5 blocks ahead, out of the player's reach, so that the splash misses the player. Without one, the player drinks. */
   target?: "villager" | "zombie" | "armor_stand";
-  aim?: "body" | "beside";
+  aim?: "body" | "beside" | "farther";
   plate?: true;
   /** Where the potion lands differs a little from Java, so BDS is compared with the share that the rules give for its own hit. */
   weakened?: true;
@@ -46,7 +46,7 @@ const trials: Record<string, Trial> = {
   "a drink": {item: "potion", effects: `${slow},${harm}`},
   "from give": {item: "splash_potion", effects: slow, from: "give", target: "villager"},
   "from item replace": {item: "splash_potion", effects: slow, from: "replace", target: "villager"},
-  "weaker beside the hit": {item: "splash_potion", effects: `${slow},${harm}`, target: "villager", aim: "beside", weakened: true},
+  "weaker beside the hit": {item: "splash_potion", effects: `${slow},${harm}`, target: "villager", aim: "farther", weakened: true},
   "from a loot table": {item: "splash_potion", effects: slow, from: "loot", target: "villager"},
 };
 /** What becomes of the target: gone, or its health with its effects when they start. */
@@ -75,7 +75,9 @@ function datapack(version: string): ScenarioDatapack {
 
 const value = (reply: string) => reply.replace(/^.*?data: /, "");
 /** The place that the player looks at. */
-const aimOf = ({target, aim}: Trial): [number, number, number] => !target ? [8.5, -50, 8.5] : aim === "beside" ? [14, -59, 10] : [14, -58.4, 8.5];
+const aimOf = ({target, aim}: Trial): [number, number, number] => !target ? [8.5, -50, 8.5] : aim === "beside" ? [14, -59, 10] : aim === "farther" ? [14, -59, 10.5] : [14, -58.4, 8.5];
+/** How far the villager may be from where the probe saw it when the potion broke. */
+const drift = 0.1;
 
 async function throwInJava(java: JavaServer, version: string, name: string, trial: Trial, slot: number): Promise<Outcome> {
   const {target, plate, rides, from} = trial, sel = target ? "@e[tag=target,limit=1]" : bot;
@@ -96,8 +98,10 @@ async function throwInJava(java: JavaServer, version: string, name: string, tria
   await run(`player ${bot} look at ${aimOf(trial).join(" ")}`);
   await javaTicks(java, 5);
   const before = value(await run(`data get entity ${sel} Health`));
-  await run(`player ${bot} use ${target ? "once" : "continuous"}`);
+  // Read before the use, which may be over by the time of the next command (#1912).
   const taken = value(await run(`data get entity ${bot} Inventory`));
+  if (!taken.includes(trial.item)) throw Error(`${name}: the player does not hold the potion\n${replies.join("\n")}`);
+  await run(`player ${bot} use ${target ? "once" : "continuous"}`);
   let result: Outcome = {gone: false};
   for (let tick = 0; tick < 45; tick++) {
     await javaTicks(java, 1);
@@ -179,6 +183,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
     const mob = dim.spawnEntity(types[target], {x: 14, y: -60, z: 8.5});
     mob.addTag("target");
     if (target === "zombie") mob.getComponent("minecraft:health").setCurrentValue(10);
+    mob.getComponent("minecraft:movement")?.setCurrentValue(0);
    }
    if (from) call("probe:" + from);
    else held.setItem(0, dim.getBlock({x: 8, y: -58, z: 4}).getComponent("minecraft:inventory").container.getItem(slot));
@@ -274,13 +279,20 @@ it.each(["1.20.4", "26.3"])("gives the custom effects of potions as Java %s does
     } finally { await bds.stop(); }
     if (process.env.JE2BE_POTIONS_OUT) writeFileSync(`${process.env.JE2BE_POTIONS_OUT}-${version}.json`, JSON.stringify({recorded, results}, null, 1));
     const weak = results["weaker beside the hit"]!, broke = (rules.impact === "start" ? weak.last : weak.hit)!;
-    // The villager may have walked a little within the tick.
-    const {x, y, z} = weak.place!;
-    const share = splashShare(rules, [broke.x, broke.y, broke.z], {position: [x, y, z], boundingBox: {min: [x - 0.3, y, z - 0.3], max: [x + 0.3, y + 1.9, z + 0.3]}}, false);
-    expect(share).toBeGreaterThan(0.2);
-    expect(share).toBeLessThan(0.9);
-    expect(weak.result.health).toBe(20 - Math.trunc(6 * share + 0.5));
-    expect(Math.abs(weak.result.effects![0]![2] - sharedDuration(1000, share)), `${JSON.stringify(weak)}: ${share}`).toBeLessThanOrEqual(3);
+    // The runtime may have used a place a little off the one that the probe saw. The potion breaks where that does not change the damage (#1912).
+    const shares = [-drift, 0, drift].flatMap(dx => [-drift, 0, drift].map(dz => {
+      const x = weak.place!.x + dx, {y} = weak.place!, z = weak.place!.z + dz;
+      return splashShare(rules, [broke.x, broke.y, broke.z], {position: [x, y, z], boundingBox: {min: [x - 0.3, y, z - 0.3], max: [x + 0.3, y + 1.9, z + 0.3]}}, false);
+    }));
+    const least = Math.min(...shares), most = Math.max(...shares), seen = `${JSON.stringify(weak)}: ${least} to ${most}`;
+    expect(least, seen).toBeGreaterThan(0.2);
+    expect(most, seen).toBeLessThan(0.9);
+    const healths = new Set(shares.map(share => 20 - Math.trunc(6 * share + 0.5)));
+    expect(healths.size, `the damage depends on the exact place: ${seen}`).toBe(1);
+    expect([...healths], seen).toEqual([weak.result.health]);
+    const lasted = weak.result.effects![0]![2];
+    expect(lasted, seen).toBeGreaterThanOrEqual(sharedDuration(1000, least) - 3);
+    expect(lasted, seen).toBeLessThanOrEqual(sharedDuration(1000, most) + 3);
     for (const [name, outcome] of Object.entries(recorded.trials)) {
       const {used, result} = results[name]!;
       expect(used, name).toBe(true);
