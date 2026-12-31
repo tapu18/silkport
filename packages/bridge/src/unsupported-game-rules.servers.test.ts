@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { collectWarnings, convertWorld, DEFAULT_CHUNKER_FORMAT } from "@je2be/converter";
+import { nbtToPlain } from "@je2be/core";
+import { collectWarnings, convertWorld, DEFAULT_CHUNKER_FORMAT, editBlockEntities } from "@je2be/converter";
 import type { BedrockServer } from "./bedrock.ts";
 import { JavaServer } from "./java.ts";
 import { paths } from "./paths.ts";
@@ -37,6 +38,19 @@ it("stops the spawners of a world that saved spawner_blocks_work = false", async
       await java.exec("gamerule spawner_blocks_work false");
       await java.exec("kill @e[type=pig]");
       await java.exec("kill @e[type=item]");
+      // Trial spawners need spawn_mobs too. Cave spiders do not spawn there by themselves.
+      const spiders = async () => Number(/Count: (\d+)/.exec(await java.exec("execute if entity @e[type=cave_spider]"))?.[1] ?? 0);
+      const trial = async (at: string) => expect(await java.exec(`setblock ${at} trial_spawner{normal_config:{ticks_between_spawn:20,spawn_potentials:[{data:{entity:{id:"minecraft:cave_spider"}},weight:1}]}}`)).toContain("Changed the block");
+      for (const command of ["difficulty normal", "gamerule spawn_mobs true", "gamerule spawner_blocks_work true", "effect give Probe resistance infinite 4"]) await java.exec(command);
+      await trial("14 -60 8");
+      await expect.poll(spiders, { timeout: 15_000 }).toBeGreaterThan(0);
+      for (const command of ["setblock 14 -60 8 air", "gamerule spawner_blocks_work false", "kill @e[type=!player]"]) await java.exec(command);
+      await java.waitGameTicks(30);
+      await java.exec("kill @e[type=!player]");
+      await trial("8 -60 2");
+      await java.waitGameTicks(100);
+      expect(await spiders()).toBe(0);
+      for (const command of ["gamerule spawn_mobs false", "kill @e[type=!player]"]) await java.exec(command);
       await java.exec("player Probe kill");
       // A dying pig would be saved and placed again in BE.
       await expect.poll(pigs, { timeout: 5000 }).toBe(0);
@@ -57,8 +71,18 @@ it("stops the spawners of a world that saved spawner_blocks_work = false", async
     expect(report.gameRules).toMatchObject({ issues: [], covered: [{ name: "minecraft:spawner_blocks_work", value: false }] });
     expect(report.entities.scheduled).toBe(0);
     expect(collectWarnings(report).filter(warning => warning.area === "game_rule")).toEqual([]);
-    // The spawner's delay (20 to 40 ticks) passes several times.
-    await spawned(converted, async (pigs, bds) => { await bds.waitTicks(300); expect(await pigs()).toBe(0); });
+    // Chunker keeps only the block of a trial spawner (#1017).
+    const trials: unknown[] = [];
+    expect(editBlockEntities(join(converted, "db"), [{ dimension: "minecraft:overworld", pos: [8, -60, 2], id: "TrialSpawner", apply: be => { trials.push(nbtToPlain(be)); return false; } }])).toHaveLength(1);
+    expect(trials).toEqual([{ id: "TrialSpawner", x: 8, y: -60, z: 2, isMovable: 0 }]);
+    await spawned(converted, async (pigs, bds) => {
+      // The spawner's delay (20 to 40 ticks) passes several times.
+      await bds.waitTicks(300);
+      expect(await pigs()).toBe(0);
+      for (const command of ["difficulty normal", "gamerule domobspawning true", "testforblock 8 -60 2 trial_spawner"]) expect(await count(bds, command), command).toBe(1);
+      await bds.waitTicks(200);
+      expect(await count(bds, "testfor @e[type=cave_spider]")).toBe(0);
+    });
   } finally { rmSync(work, { recursive: true, force: true }); }
 }, 240_000);
 

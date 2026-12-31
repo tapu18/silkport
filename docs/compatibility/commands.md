@@ -334,11 +334,15 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | `send_command_feedback` | `sendCommandFeedback` | `sendCommandFeedback` | — |
 | `show_death_messages` | `showDeathMessages` | `showDeathMessages` | — |
 | `spawn_mobs` | `doMobSpawning` | `doMobSpawning` | — |
+| `spawn_patrols` | `doPatrolSpawning` | `mobevent minecraft:pillager_patrols_event` | — |
 | `spawn_phantoms` | `doInsomnia` | `doInsomnia` | — |
+| `spawn_wandering_traders` | `doTraderSpawning` | `mobevent minecraft:wandering_trader_event` | — |
 | `tnt_explodes` | `tntExplodes` | `tntExplodes` | — |
 | `tnt_explosion_drop_decay` | `tntExplosionDropDecay` | `tntExplosionDropDecay` | — |
 
 <!-- /generated -->
+
+`mobevent` のルールは設定だけで、値の照会はできない（BE は今の値をコンソールにしか答えない）。
 
 ### 受け付けないルール
 
@@ -373,8 +377,6 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | `reduced_debug_info` | `reducedDebugInfo` | `false` | Java のデバッグ画面（F3）の情報を減らす設定で、BE にはデバッグ画面がない |
 | `show_advancement_messages` | `announceAdvancements` | `true` | BE では進捗の達成をチャットに知らせない |
 | `spawn_monsters` | `spawnMonsters` | `true` | BE の設定はモブ全体に作用する。敵対モブだけに絞るルールが BE にない |
-| `spawn_patrols` | `doPatrolSpawning` | `true` | 略奪隊の発生だけを止める設定が BE にない |
-| `spawn_wandering_traders` | `doTraderSpawning` | `true` | 行商人の発生だけを止める設定が BE にない |
 | `spawn_wardens` | `doWardenSpawning` | `true` | ウォーデンの発生だけを止める設定が BE にない。スカルクシュリーカーから現れ得る |
 | `spawner_blocks_work` | `spawnerBlocksEnabled` | `true` | スポナーを止める設定が BE にない |
 | `spectators_generate_chunks` | `spectatorsGenerateChunks` | `true` | スペクテイターがチャンクを生成するかの設定が BE にない |

@@ -39,7 +39,7 @@ export function describeScope(report: ConvertReport, ctx: ReportContext): { proc
   if (report.bossbars?.restored.length) processed.push(`保存済みのボスバー ${report.bossbars.restored.length} 本を初期化パックに入れた`);
   processed.push("出力ワールドでコマンドとコマンドブロックを有効にした。生成したパックは安定版の Script API だけを使うため Beta APIs などの実験設定は不要で、変更していない");
   if (report.gameRules) {
-    processed.push(`Java の保存済みゲームルールを読み、${report.gameRules.applied} 件を BE の level.dat に反映した`);
+    processed.push(`Java の保存済みゲームルールを読み、${report.gameRules.applied} 件を BE のワールドに反映した`);
     for (const { name, value, reason } of report.gameRules.covered) processed.push(`ゲームルール ${name} = ${value}：BE に対応する設定はないが、同じ動作になる（${reason}）`);
   }
   const triggers = report.scores.triggers ?? [];

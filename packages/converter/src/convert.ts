@@ -12,7 +12,7 @@ import { join, relative } from "node:path";
 import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, locksByName, lowInteractionEyes, minedBlockTable, movingBlockStates, oldEyeHeights, potionRules, signRules, singleBoatType, RuntimeState, serializeStorage, windBurstRules, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
-import { writePendingTicks, type PendingTick } from "./bedrock-db.ts";
+import { stopMobEvents, writePendingTicks, type PendingTick } from "./bedrock-db.ts";
 import { holdUnderEntities } from "./saved-ticks.ts";
 import { runChunker } from "./chunker-process.ts";
 import { terrainCommandMappings, writeChunkerBlockMappings } from "./chunker-block-mappings.ts";
@@ -254,7 +254,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     const added = bedrock.filter(id => !datapacks.packs.some(pack => Object.hasOwn(pack.functions, id)));
     if (added.length) datapackData.packs = [{functions: Object.fromEntries(added.map(id => [id, []])), tags: {}}, ...datapackData.packs];
   }
-  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications } = collectInitialGameRules(source);
+  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications, stoppedMobEvents } = collectInitialGameRules(source);
   const initial = collectInitialWorldSettings(source.dir);
   const { storageEntries, storageErrors } = collectInitialStorage(source);
   const { bossbars, report: bossbarReport } = collectInitialBossbars(source);
@@ -352,6 +352,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       runChunker(opts.java, chunkerArgs);
       if (!existsSync(join(outDir, "level.dat"))) throw new Error(`Chunker の出力に level.dat がない: ${outDir}`);
       if (savedLoot) writeSavedLoot(join(outDir, "db"), savedLoot);
+      if (stoppedMobEvents) stopMobEvents(join(outDir, "db"), stoppedMobEvents);
       writePendingTicks(join(outDir, "db"), holdUnderEntities(pendingTicks, placed.entities));
       const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signClicks.length > 0;
       const runtimeData = [datapackData, runtimeChains, signClicks];

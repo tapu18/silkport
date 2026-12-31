@@ -34,7 +34,7 @@ export { readFunctionLines, type FunctionLine } from "./mcfunction-lines.ts";
 export { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
 export { loadBlocksInChunk, type LoadBlockIssue } from "./load-blocks.ts";
 export { containerLocksInChunk, type ContainerLockIssue } from "./container-locks.ts";
-export { editBlockEntities, type BlockEntityEdit } from "./bedrock-db.ts";
+export { editBlockEntities, readWorldRecord, stopMobEvents, writeWorldRecord, type BlockEntityEdit } from "./bedrock-db.ts";
 export { bedrockContainerTables, savedBlocksInChunk, type SavedBlockIssue, type SavedBlocks } from "./saved-blocks.ts";
 export { bedrockPotTable } from "./saved-loot.ts";
 export { savedTicksInChunk } from "./saved-ticks.ts";
