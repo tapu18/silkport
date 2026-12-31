@@ -1,4 +1,5 @@
 import type { AdvancementDefinition, BlockDefaults, CommandIR, CommandParser, LineJumps, LootTable, MappingLookup, Predicate, RewriteContext } from "@je2be/core";
+import type { RecipeGroup } from "./blocked-recipes.ts";
 import type { Diagnostic } from "./datapack-diagnostics.ts";
 import type { EffectOnly } from "./effect-only.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
@@ -36,6 +37,10 @@ export function newCollection() {
     /** The adopted definition of each recipe: a higher pack replaces it or removes it with a filter (#1043). */
     recipeSources: new Map<string, RecipeSource>(),
     itemTags: new Set<string>(),
+    /** The files of the packs read so far, which the filter of a higher pack can block (#1719). */
+    lowerFiles: [] as {namespace: string; path: string}[],
+    /** Vanilla recipes that a filter blocks. The output pack takes them away from BE (#1719). */
+    blockedRecipes: new Set<RecipeGroup>(),
     /** Macro `recipe` lines wait for the recipes of every pack. */
     recipeLines: [] as ((recipes: ConvertedRecipes["known"]) => void)[],
     /** Every function line offered for delegation, in reading order. */
