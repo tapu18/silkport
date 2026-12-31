@@ -15,8 +15,8 @@
 
 <!-- generated:command-overview -->
 
-- **全部の形を受け付ける**：[`advancement`](#advancement)、[`attribute`](#attribute)、[`bossbar`](#bossbar)、[`damage`](#damage)、[`experience`](#experience)（別名 `xp`）、[`gamemode`](#gamemode)、[`kill`](#kill)、[`playsound`](#playsound)、[`return`](#return)、[`rotate`](#rotate)、[`say`](#say)、[`schedule`](#schedule)、[`setworldspawn`](#setworldspawn)、[`spawnpoint`](#spawnpoint)、[`spectate`](#spectate)、[`stopsound`](#stopsound)、[`tag`](#tag)、[`teleport`](#teleport)（別名 `tp`）、[`tellraw`](#tellraw)、[`title`](#title)、[`trigger`](#trigger)、[`weather`](#weather)
-- **一部の形・値だけ受け付ける**：[`clear`](#clear)、[`clone`](#clone)、[`data`](#data)、[`difficulty`](#difficulty)、[`effect`](#effect)、[`fill`](#fill)、[`forceload`](#forceload)、[`function`](#function)、[`give`](#give)、[`item`](#item)、[`loot`](#loot)、[`particle`](#particle)、[`place`](#place)、[`random`](#random)、[`recipe`](#recipe)、[`scoreboard`](#scoreboard)、[`setblock`](#setblock)、[`spreadplayers`](#spreadplayers)、[`summon`](#summon)、[`time`](#time)。`execute` は[修飾句と条件](#execute-の修飾句と条件)、`gamerule` は[ゲームルール](#ゲームルール)
+- **全部の形を受け付ける**：[`advancement`](#advancement)、[`attribute`](#attribute)、[`bossbar`](#bossbar)、[`damage`](#damage)、[`difficulty`](#difficulty)、[`experience`](#experience)（別名 `xp`）、[`gamemode`](#gamemode)、[`kill`](#kill)、[`playsound`](#playsound)、[`return`](#return)、[`rotate`](#rotate)、[`say`](#say)、[`schedule`](#schedule)、[`setworldspawn`](#setworldspawn)、[`spawnpoint`](#spawnpoint)、[`spectate`](#spectate)、[`stopsound`](#stopsound)、[`tag`](#tag)、[`teleport`](#teleport)（別名 `tp`）、[`tellraw`](#tellraw)、[`title`](#title)、[`trigger`](#trigger)、[`weather`](#weather)
+- **一部の形・値だけ受け付ける**：[`clear`](#clear)、[`clone`](#clone)、[`data`](#data)、[`effect`](#effect)、[`fill`](#fill)、[`forceload`](#forceload)、[`function`](#function)、[`give`](#give)、[`item`](#item)、[`loot`](#loot)、[`particle`](#particle)、[`place`](#place)、[`random`](#random)、[`recipe`](#recipe)、[`scoreboard`](#scoreboard)、[`setblock`](#setblock)、[`spreadplayers`](#spreadplayers)、[`summon`](#summon)、[`time`](#time)。`execute` は[修飾句と条件](#execute-の修飾句と条件)、`gamerule` は[ゲームルール](#ゲームルール)
 - **どの形も受け付けない**（実行すると失敗する）：`ban`、`ban-ip`、`banlist`、`compute`、`datapack`、`debug`、`defaultgamemode`、`deop`、`dialog`、`enchant`、`fetchprofile`、`fillbiome`、`help`、`jfr`、`kick`、`list`、`locate`、`me`、`msg`・`tell`・`w`、`op`、`pardon`、`pardon-ip`、`perf`、`posteffect`、`publish`、`reload`、`ride`、`save-all`、`save-off`、`save-on`、`seed`、`setidletimeout`、`stop`、`stopwatch`、`swing`、`team`、`teammsg`・`tm`、`test`、`tick`、`transfer`、`unpublish`、`version`、`waypoint`、`whitelist`、`worldborder`
 
 <!-- /generated -->
@@ -199,7 +199,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | 複数の対象を取る命令（比較器の強さ） | コマンドブロックに残る `kill`（防具立てを選ばないもの）・`effect`・`tp`・`give`・`clear`・`xp`・`gamemode`・`title`・`spawnpoint`・`scoreboard players reset` は、読む比較器の強さが対象の数になる（`tp <対象> <エンティティ>` は対象の数＋1で、1体でも 2）。Java は 1。比較器が点くかどうかと、条件付きブロックの動きは同じ。強さを見分ける回路だけが影響を受ける | [実測](../findings/05-コマンドの意味の違い/1959-native-target-count.md) |
 | `tp`（向き） | BE は、ランタイムが管理しない個体の縦の向きを数 tick で 0 に戻す。ランタイムが向きを設定した防具立ては保つ。`NoAI` で止めた mob（[`NoAI` に対応する種類](entities.md)）も、`tp`・`rotate`・`Rotation`・召喚・保存データの向き（ヨー・ピッチ）を保つ。比較器が成否を読むなど、ランタイムへ移せないコマンドブロックの `tp` が付けた向きは元に戻り、警告を出す。`NoAI` に対応しない種類は保たない。AI のある mob は、Java でも縦の向きが次の tick に 0 へ戻る | [防具立て](../findings/05-コマンドの意味の違い/427-entity-pitch.md)、[通常の mob](../findings/05-コマンドの意味の違い/604-mob-pitch.md)、[`NoAI` の mob](../findings/05-コマンドの意味の違い/1954-noai-rotation.md) |
 | `spawnpoint`・`setworldspawn` | リスポーン時の向きを落とす | [形の表](#spawnpoint) |
-| `forceload` | 領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md) |
+| `forceload` | コマンドで追加した領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した。Java で保存済みのチャンクの解除は、ランタイムが実行するときだけ効く | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md)、[保存済みの解除](../findings/05-コマンドの意味の違い/1960-saved-forceload-remove.md) |
 | `scoreboard objectives add`・`modify … displayname`（色・書式） | 固定の文字の色・書式は `§` コードにして表示名に入れる。16 進の色は 16 色のうち近い色にし、取り消し線・下線は落とす（警告あり）。画面での見た目は確かめていない | [実測](../findings/05-コマンドの意味の違い/787-styled-objective-name.md) |
 | `scoreboard players display name` | 別名は保存するが、画面には元の保持者名が出る | [実測](../findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | `scoreboard objectives add`（統計の基準） | [対応する評価基準](#スコアの評価基準)だけ。ほかの基準の目的は作れず、行が失敗する | [実測](../findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) |
@@ -562,7 +562,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
-| `difficulty` | × | BE の difficulty は難易度を指定する必要がある |
+| `difficulty` | ○ | ランタイム |
 | `difficulty (easy\|hard\|normal\|peaceful)` | ○ | BE コマンド |
 
 ### effect
@@ -600,7 +600,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | --- | --- | --- |
 | `forceload add <from> …` | ○ | ランタイム。全体で 10 領域まで。100〜256 チャンクの範囲は最大 3 領域に分ける |
 | `forceload query …` | × | forceload query は tickingarea で照会できない |
-| `forceload remove …` | ○ | ランタイム。追加したときと同じ範囲だけを解除できる |
+| `forceload remove …` | ○ | ランタイム。コマンドで追加した領域は、追加したときと同じ範囲だけを解除できる。Java で保存済みのチャンクは、範囲が一部だけ重なっても解除できる |
 
 ### function
 
@@ -865,14 +865,15 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
 | `time add <time>` | ○ | BE コマンド |
-| `time of <clock> add <time>` | × | BE に直接対応する時刻の操作がない |
-| `time of <clock> (pause\|resume)` | × | BE に直接対応する時刻の操作がない |
+| `time of <clock> add <time>` | ○ | BE コマンド。時計は `minecraft:overworld` だけ |
+| `time of <clock> (pause\|resume)` | ○ | BE コマンド。時計は `minecraft:overworld` だけ |
 | `time of <clock> query …` | ○ | ランタイム。時計は `minecraft:overworld` だけ。ジ・エンドの時計は BE にない |
-| `time of <clock> rate <rate>` | × | BE に直接対応する時刻の操作がない |
-| `time of <clock> set (<time>\|<timemarker>)` | × | BE に直接対応する時刻の操作がない |
-| `time (pause\|resume)` | × | BE に直接対応する時刻の操作がない |
+| `time of <clock> rate <rate>` | × | BE の時計は進む速さを変えられない |
+| `time of <clock> set <time>` | ○ | BE コマンド。時計は `minecraft:overworld` だけ |
+| `time of <clock> set <timemarker>` | △ | 受け付ける値の例: `minecraft:day`。受け付けない理由: BE に直接対応する時刻の操作がない。時計は `minecraft:overworld` だけ。`day`・`noon`・`night`・`midnight` だけ |
+| `time (pause\|resume)` | ○ | BE コマンド |
 | `time query …` | ○ | ランタイム。timeline はバニラの 4 種だけ。ジ・エンドで実行した `time query time` は、その時計が BE にないため失敗する |
-| `time rate <rate>` | × | BE に直接対応する時刻の操作がない |
+| `time rate <rate>` | × | BE の時計は進む速さを変えられない |
 | `time set <time>` | ○ | BE コマンド |
 | `time set <timemarker>` | △ | 受け付ける値の例: `minecraft:day`。受け付けない理由: BE に直接対応する時刻の操作がない。`day`・`noon`・`night`・`midnight` だけ |
 

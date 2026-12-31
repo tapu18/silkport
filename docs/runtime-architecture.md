@@ -516,7 +516,7 @@ BE にない `rotate` は `features/entity/rotate.ts` が向きを計算し、�
 
 ### forceload（#684）
 
-`forceload add|remove` は、中核（`features/forceload/command.ts`）が実行位置で絶対座標に直し、1領域に収まる部分ごとの `forceload` として委譲する。結果は追加・解除した領域のチャンク数。Java の上限（256 チャンク）とワールドの範囲の外は失敗にする。ホスト（`forced-areas.ts`）は、委譲された `tickingarea` のうち、同じ tick に解除した領域の作り直しに別の名前を付け、同じ tick の2回目の解除を失敗にする。名前の対応は保存せず、再起動後は候補の名前を順に試す。
+`forceload add|remove` は、中核（`features/forceload/command.ts`）が実行位置で絶対座標に直し、1領域に収まる部分ごとの `forceload` として委譲する。結果は追加・解除した領域のチャンク数。Java の上限（256 チャンク）とワールドの範囲の外は失敗にする。ホスト（`forced-areas.ts`）は、委譲された `tickingarea` のうち、同じ tick に解除した領域の作り直しに別の名前を付け、同じ tick の2回目の解除を失敗にする。名前の対応は保存せず、再起動後は候補の名前を順に試す。解除は、復元した保存済みのチャンク（`saved-forceload.ts`、#1960）にも効き、残りの範囲を動的プロパティ `je2be:saved_forceload` に保存する。
 
 ### テキストの nbt 成分（#840）
 

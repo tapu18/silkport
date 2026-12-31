@@ -1,5 +1,5 @@
 import { countsBlocks } from "../features/block/fill-count.ts";
-import { gameRuleSettingResult } from "../features/game_rule/command.ts";
+import { isWorldSetting } from "../features/world_setting/command.ts";
 import type { CommandIR } from "./parser.ts";
 import type { MacroArgument } from "./macro-arguments.ts";
 
@@ -18,7 +18,7 @@ const perTarget = new Set(["tag", "tp", "teleport", "effect", "title", "tellraw"
  * command succeeded. `holes` are the macro arguments of a template: a target that one of them decides may be several.
  */
 export function delegatedResultKnown(command: Command, holes: readonly MacroArgument[] = []): boolean {
-  if (gameRuleSettingResult(command) !== undefined || counted(command) || single.has(command.name)) return true;
+  if (isWorldSetting(command) || counted(command) || single.has(command.name)) return true;
   if (!perTarget.has(command.name) || command.nodes.some(node => node.kind === "literal" && node.name === "list")) return false;
   const targets = command.nodes.find(node => node.name === "targets");
   // Without targets the command acts on its executor.

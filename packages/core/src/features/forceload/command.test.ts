@@ -4,7 +4,7 @@ import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import { rewriteRuntimeNative } from "../../command/runtime-native.ts";
 import { evaluatesInRuntime, executeCommand, RuntimeState } from "../../runtime/command.ts";
 import type { Position } from "../../runtime/context.ts";
-import { areaChunks, forceloadRuntime, splitArea, type ChunkArea } from "./command.ts";
+import { areaChunks, forceloadRuntime, namedTickingArea, splitArea, tickingAreaName, type ChunkArea } from "./command.ts";
 
 const column = (name: string, text: string): ParsedNode => ({kind: "argument", name, parser: "minecraft:column_pos", start: 0, end: 0, value: {kind: "coordinates",
   coordinates: text.split(" ").map((token): Coordinate => token.startsWith("~") ? {kind: "relative", value: Number(token.slice(1))} : {kind: "absolute", value: Number(token)})}});
@@ -19,7 +19,8 @@ function run(ir: CommandIR, position: Position = [0, 0, 0], capacity = 10) {
     const native = rewriteRuntimeNative(command, source);
     if (native.status !== "rewritten") throw Error(JSON.stringify(native));
     commands.push(native.command);
-    return commands.length <= capacity ? {success: true, result: 1} : {success: false, error: "failed"};
+    const area = namedTickingArea(native.command.split(" ").at(-1)!);
+    return commands.length <= capacity ? {success: true, result: area ? areaChunks(area) : 0} : {success: false, error: "failed"};
   }});
   return {result: executeCommand(state, ir, undefined, {position, rotation: [0, 0], anchor: "feet", dimension: "minecraft:overworld"}), commands};
 }
@@ -52,6 +53,12 @@ it("covers every area up to Java's limit with at most three disjoint parts", () 
     const fits = parts.length <= 3 && parts.every(part => areaChunks(part) < 100);
     if (!fits || chunks.size !== width * depth || parts.reduce((sum, part) => sum + areaChunks(part), 0) !== chunks.size) throw Error(`${width}x${depth}`);
   }
+});
+
+it("reads the range back from the name of an area", () => {
+  const area: ChunkArea = {minX: -12, minZ: 0, maxX: 3, maxZ: 40};
+  expect(namedTickingArea(tickingAreaName(area))).toEqual(area);
+  expect(namedTickingArea("je2be_fl_p0_p0_p0")).toBeUndefined();
 });
 
 it("fails like Java beyond 256 chunks and outside the world", () => {
