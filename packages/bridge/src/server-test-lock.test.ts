@@ -40,6 +40,38 @@ it("recovers when another process holding the lock is killed", async () => {
   (await next)();
 });
 
+it("is taken once before the first server of a script outside vitest, and not by its children (#1931)", async () => {
+  const path = lockPath();
+  const release = await acquireServerTestLock(path);
+  const module = JSON.stringify(fileURLToPath(new URL("./server-test-lock.ts", import.meta.url)));
+  // The grandchild ends only if it does not wait for its parent.
+  const script = `const { holdServerLock } = await import(${module});
+    await Promise.all([holdServerLock(), holdServerLock()]); await holdServerLock();
+    const { execFileSync } = await import("node:child_process");
+    execFileSync(process.execPath, ["--input-type=module", "-e", ${JSON.stringify(`await (await import(${module})).holdServerLock()`)}], { timeout: 20_000 });
+    console.log("held"); setInterval(() => {}, 1000);`;
+  const { VITEST: _v, JE2BE_SERVER_TEST_LOCK_HELD: _h, ...env } = process.env;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", script], { env: { ...env, JE2BE_SERVER_TEST_LOCK: path }, stdio: ["ignore", "pipe", "pipe"] });
+  onTestFinished(() => { child.kill("SIGKILL"); });
+  let out = "", err = "";
+  child.stdout.on("data", (chunk: Buffer) => { out += chunk; });
+  child.stderr.on("data", (chunk: Buffer) => { err += chunk; });
+  await expect.poll(() => err, { timeout: 20_000 }).toContain(`pid ${process.pid}`);
+  expect(out).toBe("");
+  release();
+  await expect.poll(() => out, { timeout: 25_000 }).toBe("held\n");
+  // Kept until the script ends.
+  const messages: string[] = [];
+  const next = acquireServerTestLock(path, { pollMs: 5, log: (m) => messages.push(m) });
+  await expect.poll(() => messages).toEqual([expect.stringContaining(`pid ${child.pid}`)]);
+  child.kill("SIGKILL");
+  (await next)();
+}, 60_000);
+
+it.each(["java.ts", "bedrock.ts", "../../../tools/smoke-corpus.ts"])("is held by every place that starts a server: %s", (file) => {
+  expect(readFileSync(new URL(file, import.meta.url), "utf8")).toContain("await holdServerLock();");
+});
+
 it("is enforced by the server test configuration", () => {
   // The config lies outside this package's TypeScript project, so read it instead of importing it.
   const config = readFileSync(new URL("../../../vitest.servers.config.ts", import.meta.url), "utf8");

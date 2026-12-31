@@ -8,6 +8,7 @@ import { paths } from "./paths.ts";
 import type { ClosureCounts, SkipAnswer, SkipSwitch } from "./probe-contract.ts";
 import { ServerProcess } from "./process.ts";
 import { DirLock, freeBedrockPorts } from "./resources.ts";
+import { holdServerLock } from "./server-test-lock.ts";
 
 export interface BedrockStartOptions {
   /** 追加で読み込むビヘイビアーパックのディレクトリ（manifest.json を含む） */
@@ -149,6 +150,7 @@ export class BedrockServer {
 
   static async start(opts: BedrockStartOptions = {}): Promise<BedrockServer> {
     if (opts.worldSettings === "preserve" && !opts.world) throw new Error("preserve requires an input world");
+    await holdServerLock();
     const lock = new DirLock(paths.bedrockServer);
     lock.acquire();
     try {
