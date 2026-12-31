@@ -1,0 +1,34 @@
+{
+  "description": "Java 26.2 以前の team leave は、外れた数でなく対象の数を結果値にする（#1976）。保存された所属から始め、属さない対象・架空の名前・外した後の team= も比べる",
+  "java": { "version": "1.21.11" },
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "team add red",
+    "summon armor_stand 6.5 -60 12.5 {NoGravity:1b,Tags:[\"s\",\"in\"]}",
+    "summon armor_stand 9.5 -60 12.5 {NoGravity:1b,Tags:[\"s\",\"in\"]}",
+    "summon armor_stand 12.5 -60 12.5 {NoGravity:1b,Tags:[\"s\"]}",
+    "team join red @e[tag=in]",
+    "team join red #fake"
+  ],
+  "datapack": {
+    "functions": {
+      "t:leave": [
+        "execute store result score #before t if entity @e[tag=s,team=red]",
+        "execute store result score #some t run team leave @e[tag=s]",
+        "execute store result score #after t if entity @e[tag=s,team=red]",
+        "execute store result score #again t run team leave @e[tag=s]",
+        "execute store result score #never t run team leave #never",
+        "execute store result score #fake t run team leave #fake",
+        "execute store success score #none.ok t run team leave @e[tag=missing]",
+        "team join red @e[tag=in,limit=1,sort=nearest]",
+        "execute store result score #joined t if entity @e[tag=s,team=red]"
+      ]
+    }
+  },
+  "actions": [
+    { "commandBlocks": [{ "pos": [6, -58, 2], "kind": "impulse", "facing": "south", "command": "function t:leave", "alwaysActive": false }] }
+  ],
+  "play": [{ "run": "setblock 6 -58 1 minecraft:redstone_block" }, { "ticks": 10 }],
+  "observe": { "scores": ["t"] },
+  "requiredObservations": ["scores.t.#some", "scores.t.#joined"]
+}

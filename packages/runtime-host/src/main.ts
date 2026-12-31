@@ -125,6 +125,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setLoadBlockRegistry(new LoadBlockRegistry(data.loadBlocks ?? [], data.structureTemplates ?? [], storedLoadBlocks(), properties.set));
   setTemplateContents(data.templateContents ?? [], storedTemplateLoads(), properties.set);
   initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars, initialTeams(data)).then(state => {
+    state.scores.teams.leaveCountsAll = data.teamLeaveCountsAll === true;
     // Like Java, a tag naming an unloaded function is skipped; the rest of the world still starts (#630).
     const loadStart = Date.now();
     const {skippedTags} = loadDatapacks(state, datapacks);

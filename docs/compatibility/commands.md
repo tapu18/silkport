@@ -84,7 +84,7 @@
 | `limit`・`sort` | ○ | ○ | ○ |  |
 | `advancements` | ○ | ○ | × |  |
 | `predicate` | ○ | ○ | × | 対応する条件は[データパック](datapacks.md#predicate) |
-| `team` | △ | ○ | × | Java で保存された所属だけ。`team` コマンドは動かないため、所属はゲーム中に変わらない |
+| `team` | ○ | ○ | × |  |
 | `nbt`（`OnGround`） | ○ | ○ | × |  |
 | `nbt`（`fall_distance`・`FallDistance`） | ○ | ○ | × |  |
 | `nbt`（`SleepTimer`） | ○ | ○ | × |  |
@@ -805,7 +805,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
-| `spreadplayers <center> <spreadDistance> <maxRange> …` | △ | 受け付ける値の例: `false`。受け付けない理由: `respectTeams` の `true` は、チームの所属を追えないため実行できない |
+| `spreadplayers <center> <spreadDistance> <maxRange> …` | △ | 受け付ける値の例: `false`。受け付けない理由: `respectTeams` の `true` は、チームごとに散らす処理がないため実行できない |
 
 ### stopsound
 

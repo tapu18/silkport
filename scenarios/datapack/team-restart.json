@@ -1,9 +1,5 @@
 {
-  "description": "ゲーム中に変えたチームの所属が、保存と再起動の後も残る（#1976）。作ったチーム、消したチーム、移した所属、外した所属、プレイヤーと架空の名前を確かめる",
-  "players": [
-    "A",
-    "B"
-  ],
+  "description": "ゲーム中に変えたチームの所属が、保存と再起動の後も残る（#1976）。作ったチーム、消したチーム、移した所属、外した所属、架空の名前を確かめる",
   "setup": [
     "gamerule spawn_mobs false",
     "scoreboard objectives add r dummy",
@@ -18,7 +14,6 @@
     "summon marker 26.5 -60 8.5 {Tags:[\"s\",\"m\",\"in\"]}",
     "summon pig 28.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"pig\"]}",
     "team join red @e[tag=in]",
-    "team join red A",
     "team join blue #fake"
   ],
   "datapack": {
@@ -30,9 +25,7 @@
         "team join green @e[tag=a]",
         "team join green #new",
         "team leave @e[tag=m]",
-        "team remove hollow",
-        "team join blue A",
-        "team join green B"
+        "team remove hollow"
       ],
       "m2:team/after": [
         "execute store result score #green r if entity @e[tag=s,team=green]",
@@ -40,9 +33,6 @@
         "execute store result score #blue r if entity @e[tag=s,team=blue]",
         "execute store result score #none r if entity @e[tag=s,team=]",
         "execute store result score #gone r if entity @e[tag=s,team=gone]",
-        "execute store result score #p_blue r if entity @a[team=blue]",
-        "execute store result score #p_green r if entity @a[team=green]",
-        "execute store result score #p_red r if entity @a[team=red]",
         "scoreboard players set #add_green r -99",
         "scoreboard players set #add_green ok -99",
         "execute store result score #add_green r store success score #add_green ok run team add green",

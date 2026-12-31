@@ -25,6 +25,7 @@ export const teamMembers: InitPackData["teamMembers"];
 export const maxBlockModifications: InitPackData["maxBlockModifications"];
 export const itemListArrays: InitPackData["itemListArrays"];
 export const bundlesListOne: InitPackData["bundlesListOne"];
+export const teamLeaveCountsAll: InitPackData["teamLeaveCountsAll"];
 export const lowInteractionEyes: InitPackData["lowInteractionEyes"];
 export const singleBoatType: InitPackData["singleBoatType"];
 export const locksByName: InitPackData["locksByName"];

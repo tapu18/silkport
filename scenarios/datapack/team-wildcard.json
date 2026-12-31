@@ -1,7 +1,6 @@
 {
   "description": "team join *・team leave * の対象がスコアを持つ保持者すべてであることと、すでに属する・属さない対象の結果値を Java と比べる（#1976）",
   "setup": [
-    "gamerule spawn_mobs false",
     "scoreboard objectives add r dummy",
     "scoreboard objectives add ok dummy",
     "team add red",

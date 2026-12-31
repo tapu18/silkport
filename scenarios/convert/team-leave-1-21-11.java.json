@@ -1,0 +1,17 @@
+{
+  "java": "1.21.11",
+  "state": {
+    "scores": {
+      "t": {
+        "#never": 1,
+        "#none.ok": 0,
+        "#joined": 1,
+        "#some": 3,
+        "#before": 2,
+        "#after": 0,
+        "#fake": 1,
+        "#again": 3
+      }
+    }
+  }
+}

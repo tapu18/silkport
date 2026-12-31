@@ -74,6 +74,7 @@ export interface WriteInitPackOptions {
   maxBlockModifications?: number;
   itemListArrays?: boolean;
   bundlesListOne?: boolean;
+  teamLeaveCountsAll?: boolean;
   lowInteractionEyes?: boolean;
   singleBoatType?: boolean;
   locksByName?: boolean;
@@ -109,7 +110,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedMaps, savedForceload = [], bossbars = [], teams = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, dispensers = [], savedPotions = false, windBurstRules, signRules, loot, resources,
+    signClicks = [], signTexts = [], savedMaps, savedForceload = [], bossbars = [], teams = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, teamLeaveCountsAll, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, dispensers = [], savedPotions = false, windBurstRules, signRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -130,6 +131,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     ...(maxBlockModifications !== undefined && {maxBlockModifications}),
     ...(itemListArrays && {itemListArrays: true as const}),
     ...(bundlesListOne && {bundlesListOne: true as const}),
+    ...(teamLeaveCountsAll && {teamLeaveCountsAll: true as const}),
     ...(lowInteractionEyes && {lowInteractionEyes: true as const}),
     ...(singleBoatType && {singleBoatType: true as const}),
     ...(locksByName && {locksByName: true as const}),

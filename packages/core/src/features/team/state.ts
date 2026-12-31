@@ -10,6 +10,8 @@ export class TeamState {
   readonly #teamOf = new Map<string, string>();
   #changed = false;
   #known = false;
+  /** Whether `team leave` gives how many it names, as the Java version of the world does (`teamLeaveCountsAll`). */
+  leaveCountsAll = false;
 
   /** Whether there ever was a team: from then on the state is saved, also without any. */
   get known(): boolean { return this.#known; }
