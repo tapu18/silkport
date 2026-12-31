@@ -1,0 +1,255 @@
+{
+  "description": "positioned over の 4 種の高さを、列の一番上のブロックの種類ごとに Java と比べる。葉・水・水に沈んだハーフブロックと葉・花・松明・カーペット・雪・看板・光源・クモの巣・感圧板、地面だけの列、何もない列、間が空いた列、同じ tick に置いた・消したブロック、読み込まれていない列（#2051）",
+  "setup": [
+    "gamerule random_tick_speed 0",
+    "scoreboard objectives add h dummy",
+    "setblock 4 -50 8 stone",
+    "setblock 10 -50 8 stone",
+    "setblock 10 -49 8 oak_leaves[persistent=true]",
+    "setblock 16 -50 8 stone",
+    "setblock 16 -49 8 oak_leaves[persistent=true,waterlogged=true]",
+    "fill 21 -50 7 23 -49 9 glass",
+    "setblock 22 -50 8 stone",
+    "setblock 22 -49 8 water",
+    "setblock 28 -50 8 stone",
+    "setblock 28 -49 8 oak_slab[waterlogged=true]",
+    "setblock 34 -50 8 oak_slab",
+    "setblock 40 -50 8 grass_block",
+    "setblock 40 -49 8 poppy",
+    "setblock 46 -50 8 stone",
+    "setblock 46 -49 8 torch",
+    "setblock 4 -50 14 stone",
+    "setblock 4 -49 14 white_carpet",
+    "setblock 10 -50 14 stone",
+    "setblock 10 -49 14 snow[layers=3]",
+    "setblock 16 -50 14 stone",
+    "setblock 16 -49 14 oak_sign",
+    "setblock 22 -50 14 stone",
+    "setblock 22 -48 14 light[level=7]",
+    "setblock 28 -50 14 stone",
+    "setblock 28 -49 14 cobweb",
+    "setblock 34 -50 14 stone",
+    "setblock 34 -49 14 stone_pressure_plate",
+    "setblock 40 -50 14 stone",
+    "setblock 40 -47 14 oak_leaves[persistent=true]",
+    "setblock 40 -46 14 white_carpet",
+    "fill 4 -64 30 4 -61 30 air"
+  ],
+  "datapack": {
+    "functions": {
+      "t:stone": [
+        "execute positioned 4.5 0 8.5 positioned over world_surface summon marker store result score #stone_ws h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 8.5 positioned over motion_blocking summon marker store result score #stone_mb h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 8.5 positioned over motion_blocking_no_leaves summon marker store result score #stone_nl h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 8.5 positioned over ocean_floor summon marker store result score #stone_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:leaves": [
+        "execute positioned 10.5 0 8.5 positioned over world_surface summon marker store result score #leaves_ws h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 8.5 positioned over motion_blocking summon marker store result score #leaves_mb h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 8.5 positioned over motion_blocking_no_leaves summon marker store result score #leaves_nl h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 8.5 positioned over ocean_floor summon marker store result score #leaves_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:wet_leaves": [
+        "execute positioned 16.5 0 8.5 positioned over world_surface summon marker store result score #wet_leaves_ws h run data get entity @s Pos[1]",
+        "execute positioned 16.5 0 8.5 positioned over motion_blocking summon marker store result score #wet_leaves_mb h run data get entity @s Pos[1]",
+        "execute positioned 16.5 0 8.5 positioned over motion_blocking_no_leaves summon marker store result score #wet_leaves_nl h run data get entity @s Pos[1]",
+        "execute positioned 16.5 0 8.5 positioned over ocean_floor summon marker store result score #wet_leaves_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:water": [
+        "execute positioned 22.5 0 8.5 positioned over world_surface summon marker store result score #water_ws h run data get entity @s Pos[1]",
+        "execute positioned 22.5 0 8.5 positioned over motion_blocking summon marker store result score #water_mb h run data get entity @s Pos[1]",
+        "execute positioned 22.5 0 8.5 positioned over motion_blocking_no_leaves summon marker store result score #water_nl h run data get entity @s Pos[1]",
+        "execute positioned 22.5 0 8.5 positioned over ocean_floor summon marker store result score #water_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:wet_slab": [
+        "execute positioned 28.5 0 8.5 positioned over world_surface summon marker store result score #wet_slab_ws h run data get entity @s Pos[1]",
+        "execute positioned 28.5 0 8.5 positioned over motion_blocking summon marker store result score #wet_slab_mb h run data get entity @s Pos[1]",
+        "execute positioned 28.5 0 8.5 positioned over motion_blocking_no_leaves summon marker store result score #wet_slab_nl h run data get entity @s Pos[1]",
+        "execute positioned 28.5 0 8.5 positioned over ocean_floor summon marker store result score #wet_slab_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:slab": [
+        "execute positioned 34.5 0 8.5 positioned over world_surface summon marker store result score #slab_ws h run data get entity @s Pos[1]",
+        "execute positioned 34.5 0 8.5 positioned over motion_blocking summon marker store result score #slab_mb h run data get entity @s Pos[1]",
+        "execute positioned 34.5 0 8.5 positioned over motion_blocking_no_leaves summon marker store result score #slab_nl h run data get entity @s Pos[1]",
+        "execute positioned 34.5 0 8.5 positioned over ocean_floor summon marker store result score #slab_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:flower": [
+        "execute positioned 40.5 0 8.5 positioned over world_surface summon marker store result score #flower_ws h run data get entity @s Pos[1]",
+        "execute positioned 40.5 0 8.5 positioned over motion_blocking summon marker store result score #flower_mb h run data get entity @s Pos[1]",
+        "execute positioned 40.5 0 8.5 positioned over motion_blocking_no_leaves summon marker store result score #flower_nl h run data get entity @s Pos[1]",
+        "execute positioned 40.5 0 8.5 positioned over ocean_floor summon marker store result score #flower_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:torch": [
+        "execute positioned 46.5 0 8.5 positioned over world_surface summon marker store result score #torch_ws h run data get entity @s Pos[1]",
+        "execute positioned 46.5 0 8.5 positioned over motion_blocking summon marker store result score #torch_mb h run data get entity @s Pos[1]",
+        "execute positioned 46.5 0 8.5 positioned over motion_blocking_no_leaves summon marker store result score #torch_nl h run data get entity @s Pos[1]",
+        "execute positioned 46.5 0 8.5 positioned over ocean_floor summon marker store result score #torch_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:carpet": [
+        "execute positioned 4.5 0 14.5 positioned over world_surface summon marker store result score #carpet_ws h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 14.5 positioned over motion_blocking summon marker store result score #carpet_mb h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 14.5 positioned over motion_blocking_no_leaves summon marker store result score #carpet_nl h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 14.5 positioned over ocean_floor summon marker store result score #carpet_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:snow": [
+        "execute positioned 10.5 0 14.5 positioned over world_surface summon marker store result score #snow_ws h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 14.5 positioned over motion_blocking summon marker store result score #snow_mb h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 14.5 positioned over motion_blocking_no_leaves summon marker store result score #snow_nl h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 14.5 positioned over ocean_floor summon marker store result score #snow_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:sign": [
+        "execute positioned 16.5 0 14.5 positioned over world_surface summon marker store result score #sign_ws h run data get entity @s Pos[1]",
+        "execute positioned 16.5 0 14.5 positioned over motion_blocking summon marker store result score #sign_mb h run data get entity @s Pos[1]",
+        "execute positioned 16.5 0 14.5 positioned over motion_blocking_no_leaves summon marker store result score #sign_nl h run data get entity @s Pos[1]",
+        "execute positioned 16.5 0 14.5 positioned over ocean_floor summon marker store result score #sign_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:light": [
+        "execute positioned 22.5 0 14.5 positioned over world_surface summon marker store result score #light_ws h run data get entity @s Pos[1]",
+        "execute positioned 22.5 0 14.5 positioned over motion_blocking summon marker store result score #light_mb h run data get entity @s Pos[1]",
+        "execute positioned 22.5 0 14.5 positioned over motion_blocking_no_leaves summon marker store result score #light_nl h run data get entity @s Pos[1]",
+        "execute positioned 22.5 0 14.5 positioned over ocean_floor summon marker store result score #light_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:cobweb": [
+        "execute positioned 28.5 0 14.5 positioned over world_surface summon marker store result score #cobweb_ws h run data get entity @s Pos[1]",
+        "execute positioned 28.5 0 14.5 positioned over motion_blocking summon marker store result score #cobweb_mb h run data get entity @s Pos[1]",
+        "execute positioned 28.5 0 14.5 positioned over motion_blocking_no_leaves summon marker store result score #cobweb_nl h run data get entity @s Pos[1]",
+        "execute positioned 28.5 0 14.5 positioned over ocean_floor summon marker store result score #cobweb_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:plate": [
+        "execute positioned 34.5 0 14.5 positioned over world_surface summon marker store result score #plate_ws h run data get entity @s Pos[1]",
+        "execute positioned 34.5 0 14.5 positioned over motion_blocking summon marker store result score #plate_mb h run data get entity @s Pos[1]",
+        "execute positioned 34.5 0 14.5 positioned over motion_blocking_no_leaves summon marker store result score #plate_nl h run data get entity @s Pos[1]",
+        "execute positioned 34.5 0 14.5 positioned over ocean_floor summon marker store result score #plate_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:gap": [
+        "execute positioned 40.5 0 14.5 positioned over world_surface summon marker store result score #gap_ws h run data get entity @s Pos[1]",
+        "execute positioned 40.5 0 14.5 positioned over motion_blocking summon marker store result score #gap_mb h run data get entity @s Pos[1]",
+        "execute positioned 40.5 0 14.5 positioned over motion_blocking_no_leaves summon marker store result score #gap_nl h run data get entity @s Pos[1]",
+        "execute positioned 40.5 0 14.5 positioned over ocean_floor summon marker store result score #gap_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:ground": [
+        "execute positioned 10.5 0 30.5 positioned over world_surface summon marker store result score #ground_ws h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 30.5 positioned over motion_blocking summon marker store result score #ground_mb h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 30.5 positioned over motion_blocking_no_leaves summon marker store result score #ground_nl h run data get entity @s Pos[1]",
+        "execute positioned 10.5 0 30.5 positioned over ocean_floor summon marker store result score #ground_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:void": [
+        "execute positioned 4.5 0 30.5 positioned over world_surface summon marker store result score #void_ws h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 30.5 positioned over motion_blocking summon marker store result score #void_mb h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 30.5 positioned over motion_blocking_no_leaves summon marker store result score #void_nl h run data get entity @s Pos[1]",
+        "execute positioned 4.5 0 30.5 positioned over ocean_floor summon marker store result score #void_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:same_tick": [
+        "setblock 20 -50 30 stone",
+        "execute positioned 20.5 0 30.5 positioned over world_surface summon marker store result score #placed_ws h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over motion_blocking summon marker store result score #placed_mb h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over motion_blocking_no_leaves summon marker store result score #placed_nl h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over ocean_floor summon marker store result score #placed_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]",
+        "setblock 20 -49 30 torch",
+        "execute positioned 20.5 0 30.5 positioned over world_surface summon marker store result score #torch_added_ws h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over motion_blocking summon marker store result score #torch_added_mb h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over motion_blocking_no_leaves summon marker store result score #torch_added_nl h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over ocean_floor summon marker store result score #torch_added_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]",
+        "setblock 20 -49 30 air",
+        "setblock 20 -50 30 air",
+        "execute positioned 20.5 0 30.5 positioned over world_surface summon marker store result score #removed_ws h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over motion_blocking summon marker store result score #removed_mb h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over motion_blocking_no_leaves summon marker store result score #removed_nl h run data get entity @s Pos[1]",
+        "execute positioned 20.5 0 30.5 positioned over ocean_floor summon marker store result score #removed_of h run data get entity @s Pos[1]",
+        "kill @e[type=marker]"
+      ],
+      "t:other": [
+        "scoreboard players set #far h -1",
+        "execute store success score #far h positioned 5000 0 5000 positioned over world_surface run scoreboard players set #far_ran h 1",
+        "execute positioned 4.9 0 8.9 positioned over world_surface if block ~ ~-1 ~ stone run scoreboard players set #on_stone h 1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function t:stone"
+    },
+    {
+      "run": "function t:leaves"
+    },
+    {
+      "run": "function t:wet_leaves"
+    },
+    {
+      "run": "function t:water"
+    },
+    {
+      "run": "function t:wet_slab"
+    },
+    {
+      "run": "function t:slab"
+    },
+    {
+      "run": "function t:flower"
+    },
+    {
+      "run": "function t:torch"
+    },
+    {
+      "run": "function t:carpet"
+    },
+    {
+      "run": "function t:snow"
+    },
+    {
+      "run": "function t:sign"
+    },
+    {
+      "run": "function t:light"
+    },
+    {
+      "run": "function t:cobweb"
+    },
+    {
+      "run": "function t:plate"
+    },
+    {
+      "run": "function t:gap"
+    },
+    {
+      "run": "function t:ground"
+    },
+    {
+      "run": "function t:void"
+    },
+    {
+      "run": "function t:same_tick"
+    },
+    {
+      "run": "function t:other"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "h"
+    ]
+  },
+  "requiredObservations": [
+    "scores.h"
+  ],
+  "bedrockRuntime": "actions"
+}

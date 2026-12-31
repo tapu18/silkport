@@ -79,7 +79,7 @@
 | `Invisible`、`NoGravity` | △ | 防具立てだけ反映する。`NoGravity` は[落下アイテムなど](#ランタイムが別の方法で召喚する種類)の召喚にも使える |
 | `Invulnerable` | △ | mob だけ反映する。`kill`・奈落・クリエイティブのプレイヤーの攻撃は Java と同じく通る。防具立て・乗り物・エンドクリスタル・落下アイテムなどでは省く（警告あり。[防具立て](#防具立ての-invulnerable)） |
 | `Health` | △ | BE の体力の範囲に収める。最大体力が Java と違う種類では割合が変わる |
-| `NoAI` | △ | モブの一部（`armadillo`・`cat`・`chicken`・`copper_golem`・`cow`・`fox`・`horse`・`pig`・`polar_bear`・`sheep`・`villager`・`wolf`・`allay`・`bat`・`bee`・`blaze`・`camel`・`evoker`・`frog`・`ghast`・`goat`・`guardian`・`iron_golem`・`llama`・`magma_cube`・`panda`・`rabbit`・`shulker`・`skeleton`・`slime`・`vindicator`・`wandering_trader`・`witch`・`zombie`・`bogged`・`breeze`・`camel_husk`・`cave_spider`・`creaking`・`creeper`・`donkey`・`drowned`・`elder_guardian`・`enderman`・`endermite`・`happy_ghast`・`hoglin`・`husk`・`mooshroom`・`mule`・`ocelot`・`parched`・`parrot`・`phantom`・`piglin`・`piglin_brute`・`pillager`・`ravager`・`silverfish`・`skeleton_horse`・`sniffer`・`snow_golem`・`spider`・`stray`・`strider`・`trader_llama`・`turtle`・`vex`・`wither_skeleton`・`zoglin`・`zombie_horse`・`zombie_villager`・`zombified_piglin`）だけ反映する。ほかの種類では省く（警告あり） |
+| `NoAI` | △ | モブの一部（`allay`・`armadillo`・`bat`・`bee`・`blaze`・`bogged`・`breeze`・`camel`・`camel_husk`・`cat`・`cave_spider`・`chicken`・`copper_golem`・`cow`・`creaking`・`creeper`・`donkey`・`drowned`・`elder_guardian`・`enderman`・`endermite`・`evoker`・`fox`・`frog`・`ghast`・`goat`・`guardian`・`happy_ghast`・`hoglin`・`horse`・`husk`・`iron_golem`・`llama`・`magma_cube`・`mooshroom`・`mule`・`ocelot`・`panda`・`parched`・`parrot`・`phantom`・`pig`・`piglin`・`piglin_brute`・`pillager`・`polar_bear`・`rabbit`・`ravager`・`sheep`・`shulker`・`silverfish`・`skeleton`・`skeleton_horse`・`slime`・`sniffer`・`snow_golem`・`spider`・`stray`・`strider`・`trader_llama`・`turtle`・`vex`・`villager`・`vindicator`・`wandering_trader`・`witch`・`wither_skeleton`・`wolf`・`zoglin`・`zombie`・`zombie_horse`・`zombie_villager`・`zombified_piglin`）だけ反映する。ほかの種類では省く（警告あり） |
 | `CustomName` | △ | 固定の文字だけ。翻訳・スコア・セレクタを含む名前は省く |
 | `data` | ○ | `marker` と `interaction` を含む全種類。1.21.4 以前のワールド・パックでは、Java と同じく `marker` だけが持つ |
 | `Age`、`IsBaby` | ○ | 幼体・成体を合わせる。`Age` は幼体を持つ種類、`IsBaby` はゾンビの仲間とピグリン・ゾグリンだけ反映し、ほかの種類では Java と同じく無視する。オタマジャクシと行商人の `Age` は省く（警告あり） |
@@ -141,7 +141,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `Glowing` | × | × | × | × |  |
 | `Invulnerable` | ○ | ○ | ○ | × | mob だけ。防具立て・トロッコ・ボートなど、BE が被ダメージのイベントを出さない種類は不可 |
 | `Silent` | × | × | × | × |  |
-| `NoAI` | ○ | ○ | ○ | × | モブの一部（召喚・再配置の初期状態と同じ種類）だけ。移動の速さを 0 にしてその場に止め（浮く・跳ねる・攻撃する種類は、毎 tick 元の位置にも戻し、攻撃と弾を取り消す）、消すか 0 にすると元の速さに戻す。向き（ヨー・ピッチ）も毎 tick 書き直して保つ。種類は `type=` と、その種類だけが持つタグから判断し、確かめられない行には警告を出す。銅ゴーレムは、納品を始めた後に止めると BE は納品を終える |
+| `NoAI` | ○ | ○ | ○ | × | モブの一部（召喚・再配置の初期状態と同じ種類）だけ。移動の速さを 0 にしてその場に止め（毎 tick 元の位置にも戻し、攻撃と弾を取り消す）、消すか 0 にすると元の速さに戻す。向き（ヨー・ピッチ）も毎 tick 書き直して保つ。種類は `type=` と、その種類だけが持つタグから判断し、確かめられない行には警告を出す。銅ゴーレムは、納品を始めた後に止めると BE は納品を終える |
 | `weather_state` | ○ | ○ | ○ | × | `copper_golem` だけに効く（Java と同じ）。`oxidized` にすると像になり、ほかの段階に戻すと止まる。像になるまでの時間は個体ごとに違う |
 | `PersistenceRequired` | × | × | × | × | 召喚・再配置のときだけ反映する |
 | `CanPickUpLoot` | × | × | × | × |  |
@@ -228,7 +228,17 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | 引き継ぐもの | 位置・向き・速度・`Item`（個数とコンポーネント）・`Age`・`PickupDelay`・`Owner`・`Thrower`・`NoGravity`・タグ・名前・UUID・スコア・チーム。1.20.4 以前の `Count` と `tag` も読む |
 | 省くもの | BE で表せないコンポーネント（`ENTITY_ITEM_DATA`。壊せる・置けるブロックは要対応の `ENTITY_ITEM_ADVENTURE`）、`Health`・`Fire`・`Invulnerable` |
 | 再配置しないもの | 一意に対応する BE のアイテムがない個体（`ENTITY_ITEM_TYPE`）、中身のない個体（`ENTITY_ITEM_EMPTY`。Java でも消える） |
-| Java との差 | `Age: -32768` や `PickupDelay: 32767` の個体は、Java では近くの同じアイテムとまとまらないが、BE では同じ位置にあると 1 体にまとまる（#2022） |
+
+## まとまらない落下アイテム
+
+`PickupDelay: 32767` か `Age: -32768` の個体は、Java と同じく、近くの同じアイテムとまとまらない（[実測](../findings/52-落下アイテムと接地の-NBT-セレクタ-482/2022-unmerged-items.md)）。`summon`・`data` で書いた個体と、保存された個体のどれも同じ。
+
+| 項目 | 差 |
+| --- | --- |
+| 値を後から書いた個体 | その tick の終わりに、同じ位置の新しい個体に置き換わる（[引き継ぐもの](#落下アイテムの中身)は中身の書き換えと同じ）。何かに乗っている個体は置き換えないので、まとまることがある |
+| 値を元に戻した個体 | Java ではまたまとまるが、BE では拾われるまでまとまらない |
+| 説明が BE の上限（100 行）まで埋まった個体 | まとまる |
+| 持ち物に空きがないプレイヤー | 同じアイテムの重なりに余りがあっても拾えないことがある（未確認） |
 
 ## 落ちたアイテムとウィンドチャージ
 

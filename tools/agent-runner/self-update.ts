@@ -41,7 +41,11 @@ export function runningClis(state: RunState, alive: (pid: number) => boolean = g
 type Git = (args: string[]) => Promise<string>;
 const succeeds = async (git: Git, args: string[]) => git(args).then(() => true, () => false);
 
-/** Reasons the checkout cannot be fast-forwarded safely to origin/<base>. */
+/**
+ * Reasons the checkout cannot be fast-forwarded safely to origin/<base>. A changed package-lock.json is not one (#2049):
+ * nothing the runner or PM runs here loads npm packages, which self-update.test.ts enforces. If that ever changes,
+ * hold the update back when those packages change.
+ */
 export async function checkoutBlockers(git: Git, base: string): Promise<string[]> {
   const reasons: string[] = [];
   const branch = (await git(['symbolic-ref', '--quiet', '--short', 'HEAD']).catch(() => '')).trim();
@@ -49,9 +53,12 @@ export async function checkoutBlockers(git: Git, base: string): Promise<string[]
   // Untracked files are left to `merge --ff-only`, which refuses to overwrite them.
   if ((await git(['status', '--porcelain', '--untracked-files=no'])).trim()) reasons.push('checkout に未コミットの変更がある');
   if (!await succeeds(git, ['merge-base', '--is-ancestor', 'HEAD', `origin/${base}`])) reasons.push(`checkout の HEAD から origin/${base} へ fast-forward できない`);
-  else if (!await succeeds(git, ['diff', '--quiet', 'HEAD', `origin/${base}`, '--', 'package-lock.json']))
-    reasons.push('package-lock.json が変わっている（npm ci が要る）');
   return reasons;
+}
+
+/** Whether fast-forwarding to origin/<base> leaves the checkout's node_modules out of date. */
+export async function lockChanged(git: Git, base: string): Promise<boolean> {
+  return !await succeeds(git, ['diff', '--quiet', 'HEAD', `origin/${base}`, '--', 'package-lock.json']);
 }
 
 export interface Recovery {
@@ -73,6 +80,7 @@ export function recoverySteps(base: string, reasons: string[]): Recovery {
   if (has(/fast-forward できない|fast-forward に失敗/))
     steps.push(`root の checkout で \`git log --oneline origin/${base}..HEAD\` を確かめ、${base} にない commit を別ブランチへ移してから \`git reset --hard origin/${base}\` で揃える`);
   if (has(/ロックの持ち主/)) steps.push('`.git/agent-runner/lock` の PID を確かめ、別の管理プログラムが動いていれば止める');
+  // Only runners older than #2049 record this reason; keep the owner's steps for as long as one is held back by it.
   const lock = has(/package-lock\.json/);
   const restart = lock || has(/selfUpdate が false|監視プロセス/);
   if (restart) {

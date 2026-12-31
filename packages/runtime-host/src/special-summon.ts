@@ -3,7 +3,8 @@ import { deserializeStorage, fallingStructureId, isSummonableCopy, paintingBlock
 import { spawnBoat } from "./boats.ts";
 import { placeStructure } from "./place-structure.ts";
 import { startCloud } from "./clouds.ts";
-import { startItemAge } from "./dropped-item.ts";
+import { marked } from "./apart-items.ts";
+import { staysApart, startItemAge } from "./dropped-item.ts";
 import { spawnFrame } from "./frames.ts";
 import { startFall } from "./falling-blocks.ts";
 import { startFlight } from "./flight.ts";
@@ -19,11 +20,11 @@ const vector = ([x, y, z]: Position) => ({x, y, z});
 const stackOf = (spec: StackSpec, itemIds: ReadonlyMap<string, string>) =>
   buildStack(spec, id => itemIds.get(id) ?? (() => { throw Error(`no unambiguous Bedrock item mapping for ${id}`); })());
 
-function dropItem(dimension: Dimension, position: Position, spec: StackSpec, itemIds: ReadonlyMap<string, string>): Entity {
+function dropItem(dimension: Dimension, position: Position, spec: StackSpec, itemIds: ReadonlyMap<string, string>, apart: boolean): Entity {
   const stack = stackOf(spec, itemIds);
   if (spec.amount > stack.maxAmount) throw Error(`count ${spec.amount} exceeds the Bedrock stack size of ${spec.id}`);
   stack.amount = spec.amount;
-  return dimension.spawnItem(stack, vector(position));
+  return dimension.spawnItem(apart ? marked(stack) : stack, vector(position));
 }
 
 /** Create a type that Bedrock's `summon` refuses (#964), or nothing for an item without a stack. `type` is its Bedrock ID. */
@@ -40,7 +41,7 @@ export function spawnSpecial(dimension: Dimension, position: Position, type: str
     const {frame} = special;
     return spawnFrame(dimension, position, type, frame, frame.shown && stackOf(frame.shown.stack, itemIds));
   }
-  const entity = special.kind === "item" ? dropItem(dimension, position, special.stack!, itemIds)
+  const entity = special.kind === "item" ? dropItem(dimension, position, special.stack!, itemIds, staysApart(special.fields))
     : isSummonableCopy(type) || type === "splash_potion" ? dimension.spawnEntity(`minecraft:${type}` as never, vector(position))
     : placeStructure(dimension, position, type, special.kind === "falling" ? fallingStructureId(special.fall.block) : undefined);
   try {

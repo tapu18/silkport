@@ -188,14 +188,6 @@
   ],
   "bedrockRuntime": "actions",
   "knownDiffs": {
-    "storage.probe:result.values.align_xz": "保存済み forceload の復元後、marker の X と Z は一致する。Y は Java の -59.3 に対し BE では単精度へ丸めた -59.29999923706055 になる（#652）。",
-    "storage.probe:result.values.world_surface": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
-    "storage.probe:result.values.world_surface_rotation": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
-    "storage.probe:result.values.motion_blocking": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
-    "storage.probe:result.values.motion_blocking_rotation": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
-    "storage.probe:result.values.motion_blocking_no_leaves": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
-    "storage.probe:result.values.motion_blocking_no_leaves_rotation": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
-    "storage.probe:result.values.ocean_floor": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。",
-    "storage.probe:result.values.ocean_floor_rotation": "BE ランタイムは positioned over（ハイトマップ）に未対応で、関数が失敗して値を書かない（#683）。"
+    "storage.probe:result.values.align_xz": "保存済み forceload の復元後、marker の X と Z は一致する。Y は Java の -59.3 に対し BE では単精度へ丸めた -59.29999923706055 になる（#652）。"
   }
 }

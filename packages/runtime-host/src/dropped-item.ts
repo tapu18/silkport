@@ -1,5 +1,6 @@
 import { EntityInitializationCause, system, world, type Entity, type ItemStack } from "@minecraft/server";
 import { nbt, type RuntimeState } from "@je2be/core/host";
+import { droppedStack, isMarked, marked, settleHoppers, trackMarkedPickups, unmarked } from "./apart-items.ts";
 import { ageClock } from "./age-clock.ts";
 import { boardScores, moveScores } from "./move-scores.ts";
 import { copyLift } from "./lift.ts";
@@ -16,7 +17,7 @@ const isItem = (entity: Entity) => entity.typeId === "minecraft:item";
 
 /**
  * Fields of `writeEntityFields` that are only counters and properties of the runtime on a dropped item: writing them changes
- * nothing but what is read of that item (#1879, #1928). On a mob, `age` and `owner` raise events.
+ * nothing but what is read of that item (#1879, #1928), and may replace it at the end of the tick (#2022). On a mob, `age` and `owner` raise events.
  */
 export const itemFields: ReadonlySet<string> = new Set(["age", "pickupDelay", "thrower", "owner"]);
 
@@ -38,6 +39,7 @@ export function pickupDelay(entity: Entity): number | undefined {
 
 export function setPickupDelay(entity: Entity, ticks: number): void {
   pickupDelays.set(entity.id, ticks);
+  if (ticks === neverPickup) separate(entity.id);
   entity.setDynamicProperty(pickupProperty, ticks);
 }
 
@@ -52,6 +54,24 @@ const frozen = -32768;
 const respawnMargin = 200;
 /** A crash loses at most this much of the counters. Unloading and stopping save them exactly. */
 const saveInterval = 200;
+
+// ---- Items that do not merge (#2022) ----
+
+/** Whether Java keeps an item with these counters apart from equal ones. */
+export const staysApart = ({age, pickupDelay}: {age?: number | undefined; pickupDelay?: number | undefined}): boolean => age === frozen || pickupDelay === neverPickup;
+/** Items whose stack has a mark, and those that get one at the end of the tick. Bedrock merges an item 25 ticks after its spawn at the earliest. */
+const separated = new Set<string>(), separating = new Set<string>();
+function separate(id: string): void { if (!separated.has(id)) separating.add(id); }
+
+function separateItem(id: string, scores: RuntimeState["scores"]): void {
+  const item = world.getEntity(id);
+  // A new entity would lose its vehicle.
+  if (!item?.isValid || !staysApart({age: ageOf(lifeOf(item)), pickupDelay: pickupDelay(item)}) || item.getComponent("minecraft:riding")) return;
+  const stack = item.getComponent("minecraft:item")?.itemStack;
+  if (!stack?.isStackable) return;
+  if (isMarked(stack)) separated.add(id);
+  else writeItemStack(item, stack, scores);
+}
 
 interface Life {
   /** The `system` tick when Bedrock's own age was 0, or -Infinity when unknown. */
@@ -103,12 +123,14 @@ export function writeItemAge(entity: Entity, value: number): void {
   const life = lifeOf(entity);
   life.zero = zeroFor(value << 16 >> 16);
   life.written = true;
+  if (life.zero === frozen) separate(entity.id);
   save(entity, life);
 }
 
 /** Replace an item by one with this stack whose Bedrock clock starts again. Everything but the entity ID stays. */
 function respawn(item: Entity, life: Life, stack: ItemStack, scores: RuntimeState["scores"]): void {
-  const copy = item.dimension.spawnItem(stack, item.location);
+  const apart = staysApart({age: ageOf(life), pickupDelay: pickupDelay(item)});
+  const copy = item.dimension.spawnItem(apart ? marked(stack) : unmarked(stack), item.location);
   try {
     copy.clearVelocity();
     copy.applyImpulse(item.getVelocity());
@@ -125,13 +147,17 @@ function respawn(item: Entity, life: Life, stack: ItemStack, scores: RuntimeStat
     const next: Life = {...life, born: system.currentTick};
     lives.set(copy.id, next);
     save(copy, next);
+    if (apart) separated.add(copy.id);
+    separating.delete(copy.id);
   } catch (error) {
     lives.delete(copy.id);
+    separated.delete(copy.id);
     copy.remove();
     throw error;
   }
   lives.delete(item.id);
   pickupDelays.delete(item.id);
+  separated.delete(item.id);
   markReplaced(item.id, copy);
   item.remove();
 }
@@ -149,6 +175,11 @@ export function writeItemStack(item: Entity, stack: ItemStack | undefined, score
 
 /** Runs after `ageClock` advanced at the end of a runtime tick. An item survives the tick that wrote its age, as in Java. */
 export function tickItems(session: RuntimeSession): void {
+  for (const id of [...separating]) {
+    const result = attempt(() => separateItem(id, session.state.scores));
+    if (!result.ok) console.warn(`[je2be] PickupDelay: could not keep a dropped item apart: ${result.error.message}`);
+  }
+  separating.clear();
   for (const [id, life] of [...lives]) {
     const native = system.currentTick - life.born, age = ageOf(life);
     const ends = life.written && age !== undefined && age >= lifetime;
@@ -158,7 +189,7 @@ export function tickItems(session: RuntimeSession): void {
       const item = world.getEntity(id);
       if (!item?.isValid) return;
       if (ends) item.remove();
-      else if (renew) respawn(item, life, item.getComponent("minecraft:item")!.itemStack, session.state.scores);
+      else if (renew) respawn(item, life, droppedStack(item)!, session.state.scores);
       else save(item, life);
     });
     // The next tick tries again: nothing here may stop the runtime.
@@ -170,6 +201,7 @@ export function tickItems(session: RuntimeSession): void {
 }
 
 export function trackDroppedItems(): void {
+  trackMarkedPickups();
   world.afterEvents.entitySpawn.subscribe(({entity, cause}) => {
     if (!entity.isValid || !isItem(entity) || lives.has(entity.id)) return;
     lives.set(entity.id, restored(entity) ?? (cause === EntityInitializationCause.Loaded ? {born: -Infinity, zero: undefined} : newborn()));
@@ -179,16 +211,23 @@ export function trackDroppedItems(): void {
     if (!entity.isValid || !isItem(entity)) return;
     pickupDelay(entity);
     if (!lives.has(entity.id)) lives.set(entity.id, restored(entity) ?? {born: -Infinity, zero: undefined});
+    if (staysApart({age: ageOf(lifeOf(entity)), pickupDelay: pickupDelay(entity)})) separate(entity.id);
   });
   // Raised for unloading and for stopping the server.
   world.beforeEvents.entityRemove.subscribe(({removedEntity}) => {
     const life = lives.get(removedEntity.id), delay = pickupDelays.get(removedEntity.id);
+    if (separated.has(removedEntity.id)) {
+      const {dimension, location} = removedEntity;
+      system.run(() => settleHoppers(dimension, location));
+    }
     if (life) saveLeaving(removedEntity, ageProperty, encoded(life));
     if (delay !== undefined) saveLeaving(removedEntity, pickupProperty, delay);
   });
   world.afterEvents.entityRemove.subscribe(({removedEntityId}) => {
     pickupDelays.delete(removedEntityId);
     lives.delete(removedEntityId);
+    separated.delete(removedEntityId);
+    separating.delete(removedEntityId);
   });
   system.runInterval(() => {
     for (const [id, delay] of pickupDelays) {

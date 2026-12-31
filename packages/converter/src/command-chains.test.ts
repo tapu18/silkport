@@ -1493,7 +1493,7 @@ it("moves a chain that gives an armor stand a small pitch, unless a comparator r
   }
 });
 
-it("moves a chain that teleports a mob the runtime holds in place, or turns one that it stops, unless a comparator reads it (#1306, #1954)", () => {
+it("moves a chain that moves or turns a mob that the runtime stops, unless a comparator reads it (#1306, #1954, #2041)", () => {
   const dir = mkdtempSync(join(tmpdir(), "je2be-chains-"));
   try {
     const region = join(dir, "region");
@@ -1532,10 +1532,9 @@ it("moves a chain that teleports a mob the runtime holds in place, or turns one 
     };
     const native = ["native", false, false], moved = ["runtime", true, false];
     // The converter places an evoker by Bedrock's name.
-    expect(chainsWith("minecraft:evocation_illager", true)).toEqual([moved, moved, native, ["native", false, true], moved, native]);
+    expect(chainsWith("minecraft:evocation_illager", true)).toEqual([moved, moved, moved, ["native", false, true], moved, native]);
     expect(chainsWith("minecraft:evocation_illager", false)).toEqual([native, native, native, native, native, native]);
-    // It is not held in place, but its rotation is (#1954).
-    expect(chainsWith("minecraft:villager_v2", true)).toEqual([native, native, native, native, moved, native]);
+    expect(chainsWith("minecraft:villager_v2", true)).toEqual([moved, moved, moved, ["native", false, true], moved, native]);
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }

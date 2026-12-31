@@ -103,7 +103,7 @@ export { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey, po
 export { filledMap, mapIdKey, mapLook, mapNumber } from "./features/item/map.ts";
 export { componentBlocks, componentStackSpec, isItemLoss, losesItemEffect, lossWarnings, nbtItemBlocks, prepareItemBlocks, stackSpec, type Losses, type StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
-export { itemComponentsProperty, joinLore, savedLoreLine, splitLore, type RawLore } from "./features/item/lore-data.ts";
+export { apartKey, itemComponentsProperty, joinLore, savedLoreLine, splitLore, type RawLore } from "./features/item/lore-data.ts";
 export { VANILLA_ITEM_KEYS } from "./command/legacy-item-keys.ts";
 export { parseJsonText } from "./features/item/name.ts";
 
@@ -120,7 +120,7 @@ export { interactionSizeEvent, interactionNbtFields } from "./features/entity/in
 export * from "./features/entity/initial-state.ts";
 export { villagerClothes, villagerProfessions, villagerStructures, type VillagerLook } from "./features/entity/villager.ts";
 export { displayPassengerTag, passengerTypes } from "./features/entity/passenger.ts";
-export { canStopType, isHeldType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
+export { canStopType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
 export { mannequinReasons, mannequinType, mannequinJavaType } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby, summonedBabyChance } from "./features/entity/babies.ts";
 export { keptCustomData, noAiRejection, updateEntityField, type EntityFieldUpdate } from "./features/entity_nbt/fields.ts";
