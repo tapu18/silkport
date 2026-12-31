@@ -7,6 +7,7 @@ import { writeInitPack } from "@je2be/converter";
 
 // setRotation・teleport・tp で書いた向きと、getRotation で読める向きの関係（#803）。結果は results.json（JE2BE_ROTATION_RECORD=1 で取り直す）。
 // yawLost は書いた float と違うヨーの数、yaw・pitch は下の wrapped と違う数。
+// 牛は AI が自分で向きを変えるので、20 tick 後の比較（kept）には入れない（#2039）。
 
 const probe = `
 import { system, world } from "@minecraft/server";
@@ -46,6 +47,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
         console.log("ROTATION " + JSON.stringify({type, way, values: values.length, yawLost, yaw, pitch, ...(sample && {sample})}));
         await system.waitTicks(1);
       }
+      if (type === "minecraft:cow") continue;
       entity.setRotation({x: 12.7, y: 33.3});
       kept.push([type, entity, entity.getRotation()]);
     }
