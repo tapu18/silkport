@@ -35,6 +35,15 @@ it.each([
   ["data remove storage demo:x a", ["w storage demo:x"]],
   ["tag @s remove t", ["w tag t"]],
   ["return run scoreboard players set #r s 0", ["w score s #r"]],
+  ["team join red @e[tag=x]", ["r tag x", "w team *", "w team red"]],
+  ["team join red Steve", ["w team * Steve", "w team red Steve"]],
+  ["team leave Steve", ["w team * Steve"]],
+  ["team empty red", ["w team red"]],
+  ["team modify red color red", ["w team red"]],
+  ["team list red", ["r team red"]],
+  ["execute if entity @e[team=red] run say hi", ["r team red"]],
+  ["execute if entity @e[team=!red] run say hi", ["r team red"]],
+  ["execute if entity @e[team=] run say hi", ["r team *"]],
 ] as const)("%s の読み書き", (source, expected) => {
   expect(accesses(source).out).toEqual([...expected].sort());
 });

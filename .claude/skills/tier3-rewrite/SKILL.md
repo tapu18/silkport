@@ -78,17 +78,37 @@ jq '[.commands.chains[]? | select(.status == "unsupported" or .skipped)]' "$WORK
 
 ## 4. 文脈を集める
 
-対象の関数かチェーンを読み、次をすべて挙げる（まとめて取り出すコマンドは #977）。
+対象の文脈をコマンドで取り出す。対象は関数の ID か、チェーンの先頭の次元・座標で指定する。ZIP のパックとオーバーレイも、ワールドの版が使うものを読む。
 
-- 呼び出し元と呼び出し先（関数、関数タグ、進捗の報酬、`schedule`、コマンドブロック）
-- 対象が読み書きするスコア・タグ・storage・チーム・ブロックの位置
-- **同じ状態に触れるほかの行**。状態の名前でパック全体とレポートの `commands.commandBlocks` を検索する
+```sh
+context() { node packages/converter/src/cli.ts context "$WORLD" "$@" > "$WORK/context.json"; }
+context --function t3:join                      # 関数
+context --chain minecraft:overworld 6 -58 2     # チェーン（先頭の座標）
+jq -r '.body // empty' "$WORK/context.json"
+jq -c '.lines[] | {at: (.line // .pos), block, command, diagnostics}' "$WORK/context.json"   # 1行の IR は .lines[] の .ir
+jq -c '.callers[], .callees[]' "$WORK/context.json"; jq -c '.reachable' "$WORK/context.json"
+jq -c '.states[] | {state, target, saved}, .others[]' "$WORK/context.json"
+jq '.diagnostics, .uncounted, .limits' "$WORK/context.json"
+```
+
+| 項目 | 内容 |
+| --- | --- |
+| `body`・`lines` | 元の本文と、行（チェーンではブロック）ごとの IR・診断。行に結び付かない診断は `diagnostics` |
+| `callers`・`callees` | 関数・関数タグ・チェーン・看板・進捗の報酬・`schedule` からの呼び出しと、対象からの呼び出し。`via` が `mention` のものは ID が書かれているだけなので、本文を見て確かめる |
+| `reachable` | 呼び出し先からさらに呼ばれる関数 |
+| `states` | 対象が読み書きする状態と、**同じ状態に触れるほかの行**（`others`）。`saved` は、ワールドに保存済みの値・所属・タグの付いたエンティティの数で、シナリオの `setup` に要る |
+| `uncounted` | マクロの行など、依存を数え切れない理由と箇所。`total` が `sites` の数より多いときは、一覧に出ていない箇所がある |
+| `limits` | いつも数えないもの |
+
+- `states` は対象の行だけのものである。呼び出し先の関数も直すか、その結果に頼るなら、その関数を対象にして取り直す
+- `others` の書き手と読み手をすべて確かめる。`uncounted` の箇所は本文を読み、対象の状態に触れるかを決める。決められなければ「依存が閉じていない」ので、手順 3 に戻って別の1件を選ぶ
+- ブロックの位置を介した依存は出ない。`lines` の IR の座標を見て、同じ位置を読み書きする行をパックとレポートの `commands.commandBlocks` から探す
 
 警告が出た行だけを見ない。たとえば `team join red …` には警告が出るが、その所属を読む `@e[team=red]` には出ない。片方だけ直すと、警告は消えても仕掛けは動かない。
 
 レシピなどの定義を無効化するときは、その ID を参照する箇所（`recipe give`、進捗の `parent`・報酬、`advancement` コマンド、`advancements=`・`predicate=` セレクタ、`loot`）もすべて挙げて直す。参照が残っても警告が出ないことがある。
 
-ZIP のパックは `$WORK` の下に展開して読む。`pack.mcmeta` に `overlays` があれば、同じ `data/…` のファイルのうち、ワールドの版が選ぶ最後のオーバーレイのものが使われる。
+本文をパックから直接読むときは、ZIP のパックを `$WORK` の下に展開する。`pack.mcmeta` に `overlays` があれば、同じ `data/…` のファイルのうち、ワールドの版が選ぶ最後のオーバーレイのものが使われる。
 
 ## 5. 元の仕掛けで、正解の記録と失敗の再現をする
 
