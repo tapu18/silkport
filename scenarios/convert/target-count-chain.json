@@ -181,14 +181,14 @@
   },
   "requiredObservations": ["scores.ok", "blocks"],
   "knownDiffs": {
-    "blocks.4,-60,4": "kill_items：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,9": "kill_cows：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,44": "effect_give：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,54": "tp_pos：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）",
-    "blocks.14,-60,4": "tp_turn：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）",
-    "blocks.14,-60,24": "score_reset：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）",
-    "blocks.14,-60,39": "effect_clear：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,59": "tp_entity：比較器の強さが、Java は対象の数によらず 1、BE は 4（対象の数＋1）。差を残す（#1959）",
-    "blocks.14,-60,44": "tp_entity_one：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数＋1）。差を残す（#1959）"
+    "blocks.4,-60,4": "kill_items：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,9": "kill_cows：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,44": "effect_give：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,54": "tp_pos：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.14,-60,4": "tp_turn：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.14,-60,24": "score_reset：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.14,-60,39": "effect_clear：比較器の強さが、Java は対象の数によらず 1、BE は 3（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,59": "tp_entity：比較器の強さが、Java は対象の数によらず 1、BE は 4（対象の数＋1）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.14,-60,44": "tp_entity_one：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数＋1）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」"
   }
 }

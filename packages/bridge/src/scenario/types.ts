@@ -156,7 +156,7 @@ export interface Scenario {
   bedrockRuntime?: "load-tick" | "actions" | "tick-end";
   /** BE の比較を実行できない理由。テストではスキップになる */
   bedrockPending?: string;
-  /** 既知の差分（調査済みのもの）。パスごとに理由を書く。ここにない差分はテストの失敗になる */
+  /** 既知の差分（調査済みのもの）。パスごとに理由と、受け持ちの Issue 番号か警告コードを書く。ここにない差分はテストの失敗になる */
   knownDiffs?: Record<string, string>;
   /** 製品の受け入れ確認で必須の正規化パス。scores.t / blocks / entities 等。playでは必須 */
   requiredObservations?: string[];

@@ -257,6 +257,6 @@
   },
   "bedrockRuntime": "actions",
   "knownDiffs": {
-    "scores.t.#life.spat": "撃った個体のいないラマの唾は、Java では個体を素通りして地面で消えるが、BE では個体に当たって消える（#1213）"
+    "scores.t.#life.spat": "撃った個体のいないラマの唾は、Java では個体を素通りして地面で消えるが、BE では個体に当たって消える（#1213）。恒久の差：docs/compatibility/entities.md「ランタイムが別の方法で召喚する種類」"
   }
 }

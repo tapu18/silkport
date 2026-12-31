@@ -63,9 +63,9 @@
     "entityEffects.missing.minecraft:unluck"
   ],
   "knownDiffs": {
-    "entityEffects.missing.minecraft:dolphins_grace": "BDS 1.26.66.1 の効果レジストリに相当する効果がなく、付与コマンドは変換レポートで unsupported になる",
-    "entityEffects.missing.minecraft:glowing": "BDS 1.26.66.1 の効果レジストリに相当する効果がなく、付与コマンドは変換レポートで unsupported になる",
-    "entityEffects.missing.minecraft:luck": "BDS 1.26.66.1 の効果レジストリに相当する効果がなく、付与コマンドは変換レポートで unsupported になる",
-    "entityEffects.missing.minecraft:unluck": "BDS 1.26.66.1 の効果レジストリに相当する効果がなく、付与コマンドは変換レポートで unsupported になる"
+    "entityEffects.missing.minecraft:dolphins_grace": "BDS 1.26.66.1 の効果レジストリに相当する効果がなく、付与コマンドは変換レポートで unsupported になる（警告 CMD_NOT_NATIVE）",
+    "entityEffects.missing.minecraft:glowing": "BDS 1.26.66.1 の効果レジストリに相当する効果がなく、付与コマンドは変換レポートで unsupported になる（警告 CMD_NOT_NATIVE）",
+    "entityEffects.missing.minecraft:luck": "BDS 1.26.66.1 の効果レジストリに相当する効果がなく、付与コマンドは変換レポートで unsupported になる（警告 CMD_NOT_NATIVE）",
+    "entityEffects.missing.minecraft:unluck": "BDS 1.26.66.1 の効果レジストリに相当する効果がなく、付与コマンドは変換レポートで unsupported になる（警告 CMD_NOT_NATIVE）"
   }
 }
