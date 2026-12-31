@@ -29,6 +29,19 @@
 
 `loot_condition` と `advancement_trigger` の行は、中核が評価する一覧（`runtimeConditions`・`runtimeTriggers`）から `runtime` を付ける（#582、[`tools/compatibility-conditions.ts`](../tools/compatibility-conditions.ts)）。根拠は、その条件を使うシナリオ・テストを読んで決め、見つからなければ生成が失敗する。行の中で評価できない項目は `loss` に書く。`method: uninvestigated` の行は、ランタイムが評価しない。条件の行の根拠は predicate ファイルと進捗の評価。ルートテーブルの中の条件も同じ評価器を使う。`loot_entry` と `loot_function` の行も、中核の一覧（`runtimeLootEntries`・`runtimeLootFunctions`）から同じ方法で付ける（#894）。
 
+`component`・`click`・`hover` の行は、[互換表](compatibility/items-and-text.md)と同じ判定（[`tools/compatibility-item-text.ts`](../tools/compatibility-item-text.ts)）から作る（#2027）。片方だけが変わると `npm run check` が失敗する。
+
+| 互換表 | 方式 | 実装 |
+| --- | --- | --- |
+| ○（コンポーネントは `give`・`item replace`、クリックは `tellraw` か看板のどちらか） | `runtime` | `partial` |
+| △ で、条件で比べる値が残る（`custom_model_data` など） | `approximation` | `partial` |
+| △ で、働き・見た目・説明を落とす（`food`、ホバーなど） | `approximation` | `loss-only` |
+| × か、判定がない | `uninvestigated` | `unknown`（クリックは `loss-only`） |
+
+- `loss` のコンポーネントの文は、互換表の「制限」の欄と同じ
+- 確度は、BDS で Java と照合したシナリオか試験の入力にその項目があれば `measured`、代表的な値を判定に通しただけなら `unconfirmed`。シナリオは全部読み、`scenarios/` の外の試験は同じファイルの `comparedTests` に書く
+- 落とすコンポーネントの `measured` は、アイテムと個数が Java と同じことだけを指す（`evidence.scope` に書く）
+
 コマンド形の初期判定は未調査。生成器は引数の代表値で試験入力を作り、同じ実行可能節にパースされ、既存書き換え器が出力したときに方式を付ける。警告があれば近似、出力の文字列が変われば書き換え、他はネイティブ候補。
 確度は未確認。値の組み合わせ、連鎖、実行成功の検証は #112 で追跡する。
 対応表付きの音・粒子は近似扱い。BDS で成功件数 1 が返ったという実測には架空 ID も含まれるため、各 ID の再生・描画は引き続き未確認。

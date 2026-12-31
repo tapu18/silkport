@@ -6,13 +6,13 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | --- | ---: | --- | ---: | ---: | ---: | ---: |
 | advancement_trigger | 58 | runtime 16 / uninvestigated 42 | — 行・714 定義 | 99.58% | — | 8 |
 | attribute | 40 | runtime 31 / approximation 9 | 22 行・— 定義 | 100.00% | 0.00% | 4 |
-| click | 8 | uninvestigated 8 | 331 行・— 定義 | 0.00% | 0.00% | 4 |
+| click | 8 | runtime 1 / uninvestigated 7 | 331 行・— 定義 | 99.09% | 0.00% | 4 |
 | command | 1489 | native 59 / rewrite 174 / runtime 391 / approximation 173 / impossible 22 / uninvestigated 670 | 198027 行・— 定義 | 98.94% | — | 18 |
-| component | 122 | uninvestigated 122 | 1702 行・— 定義 | 0.00% | 0.00% | 12 |
+| component | 122 | runtime 12 / approximation 14 / uninvestigated 96 | 1702 行・— 定義 | 77.26% | 0.00% | 12 |
 | effect | 40 | rewrite 36 / impossible 4 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
 | entity | 161 | rewrite 126 / runtime 22 / asset 8 / uninvestigated 5 | 8987 行・— 定義 | 99.94% | 18.64% | 17 |
 | game_rule | 59 | native 1 / rewrite 30 / impossible 28 | 181 行・— 定義 | 71.82% | 66.30% | 9 |
-| hover | 3 | uninvestigated 3 | 238 行・— 定義 | 0.00% | 0.00% | 3 |
+| hover | 3 | approximation 3 | 238 行・— 定義 | 0.00% | 0.00% | 3 |
 | loot_condition | 20 | runtime 9 / uninvestigated 11 | — 行・271 定義 | 92.99% | — | 6 |
 | loot_entry | 9 | runtime 6 / uninvestigated 3 | — 行・618 定義 | 99.84% | — | 7 |
 | loot_function | 42 | runtime 14 / uninvestigated 28 | — 行・1170 定義 | 98.03% | — | 5 |
@@ -23,11 +23,11 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | --- | ---: |
 | native | 60 |
 | rewrite | 366 |
-| runtime | 489 |
+| runtime | 502 |
 | asset | 8 |
-| approximation | 2244 |
+| approximation | 2261 |
 | impossible | 54 |
-| uninvestigated | 949 |
+| uninvestigated | 919 |
 | 合計 | 4170 |
 
 入力があったアーカイブ 19 本、進捗・predicate・ルートテーブル定義 1325 ファイル。
@@ -40,24 +40,24 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | --- | --- | ---: | ---: |
 | command | `particle name<minecraft:particle> pos<minecraft:vec3> delta<minecraft:vec3> speed<brigadier:float> count<brigadier:integer> force viewers<minecraft:entity>` | 937 | 6 |
 | command | `particle name<minecraft:particle> pos<minecraft:vec3> delta<minecraft:vec3> speed<brigadier:float> count<brigadier:integer> force` | 501 | 5 |
-| component | `minecraft:custom_model_data` | 341 | 2 |
-| click | `run_command` | 328 | 3 |
 | particle | `minecraft:dust` | 290 | 6 |
-| component | `minecraft:custom_name` | 276 | 9 |
-| component | `minecraft:lore` | 260 | 4 |
-| hover | `show_text` | 238 | 3 |
-| component | `minecraft:custom_data` | 197 | 5 |
-| component | `minecraft:tooltip_display` | 111 | 1 |
-| component | `minecraft:enchantment_glint_override` | 92 | 3 |
-| component | `minecraft:attribute_modifiers` | 88 | 1 |
-| component | `minecraft:written_book_content` | 60 | 4 |
 | command | `setblock pos<minecraft:block_pos> block<minecraft:block_state> strict` | 54 | 2 |
-| component | `minecraft:max_damage` | 45 | 1 |
 | component | `minecraft:entity_data` | 39 | 2 |
-| component | `minecraft:consumable` | 37 | 2 |
-| component | `minecraft:food` | 29 | 1 |
 | particle | `minecraft:sweep_attack` | 28 | 4 |
 | particle | `minecraft:block` | 27 | 3 |
+| command | `particle name<minecraft:particle> pos<minecraft:vec3> delta<minecraft:vec3> speed<brigadier:float> count<brigadier:integer> normal viewers<minecraft:entity>` | 24 | 3 |
+| sound | `minecraft:entity.player.attack.sweep` | 22 | 4 |
+| particle | `minecraft:flash` | 17 | 4 |
+| particle | `minecraft:sculk_charge_pop` | 17 | 2 |
+| particle | `minecraft:entity_effect` | 12 | 3 |
+| command | `fill from<minecraft:block_pos> to<minecraft:block_pos> block<minecraft:block_state> strict` | 12 | 1 |
+| particle | `minecraft:item` | 11 | 3 |
+| particle | `minecraft:instant_effect` | 11 | 2 |
+| particle | `minecraft:effect` | 10 | 4 |
+| sound | `minecraft:entity.illusioner.mirror_move` | 10 | 2 |
+| component | `minecraft:block_entity_data` | 7 | 2 |
+| sound | `minecraft:entity.illusioner.prepare_mirror` | 6 | 2 |
+| command | `fill from<minecraft:block_pos> to<minecraft:block_pos> block<minecraft:block_state> replace filter<minecraft:block_predicate> strict` | 5 | 1 |
 
 ## 未調査の頻度上位20件（定義ファイル数）
 
