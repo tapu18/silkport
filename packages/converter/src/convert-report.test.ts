@@ -89,13 +89,14 @@ describe("警告コード", () => {
     ["scoreboard objectives add obj dummy {selector:\"@p\"}", "SCORE_OBJECTIVE_NAME", "表示名"],
     ["tellraw @a {nbt:\"Brain\",entity:\"@s\"}", "TEXT_NBT", "nbt 成分"],
     ["tellraw @a {nbt:\"CustomName\",block:\"~ ~ ~\"}", "TEXT_NBT", "nbt 成分"],
-    ["summon minecraft:text_display ~ ~ ~ {text:{nbt:\"a\",storage:\"demo:a\"}}", "DISPLAY_TEXT", "動的なテキスト"],
+    ["summon minecraft:text_display ~ ~ ~ {text:{nbt:\"Brain\",entity:\"@p\"}}", "DISPLAY_TEXT", "読めない値"],
+    ["summon minecraft:text_display ~ ~ ~ {text:{keybind:\"key.jump\"}}", "DISPLAY_TEXT", "keybind"],
     ["summon minecraft:item_display ~ ~ ~ {transformation:[1f,0f,0f,0f,0f,2f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f]}", "DISPLAY_MATRIX", "行列"],
   ])("ランタイム専用コマンドの未対応を原因ごとに分ける: %s (#838)", (command, suffix, text) => {
     expectRuntimeCause(command, rejection(command), suffix, text);
   });
   it.each([
-    ["summon text_display ~ ~ ~ {}", "unsupported runtime command: summon: Error: text: unsupported entity NBT: CustomName requires a static text component for nameTag", "DISPLAY_TEXT", "動的なテキスト"],
+    ["summon text_display ~ ~ ~ {}", "unsupported runtime command: summon: Error: text: unsupported entity NBT: CustomName requires a static text component for nameTag", "DISPLAY_TEXT", "BE の文字にできない成分"],
     ["random value 1..6 demo:a", "unsupported runtime command: random: named sequence", "RANDOM_SEQUENCE", "乱数列の名前"],
     ["random reset * 5", "unsupported runtime command: random: sequence seed", "RANDOM_SEQUENCE", "シード"],
     ["damage @s 1 my:type", "unsupported runtime command: damage: unsupported damage type: my:type", "DAMAGE_TYPE", "定義のないダメージ種別"],

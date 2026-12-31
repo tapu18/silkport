@@ -163,7 +163,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `PickupDelay` | ○ | ○ | ○ | ○ | 落下アイテムだけ。読めるのは、書いた後と、プレイヤーが投げたとき（40 から数える）。BE 固有の拾得遅延が残っている間は、短くしても拾えない |
 | `variant` | ○ | ○ | × | × | LOAD ストラクチャーブロックが置いた絵画だけ。書くと同じ基準のブロックに新しい絵画を置き直し、タグ・名前・スコアを引き継ぐ。壁か空きが足りない絵柄は、次の tick に元の絵柄へ戻る（Java は最大 100 tick ほど残ってから落ちる）。ほかの種類の `variant` は実行時に失敗する |
 | `facing` | ○ | × | × | × | LOAD ストラクチャーブロックが置いた絵画だけ。書き込みは不可 |
-| 表示エンティティのキー（`transformation`、`billboard`、`interpolation_duration`、`teleport_duration`、`start_interpolation`、`brightness`、`view_range`、`shadow_radius`、`shadow_strength`、`glow_color_override`、`text`、`background`、`shadow`、`line_width`、`text_opacity`、`alignment`、`see_through`、`default_background`、`item`、`item_display`、`block_state`） | ○ | ○ | ○ | × | `data`・`execute store` で読み書きできる。`text` のスコアとセレクタは書いた時点の値に固定する（Java と同じ）。回転・せん断・不均一な拡大を含む 16 成分の行列、`keybind`・`nbt`・`object` の文字は書けない |
+| 表示エンティティのキー（`transformation`、`billboard`、`interpolation_duration`、`teleport_duration`、`start_interpolation`、`brightness`、`view_range`、`shadow_radius`、`shadow_strength`、`glow_color_override`、`text`、`background`、`shadow`、`line_width`、`text_opacity`、`alignment`、`see_through`、`default_background`、`item`、`item_display`、`block_state`） | ○ | ○ | ○ | × | `data`・`execute store` で読み書きできる。`text` のスコア・セレクタ・`nbt` 成分は書いた時点の値に固定する（Java と同じ）。回転・せん断・不均一な拡大を含む 16 成分の行列、`keybind`・`object` の文字、読めない値を指す `nbt` 成分は書けない |
 | NBT 全体（パスなし） | ○ | — | — | — | 落下アイテムだけ。種類は同じ行の `type=item` で判断し、書いていない行とほかの種類は不可。読めるキーだけを返す（[範囲](#落下アイテムの-nbt-全体)） |
 
 <!-- /generated -->
@@ -376,6 +376,7 @@ mannequin は、BE では `immovable`・`Invulnerable` の有無によらず、�
 - 26.2 以前のパックで、`block_state` の `Name` だけを指すパス、`Name` のない `merge`、`storage` から入れる値、全体の読み出しは、値が変換時に決まらないため理由を付けて未対応にする。
 - 26.2 以前のパックの `execute if|unless data entity <対象> {block_state:{Name:…,Properties:{…}}}` は、書いた種類と状態の部分一致として判定する（[実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/1419-block-state-conditions.md)）。`Properties` を省けば種類だけを比べる。`Name` のない条件、`Name`・`Properties` 以外の要素を含む条件、条件以外（`data get` など）の同じフィルタは未対応。マクロ行では `Properties` に状態を1つ以上書いた条件だけを変換する。
 - 26.2 以前のパックの `summon` と `data modify … block_state set value` で省いた状態は、ブロックの既定値で補う。`merge`・マクロ行・26.3 の書き方では書かれた状態だけを保持し、Java が補う既定の状態は読めない。
+- `text` の `nbt` 成分は、storage・エンティティ・ブロックの値、`interpret`、`separator` を解決する（[実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/1963-text-nbt-components.md)）。ない storage・パス・対象は空の文字になる。次の形は理由を付けて未対応にする：仮想 NBT で読めないエンティティ・ブロックのパス、`summon` の `text` で召喚する個体自身（`@s`）を読む形、1.21.4 以前の書き方の `text` で、後の版で名前が変わったキー（`Count`・`tag`・`HandItems` など）をエンティティ・ブロックから読む形、文法が不正なパス。
 - `text` に入れたセレクタの結果には、チームの飾りとプレイヤーのクリック・ホバーの情報が付かない。
 
 ### 表示エンティティの乗客

@@ -70,6 +70,8 @@ export function parseComponent(tag: NbtTag, textFormat: TextFormat | undefined):
   }
 }
 
+/** What only an nbt component has. Java leaves these out when another content wins, as after a merge into a text (#1963). */
+const nbtKeys = new Set(["nbt", "interpret", "plain", "source", "storage", "entity", "block"]);
 const stringContents = ["text", "translate", "keybind", "selector", "nbt"];
 
 /**
@@ -86,10 +88,11 @@ export function decodeComponent(tag: NbtTag): NbtTag | undefined {
   if (tag.type !== "compound") return;
   const score = tag.value.get("score");
   const content = stringContents.find(key => tag.value.has(key));
+  if (content === "nbt" && !["entity", "block", "storage"].some(key => tag.value.get(key)?.type === "string")) return;
   if (content ? tag.value.get(content)!.type !== "string"
     : score ? score.type !== "compound" || score.value.get("name")?.type !== "string" || score.value.get("objective")?.type !== "string"
       : !["object", "sprite", "player"].some(key => tag.value.has(key))) return;
-  const value = new Map([...tag.value].map(([key, part]): [string, NbtTag] =>
+  const value = new Map([...tag.value].filter(([key]) => content === "nbt" || !nbtKeys.has(key)).map(([key, part]): [string, NbtTag] =>
     [key, booleanStyles.has(key) && typeof part.value === "number" ? nbt.byte(part.value ? 1 : 0) : part]));
   return withChildren(nbt.compound(value), decodeAll(componentChildren(tag)));
 }

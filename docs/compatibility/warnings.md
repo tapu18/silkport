@@ -86,7 +86,7 @@
 | `CHAIN_RUNTIME_COMMAND_SPREAD_TEAMS` | spreadplayers の respectTeams が true になっている。チームの所属を追えないため、同じチームをまとめて散らせず、誰も移動しない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で respectTeams を false にする。組ごとに同じ場所へ送るなら、組から 1 人だけを散らし、残りを tp でその位置へ送る |
 | `CHAIN_RUNTIME_COMMAND_TEXT_NBT` | tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない。BE に任せるとランタイムの状態とずれるため任せない | JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する |
 | `CHAIN_RUNTIME_COMMAND_SUMMON_TYPE` | summon が、BE に対応するもののない種類（illusioner など）か、Java でも召喚できない種類（fishing_bobber など）を指している。エンティティは現れない。この命令は失敗する | JSON レポートの理由を確認し、Java 側で BE にある種類に替える。Java でも召喚できない種類なら不要 |
-| `CHAIN_RUNTIME_COMMAND_DISPLAY_TEXT` | text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で text を固定の文字やスコアの表示だけにする |
+| `CHAIN_RUNTIME_COMMAND_DISPLAY_TEXT` | text_display の text に、BE の文字にできない成分（keybind・object など）か、ランタイムで読めない値を参照する nbt 成分（未対応のエンティティ・ブロックの NBT、召喚する個体自身など）がある。表示エンティティは召喚されない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で text を固定の文字・スコア・storage の値の表示だけにする |
 | `CHAIN_RUNTIME_COMMAND_DISPLAY_MATRIX` | 表示エンティティの transformation が 16 個の数の行列で、回転や軸ごとに違う拡大を含む。ランタイムが読める行列は平行移動と均一な拡大だけで、表示エンティティは召喚されない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で transformation を translation・left_rotation・scale・right_rotation に分けて書く |
 | `CHAIN_RUNTIME_COMMAND` | ランタイムだけが扱うコマンド（スコア、storage、schedule、進捗、ディスプレイ）の未対応の形を使う。BE に任せるとランタイムの状態とずれるため任せない | 対処は未定（変換器の対応を待つ） |
 | `CHAIN_GRAMMAR_UNAVAILABLE` | ワールドの版のコマンド文法がなく、チェーンを振り分けていない | 詳細の案内に従って版別文法を導入し、変換し直す。対象外の版は変換できない |
@@ -187,7 +187,7 @@
 | `DP_RUNTIME_COMMAND_SPREAD_TEAMS` | spreadplayers の respectTeams が true になっている。チームの所属を追えないため、同じチームをまとめて散らせず、誰も移動しない。関数は同梱したが、この行は実行時に失敗する | Java 側で respectTeams を false にする。組ごとに同じ場所へ送るなら、組から 1 人だけを散らし、残りを tp でその位置へ送る |
 | `DP_RUNTIME_COMMAND_TEXT_NBT` | tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない。関数は同梱したが、この行は実行時に失敗する | JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する |
 | `DP_RUNTIME_COMMAND_SUMMON_TYPE` | summon が、BE に対応するもののない種類（illusioner など）か、Java でも召喚できない種類（fishing_bobber など）を指している。エンティティは現れない。関数は同梱したが、この行は実行時に失敗する | JSON レポートの理由を確認し、Java 側で BE にある種類に替える。Java でも召喚できない種類なら不要 |
-| `DP_RUNTIME_COMMAND_DISPLAY_TEXT` | text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない。関数は同梱したが、この行は実行時に失敗する | Java 側で text を固定の文字やスコアの表示だけにする |
+| `DP_RUNTIME_COMMAND_DISPLAY_TEXT` | text_display の text に、BE の文字にできない成分（keybind・object など）か、ランタイムで読めない値を参照する nbt 成分（未対応のエンティティ・ブロックの NBT、召喚する個体自身など）がある。表示エンティティは召喚されない。関数は同梱したが、この行は実行時に失敗する | Java 側で text を固定の文字・スコア・storage の値の表示だけにする |
 | `DP_RUNTIME_COMMAND_DISPLAY_MATRIX` | 表示エンティティの transformation が 16 個の数の行列で、回転や軸ごとに違う拡大を含む。ランタイムが読める行列は平行移動と均一な拡大だけで、表示エンティティは召喚されない。関数は同梱したが、この行は実行時に失敗する | Java 側で transformation を translation・left_rotation・scale・right_rotation に分けて書く |
 | `DP_RUNTIME_COMMAND` | 関数の行に、ランタイムだけが扱うコマンド（スコア、storage、schedule、進捗、ディスプレイ）の未対応の形がある。BE に任せるとランタイムの状態とずれるため任せない。関数は同梱したが、この行は実行時に失敗する | JSON レポートの error で未対応の形を確認する |
 | `DP_ITEM_COMMAND` | 関数のアイテム操作を再現できない | JSON レポートで対象スロットやコンポーネントを確認する |

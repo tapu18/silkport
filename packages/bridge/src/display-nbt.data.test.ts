@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  CommandParser, executeCommand, evaluatesInRuntime, functionHostProfile, nbtToPlain, normalizeCommandIR, parseSnbt, runtimeLineRejection, toCommandIR,
+  CommandParser, executeCommand, evaluatesInRuntime, functionHostProfile, nbtToPlain, normalizeCommandIR, parseSnbt, runtimeLineRejection, setIrTextFormat, toCommandIR,
   type CommandTreeNode, type NbtCompound,
 } from "@je2be/core";
 import { paths } from "./paths.ts";
@@ -19,14 +19,16 @@ describe.skipIf(!existsSync(paths.commandsReport))("display NBT", () => {
   };
   const rejection = (line: string) => runtimeLineRejection(parse(line), functionHostProfile)?.error;
 
-  it("matches every result and value Java recorded in datapack/display-nbt", () => {
-    const scenario = loadScenarios().find(entry => entry.id === "datapack/display-nbt")!;
+  it.each(["datapack/display-nbt", "datapack/display-text-nbt"])("matches every result and value Java recorded in %s", id => {
+    const scenario = loadScenarios().find(entry => entry.id === id)!;
     const golden = readGolden(scenario)!.state;
-    const {add, state} = displayWorld();
+    const {add, blocks, state} = displayWorld();
     const run = (line: string) => executeCommand(state, parse(line));
     for (const line of scenario.setup) {
-      const stand = /^summon armor_stand (\S+) (\S+) (\S+) (\{.*\})$/.exec(line);
-      if (stand) add("minecraft:armor_stand", [Number(stand[1]) + 0.5, Number(stand[2]), Number(stand[3]) + 0.5], parseSnbt(stand[4]!) as NbtCompound);
+      const stand = /^summon (armor_stand|marker) (\S+) (\S+) (\S+) (\{.*\})$/.exec(line);
+      const block = /^setblock (\S+ \S+ \S+) \w+(\{.*\})$/.exec(line);
+      if (stand) add(`minecraft:${stand[1]}`, [Number(stand[2]) + 0.5, Number(stand[3]), Number(stand[4]) + 0.5], parseSnbt(stand[5]!) as NbtCompound);
+      else if (block) blocks.set(block[1]!, parseSnbt(block[2]!) as NbtCompound);
       else expect(run(line), line).toMatchObject({success: true});
     }
     for (const action of scenario.actions) if ("run" in action) {
@@ -42,7 +44,8 @@ describe.skipIf(!existsSync(paths.commandsReport))("display NBT", () => {
       ["data merge entity @s {start_interpolation:0,transformation:[0.5f,-0.5f,0f,0f,0.5f,0.5f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f]}", "transformation: matrix decomposition"],
       ["data modify entity @s {} merge value {transformation:[1f,1f,0f,0f,0f,1f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f]}", "transformation: matrix decomposition"],
       ["data modify entity @s text set value {keybind:\"key.jump\"}", "text: keybind"],
-      ["data merge entity @s {text:[\"a\",{nbt:\"b\",storage:\"c:d\"}]}", "text: テキストの nbt 成分"],
+      ["data merge entity @s {text:[\"a\",{nbt:\"b[\",storage:\"c:d\"}]}", "text: nbt text component: invalid NBT path b["],
+      ["data modify entity @s text set value {nbt:\"Brain\",entity:\"@p\"}", "text: nbt text component: entity NBT path Brain is not supported"],
       ["data modify entity @s text set value {selector:\"@e[nbt={Health:1f}]\"}", "text.selector: the selector @e[nbt={Health:1f}] is not supported"],
       ["data modify entity @s {} set value {text:\"a\"}", "data modify ... set cannot replace an entity's whole NBT"],
       ["data modify entity @s {} merge value {Glowing:1b,text:\"a\"}", "Glowing: the Java outline flag"],
@@ -50,6 +53,26 @@ describe.skipIf(!existsSync(paths.commandsReport))("display NBT", () => {
       expect(rejection(line), line).toContain(`unsupported entity NBT: ${reason}`);
       expect(evaluatesInRuntime(parse(line)), line).toBe(false);
     }
+  });
+
+  it("names the nbt component that the text of a display cannot resolve (#1963)", () => {
+    const summon = (text: string) => rejection(`summon text_display ~ ~ ~ {text:${text}}`);
+    expect(summon("{nbt:\"v\",storage:\"a:b\"}")).toBeUndefined();
+    expect(summon("{nbt:\"Tags\",entity:\"@s\"}")).toContain("text: nbt text component: @s is not supported in the text of a summoned display");
+    expect(summon("{nbt:\"CustomName\",block:\"~ ~ ~\"}")).toContain("text: nbt text component: ");
+    const old = parse("data merge entity @s {text:'{\"nbt\":\"Items[0].Count\",\"block\":\"~ ~ ~\"}'}");
+    setIrTextFormat(old, "json");
+    expect(runtimeLineRejection(old, functionHostProfile)?.error).toContain("the older key Count is not converted");
+  });
+
+  it("reports a component that only becomes known when the line runs, and keeps the text (#1963)", () => {
+    const {state, held} = displayWorld();
+    const run = (line: string) => executeCommand(state, parse(line));
+    run("summon text_display 0 0 0 {text:\"a\"}");
+    run("data modify storage a:b t set value {nbt:\"Brain\",entity:\"@s\"}");
+    expect(run("data modify entity @e[limit=1] text set from storage a:b t"))
+      .toEqual({success: false, error: expect.stringContaining("unsupported entity NBT: text: nbt text component: entity NBT path Brain is not supported")});
+    expect(nbtToPlain(held.get("1")!.display!)).toMatchObject({text: "a"});
   });
 
   it("reports a matrix that only becomes known when the line runs, and keeps the display", () => {

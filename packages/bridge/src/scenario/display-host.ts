@@ -10,11 +10,13 @@ export interface Held { entity: RuntimeEntity; uuid?: [number, number, number, n
 
 export function displayWorld() {
   const held = new Map<string, Held>();
+  /** Block entity data by `x y z`. */
+  const blocks = new Map<string, NbtCompound>();
   const add = (type: string, position: [number, number, number], initial: NbtCompound) => {
-    const id = String(held.size + 1), tags = initial.value.get("Tags"), uuid = initial.value.get("UUID"), name = initial.value.get("CustomName");
+    const id = String(held.size + 1), tags = initial.value.get("Tags"), uuid = initial.value.get("UUID"), name = initial.value.get("CustomName"), data = initial.value.get("data"), turned = initial.value.get("Rotation");
     const entry: Held = {
-      entity: {id, type, position, rotation: [0, 0], dimension: "minecraft:overworld", eyeHeight: 0, tags: tags?.type === "list" ? tags.value.map(tag => String(tag.value)) : []},
-      fields: new Map(name ? [["CustomName", name]] : []),
+      entity: {id, type, position, rotation: turned?.type === "list" ? turned.value.map(tag => Number(tag.value)) as [number, number] : [0, 0], dimension: "minecraft:overworld", eyeHeight: 0, tags: tags?.type === "list" ? tags.value.map(tag => String(tag.value)) : []},
+      fields: new Map([...(name ? [["CustomName", name]] as const : []), ...(data ? [["data", data]] as const : [])]),
     };
     if (uuid?.type === "intArray") entry.uuid = [...uuid.value] as [number, number, number, number];
     held.set(id, entry);
@@ -23,6 +25,7 @@ export function displayWorld() {
   const host: ExecutionHost = {
     entities: () => [...held.values()].map(entry => entry.entity),
     readBlock: () => undefined,
+    readBlockNbt: (_dimension, position) => blocks.get(position.join(" ")),
     summonDisplay: (_dimension, position, type, initial, textFormat) => {
       const display = prepareDisplay(type, initial, textFormat);
       add(type, position, initial).display = display;
@@ -53,7 +56,7 @@ export function displayWorld() {
       return {success: true, result: tag ? 1 : 0};
     },
   };
-  return {add, state: new RuntimeState(host), held};
+  return {add, blocks, state: new RuntimeState(host), held};
 }
 
 const target = "@e[type=item_display,limit=1]", sign = "@e[type=text_display,limit=1]", block = "@e[type=block_display,limit=1]";
