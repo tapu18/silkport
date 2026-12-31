@@ -1,0 +1,665 @@
+{
+  "description": "#1963: text_display の text の nbt 成分（storage・entity・block、interpret、separator、ないパス）を summon と data modify|merge で書いて読み戻す。値は書いた時点で固定され、storage を後から変えても変わらない",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "scoreboard players set #seven r 7",
+    "data modify storage p:src v set value {s:\"Plain\",n:9,b:1b,d:1.5d,l:[\"7\",\"-\",\"x\"],c:{a:\"x\",b:1},a:[I;1,2],el:[],es:\"\",q:\"it's\",t:{text:\"T\",color:\"gold\"},ts:[{text:\"a\",color:\"red\"},{text:\"b\"}],nested:{nbt:\"v.n\",storage:\"p:src\"},score:{score:{name:\"#seven\",objective:\"r\"}},component:{nbt:\"v.l[0]\",storage:\"p:src\"}}",
+    "data modify storage p:live v.s set value \"First\"",
+    "data modify storage minecraft:plainid v set value \"ns\"",
+    "setblock 12 -50 12 chest{Items:[{Slot:0b,id:\"minecraft:stone\",count:5}]}",
+    "setblock 14 -50 12 oak_sign{front_text:{messages:[\"Sign\",\"\",\"\",\"\"]}}",
+    "summon marker 4 -50 4 {Tags:[\"named\",\"stands\"],CustomName:{text:\"Alice\",color:\"red\"},data:{k:\"one\"}}",
+    "summon marker 6 -50 4 {Tags:[\"stands\"],data:{k:\"two\"}}",
+    "summon text_display 8 -50 8 {Tags:[\"ta\"],text:\"Init\"}",
+    "summon text_display 8 -50 8 {Tags:[\"tr\"],Rotation:[90f,0f],text:\"Init\"}"
+  ],
+  "datapack": {
+    "functions": {}
+  },
+  "actions": [
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #string r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.s\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d string set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #int r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.n\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d int set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #byte r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.b\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d byte set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #double r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.d\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d double set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #list r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.l\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d list set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #element r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.l[1]\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d element set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #compound r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.c\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d compound set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #array r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.a\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d array set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #empty_list r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.el\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d empty_list set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #empty_string r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.es\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d empty_string set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #quoted r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.q\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d quoted set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #missing_path r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.none\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d missing_path set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #missing_storage r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v\",storage:\"p:nowhere\"}"
+    },
+    {
+      "run": "data modify storage p:d missing_storage set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #missing_styled r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.none\",storage:\"p:src\",color:\"red\"}"
+    },
+    {
+      "run": "data modify storage p:d missing_styled set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #many r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.l[]\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d many set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #many_separator r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.l[]\",storage:\"p:src\",separator:\"/\"}"
+    },
+    {
+      "run": "data modify storage p:d many_separator set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #many_separator_styled r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.l[]\",storage:\"p:src\",separator:{text:\"-\",color:\"blue\"},color:\"red\"}"
+    },
+    {
+      "run": "data modify storage p:d many_separator_styled set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #separator_nbt r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.l[]\",storage:\"p:src\",separator:{nbt:\"v.s\",storage:\"p:src\",plain:true}}"
+    },
+    {
+      "run": "data modify storage p:d separator_nbt set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #plain r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.n\",storage:\"p:src\",plain:true}"
+    },
+    {
+      "run": "data modify storage p:d plain set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #plain_string r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.s\",storage:\"p:src\",plain:true}"
+    },
+    {
+      "run": "data modify storage p:d plain_string set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #plain_compound r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.c\",storage:\"p:src\",plain:true}"
+    },
+    {
+      "run": "data modify storage p:d plain_compound set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #styled r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.s\",storage:\"p:src\",color:\"green\",bold:true}"
+    },
+    {
+      "run": "data modify storage p:d styled set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #in_list r run data modify entity @e[tag=ta,limit=1] text set value [\"Code: \",{nbt:\"v.n\",storage:\"p:src\"},\"!\"]"
+    },
+    {
+      "run": "data modify storage p:d in_list set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #in_extra r run data modify entity @e[tag=ta,limit=1] text set value {text:\"A\",color:\"red\",extra:[{nbt:\"v.l[0]\",storage:\"p:src\"}]}"
+    },
+    {
+      "run": "data modify storage p:d in_extra set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #own_extra r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.n\",storage:\"p:src\",extra:[\"x\"]}"
+    },
+    {
+      "run": "data modify storage p:d own_extra set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #in_with r run data modify entity @e[tag=ta,limit=1] text set value {translate:\"%s-%s\",with:[{nbt:\"v.n\",storage:\"p:src\"},\"b\"]}"
+    },
+    {
+      "run": "data modify storage p:d in_with set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #with_score r run data modify entity @e[tag=ta,limit=1] text set value [{nbt:\"v.n\",storage:\"p:src\"},{score:{name:\"#seven\",objective:\"r\"}}]"
+    },
+    {
+      "run": "data modify storage p:d with_score set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_string r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.s\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_string set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_compound r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.t\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_compound set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_list r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.ts\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_list set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_many r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.ts[]\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_many set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_separator r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.ts[]\",storage:\"p:src\",interpret:true,separator:\"|\"}"
+    },
+    {
+      "run": "data modify storage p:d interpret_separator set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_nested r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.nested\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_nested set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_score r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.score\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_score set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_number r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.n\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_number set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_bad r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.c\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_bad set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_missing r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.none\",storage:\"p:src\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_missing set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #interpret_styled r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.t\",storage:\"p:src\",interpret:true,color:\"blue\",italic:true}"
+    },
+    {
+      "run": "data modify storage p:d interpret_styled set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #no_namespace r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v\",storage:\"plainid\"}"
+    },
+    {
+      "run": "data modify storage p:d no_namespace set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #no_source r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.s\"}"
+    },
+    {
+      "run": "data modify storage p:d no_source set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #source_key r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.n\",source:\"storage\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d source_key set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #type_key r run data modify entity @e[tag=ta,limit=1] text set value {type:\"nbt\",nbt:\"v.n\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d type_key set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #entity_data r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"data.k\",entity:\"@e[tag=named,limit=1]\"}"
+    },
+    {
+      "run": "data modify storage p:d entity_data set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #entity_name r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"CustomName\",entity:\"@e[tag=named,limit=1]\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d entity_name set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #entity_many r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"data.k\",entity:\"@e[tag=stands,sort=nearest]\",separator:\"+\"}"
+    },
+    {
+      "run": "data modify storage p:d entity_many set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #entity_self r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"Tags[0]\",entity:\"@s\"}"
+    },
+    {
+      "run": "data modify storage p:d entity_self set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #entity_none r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"Tags\",entity:\"@e[tag=nobody]\"}"
+    },
+    {
+      "run": "data modify storage p:d entity_none set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #block_absolute r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"Items[0].count\",block:\"12 -50 12\"}"
+    },
+    {
+      "run": "data modify storage p:d block_absolute set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #block_relative r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"Items[0].count\",block:\"~4 ~ ~4\"}"
+    },
+    {
+      "run": "data modify storage p:d block_relative set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #block_sign r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"front_text.messages[0]\",block:\"14 -50 12\",interpret:true}"
+    },
+    {
+      "run": "data modify storage p:d block_sign set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #block_none r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"Items\",block:\"13 -50 12\"}"
+    },
+    {
+      "run": "data modify storage p:d block_none set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value \"reset\""
+    },
+    {
+      "run": "execute store result score #block_local r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"Items[0].count\",block:\"^4 ^ ^4\"}"
+    },
+    {
+      "run": "data modify storage p:d block_local set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.s\",storage:\"p:live\"}"
+    },
+    {
+      "run": "data modify storage p:d fixed_before set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify storage p:live v.s set value \"Second\""
+    },
+    {
+      "run": "data modify storage p:d fixed_after set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data merge entity @e[tag=ta,limit=1] {view_range:2f}"
+    },
+    {
+      "run": "data modify storage p:d fixed_other_field set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify entity @e[tag=ta,limit=1] text.color set value \"gold\""
+    },
+    {
+      "run": "data modify storage p:d fixed_edited set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "execute store result score #live_again r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.s\",storage:\"p:live\"}"
+    },
+    {
+      "run": "data modify storage p:d live_again set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "execute store result score #live_same r run data modify entity @e[tag=ta,limit=1] text set value {nbt:\"v.s\",storage:\"p:live\"}"
+    },
+    {
+      "run": "data modify storage p:d live_same set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "execute store result score #merge r run data merge entity @e[tag=ta,limit=1] {text:[\"m\",{nbt:\"v.s\",storage:\"p:live\"}],line_width:90}"
+    },
+    {
+      "run": "data modify storage p:d merge set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data modify storage p:live v.s set value \"Third\""
+    },
+    {
+      "run": "data modify storage p:d merge_after set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "execute store result score #append r run data modify entity @e[tag=ta,limit=1] text.extra append value {nbt:\"v.s\",storage:\"p:live\"}"
+    },
+    {
+      "run": "data modify storage p:d append set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "execute store result score #from r run data modify entity @e[tag=ta,limit=1] text set from storage p:src v.component"
+    },
+    {
+      "run": "data modify storage p:d from set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "execute store result score #root r run data modify entity @e[tag=ta,limit=1] {} merge value {text:{nbt:\"v.n\",storage:\"p:src\"}}"
+    },
+    {
+      "run": "data modify storage p:d root set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "execute as @e[tag=ta,limit=1] run data modify entity @s text set value {nbt:\"v.l[2]\",storage:\"p:src\"}"
+    },
+    {
+      "run": "data modify storage p:d as_self set from entity @e[tag=ta,limit=1] text"
+    },
+    {
+      "run": "data merge entity @e[tag=tr,limit=1] {text:{nbt:\"Items[0].count\",block:\"^4 ^ ^-4\"}}"
+    },
+    {
+      "run": "data modify storage p:d rotated_block set from entity @e[tag=tr,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_string r run summon text_display 16 -50 20 {Tags:[\"s_string\"],text:{nbt:\"v.s\",storage:\"p:src\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_string set from entity @e[tag=s_string,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_int r run summon text_display 17 -50 20 {Tags:[\"s_int\"],text:{nbt:\"v.n\",storage:\"p:src\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_int set from entity @e[tag=s_int,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_element r run summon text_display 18 -50 20 {Tags:[\"s_element\"],text:{nbt:\"v.l[1]\",storage:\"p:src\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_element set from entity @e[tag=s_element,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_missing_path r run summon text_display 19 -50 20 {Tags:[\"s_missing_path\"],text:{nbt:\"v.none\",storage:\"p:src\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_missing_path set from entity @e[tag=s_missing_path,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_many_separator r run summon text_display 20 -50 20 {Tags:[\"s_many_separator\"],text:{nbt:\"v.l[]\",storage:\"p:src\",separator:\"/\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_many_separator set from entity @e[tag=s_many_separator,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_in_list r run summon text_display 21 -50 20 {Tags:[\"s_in_list\"],text:[\"Code: \",{nbt:\"v.n\",storage:\"p:src\"},\"!\"]}"
+    },
+    {
+      "run": "data modify storage p:d summon_in_list set from entity @e[tag=s_in_list,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_interpret_compound r run summon text_display 22 -50 20 {Tags:[\"s_interpret_compound\"],text:{nbt:\"v.t\",storage:\"p:src\",interpret:true}}"
+    },
+    {
+      "run": "data modify storage p:d summon_interpret_compound set from entity @e[tag=s_interpret_compound,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_live r run summon text_display 23 -50 20 {Tags:[\"s_live\"],text:{nbt:\"v.s\",storage:\"p:live\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_live set from entity @e[tag=s_live,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_entity_data r run summon text_display 24 -50 20 {Tags:[\"s_entity_data\"],text:{nbt:\"data.k\",entity:\"@e[tag=named,limit=1]\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_entity_data set from entity @e[tag=s_entity_data,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_block_absolute r run summon text_display 25 -50 20 {Tags:[\"s_block_absolute\"],text:{nbt:\"Items[0].count\",block:\"12 -50 12\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_block_absolute set from entity @e[tag=s_block_absolute,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_block_relative r run summon text_display 26 -50 20 {Tags:[\"s_block_relative\"],text:{nbt:\"Items[0].count\",block:\"~12 ~-50 ~12\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_block_relative set from entity @e[tag=s_block_relative,limit=1] text"
+    },
+    {
+      "run": "execute store result score #summon_block_local r run summon text_display 27 -50 20 {Tags:[\"s_block_local\"],Pos:[8d,-50d,8d],Rotation:[90f,0f],text:{nbt:\"Items[0].count\",block:\"^4 ^ ^-4\"}}"
+    },
+    {
+      "run": "data modify storage p:d summon_block_local set from entity @e[tag=s_block_local,limit=1] text"
+    },
+    {
+      "run": "data modify storage p:live v.s set value \"Fourth\""
+    },
+    {
+      "run": "data modify storage p:d summon_live_after set from entity @e[tag=s_live,limit=1] text"
+    },
+    {
+      "run": "execute store result score #if_text r if data entity @e[tag=s_live,limit=1] {text:'\"Third\"'}"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ],
+    "storage": [
+      "p:d"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "storage.p:d.string",
+    "storage.p:d.element",
+    "storage.p:d.fixed_after",
+    "storage.p:d.merge",
+    "storage.p:d.summon_string",
+    "storage.p:d.summon_live_after"
+  ]
+}

@@ -113,7 +113,7 @@ const RUNTIME_COMMAND_FORMS: { suffix: string; pattern: string; message: string;
   { suffix: "SPREAD_TEAMS", pattern: "spreadplayers: respectTeams true", message: "spreadplayers の respectTeams が true になっている。チームごとに散らす処理がないため、同じチームをまとめて散らせず、誰も移動しない", remedy: "Java 側で respectTeams を false にする。組ごとに同じ場所へ送るなら、組から 1 人だけを散らし、残りを tp でその位置へ送る" },
   { suffix: "TEXT_NBT", pattern: "(?:tellraw|title): nbt text component: ", message: "tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない", remedy: "JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する" },
   { suffix: "SUMMON_TYPE", pattern: "summon: BE に対応のない召喚エンティティ ", message: "summon が、BE に対応するもののない種類（illusioner など）か、Java でも召喚できない種類（fishing_bobber など）を指している。エンティティは現れない", remedy: "JSON レポートの理由を確認し、Java 側で BE にある種類に替える。Java でも召喚できない種類なら不要", chainEffect: "この命令は失敗する" },
-  { suffix: "DISPLAY_TEXT", pattern: "summon: (?:Error: )?text: ", message: "text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない", remedy: "Java 側で text を固定の文字やスコアの表示だけにする" },
+  { suffix: "DISPLAY_TEXT", pattern: "summon: (?:Error: )?text: ", message: "text_display の text に、BE の文字にできない成分（keybind・object など）か、ランタイムで読めない値を参照する nbt 成分（未対応のエンティティ・ブロックの NBT、召喚する個体自身など）がある。表示エンティティは召喚されない", remedy: "Java 側で text を固定の文字・スコア・storage の値の表示だけにする" },
   { suffix: "DISPLAY_MATRIX", pattern: "summon: (?:Error: )?transformation: matrix decomposition", message: "表示エンティティの transformation が 16 個の数の行列で、回転や軸ごとに違う拡大を含む。ランタイムが読める行列は平行移動と均一な拡大だけで、表示エンティティは召喚されない", remedy: "Java 側で transformation を translation・left_rotation・scale・right_rotation に分けて書く" },
 ];
 const runtimeCommandRules = (prefix: "DP" | "CHAIN", effect: string): Rule[] => RUNTIME_COMMAND_FORMS.map(form => ({

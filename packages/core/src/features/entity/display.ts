@@ -4,11 +4,12 @@ import type { CommandIR } from "../../command/parser.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { resolvePosition } from "../../runtime/context.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
-import type { ExecutionContext, Position } from "../../runtime/context.ts";
+import type { ExecutionContext, Position, Rotation } from "../../runtime/context.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
 import { decodeComponent, parseComponent } from "../text/component.ts";
 import { toRawText } from "../text/rawtext.ts";
-import { anyTextSource, resolveComponent, runtimeTextSource, UnresolvableText, type TextSource } from "../text/resolve.ts";
+import { anyStoredText, storedTextSource } from "../text/nbt-text.ts";
+import { resolveComponent, UnresolvableText, type TextSource } from "../text/resolve.ts";
 
 import { keptCustomData } from "../entity_nbt/fields.ts";
 import { displayFields, isDisplayType } from "./display-schema.ts";
@@ -110,7 +111,7 @@ export function displayText(tag: NbtTag, textFormat: TextFormat, source?: TextSo
   let text = component;
   if (source) {
     try {
-      text = resolveComponent(component, source);
+      text = resolveComponent(source.nbt?.(component) ?? component, source);
     } catch (error) {
       if (error instanceof UnresolvableText) return;
       throw error;
@@ -125,7 +126,7 @@ export function displayText(tag: NbtTag, textFormat: TextFormat, source?: TextSo
 
 /**
  * Normalize the NBT Java loads into a display, including absent fields. `previous` is the display's own NBT for an
- * update: an invalid or removed text leaves the old one. `source` resolves the scores and selectors of the text.
+ * update: an invalid or removed text leaves the old one. `source` resolves the scores, selectors and nbt components of the text.
  */
 export function prepareDisplay(type: string, input: NbtCompound, textFormat: TextFormat = "snbt", {previous, source: texts}: {previous?: NbtCompound; source?: TextSource} = {}) {
   const source = input.value;
@@ -172,7 +173,7 @@ export function prepareDisplay(type: string, input: NbtCompound, textFormat: Tex
 export function displayValueRejection(key: string, tag: NbtTag, textFormat: TextFormat): string | undefined {
   try {
     if (key === "transformation") transformation(tag);
-    else if (key === "text") displayText(tag, textFormat, anyTextSource);
+    else if (key === "text") displayText(tag, textFormat, anyStoredText(textFormat, false));
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
@@ -197,7 +198,7 @@ export const displayRuntime = {
     if (!entry) return {status:"unsupported",reason:"not a display summon",warnings:[],requiredContext:[]};
     const textFormat = value.status === "parsed" ? irTextFormat(value.ir) : undefined;
     try {
-      prepareDisplay(entry.type, entry.initial, textFormat, {source: anyTextSource});
+      prepareDisplay(entry.type, entry.initial, textFormat, {source: anyStoredText(textFormat ?? "snbt", true)});
       return {status:"runtime",reason:"display summon",warnings:displayWarnings(entry.type, entry.initial, textFormat),requiredContext:[]};
     } catch (error) { return {status:"unsupported",reason:String(error),warnings:[String(error)],requiredContext:[]}; }
   },
@@ -214,7 +215,8 @@ export const displayRuntime = {
       try {
         const own = initial.value.get("Pos");
         const position = (own && numbers(own, 3) || [0, 0, 0]) as Position;
-        resolved = displayText(text, textFormat, runtimeTextSource(state, {position, dimension: context.dimension}));
+        const turned = initial.value.get("Rotation"), rotation = (turned && numbers(turned, 2) || [0, 0]) as Rotation;
+        resolved = displayText(text, textFormat, storedTextSource(state, ir, {position, rotation, dimension: context.dimension}));
       } catch (error) {
         return {success: false as const, error: error instanceof Error ? error.message : String(error)};
       }

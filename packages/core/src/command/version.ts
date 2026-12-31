@@ -57,7 +57,7 @@ export function potionRules(dataVersion: number | undefined): PotionRules | unde
 }
 
 /**
- * How the burst of a wind charge pushes dropped items, or undefined for the versions since 1.21.2, where it does not (#1747,
+ * How the burst of a wind charge pushes, or undefined for the newest rules, since 1.21.2 (#1747, #1968,
  * docs/findings/04-Script-API/1747-wind-burst-items.md). Up to 1.20.6 wind charges were an experiment.
  */
 export function windBurstRules(dataVersion: number | undefined): WindBurstRules | undefined {

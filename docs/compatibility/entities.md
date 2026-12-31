@@ -141,7 +141,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `Glowing` | × | × | × | × |  |
 | `Invulnerable` | ○ | ○ | ○ | × | mob だけ。防具立て・トロッコ・ボートなど、BE が被ダメージのイベントを出さない種類は不可 |
 | `Silent` | × | × | × | × |  |
-| `NoAI` | ○ | ○ | ○ | × | モブの一部（召喚・再配置の初期状態と同じ種類）だけ。移動の速さを 0 にしてその場に止め（浮く・跳ねる・攻撃する種類は、毎 tick 元の位置にも戻し、攻撃と弾を取り消す）、消すか 0 にすると元の速さに戻す。BE では止めた個体も向きを変える。種類は `type=` と、その種類だけが持つタグから判断し、確かめられない行には警告を出す。銅ゴーレムは、納品を始めた後に止めると BE は納品を終える |
+| `NoAI` | ○ | ○ | ○ | × | モブの一部（召喚・再配置の初期状態と同じ種類）だけ。移動の速さを 0 にしてその場に止め（浮く・跳ねる・攻撃する種類は、毎 tick 元の位置にも戻し、攻撃と弾を取り消す）、消すか 0 にすると元の速さに戻す。向き（ヨー・ピッチ）も毎 tick 書き直して保つ。種類は `type=` と、その種類だけが持つタグから判断し、確かめられない行には警告を出す。銅ゴーレムは、納品を始めた後に止めると BE は納品を終える |
 | `weather_state` | ○ | ○ | ○ | × | `copper_golem` だけに効く（Java と同じ）。`oxidized` にすると像になり、ほかの段階に戻すと止まる。像になるまでの時間は個体ごとに違う |
 | `PersistenceRequired` | × | × | × | × | 召喚・再配置のときだけ反映する |
 | `CanPickUpLoot` | × | × | × | × |  |
@@ -163,7 +163,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `PickupDelay` | ○ | ○ | ○ | ○ | 落下アイテムだけ。読めるのは、書いた後と、プレイヤーが投げたとき（40 から数える）。BE 固有の拾得遅延が残っている間は、短くしても拾えない |
 | `variant` | ○ | ○ | × | × | LOAD ストラクチャーブロックが置いた絵画だけ。書くと同じ基準のブロックに新しい絵画を置き直し、タグ・名前・スコアを引き継ぐ。壁か空きが足りない絵柄は、次の tick に元の絵柄へ戻る（Java は最大 100 tick ほど残ってから落ちる）。ほかの種類の `variant` は実行時に失敗する |
 | `facing` | ○ | × | × | × | LOAD ストラクチャーブロックが置いた絵画だけ。書き込みは不可 |
-| 表示エンティティのキー（`transformation`、`billboard`、`interpolation_duration`、`teleport_duration`、`start_interpolation`、`brightness`、`view_range`、`shadow_radius`、`shadow_strength`、`glow_color_override`、`text`、`background`、`shadow`、`line_width`、`text_opacity`、`alignment`、`see_through`、`default_background`、`item`、`item_display`、`block_state`） | ○ | ○ | ○ | × | `data`・`execute store` で読み書きできる。`text` のスコアとセレクタは書いた時点の値に固定する（Java と同じ）。回転・せん断・不均一な拡大を含む 16 成分の行列、`keybind`・`nbt`・`object` の文字は書けない |
+| 表示エンティティのキー（`transformation`、`billboard`、`interpolation_duration`、`teleport_duration`、`start_interpolation`、`brightness`、`view_range`、`shadow_radius`、`shadow_strength`、`glow_color_override`、`text`、`background`、`shadow`、`line_width`、`text_opacity`、`alignment`、`see_through`、`default_background`、`item`、`item_display`、`block_state`） | ○ | ○ | ○ | × | `data`・`execute store` で読み書きできる。`text` のスコア・セレクタ・`nbt` 成分は書いた時点の値に固定する（Java と同じ）。回転・せん断・不均一な拡大を含む 16 成分の行列、`keybind`・`object` の文字、読めない値を指す `nbt` 成分は書けない |
 | NBT 全体（パスなし） | ○ | — | — | — | 落下アイテムだけ。種類は同じ行の `type=item` で判断し、書いていない行とほかの種類は不可。読めるキーだけを返す（[範囲](#落下アイテムの-nbt-全体)） |
 
 <!-- /generated -->
@@ -241,6 +241,15 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | 1.21.2 以降、版がわからないとき | 動かない |
 
 床で弾けて浮いたアイテムの動く距離は、Java でも毎回同じにはならない。
+
+## モブ・プレイヤーとウィンドチャージ
+
+ウィンドチャージの爆風は、近くのモブと防具立てを、変換元の版の Java と同じ強さで飛ばす（[実測](../findings/04-Script-API/1968-wind-burst-mobs.md)）。`NoAI` のモブと、1.21.2 以降・版がわからないワールドの防具立ては動かない。プレイヤーは、擬似プレイヤーで Java と一致した。
+
+残る差は次のとおり。
+
+- 弾が直接当たったモブは、Java より強く飛ぶ（[#2116](https://github.com/tapu18/silkport/issues/2116)）。
+- 防具の爆発耐性による弱まりは、モブと、1.20.6 以前のワールドのプレイヤーには再現しない。
 
 ## 落下アイテムの NBT 全体
 
@@ -367,6 +376,7 @@ mannequin は、BE では `immovable`・`Invulnerable` の有無によらず、�
 - 26.2 以前のパックで、`block_state` の `Name` だけを指すパス、`Name` のない `merge`、`storage` から入れる値、全体の読み出しは、値が変換時に決まらないため理由を付けて未対応にする。
 - 26.2 以前のパックの `execute if|unless data entity <対象> {block_state:{Name:…,Properties:{…}}}` は、書いた種類と状態の部分一致として判定する（[実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/1419-block-state-conditions.md)）。`Properties` を省けば種類だけを比べる。`Name` のない条件、`Name`・`Properties` 以外の要素を含む条件、条件以外（`data get` など）の同じフィルタは未対応。マクロ行では `Properties` に状態を1つ以上書いた条件だけを変換する。
 - 26.2 以前のパックの `summon` と `data modify … block_state set value` で省いた状態は、ブロックの既定値で補う。`merge`・マクロ行・26.3 の書き方では書かれた状態だけを保持し、Java が補う既定の状態は読めない。
+- `text` の `nbt` 成分は、storage・エンティティ・ブロックの値、`interpret`、`separator` を解決する（[実測](../findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/1963-text-nbt-components.md)）。ない storage・パス・対象は空の文字になる。次の形は理由を付けて未対応にする：仮想 NBT で読めないエンティティ・ブロックのパス、`summon` の `text` で召喚する個体自身（`@s`）を読む形、1.21.4 以前の書き方の `text` で、後の版で名前が変わったキー（`Count`・`tag`・`HandItems` など）をエンティティ・ブロックから読む形、文法が不正なパス。
 - `text` に入れたセレクタの結果には、チームの飾りとプレイヤーのクリック・ホバーの情報が付かない。
 
 ### 表示エンティティの乗客

@@ -1,10 +1,13 @@
-import { system, world, type Entity, type Vector3 } from "@minecraft/server";
+import { system, world, type Entity, type Vector2, type Vector3 } from "@minecraft/server";
 import { canStopType, isHeldType, javaEntityType, nbt } from "@je2be/core/host";
 import { hurtByCommand } from "./damage.ts";
 import { hasGivenOwner, type FieldRead } from "./entity-state.ts";
 
 // Java's `NoAI`, by setting the movement to 0 (#1179, #1295, docs/findings/04-Script-API/1295-noai-movement.md). Types that
 // move without it are also put back every tick (#1306, docs/findings/04-Script-API/1306-noai-held-mobs.md).
+// Java also keeps their rotation, while Bedrock turns the pitch back to 0 and lets them look around (#604). So it is held
+// here and written again every tick (#1954). Unlike the pitch of an armor stand (stand-pitch.ts), a turn by something else
+// than the runtime cannot be told from the mob's own, so the converter moves such command blocks to the runtime.
 
 /** Whether the runtime reproduces `NoAI` on the entity (core features/entity/no-ai.ts). */
 export const canStop = (entity: Entity): boolean => canStopType(javaEntityType(entity.typeId));
@@ -17,13 +20,15 @@ export const canStop = (entity: Entity): boolean => canStopType(javaEntityType(e
 const stoppedProperty = "je2be:no_ai_movement";
 /** Where a held mob belongs, for the time that it is not loaded: Bedrock can save it a step away from there. */
 const placeProperty = "je2be:no_ai_place";
+/** Java's rotation of a stopped mob. */
+const facingProperty = "je2be:no_ai_rotation";
 /** A mob that is farther from its place than its own step was moved by something the runtime did not see. */
 const STEP = 1;
 
 export const isStopped = (entity: Entity) => entity.getDynamicProperty(stoppedProperty) !== undefined;
 
-/** The stopped entities this session has seen, to keep their movement at 0. */
-const stopped = new Set<string>();
+/** The stopped entities this session has seen, to keep their movement at 0, with the rotation that each has in Java. */
+const stopped = new Map<string, Vector2>();
 /** Of those, the ones that are put back every tick, and where. A mob that rides has no place of its own. */
 const places = new Map<string, Vector3 | undefined>();
 
@@ -33,6 +38,41 @@ const apart = (a: Vector3, b: Vector3) => Math.hypot(a.x - b.x, a.y - b.y, a.z -
 function settle(entity: Entity, place: Vector3 | undefined): void {
   places.set(entity.id, place);
   entity.setDynamicProperty(placeProperty, place);
+}
+
+const sameAngles = (a: Vector2, b: Vector2) => a.x === b.x && a.y === b.y;
+function face(entity: Entity, {x, y}: Vector2): void {
+  stopped.set(entity.id, {x, y});
+  entity.setDynamicProperty(facingProperty, {x, y, z: 0});
+}
+function restoreFacing(entity: Entity, facing: Vector2): void {
+  if (!sameAngles(entity.getRotation(), facing)) entity.setRotation(facing);
+}
+/** Take over what turned the mob since its rotation was written. A teleport leaves 89 degrees of a steeper pitch: `steep`, of the one it gave. */
+function takeFacing(entity: Entity, steep: boolean): void {
+  const facing = stopped.get(entity.id);
+  if (!facing) return;
+  const {x, y} = entity.getRotation();
+  if (sameAngles({x, y}, facing)) return;
+  const limited = Math.abs(x) === 89 && (steep || Math.abs(facing.x) > 89 && Math.sign(x) === Math.sign(facing.x));
+  face(entity, {x: limited ? Math.sign(x) * 90 : x, y});
+  if (limited) entity.setRotation({x: Math.sign(x) * 90, y});
+}
+/** The Java rotation of a stopped mob, which Bedrock can have changed since. */
+export const stoppedRotation = (entity: Entity): Vector2 | undefined => stopped.get(entity.id);
+/** The runtime has turned the entity. */
+export function noteFacing(entity: Entity): void {
+  if (stopped.has(entity.id)) face(entity, entity.getRotation());
+}
+/** Before a Bedrock command or implementation that turns `self`, or any entity: what to do after it, so that stopped mobs keep what it gave them. */
+export function watchFacings(steep: boolean, self?: Entity): (() => void) | undefined {
+  const watched = (self ? [self.id] : [...stopped.keys()]).flatMap(id => {
+    const facing = stopped.get(id), entity = facing && world.getEntity(id);
+    if (!entity?.isValid) return [];
+    restoreFacing(entity, facing!);
+    return [entity];
+  });
+  if (watched.length) return () => { for (const entity of watched) if (entity.isValid) takeFacing(entity, steep); };
 }
 
 /** Java saves the flag only while it is set. */
@@ -47,11 +87,12 @@ export function writeNoAi(entity: Entity, noAi: boolean): void {
   if (!movement.setCurrentValue(noAi ? 0 : movement.defaultValue)) throw Error("NoAI: Bedrock rejected the movement");
   entity.setDynamicProperty(stoppedProperty, noAi ? before : undefined);
   if (noAi) {
-    stopped.add(entity.id);
+    face(entity, entity.getRotation());
     entity.clearVelocity();
     if (isHeldType(javaEntityType(entity.typeId))) settle(entity, entity.location);
   } else {
     stopped.delete(entity.id);
+    entity.setDynamicProperty(facingProperty, undefined);
     if (places.delete(entity.id)) entity.setDynamicProperty(placeProperty, undefined);
   }
 }
@@ -64,7 +105,7 @@ function hold(entity: Entity): void {
 
 /**
  * Put a held mob back. The teleport is needed even if it has not moved: it is what keeps slimes and rabbits from jumping.
- * It leaves the rotation alone (#1954). A place that Bedrock refuses must not stop the others.
+ * It can limit the pitch, so the rotation is written after it. A place that Bedrock refuses must not stop the others.
  */
 function putBack(entity: Entity, place: Vector3 | undefined): void {
   if (entity.getComponent("minecraft:riding")) { if (place) settle(entity, undefined); return; }
@@ -127,7 +168,9 @@ function trackDeeds(): void {
 export function trackStopped(): void {
   const note = (entity: Entity) => {
     if (!entity.isValid || !isStopped(entity)) return;
-    stopped.add(entity.id);
+    const facing = entity.getDynamicProperty(facingProperty);
+    if (typeof facing === "object") stopped.set(entity.id, {x: facing.x, y: facing.y});
+    else face(entity, entity.getRotation());
     if (!isHeldType(javaEntityType(entity.typeId)) || places.has(entity.id)) return;
     const place = entity.getDynamicProperty(placeProperty), at = entity.location;
     // A copy of the mob, as in a structure, has the place of the first.
@@ -144,16 +187,18 @@ export function trackStopped(): void {
   trackDeeds();
   // Registered before the runtime tick, so that commands see the mobs in their places.
   system.runInterval(() => {
-    for (const [id, place] of places) {
+    for (const [id, facing] of stopped) {
       const entity = world.getEntity(id);
-      if (entity?.isValid) putBack(entity, place);
+      if (!entity?.isValid) continue;
+      if (places.has(id)) putBack(entity, places.get(id));
+      restoreFacing(entity, facing);
     }
   }, 1);
 }
 
 /** Run every tick. An entity in an unloaded chunk stays listed until it is removed. */
 export function tickStopped(): void {
-  for (const id of stopped) {
+  for (const id of stopped.keys()) {
     const entity = world.getEntity(id);
     if (entity?.isValid) hold(entity);
   }
