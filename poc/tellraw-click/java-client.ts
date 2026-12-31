@@ -120,6 +120,18 @@ export class ClickClient {
     this.send("use_item", varInt(0), varInt(++this.sequence), Buffer.alloc(8));
   }
 
+  /** Entity IDs of the connection by the UUIDs of the entities the server has shown. */
+  private readonly entities = new Map<string, number>();
+  /** Attack the entity whose `UUID` is given as in NBT. */
+  attack(uuid: readonly number[]) {
+    if (this.error) throw this.error;
+    const key = Buffer.alloc(16);
+    uuid.forEach((part, i) => key.writeInt32BE(part, i * 4));
+    const id = this.entities.get(key.toString("hex"));
+    if (id === undefined) throw new Error("The server has not shown the entity to attack");
+    this.send("attack", varInt(id));
+  }
+
   /** Leave the death screen. */
   respawn() {
     if (this.error) throw this.error;
@@ -190,6 +202,10 @@ export class ClickClient {
         else this.send("accept_teleportation", data.subarray(0, size + 24), data.subarray(size + 48, size + 56));
       }
       if (is("keep_alive")) this.send("keep_alive", data);
+      if (is("add_entity")) {
+        const id = readVarInt(data)!;
+        this.entities.set(data.subarray(id.size, id.size + 16).toString("hex"), id.value);
+      }
       if (is("system_chat")) this.messages.push(data);
       for (const packet of ["set_title_text", "set_subtitle_text", "set_action_bar_text"]) if (is(packet)) this.titles.push({ packet, data });
     }
