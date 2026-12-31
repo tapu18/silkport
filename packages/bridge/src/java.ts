@@ -6,6 +6,7 @@ import { paths } from "./paths.ts";
 import { ServerProcess } from "./process.ts";
 import { Rcon } from "./rcon.ts";
 import { DirLock, freeTcpPorts } from "./resources.ts";
+import { holdServerLock } from "./server-test-lock.ts";
 import { dumpJavaWorld, type JavaDump, type JavaDumpRequest, type Vec3 } from "./java-dump.ts";
 
 export interface JavaStartOptions {
@@ -135,6 +136,7 @@ export class JavaServer {
   }
 
   private static async startWith(opts: LaunchOptions): Promise<JavaServer> {
+    await holdServerLock();
     const lock = new DirLock(JavaServer.directory(opts));
     lock.acquire();
     try {

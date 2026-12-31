@@ -22,11 +22,12 @@ import type { PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 import { describeAction, readActions } from "./handoff-actions.ts";
 import { humanColumn, humanMarkdown, summarizeHuman, type HumanSummary } from "./handoff-human.ts";
 import { inputMarkdown } from "./handoff-inputs.ts";
+import { disturbances, loadMarkdown, loadNote, type Disturbance } from "./handoff-load.ts";
 import { invisibleMarkdown, invisibleNote, resourcePackNames, summarizeInvisible, type InvisibleReport, type InvisibleSummary } from "./handoff-invisible.ts";
 import { routeMarkdown } from "./handoff-routes.ts";
 import { observe, prepareBedrockDir, UNCLASSIFIED, type Observation } from "./smoke-corpus.ts";
 
-type Run = Observation & { failedLineCount: { load: number; tick: number } };
+type Run = Observation & { failedLineCount: { load: number; tick: number }; /** Other work on the machine during this run (#1931). */ disturbed?: Disturbance[] };
 
 interface Report extends InvisibleReport {
   warnings: (InvisibleReport["warnings"][number] & { code: string; severity: string })[];
@@ -219,7 +220,7 @@ async function main(): Promise<number> {
         const world = join(temp, name);
         execFileSync("python3", ["-I", "-c", "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])", archive, world]);
         const observed = await observe(world, bdsDir, player && "actions" in player ? Math.min(ticks, settleTicks) : ticks, player);
-        runs.push({ ...observed, failedLineCount: { load: lines(observed.failedLines.load), tick: lines(observed.failedLines.tick) } });
+        runs.push({ ...observed, failedLineCount: { load: lines(observed.failedLines.load), tick: lines(observed.failedLines.tick) }, disturbed: disturbances(observed) });
       }
       const [bedrock, bedrockPlayer, bedrockActions] = runs as [Run, Run, Run?];
       const measured = {
@@ -233,7 +234,7 @@ async function main(): Promise<number> {
       const summary: WorldSummary = { ...judged, ...(human && { human }), verdict: verdict(judged) };
       worlds.push(summary);
       for (const [label, b] of [["プレイヤーなし", bedrock], ["プレイヤーあり", bedrockPlayer]] as const) {
-        console.log(`${name}（${label}）: BDS 起動 ${b.loaded}、パック ${b.packStarted}、load ${b.loadCompleted}、${b.ticks ?? "—"} tick、開始した関数 ${started(b)}、runTick 中央値 ${b.stats?.runTick.median ?? "—"} ms、失敗行 load ${b.failedLineCount.load}・tick ${b.failedLineCount.tick}`);
+        console.log(`${name}（${label}）: BDS 起動 ${b.loaded}、パック ${b.packStarted}、load ${b.loadCompleted}、${b.ticks ?? "—"} tick、開始した関数 ${started(b)}、runTick 中央値 ${b.stats?.runTick.median ?? "—"} ms、失敗行 load ${b.failedLineCount.load}・tick ${b.failedLineCount.tick}${b.disturbed?.length ? `、${b.disturbed.join("・")}` : ""}`);
       }
       console.log(`${name}: 操作 ${actionSummary(summary)}、判定 ${summary.verdict}${invisibleNote(summary.invisible)}`);
       console.log(`${name}: 右クリック ${clickSummary(bedrockPlayer)}、書き直し ${summary.rewrites.map((r) => `${r.id}=${r.status}`).join(" ") || "なし"}`);
@@ -305,7 +306,7 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
   for (const w of result.worlds) {
     rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${rewriteSummary(w)} | ${actionSummary(w)} | ${verdict(w)}${lacksRewrites(w) ? "（書き直しなし）" : ""}${invisibleNote(w.invisible)} |`);
   }
-  rows.push(...invisibleMarkdown(result.worlds));
+  rows.push(...loadNote(result.worlds), ...invisibleMarkdown(result.worlds));
   rows.push("", "## BDS の観測", "",
     "開始した関数は、観測の終わりまでに 1 回でも実行を始めた関数の数 / 同梱した関数の数。runTick は観測した tick ごとの所要時間（ms、1 ms 単位）。分岐は 1 回の実行の最大で、tick の上限と並べる。",
     "診断は初期化の失敗・tick の停止・関数タグの欠け・チェーンの診断の件数。", "",
@@ -317,6 +318,7 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
       rows.push(`| ${w.file} | ${label}${b.player && !b.player.spawned ? "（入れず）" : ""} | ${yes(b.loaded)} | ${yes(b.packStarted)} | ${yes(b.loadCompleted)} | ${b.ticks ?? "—"} | ${started(b)} | ${s ? `${s.advancements.completed} / ${s.advancements.defined}` : "—"} | ${s ? `${ms(s.runTick.median)} / ${ms(s.runTick.p95)} / ${ms(s.runTick.max)}` : "—"} | ${s?.runTick.over50 ?? "—"} | ${b.slowTicks ?? "—"} | ${s ? `${s.maxBranches} / ${s.branchBudget}` : "—"} | ${b.failedLineCount.load} / ${b.failedLineCount.tick} | ${diagnostics(b)} | ${b.contentErrors} |`);
     }
   }
+  rows.push(...loadMarkdown(result.worlds));
   rows.push("", "## プレイヤーありの回", "",
     `持ち物は観測の終わり（load 後 ${result.ticks} tick）の手持ち。「壊せる」は「壊せるブロック」（can_destroy）が付いた道具の数。右クリックは interaction を（右クリックの進捗の条件にタグが合うもの → 近い順に）最大 ${result.clicks} 個、報酬の関数が始まるまで試す。「右クリック後」は最後に右クリックした直後の持ち物。`, "",
     "| ワールド | ゲームモード | 持ち物 | うち壊せる | 右クリック | 右クリック後の持ち物 / うち壊せる |", "| --- | --- | ---: | ---: | --- | --- |");

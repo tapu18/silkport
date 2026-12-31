@@ -1,4 +1,5 @@
 // 実サーバーのテスト（vitest.servers.config.ts）の globalSetup。同じマシンの worktree をまたいで1組ずつ実行する。
+// vitest を通さずにサーバーを起動するスクリプトも、起動の前に holdServerLock で同じロックを取る（#1931）。
 // サーバー1組で数GBを使い、複数の worker が同時に始めるとメモリが足りなくなるおそれがあるため（#1146）。
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -7,6 +8,8 @@ import { DatabaseSync } from "node:sqlite";
 import { setTimeout as delay } from "node:timers/promises";
 
 const SQLITE_BUSY = 5;
+/** 持っているロックのパス。子プロセスに引き継がれ、持ち主が起動したスクリプトが自分の親を待たないようにする。 */
+const HELD = "JE2BE_SERVER_TEST_LOCK_HELD";
 
 /** 全 worktree で同じになるよう、一時ディレクトリ（TMPDIR で変わる）ではなくホームに置く。 */
 export const serverTestLockPath = process.env.JE2BE_SERVER_TEST_LOCK ?? join(homedir(), ".cache", "je2be", "server-tests.lock");
@@ -37,7 +40,12 @@ export async function acquireServerTestLock(
     const db = tryLock(path);
     if (db) {
       writeFileSync(ownerPath, `pid ${process.pid}、${process.cwd()}`);
-      return () => { if (db.isOpen) db.close(); };
+      process.env[HELD] = path;
+      return () => {
+        if (!db.isOpen) return;
+        db.close();
+        if (process.env[HELD] === path) delete process.env[HELD];
+      };
     }
     if (Date.now() - reported >= reportMs) {
       reported = Date.now();
@@ -47,6 +55,20 @@ export async function acquireServerTestLock(
     }
     await delay(pollMs);
   }
+}
+
+let holding: Promise<void> | undefined;
+/** 解放しないロック。参照を残さないと、GC で接続が閉じて外れうる。 */
+const kept: (() => void)[] = [];
+
+/**
+ * サーバーを起動する前に呼ぶ。ロックを持っていなければ取り、プロセスの終了まで持つ。
+ * vitest の中（globalSetup が持つ）と、自分か親のプロセスが持っている間は何もしない。
+ */
+export function holdServerLock(): Promise<void> {
+  if (process.env.VITEST || process.env[HELD] === serverTestLockPath) return Promise.resolve();
+  // Java と BDS を同時に起動しても、取るのは1回
+  return holding ??= acquireServerTestLock().then((release) => { kept.push(release); }).finally(() => { holding = undefined; });
 }
 
 export default async function setup(): Promise<() => void> {
