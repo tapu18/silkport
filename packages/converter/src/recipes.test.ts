@@ -167,3 +167,12 @@ it("compares results in the current item names (#1640)", () => {
   expect(twin.problems["a:x"]).toContain("minecraft:iron_chain と材料も品も同じ");
   expect(convert({ "a:x": chain(["DP"]) }, { version: "1.20.5" }).problems["a:x"]).toContain("見分けられない");
 });
+
+it("only compares with BE's built-in recipes when a pack filter blocks the vanilla ones (#1719)", () => {
+  const source = (raw: object) => ({ pack: "p", path: "p", file: "p", version: "26.3", raw });
+  const { recipes, problems } = convertRecipes(new Map([
+    ["a:gold", source(loose(["gold_block"]))], ["a:rocket", source(loose(["gunpowder", "paper"]))], ["minecraft:stick", source(loose(["flint"]))],
+  ]), new Set(), mappings, vanilla, new Set(["crafting"]));
+  expect(recipes.known).toEqual({ "a:gold": true, "a:rocket": false, "minecraft:stick": false });
+  expect(problems.map(({ error }) => error)).toEqual([expect.stringContaining("minecraft:firework_rocket"), expect.stringContaining("BE では作れない")]);
+});
