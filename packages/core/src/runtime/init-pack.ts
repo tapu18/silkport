@@ -105,6 +105,9 @@ export interface SavedForceloadArea {
   max: {x: number; z: number};
 }
 
+/** Dimension, and x, y, z of each block in one list. */
+export type DispenserTable = [dimension: string, positions: number[]][];
+
 /** scripts/data.js が書き出す値。省略できるものは古いパックや手書きのテスト用パックにない */
 export interface InitPackData {
   objectives: ObjectiveData;
@@ -160,6 +163,8 @@ export interface InitPackData {
   oldEyeHeights?: OldEyeHeights;
   /** How the Java version of the world spreads thrown potions, unless it is as in the newest (#1790). */
   potionRules?: PotionRules;
+  /** Dispensers of the saved world, when something in it can make potions with effects of their own (#1805). */
+  dispensers?: DispenserTable;
   /** How a wind charge pushes dropped items in the Java version of the world, unless it does not, as in the newest (#1747). */
   windBurstRules?: WindBurstRules;
   /** How the Java version of the world loads the text of signs, unless it is as in the newest (#1141). */
@@ -170,7 +175,7 @@ export interface InitPackData {
   itemModels?: ItemModels;
 }
 
-const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
+const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "dispensers", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */
 export function initPackDataModule(data: InitPackData): string {
