@@ -7,6 +7,7 @@
     "Probe"
   ],
   "setup": [
+    "gamerule doMobSpawning false",
     "scoreboard objectives add r dummy",
     "fill 1 -60 8 61 -60 8 stone",
     "summon interaction 4.5 -57.5 12.5 {Tags:[\"h1_clear\"],width:1f,height:1f}",

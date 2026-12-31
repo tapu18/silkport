@@ -1,6 +1,7 @@
 // データパックの定形・不定形レシピを、BE のビヘイビアーパックのレシピにする（#1043）。
 // 対応範囲の根拠は docs/findings/05-コマンドの意味の違い/1043-recipe-conversion.md。
 import { currentId, isEarlierJavaRelease, readItemComponents, type CraftingRecipe, type LootTable, type MappingLookup, type RecipeResult } from "@je2be/core";
+import type { RecipeGroup } from "./blocked-recipes.ts";
 import type { VanillaRecipes } from "./vanilla-recipes.ts";
 
 /** The definition Java uses: the one of the top-most enabled pack. */
@@ -261,11 +262,14 @@ const resultOf = (raw: unknown, version: string): { id?: string; count: unknown 
   return { ...(id && { id: currentId(id, version) }), count: result.count ?? 1 };
 };
 
-/** Compile the adopted definitions. `packTags`: item tags the packs define or extend. `vanilla` loads the game's own recipes. */
-export function convertRecipes(sources: ReadonlyMap<string, RecipeSource>, packTags: ReadonlySet<string>, mappings: MappingLookup, vanilla: VanillaRecipes | undefined): { recipes: ConvertedRecipes; problems: RecipeProblem[] } {
+/** Compile the adopted definitions. `packTags`: item tags the packs define or extend. `installed`: the game's own recipes. `blocked`: those a pack filter removes. */
+export function convertRecipes(sources: ReadonlyMap<string, RecipeSource>, packTags: ReadonlySet<string>, mappings: MappingLookup, installed: VanillaRecipes | undefined, blocked: ReadonlySet<RecipeGroup> = new Set()): { recipes: ConvertedRecipes; problems: RecipeProblem[] } {
   const recipes: ConvertedRecipes = { known: {}, files: [], results: [] };
   const rivals = new Map<string, CraftingRecipe>();
   const problems: RecipeProblem[] = [];
+  const replaced = blocked.has("crafting");
+  // The output pack takes the plain vanilla recipes away. BE's built-in special ones stay (#1719).
+  const vanilla = installed && replaced ? { ...installed, recipes: new Map([...installed.recipes].filter(([, raw]) => !/^minecraft:crafting_shape(?:d|less)$/.test(String((raw as { type?: unknown }).type)))) } : installed;
   const game = vanilla && new Vanilla(vanilla);
   const changedTags = new Set(equalItemTags.filter(name => (game ? game.closure(name) : [name]).some(one => packTags.has(`minecraft:${one}`))
     || !game && packTags.size > 0).map(name => `minecraft:${name}`));
@@ -279,7 +283,7 @@ export function convertRecipes(sources: ReadonlyMap<string, RecipeSource>, packT
     recipes.known[id] = false;
     try {
       if (!isObject(raw)) { fail("JSON を読み取れない"); continue; }
-      if (id.startsWith("minecraft:")) fail("バニラのレシピの上書き・追加（minecraft 名前空間）は未対応で、BE ではバニラのレシピのまま残る");
+      if (id.startsWith("minecraft:")) fail(`バニラのレシピの上書き・追加（minecraft 名前空間）は未対応で、${replaced ? "filter がバニラのレシピを遮断するため、BE では作れない" : "BE ではバニラのレシピのまま残る"}`);
       const grid = readGrid(raw, version);
       if (!grid) { fail(`レシピの種類 ${String(raw.type)} は未対応`); continue; }
       const result = bedrockResult(raw.result, version, mappings);
