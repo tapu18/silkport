@@ -9,6 +9,7 @@ import { damageEntity } from "./damage.ts";
 import { readExperience, writeExperience } from "./experience.ts";
 import { dimensionOf } from "./dimension.ts";
 import { blockIs } from "./direct-reads.ts";
+import { landingOf } from "./landing.ts";
 import { readDisplay, spawnDisplay } from "./display.ts";
 import { readFallingBlock } from "./falling-blocks.ts";
 import { movingPart, movingPartStates } from "./moving-pistons.ts";
@@ -505,6 +506,10 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     },
     readBiome: (dimension, [x, y, z]) => {
       const result = attempt(() => javaBiomeId(dimensionOf(bedrockDimension(dimension)).getBiome({x, y, z}).id));
+      return result.ok ? result.value : undefined;
+    },
+    readLanding: (dimension, x, z, highest) => {
+      const result = attempt(() => landingOf(dimensionOf(bedrockDimension(dimension)), x, z, highest));
       return result.ok ? result.value : undefined;
     },
     get nativeBlockConditions() { return chainCommands() !== undefined; },

@@ -1,0 +1,370 @@
+{
+ "heights": {
+  "floor under -64": {
+   "ok": 0,
+   "y": []
+  },
+  "floor under -63": {
+   "ok": 0,
+   "y": []
+  },
+  "floor under -62": {
+   "ok": 0,
+   "y": []
+  },
+  "floor under -61": {
+   "ok": 0,
+   "y": []
+  },
+  "floor under -60": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "floor under -59": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "floor under -58": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "roof": {
+   "ok": 5,
+   "y": [
+    -49
+   ]
+  },
+  "roof under -52": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "roof under -51": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "roof under -50": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "roof under -49": {
+   "ok": 5,
+   "y": [
+    -49
+   ]
+  },
+  "roof under -48": {
+   "ok": 5,
+   "y": [
+    -49
+   ]
+  },
+  "roof under -47": {
+   "ok": 5,
+   "y": [
+    -49
+   ]
+  },
+  "gap1 under -59": {
+   "ok": 0,
+   "y": []
+  },
+  "gap1 under -60": {
+   "ok": 0,
+   "y": []
+  },
+  "gap2 under -58": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "gap2 under -59": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "under 400": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  }
+ },
+ "surfaces": {
+  "in water": {
+   "ok": 0,
+   "y": []
+  },
+  "in lava": {
+   "ok": 0,
+   "y": []
+  },
+  "under water -55": {
+   "ok": 0,
+   "y": []
+  },
+  "fire": {
+   "ok": 0,
+   "y": []
+  },
+  "on magma_block": {
+   "ok": 5,
+   "y": [
+    -59
+   ]
+  },
+  "on cactus": {
+   "ok": 5,
+   "y": [
+    -59
+   ]
+  },
+  "on glass": {
+   "ok": 5,
+   "y": [
+    -59
+   ]
+  },
+  "on barrier": {
+   "ok": 5,
+   "y": [
+    -59
+   ]
+  },
+  "on oak_leaves": {
+   "ok": 5,
+   "y": [
+    -59
+   ]
+  },
+  "on oak_slab": {
+   "ok": 5,
+   "y": [
+    -59
+   ]
+  },
+  "on oak_fence": {
+   "ok": 5,
+   "y": [
+    -59
+   ]
+  },
+  "on white_carpet": {
+   "ok": 0,
+   "y": []
+  },
+  "on short_grass": {
+   "ok": 0,
+   "y": []
+  },
+  "on cobweb": {
+   "ok": 0,
+   "y": []
+  },
+  "on powder_snow": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "on ladder": {
+   "ok": 5,
+   "y": [
+    -60
+   ]
+  },
+  "on torch": {
+   "ok": 0,
+   "y": []
+  },
+  "on light": {
+   "ok": 0,
+   "y": []
+  },
+  "on structure_void": {
+   "ok": 0,
+   "y": []
+  },
+  "on snow layer": {
+   "ok": 0,
+   "y": []
+  }
+ },
+ "centers": {
+  "center 24 24": {
+   "ok": 100,
+   "x": [
+    22.5,
+    23.5,
+    24.5,
+    25.5,
+    26.5
+   ],
+   "z": [
+    22.5,
+    23.5,
+    24.5,
+    25.5,
+    26.5
+   ]
+  },
+  "center 24.0 24.0": {
+   "ok": 100,
+   "x": [
+    22.5,
+    23.5,
+    24.5,
+    25.5
+   ],
+   "z": [
+    22.5,
+    23.5,
+    24.5,
+    25.5
+   ]
+  },
+  "center 24.5 24.5": {
+   "ok": 100,
+   "x": [
+    22.5,
+    23.5,
+    24.5,
+    25.5,
+    26.5
+   ],
+   "z": [
+    22.5,
+    23.5,
+    24.5,
+    25.5,
+    26.5
+   ]
+  },
+  "center 24.25 24.75": {
+   "ok": 100,
+   "x": [
+    22.5,
+    23.5,
+    24.5,
+    25.5,
+    26.5
+   ],
+   "z": [
+    22.5,
+    23.5,
+    24.5,
+    25.5,
+    26.5
+   ]
+  },
+  "center 24 24.0": {
+   "ok": 100,
+   "x": [
+    22.5,
+    23.5,
+    24.5,
+    25.5,
+    26.5
+   ],
+   "z": [
+    22.5,
+    23.5,
+    24.5,
+    25.5
+   ]
+  }
+ },
+ "tight": {
+  "distance 0 range 1 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 0 range 1.5 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 1 range 1 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 0.5 range 1 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 1 range 2 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 1.5 range 2 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 4 range 5 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 4.5 range 5 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 5 range 5 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 6 range 5 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 9 range 10 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 10 range 10 pigs 3": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 20 range 10 pigs 2": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 30 range 10 pigs 2": {
+   "ok": 0
+  },
+  "distance 3 range 5 pigs 10": {
+   "ok": 10,
+   "apart": true
+  },
+  "distance 3 range 5 pigs 20": {
+   "ok": 0
+  },
+  "distance 5 range 5 pigs 50": {
+   "ok": 0
+  },
+  "distance 5 range 5 pigs 1": {
+   "ok": 10
+  },
+  "distance 50 range 10 pigs 1": {
+   "ok": 10
+  }
+ },
+ "teams": {
+  "false": 5,
+  "true": 1
+ },
+ "others": {
+  "far": 5
+ }
+}

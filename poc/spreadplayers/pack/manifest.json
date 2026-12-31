@@ -1,0 +1,37 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc spreadplayers",
+    "description": "spreadplayers の Java との違いを調べる PoC（#1941）",
+    "uuid": "ffccb8f4-a3af-46c1-9154-e34f0389a53f",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "e02ed01b-129f-430d-921f-3ac6f33d0656",
+      "version": [
+        0,
+        1,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
+    }
+  ]
+}

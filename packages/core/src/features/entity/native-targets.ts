@@ -71,6 +71,13 @@ const here = {kind: "coordinates", coordinates: [0, 0, 0].map((value): Coordinat
 // Always with a decimal point: an integer X/Z token would be moved to the block center.
 const decimals = (values: readonly number[]) => values.map(value => value.toFixed(6)).join(" ");
 
+const selfNode: ParsedNode = {kind: "argument", name: "targets", parser: "minecraft:entity", start: 0, end: 0, value: self};
+/** `tp @s` to a place, which keeps the rotation. */
+export function teleportSelf(position: Position): Delegate {
+  const coordinates = position.map((value): Coordinate => ({kind: "absolute", value}));
+  return assemble("tp", [{part: selfNode, text: "@s"}, {part: {kind: "argument", name: "location", parser: "minecraft:vec3", start: 0, end: 0, value: {kind: "coordinates", coordinates} as ArgumentValue}, text: decimals(position)}]);
+}
+
 /**
  * `tp`: Java resolves the destination once, from the command's source. The delegate runs at the resolved position, so
  * neither the changed executor nor an already moved target can affect it. The rotation is always given as angles: BE's
@@ -85,7 +92,7 @@ function planTeleport(command: Command, source: string): Plan | undefined {
   const [target, goal, faced] = [targets, destination, facingEntity].map(node => node && entityTarget(node.value));
   if ((targets && !target) || (destination && !goal) || (facingEntity && !faced) || !destination === !location) return;
   const build = (angles?: Rotation) => assemble(command.name, [
-    {part: {kind: "argument", name: "targets", parser: "minecraft:entity", start: 0, end: 0, value: self}, text: "@s"},
+    {part: selfNode, text: "@s"},
     {part: {kind: "argument", name: "location", parser: "minecraft:vec3", start: 0, end: 0, value: here}, text: "~ ~ ~"},
     ...(angles ? [{part: {kind: "argument" as const, name: "rotation", parser: "minecraft:rotation", start: 0, end: 0}, text: decimals(angles)}] : []),
   ]);

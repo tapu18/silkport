@@ -1,0 +1,498 @@
+{
+  "description": "spreadplayers の成否・結果の値・範囲・間隔・置く高さ・足場にするブロックを、marker・防具立て・豚・プレイヤーで Java と比べる。散る先は乱数なので、座標ではなく条件を満たした数を比べる（#1941）",
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add ok dummy",
+    "scoreboard objectives add x dummy",
+    "scoreboard objectives add y dummy",
+    "scoreboard objectives add z dummy",
+    "scoreboard objectives add v dummy",
+    "scoreboard objectives add c dummy",
+    "scoreboard objectives add high dummy",
+    "scoreboard objectives add near dummy",
+    "scoreboard objectives add middle dummy",
+    "scoreboard objectives add alone dummy",
+    "scoreboard players set #ten c 10",
+    "fill 16 -61 16 48 -61 48 stone",
+    "summon armor_stand 4.5 -60 4.5 {NoGravity:1b,Rotation:[33f,0f],Tags:[\"s\",\"a\"]}",
+    "summon marker 4.5 -60 4.5 {Tags:[\"s\"]}",
+    "summon pig 4.5 -60 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\"]}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:plain": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #plain ok store result score #plain r run spreadplayers 32 32 3 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #plain high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #plain near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #plain middle if entity @e[tag=s,scores={x=5,z=5}]",
+        "execute as @e[tag=s] at @s store result score @s v if entity @e[tag=s,distance=..1.5]",
+        "execute store result score #plain alone if entity @e[tag=s,scores={v=1}]"
+      ],
+      "t:tight": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #tight ok store result score #tight r run spreadplayers 32 32 5 5 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #tight high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #tight near if entity @e[tag=s,scores={x=270..380,z=270..380}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #tight middle if entity @e[tag=s,scores={x=5,z=5}]",
+        "execute as @e[tag=s] at @s store result score @s v if entity @e[tag=s,distance=..3.5]",
+        "execute store result score #tight alone if entity @e[tag=s,scores={v=1}]"
+      ],
+      "t:wide": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #wide ok store result score #wide r run spreadplayers 32 32 9.5 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #wide high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #wide near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #wide middle if entity @e[tag=s,scores={x=5,z=5}]",
+        "execute as @e[tag=s] at @s store result score @s v if entity @e[tag=s,distance=..8.0]",
+        "execute store result score #wide alone if entity @e[tag=s,scores={v=1}]"
+      ],
+      "t:small": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #small ok store result score #small r run spreadplayers 32.5 32.5 0 1 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #small high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #small near if entity @e[tag=s,scores={x=310..340,z=310..340}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #small middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:crowded": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #crowded ok store result score #crowded r run spreadplayers 32 32 40 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #crowded high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #crowded near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #crowded middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:nobody": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #nobody ok store result score #nobody r run spreadplayers 32 32 0 10 false @e[tag=absent]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #nobody high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #nobody near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #nobody middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:relative": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #relative ok store result score #relative r run execute positioned 30.5 -60 34.5 run spreadplayers ~2 ~-2 0 4 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #relative high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #relative near if entity @e[tag=s,scores={x=280..370,z=280..370}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #relative middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:one": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #one ok store result score #one r run spreadplayers 32 32 9 10 false @e[tag=a,limit=1]",
+        "execute as @e[tag=a] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=a] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=a] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #one high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #one near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=a] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=a] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #one middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:roof": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #roof ok store result score #roof r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #roof high if entity @e[tag=s,scores={y=-490}]",
+        "execute store result score #roof near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #roof middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:under_roof": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #under_roof ok store result score #under_roof r run spreadplayers 32 32 3 10 under -50 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #under_roof high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #under_roof near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #under_roof middle if entity @e[tag=s,scores={x=5,z=5}]",
+        "execute as @e[tag=s] at @s store result score @s v if entity @e[tag=s,distance=..1.5]",
+        "execute store result score #under_roof alone if entity @e[tag=s,scores={v=1}]"
+      ],
+      "t:on_roof": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #on_roof ok store result score #on_roof r run spreadplayers 32 32 0 10 under -49 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #on_roof high if entity @e[tag=s,scores={y=-490}]",
+        "execute store result score #on_roof near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #on_roof middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:under_floor": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #under_floor ok store result score #under_floor r run spreadplayers 32 32 0 10 under -61 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #under_floor high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #under_floor near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #under_floor middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:at_floor": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #at_floor ok store result score #at_floor r run spreadplayers 32 32 0 10 under -60 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #at_floor high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #at_floor near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #at_floor middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:low": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #low ok store result score #low r run spreadplayers 32 32 0 10 under -55 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #low high if entity @e[tag=s,scores={y=-580}]",
+        "execute store result score #low near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #low middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:room": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #room ok store result score #room r run spreadplayers 32 32 0 10 under -58 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #room high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #room near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #room middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:glass": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #glass ok store result score #glass r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #glass high if entity @e[tag=s,scores={y=-590}]",
+        "execute store result score #glass near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #glass middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:leaves": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #leaves ok store result score #leaves r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #leaves high if entity @e[tag=s,scores={y=-590}]",
+        "execute store result score #leaves near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #leaves middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:slab": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #slab ok store result score #slab r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #slab high if entity @e[tag=s,scores={y=-590}]",
+        "execute store result score #slab near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #slab middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:white_carpet": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #white_carpet ok store result score #white_carpet r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #white_carpet high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #white_carpet near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #white_carpet middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:snow": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #snow ok store result score #snow r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #snow high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #snow near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #snow middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:powder_snow": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #powder_snow ok store result score #powder_snow r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #powder_snow high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #powder_snow near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #powder_snow middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:water": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #water ok store result score #water r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #water high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #water near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #water middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:island": [
+        "tp @e[tag=s] 4.5 -60 4.5",
+        "scoreboard players reset @e v",
+        "execute store success score #island ok store result score #island r run spreadplayers 32 32 0 10 false @e[tag=s]",
+        "execute as @e[tag=s] store result score @s x run data get entity @s Pos[0] 10",
+        "execute as @e[tag=s] store result score @s y run data get entity @s Pos[1] 10",
+        "execute as @e[tag=s] store result score @s z run data get entity @s Pos[2] 10",
+        "execute store result score #island high if entity @e[tag=s,scores={y=-600}]",
+        "execute store result score #island near if entity @e[tag=s,scores={x=220..430,z=220..430}]",
+        "execute as @e[tag=s] run scoreboard players operation @s x %= #ten c",
+        "execute as @e[tag=s] run scoreboard players operation @s z %= #ten c",
+        "execute store result score #island middle if entity @e[tag=s,scores={x=5,z=5}]"
+      ],
+      "t:macro": [
+        "$execute store success score #macro ok store result score #macro r run spreadplayers $(x) $(z) $(d) $(r) false @e[tag=$(tag)]"
+      ],
+      "t:returned": [
+        "return run spreadplayers 32 32 0 5 false @e[tag=s]"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:plain"
+    },
+    {
+      "run": "function t:tight"
+    },
+    {
+      "run": "function t:wide"
+    },
+    {
+      "run": "function t:small"
+    },
+    {
+      "run": "function t:crowded"
+    },
+    {
+      "run": "function t:nobody"
+    },
+    {
+      "run": "function t:relative"
+    },
+    {
+      "run": "function t:one"
+    },
+    {
+      "run": "fill 16 -50 16 48 -50 48 stone"
+    },
+    {
+      "run": "function t:roof"
+    },
+    {
+      "run": "function t:under_roof"
+    },
+    {
+      "run": "function t:on_roof"
+    },
+    {
+      "run": "function t:under_floor"
+    },
+    {
+      "run": "function t:at_floor"
+    },
+    {
+      "run": "fill 16 -60 16 48 -48 48 air"
+    },
+    {
+      "run": "fill 16 -59 16 48 -59 48 stone"
+    },
+    {
+      "run": "function t:low"
+    },
+    {
+      "run": "fill 16 -60 16 48 -48 48 air"
+    },
+    {
+      "run": "fill 16 -58 16 48 -58 48 stone"
+    },
+    {
+      "run": "function t:room"
+    },
+    {
+      "run": "fill 16 -60 16 48 -48 48 air"
+    },
+    {
+      "run": "fill 16 -60 16 48 -60 48 glass"
+    },
+    {
+      "run": "function t:glass"
+    },
+    {
+      "run": "fill 16 -60 16 48 -60 48 oak_leaves[persistent=true]"
+    },
+    {
+      "run": "function t:leaves"
+    },
+    {
+      "run": "fill 16 -60 16 48 -60 48 stone_slab"
+    },
+    {
+      "run": "function t:slab"
+    },
+    {
+      "run": "fill 16 -60 16 48 -60 48 white_carpet"
+    },
+    {
+      "run": "function t:white_carpet"
+    },
+    {
+      "run": "fill 16 -60 16 48 -60 48 snow"
+    },
+    {
+      "run": "function t:snow"
+    },
+    {
+      "run": "fill 16 -60 16 48 -60 48 powder_snow"
+    },
+    {
+      "run": "function t:powder_snow"
+    },
+    {
+      "run": "fill 16 -60 16 48 -48 48 air"
+    },
+    {
+      "run": "fill 16 -61 16 48 -61 48 water"
+    },
+    {
+      "run": "function t:water"
+    },
+    {
+      "run": "setblock 35 -61 29 stone"
+    },
+    {
+      "run": "function t:island"
+    },
+    {
+      "run": "fill 16 -61 16 48 -61 48 stone"
+    },
+    {
+      "run": "function t:macro {x:32,z:32,d:2,r:6,tag:\"s\"}"
+    },
+    {
+      "run": "execute store success score #returned ok store result score #returned r run function t:returned"
+    },
+    {
+      "run": "execute store result score #yaw r run data get entity @e[tag=a,limit=1] Rotation[0]"
+    },
+    {
+      "run": "execute store success score #player ok store result score #player r run spreadplayers 32 32 0 4 false @a"
+    },
+    {
+      "run": "execute store result score #player near if entity @a[x=27,y=-62,z=27,dx=10,dy=4,dz=10]"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r",
+      "ok",
+      "high",
+      "near",
+      "middle",
+      "alone"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.r",
+    "scores.ok",
+    "scores.high",
+    "scores.near",
+    "scores.middle",
+    "scores.alone"
+  ]
+}
