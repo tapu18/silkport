@@ -11,7 +11,7 @@ export const bundledHostMembers = [
   "summonEntity", "summonDisplay", "summonInteraction", "summonMarker", "killEntity", "worldTime", "gameRule", "keepGameRule",
   "entities", "entityById", "relatedEntities", "entityMotion", "entityUuid",
   "readEntityField", "readDisplayNbt", "readFallingBlock", "writeEntityFields", "writeEntityTransform", "settleTeleport", "spectate", "takeRewards", "readEntityAttributes", "writeEntityAttribute", "damageEntity", "readExperience", "writeExperience", "readEntityItemNbt", "writeEntityItemNbt",
-  "readBlockNbt", "countBlockItems", "editBlockNbt", "placeContainer", "blockNbtStore", "isBlockLoaded", "isLoaded", "readBiome", "worldSpawn",
+  "readBlockNbt", "countBlockItems", "editBlockNbt", "placeContainer", "blockNbtStore", "isBlockLoaded", "isLoaded", "readBiome", "readLanding", "worldSpawn",
   "nativeBlockConditions", "hasNativeBlockCondition", "readBlockCandidates", "readBlock", "placeLectern",
   "runNative", "blockWriteRun", "diagnostic", "showClickText", "bedrockFunction", "unlockRecipes",
 ] as const satisfies readonly (keyof ExecutionHost)[];

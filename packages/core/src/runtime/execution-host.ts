@@ -228,6 +228,11 @@ export interface ExecutionHost {
   isLoaded?(dimension: string, position: Position): boolean;
   /** Java biome ID, or undefined when the position or mapping is unavailable. */
   readBiome?(dimension: string, position: Position): string | undefined;
+  /**
+   * Where Java's `spreadplayers` stands an entity in a block column: on the first block, from `highest` down, that has two blocks of
+   * air above it. Undefined when that block is no floor in Java (water, fire, plants, carpets…) or the column is not loaded (#1941).
+   */
+  readLanding?(dimension: string, x: number, z: number, highest?: number): number | undefined;
   /** Return the first Y above the heightmap surface, or undefined for an unloaded column. */
   heightmapY?(dimension: string, x: number, z: number, heightmap: Heightmap): number | undefined;
   /** Order a mutable candidate list using the host's random source. */
