@@ -33,10 +33,14 @@ function station(name: string, around: readonly {name: string; type: string; dis
   return [Math.floor(x), y, Math.floor(z)] as Place;
 }
 const distances = [1.2, 1.6, 2, 3, 5, 6.5];
-for (const type of ["pig", "villager", "zombie"]) station(type, distances.map(distance => ({name: String(distance), type, distance})));
-station("player", [1.5, 2, 3, 5].map(distance => ({name: String(distance), type: "player", distance})));
-station("still", ["iron_golem", "armor_stand", "sheep", "shulker"].map(type => ({name: type, type, distance: 1.8})).concat([{name: "no_ai", type: "pig", distance: 1.8, noAi: true}] as never));
+const ring = (type: string) => station(type, distances.map(distance => ({name: String(distance), type, distance})));
+// A shulker shoots at players up to 16 blocks away, and its bullet lifts them, so it is far from their station.
+station("still", [...["iron_golem", "armor_stand", "sheep", "shulker"].map(type => ({name: type, type, distance: 1.8})), {name: "no_ai", type: "pig", distance: 1.8, noAi: true}]);
+ring("villager");
+ring("zombie");
+ring("pig");
 station("kinds", ["hoglin", "spider", "pig"].map(type => ({name: type, type, distance: 1.8})));
+station("player", [1.5, 2, 3, 5].map(distance => ({name: String(distance), type: "player", distance})));
 {
   // Beside a pillar, which hides a part of each.
   const [x, y, z] = station("wall", [{name: "villager", type: "villager", distance: 2}, {name: "pig", type: "pig", distance: 2}]);
