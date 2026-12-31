@@ -44,6 +44,17 @@ export function splitArea(area: ChunkArea): ChunkArea[] {
   return parts;
 }
 
+/** The name of the ticking area for a range, from which `remove` finds it again. */
+export const tickingAreaName = ({minX, minZ, maxX, maxZ}: ChunkArea): string =>
+  `je2be_fl_${[minX, minZ, maxX, maxZ].map(n => n < 0 ? `n${-n}` : `p${n}`).join("_")}`;
+
+/** The range in a name of `tickingAreaName`. */
+export function namedTickingArea(name: string): ChunkArea | undefined {
+  if (!/^je2be_fl(?:_[np]\d+){4}$/.test(name)) return;
+  const [minX, minZ, maxX, maxZ] = name.split("_").slice(2).map(part => part.startsWith("n") ? -Number(part.slice(1)) : Number(part.slice(1))) as [number, number, number, number];
+  return {minX, minZ, maxX, maxZ};
+}
+
 type Coordinates = Extract<ArgumentValue, {kind: "coordinates"}>["coordinates"];
 type Forceload = {operation: "add" | "remove"; from: Coordinates; to: Coordinates};
 
@@ -100,8 +111,9 @@ function warnings(line: Forceload | "all"): string[] {
 }
 
 /**
- * `forceload add|remove` (#684). Java counts the chunks that change; this counts the chunks of the ticking areas that
- * were added or removed. `query` has no counterpart: scripts cannot list the areas that commands added.
+ * `forceload add|remove` (#684). Java counts the chunks that change; the host counts the chunks of the ticking areas
+ * that were added or removed, and the saved ones that a removal hit (#1960). `query` has no counterpart: scripts cannot
+ * list the areas that commands added.
  */
 export const forceloadRuntime = {
   assess(input: CapabilityInput): CapabilityResult {
@@ -120,7 +132,7 @@ export const forceloadRuntime = {
     let last: ExecutionResult = fail("no chunks changed");
     for (const part of splitArea(area)) {
       last = yield {kind: "native", ...partCommand(line.operation, part), context};
-      if (last.success) total += areaChunks(part);
+      if (last.success) total += last.result;
     }
     return total ? {success: true, result: total} : last;
   },
