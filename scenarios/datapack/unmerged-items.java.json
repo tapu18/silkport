@@ -1,0 +1,188 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "t": {
+        "#b.plain": 1,
+        "#a.swap": 2,
+        "#b.age": 2,
+        "#b.nbt": 3,
+        "#a.d1.delay": 32767,
+        "#a.l2.delay": 32767,
+        "#a.l1.p": 3,
+        "#b.d1.p": 1,
+        "#b.data": 2,
+        "#b.items": 4,
+        "#b.aged": 2,
+        "#b.one": 2,
+        "#a.a1.age": -32768,
+        "#a.l1.delay": 32767,
+        "#b.a1.age": -32768,
+        "#a.s1.delay": 32767,
+        "#a.d2.p": 2,
+        "#a.copy": 1,
+        "#b.swap": 2,
+        "#a.delay": 3,
+        "#b.l2.delay": 32767,
+        "#b.l1.p": 3,
+        "#h.left": 0,
+        "#a.age": 2,
+        "#a.nbt": 3,
+        "#b.d2.p": 2,
+        "#b.s1.delay": 32767,
+        "#a.aged": 2,
+        "#a.late": 2,
+        "#a.one": 2,
+        "#a.l2.p": 4,
+        "#b.l1.delay": 32767,
+        "#a.g1.age": -32768,
+        "#b.copy": 1,
+        "#a.items": 4,
+        "#a.plain": 1,
+        "#b.delay": 3,
+        "#b.d1.delay": 32767,
+        "#a.d1.p": 1,
+        "#b.late": 2,
+        "#b.g1.age": -32768,
+        "#a.data": 2,
+        "#b.l2.p": 4
+      }
+    },
+    "storage": {
+      "t:o": {
+        "a": {
+          "a1": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "n1": {
+            "components": {
+              "minecraft:custom_data": {
+                "k": 1
+              }
+            },
+            "count": 2,
+            "id": "minecraft:stick"
+          },
+          "n2": {
+            "components": {
+              "minecraft:custom_data": {
+                "k": 1
+              }
+            },
+            "count": 2,
+            "id": "minecraft:stick"
+          },
+          "copied": {
+            "count": 2,
+            "id": "minecraft:apple"
+          },
+          "l1": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "l2": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "g1": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "d1": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "d2": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "s1": {
+            "count": 1,
+            "id": "minecraft:stick"
+          }
+        },
+        "b": {
+          "a1": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "n1": {
+            "components": {
+              "minecraft:custom_data": {
+                "k": 1
+              }
+            },
+            "count": 2,
+            "id": "minecraft:stick"
+          },
+          "n2": {
+            "components": {
+              "minecraft:custom_data": {
+                "k": 1
+              }
+            },
+            "count": 2,
+            "id": "minecraft:stick"
+          },
+          "copied": {
+            "count": 2,
+            "id": "minecraft:apple"
+          },
+          "l1": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "l2": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "g1": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "d1": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "d2": {
+            "count": 1,
+            "id": "minecraft:apple"
+          },
+          "s1": {
+            "count": 1,
+            "id": "minecraft:stick"
+          }
+        },
+        "h": {
+          "chest": [
+            {
+              "count": 1,
+              "Slot": 0,
+              "id": "minecraft:apple"
+            },
+            {
+              "count": 1,
+              "Slot": 1,
+              "id": "minecraft:apple"
+            }
+          ],
+          "delay": [
+            {
+              "count": 2,
+              "Slot": 0,
+              "id": "minecraft:apple"
+            }
+          ],
+          "age": [
+            {
+              "count": 2,
+              "Slot": 0,
+              "id": "minecraft:apple"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
