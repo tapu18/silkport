@@ -193,6 +193,6 @@
   },
   "bedrockRuntime": "actions",
   "knownDiffs": {
-    "scores.r.#released_self": "BE の @e の命令の前に、kill した代わりのエンティティを取り除くため、その後は @s で引けない（#1816）"
+    "scores.r.#released_self": "BE の @e の命令の前に、kill した代わりのエンティティを取り除くため、その後は @s で引けない（#1816）。恒久の差：docs/compatibility/entities.md「代替エンティティの近似」"
   }
 }

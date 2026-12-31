@@ -129,16 +129,16 @@
   },
   "requiredObservations": ["scores.ok", "blocks"],
   "knownDiffs": {
-    "blocks.4,-60,4": "give：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,9": "clear：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,24": "xp_levels：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,29": "xp_points：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,34": "title：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,39": "title_clear：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.4,-60,59": "spawnpoint：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.14,-60,9": "effect_give：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.14,-60,14": "effect_clear：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.14,-60,19": "gamemode：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）",
-    "blocks.14,-60,24": "tp：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）"
+    "blocks.4,-60,4": "give：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,9": "clear：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,24": "xp_levels：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,29": "xp_points：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,34": "title：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,39": "title_clear：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.4,-60,59": "spawnpoint：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.14,-60,9": "effect_give：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.14,-60,14": "effect_clear：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.14,-60,19": "gamemode：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "blocks.14,-60,24": "tp：比較器の強さが、Java は対象の数によらず 1、BE は 2（対象の数）。差を残す（#1959）。恒久の差：docs/compatibility/commands.md「既知の誤差」"
   }
 }
