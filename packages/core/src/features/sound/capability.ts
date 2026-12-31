@@ -1,6 +1,7 @@
 import type { ParsedNode } from "../../command/parser.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
 import { plainNumber } from "../../command/bedrock-number.ts";
+import { quoteIfNeeded } from "../../command/bedrock-string.ts";
 import { invalidCapability } from "../capability.ts";
 import type { SoundAdjustment } from "../../mappings/mappings.ts";
 
@@ -66,4 +67,37 @@ export function assessSound(
     ],
     value: { id, sound, category, targets, hasPosition: nodes.some((n) => n.kind === "argument" && n.name === "pos"), adjusted },
   };
+}
+
+export interface StopSoundPlan {
+  targets: ParsedNode;
+  /** What follows the targets in Bedrock. Without it, the command stops every sound of the targets. */
+  sound?: string;
+}
+
+/**
+ * Bedrock's syntax is `stopsound <player> [sound]`, and it reads a category there as the name of a sound (#1940).
+ * A category without a sound becomes every sound: that stops what the map wants stopped, and works without knowing in
+ * which category a sound was started. A sound without a counterpart keeps its Java name, which stops nothing: the
+ * converted map cannot play it with `playsound` either, and the command still succeeds as in Java.
+ */
+export function assessStopSound(input: CapabilityInput, soundMapping: (id: string) => string | undefined): CapabilityResult<StopSoundPlan> {
+  if (input.status === "invalid") return invalidCapability(input);
+  const command = input.ir.command;
+  const nodes = command?.nodes ?? [];
+  const targets = nodes.find((n) => n.kind === "argument" && n.name === "targets");
+  if (command?.name !== "stopsound" || !targets) {
+    return { status: "unsupported", reason: "stopsound の解析結果がない", warnings: [], requiredContext: [] };
+  }
+  const sound = nodes.find((n) => n.kind === "argument" && n.name === "sound")?.value;
+  const category = nodes.find((n) => n.kind === "literal" && n.name !== "*")?.name;
+  const warnings: string[] = [];
+  if (sound?.kind !== "resource") {
+    if (category) warnings.push(`BE の stopsound では Java のサウンドカテゴリ ${category} だけを止められないため、対象のプレイヤーのすべての音を止める`);
+    return { status: "native", reason: "BE の stopsound で止める", requiredContext: [], warnings, value: { targets } };
+  }
+  const id = soundMapping(sound.id);
+  if (!id) warnings.push(`BE に対応のないサウンド ${sound.id} は stopsound で止められない（命令は成功するが、何も止まらない）`);
+  else if (category) warnings.push(`BE の stopsound では Java のサウンドカテゴリ ${category} を指定できないため、ほかのカテゴリで鳴らした同じ音も止まる`);
+  return { status: "native", reason: "BE の stopsound で止める", requiredContext: [], warnings, value: { targets, sound: id ?? quoteIfNeeded(sound.id) } };
 }

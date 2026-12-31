@@ -27,7 +27,7 @@ import { blockItemWarnings } from "../features/block_nbt/capability.ts";
 import { compileContainerPlacement } from "../features/block_nbt/placement.ts";
 import { compileSignPlacement } from "../features/text/sign.ts";
 import { rewriteRecipe, type RecipeTable } from "../features/recipe/rewrite.ts";
-import { rewriteSound } from "../features/sound/rewrite.ts";
+import { rewriteSound, rewriteStopSound } from "../features/sound/rewrite.ts";
 import type { BlockDefaults } from "../java/world.ts";
 import type { MappingLookup } from "../mappings/mappings.ts";
 import type { EntitySelector, Range } from "./arguments.ts";
@@ -439,6 +439,7 @@ const COMMANDS: Record<string, CommandHandler> = {
   playsound: (_nodes, _head, ctx, ed, ir) => {
     rewriteSound(ir, (id) => ctx.mappings.sound(id), ed, (id) => ctx.mappings.soundAdjustment(id));
   },
+  stopsound: (_nodes, _head, ctx, ed, ir) => rewriteStopSound(ir, (id) => ctx.mappings.sound(id), ed),
   particle: (nodes, _head, ctx, ed) => {
     const name = arg(nodes, "name");
     if (name?.value?.kind !== "particle") return;
