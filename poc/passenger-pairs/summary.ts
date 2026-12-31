@@ -22,8 +22,8 @@ export function summarizeJava(rows: Record<string, JavaRow>): Record<string, str
         // Mobs turn by themselves, so the turn of the `tp` cannot be told.
         !mobs.some(mob => vehicle!.endsWith(mob)) && (see("moved").yaw === 90 ? "turns with tp" : "does not turn with tp"),
         freed ? "free when killed" : see("killed_later").onVehicle ? "stays on what it rides" : "on the corpse for a while",
-        // Bats and cods fall or drift as corpses, and shulkers leave.
-        !see("killed_later").onVehicle && shulkers[k] !== "shulker" && !["bat", "cod"].includes(vehicle!) && `then height ${height(see("killed_later").at!)}`].filter(Boolean).join(", ");
+        // A corpse carries its riders on when the mob was moving, and shulkers leave.
+        !see("killed_later").onVehicle && shulkers[k] !== "shulker" && !mobs.some(mob => vehicle!.endsWith(mob)) && `then height ${height(see("killed_later").at!)}`].filter(Boolean).join(", ");
     })];
   }));
 }
