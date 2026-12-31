@@ -1,0 +1,264 @@
+{
+  "description": "飾り壺の item を data remove、data modify … set value []・{} で空にする（#1921）。中身のある壺・空の壺・模様と中身のある壺・水に浸かった壺・石・中身のあるチェストで、行の成否、直後と 10 tick 後の if data block … item、向きと水（if block）、上の松明、落ちたアイテムの数を比べる。空にした壺への同じ setblock も比べる",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "setblock 4 -60 6 decorated_pot[facing=east]{item:{id:\"minecraft:apple\",count:2}}",
+    "setblock 4 -59 6 torch",
+    "setblock 10 -60 6 decorated_pot[facing=south]",
+    "setblock 16 -60 6 decorated_pot[facing=west]{sherds:{back:{id:\"minecraft:arms_up_pottery_sherd\"},front:{id:\"minecraft:angler_pottery_sherd\"}},item:{id:\"minecraft:stick\",count:64}}",
+    "fill 21 -60 5 23 -60 7 stone",
+    "setblock 22 -60 6 decorated_pot[facing=north,waterlogged=true]{item:{id:\"minecraft:apple\",count:3}}",
+    "setblock 28 -60 6 stone",
+    "setblock 34 -60 6 chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:4}]}",
+    "setblock 4 -60 14 decorated_pot[facing=east]{item:{id:\"minecraft:apple\",count:2}}",
+    "setblock 4 -59 14 torch",
+    "setblock 10 -60 14 decorated_pot[facing=south]",
+    "setblock 16 -60 14 decorated_pot[facing=west]{sherds:{back:{id:\"minecraft:arms_up_pottery_sherd\"},front:{id:\"minecraft:angler_pottery_sherd\"}},item:{id:\"minecraft:stick\",count:64}}",
+    "fill 21 -60 13 23 -60 15 stone",
+    "setblock 22 -60 14 decorated_pot[facing=north,waterlogged=true]{item:{id:\"minecraft:apple\",count:3}}",
+    "setblock 28 -60 14 stone",
+    "setblock 34 -60 14 chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:4}]}",
+    "setblock 4 -60 22 decorated_pot[facing=east]{item:{id:\"minecraft:apple\",count:2}}",
+    "setblock 4 -59 22 torch",
+    "setblock 10 -60 22 decorated_pot[facing=south]",
+    "setblock 16 -60 22 decorated_pot[facing=west]{sherds:{back:{id:\"minecraft:arms_up_pottery_sherd\"},front:{id:\"minecraft:angler_pottery_sherd\"}},item:{id:\"minecraft:stick\",count:64}}",
+    "fill 21 -60 21 23 -60 23 stone",
+    "setblock 22 -60 22 decorated_pot[facing=north,waterlogged=true]{item:{id:\"minecraft:apple\",count:3}}",
+    "setblock 28 -60 22 stone",
+    "setblock 34 -60 22 chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:4}]}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:full/remove": [
+        "scoreboard players set full_remove t -1",
+        "execute store success score full_remove_ok t store result score full_remove t run data remove block 4 -60 6 item",
+        "execute store success score full_remove_has t if data block 4 -60 6 item",
+        "execute store success score full_remove_none t unless data block 4 -60 6 item",
+        "execute store success score full_remove_state t if block 4 -60 6 decorated_pot[facing=east]",
+        "scoreboard players set full_remove_again t -1",
+        "execute store success score full_remove_again_ok t store result score full_remove_again t run data remove block 4 -60 6 item",
+        "execute store success score full_remove_place t run setblock 4 -60 6 decorated_pot[facing=east]",
+        "execute store success score full_remove_placed t if data block 4 -60 6 item"
+      ],
+      "t:empty/remove": [
+        "scoreboard players set empty_remove t -1",
+        "execute store success score empty_remove_ok t store result score empty_remove t run data remove block 10 -60 6 item",
+        "execute store success score empty_remove_has t if data block 10 -60 6 item",
+        "execute store success score empty_remove_none t unless data block 10 -60 6 item",
+        "execute store success score empty_remove_state t if block 10 -60 6 decorated_pot[facing=south]",
+        "scoreboard players set empty_remove_again t -1",
+        "execute store success score empty_remove_again_ok t store result score empty_remove_again t run data remove block 10 -60 6 item"
+      ],
+      "t:sherds/remove": [
+        "scoreboard players set sherds_remove t -1",
+        "execute store success score sherds_remove_ok t store result score sherds_remove t run data remove block 16 -60 6 item",
+        "execute store success score sherds_remove_has t if data block 16 -60 6 item",
+        "execute store success score sherds_remove_none t unless data block 16 -60 6 item",
+        "execute store success score sherds_remove_state t if block 16 -60 6 decorated_pot[facing=west]"
+      ],
+      "t:wet/remove": [
+        "scoreboard players set wet_remove t -1",
+        "execute store success score wet_remove_ok t store result score wet_remove t run data remove block 22 -60 6 item",
+        "execute store success score wet_remove_has t if data block 22 -60 6 item",
+        "execute store success score wet_remove_none t unless data block 22 -60 6 item",
+        "execute store success score wet_remove_state t if block 22 -60 6 decorated_pot[facing=north,waterlogged=true]"
+      ],
+      "t:stone/remove": [
+        "scoreboard players set stone_remove t -1",
+        "execute store success score stone_remove_ok t store result score stone_remove t run data remove block 28 -60 6 item",
+        "execute store success score stone_remove_has t if data block 28 -60 6 item",
+        "execute store success score stone_remove_none t unless data block 28 -60 6 item"
+      ],
+      "t:chest/remove": [
+        "scoreboard players set chest_remove t -1",
+        "execute store success score chest_remove_ok t store result score chest_remove t run data remove block 34 -60 6 item",
+        "execute store success score chest_remove_has t if data block 34 -60 6 item",
+        "execute store success score chest_remove_none t unless data block 34 -60 6 item",
+        "execute store result score chest_remove_kept t run data get block 34 -60 6 Items[0].count"
+      ],
+      "t:full/list": [
+        "scoreboard players set full_list t -1",
+        "execute store success score full_list_ok t store result score full_list t run data modify block 4 -60 14 item set value []",
+        "execute store success score full_list_has t if data block 4 -60 14 item",
+        "execute store success score full_list_none t unless data block 4 -60 14 item",
+        "execute store success score full_list_state t if block 4 -60 14 decorated_pot[facing=east]",
+        "scoreboard players set full_list_again t -1",
+        "execute store success score full_list_again_ok t store result score full_list_again t run data modify block 4 -60 14 item set value []",
+        "execute store success score full_list_place t run setblock 4 -60 14 decorated_pot[facing=east]",
+        "execute store success score full_list_placed t if data block 4 -60 14 item"
+      ],
+      "t:empty/list": [
+        "scoreboard players set empty_list t -1",
+        "execute store success score empty_list_ok t store result score empty_list t run data modify block 10 -60 14 item set value []",
+        "execute store success score empty_list_has t if data block 10 -60 14 item",
+        "execute store success score empty_list_none t unless data block 10 -60 14 item",
+        "execute store success score empty_list_state t if block 10 -60 14 decorated_pot[facing=south]",
+        "scoreboard players set empty_list_again t -1",
+        "execute store success score empty_list_again_ok t store result score empty_list_again t run data modify block 10 -60 14 item set value []"
+      ],
+      "t:sherds/list": [
+        "scoreboard players set sherds_list t -1",
+        "execute store success score sherds_list_ok t store result score sherds_list t run data modify block 16 -60 14 item set value []",
+        "execute store success score sherds_list_has t if data block 16 -60 14 item",
+        "execute store success score sherds_list_none t unless data block 16 -60 14 item",
+        "execute store success score sherds_list_state t if block 16 -60 14 decorated_pot[facing=west]"
+      ],
+      "t:wet/list": [
+        "scoreboard players set wet_list t -1",
+        "execute store success score wet_list_ok t store result score wet_list t run data modify block 22 -60 14 item set value []",
+        "execute store success score wet_list_has t if data block 22 -60 14 item",
+        "execute store success score wet_list_none t unless data block 22 -60 14 item",
+        "execute store success score wet_list_state t if block 22 -60 14 decorated_pot[facing=north,waterlogged=true]"
+      ],
+      "t:stone/list": [
+        "scoreboard players set stone_list t -1",
+        "execute store success score stone_list_ok t store result score stone_list t run data modify block 28 -60 14 item set value []",
+        "execute store success score stone_list_has t if data block 28 -60 14 item",
+        "execute store success score stone_list_none t unless data block 28 -60 14 item"
+      ],
+      "t:chest/list": [
+        "scoreboard players set chest_list t -1",
+        "execute store success score chest_list_ok t store result score chest_list t run data modify block 34 -60 14 item set value []",
+        "execute store success score chest_list_has t if data block 34 -60 14 item",
+        "execute store success score chest_list_none t unless data block 34 -60 14 item",
+        "execute store result score chest_list_kept t run data get block 34 -60 14 Items[0].count"
+      ],
+      "t:full/compound": [
+        "scoreboard players set full_compound t -1",
+        "execute store success score full_compound_ok t store result score full_compound t run data modify block 4 -60 22 item set value {}",
+        "execute store success score full_compound_has t if data block 4 -60 22 item",
+        "execute store success score full_compound_none t unless data block 4 -60 22 item",
+        "execute store success score full_compound_state t if block 4 -60 22 decorated_pot[facing=east]",
+        "scoreboard players set full_compound_again t -1",
+        "execute store success score full_compound_again_ok t store result score full_compound_again t run data modify block 4 -60 22 item set value {}",
+        "execute store success score full_compound_place t run setblock 4 -60 22 decorated_pot[facing=east]",
+        "execute store success score full_compound_placed t if data block 4 -60 22 item"
+      ],
+      "t:empty/compound": [
+        "scoreboard players set empty_compound t -1",
+        "execute store success score empty_compound_ok t store result score empty_compound t run data modify block 10 -60 22 item set value {}",
+        "execute store success score empty_compound_has t if data block 10 -60 22 item",
+        "execute store success score empty_compound_none t unless data block 10 -60 22 item",
+        "execute store success score empty_compound_state t if block 10 -60 22 decorated_pot[facing=south]",
+        "scoreboard players set empty_compound_again t -1",
+        "execute store success score empty_compound_again_ok t store result score empty_compound_again t run data modify block 10 -60 22 item set value {}"
+      ],
+      "t:sherds/compound": [
+        "scoreboard players set sherds_compound t -1",
+        "execute store success score sherds_compound_ok t store result score sherds_compound t run data modify block 16 -60 22 item set value {}",
+        "execute store success score sherds_compound_has t if data block 16 -60 22 item",
+        "execute store success score sherds_compound_none t unless data block 16 -60 22 item",
+        "execute store success score sherds_compound_state t if block 16 -60 22 decorated_pot[facing=west]"
+      ],
+      "t:wet/compound": [
+        "scoreboard players set wet_compound t -1",
+        "execute store success score wet_compound_ok t store result score wet_compound t run data modify block 22 -60 22 item set value {}",
+        "execute store success score wet_compound_has t if data block 22 -60 22 item",
+        "execute store success score wet_compound_none t unless data block 22 -60 22 item",
+        "execute store success score wet_compound_state t if block 22 -60 22 decorated_pot[facing=north,waterlogged=true]"
+      ],
+      "t:stone/compound": [
+        "scoreboard players set stone_compound t -1",
+        "execute store success score stone_compound_ok t store result score stone_compound t run data modify block 28 -60 22 item set value {}",
+        "execute store success score stone_compound_has t if data block 28 -60 22 item",
+        "execute store success score stone_compound_none t unless data block 28 -60 22 item"
+      ],
+      "t:chest/compound": [
+        "scoreboard players set chest_compound t -1",
+        "execute store success score chest_compound_ok t store result score chest_compound t run data modify block 34 -60 22 item set value {}",
+        "execute store success score chest_compound_has t if data block 34 -60 22 item",
+        "execute store success score chest_compound_none t unless data block 34 -60 22 item",
+        "execute store result score chest_compound_kept t run data get block 34 -60 22 Items[0].count"
+      ],
+      "t:run": [
+        "function t:full/remove",
+        "function t:empty/remove",
+        "function t:sherds/remove",
+        "function t:wet/remove",
+        "function t:stone/remove",
+        "function t:chest/remove",
+        "function t:full/list",
+        "function t:empty/list",
+        "function t:sherds/list",
+        "function t:wet/list",
+        "function t:stone/list",
+        "function t:chest/list",
+        "function t:full/compound",
+        "function t:empty/compound",
+        "function t:sherds/compound",
+        "function t:wet/compound",
+        "function t:stone/compound",
+        "function t:chest/compound",
+        "execute store result score items t if entity @e[type=item]",
+        "scoreboard players set #ran t 1"
+      ],
+      "t:later": [
+        "execute store result score items_later t if entity @e[type=item]",
+        "execute store success score full_remove_later t if data block 4 -60 6 item",
+        "execute store success score sherds_remove_later t if data block 16 -60 6 item",
+        "execute store success score wet_remove_later t if data block 22 -60 6 item",
+        "execute store success score full_list_later t if data block 4 -60 14 item",
+        "execute store success score sherds_list_later t if data block 16 -60 14 item",
+        "execute store success score wet_list_later t if data block 22 -60 14 item",
+        "execute store success score full_compound_later t if data block 4 -60 22 item",
+        "execute store success score sherds_compound_later t if data block 16 -60 22 item",
+        "execute store success score wet_compound_later t if data block 22 -60 22 item"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function t:run"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "function t:later"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ],
+    "blocks": [
+      {
+        "from": [
+          4,
+          -60,
+          6
+        ],
+        "to": [
+          34,
+          -59,
+          6
+        ]
+      },
+      {
+        "from": [
+          4,
+          -60,
+          14
+        ],
+        "to": [
+          34,
+          -59,
+          14
+        ]
+      },
+      {
+        "from": [
+          4,
+          -60,
+          22
+        ],
+        "to": [
+          34,
+          -59,
+          22
+        ]
+      }
+    ]
+  },
+  "bedrockRuntime": "actions"
+}

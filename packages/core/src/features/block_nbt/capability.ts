@@ -167,6 +167,18 @@ function assignedLootTable(nodes: readonly ParsedNode[], path: readonly NbtPathN
   return /^(?:[a-z0-9_.-]+:|(?=.))[a-z0-9_./-]*$/.test(id) ? id.includes(":") ? id : "minecraft:" + id : undefined;
 }
 
+/**
+ * `remove … item` and `set value []|{}` for `item`: the runtime puts an empty pot over the pot (#1921). No script can put an
+ * item into a pot, so every other write of `item` stays unsupported.
+ */
+function emptiesPot(nodes: readonly ParsedNode[], path: readonly NbtPathNode[] | undefined): boolean {
+  const [key] = path ?? [];
+  if (path?.length !== 1 || key?.kind !== "key" || key.key !== "item") return false;
+  if (nodes[0]?.name === "remove") return true;
+  const value = nodes[4]?.name === "set" && nodes[5]?.name === "value" && nodes[6]?.value?.kind === "nbt" ? nodes[6].value.value : undefined;
+  return value?.type === "list" ? !value.value.length : value?.type === "compound" && !value.value.size;
+}
+
 /** Classify `data` commands that read or write block NBT; undefined when no block is involved. */
 export function blockNbtForm(ir: CommandIR): BlockNbtForm | undefined {
   const command = ir.command;
@@ -212,6 +224,7 @@ export function blockNbtForm(ir: CommandIR): BlockNbtForm | undefined {
   if (operation?.name !== "remove" && operation?.name !== "modify") return unsupported("unknown data operation");
   const table = assignedLootTable(nodes, path);
   if (table !== undefined) return {status: "runtime", kind: "loot", target, table};
+  if (emptiesPot(nodes, path)) return {status: "runtime", kind: "write", target, operation: operation.name};
   const first = path?.[0];
   if (first?.kind === "key" && !writableKeys.has(first.key)) return unsupported(`block key ${first.key} cannot be written`);
   const reason = blockPathRejection(path, modification?.name === "set" ? "assign" : "write");

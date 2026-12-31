@@ -129,18 +129,22 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     expect(root.value.get("Items")).toMatchObject({value: []});
   });
 
-  it("reads the item of a decorated pot but does not write it (#1033)", () => {
+  it("reads the item of a decorated pot, and writes only that it is empty (#1033, #1921)", () => {
     const name = 'item.components{"minecraft:item_name":"Key"}';
     for (const line of [
       "data get block 0 0 0 item", "data get block 0 0 0 item.count 2", 'data get block 0 0 0 item.components."minecraft:item_name"', "data get block 0 0 0 {item:{count:1}}.item.id",
       "data modify storage a:b c set from block 0 0 0 item", "data modify block 1 0 0 Items append from block 0 0 0 item",
       `execute if data block 0 0 0 ${name} run say x`, 'execute unless data block 0 0 0 item{id:"minecraft:apple"} run say x', "function a:b with block 0 0 0 item",
       'execute if block 0 0 0 decorated_pot{item:{id:"minecraft:apple"}} run say x',
+      "data remove block 0 0 0 item", "data modify block 0 0 0 item set value []", "data modify block 0 0 0 item set value {}",
     ]) expect(rejection(line), line).toBeUndefined();
     for (const [line, reason] of [
       ['data modify block 0 0 0 item set value {id:"minecraft:apple"}', "block key item cannot be written"],
       ["data modify block 0 0 0 {}.item.count set value 2", "block key item cannot be written"],
-      ["data remove block 0 0 0 item", "block key item cannot be written"],
+      ["data remove block 0 0 0 item.count", "block key item cannot be written"],
+      ["data modify block 0 0 0 item set value [{}]", "block key item cannot be written"],
+      ["data modify block 0 0 0 item merge value {}", "block key item cannot be written"],
+      ["data modify block 0 0 0 item set from storage a:b c", "block key item cannot be written"],
       ['data merge block 0 0 0 {item:{id:"minecraft:apple"}}', "block key item cannot be written"],
       ["execute store result block 0 0 0 item.count int 1 run say x", "block key item cannot be written"],
       ["data get block 0 0 0 item.tag", "item key tag is not exposed"],
