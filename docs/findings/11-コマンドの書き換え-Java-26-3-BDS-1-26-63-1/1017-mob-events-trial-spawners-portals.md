@@ -1,21 +1,19 @@
 ### 略奪隊・行商人の発生、試練のスポナー、ネザーポータル（#1017）
 
-2026-12-31 に BDS 1.26.71.1、Java 26.3、Chunker 1.22.1 で測った。根拠の「PoC」は `poc/mob-events`（結果は `results.json`、3 回流して一致）。
+2026-12-31 に BDS 1.26.71.1、Java 26.3、Chunker 1.22.1 で測った。根拠の「PoC」は `poc/mob-events`（結果は `results.json`、3 回以上流して一致）。
 
 **略奪隊と行商人は、BE の `mobevent` で別々に止められる。** gamerule の一覧にはないので、以前は「対応する設定がない」としていた。
 
-| BE の設定 | 行商人 | 略奪隊 |
-| --- | --- | --- |
-| `mobevent minecraft:pillager_patrols_event false` | 湧く | 湧かない |
-| `mobevent minecraft:wandering_trader_event false` | 湧かない | 湧く |
-| 両方 `false` | 湧かない | 湧かない |
-| どちらも `true` で `doMobSpawning = false` | 湧かない | 湧かない |
+| BE の設定 | 行商人の予定の処理 | 行商人 | 略奪隊 |
+| --- | --- | --- | --- |
+| `mobevent minecraft:pillager_patrols_event false` | される | 来る | 湧かない |
+| `mobevent minecraft:wandering_trader_event false` | されない | 来ない | 湧く |
+| どちらも `true` で `doMobSpawning = false` | されない | 来ない | 湧かない |
 
 待ち時間は、どちらも短くして測った。
 
-- 行商人：LevelDB の `schedulerWT` を書き換え、すぐ来る予定にした。ベル・ベッド・村人を置くと 86 tick で来た。村がないと、予定が「発生待ち」（`isSpawningWT = 1`）になったまま 600 tick 来なかった（使い捨ての測定）
+- 行商人：BE は LevelDB の `schedulerWT` の `nextWTSpawnCheckTick` に 1 回だけ判定し、外れても当たっても次を 24000 tick 後にする。測定では、この時刻をプレイヤーが入った後に書き換え、ベル・ベッド 3 台・村人 3 人の村を先に作った。村があっても 6 回中 2 回は外れた（使い捨ての測定）。そのため、来る側は当たるまで新しいワールドで繰り返し、来ない側は、予定の時刻を過ぎても `nextWTSpawnCheckTick` が変わらないことで確かめた
 - 略奪隊：標準の `spawn_rules` の写しから、ワールドの経過時間の条件を外し、間隔を 1〜2 秒、確率を 100% にした。`minecraft:mob_event_filter` はそのまま使う。標準の間隔のままの発生は測っていない
-- 両方を湧く設定にすると、略奪隊だけが来て行商人が来ない回があった。そのため互いを対照にした
 
 | 事実 | 根拠 |
 | --- | --- |

@@ -1,0 +1,45 @@
+{
+  "format_version": "1.11.0",
+  "minecraft:spawn_rules": {
+    "description": {
+      "identifier": "minecraft:pillager",
+      "population_control": "pillager"
+    },
+    "conditions": [
+      {
+        "minecraft:mob_event_filter": {
+          "event": "minecraft:pillager_patrols_event"
+        },
+        "minecraft:delay_filter": {
+          "min": 1,
+          "max": 2,
+          "identifier": "minecraft:probe_patrol",
+          "spawn_chance": 100
+        },
+        "minecraft:spawns_on_surface": {},
+        "minecraft:distance_filter": {
+          "min": 24,
+          "max": 48
+        },
+        "minecraft:difficulty_filter": {
+          "min": "normal",
+          "max": "normal"
+        },
+        "minecraft:herd": {
+          "min_size": 2,
+          "max_size": 5,
+          "initial_event": "minecraft:promote_to_patrol_captain",
+          "initial_event_count": 1,
+          "event": "minecraft:spawn_as_patrol_follower",
+          "event_skip_count": 1
+        },
+        "minecraft:permute_type": [
+          {
+            "weight": 100,
+            "entity_type": "minecraft:pillager<minecraft:spawn_as_patrol_follower>"
+          }
+        ]
+      }
+    ]
+  }
+}
