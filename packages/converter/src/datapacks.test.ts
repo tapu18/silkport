@@ -17,7 +17,7 @@ vi.mock("@je2be/core", async (importOriginal) => {
   const core = await importOriginal<typeof import("@je2be/core")>();
   return { ...core, rewriteNativeCommand: vi.fn(core.rewriteNativeCommand) };
 });
-vi.mock("./vanilla-recipes.ts", () => ({ loadVanillaRecipes: () => ({ recipes: new Map(), itemTags: new Map() }) }));
+vi.mock("./vanilla-recipes.ts", () => ({ loadVanillaRecipes: () => ({ recipes: new Map(), itemTags: new Map(), files: ["advancement/story/root.json"] }) }));
 vi.mock("./block-defaults.ts", () => ({ loadBlockDefaults: () => () => undefined }));
 vi.mock("./entity-type-tags.ts", async (importOriginal) => ({
   ...await importOriginal<typeof import("./entity-type-tags.ts")>(),
@@ -178,7 +178,7 @@ it("collects enabled folder and zip functions and tags in saved order and report
     zip.addFile("pack.mcmeta", Buffer.from(JSON.stringify({
       pack: { pack_format: 42 },
       overlays: { entries: [{ directory: "extra", formats: 61 }] },
-      filter: { block: [{ namespace: "minecraft", path: "recipe/.*" }] },
+      filter: { block: [{ namespace: "minecraft", path: "^advancements?/.*" }] },
     })));
     zip.addFile("data/demo/function/b.mcfunction", Buffer.from("invalid\n"));
     zip.addFile("extra/data/demo/function/b.mcfunction", Buffer.from("say\n"));
@@ -190,7 +190,7 @@ it("collects enabled folder and zip functions and tags in saved order and report
     expect(result.report).toEqual({ functions: 2, omitted: [], nativeLines: { delegated: 0, undelegated: 0 }, diagnostics: [
       {pack: "one", path: "data/demo/advancement/bad.json", reason: "invalid advancement definition"},
       {pack: "one", path: "data/demo/predicate/bad.json", reason: "predicate unsupported", error: "unsupported condition minecraft:weather_check"},
-      {pack: "two.zip", path: "pack.mcmeta", reason: "pack filter unsupported", error: '遮断ルール [{"namespace":"minecraft","path":"recipe/.*"}]'},
+      {pack: "two.zip", path: "pack.mcmeta", reason: "pack filter vanilla advancements", error: 'バニラの進捗: 遮断ルール [{"namespace":"minecraft","path":"^advancements?/.*"}]'},
     ] });
     expect(result.packs.map(p => p.name)).toEqual(["one", "two.zip"]);
     // demo:a starts with a comment; demo:b has its command on the first line (#905).
@@ -324,14 +324,14 @@ it.each([
 it.each([
   { name: "absent", filter: undefined, expected: undefined },
   { name: "empty", filter: { block: [] }, expected: undefined },
-  { name: "nonempty", filter: { block: [{ namespace: "minecraft" }, { path: "advancement/.*" }] },
-    expected: '遮断ルール [{"namespace":"minecraft"},{"path":"advancement/.*"}]' },
+  { name: "nonempty", filter: { block: [{ namespace: "minecraft", path: "^advancements?/.*" }] },
+    expected: 'バニラの進捗: 遮断ルール [{"namespace":"minecraft","path":"^advancements?/.*"}]' },
 ])("reports only nonempty pack filters from directory packs ($name)", ({ filter, expected }) => {
   const world = packWorld([["one", 42, "function", {}]]);
   try {
     writeFileSync(join(world, "datapacks", "one", "pack.mcmeta"), JSON.stringify({ pack: { pack_format: 42 }, filter }));
     expect(collectDatapacks(world).report.diagnostics).toEqual(expected === undefined ? [] : [
-      { pack: "one", path: "pack.mcmeta", reason: "pack filter unsupported", error: expected },
+      { pack: "one", path: "pack.mcmeta", reason: "pack filter vanilla advancements", error: expected },
     ]);
   } finally { rmSync(world, { recursive: true, force: true }); }
 });

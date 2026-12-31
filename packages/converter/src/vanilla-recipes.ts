@@ -9,6 +9,11 @@ export interface VanillaRecipes {
   itemTags: ReadonlyMap<string, readonly string[]>;
 }
 
+export interface VanillaData extends VanillaRecipes {
+  /** The path of every file in `data/minecraft/`. */
+  files: readonly string[];
+}
+
 /** Copies left by setup:converter (grammars) and setup:servers. Neither is committed: the data belongs to Mojang. */
 function serverJars(): string[] {
   const root = join(grammarRoot, "..", "..");
@@ -16,22 +21,24 @@ function serverJars(): string[] {
   return [join(root, "servers", `java-${version}`, "server.jar"), join(grammarRoot, version, "server", "server.jar")];
 }
 
-let loaded: VanillaRecipes | undefined;
+let loaded: VanillaData | undefined;
 
 /** Undefined when no server.jar is installed. */
-export function loadVanillaRecipes(jars = serverJars()): VanillaRecipes | undefined {
+export function loadVanillaRecipes(jars = serverJars()): VanillaData | undefined {
   if (loaded) return loaded;
   const jar = jars.find(existsSync);
   if (!jar) return undefined;
   const inner = new AdmZip(jar).getEntries().find(entry => /^META-INF\/versions\/[^/]+\/[^/]+\.jar$/.test(entry.entryName));
   if (!inner) throw new Error(`no bundled server jar: ${jar}`);
-  const recipes = new Map<string, unknown>(), itemTags = new Map<string, string[]>();
+  const recipes = new Map<string, unknown>(), itemTags = new Map<string, string[]>(), files: string[] = [];
   for (const entry of new AdmZip(inner.getData()).getEntries()) {
+    const file = /^data\/minecraft\/(.+[^/])$/.exec(entry.entryName)?.[1];
+    if (file) files.push(file);
     const match = /^data\/minecraft\/(recipe|tags\/item)\/(.+)\.json$/.exec(entry.entryName);
     if (!match) continue;
     const value = JSON.parse(entry.getData().toString("utf8")) as unknown;
     if (match[1] === "recipe") recipes.set(match[2]!, value);
     else itemTags.set(match[2]!, (value as { values: (string | { id: string })[] }).values.map(one => typeof one === "string" ? one : one.id));
   }
-  return loaded = { recipes, itemTags };
+  return loaded = { recipes, itemTags, files };
 }
