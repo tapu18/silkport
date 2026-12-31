@@ -8,12 +8,12 @@ import { dispensedPotion, watchDispensers } from "./dispensers.ts";
 import { attempt } from "./host-result.ts";
 import { customEffects, givePotionEffects, lingeringPotion as lingering, thrownPotions as thrownTypes } from "./potion-effects.ts";
 import { runtimeEntity } from "./runtime-entity.ts";
+import { versionRules } from "./version-rules.ts";
 
 // Effects of a map's own on potions (#1790). Bedrock throws and drinks the potion with its own type, and the runtime adds the
 // custom effects of the stack. A dispenser shoots without naming the stack, which dispensers.ts finds out (#1805).
 
-let rules: PotionRules = newestPotionRules;
-export const setPotionRules = (of: PotionRules | undefined): void => { rules = of ?? newestPotionRules; };
+const rules = (): PotionRules => versionRules.potionRules ?? newestPotionRules;
 
 interface Thrown { effects: PotionEffect[]; lingers: boolean; last: Vector3; missed: number }
 /** The effects of a summoned potion (#1213). */
@@ -32,7 +32,7 @@ function splash(dimension: Dimension, at: Vector3, effects: readonly PotionEffec
   for (const target of dimension.getEntities({location: at, maxDistance: 20})) {
     if (!affectedByPotions(target)) continue;
     const {position, boundingBox} = runtimeEntity(target, dimension.id);
-    const share = splashShare(rules, [at.x, at.y, at.z], {position, boundingBox: boundingBox!}, target.id === hit?.id);
+    const share = splashShare(rules(), [at.x, at.y, at.z], {position, boundingBox: boundingBox!}, target.id === hit?.id);
     if (!share) continue;
     givePotionEffects(target, effects, share, ticks => {
       const left = sharedDuration(ticks, share);
@@ -51,7 +51,7 @@ function linger(at: Vector3, place: Vector3, effects: readonly PotionEffect[]): 
   // Bedrock puts it in the middle of a block.
   cloud.teleport(place);
   startCloud(cloud, {age: 0, duration: 600, wait: 10, radius: 3, radiusPerTick: -0.005, radiusOnUse: -0.5, durationOnUse: 0, reapply: 20,
-    effects: effects.map(effect => ({...effect, duration: effect.duration === -1 ? -1 : Math.floor(effect.duration * rules.cloudScale)}))});
+    effects: effects.map(effect => ({...effect, duration: effect.duration === -1 ? -1 : Math.floor(effect.duration * rules().cloudScale)}))});
 }
 
 const reported = (what: string, run: () => void): void => {
@@ -71,8 +71,8 @@ function land(projectile: Entity, dimension: Dimension, location: Vector3, sourc
   if (!potion) return;
   thrown.delete(projectile.id);
   reported("thrown potion", () => {
-    if (potion.lingers) linger(location, rules.cloud === "feet" && hit?.()?.location || location, potion.effects);
-    else splash(dimension, rules.impact === "start" ? potion.last : location, potion.effects, hit?.(), source);
+    if (potion.lingers) linger(location, rules().cloud === "feet" && hit?.()?.location || location, potion.effects);
+    else splash(dimension, rules().impact === "start" ? potion.last : location, potion.effects, hit?.(), source);
   });
 }
 
