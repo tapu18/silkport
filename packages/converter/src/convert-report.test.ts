@@ -50,7 +50,7 @@ describe("警告コード", () => {
 
   it("ランタイムが実行できない関数の行は、行ごとの警告として Markdown と JSON に出る (#624)", () => {
     const diagnostics = [
-      { pack: "p", path: "data/p/function/a.mcfunction:2", reason: lineRejectionReasons.executeStep, command: "execute positioned over world_surface run say", error: "unsupported execute step: execute positioned over" },
+      { pack: "p", path: "data/p/function/a.mcfunction:2", reason: lineRejectionReasons.executeStep, command: "execute if stopwatch p:a 0.. run say", error: "unsupported execute step: execute if stopwatch" },
       { pack: "p", path: "data/p/function/a.mcfunction:3", reason: lineRejectionReasons.entityCondition, command: "execute if data entity @s Brain run say", error: "unsupported entity NBT: x" },
       { pack: "p", path: "data/p/function/a.mcfunction:4", reason: lineRejectionReasons.runtimeCommand, command: "scoreboard players reset * obj", error: "unsupported runtime command: scoreboard: unsupported score form" },
     ];

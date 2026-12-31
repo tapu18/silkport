@@ -40,6 +40,7 @@ export const MEASUREMENT_TESTS = [
   "poc/entity-age/entity-age.servers.test.ts",
   "poc/entity-data-fields/entity-data-fields.servers.test.ts",
   "poc/execute-conditions/execute-conditions.servers.test.ts",
+  "poc/heightmaps/java.servers.test.ts",
   "poc/interaction/java.servers.test.ts",
   "poc/low-frequency-commands/bedrock.servers.test.ts",
   "poc/low-frequency-commands/java.servers.test.ts",

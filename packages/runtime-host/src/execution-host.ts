@@ -9,6 +9,7 @@ import { damageEntity } from "./damage.ts";
 import { readExperience, writeExperience } from "./experience.ts";
 import { dimensionOf } from "./dimension.ts";
 import { blockIs } from "./direct-reads.ts";
+import { heightOf } from "./heightmap.ts";
 import { landingOf } from "./landing.ts";
 import { readDisplay, spawnDisplay } from "./display.ts";
 import { readFallingBlock } from "./falling-blocks.ts";
@@ -513,6 +514,10 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     },
     readLanding: (dimension, x, z, highest) => {
       const result = attempt(() => landingOf(dimensionOf(bedrockDimension(dimension)), x, z, highest));
+      return result.ok ? result.value : undefined;
+    },
+    heightmapY: (dimension, x, z, heightmap) => {
+      const result = attempt(() => heightOf(dimensionOf(bedrockDimension(dimension)), x, z, heightmap));
       return result.ok ? result.value : undefined;
     },
     get nativeBlockConditions() { return chainCommands() !== undefined; },
