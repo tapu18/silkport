@@ -20,6 +20,7 @@ import { DirLock } from "../packages/bridge/src/resources.ts";
 import { acquireServerTestLock } from "../packages/bridge/src/server-test-lock.ts";
 import type { PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 import { describeAction, readActions } from "./handoff-actions.ts";
+import { humanColumn, humanMarkdown, summarizeHuman, type HumanSummary } from "./handoff-human.ts";
 import { inputMarkdown } from "./handoff-inputs.ts";
 import { routeMarkdown } from "./handoff-routes.ts";
 import { observe, prepareBedrockDir, UNCLASSIFIED, type Observation } from "./smoke-corpus.ts";
@@ -46,7 +47,11 @@ interface WorldSummary {
   /** The work's operations, and a third run that does them (#1520). Absent when none were given. */
   actions?: PlayerAction[];
   bedrockActions?: Run;
+  /** What the machine alone can tell: nothing stopped, and every operation was done. */
   ok: boolean;
+  /** Which operations a person could not have done the same way, by scene (#1866). */
+  human?: HumanSummary;
+  verdict?: string;
 }
 
 const completed = (b: Run) => b.loaded && b.packStarted && b.loadCompleted && b.observationCompleted
@@ -66,6 +71,16 @@ function actionsPass(actions: PlayerAction[] | undefined, b: Run | undefined): b
 export const passes = (w: Omit<WorldSummary, "ok">): boolean => completed(w.bedrock) && completed(w.bedrockPlayer)
   && w.bedrockPlayer.player?.spawned === true && w.rewrites.every((one) => one.status === "adopted")
   && !w.warnings.byCode[UNCLASSIFIED] && actionsPass(w.actions, w.bedrockActions);
+
+const humanSummary = (w: Pick<WorldSummary, "actions" | "bedrockActions">): HumanSummary | undefined =>
+  w.actions && summarizeHuman(w.actions, w.bedrockActions?.player?.actions ?? []);
+
+/** 判定の文。機械が止まらずに進んでも、人の条件を通らない操作に頼った場面があれば「通過」と書かない（#1866）。 */
+export function verdict(w: Omit<WorldSummary, "human" | "verdict">): string {
+  if (!w.ok) return "要確認";
+  const scenes = humanSummary(w)?.scenes.filter((scene) => scene.unmet).length ?? 0;
+  return scenes ? `機械では進む（人の条件は未確認 ${scenes} 場面）` : "通過";
+}
 
 /** 操作の回が、最初の操作の前に待つ tick。プレイヤーが入り、ワールドが動き出すまで。 */
 const settleTicks = 100;
@@ -210,12 +225,13 @@ async function main(): Promise<number> {
         rewrites: (report.rewrites ?? []).map(({ id, status, reason }) => ({ id, status, ...(reason && { reason }) })), ...(rewritesDir && { rewritesDir }),
         bedrock, bedrockPlayer, ...(steps && { actions: steps }), ...(bedrockActions && { bedrockActions }),
       };
-      const summary: WorldSummary = { ...measured, ok: passes(measured) };
+      const judged = { ...measured, ok: passes(measured) }, human = humanSummary(judged);
+      const summary: WorldSummary = { ...judged, ...(human && { human }), verdict: verdict(judged) };
       worlds.push(summary);
       for (const [label, b] of [["プレイヤーなし", bedrock], ["プレイヤーあり", bedrockPlayer]] as const) {
         console.log(`${name}（${label}）: BDS 起動 ${b.loaded}、パック ${b.packStarted}、load ${b.loadCompleted}、${b.ticks ?? "—"} tick、開始した関数 ${started(b)}、runTick 中央値 ${b.stats?.runTick.median ?? "—"} ms、失敗行 load ${b.failedLineCount.load}・tick ${b.failedLineCount.tick}`);
       }
-      console.log(`${name}: 操作 ${actionSummary(summary)}`);
+      console.log(`${name}: 操作 ${actionSummary(summary)}、判定 ${summary.verdict}`);
       console.log(`${name}: 右クリック ${clickSummary(bedrockPlayer)}、書き直し ${summary.rewrites.map((r) => `${r.id}=${r.status}`).join(" ") || "なし"}`);
     }
 
@@ -283,7 +299,7 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
     "| --- | ---: | ---: | ---: | ---: | --- | --- | --- |",
   ];
   for (const w of result.worlds) {
-    rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${rewriteSummary(w)} | ${actionSummary(w)} | ${w.ok ? "通過" : "要確認"}${lacksRewrites(w) ? "（書き直しなし）" : ""} |`);
+    rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${rewriteSummary(w)} | ${actionSummary(w)} | ${verdict(w)}${lacksRewrites(w) ? "（書き直しなし）" : ""} |`);
   }
   rows.push("", "## BDS の観測", "",
     "開始した関数は、観測の終わりまでに 1 回でも実行を始めた関数の数 / 同梱した関数の数。runTick は観測した tick ごとの所要時間（ms、1 ms 単位）。分岐は 1 回の実行の最大で、tick の上限と並べる。",
@@ -308,18 +324,18 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
     rows.push("", "## 操作", "",
       `手順があるワールドを新しく起動し、load 後 ${Math.min(result.ticks, settleTicks)} tick から順に行った結果。各行は、操作の始めから、操作の後に見ていた tick の終わりまで。止まったら、その先は行わない。`,
       "関数と失敗行は、それまでに一度も始まって（失敗して）いなかったものの数。", "",
-      "| ワールド | # | 操作 | 実行 | ランタイムの停止 | runTick 最大（ms）/ tick 数 | 50 ms 超の tick | 時間予算の超過 | 新しく始まった関数 | 新しい失敗行 |",
-      "| --- | ---: | --- | --- | --- | ---: | ---: | ---: | ---: | --- |");
+      "| ワールド | # | 操作 | 実行 | ランタイムの停止 | runTick 最大（ms）/ tick 数 | 50 ms 超の tick | 時間予算の超過 | 新しく始まった関数 | 新しい失敗行 | 人の条件 |",
+      "| --- | ---: | --- | --- | --- | ---: | ---: | ---: | ---: | --- | --- |");
     const cell = (text: string) => text.replaceAll("|", "\\|");
     for (const w of operated) for (const [i, action] of w.actions!.entries()) {
-      const one = w.bedrockActions?.player?.actions?.[i];
+      const results = w.bedrockActions?.player?.actions ?? [], one = results[i];
       const failed = Object.entries(one?.failedLines ?? {}).map(([kind, n]) => `${kind} ${n}`).join("、") || "0";
       rows.push(`| ${w.file} | ${i + 1} | ${cell(describeAction(action))} | ${one ? one.skipped ? "省いた" : one.done ? "○" : `×（${cell(one.error ?? "")}）` : "未実行"} | `
-        + (one ? `${one.stopped ? "止まった" : "なし"} | ${ms(one.runTick.max)} / ${one.runTick.ticks} | ${one.runTick.over50} | ${one.slowTicks} | ${one.started} | ${failed} |` : "— | — | — | — | — | — |"));
+        + (one ? `${one.stopped ? "止まった" : "なし"} | ${ms(one.runTick.max)} / ${one.runTick.ticks} | ${one.runTick.over50} | ${one.slowTicks} | ${one.started} | ${failed} | ${humanColumn(w.actions!, results, i)} |` : "— | — | — | — | — | — | — |"));
     }
   }
   const performed = operated.map((w) => ({ file: w.file, actions: w.actions!, results: w.bedrockActions?.player?.actions ?? [] }));
-  rows.push(...inputMarkdown(performed), ...routeMarkdown(performed));
+  rows.push(...humanMarkdown(performed), ...inputMarkdown(performed), ...routeMarkdown(performed));
   rows.push("", "SHA-256 は `SHA256SUMS`、警告コード別の件数、関数ごとの失敗行、持ち物の一覧、右クリックの各回は `handoff.json`、変換の詳細は各 `<ワールド>.mcworld.report.md`。", "");
   return rows.join("\n");
 }
