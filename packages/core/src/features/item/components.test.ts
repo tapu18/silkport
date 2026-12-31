@@ -28,6 +28,20 @@ it("maps components that Bedrock has without a warning", () => {
   expect(spec("stone[custom_name='B',item_name='A']")).toMatchObject({stack: {name: "B"}});
 });
 
+it("keeps the number of a map for conditions, and warns that only frames show it (#1849)", () => {
+  const warning = "アイテムの見た目: minecraft:map_id の地図の絵は、コマンドで額縁に入れた地図だけに出る。ほかでは番号も絵もない地図に変わる";
+  const result = spec("filled_map[map_id=3]");
+  if (typeof result === "string") throw Error(result);
+  expect(result).toMatchObject({stack: {compared: parseSnbt("{'minecraft:map_id':3}")}, warnings: [warning]});
+  // The `map` of Java 1.20.4 and earlier is custom data.
+  expect(spec("filled_map[custom_data={map:3}]")).toMatchObject({warnings: [warning]});
+  expect(spec("filled_map")).toMatchObject({warnings: []});
+  expect(spec("stone[map_id=3]")).toBe("アイテムのコンポーネント minecraft:map_id をこの値で再現できない");
+  const losses: Losses = {looks: [], effects: [], framed: true};
+  componentStackSpec("minecraft:filled_map", parseSnbt("{'minecraft:map_id':3}") as NbtCompound, false, () => undefined, losses);
+  expect(losses.looks).toEqual([]);
+});
+
 it("rejects block predicates that Bedrock cannot list", () => {
   for (const value of ["{}", "{blocks:'#logs'}", "{blocks:'stone',state:{a:'b'}}", "{blocks:'demo:unknown'}", "[{blocks:'stone'},{}]"]) {
     expect(spec(`stone[can_break=${value}]`)).toBe("アイテムのコンポーネント minecraft:can_break をこの値で再現できない");

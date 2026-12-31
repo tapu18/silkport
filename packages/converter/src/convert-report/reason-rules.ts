@@ -13,7 +13,7 @@ const EQUIPMENT_TARGET_MESSAGE = "equipment（旧版の HandItems・ArmorItems �
 const EQUIPMENT_TARGET_REMEDY = "JSON レポートの詳細で読める対象を確認する。対象がプレイヤーなら、Java 側でセレクタに type=player を付けるか @a・@p で選ぶ。モブが対象なら、手持ちの成分を読む代わりにタグやスコアで状態を記録する。HandItems[0].Count のように番号で読む行は、HandItems[{id:\"…\"}].Count のようにアイテムの種類で絞る";
 /** itemWriteWarnings の文（#1353、#1417） */
 const FRAME_ITEM_TYPE = /^Item: an item frame can show only the item types /;
-const FRAME_ITEM_TYPE_MESSAGE = "額縁かもしれない対象へ、アイテムをほかの場所から写している。BE の額縁に入れられるのは、コマンドとデータパックに ID が出てくる種類のアイテムだけで、ほかの種類を額縁へ写すと命令は失敗し、額縁は変わらない";
+const FRAME_ITEM_TYPE_MESSAGE = "額縁かもしれない対象へ、アイテムをほかの場所から写している。BE の額縁に入れられるのは、コマンドとデータパックに ID が出てくる種類のアイテムだけで、ほかの種類を額縁へ写すと命令は失敗し、額縁は変わらない。写した地図は、番号がコマンド・データパック・保存済みの額縁のどれかに出てこなければ、番号も絵もない地図に変わる";
 const FRAME_ITEM_TYPE_REMEDY = "写す種類の ID がコマンドかデータパックのどこかに書かれていれば不要。プレイヤーが持ち込む種類などを額縁へ写す場合は、その種類を Item set value で書く行を Java 側に加える";
 const ITEM_WRITE = /^Item: a new dropped item takes the place of the old one/;
 const ITEM_WRITE_MESSAGE = "落下アイテムの中身の書き換えは、同じ位置に新しい個体を出して置き換える。位置・速度・タグ・スコア・UUID・PickupDelay・Age などは引き継ぐが、BE 固有の拾得遅延は最初からになり、乗せている・乗っているエンティティとの関係と、ランタイムが数える前からあったアイテムの経過時間は引き継がない";

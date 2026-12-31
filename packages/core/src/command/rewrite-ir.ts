@@ -48,6 +48,8 @@ export interface RewriteIRContext {
   recipes?: RecipeTable;
   /** Resolves pack resources during world conversion. */
   placeTemplate?: (request: PlaceTemplate) => {command: string} | {reason: string};
+  /** The numbers of the maps that the world has data for (#1849). Without it, nothing tells which maps are lost. */
+  savedMaps?: ReadonlySet<number>;
   /** The block tags of the world, for `fill … replace #<tag>` (#1422). */
   blockTags?: BlockTagSource;
   /** Conversion and runtime share options; the IR engine never parses source text. */
