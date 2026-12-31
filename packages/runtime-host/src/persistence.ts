@@ -1,4 +1,4 @@
-import { bossbarNbt, deserializeStorage, readBossbarNbt, serializeStorage, RuntimeState, eventCriterion, type ExecutionHost } from "@je2be/core/host";
+import { bossbarNbt, deserializeStorage, readBossbarNbt, serializeStorage, storablePart, RuntimeState, eventCriterion, type ExecutionHost, type NbtCompound } from "@je2be/core/host";
 
 /** Minimal synchronous dynamic-property interface, also usable by a Node fake. */
 export interface Properties {
@@ -100,12 +100,18 @@ function unitNames(state: RuntimeState): Unit[] {
   result.push({name: `schedule:${scheduleId}`, kind: "schedule", id: scheduleId});
   return result.sort((a, b) => a.name.localeCompare(b.name));
 }
-function serializeUnit(state: RuntimeState, {kind, id}: Unit): string {
+/** One value that cannot be saved is left out, so that it does not stop the commit of everything else (#1951). */
+function serializeNbt(value: NbtCompound, name: string, warn: (message: string) => void): string {
+  try { return serializeStorage(value); } catch {
+    return serializeStorage(storablePart(value, path => warn(`[je2be] STORE_FAILED ${name} ${path}: this value cannot be saved, and is gone after a restart`)));
+  }
+}
+function serializeUnit(state: RuntimeState, {name, kind, id}: Unit, warn: (message: string) => void): string {
   if (kind === "score") return JSON.stringify({scores: [...state.scores.objectives.get(id)!].sort(([a], [b]) => a.localeCompare(b)), displayName: state.scores.displayNames.get(id) ?? id,
     slots: [...state.scores.displaySlots].filter(([, objective]) => objective === id).map(([slot]) => slot).sort(),
     playerNames: [...state.scores.playerNames.get(id) ?? []].sort(([a], [b]) => a.localeCompare(b))});
-  if (kind === "storage") return serializeStorage(state.storage.values.get(id)!);
-  if (kind === "bossbar") return serializeStorage(bossbarNbt(state.bossbars.get(id)!));
+  if (kind === "storage") return serializeNbt(state.storage.values.get(id)!, name, warn);
+  if (kind === "bossbar") return serializeNbt(bossbarNbt(state.bossbars.get(id)!), name, warn);
   if (kind === "advancement") return JSON.stringify([...state.advancements.progress.get(id)!].sort(([a], [b]) => a.localeCompare(b)).map(([advancement, criteria]) =>
     [advancement, [...criteria].sort()]));
   return JSON.stringify(state.schedule.snapshot());
@@ -177,8 +183,9 @@ const timed = <T>(profile: CommitProfile | undefined, field: "readMs" | "seriali
  * Objectives, players' advancements and boss bars without a change mark (takeChanged) and storage IDs neither touched
  * (StorageState.takeTouched) nor replaced are reused from the last commit without serializing them or reading the
  * stored chunks back. When only the logical tick moved, only the clock property is written (#877).
+ * `warn` hears of each value that cannot be saved, again whenever its unit is serialized.
  */
-export function commitState(properties: Properties, state: RuntimeState, profile?: CommitProfile): void {
+export function commitState(properties: Properties, state: RuntimeState, profile?: CommitProfile, warn: (message: string) => void = message => console.warn(message)): void {
   const cache = caches.get(state);
   caches.delete(state);
   const changedScores = state.scores.takeChanged(), touchedStorage = state.storage.takeTouched(), changedPlayers = state.advancements.takeChanged(), changedBars = state.bossbars.takeChanged();
@@ -213,7 +220,7 @@ export function commitState(properties: Properties, state: RuntimeState, profile
         unit.kind === "storage" && !touchedStorage.has(unit.id) && kept.storage === storage)) {
         entries.push(prior); units.set(unit.name, kept); continue;
       }
-      const data = timed(profile, "serializeMs", () => serializeUnit(state, unit));
+      const data = timed(profile, "serializeMs", () => serializeUnit(state, unit, warn));
       if (profile) profile.serialized++;
       if (unit.kind === "schedule" && prior) {
         const stored = kept?.data ?? timed(profile, "readMs", () => payload(properties, prior));
