@@ -1,5 +1,6 @@
 import { assessEntityNbt } from "@je2be/core";
 import type { LecternStructures } from "./lectern-structures.ts";
+import { heldMobChain, movesHeldMob, movedHeldMob, worldHoldsMobs } from "./held-moves.ts";
 import { losesStandPitch, lostStandPitch, standPitchChain } from "./stand-turns.ts";
 import { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
 import { signTextsInChunk } from "./sign-texts.ts";
@@ -104,7 +105,8 @@ function rewriteContext(tree: CommandTreeNode, options: ParseOptions, mappings: 
   return { parser: new CommandParser(tree, options), ...(options.version && { sourceVersion: options.version }), mappings, blockDefaults: loadBlockDefaults(blocksJson) };
 }
 
-function worldRewriteContext(res: RewriteResources, dataVersion: number | undefined, mappings?: MappingLookup): { ctx: RewriteContext; version: string; textFormat: TextFormat } | undefined {
+/** ワールドの版の文法で命令を読む文脈。その版の文法がなければ undefined */
+export function worldRewriteContext(res: RewriteResources, dataVersion: number | undefined, mappings?: MappingLookup): { ctx: RewriteContext; version: string; textFormat: TextFormat } | undefined {
   const { overrides } = res;
   if (overrides?.commandsJson) {
     const grammar = overriddenGrammarVersion(loadJavaGrammars(), dataVersion, overrides.commandsJson);
@@ -503,6 +505,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   const rewritten = new Map<string, RewriteResult>();
   const successRead = successReadBlocks(blocks, comparators), compared = successReadBlocks([], comparators);
   const standTurns = new Map<string, NonNullable<ReturnType<typeof losesStandPitch>>>();
+  /** Sources that may move a mob which the runtime keeps in place (#1306). */
+  const heldMoves = new Set<string>();
   for (const block of blocks) {
     if (!block.command.trim()) continue;
     const source = block.command;
@@ -520,6 +524,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       if (shown) entry.effectOnly = shown;
       const turns = ir && losesStandPitch(ir);
       if (turns) standTurns.set(source, turns);
+      if (ir && movesHeldMob(ir)) heldMoves.add(source);
       const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
       if (normalized?.ok) {
         for (const message of prepareClickText(normalized.ir, ctx)) entry.issues.push({severity: "warning", message});
@@ -549,6 +554,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     });
     return [...commands, ...signs];
   }, savedEntities) : [];
+  if (heldMoves.size && !worldHoldsMobs(functions, blocks.map(({command}) => command), savedEntities)) heldMoves.clear();
   const groups = groupCommandChains(blocks);
   /** Groups that compiled to runtime chains, with the block that needed the runtime (absent when pulled in). */
   const compiled: Compiled = new Map();
@@ -596,7 +602,12 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     const tilt = members.some(block => compared.has(key(block.dimension, block.pos))) ? undefined : kept.find(block => standTurns.get(block.command) === "always");
     const runsTilt = tilt && compileJoined(index, joined).whole;
     if (!runsTilt && reports) for (const block of kept) results.get(key(block.dimension, block.pos))!.entry.issues.push({severity: "warning", message: lostStandPitch});
-    const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : runsTilt ? tilt : undefined);
+    // The runtime would put a mob with `NoAI` back where it was (#1306).
+    const nudges = !unsupported && !runsPulse && !runsTurn && !runsTilt && !group.reason && heldMoves.size ? members.filter(block => heldMoves.has(block.command)) : [];
+    const nudge = members.some(block => compared.has(key(block.dimension, block.pos))) ? undefined : nudges[0];
+    const runsNudge = nudge && compileJoined(index, joined).whole;
+    if (!runsNudge && reports) for (const block of nudges) results.get(key(block.dimension, block.pos))!.entry.issues.push({severity: "warning", message: movedHeldMob});
+    const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : runsTilt ? tilt : runsNudge ? nudge : undefined);
     if (group.reason) {
       chains.push({ ...site, status: "unsupported", reason: group.reason });
     } else if (!needsRuntime) {
@@ -618,7 +629,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       compiled.set(index, { chain: result.chain, at });
       if (result.deferred) deferredSeeds.push(index);
       chains.push({ ...site, status: "runtime", launcherId: `${chainLaunchPrefix}${index}`, ...(result.deferred ? { deferred: true as const } : {}),
-        reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : runsTilt ? standPitchChain : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
+        reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : runsTilt ? standPitchChain : runsNudge ? heldMobChain : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
         at, ...(result.skipped.length ? { skipped: result.skipped } : {}), ...(result.unresolved.length ? { unresolved: result.unresolved } : {}) });
     }
   }

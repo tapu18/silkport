@@ -1,8 +1,10 @@
-import { world, type Entity } from "@minecraft/server";
-import { canStopType, javaEntityType, nbt } from "@je2be/core/host";
-import type { FieldRead } from "./entity-state.ts";
+import { system, world, type Entity, type Vector3 } from "@minecraft/server";
+import { canStopType, isHeldType, javaEntityType, nbt } from "@je2be/core/host";
+import { hurtByCommand } from "./damage.ts";
+import { hasGivenOwner, type FieldRead } from "./entity-state.ts";
 
-// Java's `NoAI`, by setting the movement to 0 (#1179, #1295, docs/findings/04-Script-API/1295-noai-movement.md).
+// Java's `NoAI`, by setting the movement to 0 (#1179, #1295, docs/findings/04-Script-API/1295-noai-movement.md). Types that
+// move without it are also put back every tick (#1306, docs/findings/04-Script-API/1306-noai-held-mobs.md).
 
 /** Whether the runtime reproduces `NoAI` on the entity (core features/entity/no-ai.ts). */
 export const canStop = (entity: Entity): boolean => canStopType(javaEntityType(entity.typeId));
@@ -13,11 +15,25 @@ export const canStop = (entity: Entity): boolean => canStopType(javaEntityType(e
  * spawn). attributes.ts applies a changed `movement_speed` on top.
  */
 const stoppedProperty = "je2be:no_ai_movement";
+/** Where a held mob belongs, for the time that it is not loaded: Bedrock can save it a step away from there. */
+const placeProperty = "je2be:no_ai_place";
+/** A mob that is farther from its place than its own step was moved by something the runtime did not see. */
+const STEP = 1;
 
 export const isStopped = (entity: Entity) => entity.getDynamicProperty(stoppedProperty) !== undefined;
 
 /** The stopped entities this session has seen, to keep their movement at 0. */
 const stopped = new Set<string>();
+/** Of those, the ones that are put back every tick, and where. A mob that rides has no place of its own. */
+const places = new Map<string, Vector3 | undefined>();
+
+const same = (a: Vector3, b: Vector3) => a.x === b.x && a.y === b.y && a.z === b.z;
+const apart = (a: Vector3, b: Vector3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
+function settle(entity: Entity, place: Vector3 | undefined): void {
+  places.set(entity.id, place);
+  entity.setDynamicProperty(placeProperty, place);
+}
 
 /** Java saves the flag only while it is set. */
 export const readNoAi = (entity: Entity): FieldRead => isStopped(entity) ? {value: nbt.byte(1)} : {};
@@ -33,7 +49,11 @@ export function writeNoAi(entity: Entity, noAi: boolean): void {
   if (noAi) {
     stopped.add(entity.id);
     entity.clearVelocity();
-  } else stopped.delete(entity.id);
+    if (isHeldType(javaEntityType(entity.typeId))) settle(entity, entity.location);
+  } else {
+    stopped.delete(entity.id);
+    if (places.delete(entity.id)) entity.setDynamicProperty(placeProperty, undefined);
+  }
 }
 
 /** Bedrock sets the movement back to its default when an effect begins or ends, and the mob walks again (#1295). */
@@ -42,15 +62,93 @@ function hold(entity: Entity): void {
   if (movement && movement.currentValue !== 0) movement.setCurrentValue(0);
 }
 
+/**
+ * Put a held mob back. The teleport is needed even if it has not moved: it is what keeps slimes and rabbits from jumping.
+ * It leaves the rotation alone (#1954). A place that Bedrock refuses must not stop the others.
+ */
+function putBack(entity: Entity, place: Vector3 | undefined): void {
+  if (entity.getComponent("minecraft:riding")) { if (place) settle(entity, undefined); return; }
+  const at = entity.location;
+  // A shulker goes farther by itself when it is hurt.
+  if (!place || apart(at, place) > STEP && entity.typeId !== "minecraft:shulker") settle(entity, place = at);
+  entity.tryTeleport(place);
+}
+
+/** Before a command that can move entities: what to do after it, so that a held mob stays where the command put it. */
+export function watchPlaces(): (() => void) | undefined {
+  if (!places.size) return;
+  const before = [...places.keys()].flatMap(id => {
+    const entity = world.getEntity(id);
+    return entity?.isValid ? [{entity, at: entity.location, dimension: entity.dimension.id}] : [];
+  });
+  return () => {
+    for (const {entity, at, dimension} of before) {
+      if (entity.isValid && places.has(entity.id) && (!same(entity.location, at) || entity.dimension.id !== dimension)) settle(entity, entity.location);
+    }
+  };
+}
+/** Whether a Bedrock command can move an entity. */
+export const movesEntities = (command: string): boolean => /(?:^|\brun )(?:tp|teleport|spreadplayers|ride|function) /.test(command);
+
+/** The runtime has moved the entity. */
+export function notePlace(entity: Entity): void {
+  if (places.has(entity.id)) settle(entity, entity.location);
+}
+
+/** The effect of the potion that a wandering trader drinks at night, which lasts 3 minutes. */
+const isNightDrink = (type: string, duration: number) => /^(?:minecraft:)?invisibility$/i.test(type) && duration === 3600;
+
+/** What a stopped mob does without moving. Commands can still make it the source of damage or the owner of a projectile. */
+function trackDeeds(): void {
+  world.beforeEvents.entityHurt.subscribe(event => {
+    if (!stopped.size) return;
+    const {damagingEntity, damagingProjectile, cause} = event.damageSource;
+    if (!damagingEntity || !stopped.has(damagingEntity.id) || cause === "thorns" || hurtByCommand(event.hurtEntity)) return;
+    if (!(damagingProjectile?.isValid && hasGivenOwner(damagingProjectile))) event.cancel = true;
+  });
+  world.afterEvents.entitySpawn.subscribe(({entity, cause}) => {
+    if (!stopped.size || !entity.isValid) return;
+    if (entity.typeId === "minecraft:vex") {
+      // Only an evoker's spell creates one by an event. It does not say whose.
+      if (cause !== "Event") return;
+      const [evoker] = entity.dimension.getEntities({type: "minecraft:evocation_illager", location: entity.location, maxDistance: 16, closest: 1});
+      if (evoker && stopped.has(evoker.id)) entity.remove();
+      return;
+    }
+    const owner = entity.getComponent("minecraft:projectile")?.owner;
+    if (owner && stopped.has(owner.id) && !hasGivenOwner(entity)) entity.remove();
+  });
+  world.beforeEvents.effectAdd.subscribe(event => {
+    const {entity, effectType, duration} = event;
+    if (stopped.size && entity.typeId === "minecraft:wandering_trader" && stopped.has(entity.id) && isNightDrink(effectType, duration)) event.cancel = true;
+  });
+}
+
 export function trackStopped(): void {
-  const note = (entity: Entity) => { if (entity.isValid && isStopped(entity)) stopped.add(entity.id); };
+  const note = (entity: Entity) => {
+    if (!entity.isValid || !isStopped(entity)) return;
+    stopped.add(entity.id);
+    if (!isHeldType(javaEntityType(entity.typeId)) || places.has(entity.id)) return;
+    const place = entity.getDynamicProperty(placeProperty), at = entity.location;
+    // A copy of the mob, as in a structure, has the place of the first.
+    if (typeof place === "object" && apart(place, at) <= STEP) places.set(entity.id, place);
+    else settle(entity, at);
+  };
   world.afterEvents.entityLoad.subscribe(({entity}) => note(entity));
   const noteLoaded = () => {
     for (const id of ["overworld", "nether", "the_end"]) for (const entity of world.getDimension(id).getEntities()) note(entity);
   };
   world.afterEvents.worldLoad.subscribe(noteLoaded);
-  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { stopped.delete(removedEntityId); });
+  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { stopped.delete(removedEntityId); places.delete(removedEntityId); });
   world.afterEvents.effectAdd.subscribe(({entity}) => { if (stopped.has(entity.id) && entity.isValid) hold(entity); });
+  trackDeeds();
+  // Registered before the runtime tick, so that commands see the mobs in their places.
+  system.runInterval(() => {
+    for (const [id, place] of places) {
+      const entity = world.getEntity(id);
+      if (entity?.isValid) putBack(entity, place);
+    }
+  }, 1);
 }
 
 /** Run every tick. An entity in an unloaded chunk stays listed until it is removed. */

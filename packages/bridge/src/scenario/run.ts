@@ -34,6 +34,9 @@ const chunkerJar = (): string => {
   return join(paths.servers, "tools", `chunker-cli-${servers.chunker.version}.jar`);
 };
 
+/** 変換する前に、保存した Java ワールドを書き直す処理。取り込む BE 側の実装を返す */
+export type WorldRewriter = (world: string, version?: ScenarioJavaVersion) => BedrockRewrite[];
+
 /** 保存したワールドを、Tier3 の BE 側の実装を取り込んだときと同じ形に書き直す（#1152） */
 function applyBedrockRewrite(s: Scenario, world: string, version?: ScenarioJavaVersion): BedrockRewrite[] {
   if (!s.bedrockRewrite) return [];
@@ -53,7 +56,7 @@ function applyBedrockRewrite(s: Scenario, world: string, version?: ScenarioJavaV
  * Java で setup と actions まで行ったワールドを保存し、変換器に通す。変換後の BE ワールドのディレクトリを返す。
  * 呼び出し側で work を消すこと
  */
-export async function buildConvertedWorld(s: Scenario, log: string[]): Promise<{ work: string; world: string; report: ConvertReport }> {
+export async function buildConvertedWorld(s: Scenario, log: string[], rewriteWorld: WorldRewriter = (world, version) => applyBedrockRewrite(s, world, version)): Promise<{ work: string; world: string; report: ConvertReport }> {
   const version = await scenarioJavaVersion(s.java);
   if (s.datapack && !version) {
     const grammar = javaGrammarSources().find((source) => source.version === fixedJavaVersion());
@@ -73,7 +76,7 @@ export async function buildConvertedWorld(s: Scenario, log: string[]): Promise<{
       await java.stop();
     }
     cpSync(java.worldDirectory, join(work, "java"), { recursive: true });
-    const bedrockRewrites = applyBedrockRewrite(s, join(work, "java"), version);
+    const bedrockRewrites = rewriteWorld(join(work, "java"), version);
     const world = join(work, "bedrock");
     const rewrite = await rewriteResources();
     const report = convertWorld(join(work, "java"), world, { java: paths.java, chunkerJar: chunkerJar(), rewrite, bedrockRewrites });
@@ -113,11 +116,11 @@ function buildStructurePack(actions: Action[]): { dir: string; loads: Map<Action
   return { dir: createDataPack(structures), loads };
 }
 
-export async function runBedrock(s: Scenario, mapBlock?: BedrockBlockMapper): Promise<{ state: NormalizedState; log: string[] }> {
+export async function runBedrock(s: Scenario, mapBlock?: BedrockBlockMapper, rewriteWorld?: WorldRewriter): Promise<{ state: NormalizedState; log: string[] }> {
   const log: string[] = [];
   if (s.bedrockPending) throw new ScenarioError(`${s.id}: BE は未実行 — ${s.bedrockPending}`);
   if (s.play && s.bedrock) throw new ScenarioError(`${s.id}: play（変換を通す）と bedrock は併用できない`);
-  const converted = s.play ? await buildConvertedWorld(s, log) : undefined;
+  const converted = s.play ? await buildConvertedWorld(s, log, rewriteWorld) : undefined;
   if (converted && s.chainRoute) {
     const chains = converted.report.commands?.chains ?? [];
     const other = chains.filter((chain) => chain.status !== s.chainRoute);

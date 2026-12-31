@@ -19,6 +19,7 @@ export { commandBlockWrite, comparatorsInChunk, detectChainHazards, stateAccesse
 export * from "./evaluation.ts";
 export * from "./static-coverage.ts";
 export { MIN_ENGINE_VERSION, SCRIPT_UI_VERSION } from "./bedrock-target.ts";
+export { collectRewriteContext, type ContextTarget, type RewriteContextReport } from "./rewrite-context.ts";
 export { convertOutput } from "./convert-output.ts";
 export { classifyReason, collectWarnings, describeDetail, MARKDOWN_ROWS_PER_CODE, renderMarkdownReport, reportCodes, statesReason, WARNING_AREAS, type ReportCode, type ReportWarning, type WarningArea } from "./convert-report.ts";
 
@@ -43,4 +44,5 @@ export { executorDiagnostics, type FunctionSites } from "./executor-lines.ts";
 export { compileRuntimeChain } from "./command-chains.ts";
 export { compileBedrockRewrite, type BedrockRewrite } from "./bedrock-rewrites.ts";
 export { writeBlockCommands } from "./tier3-rewrites.ts";
+export { readTier3Item, readTier3Original, readTier3Rewrite, readTier3Target, writeTier3Item, type Tier3Chain, type Tier3Original, type Tier3Rewrite, type Tier3WorldRefs } from "./tier3-bodies.ts";
 export { commandMappings } from "./chunker-block-mappings.ts";

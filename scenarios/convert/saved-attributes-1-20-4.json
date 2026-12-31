@@ -1,0 +1,205 @@
+{
+  "description": "Java 1.20.4 の Attributes（Name・Base・Modifiers、UUID、数の Operation）を、保存された個体と関数の summon の両方で読む。Health を省いた召喚は、最大体力でなく種類の既定の体力で現れる（#1206）",
+  "java": {
+    "version": "1.20.4"
+  },
+  "setup": [
+    "time set midnight",
+    "scoreboard objectives add r dummy",
+    "summon cow 4.5 -60 4.5 {Tags:[\"s_raised\"],NoAI:1b,PersistenceRequired:1b,Attributes:[{Name:\"generic.max_health\",Base:40d}]}",
+    "summon cow 8.5 -60 4.5 {Tags:[\"s_healed\"],NoAI:1b,PersistenceRequired:1b,Health:33f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:40d}]}",
+    "summon cow 12.5 -60 4.5 {Tags:[\"s_mods\"],NoAI:1b,PersistenceRequired:1b,Health:30f,Attributes:[{Name:\"generic.max_health\",Base:10d,Modifiers:[{UUID:[I;1,2,3,4],Name:\"a\",Amount:2d,Operation:0},{UUID:[I;1,2,3,5],Name:\"b\",Amount:0.5d,Operation:1},{UUID:[I;1,2,3,6],Name:\"c\",Amount:1d,Operation:2}]}]}",
+    "summon cow 16.5 -60 4.5 {Tags:[\"s_newform\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"generic.max_health\",base:40d}]}",
+    "summon cow 20.5 -60 4.5 {Tags:[\"s_noprefix\"],NoAI:1b,PersistenceRequired:1b,Attributes:[{Name:\"max_health\",Base:40d}]}",
+    "summon zombie 24.5 -60 4.5 {Tags:[\"s_slow\"],NoAI:1b,PersistenceRequired:1b,Attributes:[{Name:\"generic.movement_speed\",Base:0.1d},{Name:\"generic.armor\",Base:20d}]}"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:old/summon": [
+        "summon cow 4.5 -60 10.5 {Tags:[\"c_raised\"],NoAI:1b,PersistenceRequired:1b,Attributes:[{Name:\"generic.max_health\",Base:40d}]}",
+        "summon cow 8.5 -60 10.5 {Tags:[\"c_healed\"],NoAI:1b,PersistenceRequired:1b,Health:33f,Attributes:[{Name:\"minecraft:generic.max_health\",Base:40d}]}",
+        "summon cow 12.5 -60 10.5 {Tags:[\"c_mods\"],NoAI:1b,PersistenceRequired:1b,Health:30f,Attributes:[{Name:\"generic.max_health\",Base:10d,Modifiers:[{UUID:[I;1,2,3,4],Name:\"a\",Amount:2d,Operation:0},{UUID:[I;1,2,3,5],Name:\"b\",Amount:0.5d,Operation:1},{UUID:[I;1,2,3,6],Name:\"c\",Amount:1d,Operation:2}]}]}",
+        "summon cow 16.5 -60 10.5 {Tags:[\"c_newform\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"generic.max_health\",base:40d}]}",
+        "summon cow 20.5 -60 10.5 {Tags:[\"c_noprefix\"],NoAI:1b,PersistenceRequired:1b,Attributes:[{Name:\"max_health\",Base:40d}]}",
+        "summon zombie 24.5 -60 10.5 {Tags:[\"c_slow\"],NoAI:1b,PersistenceRequired:1b,Attributes:[{Name:\"generic.movement_speed\",Base:0.1d},{Name:\"generic.armor\",Base:20d}]}",
+        "scoreboard players set #c_raised_max_health_get r -99",
+        "execute store result score #c_raised_max_health_get r run attribute @e[tag=c_raised,limit=1] generic.max_health get 10",
+        "scoreboard players set #c_raised_max_health_base r -99",
+        "execute store result score #c_raised_max_health_base r run attribute @e[tag=c_raised,limit=1] generic.max_health base get 10",
+        "scoreboard players set #c_raised_health_new r -99",
+        "execute store result score #c_raised_health_new r run data get entity @e[tag=c_raised,limit=1] Health 10",
+        "scoreboard players set #c_healed_max_health_get r -99",
+        "execute store result score #c_healed_max_health_get r run attribute @e[tag=c_healed,limit=1] generic.max_health get 10",
+        "scoreboard players set #c_healed_max_health_base r -99",
+        "execute store result score #c_healed_max_health_base r run attribute @e[tag=c_healed,limit=1] generic.max_health base get 10",
+        "scoreboard players set #c_healed_health_new r -99",
+        "execute store result score #c_healed_health_new r run data get entity @e[tag=c_healed,limit=1] Health 10",
+        "scoreboard players set #c_mods_max_health_get r -99",
+        "execute store result score #c_mods_max_health_get r run attribute @e[tag=c_mods,limit=1] generic.max_health get 10",
+        "scoreboard players set #c_mods_max_health_base r -99",
+        "execute store result score #c_mods_max_health_base r run attribute @e[tag=c_mods,limit=1] generic.max_health base get 10",
+        "scoreboard players set #c_mods_health_new r -99",
+        "execute store result score #c_mods_health_new r run data get entity @e[tag=c_mods,limit=1] Health 10",
+        "scoreboard players set #c_newform_max_health_get r -99",
+        "execute store result score #c_newform_max_health_get r run attribute @e[tag=c_newform,limit=1] generic.max_health get 10",
+        "scoreboard players set #c_newform_max_health_base r -99",
+        "execute store result score #c_newform_max_health_base r run attribute @e[tag=c_newform,limit=1] generic.max_health base get 10",
+        "scoreboard players set #c_newform_health_new r -99",
+        "execute store result score #c_newform_health_new r run data get entity @e[tag=c_newform,limit=1] Health 10",
+        "scoreboard players set #c_noprefix_max_health_get r -99",
+        "execute store result score #c_noprefix_max_health_get r run attribute @e[tag=c_noprefix,limit=1] generic.max_health get 10",
+        "scoreboard players set #c_noprefix_max_health_base r -99",
+        "execute store result score #c_noprefix_max_health_base r run attribute @e[tag=c_noprefix,limit=1] generic.max_health base get 10",
+        "scoreboard players set #c_noprefix_health_new r -99",
+        "execute store result score #c_noprefix_health_new r run data get entity @e[tag=c_noprefix,limit=1] Health 10",
+        "scoreboard players set #c_slow_max_health_get r -99",
+        "execute store result score #c_slow_max_health_get r run attribute @e[tag=c_slow,limit=1] generic.max_health get 10",
+        "scoreboard players set #c_slow_max_health_base r -99",
+        "execute store result score #c_slow_max_health_base r run attribute @e[tag=c_slow,limit=1] generic.max_health base get 10",
+        "scoreboard players set #c_slow_movement_speed_get r -99",
+        "execute store result score #c_slow_movement_speed_get r run attribute @e[tag=c_slow,limit=1] generic.movement_speed get 1000",
+        "scoreboard players set #c_slow_movement_speed_base r -99",
+        "execute store result score #c_slow_movement_speed_base r run attribute @e[tag=c_slow,limit=1] generic.movement_speed base get 1000",
+        "scoreboard players set #c_slow_armor_get r -99",
+        "execute store result score #c_slow_armor_get r run attribute @e[tag=c_slow,limit=1] generic.armor get 10",
+        "scoreboard players set #c_slow_armor_base r -99",
+        "execute store result score #c_slow_armor_base r run attribute @e[tag=c_slow,limit=1] generic.armor base get 10",
+        "scoreboard players set #c_slow_health_new r -99",
+        "execute store result score #c_slow_health_new r run data get entity @e[tag=c_slow,limit=1] Health 10",
+        "scoreboard players set #c_mods_value r -99",
+        "execute store result score #c_mods_value r run attribute @e[tag=c_mods,limit=1] generic.max_health modifier value get 00000001-0000-0002-0000-000300000005 100"
+      ],
+      "m2:old/read": [
+        "scoreboard players set #s_raised_max_health_get r -99",
+        "execute store result score #s_raised_max_health_get r run attribute @e[tag=s_raised,limit=1] generic.max_health get 10",
+        "scoreboard players set #s_raised_max_health_base r -99",
+        "execute store result score #s_raised_max_health_base r run attribute @e[tag=s_raised,limit=1] generic.max_health base get 10",
+        "scoreboard players set #s_raised_health_new r -99",
+        "execute store result score #s_raised_health_new r run data get entity @e[tag=s_raised,limit=1] Health 10",
+        "scoreboard players set #s_healed_max_health_get r -99",
+        "execute store result score #s_healed_max_health_get r run attribute @e[tag=s_healed,limit=1] generic.max_health get 10",
+        "scoreboard players set #s_healed_max_health_base r -99",
+        "execute store result score #s_healed_max_health_base r run attribute @e[tag=s_healed,limit=1] generic.max_health base get 10",
+        "scoreboard players set #s_healed_health_new r -99",
+        "execute store result score #s_healed_health_new r run data get entity @e[tag=s_healed,limit=1] Health 10",
+        "scoreboard players set #s_mods_max_health_get r -99",
+        "execute store result score #s_mods_max_health_get r run attribute @e[tag=s_mods,limit=1] generic.max_health get 10",
+        "scoreboard players set #s_mods_max_health_base r -99",
+        "execute store result score #s_mods_max_health_base r run attribute @e[tag=s_mods,limit=1] generic.max_health base get 10",
+        "scoreboard players set #s_mods_health_new r -99",
+        "execute store result score #s_mods_health_new r run data get entity @e[tag=s_mods,limit=1] Health 10",
+        "scoreboard players set #s_newform_max_health_get r -99",
+        "execute store result score #s_newform_max_health_get r run attribute @e[tag=s_newform,limit=1] generic.max_health get 10",
+        "scoreboard players set #s_newform_max_health_base r -99",
+        "execute store result score #s_newform_max_health_base r run attribute @e[tag=s_newform,limit=1] generic.max_health base get 10",
+        "scoreboard players set #s_newform_health_new r -99",
+        "execute store result score #s_newform_health_new r run data get entity @e[tag=s_newform,limit=1] Health 10",
+        "scoreboard players set #s_noprefix_max_health_get r -99",
+        "execute store result score #s_noprefix_max_health_get r run attribute @e[tag=s_noprefix,limit=1] generic.max_health get 10",
+        "scoreboard players set #s_noprefix_max_health_base r -99",
+        "execute store result score #s_noprefix_max_health_base r run attribute @e[tag=s_noprefix,limit=1] generic.max_health base get 10",
+        "scoreboard players set #s_noprefix_health_new r -99",
+        "execute store result score #s_noprefix_health_new r run data get entity @e[tag=s_noprefix,limit=1] Health 10",
+        "scoreboard players set #s_slow_max_health_get r -99",
+        "execute store result score #s_slow_max_health_get r run attribute @e[tag=s_slow,limit=1] generic.max_health get 10",
+        "scoreboard players set #s_slow_max_health_base r -99",
+        "execute store result score #s_slow_max_health_base r run attribute @e[tag=s_slow,limit=1] generic.max_health base get 10",
+        "scoreboard players set #s_slow_movement_speed_get r -99",
+        "execute store result score #s_slow_movement_speed_get r run attribute @e[tag=s_slow,limit=1] generic.movement_speed get 1000",
+        "scoreboard players set #s_slow_movement_speed_base r -99",
+        "execute store result score #s_slow_movement_speed_base r run attribute @e[tag=s_slow,limit=1] generic.movement_speed base get 1000",
+        "scoreboard players set #s_slow_armor_get r -99",
+        "execute store result score #s_slow_armor_get r run attribute @e[tag=s_slow,limit=1] generic.armor get 10",
+        "scoreboard players set #s_slow_armor_base r -99",
+        "execute store result score #s_slow_armor_base r run attribute @e[tag=s_slow,limit=1] generic.armor base get 10",
+        "scoreboard players set #s_slow_health_new r -99",
+        "execute store result score #s_slow_health_new r run data get entity @e[tag=s_slow,limit=1] Health 10",
+        "scoreboard players set #s_mods_value r -99",
+        "execute store result score #s_mods_value r run attribute @e[tag=s_mods,limit=1] generic.max_health modifier value get 00000001-0000-0002-0000-000300000005 100",
+        "damage @e[tag=s_raised,limit=1] 4 minecraft:out_of_world",
+        "damage @e[tag=s_healed,limit=1] 25 minecraft:out_of_world",
+        "damage @e[tag=c_healed,limit=1] 25 minecraft:out_of_world"
+      ],
+      "m2:old/hit": [
+        "scoreboard players set #s_raised_health_hit r -99",
+        "execute store result score #s_raised_health_hit r run data get entity @e[tag=s_raised,limit=1] Health 10",
+        "scoreboard players set #s_healed_health_hit r -99",
+        "execute store result score #s_healed_health_hit r run data get entity @e[tag=s_healed,limit=1] Health 10",
+        "scoreboard players set #c_healed_health_hit r -99",
+        "execute store result score #c_healed_health_hit r run data get entity @e[tag=c_healed,limit=1] Health 10",
+        "scoreboard players set #c_raised_health_hit r -99",
+        "execute store result score #c_raised_health_hit r run data get entity @e[tag=c_raised,limit=1] Health 10"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "ticks": 5
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            4,
+            -60,
+            56
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function m2:old/summon",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            8,
+            -60,
+            56
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function m2:old/read",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            12,
+            -60,
+            56
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function m2:old/hit",
+          "alwaysActive": false
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 4 -60 55 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 8 -60 55 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 12 -60 55 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r"
+  ]
+}

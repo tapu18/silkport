@@ -267,6 +267,9 @@
     "packages/bridge/src/tier3-source-version.servers.test.ts": {
       "seconds": 65
     },
+    "packages/bridge/src/tier3-verify.servers.test.ts": {
+      "seconds": 240
+    },
     "packages/bridge/src/time-marker-normalize.servers.test.ts": {
       "seconds": 37
     },
@@ -431,6 +434,9 @@
     },
     "packages/runtime-host/src/mined-criteria.servers.test.ts": {
       "seconds": 34
+    },
+    "packages/runtime-host/src/no-ai-held.servers.test.ts": {
+      "seconds": 70
     },
     "packages/runtime-host/src/no-ai.servers.test.ts": {
       "seconds": 65
@@ -1448,6 +1454,10 @@
       "datapack/nbt-selector-fields": {
         "seconds": 34,
         "javaSeconds": 15
+      },
+      "datapack/noai-held": {
+        "seconds": 110,
+        "javaSeconds": 59
       },
       "datapack/noai-mobs": {
         "seconds": 140,

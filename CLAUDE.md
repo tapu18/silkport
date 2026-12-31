@@ -10,7 +10,7 @@ Java版（JE）の配布ワールドを統合版（BE）で遊べる形に変換
 | パス | 内容 |
 | --- | --- |
 | `packages/core` | Minecraft非依存の中核（NBT、コマンドのパーサと中間表現 `command/`、今後ランタイム中核）。ゲーム内でも動かすため Node / DOM のAPIを使わない |
-| `packages/converter` | 変換器（Node）。Java ワールドの読み込みと抽出（`extract`）。CLI は `node packages/converter/src/cli.ts extract <ワールド> --summary` |
+| `packages/converter` | 変換器（Node）。Java ワールドの読み込みと抽出（`extract`）。CLI は `node packages/converter/src/cli.ts extract <ワールド> --summary`。Tier3 で書き直す1件の文脈は `context <ワールド> --function <ID>` |
 | `packages/bridge` | 検証ブリッジ（Node専用）。Java版サーバー（RCON）とBDS（検証パック経由）を起動・操作する。`JavaServer.dump()` で保存データからブロック・スコア・storage・エンティティを取り出す |
 | `packages/core/src/runtime` | Minecraft 非依存のランタイム中核。契約と未実装の範囲は `docs/runtime-architecture.md` |
 | `packages/bridge-pack` | BDSに入れる検証用ビヘイビアーパック。`scriptevent je2be:req <JSON>` を受け、`JE2BE_RES <JSON>` をコンソールに出す |
@@ -34,6 +34,7 @@ npm run setup:grammars  # 対象の安定版 JE の commands.json を別枠で�
 npm run validate:commands -- <commands.jsonl> --datapack <ディレクトリまたはZIP> # --world <Javaワールド> で保存された有効パック構成も指定できる。検証の版はワールドの DataVersion か --version、Java は --java か JAVA_HOME/PATH
 npm run build:runtime-host # convert:world の前に、変換で使うランタイムを生成する
 npm run convert:world -- <配布ZIP|Javaワールド> [--out <出力.mcworld|ディレクトリ>] # 変換してBEワールドとレポートを出す。原本・既存出力は変更しない
+npm run verify:rewrite -- <書き直しのディレクトリ> --id <ID> --world <Javaワールド> --scenario <シナリオ.json> # Tier3 の書き直しを Java の記録と BDS で検証し、結果を記録する
 npm run docs:compatibility # docs/compatibility/ の生成部分を作り直す。対応する形・値・警告コードを変えたら実行する
 npm run fuzz:commands   # スコア・storage・NBT の命令を seed から作り、Java と中核ランタイムの差を探す（docs/command-fuzz.md）
 npm run fuzz:functions  # 関数の制御フロー・マクロ・schedule の小さなパックを seed から作り、同じように差を探す
