@@ -18,8 +18,11 @@ export const mix = [
   "setblock 20 -59 0 minecraft:gold_block",
 ];
 
-/** Convert a synthetic JE datapack of `lines` function lines with the product's `collectDatapacks`. */
-export async function syntheticDatapacks(root: string, lines: number) {
+/**
+ * Convert a synthetic JE datapack of `lines` function lines with the product's `collectDatapacks`.
+ * `line` gives other lines than `mix`, and `extra` more functions of the namespace `bench`, or other lines for `load` and `tick`.
+ */
+export async function syntheticDatapacks(root: string, lines: number, {line = i => mix[i % mix.length]!, extra = {}}: {line?: (index: number) => string; extra?: Record<string, string[]>} = {}) {
   const java = join(root, "java"), folder = join(java, "datapacks/bench");
   mkdirSync(join(folder, "data/bench/function"), {recursive: true});
   mkdirSync(join(folder, "data/minecraft/tags/function"), {recursive: true});
@@ -28,16 +31,16 @@ export async function syntheticDatapacks(root: string, lines: number) {
   writeFileSync(join(java, "level.dat"), gzipSync(writeNbt({name: "", tag: nbt.compound({Data: nbt.compound({DataVersion: nbt.int(fixedJavaDataVersion), DataPacks: nbt.compound({Enabled: nbt.list("string", [nbt.string("vanilla"), nbt.string("file/bench")]), Disabled: nbt.list("string", [])})})})}, "java")));
   writeFileSync(join(folder, "pack.mcmeta"), JSON.stringify({pack: {min_format: [grammar.packFormat, grammar.packMinor ?? 0], max_format: [grammar.packFormat, grammar.packMinor ?? 0]}}));
   // Only load and tick run; the bulk is loaded but never executed, like most functions of a map at startup.
-  writeFileSync(join(folder, "data/bench/function/load.mcfunction"), "scoreboard players set #loaded bench 1\n");
-  writeFileSync(join(folder, "data/bench/function/tick.mcfunction"), "scoreboard players add #ticks bench 1\n");
+  const own = {load: ["scoreboard players set #loaded bench 1"], tick: ["scoreboard players add #ticks bench 1"], ...extra};
+  for (const [name, text] of Object.entries(own)) writeFileSync(join(folder, `data/bench/function/${name}.mcfunction`), text.join("\n") + "\n");
   writeFileSync(join(folder, "data/minecraft/tags/function/load.json"), JSON.stringify({values: ["bench:load"]}));
   writeFileSync(join(folder, "data/minecraft/tags/function/tick.json"), JSON.stringify({values: ["bench:tick"]}));
   const perFunction = linesPerFunction(lines);
   for (let f = 0; f * perFunction < lines; f++) {
     const count = Math.min(perFunction, lines - f * perFunction);
-    writeFileSync(join(folder, `data/bench/function/f${f}.mcfunction`), Array.from({length: count}, (_, i) => mix[(f * perFunction + i) % mix.length]).join("\n") + "\n");
+    writeFileSync(join(folder, `data/bench/function/f${f}.mcfunction`), Array.from({length: count}, (_, i) => line(f * perFunction + i)).join("\n") + "\n");
   }
   const mappings = new MappingLookup(JSON.parse(readFileSync(paths.mappings, "utf8")));
   const converted = collectDatapacks(java, {mappings, blocksJson: paths.blocksReport});
-  return {converted, grammar: grammar.version, functions: Math.ceil(lines / perFunction) + 2, perFunction};
+  return {converted, grammar: grammar.version, functions: Math.ceil(lines / perFunction) + Object.keys(own).length, perFunction};
 }

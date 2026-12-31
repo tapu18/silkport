@@ -106,6 +106,8 @@ export class MacroExpansions {
         if (known) this.keep(key, known);
       }
     }
+    // The function was dropped and decoded again (#1987): what others keep by its lines is by the new ones.
+    if (known && known.stored !== stored) known = undefined;
     if (known) {
       const news = this.news.get(id);
       if (news) this.news.set(id, news - 1);
@@ -127,8 +129,9 @@ export class MacroExpansions {
   }
 
   private keep(key: string, value: Expansion | null): void {
-    // The values were noted before.
-    if (this.young.has(key)) this.youngLines--;
+    // The values were noted before, or have an expansion of lines that were dropped since.
+    const before = this.young.get(key);
+    if (before !== undefined) this.youngLines -= before?.lines.length ?? 1;
     const length = value?.lines.length ?? 1;
     if (this.youngLines + length > this.limit) {
       this.young.delete(key);

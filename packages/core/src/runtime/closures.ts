@@ -11,6 +11,7 @@ import {
 } from "./command.ts";
 import { dimensionId, entityTarget, findEntity, hasTag, scoreHolder, selectRuntimeEntities, type EntityHint, type ExecutionContext, type ExecutionHost, type FunctionLine, type Position, type Rotation, type RuntimeEntity } from "./context.ts";
 import { nativeBlockConditionSource, numericStore, storeInEntity } from "./execute-steps.ts";
+import type { FunctionUse } from "./function-table.ts";
 import type { ExecutionResult } from "./index.ts";
 import type { Expansion } from "./macro-expansions.ts";
 import { copyPlainNbt, setNbtPath, type ListOptions } from "./nbt-mutation.ts";
@@ -674,10 +675,11 @@ class Assembler {
   }
 
   private call(id: string, ir: CommandIR): Value {
-    const {rt, owner, site} = this, slot = owner.slot(id), terminal = terminalIR(ir), {host} = rt;
+    const {rt, owner, site} = this, slot = owner.slot(id), {use} = slot, {functions} = rt.state, terminal = terminalIR(ir), {host} = rt;
     return (c, d) => {
       const body = d < owner.depth ? slot.body ??= owner.assemble(id) : undefined;
       if (!body) return rt.interpret(terminal, c, d, site.origin, true);
+      use.used = functions.clock;
       host.functionStarted?.(id);
       const result = body(c, d + 1);
       rt.forget();
@@ -850,7 +852,7 @@ class Assembler {
 }
 
 /** Where a call finds the function. Filled by the first call, so that functions can call themselves. */
-interface Slot { body?: FunctionBody | undefined }
+interface Slot { body?: FunctionBody | undefined; readonly use: FunctionUse }
 
 /** Functions of one state as closures. Setting `RuntimeState.closures` to one switches them on. */
 export class LineClosures implements FunctionClosures {
@@ -900,9 +902,11 @@ export class LineClosures implements FunctionClosures {
   count(kind: LineKind, reason?: string): void { this.kinds[kind]++; if (reason) this.reasons[reason] = (this.reasons[reason] ?? 0) + 1; }
   slot(id: string): Slot {
     let slot = this.slots.get(id);
-    if (!slot) this.slots.set(id, slot = {});
+    if (!slot) this.slots.set(id, slot = {use: this.state.functions.use(id)});
     return slot;
   }
+  /** Callers hold the slot, and assemble the function again. */
+  drop(id: string): void { const slot = this.slots.get(id); if (slot) slot.body = undefined; }
   /** Undefined for a function that the interpreter has to run. */
   assemble(id: string): FunctionBody | undefined {
     if (this.refused.has(id)) return;

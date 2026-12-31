@@ -75,3 +75,14 @@ it("only notes the values of a function that mostly gets new ones, until they co
   expect([expand(nbt.int(20)).kept, expand(nbt.int(21)).kept]).toEqual([true, false]);
   for (let i = 100; i < 1100; i++) { expand(nbt.int(i)); expect(macros.lines).toBeLessThanOrEqual(200); }
 });
+
+it("makes an expansion again when the lines of its function were decoded again (#1987)", () => {
+  const { functions, macros, expand } = setup(20);
+  const lines = functions.get("a:m")!, first = expand(nbt.int(1)), again = [...lines], args = nbt.compound({ x: nbt.int(1) });
+  expect(macros.expand("a:m", lines, undefined, args)).toBe(first);
+  const made = macros.expand("a:m", again, undefined, args) as Expansion;
+  expect(made.stored).toBe(again);
+  expect(macros.expand("a:m", again, undefined, args)).toBe(made);
+  // It took the place of the first.
+  expect(macros.lines).toBe(2);
+});
