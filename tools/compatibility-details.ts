@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { loadRewriteContext } from "@je2be/converter";
 import { textFormatFor } from "@je2be/core";
 import { paths } from "../packages/bridge/src/paths.ts";
-import { detailBlocks } from "./compatibility-detail-blocks.ts";
+import { detailBlocks, type DetailInput } from "./compatibility-detail-blocks.ts";
 
 export const detailsDirectory = fileURLToPath(new URL("../docs/compatibility/", import.meta.url));
 const marker = /^<!-- generated:([a-z-]+) -->\n[\s\S]*?^<!-- \/generated -->$/gm;
@@ -37,13 +37,18 @@ export function readPages(): Map<string, string> {
     .map(name => [name, readFileSync(join(detailsDirectory, name), "utf8")]));
 }
 
-export function currentBlocks(): Record<string, string> {
+/** The rewrite context and versions behind the generated tables, from the fixed servers' reports. */
+export function detailsContext(): DetailInput {
   const servers = JSON.parse(readFileSync(new URL("./servers.json", import.meta.url), "utf8")) as { java: { version: string; dataVersion: number }; bedrock: { version: string } };
   const reports = join(paths.commandsReport, "..");
   const context = loadRewriteContext({
     commandsJson: paths.commandsReport, blocksJson: join(reports, "blocks.json"), mappingsJson: paths.mappings,
   }, textFormatFor(servers.java.dataVersion));
-  return detailBlocks({ context, reports, java: servers.java, bedrock: servers.bedrock.version });
+  return { context, reports, java: servers.java, bedrock: servers.bedrock.version };
+}
+
+export function currentBlocks(): Record<string, string> {
+  return detailBlocks(detailsContext());
 }
 
 if (import.meta.main) {
