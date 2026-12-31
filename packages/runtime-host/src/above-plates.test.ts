@@ -16,7 +16,7 @@ function fake(typeId: string, location: Vector3, width = 0) {
     id: String(++ids), typeId, location, getAABB: () => ({extent: {x: width / 2, y: 0.5, z: width / 2}}),
     dimension: {heightRange: {min: -64, max: 320}, getBlock: ({x, y, z}: Vector3) => ({typeId: spots.blocks.get([x, y, z].join(" ")) ?? "minecraft:air"})},
     teleport: (to: Vector3) => { entity.location = {...to}; },
-    riders: 0, getComponent: () => ({getRiders: () => Array(entity.riders)}),
+    getRotation: () => ({x: 0, y: 0}), setRotation: () => {}, riders: 0, getComponent: () => ({getRiders: () => Array(entity.riders)}),
     getDynamicProperty: (key: string) => properties.get(key), setDynamicProperty: (key: string, value: unknown) => { properties.set(key, value); },
   };
   return entity as unknown as Entity & {location: Vector3; riders: number};

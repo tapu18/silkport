@@ -19,8 +19,6 @@ import { presentEntity } from "./replaced-entities.ts";
 import { system, world, type Entity } from "@minecraft/server";
 
 export const javaUuidProperty = "je2be:java_uuid";
-/** BE keeps no pitch on the display actors; Java Rotation[1] is held here (#640). */
-export const displayPitchProperty = "je2be:display_pitch";
 const mannequinPitchProperty = "je2be:mannequin_pitch";
 type FireAdjustment = {kind: "rounded"; excess: number; last: number} | {kind: "signed"; ticks: number; tick: number};
 const fireAdjustments = new Map<string, FireAdjustment>();
@@ -54,8 +52,8 @@ export function trackEntityNbt() {
 export function entityRotation(entity: Entity) {
   const hung = frameRotation(entity);
   if (hung) return hung;
-  if (isDisplayType(entity.typeId) || entity.typeId === mannequinType) {
-    const pitch = entity.getDynamicProperty(entity.typeId === mannequinType ? mannequinPitchProperty : displayPitchProperty);
+  if (entity.typeId === mannequinType) {
+    const pitch = entity.getDynamicProperty(mannequinPitchProperty);
     return {x: typeof pitch === "number" ? pitch : 0, y: heldRotation(entity).y};
   }
   const {x, y} = stoppedRotation(entity) ?? entity.getRotation();
@@ -81,7 +79,6 @@ export function applyTransform(entity: Entity, transform: EntityTransform): void
       if (!entity.tryTeleport(entity.location, {rotation: angles})) throw Error("player rotation failed");
     } else if (!position || Math.abs(angles.x) > 89) entity.setRotation(angles);
     holdRotation(entity, angles);
-    if (isDisplayType(entity.typeId)) entity.setDynamicProperty(displayPitchProperty, angles.x || undefined);
     if (entity.typeId === mannequinType) {
       entity.setDynamicProperty(mannequinPitchProperty, angles.x || undefined);
       entity.setProperty("je2be:head_pitch", Math.max(-90, Math.min(90, angles.x)));

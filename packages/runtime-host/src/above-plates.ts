@@ -5,6 +5,7 @@ import { placeText } from "./display.ts";
 import { attempt } from "./host-result.ts";
 import { entityBox } from "./interaction.ts";
 import { isPendingId } from "./pending-markers.ts";
+import { moveOnly } from "./stand-pitch.ts";
 
 // Java's markers, displays, interactions and item frames press no pressure plate and trip no wire. In Bedrock every entity
 // does, whatever its definition says (#1763, docs/findings/04-Script-API/1763-pressure-plates.md). So a stand-in whose place is in
@@ -75,7 +76,7 @@ export function settleAbovePlates(entity: Entity): void {
   const above = sunk ? lowest(entity.dimension) : at.y - floor < lifts.wire ? Math.max(at.y, floor + liftAt(entity, at)) : at.y;
   const carries = !sunk && above !== at.y && hasRider(entity), y = carries ? at.y : above;
   const before = entity.location.y;
-  if (before !== y) entity.teleport({...at, y});
+  if (before !== y) moveOnly(entity, () => entity.teleport({...at, y}));
   if (y !== at.y) {
     raised.set(entity.id, {y: at.y, at: entity.location});
     entity.setDynamicProperty(property, at.y);

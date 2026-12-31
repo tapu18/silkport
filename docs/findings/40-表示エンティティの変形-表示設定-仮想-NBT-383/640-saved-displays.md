@@ -3,7 +3,7 @@
 Java 26.3 と BDS 1.26.66.1 の実測。根拠は [シナリオ](../../../scenarios/convert/display-placed.json) と Java の正解データ（`display-placed.java.json`）、および `packages/bridge/src/scenario/scenarios.servers.test.ts` の `scenario convert/display-placed`。入力は合成したもので配布マップのデータを含まない。BE の照合は3回続けて通った。
 
 - Java で `text_display`・`item_display`・`block_display` を UUID・タグ・回転・表示フィールド付きで召喚し、UUID のスコアを付けて保存したワールドを変換した。BE の初回読み込みで再配置した個体から、ランタイムの `data modify storage … from entity` と `scoreboard players get` で読んだ `Pos`・`Rotation`・`UUID`・`Tags`・表示フィールド・スコアは、再起動の前後とも Java と一致した。各種類の個体は再起動後も1体だった（二重に再配置されない）。
-- BE の表示用の個体（`je2be:text_display`）に `setRotation({x: 10, y: 90})` を書くと、`getRotation()` の縦成分は 0 になった（このシナリオの初回の実行で `Rotation` が Java の `[90, 10]` に対して `[90, 0]`）。そのため pitch は動的プロパティ `je2be:display_pitch` に保持している。
+- BE の表示用の個体（`je2be:text_display`）に `setRotation({x: 10, y: 90})` を書くと、`getRotation()` の縦成分は 0 になった（このシナリオの初回の実行で `Rotation` が Java の `[90, 10]` に対して `[90, 0]`）。そのため pitch は動的プロパティ `je2be:display_pitch` に保持していた。BDS 1.26.71.1 では BE が保持するので、このプロパティは廃止した（[実測](../04-Script-API/1991-display-pitch.md)、#1991）。
 - `item.components`（`minecraft:custom_data`）と `block_state:{id, properties}` は Java の値のまま読み戻せた。
 
 ### 配布マップでの件数

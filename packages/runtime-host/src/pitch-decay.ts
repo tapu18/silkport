@@ -30,6 +30,6 @@ export function foreignPitch(actual: number, shown: number, ticked: boolean): nu
 export function turningTeleport(command: string): {self: boolean; steep: boolean} | undefined {
   const [, rest] = /(?:^|\brun )(?:tp|teleport) (.*)$/s.exec(command) ?? [];
   if (rest === undefined || /^(?:@s |@\S+ )?(?:[~^\-.\d]\S* ){2}[~^\-.\d]\S*$/.test(rest)) return;
-  const [, relative, pitch] = / (~?)(-?[\d.]+)$/.exec(rest) ?? [];
+  const [, relative, pitch] = / (~?)(-?[\d.]*)$/.exec(rest) ?? [];
   return {self: rest.startsWith("@s "), steep: pitch !== undefined && (relative !== "" || Math.abs(Number(pitch)) > STEEPEST)};
 }
