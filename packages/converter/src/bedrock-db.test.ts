@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { nbt, nbtToPlain, writeNbt, type NbtCompound } from "@je2be/core";
 import { expect, it } from "vitest";
-import { editBlockEntities, encodeLog, type BlockEntityEdit } from "./bedrock-db.ts";
+import { editBlockEntities, encodeLog, readWorldRecord, stopMobEvents, type BlockEntityEdit } from "./bedrock-db.ts";
 
 const pot = (x: number, z: number, text = "") => writeNbt({name: "", tag: nbt.compound({id: nbt.string("DecoratedPot"), x: nbt.int(x), y: nbt.int(5), z: nbt.int(z), text: nbt.string(text)})}, "bedrock");
 const key = (...ints: number[]) => { const out = Buffer.alloc(ints.length * 4 + 1, 0x31); ints.forEach((value, i) => out.writeInt32LE(value, i * 4)); return out; };
@@ -39,4 +39,19 @@ it("edits block entities in every dimension and keeps their neighbours (#952)", 
     expect(seen[1]!.text).toHaveLength(50000);
     expect(readdirSync(db)).toHaveLength(4);
   } finally { rmSync(db, {recursive: true, force: true}); }
+});
+
+it("stops mob events and keeps the others (#1017)", () => {
+  const db = mkdtempSync(join(tmpdir(), "je2be-db-"));
+  try {
+    writeFileSync(join(db, "CURRENT"), "MANIFEST-000002\n");
+    writeFileSync(join(db, "MANIFEST-000002"), encodeLog(Buffer.of(2, 3, 4, 9)));
+    const read = () => nbtToPlain(readWorldRecord(db, "mobevents")!);
+    expect(readWorldRecord(db, "mobevents")).toBeUndefined();
+    stopMobEvents(db, ["minecraft:wandering_trader_event"]);
+    const all = { events_enabled: 1, "minecraft:ender_dragon_event": 1, "minecraft:pillager_patrols_event": 1, "minecraft:wandering_trader_event": 0 };
+    expect(read()).toEqual(all);
+    stopMobEvents(db, ["minecraft:pillager_patrols_event"]);
+    expect(read()).toEqual({ ...all, "minecraft:pillager_patrols_event": 0 });
+  } finally { rmSync(db, { recursive: true, force: true }); }
 });

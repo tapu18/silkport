@@ -5,7 +5,7 @@ import type { RuntimeState } from "../../runtime/command.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
 import { BEDROCK_BLOCK_LIMIT } from "../block/volume.ts";
-import { bedrockGameRule, gameRuleByJavaName, unsupportedGameRuleEffect } from "./rules.ts";
+import { bedrockGameRule, gameRuleByJavaName, readableRule, unsupportedGameRuleEffect } from "./rules.ts";
 
 type Command = NonNullable<CommandIR["command"]>;
 
@@ -40,7 +40,7 @@ export function gameRuleSetting(state: RuntimeState, ir: CommandIR): ExecutionRe
   const rule = gameRuleByJavaName(command.nodes[0]!.name)?.rule;
   const mapped = rule && bedrockGameRule(rule, gameRuleValue(command.nodes[1]));
   const version = irGrammarVersion(ir);
-  if (mapped && mapped.target.type !== "waypoints" && version && !isEarlierJavaRelease(version, "26.3")) {
+  if (mapped && readableRule(mapped.target) && version && !isEarlierJavaRelease(version, "26.3")) {
     const current = state.host?.gameRule?.(mapped.target.name);
     if (current !== undefined && Number(current) === Number(mapped.value)) return { success: false, error: "the game rule already has this value" };
   }
@@ -60,8 +60,7 @@ function read(ir: CommandIR): Runtime | undefined {
   if (!command || !rule) return;
   if (isGameRuleQuery(command)) {
     if (rule.kept) return { query: known.id };
-    // The Script API has no property for playerWaypoints, and BE cannot query it by name.
-    return rule.bedrock && rule.bedrock.type !== "waypoints" ? { query: rule.bedrock.name } : undefined;
+    return rule.bedrock && readableRule(rule.bedrock) ? { query: rule.bedrock.name } : undefined;
   }
   const result = gameRuleSettingResult(command);
   const unsupported = unsupportedGameRuleEffect(rule, gameRuleValue(command.nodes[1]));

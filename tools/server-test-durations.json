@@ -693,6 +693,9 @@
     "poc/mannequin/mannequin.servers.test.ts": {
       "seconds": 6
     },
+    "poc/mob-events/mob-events.servers.test.ts": {
+      "seconds": 151
+    },
     "poc/marker/marker.servers.test.ts": {
       "seconds": 23
     },
