@@ -36,6 +36,8 @@ const REMEDY_KIND: Record<RemedyKind, { label: string; heading: string; note: st
   converter: { label: "変換器の対応待ち", heading: "変換器の対応待ち（対処は未定）", note: "変換器が対応していない項目です。Java 側で直す内容は決まっていません。該当の仕掛けが BE で動かない、または変わり得る箇所の確認に使ってください。" },
   none: { label: "対処不要", heading: "対処が不要な項目（処理の記録）", note: "変換の処理の記録です。" },
 };
+/** 変換器の対応待ちの節に出す、Tier3 の案内（#2107） */
+const REWRITE_GUIDE = "関数とコマンドブロックのチェーンにある要対応と、ほかの行が対象を使う注意は、AI エージェントの skill `tier3-rewrite`（`.claude/skills/tier3-rewrite/SKILL.md`）で 1 件ずつ書き直し、検証してから取り込めることがあります。";
 type Subject = NonNullable<ReportWarning["subject"]>;
 const SUBJECT_KIND: Record<Subject["kind"], string> = { particle: "粒子", model: "表示エンティティのモデル" };
 /** 人に見えないものの表に、種類ごとに出す場所の数 */
@@ -185,6 +187,7 @@ export function renderMarkdownReport(report: ConvertReport, warnings: readonly R
     const ofKind = kinds(kind);
     if (!ofKind.length) continue;
     lines.push(`### ${REMEDY_KIND[kind].heading}（${ofKind.length} 件）`, "", REMEDY_KIND[kind].note, "");
+    if (kind === "converter" && ofKind.some(w => w.severity === "action" || w.references)) lines.push(REWRITE_GUIDE, "");
     for (const severity of SEVERITIES) for (const area of Object.keys(WARNING_AREAS) as WarningArea[]) {
       const group = usedFirst(ofKind.filter(w => w.severity === severity && w.area === area));
       if (!group.length) continue;

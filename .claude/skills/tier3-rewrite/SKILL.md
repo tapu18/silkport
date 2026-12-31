@@ -1,6 +1,6 @@
 ---
 name: tier3-rewrite
-description: Java 版ワールドを統合版へ変換し、変換レポートに「要対応」で残ったデータパックの関数・チェーン・レシピなどの定義を1件書き直し、Java の記録と BDS で検証して取り込む。「変換で残った未対応を直して」「Tier3 で書き直して」と頼まれたとき、または convert:world のレポートに動かない仕掛けが残ったときに使う。
+description: Java 版ワールドを統合版へ変換し、変換レポートに「要対応」や、ほかの行が使う「注意」で残ったデータパックの関数・チェーン・レシピなどの定義を1件書き直し、Java の記録と BDS で検証して取り込む。「変換で残った未対応を直して」「Tier3 で書き直して」と頼まれたとき、または convert:world のレポートに動かない仕掛けが残ったときに使う。
 ---
 
 # 未対応の仕掛けを1件書き直す（Tier3）
@@ -58,10 +58,19 @@ npm run build:pack
 
 ```sh
 npm run convert:world -- "$WORLD" --out "$WORK/before.mcworld"
-jq -r '.warnings[] | select(.severity == "action") | [.code, .where, .what, .detail] | @tsv' "$WORK/before.mcworld.report.json"
+jq -r '[.warnings[]
+  | select(.effect == null)
+  | select(.severity == "action" or (.severity == "caution" and .references != null))]
+  | sort_by([.severity, -(.references.count // 0)])[]
+  | [.severity, (.references.count // 0), .code, .where, .what, .detail] | @tsv' "$WORK/before.mcworld.report.json"
 jq '.datapacks.diagnostics' "$WORK/before.mcworld.report.json"
 jq '[.commands.chains[]? | select(.status == "unsupported" or .skipped)]' "$WORK/before.mcworld.report.json"
 ```
+
+最初の `jq` は、対象の候補を、印のある要対応 → 残りの要対応 → 印のある注意の順に出す。列は重大度、使う行の数、コード、場所、本文、詳細。
+
+- `effect` のある行（見た目・音だけの差と、粒子などの人に見えないもの）は出さない。人に見えないものは手がかりのことがあるので、Markdown のレポートの「人に見えないもの」で種類と場所を見る
+- 印（`references`）は、警告の対象を使うほかの行の数と先頭 3 箇所。壊れているという意味ではない。印のない注意は出ないが、**印がないことは影響がないことではない**（見つからなかったか、数えていない）。遊べない場所が一覧から説明できなければ、`.warnings[]` の残りの注意も見る
 
 未対応のチェーンの `stops.lines` は、チェーンを止める行（関数の ID・行番号・理由）の一覧である。`reason` は最初の1件だけなので、チェーンを動かすには `stops.lines` の行をすべて直す。2件目以降は見込みで、直した後に変換し直して確かめる。`stops.total` が一覧の行数より多いときは、一覧に出ていない行がある。
 
@@ -71,10 +80,19 @@ jq '[.commands.chains[]? | select(.status == "unsupported" or .skipped)]' "$WORK
 
 次の順に見て、1件に決める。迷ったら利用者に、遊べなくて困っている場所を聞く。
 
-1. 進行を止めるか。扉が開かない、次の段階に進めないものを優先する
+1. 進行を止めるか。扉が開かない、次の段階に進めないものを優先する。印のある警告は、使う行を開いて確かめる（下記）
 2. 対処が「Java 側で直す」と書かれた単純な修正なら、その内容を利用者に伝えるだけで済む
 3. 結果をスコアかブロックで観測できるか。できなければ検証できないので選ばない
 4. 依存が閉じているか。同じ状態に触れる関数をすべて挙げられないものは選ばない
+5. 注意なら、警告の場所が関数かチェーンの中か。取り込みは、書き直した後にその警告が消えたことを求める。保存済みのエンティティ（座標だけの場所）や `スコア …` の注意は、関数やチェーンを直しても消えないので対象にできない。進行を止めるなら、使う行と一緒に、変換器の不足として利用者に報告する
+
+印のある警告は、使う行の場所を出す。
+
+```sh
+jq -r '.warnings[] | select(.effect == null and .references != null) | [.code, .where, .references.count, (.references.sites | join(" / "))] | @tsv' "$WORK/before.mcworld.report.json"
+```
+
+`sites` の行を本文で開き（関数は手順 4 の `context --function`、コマンドブロックはレポートの `commands.commandBlocks`）、警告で失われるもの（`detail` のキーなど）がその行の結果を変えるかを読む。変わる結果が扉・段階・得点に届くなら、進行を止める候補にする。`sites` は先頭の 3 箇所だけなので、`count` のほうが多ければ、同じタグ・スコアを使う残りの行もパックから探す。印のない警告も、影響がないとは決めず、本文で判断する。
 
 ## 4. 文脈を集める
 
@@ -131,7 +149,7 @@ jq '.diagnostics, .uncounted, .limits' "$WORK/context.json"
 ```
 
 - `id` は英数字と `_`・`-`・`.` で付ける。記録のファイル名になる
-- `warnings` は、レポートの該当する要対応から `code` と `where` を写す
+- `warnings` は、レポートの該当する要対応か注意から `code` と `where` を写す。注意を挙げたら、書き直した後にそれが残ると不採用になる。対象の中に要対応もあれば、挙げなくてもすべて解消する
 - パック名はワールドの `datapacks/` にある名前（ZIP なら `.zip` まで）。追加する関数は、書き直すときに `functions` に足す
 - 関数とチェーンを一緒に直すとき、または定義を無効化するときは、`target` を `{ "kind": "composite", "targets": […] }` にする。片方だけの項目に分けると、警告のない側が不採用になる
 - BE 側の実装は `{ "kind": "bedrock", "pack": …, "functions": […], "script": "bedrock/<名前>.ts" }`
@@ -258,7 +276,11 @@ npm run verify:rewrite -- "$WORK/rewrites" --id <ID> --world "$WORLD" --scenario
 ```sh
 npm run convert:world -- "$WORLD" --out "$WORK/after.mcworld" --rewrites "$WORK/rewrites"
 jq '.rewrites' "$WORK/after.mcworld.report.json"
-jq -r '.warnings[] | select(.severity == "action") | [.code, .where] | @tsv' "$WORK/after.mcworld.report.json"
+jq -r '[.warnings[]
+  | select(.effect == null)
+  | select(.severity == "action" or (.severity == "caution" and .references != null))]
+  | sort_by([.severity, -(.references.count // 0)])[]
+  | [.severity, (.references.count // 0), .code, .where] | @tsv' "$WORK/after.mcworld.report.json"
 ```
 
 変換レポートの採否と理由を確認する。採用には、元のハッシュ、書き直しのハッシュ、検証記録、警告の照合がすべて必要になる。
@@ -270,7 +292,7 @@ jq -r '.warnings[] | select(.severity == "action") | [.code, .where] | @tsv' "$W
 - 出力（`after.mcworld`）とレポートの場所
 - どの仕掛けを、Java のコマンドと BE 側の実装のどちらで、どう直したか。Java と違う点（`differences`）
 - 確かめた範囲。BDS でシナリオに書いた操作と観測だけで、実クライアントでは確かめていない
-- 残っている要対応の件数
+- 残っている要対応の件数と、手順 8 の一覧に残った印のある注意の件数
 
 JSON と Markdown のレポートに採否・理由・Java との差・検証記録が出る。再変換に使う `rewrites/` を出力と一緒に残す。所有者に渡す一式に入れる作品では、[決まった置き場所](../../../docs/output-validation.md#所有者に渡すワールド一式1277)へ写す（`npm run handoff:worlds` がそこから取り込む）。
 
@@ -293,7 +315,7 @@ JSON と Markdown のレポートに採否・理由・Java との差・検証記
 
 - `id`・`target`・`differences`・`files`・`status`・`reason` は必須。どれかが欠けると、指定した理由ではなく「ID、対象、または Java との差の記録が不正です」がレポートに出る
 - `differences` は配列で書く。取り込まないので、ふつうは空の `[]` にする
-- `target` は採用するときと同じ形（関数・チェーン・BE 側の実装・複合）。`warnings` には元のレポートの要対応の `code` と `where` を写す
+- `target` は採用するときと同じ形（関数・チェーン・BE 側の実装・複合）。`warnings` には元のレポートの要対応か注意の `code` と `where` を写す
 - `reason` に、試した案（Java のコマンドか BE 側の実装か）と、BDS で通らなかった差分（どの観測が Java と何が違ったか）を書く。作品の本文は書かない
 - `verification` は書かない。レポートの検証記録は「—」になる
 

@@ -679,6 +679,9 @@ describe("対処の区分と大量の警告の要約（#643）", () => {
     expect(converter).toBeGreaterThan(java);
     expect(md.slice(java, converter)).toContain("`command parse failed 1`");
     expect(md.slice(java, converter)).not.toContain("DP_ENTITY_NBT");
+    // Tier3 の案内は、書き直しの対象になり得る節にだけ出す（#2107）。
+    expect(md.slice(java, converter)).not.toContain("tier3-rewrite");
+    expect(md.slice(converter)).toContain("skill `tier3-rewrite`");
     expect(md).not.toMatch(/ほか \d+ 件/);
   });
 
