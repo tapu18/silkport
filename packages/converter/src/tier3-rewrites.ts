@@ -407,8 +407,9 @@ function compositePatch(source: string, root: string, opts: ConvertOptions, { ta
 export const targetPatch = (source: string, root: string, opts: ConvertOptions, target: Target, entry: Record<string, unknown>): Patch =>
   target.kind === "composite" ? compositePatch(source, root, opts, target, entry.parts) : partPatch(source, root, opts, target, entry);
 
-const actionWarnings = (source: string, opts: ConvertOptions): ReportWarning[] =>
-  collectWarnings(analyzeWorldConversion(source, opts)).filter(w => w.severity === "action");
+/** Warnings a rewrite can list as resolved: actions, and cautions whose target other lines may use (#2107). */
+const targetWarnings = (source: string, opts: ConvertOptions): ReportWarning[] =>
+  collectWarnings(analyzeWorldConversion(source, opts)).filter(w => w.severity !== "info");
 
 /** Preserve multiplicity, and ignore only line/column shifts within the same function and diagnostic. */
 function warningKey(w: ReportWarning): string {
@@ -418,18 +419,33 @@ function warningKey(w: ReportWarning): string {
   return JSON.stringify([w.area, w.code, where, w.what, w.detail]);
 }
 
-function checkWarnings(before: ReportWarning[], after: ReportWarning[], matches: Patch["matches"]): void {
+/** Only actions must not remain or appear. Cautions are checked by checkCautions when the item lists them. */
+function checkActions(before: ReportWarning[], after: ReportWarning[], matches: Patch["matches"]): void {
   const remaining = new Map<string, number>();
   for (const warning of before) {
-    if (matches(warning)) continue;
+    if (warning.severity !== "action" || matches(warning)) continue;
     const key = warningKey(warning);
     remaining.set(key, (remaining.get(key) ?? 0) + 1);
   }
   for (const warning of after) {
+    if (warning.severity !== "action") continue;
     const key = warningKey(warning);
     const count = remaining.get(key) ?? 0;
     if (count === 0) throw new Error(`新しい、または対象に残った要対応: ${warning.code} ${warning.where}`);
     remaining.set(key, count - 1);
+  }
+}
+
+/**
+ * Each listed caution must be gone. A changed line gives its caution another text and place, so count those of the same
+ * code in the whole target, apart from those that only change the looks.
+ */
+function checkCautions(listed: Iterable<ReportWarning>, before: ReportWarning[], after: ReportWarning[], matches: Patch["matches"]): void {
+  const cautions = [...listed].filter(w => w.severity === "caution");
+  for (const warning of cautions) {
+    const count = (warnings: ReportWarning[]) => warnings.filter(w => w.severity === "caution" && w.code === warning.code && w.effect === warning.effect && matches(w)).length;
+    const resolved = cautions.filter(w => w.code === warning.code && w.effect === warning.effect).length;
+    if (count(after) > count(before) - resolved) throw new Error(`書き直した後も対象の注意が残っています: ${warning.code} ${warning.where}`);
   }
 }
 
@@ -470,18 +486,24 @@ export function stageTier3Rewrites(input: string, work: string, root: string, op
       if (patch.keys.some(key => adopted.has(key))) throw new Error("すでに採用した書き直しと対象が重なります");
       const refs = Array.isArray(entry.warnings) ? entry.warnings.map(record) : [];
       if (!refs.length || refs.some(ref => !string(ref.code) || !string(ref.where))) throw new Error("対象の警告コードと場所が必要です");
-      before ??= actionWarnings(source, { ...opts, bedrockRewrites: bedrock });
-      if (!refs.every(ref => before!.some(w => patch.matches(w) && w.code === ref.code && w.where === ref.where))) {
-        throw new Error("対象の要対応の警告が元の変換にありません");
+      before ??= targetWarnings(source, { ...opts, bedrockRewrites: bedrock });
+      const listed = new Set<ReportWarning>();
+      for (const ref of refs) {
+        const found = before.filter(w => patch.matches(w) && w.code === ref.code && w.where === ref.where);
+        if (!found.length) throw new Error("対象の要対応・注意の警告が元の変換にありません");
+        // One summon can have several warnings of one code. Those that only change the looks may stay.
+        const changing = found.filter(w => !w.effect);
+        for (const warning of changing.length ? changing : found) listed.add(warning);
       }
-      if (patch.removed?.some(site => !refs.some(ref => site(ref.where as string)))) throw new Error("無効化する定義ごとに、解消する要対応の警告が必要です");
+      if (patch.removed?.some(site => ![...listed].some(w => w.severity === "action" && site(w.where)))) throw new Error("無効化する定義ごとに、解消する要対応の警告が必要です");
       candidate = mkdtempSync(join(work, "rewrite-"));
       const copy = join(candidate, "java");
       copyWorldTree(source, copy);
       patch.apply(copy);
       const implementations = [...bedrock, ...(patch.bedrock ?? []).map(part => ({ id, ...part }))];
-      const after = actionWarnings(copy, { ...opts, bedrockRewrites: implementations });
-      checkWarnings(before, after, patch.matches);
+      const after = targetWarnings(copy, { ...opts, bedrockRewrites: implementations });
+      checkActions(before, after, patch.matches);
+      checkCautions(listed, before, after, patch.matches);
       if (source !== input) rmSync(dirname(source), { recursive: true, force: true });
       source = copy;
       candidate = undefined;
@@ -489,7 +511,7 @@ export function stageTier3Rewrites(input: string, work: string, root: string, op
       bedrock = implementations;
       for (const key of patch.keys) adopted.add(key);
       result.status = "adopted";
-      result.reason = "検証記録とハッシュが一致し、対象の要対応が解消しました";
+      result.reason = "検証記録とハッシュが一致し、対象の警告が解消しました";
     } catch (error) {
       result.reason = error instanceof Error ? error.message : String(error);
     } finally {

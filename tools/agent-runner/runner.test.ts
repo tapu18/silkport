@@ -898,6 +898,38 @@ it('recovers a failed Converter OS run on the base without stopping merges (#129
 });
 
 const checkJob = { name: 'check (型チェックとNodeのテスト)', conclusion: 'success' };
+it('starts no worker for a PR that fails only in a test of an open recovery issue, and updates it once that closes (#2006)', async () => {
+  const f = await fixture();
+  await f.run();
+  await f.run(); // The worker opens PR #9.
+  const test = 'poc/terrain-converter/hanging-entities.servers.test.ts > converts hanging entities';
+  const line = (name: string) => ` FAIL  ${name} (initial run, 1st retry)\n`;
+  await f.update(d => {
+    d.issues.push(Object.assign({ number: 1981, title: `agent-runner full CI run 50: ${test}`, body: `<!-- agent-runner-failed-test: ${test} -->`, state: 'OPEN', labels: [], comments: [] },
+      { author: { login: 'collaborator' } }));
+    d.runs = prRun('completed', 'failure');
+    d.prs[0]!.statusCheckRollup = [...greenChecks, { name: 'servers / mixed-9', status: 'COMPLETED', conclusion: 'FAILURE', detailsUrl: 'https://github.com/owner/repo/actions/runs/1/job/60' }];
+    d.jobs = { 60: { run_id: 1, run_attempt: 1, conclusion: 'failure', steps: [{ name: 'Set up job' }], annotations: [] } };
+    d.jobLogs = { 60: line(test) };
+    d.behindBy = 1;
+  });
+  expect((await f.run()).stdout).toContain('#7 PR #9 復旧待ち: #1981');
+  const updates = (calls: string[][]) => calls.filter(call => call[2] === 'update-branch').map(call => call[3]);
+  let data = await f.load();
+  expect([workerLaunches(data.calls).length, updates(data.calls)]).toEqual([1, []]);
+  await f.update(d => { d.issues.find(item => item.number === 1981)!.state = 'CLOSED'; });
+  await f.run();
+  data = await f.load();
+  expect([workerLaunches(data.calls).length, updates(data.calls)]).toEqual([1, ['9']]);
+
+  // One more failed test needs a worker as before.
+  await f.updateState(state => { delete state.tasks[0].recovery; });
+  await f.update(d => { d.issues.find(item => item.number === 1981)!.state = 'OPEN'; d.jobLogs![60] += line('poc/b/b.servers.test.ts > works'); });
+  await f.run();
+  data = await f.load();
+  expect([workerLaunches(data.calls).length, updates(data.calls)]).toEqual([2, ['9']]);
+});
+
 it('keeps merging while a scheduled full run is red, reruns it once and files a recovery issue (#1343)', async () => {
   const f = await fixture();
   await f.run();

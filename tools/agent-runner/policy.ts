@@ -136,6 +136,12 @@ export function failures(pr: Pick<PullRequest, 'statusCheckRollup'>): Check[] {
     ['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].includes((check.conclusion ?? check.state ?? '').toUpperCase()));
 }
 
+/** Whether the PR waits for recovery issues to close, or for the head that takes in the fixed base (#2006). */
+export function awaitsRecovery(tasks: Task[], pr: Pick<PullRequest, 'number' | 'headRefOid'>): boolean {
+  return tasks.some(({ phase, recovery }) => phase !== 'done' && recovery?.pr === pr.number &&
+    (!recovery.updating || recovery.updating.headSha === pr.headRefOid));
+}
+
 const checkName = (check: Check) => check.name ?? check.context ?? '名前不明のチェック';
 
 export function failedChecks(pr: Pick<PullRequest, 'statusCheckRollup'>): string[] {

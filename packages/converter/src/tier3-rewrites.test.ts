@@ -1,4 +1,5 @@
 // Adoption of rewrites that span functions, chains and removed definitions (#1068). The warnings come from the real analysis.
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,6 +25,10 @@ const word = (next: Partial<CommandTreeNode>): CommandTreeNode => ({ type: "argu
 const literal = (children: Record<string, CommandTreeNode>): CommandTreeNode => ({ type: "literal", children });
 const tree: CommandTreeNode = { type: "root", children: {
   function: literal({ name: { type: "argument", parser: "minecraft:function", executable: true } }),
+  kill: literal({ targets: { type: "argument", parser: "minecraft:entity", properties: { type: "entities", amount: "multiple" }, executable: true } }),
+  summon: literal({ entity: { type: "argument", parser: "minecraft:resource", properties: { registry: "minecraft:entity_type" }, children: {
+    pos: { type: "argument", parser: "minecraft:vec3", children: { nbt: { type: "argument", parser: "minecraft:nbt_compound_tag", executable: true } } },
+  } } }),
   team: literal({ list: literal({ team: { type: "argument", parser: "minecraft:team", executable: true } }) }),
   scoreboard: literal({ players: literal({ set: literal({ targets: { type: "argument", parser: "minecraft:score_holder", children: {
     objective: word({ children: { score: { type: "argument", parser: "brigadier:integer", executable: true } } }),
@@ -188,7 +193,7 @@ it("adopts a chain together with a reader and a helper that had no warning", () 
   expect(actions(source)).toEqual([]);
   expect(readFileSync(join(source, "datapacks/pack", functionPath("reader")), "utf8")).toBe(set("c"));
   // Split into two items, the part without a warning cannot be adopted.
-  expectRejected(single(parts[1]!), "対象の要対応の警告が元の変換にありません");
+  expectRejected(single(parts[1]!), "対象の要対応・注意の警告が元の変換にありません");
 });
 
 it("rejects a composite whole when a hash, the warnings or the targets do not match", () => {
@@ -210,7 +215,7 @@ it("rejects a composite whole when a hash, the warnings or the targets do not ma
   unlisted.warnings = unlisted.warnings.filter(({ where }) => !where.includes("other"));
   expectRejected(unlisted, "無効化する定義ごとに");
   // The warning of `other` is outside this item.
-  expectRejected(composite(good(), removal("pack", { [recipePath]: recipe })), "対象の要対応の警告が元の変換にありません");
+  expectRejected(composite(good(), removal("pack", { [recipePath]: recipe })), "対象の要対応・注意の警告が元の変換にありません");
   // Warnings left in a target, and new ones in a helper.
   expectRejected(composite(chain(original, [unsupported, set("a")]), removal("pack", both)), "新しい、または対象に残った要対応");
   expectRejected(composite(fixedChain, removal("pack", both), functions("pack", { helper: [null, unsupported] })), "新しい、または対象に残った要対応");
@@ -222,6 +227,63 @@ it("rejects a composite whole when a hash, the warnings or the targets do not ma
 
   const { rewrites: results } = stage({ ...composite(fixedChain, good(), removal("pack", both)), id: "all" }, { ...composite(fixedChain, good()), id: "again" });
   expect(results).toMatchObject([{ status: "adopted" }, { status: "unsupported", reason: expect.any(String) }]);
+});
+
+it("adopts a rewrite of a caution other lines use only when the caution is gone (#2107)", () => {
+  const summon = (keys: string, tag = "guard") => `summon minecraft:bee 0 0 0 {Tags:["${tag}"],${keys}}`;
+  const user = { [functionPath("user")]: "kill @e[tag=guard]" };
+  const main = summon("PortalCooldown:5,Silent:1b");
+  const cautions = (source = world) => collectWarnings(analyzeWorldConversion(source, options)).filter(w => w.severity === "caution");
+  const entry = (original: string, replacement: string, helper?: string) => ({
+    ...single(functions("pack", { main: [original, replacement], ...(helper !== undefined && { helper: [null, helper] as [null, string] }) })),
+    warnings: [{ code: "DP_SUMMON_NBT", where: `pack ${functionPath("main")}:1` }],
+  });
+
+  makeWorld({ pack: { [functionPath("main")]: main, ...user } });
+  expect(actions()).toEqual([]);
+  expect(cautions().map(({ code, effect, references }) => [code, effect, references?.count])).toEqual([["DP_SUMMON_NBT", "cosmetic", 1], ["DP_SUMMON_NBT", undefined, 1]]);
+  // The key that only changes the sound may stay.
+  const { source, rewrites: [result] } = stage(entry(main, summon("Silent:1b")));
+  expect(result).toMatchObject({ status: "adopted" });
+  expect(cautions(source).map(({ effect }) => effect)).toEqual(["cosmetic"]);
+
+  const left = "書き直した後も対象の注意が残っています: DP_SUMMON_NBT";
+  expectRejected(entry(main, `${main}\n${set("a")}`), left);
+  // Another text, line or function of the same item does not hide it.
+  expectRejected(entry(main, `${set("a")}\n${summon("PortalCooldown:5", "other")}`), left);
+  expectRejected(entry(main, "function demo:helper", main), left);
+  // New actions are still refused, and a warning the conversion does not have cannot be listed.
+  expectRejected(entry(main, `${set("a")}\n${unsupported}`), "新しい、または対象に残った要対応");
+  expectRejected({ ...entry(main, set("a")), warnings: [{ code: "DP_SUMMON_NBT", where: `pack ${functionPath("user")}:1` }] }, "対象の要対応・注意の警告が元の変換にありません");
+
+  // A caution that is not listed may stay.
+  const two = `${main}\n${summon("PortalCooldown:5", "other")}`;
+  makeWorld({ pack: { [functionPath("main")]: two, ...user } });
+  expect(stage(entry(two, `${set("a")}\n${summon("PortalCooldown:5", "other")}`)).rewrites).toMatchObject([{ status: "adopted" }]);
+  expectRejected(entry(two, `${two}\n${set("a")}`), left);
+});
+
+const hasJq = (() => { try { execFileSync("jq", ["--version"]); return true; } catch { return false; } })();
+/** The commands are taken from the skill, so the text an agent runs is what is tested. CI must have jq. */
+it.skipIf(!hasJq && !process.env.CI)("lists the warnings to rewrite in the order the skill describes (#2107)", () => {
+  const skill = readFileSync(new URL("../../../.claude/skills/tier3-rewrite/SKILL.md", import.meta.url), "utf8");
+  const commands = [...skill.matchAll(/^jq -r '([^']*\.severity == [^']*)' "\$WORK\/(\w+)\.mcworld\.report\.json"$/gm)];
+  expect(commands.map(([, , report]) => report)).toEqual(["before", "after"]);
+  const used = (count: number) => ({ references: { count, sites: ["pack a:1"] } });
+  const warning = (code: string, severity: string, extra: object = {}) => ({ code, severity, area: "datapack", where: `at ${code}`, what: "what", message: "", remedy: "", detail: "detail", ...extra });
+  const report = join(dir, "report.json");
+  write(report, JSON.stringify({ warnings: [
+    warning("CAUTION_FEW", "caution", used(2)), warning("CAUTION_UNUSED", "caution"), warning("ACTION_UNUSED", "action"),
+    warning("ACTION_PARTICLE", "action", { effect: "invisible", ...used(9) }), warning("CAUTION_LOOKS", "caution", { effect: "cosmetic", ...used(9) }),
+    warning("CAUTION_MANY", "caution", used(10)), warning("INFO", "info"), warning("ACTION_USED", "action", used(1)),
+  ] }));
+  for (const [, filter] of commands) {
+    const rows = execFileSync("jq", ["-r", filter!, report], { encoding: "utf8" }).trimEnd().split("\n").map(row => row.split("\t").slice(0, 4));
+    expect(rows).toEqual([
+      ["action", "1", "ACTION_USED", "at ACTION_USED"], ["action", "0", "ACTION_UNUSED", "at ACTION_UNUSED"],
+      ["caution", "10", "CAUTION_MANY", "at CAUTION_MANY"], ["caution", "2", "CAUTION_FEW", "at CAUTION_FEW"],
+    ]);
+  }
 });
 
 it("reports the reason of an unsupported item written as in the skill, and only with differences (#1076)", () => {
