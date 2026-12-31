@@ -54,7 +54,7 @@ it("records a rewrite that passes and one that fails, and adopts only the bodies
       observe: { scores: ["t"], blocks: [{ from: [8, -56, 4] }] },
       requiredObservations: ["scores.t.#red", "scores.t.#all", "blocks.8,-56,4"],
     } satisfies VerificationScenario);
-    const warnings = convert("baseline").warnings.filter(({ severity }) => severity === "action").map(({ code, where }) => ({ code, where }));
+    const warnings = convert("baseline").warnings.filter(({ severity, where }) => severity === "action" && (where.startsWith(`${dimension} (`) || where.startsWith(`${pack} `))).map(({ code, where }) => ({ code, where }));
     expect(warnings.length).toBeGreaterThan(0);
     const chain = { kind: "chain", dimension, head }, commands = ["scoreboard players set #all t 0", "function t3:join"];
     const good = join(rewrites, `packs/${pack}/data/t3/functions/count.mcfunction`);

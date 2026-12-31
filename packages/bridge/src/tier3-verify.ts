@@ -52,6 +52,7 @@ export interface VerificationStage {
   /** bedrock-original は matched だと不合格（問題を捉えていない） */
   status: "recorded" | "matched" | "different" | "error";
   seconds: number;
+  /** 値がない側は null */
   differences?: { path: string; expected: unknown; actual: unknown }[];
   /** 一致しなかった必須の観測 */
   required?: { path: string; status: string }[];
@@ -201,7 +202,7 @@ export function buildVerification(name: string, input: VerificationScenario, jav
 function mismatch(expected: NormalizedState, actual: NormalizedState, required: string[]): Pick<VerificationStage, "differences" | "required" | "incomparable"> | undefined {
   const { passed, diffs, checks, incomparable } = assessComparison(expected, actual, required);
   return passed ? undefined : {
-    differences: diffs.map(({ path, java, bedrock }) => ({ path, expected: java, actual: bedrock })),
+    differences: diffs.map(({ path, java, bedrock }) => ({ path, expected: java ?? null, actual: bedrock ?? null })),
     required: checks.filter(({ status }) => status !== "matched").map(({ path, status }) => ({ path, status })), incomparable,
   };
 }
@@ -210,9 +211,9 @@ function javaMismatch(expected: NormalizedState, actual: NormalizedState): Verif
   if (isDeepStrictEqual(expected, actual)) return undefined;
   const { diffs } = compareStates(expected, actual);
   // compareStates allows small shifts of effects and poses, but the same Java version must repeat them exactly.
-  return diffs.length ? diffs.map(({ path, java, bedrock }) => ({ path, expected: java, actual: bedrock }))
+  return diffs.length ? diffs.map(({ path, java, bedrock }) => ({ path, expected: java ?? null, actual: bedrock ?? null }))
     : (Object.keys({ ...expected, ...actual }) as (keyof NormalizedState)[]).filter(key => !isDeepStrictEqual(expected[key], actual[key]))
-      .map(key => ({ path: key, expected: expected[key], actual: actual[key] }));
+      .map(key => ({ path: key, expected: expected[key] ?? null, actual: actual[key] ?? null }));
 }
 
 /** 止める理由。段階の結果は記録に残っている */
