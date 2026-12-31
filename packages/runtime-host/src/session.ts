@@ -1,4 +1,4 @@
-import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, functionCall, LineClosures, readsResult, resolvePosition, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch } from "@je2be/core/host";
+import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, forgetLines, functionCall, LineClosures, readsResult, resolvePosition, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch } from "@je2be/core/host";
 import { world, type Entity, type Player } from "@minecraft/server";
 import { shownActionBar } from "./bossbars.ts";
 import { BlockReads } from "./block-reads.ts";
@@ -20,7 +20,7 @@ import { rememberedWrite } from "./remembered-blocks.ts";
 import { forgetPots } from "./decorated-pot.ts";
 import { beginCustomData, changingCustomData, endCustomData, flushCustomData } from "./entity-nbt.ts";
 import { runRewrite, type RewriteHost } from "./rewrites.ts";
-import { runSelected } from "./selected-targets.ts";
+import { forgetSelectedTargets, runSelected } from "./selected-targets.ts";
 import { moveScores } from "./move-scores.ts";
 import { unlockRecipes } from "./recipe-rewards.ts";
 import { followRotation } from "./followed-rotation.ts";
@@ -399,6 +399,12 @@ export class RuntimeSession {
     forgetPots();
     this.blockReads.begin();
     this.skips?.begin();
+    for (const [id, lines] of this.state.functions.trim()) {
+      this.state.closures?.drop(id);
+      this.skips?.dropLines(lines);
+      forgetLines(this.state, lines);
+      for (const line of lines) for (let ir: CommandIR | undefined = line; ir; ir = ir.command?.run) if (ir.command) forgetSelectedTargets(ir.command);
+    }
   }
   endTick(): void {
     endPending();

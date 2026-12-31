@@ -484,6 +484,20 @@ export class LineSkips implements LineObserver, SelectionObserver {
     line.balance = this.#limits.trial;
     for (const kept of all) this.#forget(kept);
   }
+  /** Records held now. */
+  get kept(): number { return this.#all.size; }
+  /** Forget the records of lines that no call will use again (#1987). Only between ticks, as `#judge`. */
+  dropLines(lines: readonly CommandIR[]): void {
+    for (const ir of lines) {
+      const line = this.#lines.get(ir);
+      if (line) {
+        for (const kept of [...line.kept.values()].flat()) this.#forget(kept);
+        this.#suspects.delete(line);
+      }
+      this.#lines.delete(ir);
+      this.#uses.delete(ir);
+    }
+  }
 
   // Function lines
 

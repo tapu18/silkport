@@ -37,6 +37,7 @@ vi.mock("./execution-host.ts", async original => {
   return {...actual, executionHost: (...args: Parameters<typeof actual.executionHost>) => ({...actual.executionHost(...args), readBlockCandidates: () => [{kind: "block", id: `minecraft:${fake.block}`, states: {}, tag: false} as Block]})};
 });
 import { functionCall, RuntimeState, type Block, type CommandIR, type LineClosures } from "@je2be/core/host";
+import { serializeCommandIR } from "../../core/src/command/ir-codec.ts";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { ageClock } from "./age-clock.ts";
@@ -492,4 +493,35 @@ it.each([false, true])("does as without it with markers that wait for their spaw
     expect(fake.entities).toHaveLength(1);
   }
   expect(checked.reports).toEqual([]);
+});
+
+it.each([true, false])("does the same when functions are dropped and decoded again in between, and keeps no record of dropped lines (#1987, closures: %s)", closures => {
+  const names = ["a", "b", "c", "d"], functions = {
+    "t:main": names.map((name, i) => `execute if score turn o matches ${i} run function t:${name}`),
+    ...Object.fromEntries(names.flatMap(name => [
+      [`t:${name}`, [`scoreboard players add ${name} o 1`, `execute if score x o matches 1 run scoreboard players add hit o 1`, `function t:${name}2`]],
+      [`t:${name}2`, ["execute if score x o matches 1 run scoreboard players add low o 1", "execute if score y o matches 1 run say y"]],
+    ])),
+  };
+  const run = (limit: number) => {
+    const w = world({}, "skip", closures), table = w.state.functions, records: number[] = [];
+    for (const [id, lines] of Object.entries(functions)) table.setEncoded(id, lines.map(source => serializeCommandIR({grammarVersion: "26.3", textFormat: "snbt", ir: throughBedrock(parse(source))})));
+    table.limit = limit;
+    let dropped = 0;
+    const trim = table.trim.bind(table);
+    table.trim = () => { const all = trim(); dropped += all.length; return all; };
+    for (let tick = 0; tick < 200; tick++) {
+      w.state.scores.set("turn", "o", tick >> 1 & 3);
+      w.state.scores.set("x", "o", tick % 7 === 0 ? 1 : 0);
+      w.tick();
+      if (tick % 8 === 7) records.push(w.skips().kept);
+    }
+    return {dropped, records, scores: [...names, "hit", "low"].map(w.score), reports: w.reports};
+  };
+  const all = run(Infinity), few = run(3000);
+  expect(all.dropped).toBe(0);
+  expect(few.dropped).toBeGreaterThan(50);
+  expect(few.scores).toEqual(all.scores);
+  expect(few.reports).toEqual([]);
+  expect(Math.max(...few.records)).toBeLessThanOrEqual(Math.max(...all.records));
 });
