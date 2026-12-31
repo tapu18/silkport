@@ -75,6 +75,41 @@ export function watchFacings(steep: boolean, self?: Entity): (() => void) | unde
   if (watched.length) return () => { for (const entity of watched) if (entity.isValid) takeFacing(entity, steep); };
 }
 
+/**
+ * What Bedrock begins on a mob by an event of its definition, and the event of the same definition that takes it back in the
+ * same tick (#2042, docs/findings/04-Script-API/2042-noai-more-mobs.md): turning into another mob, the fuse of a creeper, and
+ * the teleports of an enderman, which has none while it rides. The definition begins it again every tick, except for the fuse.
+ */
+const undoing: Readonly<Record<string, string>> = {
+  start_zombification_event: "stop_zombification_event",
+  "minecraft:start_transforming_into_drowned": "minecraft:stop_transforming",
+  "minecraft:start_transforming_into_frostbite": "minecraft:stop_transforming",
+  "minecraft:start_transforming_into_zombie": "minecraft:stop_transforming",
+  got_in_powder_snow: "got_out_of_powder_snow",
+  "minecraft:start_exploding": "minecraft:stop_exploding",
+};
+const LIT = "minecraft:start_exploding", UNLIT = "minecraft:stop_exploding";
+const RIDES = "minecraft:started_riding", WALKS = "minecraft:stopped_riding";
+/** Stopped creepers next to a target, which Bedrock lights only when it comes: `undoing` until our own event has been reported. */
+const lit = new Map<string, "undoing" | "undone">();
+const isEnderman = (entity: Entity) => entity.typeId === "minecraft:enderman";
+
+function trackEvents(): void {
+  world.afterEvents.dataDrivenEntityTrigger.subscribe(({entity, eventId}) => {
+    if (!entity.isValid) return;
+    if (eventId === UNLIT) {
+      if (lit.get(entity.id) === "undoing") lit.set(entity.id, "undone");
+      else lit.delete(entity.id);
+      return;
+    }
+    // After a restart, the first events can come before the mob is listed.
+    if (!stopped.has(entity.id) && !isStopped(entity)) return;
+    if (eventId === WALKS) { if (isEnderman(entity)) entity.triggerEvent(RIDES); return; }
+    if (eventId === LIT) lit.set(entity.id, "undoing");
+    entity.triggerEvent(undoing[eventId]!);
+  }, {eventTypes: [...Object.keys(undoing), WALKS, UNLIT]});
+}
+
 /** Java saves the flag only while it is set. */
 export const readNoAi = (entity: Entity): FieldRead => isStopped(entity) ? {value: nbt.byte(1)} : {};
 
@@ -90,10 +125,12 @@ export function writeNoAi(entity: Entity, noAi: boolean): void {
     face(entity, entity.getRotation());
     entity.clearVelocity();
     if (isHeldType(javaEntityType(entity.typeId))) settle(entity, entity.location);
+    if (isEnderman(entity)) entity.triggerEvent(RIDES);
   } else {
     stopped.delete(entity.id);
     entity.setDynamicProperty(facingProperty, undefined);
     if (places.delete(entity.id)) entity.setDynamicProperty(placeProperty, undefined);
+    if (lit.delete(entity.id)) entity.triggerEvent(LIT);
   }
 }
 
@@ -182,9 +219,10 @@ export function trackStopped(): void {
     for (const id of ["overworld", "nether", "the_end"]) for (const entity of world.getDimension(id).getEntities()) note(entity);
   };
   world.afterEvents.worldLoad.subscribe(noteLoaded);
-  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { stopped.delete(removedEntityId); places.delete(removedEntityId); });
+  world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { stopped.delete(removedEntityId); places.delete(removedEntityId); lit.delete(removedEntityId); });
   world.afterEvents.effectAdd.subscribe(({entity}) => { if (stopped.has(entity.id) && entity.isValid) hold(entity); });
   trackDeeds();
+  trackEvents();
   // Registered before the runtime tick, so that commands see the mobs in their places.
   system.runInterval(() => {
     for (const [id, facing] of stopped) {

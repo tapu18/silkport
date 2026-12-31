@@ -1133,13 +1133,13 @@ it("reports every unsupported summon NBT key while retaining the runtime functio
 });
 
 it("reports NoAI of summoned mobs only for the types Bedrock cannot stop (#1295, #1306)", () => {
-  const commands = ["summon cat ~ ~ ~ {NoAI:1b}", "summon villager ~ ~ ~ {NoAI:1b,Tags:[\"a\"]}", "summon enderman ~ ~ ~ {NoAI:1b}", "summon bat ~ ~ ~ {NoAI:1b}"];
+  const commands = ["summon cat ~ ~ ~ {NoAI:1b}", "summon villager ~ ~ ~ {NoAI:1b,Tags:[\"a\"]}", "summon warden ~ ~ ~ {NoAI:1b}", "summon bat ~ ~ ~ {NoAI:1b}"];
   const world = packWorld([["one", 42, "function", {"a.mcfunction": commands.join("\n") + "\n"}]]);
   try {
     const result = collectDatapacks(world, {mappings, blocksJson: ""});
     expect(result.report.diagnostics).toEqual([{
       pack: "one", path: "data/demo/function/a.mcfunction:3", reason: "summon NBT approximated", command: commands[2],
-      error: "summon NBT 未対応キー: NoAI (NoAI: Bedrock stops only some mobs; not minecraft:enderman)",
+      error: "summon NBT 未対応キー: NoAI (NoAI: Bedrock stops only some mobs; not minecraft:warden)",
     }]);
     expect(classifyReason("datapack", result.report.diagnostics[0]!.reason)).toMatchObject({code: "DP_SUMMON_NBT"});
   } finally { rmSync(world, {recursive: true, force: true}); }

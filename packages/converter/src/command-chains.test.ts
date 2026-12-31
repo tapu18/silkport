@@ -1514,7 +1514,7 @@ it("moves a chain that teleports a mob the runtime holds in place, or turns one 
       { x: 3, z: 1, command: "tp @e[type=evoker] ~ ~0.1 ~", facing: "south" },
       { x: 5, z: 1, command: "tp @e[type=villager] ~ ~0.1 ~", facing: "south" },
       { x: 7, z: 5, command: boss, facing: "south" },
-      { x: 9, z: 1, command: "tp @e[type=villager] ~ ~ ~ 90 0", facing: "south" }, { x: 11, z: 1, command: "tp @e[type=creeper] ~ ~ ~ 90 0", facing: "south" },
+      { x: 9, z: 1, command: "tp @e[type=villager] ~ ~ ~ 90 0", facing: "south" }, { x: 11, z: 1, command: "tp @e[type=warden] ~ ~ ~ 90 0", facing: "south" },
       { x: 7, z: 4, command: "", facing: undefined, block: { name: "minecraft:comparator", properties: { facing: "south" } }, entity: { id: nbt.string("minecraft:comparator") } },
     ]);
     const mappings = new MappingLookup({

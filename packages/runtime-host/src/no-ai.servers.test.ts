@@ -15,7 +15,7 @@ const stoppable = [...noAiTypes].filter(id => !isHeldType(id)).map(id => id.slic
 /** Types whose effect is also tried. */
 const effected = ["cat", "villager", "pig", "wolf"];
 /** Types left out (no-ai.ts). The observer stops them by the movement directly. */
-const excluded = ["enderman", "creeper", "piglin"];
+const excluded = ["warden"];
 
 /** `s`: saved with NoAI, `m`: summoned with NoAI by the runtime, `e`: saved with NoAI and given an effect, `c`: saved without, `x`: excluded type. */
 type Pen = {tag: string; type: string; group: "s" | "m" | "e" | "c" | "x"; x: number; z: number};
