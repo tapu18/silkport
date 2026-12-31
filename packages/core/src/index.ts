@@ -118,6 +118,7 @@ export { macroStaticBlocks, rewritesAtRunTime, rewriteRuntimeNative, runtimeBloc
 export { interactionSizeEvent, interactionNbtFields } from "./features/entity/interaction.ts";
 
 export * from "./features/entity/initial-state.ts";
+export { villagerClothes, villagerProfessions, villagerStructures, type VillagerLook } from "./features/entity/villager.ts";
 export { displayPassengerTag, passengerTypes } from "./features/entity/passenger.ts";
 export { canStopType, isHeldType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
 export { mannequinReasons, mannequinType, mannequinJavaType } from "./features/entity/mannequin.ts";

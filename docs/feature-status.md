@@ -135,7 +135,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `/trigger` の入力 | 一部対応 | BE では `/je2be:trigger <名前>` と入力する。マップ内の案内は自動では直らない（警告あり） | 段階1 [#421]、段階2 [#884] | [入力の実測](findings/04-Script-API/724-player-trigger-input.md) |
 | ホバー | 未対応 | 文字は出るが、重ねたときの説明は落とす（警告あり） | 段階2 [#184] | [テキスト成分](text-components.md#成分ごとの扱い) |
 | サイドバーなどのスコア表示 | 一部対応 | 目的名と数値を出せる。固定の目的名の色・書式は `§` コードで渡す（見た目は未確認）。チーム別の表示欄、ハート表示、保持者の別名は反映しない | 段階2 [#810] | [表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
-| 音 | 一部対応 | バニラの音の多くを対応表で置き換える。音のカテゴリは落とす。独自の音と `stopsound` は未対応。聞こえ方は未確認 | 段階2 [#189]、[#1940] | [ID 対応表の出典](id-mapping-sources.md)、[台帳](compatibility-ledger.md) |
+| 音 | 一部対応 | バニラの音の多くを対応表で置き換える。音のカテゴリは落とす。`stopsound` は BE の同名の命令に直し、カテゴリだけの指定は対象のプレイヤーの音をすべて止める（警告あり）。独自の音は未対応。聞こえ方は未確認 | 段階2 [#189] | [ID 対応表の出典](id-mapping-sources.md)、[台帳](compatibility-ledger.md) |
 | 粒子 | 一部対応 | 1 個をその場に出す形だけ近い粒子に置き換える。色・個数・拡散・速度・表示対象のどれかを指定した行は失敗する | 段階2 [#135]、[#147]、[#188] | [#135] |
 | 変換レポート | 一部対応 | 移せない箇所を Java の座標・ファイル・行と理由つきで Markdown と JSON に出す。この一覧で「警告なし」とした欠落は出ない。警告がないことは動作の保証ではない | — | [設計 5.11](design.md#511-変換レポート)、[集計の実測](findings/10-変換の通し-Java-26-3-Chunker-1-21-0-BDS-1-26-63-1/643-report-summary.md) |
 
@@ -184,7 +184,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1119]: https://github.com/tapu18/silkport/issues/1119
 [#1120]: https://github.com/tapu18/silkport/issues/1120
 [#1205]: https://github.com/tapu18/silkport/issues/1205
-[#1940]: https://github.com/tapu18/silkport/issues/1940
 [#1941]: https://github.com/tapu18/silkport/issues/1941
 [#1943]: https://github.com/tapu18/silkport/issues/1943
 [#1944]: https://github.com/tapu18/silkport/issues/1944

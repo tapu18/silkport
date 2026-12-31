@@ -1,4 +1,4 @@
-import { babyField } from "./babies.ts";
+import { babyField, startsAsBaby } from "./babies.ts";
 import type { TextFormat } from "../../command/arguments.ts";
 import { serializeStorage } from "../../command/ir-codec.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
@@ -7,6 +7,7 @@ import { readAttributeNbt } from "../attribute/nbt.ts";
 import type { EntityAttributes } from "../attribute/value.ts";
 import { isLivingType } from "./living.ts";
 import { canStopType, noAiTypeRejection } from "./no-ai.ts";
+import { readVillagerData, type VillagerLook } from "./villager.ts";
 
 import { javaEquipment, type EquipmentItem, type InitialStateIssue } from "./initial-equipment.ts";
 import { isMannequinInitialKey, mannequinInitialState, mannequinJavaType, type MannequinPose } from "./mannequin.ts";
@@ -19,7 +20,7 @@ export const initialEntityKeys = {
   NoGravity: "armor_stand", Marker: "unsupported", Health: "health", Silent: "unsupported", NoAI: "no_ai", CustomName: "name",
   active_effects: "unsupported", Small: "unsupported", ShowArms: "unsupported", NoBasePlate: "unsupported",
   CustomNameVisible: "unsupported", Pose: "unsupported", equipment: "equipment", data: "data", Age: "baby", IsBaby: "baby",
-  attributes: "attributes",
+  attributes: "attributes", VillagerData: "villager",
 } as const;
 export interface EntityInitialState {
   persistent?: boolean;
@@ -39,6 +40,8 @@ export interface EntityInitialState {
   /** Java's custom `data`, serialized. Markers and interactions get theirs from their own NBT. */
   data?: string;
   name?: {display: string; stored?: string};
+  /** Java's `VillagerData` of a villager (#1936). */
+  villager?: VillagerLook;
   /** Java item IDs. The host maps them to Bedrock IDs when it applies them. */
   equipment?: EquipmentItem[];
 }
@@ -64,6 +67,8 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
       const read = babyField(type, field as "Age" | "IsBaby", value.value);
       if ("reason" in read) reject(field, read.reason);
       else Object.assign(state, read.state);
+    } else if (mode === "villager") {
+      continue; // Read below, once the age is known.
     } else if (mode === "attributes") {
       const {attributes, losses} = readAttributeNbt(type, value, saved);
       if (attributes) state.attributes = attributes;
@@ -102,6 +107,12 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
       else if (field === "NoGravity") state.noGravity = Boolean(value.value);
       else state.invisible = Boolean(value.value);
     }
+  }
+  const villagerData = source.value.get("VillagerData");
+  if (villagerData) {
+    const {look, issues: losses} = readVillagerData(type, villagerData, startsAsBaby(state));
+    if (look) state.villager = look;
+    issues.push(...losses);
   }
   // The runtime gives the entity the maximum of the NBT, so its health needs no clamping to Bedrock's.
   const exactHealth = state.attributes?.max_health && type !== "minecraft:armor_stand";

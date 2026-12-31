@@ -22,14 +22,15 @@ import { paths, repoRoot } from "../packages/bridge/src/paths.ts";
 import { DirLock } from "../packages/bridge/src/resources.ts";
 import { acquireServerTestLock } from "../packages/bridge/src/server-test-lock.ts";
 import { parseActions } from "./handoff-actions.ts";
-import { otherCores, remeasure, type OtherCpu } from "./other-cpu.ts";
+import { memoryCell, memoryShort, LOW_MEMORY_MB } from "./low-memory.ts";
+import { otherCores, OVERLAP_CORES, remeasure, type OtherCpu } from "./other-cpu.ts";
 import { convert, observe, prepareBedrockDir, type Observation, type Profiled } from "./smoke-corpus.ts";
 
-/** 計測以外の CPU 時間が平均でこれを超えたら、ほかの作業と重なったとみなすコア数。根拠は docs/findings/08-性能/1560-overlap-detection.md */
-export const OVERLAP_CORES = 1;
 export interface ProfileRun { mode: ProfileMode; player: boolean; round: number; load: string; observation: Observation & Profiled;
   /** 測り直しの上限まで、ほかのプロセスの CPU 時間がしきい値を超えた（#1560） */
   overlapped: boolean;
+  /** 起動から観測の終わりまでに、空きメモリがしきい値を下回ったか、OOM killer が動いた（#1931）。最小値は observation.memory */
+  memoryShort: boolean;
   /** 採らなかった回も含む、測った順の CPU 時間。測れなかった回は null */
   attempts: (OtherCpu | null)[] }
 const modes: readonly ProfileMode[] = ["plain", "lines", "calls", "capacity"], knownModes: readonly ProfileMode[] = [...modes, "unchanged", "skip", "skipTimed", "skipCheck", "interpreted", "heavy", "play", "playSkip", "playSkipTimed"];
@@ -196,13 +197,15 @@ export function closuresMarkdown(runs: readonly ProfileRun[]): string[] {
 }
 
 export function markdown(runs: readonly ProfileRun[]): string {
-  const out = ["# tick の内訳", "", "## 回ごとの時間", "", "| 種類 | プレイヤー | 回 | 計測以外の CPU 時間（コア数） | 重なり | 開始時の負荷 | runTick 中央値 / 95% / 最大 | tick の間隔の平均 − 保存までの中央値（ms） | TPS | 開始した関数 |", "| --- | --- | ---: | ---: | --- | --- | --- | ---: | ---: | --- |"];
-  for (const { mode, player, round, load, overlapped, attempts, observation: { stats, player: seen, otherCpu } } of runs) {
+  const out = ["# tick の内訳", "", "## 回ごとの時間", "", "| 種類 | プレイヤー | 回 | 計測以外の CPU 時間（コア数） | 重なり | 空きメモリ / スワップの最小（MiB） | 開始時の負荷 | runTick 中央値 / 95% / 最大 | tick の間隔の平均 − 保存までの中央値（ms） | TPS | 開始した関数 |", "| --- | --- | ---: | ---: | --- | --- | --- | --- | ---: | ---: | --- |"];
+  for (const { mode, player, round, load, overlapped, memoryShort: short, attempts, observation: { stats, player: seen, otherCpu, memory } } of runs) {
     const window = stats?.window, t = stats?.runTick;
-    out.push(`| ${mode} | ${label(player)}${player && !seen?.spawned ? "（入れず）" : ""} | ${round} | ${cpuCell(otherCpu)} | ${overlapped ? "**重なり**" : otherCpu ? "なし" : "—"}${attempts.length > 1 ? `（${attempts.length} 回測定）` : ""} | ${load} | ${t ? `${t.median} / ${t.p95} / ${t.max}` : "—"} | ${window && stats?.withCommit?.median != null ? (window.ms / window.ticks - stats.withCommit.median).toFixed(1) : "—"} | ${window ? (window.ticks * 1000 / window.ms).toFixed(1) : "—"} | ${stats ? `${stats.started.tick} / ${stats.functions}` : "—"} |`);
+    out.push(`| ${mode} | ${label(player)}${player && !seen?.spawned ? "（入れず）" : ""} | ${round} | ${cpuCell(otherCpu)} | ${overlapped ? "**重なり**" : otherCpu ? "なし" : "—"}${attempts.length > 1 ? `（${attempts.length} 回測定）` : ""} | ${memoryCell(memory)}${short ? " **不足**" : ""} | ${load} | ${t ? `${t.median} / ${t.p95} / ${t.max}` : "—"} | ${window && stats?.withCommit?.median != null ? (window.ms / window.ticks - stats.withCommit.median).toFixed(1) : "—"} | ${window ? (window.ticks * 1000 / window.ms).toFixed(1) : "—"} | ${stats ? `${stats.started.tick} / ${stats.functions}` : "—"} |`);
   }
   const marked = runs.filter(run => run.overlapped).length;
   if (marked) out.push("", `**${marked} 回は、測り直しても計測以外の CPU 時間が ${OVERLAP_CORES} コアを超えた。ほかの作業と重なって時間が大きく出ているので、前後の比較に使わない。**`);
+  const short = runs.filter(run => run.memoryShort).length;
+  if (short) out.push("", `**${short} 回は、空きメモリが ${LOW_MEMORY_MB} MiB を下回ったか、OOM killer が動いた。前後の比較に使わない。**`);
   for (const player of [false, true]) {
     const split = runs.filter(run => run.mode === "lines" && run.player === player && run.observation.profile?.lines && run.observation.stats)
       .map(run => splitLines(run.observation.profile!.lines!, run.observation.stats!.runTick.ticks));
@@ -291,10 +294,10 @@ async function main() {
         return { value: { load, observation }, other: observation.otherCpu };
       }, playModes.has(mode) ? 0 : retries, OVERLAP_CORES);
       const { observation } = value;
-      runs.push({ mode, player, round, ...value, overlapped, attempts: attempts.map(one => one ?? null) });
+      runs.push({ mode, player, round, ...value, overlapped, memoryShort: memoryShort(observation.memory), attempts: attempts.map(one => one ?? null) });
       writeFileSync(join(out, "report.json"), JSON.stringify(runs, null, 1), { mode: 0o600 });
       writeFileSync(join(out, "report.md"), markdown(runs), { mode: 0o600 });
-      console.log(`${mode} ${label(player)} ${round}: runTick 中央値 ${observation.stats?.runTick.median ?? "—"} ms${mode !== "plain" && !observation.profile ? "（内訳を受け取れず）" : ""}、計測以外の CPU ${attempts.map(one => cpuCell(one)).join(" → ")}${overlapped ? "、重なり" : ""}`);
+      console.log(`${mode} ${label(player)} ${round}: runTick 中央値 ${observation.stats?.runTick.median ?? "—"} ms${mode !== "plain" && !observation.profile ? "（内訳を受け取れず）" : ""}、計測以外の CPU ${attempts.map(one => cpuCell(one)).join(" → ")}${overlapped ? "、重なり" : ""}${memoryShort(observation.memory) ? "、メモリ不足" : ""}`);
     }
   } finally {
     rmSync(temp, { recursive: true, force: true });

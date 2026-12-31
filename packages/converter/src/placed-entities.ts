@@ -37,8 +37,6 @@ export function placedEntityType(type: string): { type: string } | { error: stri
   if (!bedrock) return { error: `BE に対応する種類がない ${type}` };
   return { type: bedrock.includes(":") ? bedrock : `minecraft:${bedrock}` };
 }
-const VILLAGER_PROFESSIONS = new Set(["armorer", "butcher", "cartographer", "cleric", "farmer", "fisherman",
-  "fletcher", "leatherworker", "librarian", "mason", "shepherd", "toolsmith", "weaponsmith"]);
 const DISPLAYS = new Set(["minecraft:block_display", "minecraft:item_display", "minecraft:text_display"]);
 /** 表示エンティティが保存するが、動かず燃えない表示では観測できない共通の値（sample-map 1,497 体で既定値のみ） */
 const DISPLAY_INERT = new Set(["id", "Pos", "Rotation", "UUID", "Tags", "FallDistance", "fall_distance", "Fire", "Air", "OnGround", "PortalCooldown", "width", "height"]);
@@ -288,7 +286,7 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
     next.initialState = state;
     next.persistent = prepared.state.persistent ?? next.persistent;
     for (const issue of prepared.issues) {
-      if (type === mannequinJavaType) { omit(issue.field, issue.reason); continue; }
+      if (type === mannequinJavaType || issue.field.startsWith("VillagerData")) { omit(issue.field, issue.reason); continue; }
       // The scale has its own warning, with the value (#856).
       if (issue.field.startsWith("equipment.") || issue.reason.startsWith("attribute scale: ")) continue;
       if (hasNonDefault(child(entity, issue.field))) omit(issue.field, issue.reason);
@@ -296,16 +294,6 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
     for (const tag of list(child(entity, "Tags"))) {
       if (tag.type === "string" && tag.value.length > 0 && tag.value.length < 256) next.tags.push(tag.value);
       else omit("Tags", "空または長すぎるタグを省略");
-    }
-    const villager = child(entity, "VillagerData");
-    if (villager) {
-      const profession = string(child(villager, "profession"))?.replace(/^minecraft:/, "");
-      if (type === "minecraft:villager" && profession && VILLAGER_PROFESSIONS.has(profession)) {
-        next.professionEvent = `minecraft:become_${profession === "shepherd" ? "sheperd" : profession}`;
-      } else if (profession && profession !== "none") omit("VillagerData.profession", "職業に対応する初期化イベントがない");
-      if ((number(child(villager, "level")) ?? 1) !== 1) omit("VillagerData.level", "取引レベルの復元は未対応");
-      const variant = string(child(villager, "type"));
-      if (variant) omit("VillagerData.type", `${variant} の服装を明示的に指定できない`);
     }
     for (const field of OMITTED_FIELDS) {
       if (hasNonDefault(child(entity, field))) omit(field, "保存値の復元は未対応");

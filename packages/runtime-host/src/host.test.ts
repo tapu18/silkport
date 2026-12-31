@@ -175,6 +175,25 @@ it("実行位置によらない recipe は、人数を返すよう execute で�
   for (const command of ["recipe give @s demo:x", "recipe give @a[r=3] demo:x", "recipe give @a[tag=a,c=1] demo:x"]) expect(sent(command)).toMatch(/^execute in overworld .* run recipe give/);
 });
 
+it("結果を読む stopsound は、BE の成功件数ではなく届いた人数を返し、誰もいなければ失敗する (#1940)", () => {
+  const {state} = setup();
+  const runCommand = vi.fn(() => ({successCount: 1}));
+  delete state.host;
+  new RuntimeSession(state, () => ({command: "stopsound @a", completion: "synchronous"}));
+  fake.entities.set("7", {id: "7", typeId: "minecraft:player", isValid: true, runCommand});
+  const player = (id: string) => ({id, name: id, type: "minecraft:player", tags: [], position: [0, 0, 0], rotation: [0, 0], dimension: "minecraft:overworld", eyeHeight: 1.62});
+  state.host!.entities = () => [player("A"), player("B")] as never;
+  const stop = (prefix: string): CommandIR => ({source: `${prefix}stopsound @a`, context: [], command: {name: "stopsound", nodes: [
+    {kind: "argument", name: "targets", parser: "minecraft:entity", start: prefix.length + 10, end: prefix.length + 12, value: {kind: "selector", selector: {variable: "a", arguments: []}}},
+  ]}});
+  const run = (prefix: string) => state.host!.runNative!(stop(prefix).command!, {...defaultExecutionContext(), executor: "7"}, stop(prefix).source);
+  expect(run("return run ")).toEqual({success: true, result: 2});
+  expect(run("execute store result score x r run ")).toEqual({success: true, result: 2});
+  expect(runCommand).toHaveBeenCalledTimes(2);
+  runCommand.mockReturnValue({successCount: 0});
+  expect(run("return run ")).toMatchObject({success: false});
+});
+
 it("進捗の報酬のレシピは達成した本人に解放し、書き込めない段階では次の同期まで待つ (#1097)", () => {
   const {session, state} = setup();
   const runCommand = vi.fn(() => ({successCount: 0}));

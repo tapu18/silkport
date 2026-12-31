@@ -36,6 +36,8 @@ export type NativeCommand = {
   copied?: Bounds;
   /** A `clear` whose number is read: count what it removes, or for `maxCount` 0 what these players hold. */
   clear?: "removed" | {players: readonly string[]};
+  /** A `stopsound` whose number is read: how many players it reaches. */
+  reached?: number;
   /** A block write with `^` coordinates: the same command with the resolved ones, to know what it writes. */
   written?: string;
   /** A write that places, moves or selects blocks whose facing the pack remembers (#1341), or a `clone` with an inexact filter (#1547). */
@@ -157,7 +159,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   const left = held?.ok && result.value.successCount > 0 ? attempt(heldTotal) : undefined;
   const removed = held?.ok && left?.ok ? held.value - left.value : undefined;
   return result.value.successCount > 0
-    ? {success: true, result: count || removed || result.value.successCount}
+    ? {success: true, result: count || removed || native.reached || result.value.successCount}
     : {success: false, error: NATIVE_FAILED};
 }
 

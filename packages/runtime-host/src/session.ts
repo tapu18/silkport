@@ -151,6 +151,15 @@ function clearedItems(command: NonNullable<CommandIR["command"]>, context: Execu
   return Array.isArray(players) ? {clear: {players: players.map(player => player.id)}} : {};
 }
 
+/** How many players a `stopsound` reaches when the line reads the number: Bedrock reports 1 for any number (#1940). */
+function reachedPlayers(command: NonNullable<CommandIR["command"]>, context: ExecutionContext, source: string, state: RuntimeState): Pick<NativeCommand, "reached"> {
+  if (command.name !== "stopsound" || !readsResult(source)) return {};
+  const target = entityTarget(command.nodes.find(node => node.name === "targets")?.value);
+  const players = target && selectRuntimeEntities(state, context, target);
+  // Without a readable target, Bedrock's own report stands.
+  return Array.isArray(players) ? {reached: players.length} : {};
+}
+
 /** The `^` coordinates of a block write, resolved for what follows the written blocks (#1167). */
 function resolvedLocals(command: NonNullable<CommandIR["command"]>, native: string, context: ExecutionContext, source: string, host?: ExecutionHost): Pick<NativeCommand, "written"> {
   if (!["setblock", "fill", "clone", "place"].includes(command.name)) return {};
@@ -222,7 +231,7 @@ export class RuntimeSession {
     this.diagnostics = options.diagnostics ?? new Diagnostics(options.warn);
     const direct = state.host ? undefined : directReads;
     state.host ??= executionHost((terminal, context, source, origin) => {
-      const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...copiedArea(terminal, context, source, state.host), ...shownActionBar(terminal, context, state), ...(terminal.nodes.some(node => node.name === "destination") && {follow: () => followRotation(terminal, context, state)})});
+      const withArea = (native: NativeCommand): NativeCommand => ({...native, ...fillArea(terminal, context, source, state.host), ...clearedItems(terminal, context, source, state), ...reachedPlayers(terminal, context, source, state), ...resolvedLocals(terminal, native.command, context, source, state.host), ...rememberedWrite(terminal, native.command, context, source, state.host!), ...refusedOverlap(terminal, context, source, state.host), ...copiedArea(terminal, context, source, state.host), ...shownActionBar(terminal, context, state), ...(terminal.nodes.some(node => node.name === "destination") && {follow: () => followRotation(terminal, context, state)})});
       const run = (native: NativeCommand) => runSelected(state, this.roster, terminal, context, source, () => { this.observed = false; this.skips?.worldChanged(); flushCustomData(this.dataLost); }, state.lines && this.skips) ?? this.native(context, withArea(native));
       const defer = (command: string) => this.deferChainCommand(source, withArea({command, completion: "synchronous"}), context);
       // A command-block chain delegates what the converter planned. In the launcher callback, other global delegates

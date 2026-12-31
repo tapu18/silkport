@@ -26,6 +26,7 @@ import type { EntityRoster } from "./entity-roster.ts";
 import { isDying } from "./entity-state.ts";
 import { ensureJavaUuid } from "./java-uuid.ts";
 import { isBaby, removeRiders, spawnAged } from "./mob-age.ts";
+import { spawnVillager } from "./villagers.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
 import { isHeldKill } from "./held-kills.ts";
 import { attempt } from "./host-result.ts";
@@ -158,7 +159,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     const state = {...initial.state, ...natural};
     const special = initial.special && spawnSpecial(target, position, initial.type, initial.special, initial.tags, itemIds);
     if (initial.special && !special) return;
-    const entity = special ?? spawnAged(type, spawnEvent => {
+    const entity = special ?? (state.villager ? spawnVillager(target, position, state.villager) : undefined) ?? spawnAged(type, spawnEvent => {
       if (state.persistent !== undefined) {
         return target.spawnEntity(scriptTypes.get(type) ?? spawnType, {x: position[0], y: position[1], z: position[2]}, {initialRotation: yaw, ...initialSpawnOptions(state), ...(spawnEvent && {spawnEvent})});
       }

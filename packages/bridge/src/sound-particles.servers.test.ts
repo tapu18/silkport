@@ -109,7 +109,7 @@ describe("sound and particle output", () => {
     try {
       const entries = converted.report.commands!.commandBlocks;
       const entryAt = (x: number) => entries.find((entry) => entry.pos[0] === x)!;
-      expect(converted.report.commands!.counts).toEqual({ rewritten: 2, unchanged: 2, invalid: 0, unsupported: 3 });
+      expect(converted.report.commands!.counts).toEqual({ rewritten: 4, unchanged: 2, invalid: 0, unsupported: 3 });
       expect(entryAt(2)).toMatchObject({
         status: "rewritten",
         bedrock: "playsound random.orb @p 2.5 -59 1.5 1.5 0.7 0.25",
@@ -133,8 +133,16 @@ describe("sound and particle output", () => {
       expect(entryAt(12)).toMatchObject({
         status: "unsupported", issues: [{ severity: "unsupported", message: expect.stringContaining("minecraft:elder_guardian") }],
       });
+      expect(entryAt(13)).toMatchObject({
+        status: "rewritten", bedrock: "stopsound @a",
+        issues: [{ severity: "warning", message: expect.stringContaining("カテゴリ music だけを止められない") }],
+      });
+      expect(entryAt(14)).toMatchObject({
+        status: "rewritten", bedrock: 'stopsound @a "example:unmapped"',
+        issues: [{ severity: "warning", message: expect.stringContaining("example:unmapped") }],
+      });
       await withListener(async (bds) => {
-        for (const x of [2, 6]) {
+        for (const x of [2, 6, 13, 14]) {
           const command = entryAt(x).bedrock!;
           expect(await bds.exec(command), command).toMatchObject({ ok: true, result: { successCount: 1 } });
         }

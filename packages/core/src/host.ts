@@ -50,6 +50,7 @@ export { displayModel, displayModelProperty } from "./features/entity/display-mo
 export { prepareDisplay } from "./features/entity/display.ts";
 export { mannequinType, mannequinPoseProperty } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby } from "./features/entity/babies.ts";
+export { villagerStructureId, type VillagerLook } from "./features/entity/villager.ts";
 export type { EntityInitialState, EquipmentItem } from "./features/entity/initial-state.ts";
 export { interactionSizeEvent } from "./features/entity/interaction.ts";
 export { isProbedEquipmentPath, legacyEquipmentSlots, legacyFallDistance, legacyInventory, probedEquipmentTypes } from "./features/entity_nbt/equipment.ts";
