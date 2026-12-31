@@ -19,5 +19,5 @@ Java 26.3（JRE 25.0.5）で `data modify storage … string storage …` に fl
 - 桁数は、同じ値に読み戻せる最も短いもの（2 桁以上）。同じ短さなら元の値に最も近いものを選び、ちょうど中間なら末尾が偶数の方にする（`131072.12`）。JavaScript の `toPrecision` は中間で切り上げるので、そのままでは違う値になる。
 - 切り出しの位置は、型の接尾辞まで含めた文字列で数える。`1.0E10f` の `0 -1` は `1.0E10`、`4.9E-324d` の `-5 -1` は `-324`。`0.1f`（4 文字）の開始 4 は空文字列で成功し、開始 5・終了 5・開始 -5 は失敗する（result・success とも 0）。
 - 中核の書式（`packages/core/src/features/text/nbt-format.ts`）を JRE 25.0.5 の出力と比べた。各指数の境界と乱数の計 564 万値（seed 553 と 7）で差はなかった。直す前は、非正規化数・中間の値・2 の累乗の float に差があった。この書式は `tellraw` などの `nbt` コンポーネントと共通。代表の値は `packages/core/src/features/text/nbt-format.test.ts` に残した。
-- NaN はコマンドで storage に作る方法を試していない。JRE の `NaN` との一致だけを上の比較で確かめた。
-- 非有限の値が残った storage は、変換でもランタイムでも保存できない（`serializeStorage` が拒む）。シナリオは無限大を関数の中で作り、読んだ後に消す。保存は #1951 で扱う。
+- NaN の表記は、JRE の `NaN` との一致を上の比較で確かめた。storage に置いたときは [#1951 の実測](1951-infinite-storage.md)。
+- シナリオは無限大を関数の中で作り、読んだ後に消す。作った当時は非有限の値を保存できなかったため。残したままの保存は `datapack/storage-infinite-saved` で確かめる（#1951）。

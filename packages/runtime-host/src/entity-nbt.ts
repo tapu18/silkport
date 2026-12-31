@@ -1,7 +1,7 @@
 import { fallDistance, sleepTimer } from "./entity-motion-nbt.ts";
 import { DecodedNbt } from "./decoded-nbt.ts";
 import { readDisplay, writeDisplay } from "./display.ts";
-import { mannequinPoseProperty, mannequinType, legacyFallDistance, isDisplayField, isDisplayType, noAiRejection, deserializeStorage, serializeStorage, nbt, type EntityField, type EntityFieldUpdate, type NbtTag, type NbtCompound, type EntityTransform, type Position, type RuntimeState } from "@je2be/core/host";
+import { mannequinPoseProperty, mannequinType, legacyFallDistance, isDisplayField, isDisplayType, noAiRejection, deserializeStorage, serializeStorage, storablePart, nbt, type EntityField, type EntityFieldUpdate, type NbtTag, type NbtCompound, type EntityTransform, type Position, type RuntimeState } from "@je2be/core/host";
 import { applyStateFields, isStateField, readStateField, type FieldRead } from "./entity-state.ts";
 import { golemWeather, isCopperGolem, writeGolemWeather } from "./copper-golem.ts";
 import { canStop, isStopped, noteFacing, notePlace, readNoAi, stoppedRotation, writeNoAi } from "./no-ai.ts";
@@ -324,8 +324,9 @@ type Kept = {entity: Entity; data: NbtCompound; field: FieldRead; /** What waits
 const kept = new Map<string, Kept>();
 const unwritten = new Set<Kept>();
 let keeping = false;
-/** Start keeping, until `endCustomData`. `failed` hears of data that Bedrock did not take. */
-export function beginCustomData(failed: (message: string) => void): void { endCustomData(failed); keeping = true; }
+let dataLost = (message: string): void => console.warn(`[je2be] ${message}`);
+/** Start keeping, until `endCustomData`. `failed` hears of data that cannot be saved or that Bedrock did not take. */
+export function beginCustomData(failed: (message: string) => void): void { endCustomData(failed); keeping = true; dataLost = failed; }
 export function endCustomData(failed: (message: string) => void): void {
   flushCustomData(failed);
   kept.clear(); keeping = false;
@@ -414,21 +415,21 @@ function readCustomData(entity: Entity): NbtCompound {
   keepData(entity, data);
   return data;
 }
-/** The caller no longer changes `data`. Inside a tick it is written later, but what cannot be written fails here. */
+/** The caller no longer changes `data`. Inside a tick it is written later. Values that cannot be saved are left out (#1951). */
 export function writeCustomData(entity: Entity, data: NbtCompound): void {
+  if (!storable(data)) data = storablePart(data, path => dataLost(`data of entity ${entity.id}: ${path} cannot be saved`));
   if (!keeping) { storeCustomData(entity, data); return; }
-  if (!storable(data)) throw Error("invalid storage");
   const before = kept.get(entity.id);
   if (before) unwritten.delete(before);
   const known = keepData(entity, data);
   if (probeHooks.reuse) known.text = serializeStorage(nbt.compound({data}));
   unwritten.add(known);
 }
-/** Whether `serializeStorage` takes the values. Arithmetic on a double can leave none that JSON can hold. */
+/** Whether `serializeStorage` takes the values. */
 function storable({type, value}: NbtTag): boolean {
   if (type === "compound") { for (const tag of value.values()) if (!storable(tag)) return false; return true; }
   if (type === "list") return value.every(storable);
-  return typeof value === "number" ? Number.isFinite(value) : typeof value !== "bigint" || BigInt.asIntN(64, value) === value;
+  return typeof value === "number" ? type === "float" || type === "double" || Number.isFinite(value) : typeof value !== "bigint" || BigInt.asIntN(64, value) === value;
 }
 function storeCustomData(entity: Entity, data: NbtCompound): void {
   const prefix = customDataPrefix(entity);
