@@ -708,6 +708,9 @@
     "poc/mob-pitch/mob-pitch.servers.test.ts": {
       "seconds": 33
     },
+    "poc/molang-detect/molang-detect.servers.test.ts": {
+      "seconds": 41
+    },
     "poc/painting/bedrock.servers.test.ts": {
       "seconds": 13
     },
