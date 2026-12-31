@@ -1,5 +1,5 @@
 import {
-  armorFactor, attributeValue, bedrockEffect, creativeModifiers, damageBeforeArmor, defaultBase, effectModifiers, javaEntityType, spawnBase, sprintingModifier,
+  armorFactor, attributeValue, bedrockEffect, creativeModifiers, damageBeforeArmor, defaultBase, effectModifiers, javaEntityType, ownSpeed, spawnBase, sprintingModifier,
   type AttributeId, type AttributeModifiers, type AttributeRecord, type EntityAttributes, type Position,
 } from "@je2be/core/host";
 import { EntityDamageCause, GameMode, system, world, type Block, type Entity, type EntityHurtBeforeEvent, type Player, type Vector3 } from "@minecraft/server";
@@ -115,17 +115,17 @@ function tickHealth(entity: Entity, known: Changed): void {
 
 // ---- Values BE keeps in a component or a property ----
 
-/** BE's own speed stands for the default of the Java type, so the change is applied as a ratio. */
-function ratio(entity: Entity, attribute: AttributeId, known: Changed): number {
-  const usual = defaultBase(typeOf(entity), attribute);
-  return usual ? valueOf(entity, attribute, known) / usual : 1;
-}
-
-/** BE sets the speed back to its default when an effect or a sprint begins or ends. */
+/**
+ * BE's own speed stands for the usual one of the Java entity, so the change is applied as a ratio. BE sets the speed back
+ * to its default when an effect or a sprint begins or ends.
+ */
 function applyMovement(entity: Entity, known: Changed): void {
   const movement = entity.getComponent("minecraft:movement");
   if (!movement || isStopped(entity)) return;
-  const speed = Math.fround(movement.defaultValue * ratio(entity, "movement_speed", known));
+  const usual = ownSpeed(typeOf(entity), movement.defaultValue, entity.getComponent("minecraft:variant")?.value);
+  const record = known.attributes.movement_speed;
+  const wanted = usual && attributeValue("movement_speed", record?.base ?? usual, record?.modifiers, ambient(entity, "movement_speed"));
+  const speed = Math.fround(usual ? movement.defaultValue * wanted! / usual : movement.defaultValue);
   if (Math.abs(movement.currentValue - speed) > 1e-6) movement.setCurrentValue(speed);
 }
 
@@ -136,6 +136,20 @@ function apply(entity: Entity, attribute: AttributeId, known: Changed): void {
     case "movement_speed": return applyMovement(entity, known);
     case "name_tag_distance": entity.nameplateRenderDistance = valueOf(entity, attribute, known);
   }
+}
+
+/** The attributes that a new entity starts with (#1206). Without a health of its own it starts with the full maximum, as in Java. */
+export function startAttributes(entity: Entity, attributes: EntityAttributes, health: number | undefined): void {
+  const known: Changed = {attributes};
+  entity.setDynamicProperty(attributesProperty, JSON.stringify(attributes));
+  changed.set(entity.id, known);
+  for (const attribute of Object.keys(attributes) as AttributeId[]) apply(entity, attribute, known);
+  const wanted = health === undefined ? javaMaxHealth(entity) : undefined;
+  if (wanted !== undefined) fillHealth(entity, wanted);
+}
+function fillHealth(entity: Entity, wanted: number): void {
+  const health = entity.getComponent("minecraft:health");
+  health?.setCurrentValue(Math.min(wanted, health.effectiveMax));
 }
 
 // ---- Host operations ----
@@ -193,7 +207,8 @@ function changeDamage(event: EntityHurtBeforeEvent): void {
   if (!attack && !armor) return;
   // BE reports the damage after armor, and takes the new one as it is.
   const worn = armored.has(cause) ? victim.getComponent("minecraft:equippable") : undefined;
-  const from: [number, number] = [worn?.totalArmor ?? 0, worn?.totalToughness ?? 0];
+  // Zombies and withers have the armor of their Java type without wearing any (#1206).
+  const from: [number, number] = [(worn?.totalArmor ?? 0) + (armored.has(cause) ? defaultBase(typeOf(victim), "armor") ?? 0 : 0), worn?.totalToughness ?? 0];
   const to: [number, number] = armor ? [valueOf(victim, "armor", armor), valueOf(victim, "armor_toughness", armor)] : from;
   let damage = damageBeforeArmor(event.damage, ...from);
   if (attack && attacker) {
@@ -261,6 +276,8 @@ export function trackAttributes(): void {
 /** The entity part of a Java tick that follows its functions. */
 export function tickAttributes(): void {
   for (const [id, known] of changed) {
+    // Most mobs of a saved world only keep values that Java drew for them.
+    if (!known.attributes.max_health && !known.attributes.movement_speed && known.health === undefined) continue;
     const result = attempt(() => {
       const entity = world.getEntity(id);
       if (!entity?.isValid) return;
