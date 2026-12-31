@@ -1,8 +1,11 @@
 import { expect, it } from "vitest";
-import { bedrockTriggerInput, triggerInputIR, CommandParser, defaultExecutionContext, deserializeCommandIR, executeCommand, normalizeCommandIR, prepareClickText, MappingLookup, RuntimeState, serializeCommandIR, toCommandIR } from "@je2be/core";
+import { bedrockTriggerInput, triggerInputIR, CommandParser, compileMacroTemplate, defaultExecutionContext, deserializeCommandIR, executeCommand, normalizeCommandIR, parseSnbt, prepareClickText, prepareMacroClickText, MappingLookup, RuntimeState, serializeCommandIR, toCommandIR } from "@je2be/core";
 import { clickCaption } from "@je2be/core/host";
 import { loadRewriteContext } from "@je2be/converter";
 import { paths } from "../../bridge/src/paths.ts";
+import { clickCommandIR } from "../../core/src/features/text/click-command.ts";
+import { expandMacro } from "../../core/src/command/macro-arguments.ts";
+import { resolveNbtText } from "../../core/src/features/text/nbt-text.ts";
 import { commitState, restoreState } from "./persistence.ts";
 
 // Only trigger/function text is compiled here; the Node CI job intentionally has no downloaded mappings.
@@ -101,4 +104,54 @@ it("reports unsupported click execution contexts instead of offering failing cho
   expect(prepareClickText(ir,ctx)).toEqual([expect.stringContaining("文脈")]);
   const value = ir.command!.nodes[1]!.value;
   expect(value?.kind === "text" && value.clicks?.choices).toEqual([]);
+});
+
+it("builds the IR Java parses for the commands a shown text can carry (#1116)", () => {
+  for (const source of ["function probe:a", "function a", "function #probe:tag", "function probe:a {by:3,name:'x y'}", "trigger t", "trigger t set -4"]) {
+    expect(clickCommandIR("/" + source, "snbt"), source).toEqual(parse(source));
+  }
+  for (const source of ["function", "function probe:a 3", "function probe:a {by:3} x", "function probe:a with storage a:b", "trigger t set x", "trigger t set 2147483648", "say a", "op @s", ""]) {
+    expect(clickCommandIR(source, "snbt"), source).toBeUndefined();
+  }
+});
+
+it("offers the choices of a filled or interpreted text as it is shown (#1116)", () => {
+  const click = (command: string) => `click_event:{action:'run_command',command:'${command}'}`;
+  const state = new RuntimeState();
+  const choices = (ir: ReturnType<typeof parse>) => {
+    const shown = resolveNbtText(state, ir, defaultExecutionContext());
+    if ("error" in shown) throw Error(shown.error);
+    const value = shown.command!.nodes[1]!.value;
+    if (value?.kind !== "text") throw Error("not text");
+    return value.clicks?.choices.map(({label, permission, command, native}) => {
+      const decoded = deserializeCommandIR(command);
+      return [label, permission, decoded.ok && decoded.document.ir.source, native];
+    });
+  };
+  const fill = (source: string, args: string) => {
+    const template = compileMacroTemplate(ctx.parser, source, "26.3");
+    if (!template.ok) throw Error(template.reason);
+    prepareMacroClickText(template.ir, ctx);
+    const decoded = deserializeCommandIR(serializeCommandIR({grammarVersion: "26.3", textFormat: "snbt", ir: template.ir}));
+    const input = parseSnbt(args);
+    if (!decoded.ok || input.type !== "compound") throw Error("bad input");
+    const filled = expandMacro(decoded.document.ir, input);
+    if (!filled.ok) throw Error(filled.reason);
+    return choices(filled.ir);
+  };
+  const line = `$tellraw @a [{text:'$(name)',${click("/trigger t set $(v)")}},{text:'B',${click("/function probe:a {by:$(v)}")}},{text:'C',${click("/execute as @s run function probe:c")}}]`;
+  expect(fill(line, "{name:'one',v:7}")).toEqual([
+    ["one", "trigger", "trigger t set 7", undefined], ["B", "operator", "function probe:a {by:7}", undefined], ["C", "operator", "execute as @s run function probe:c", undefined],
+  ]);
+  // Java shows a click that fails; the form leaves it out.
+  expect(fill(line, "{name:'one',v:x}")?.map(([label]) => label)).toEqual(["B", "C"]);
+  expect(fill("$tellraw @a $(text)", `{text:"{text:'W',${click("/trigger t").replaceAll('"', '')}}"}`)).toEqual([["W", "trigger", "trigger t", undefined]]);
+  expect(fill("$tellraw @a $(text)", `{text:"'plain'"}`)).toBeUndefined();
+  executeCommand(state, parse(`data merge storage probe:s {lines:[{text:'S',${click("/function probe:s {by:2}")}},{text:'none',${click("/op @s")}}]}`), undefined, defaultExecutionContext());
+  expect(choices(parse("tellraw @a {nbt:'lines[]',storage:'probe:s',interpret:true}"))).toEqual([["S", "operator", "function probe:s {by:2}", undefined]]);
+  // An interpreted value without clicks leaves the choices made at conversion as they are.
+  executeCommand(state, parse("data merge storage probe:s {plain:{text:'value'}}"), undefined, defaultExecutionContext());
+  const fixed = parse(`tellraw @a [{text:'go ',${click("/function probe:a")}},{nbt:'plain',storage:'probe:s',interpret:true}]`);
+  prepareClickText(fixed, ctx);
+  expect(choices(fixed)?.map(([label]) => label)).toEqual(["go "]);
 });

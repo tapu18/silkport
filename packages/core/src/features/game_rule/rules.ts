@@ -4,7 +4,9 @@ type JavaType = "bool" | "integer";
 type BedrockRule =
   | { name: string; type: "bool" }
   | { name: string; type: "integer"; min: number; max: number }
-  | { name: string; type: "waypoints" };
+  | { name: string; type: "waypoints" }
+  /** `mobevent` のイベント。真偽値で、ランタイムは今の値を読めない（#1017）。 */
+  | { name: string; type: "mobevent" };
 
 export interface GameRule {
   legacy: string;
@@ -34,6 +36,11 @@ function bool(legacy: string, name = legacy): GameRule {
 
 function integer(legacy: string, min: number, max: number): GameRule {
   return { legacy, javaType: "integer", bedrock: { name: legacy, type: "integer", min, max } };
+}
+
+/** BE では gamerule でなく `mobevent` で切り替えるルール（#1017）。 */
+function mobEvent(legacy: string, name: string): GameRule {
+  return { legacy, javaType: "bool", bedrock: { name, type: "mobevent" } };
 }
 
 /** `fill`・`clone` が一度に変えられるブロック数。ランタイムが値を保持する。 */
@@ -120,11 +127,9 @@ export const gameRules: ReadonlyMap<string, GameRule> = new Map([
   ["spawn_mobs", bool("doMobSpawning")],
   ["spawn_monsters", unsupported("spawnMonsters", "bool", true, "action",
     "BE の設定はモブ全体に作用する。敵対モブだけに絞るルールが BE にない")],
-  ["spawn_patrols", unsupported("doPatrolSpawning", "bool", true, "caution",
-    "略奪隊の発生だけを止める設定が BE にない")],
+  ["spawn_patrols", mobEvent("doPatrolSpawning", "minecraft:pillager_patrols_event")],
   ["spawn_phantoms", bool("doInsomnia")],
-  ["spawn_wandering_traders", unsupported("doTraderSpawning", "bool", true, "caution",
-    "行商人の発生だけを止める設定が BE にない")],
+  ["spawn_wandering_traders", mobEvent("doTraderSpawning", "minecraft:wandering_trader_event")],
   ["spawn_wardens", unsupported("doWardenSpawning", "bool", true, "caution",
     "ウォーデンの発生だけを止める設定が BE にない。スカルクシュリーカーから現れ得る")],
   ["spawner_blocks_work", unsupported("spawnerBlocksEnabled", "bool", true, "action",
@@ -161,6 +166,9 @@ export function gameRuleByJavaName(name: string): { id: string; rule: GameRule }
   const rule = gameRules.get(id);
   return rule ? { id, rule } : legacyRules.get(name);
 }
+
+/** 値をランタイムが読める BE のルールか。ほかは Script API に値がなく、コマンドの照会も結果の数を返さない。 */
+export const readableRule = (rule: BedrockRule): boolean => rule.type === "bool" || rule.type === "integer";
 
 /** Java の値を設定する BE のルールと、そこに書く値。value が分からないときは、すべての値を移せるルールだけを返す。 */
 export function bedrockGameRule(rule: GameRule, value: boolean | number | undefined): { target: BedrockRule; value: boolean | number | undefined } | undefined {

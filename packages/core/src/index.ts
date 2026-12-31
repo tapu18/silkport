@@ -9,7 +9,7 @@ export * from "./mappings/block-reads.ts";
 export * from "./command/index.ts";
 
 export * from "./runtime/index.ts";
-export { prepareClickText } from "./features/text/prepare-click.ts";
+export { prepareClickText, prepareMacroClickText, storedClickProblems } from "./features/text/prepare-click.ts";
 export { copyNbt } from "./runtime/nbt-mutation.ts";
 export { prepareSignPlacement } from "./features/text/prepare-sign.ts";
 export { prepareBlockPlacement } from "./features/block_nbt/prepare-placement.ts";
@@ -29,7 +29,7 @@ export { bedrockTemplate, structureName, templateMirror, templateRotation, type 
 export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateFrameStructures, type TemplatePainting } from "./features/block_nbt/template-contents.ts";
 export { frameAngles, frameLooks, frameSelectorWarnings, frameStructureId, isFrameType, plainFrameItem, selectsUntaggedFrames, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export { legacyParts } from "./features/loot/legacy-tag.ts";
-export { fireball, isSpecialSummon, itemStack, losesAdventureUse, boatStructures, prepareFallingBlocks, summonStructures, summonsType, type SavedItem } from "./features/entity/special-summon.ts";
+export { summonableCopies, isSpecialSummon, itemStack, losesAdventureUse, boatStructures, prepareFallingBlocks, summonStructures, summonsType, type SavedItem } from "./features/entity/special-summon.ts";
 export { summonShapeErrors, summonInitial as prepareSummon, type SummonInitial } from "./features/entity/summon.ts";
 export { bedrockBodyType, boatOf, boatSelectorWarnings, type Boat, type BoatWood } from "./features/entity/boat.ts";
 export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, type PaintingFacing } from "./features/entity/painting.ts";

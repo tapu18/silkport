@@ -1,0 +1,107 @@
+{
+  "description": "Java 1.21.4 以前の summon potion を、Item に応じて splash_potion か lingering_potion として召喚する（#1213）。関数・execute summon・コマンドブロック",
+  "java": {
+    "version": "1.21.4"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "fill 0 -60 0 63 -60 31 stone",
+    "fill 0 -60 32 63 -60 63 stone"
+  ],
+  "datapack": {
+    "functions": {
+      "t:start": [
+        "summon iron_golem 8.5 -59 20.5 {Tags:[\"g.splash\"],NoAI:1b}",
+        "summon iron_golem 26.5 -59 20.5 {Tags:[\"g.linger\"],NoAI:1b}",
+        "summon iron_golem 40.5 -59 20.5 {Tags:[\"g.default\"],NoAI:1b}",
+        "summon iron_golem 56.5 -59 20.5 {Tags:[\"g.chain\"],NoAI:1b}",
+        "summon potion 8.5 -50 20.5 {Tags:[\"a\"],Item:{id:\"minecraft:splash_potion\",count:1,components:{\"minecraft:potion_contents\":{custom_effects:[{id:\"minecraft:strength\",amplifier:1,duration:600}]}}}}",
+        "summon minecraft:potion 24.5 -50 20.5 {Tags:[\"b\"],Item:{id:\"minecraft:lingering_potion\",count:1,components:{\"minecraft:potion_contents\":{custom_effects:[{id:\"minecraft:regeneration\",amplifier:1,duration:600}]}}}}",
+        "summon potion 40.5 -50 20.5 {Tags:[\"c\"]}",
+        "execute positioned 40.5 -40 40.5 summon potion run tag @s add d",
+        "execute store result score #a t if entity @e[tag=a]",
+        "execute store result score #b t if entity @e[tag=b]",
+        "execute store result score #c t if entity @e[tag=c]",
+        "execute store result score #d t if entity @e[tag=d]",
+        "schedule function t:end 50t"
+      ],
+      "t:end": [
+        "execute store result score #a.left t if entity @e[tag=a]",
+        "execute store result score #b.left t if entity @e[tag=b]",
+        "execute store result score #c.left t if entity @e[tag=c]",
+        "execute store result score #d.left t if entity @e[tag=d]",
+        "execute store success score #splash.strength t if entity @e[tag=g.splash,nbt={active_effects:[{id:\"minecraft:strength\"}]}]",
+        "execute store success score #linger.regeneration t if entity @e[tag=g.linger,nbt={active_effects:[{id:\"minecraft:regeneration\"}]}]",
+        "execute store success score #default.strength t if entity @e[tag=g.default,nbt={active_effects:[{id:\"minecraft:strength\"}]}]",
+        "execute store success score #chain.speed t if entity @e[tag=g.chain,nbt={active_effects:[{id:\"minecraft:speed\"}]}]",
+        "execute store result score #clouds t if entity @e[type=area_effect_cloud]"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:start"
+        }
+      ]
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            10,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "summon potion 56.5 -50 20.5 {Tags:[\"e\"],Item:{id:\"minecraft:splash_potion\",count:1,components:{\"minecraft:potion_contents\":{custom_effects:[{id:\"minecraft:speed\",amplifier:1,duration:600}]}}}}"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 10 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 60
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#a",
+    "scores.t.#a.left",
+    "scores.t.#b",
+    "scores.t.#b.left",
+    "scores.t.#c",
+    "scores.t.#c.left",
+    "scores.t.#chain.speed",
+    "scores.t.#clouds",
+    "scores.t.#d",
+    "scores.t.#d.left",
+    "scores.t.#default.strength",
+    "scores.t.#linger.regeneration",
+    "scores.t.#splash.strength"
+  ]
+}

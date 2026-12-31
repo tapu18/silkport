@@ -153,6 +153,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/command/normalize-1-21-4.ts",
   "packages/core/src/command/normalize-1-21-5-banner.ts",
   "packages/core/src/command/normalize-1-21-5-equipment.ts",
+  "packages/core/src/command/normalize-1-21-5-potion.ts",
   "packages/core/src/command/normalize-1-21-9.ts",
   "packages/core/src/command/normalize-1-21.ts",
   "packages/core/src/command/normalize-26-1.ts",

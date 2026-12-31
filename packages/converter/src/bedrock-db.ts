@@ -210,6 +210,25 @@ function writeRecords(db: string, sequence: bigint, puts: Buffer[]): void {
 }
 const putRecord = (key: Buffer, value: Buffer): Buffer => Buffer.concat([Buffer.of(1), varint(key.length), key, varint(value.length), value]);
 
+/** Replace a record that belongs to the whole world, such as `mobevents` (#1017), in a world that no server has open. */
+export function writeWorldRecord(db: string, key: string, tag: NbtCompound): void {
+  writeRecords(db, readManifest(db).lastSequence, [putRecord(Buffer.from(key), Buffer.from(writeNbt({name: "", tag}, "bedrock")))]);
+}
+
+/** A record that belongs to the whole world, or undefined. */
+export function readWorldRecord(db: string, key: string): NbtCompound | undefined {
+  const bytes = Buffer.from(key), hex = bytes.toString("hex"), stored = readValues(db, new Map([[hex, bytes]]), readManifest(db)).get(hex)?.value;
+  const tag = stored && readNbtSequence(stored, "bedrock")[0]?.tag;
+  return tag?.type === "compound" ? tag : undefined;
+}
+
+/** Turn off `mobevent` events, as the command would (#1017). Bedrock keeps them outside `level.dat`, and Chunker writes none. */
+export function stopMobEvents(db: string, events: readonly string[]): void {
+  const stored = readWorldRecord(db, "mobevents")?.value;
+  const all = ["events_enabled", "minecraft:ender_dragon_event", "minecraft:pillager_patrols_event", "minecraft:wandering_trader_event"];
+  writeWorldRecord(db, "mobevents", nbt.compound(Object.fromEntries(all.map(name => [name, events.includes(name) ? nbt.byte(0) : stored?.get(name) ?? nbt.byte(1)]))));
+}
+
 /** Change block entities of a converted world that no server has open. Returns the edits whose block entity is not there. */
 export function editBlockEntities<T extends BlockEntityEdit>(db: string, edits: readonly T[]): T[] {
   if (!edits.length) return [];

@@ -245,7 +245,7 @@ it.each(["1.20.4", "26.3"])("gives the custom effects of potions as Java %s does
     expect(recorded).toEqual(read()[version]);
 
     // The rules of the runtime give what this version gave at each distance.
-    const rules = potionRules(legacy(version) ? 3700 : 5023) ?? {impact: "hit", distance: "box", cloudScale: 0.25} satisfies PotionRules;
+    const rules = potionRules(legacy(version) ? 3700 : 5023) ?? {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "feet"} satisfies PotionRules;
     for (const [name, duration] of Object.entries(recorded.spread)) {
       const [target, x, y, z] = name.split(" ").map((part, index) => index ? Number(part) : part) as [keyof typeof sizes, number, number, number];
       const [width, height] = sizes[target], share = splashShare(rules, [0, rules.impact === "start" ? 0.01 : 0, 0],

@@ -45,7 +45,7 @@ Java 版のどの要素が統合版（BE）に移るかを、マップ作者・�
 | 保存 storage | 対応済み | 数値の型を保って移す。BE が強制終了すると、直前の保存より前に戻ることがある | 段階2 [#392] | [storage の操作](findings/22-execute-の追加修飾句-134/11-storage-の各操作と文字列化-384.md)、[強制終了後の復元](findings/27-地形とコマンドのブロック状態の対応差-111/15-確定世代の強制終了-部分書き込み-容量-200.md) |
 | 保存エンティティ | 一部対応 | 位置・向き・タグ・名前・装備などを初回起動時に再配置する。表示エンティティに乗せた mob 1 体は乗せたまま移す。落下アイテムは中身・`Age`・`PickupDelay`・速度なども移す。ほかの乗っているエンティティ、カスタムディメンションの個体は移らない。大きさ（`scale`）は標準に戻り、落下アイテムのほかは速度（`Motion`）が 0 になる（いずれも警告あり） | 段階2 [#668] | [再配置の実測](findings/18-変換前に配置したエンティティの復元-89/01-変換前に配置したエンティティの復元-89.md)、[初期状態の台帳](entity-initial-state.md) |
 | 保存済み `forceload` | 一部対応 | 10 領域・合計 300 チャンクまで。超えた分は省く（警告あり）。コマンドブロック、保存エンティティのあるチャンクを優先する | — | [forceload の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/652-保存済み-forceload.md)、[選定の実測（#866）](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/866-保存済み-forceload-の選定.md) |
-| 初期ゲームルール | 一部対応 | BE に相当するルールを移し、止めてあるスポナーも再現する。`raids`・`max_entity_cramming` などは対応先がなく、Java の既定値から変えた場合に、進行への影響で要対応と注意に分けて理由を出す | 段階2 [#1017] | [ゲームルールの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/638-初期ゲームルール.md)、[判定](compatibility-ledger.md#ゲームルールの判定318) |
+| 初期ゲームルール | 一部対応 | BE に相当するルールを移し、止めてあるスポナーも再現する。`raids`・`max_entity_cramming` などは対応先がなく、Java の既定値から変えた場合に、進行への影響で要対応と注意に分けて理由を出す | 段階2 [#2063] | [ゲームルールの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/638-初期ゲームルール.md)、[判定](compatibility-ledger.md#ゲームルールの判定318) |
 | 初期ゲームモード・難易度・時刻・天候 | 対応済み | 難易度のロックは移らない（警告あり）。専用サーバーでは `server.properties` の難易度が優先された | — | [ワールド設定の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/654-初期ワールド設定.md) |
 | 初期スポーン | 対応済み | 固体ブロックの中を指すときは、Java で立つ高さに上げる（レポートの情報に出す） | — | [Java で立つ高さの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/1766-initial-spawn-in-floor.md) |
 | ワールドボーダー | 未対応 | 保存された範囲の制限は失われる。既定から変えてあれば警告する（段階的な縮小・拡大の途中も含む） | `worldborder` コマンドと保存値：段階2 [#1945] | [保存形式の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/867-ワールドボーダー.md) |
@@ -94,7 +94,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | アイテム操作（`give`・`clear`・`item`） | 一部対応 | 名前・説明・エンチャント・署名済みの本・独自データ・損傷・`unbreakable`・`can_break`・`can_place_on` は使える。`custom_model_data`・光沢の指定は見た目を変えず、条件で比べる値だけ残す。属性・食べ物などの働きは失われるが、アイテムは渡る（警告あり）。積み重なるアイテムの独自データは説明の見えない部分に入れる（実クライアントでの見え方は未確認）。`clear` の除去数と所持数（上限 0）は `execute store result`・`return run` で Java と同じ値を返す。`item modify` は失敗する | 段階2 [#180] | [アイテム命令](findings/04-Script-API/417-item-commands.md)、[`clear` の結果](findings/05-コマンドの意味の違い/1316-clear-result.md)、[コンポーネント](findings/04-Script-API/895-item-components.md) |
 | ブロック操作（`setblock`・`fill`・`clone`） | 一部対応 | 文のある看板、本を載せた書見台、中身入りの容器は置ける。ほかの NBT 付きの設置は未対応。`strict` も未対応。床・天井のボタンとレバーの向きは、条件と `fill … replace`・`clone … filtered` で区別できる（[対応しない状態](compatibility/commands.md#be-のブロックに残らない状態)） | 段階2 [#574]、[#607] | [3コマンドの調査](findings/05-コマンドの意味の違い/clone-fill-setblock-387.md)、[看板](findings/51-コマンドで設置した看板の文-494/01-コマンドで設置した看板の文-494.md)、[書見台](findings/50-コマンドで置く書見台-495/) |
 | `tp`・`kill`・`tag`・`effect`・`gamemode`・`time`・`weather`・`difficulty`・`spawnpoint` | 一部対応 | 基本の形は動く。リスポーン時の向き、一部の効果は未対応。粒子の表示だけが変わる `effect give` や、コマンドブロックに残る `effect give` の成否が Java と違う | 段階2 [#1119]、[#1120]、[#1942] | [`kill`・`tag`・`tp`](findings/27-地形とコマンドのブロック状態の対応差-111/17-kill-tag-teleport-をコマンドブロックに残す経路-346.md)、[`effect`](findings/27-地形とコマンドのブロック状態の対応差-111/07-ステータス効果の付与-解除-319.md) |
-| `gamerule`・`forceload` | 一部対応 | BE に相当するルールを変更・照会できる（`locator_bar` の照会を除く）。相当するルールがなく影響の小さい設定は成功だけさせる。`forceload` は相対座標も使え、Java の上限の 256 チャンクまで、合計で最大 10 領域（100 チャンク以上は最大 3 領域に分ける）。`query` は未対応 | 段階2 [#1017] | [判定](compatibility-ledger.md#ゲームルールの判定318)、[`forceload`](findings/05-コマンドの意味の違い/684-forceload-relative.md) |
+| `gamerule`・`forceload` | 一部対応 | BE に相当するルールを変更・照会できる（`locator_bar`・`spawn_patrols`・`spawn_wandering_traders` の照会を除く）。相当するルールがなく影響の小さい設定は成功だけさせる。`forceload` は相対座標も使え、Java の上限の 256 チャンクまで、合計で最大 10 領域（100 チャンク以上は最大 3 領域に分ける）。`query` は未対応 | 段階2 [#2063] | [判定](compatibility-ledger.md#ゲームルールの判定318)、[`forceload`](findings/05-コマンドの意味の違い/684-forceload-relative.md) |
 | `attribute` | 一部対応 | 全部の形と 40 属性の成否・結果値・保存は動く。最大体力・移動速度・攻撃力・防具・落下ダメージなど 9 属性はゲームの動きにも反映する（届く距離は短くする方、安全な落下距離は長くする方だけ）。残り 31 属性は値だけを保持し、レポートに出る。召喚・保存エンティティの `attributes` も同じ状態に渡す | 段階2 [#1205] | [成否・結果値・反映](findings/05-コマンドの意味の違い/961-attribute.md)、[召喚・保存データ](findings/05-コマンドの意味の違い/1206-attribute-nbt.md) |
 | `experience`・`xp` | 一部対応 | `add`・`set`・`query` と負の points は、Java の float の進捗まで含めて Java と同じ値・結果になる。BE は 24791 レベルまでしか持てず、超える行は失敗する。全部のブロックを BE で実行できるチェーンの `add` は BE の `xp` のままで、レベルの増減でレベル内のポイントが四捨五入になる | — | [Java と BE の値](findings/05-コマンドの意味の違い/550-experience.md) |
 | `damage` | 一部対応 | 標準の 51 種の成否・量・無敵時間・難易度の補正・ノックバックは Java と同じ。`generic` など 5 種は死亡メッセージが変わる。データパックの種別は、性質（`scaling` とタグ）の近い原因で与える。死亡メッセージ・被弾の音は引き継がない。無敵時間中の追撃は防具の計算が少し違う | 横断 [#2034] | [種別と原因の対応・残る差](findings/05-コマンドの意味の違い/962-damage.md)、[データパックの種別](findings/05-コマンドの意味の違い/1207-damage-types-of-packs.md) |
@@ -115,8 +115,8 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 
 | 要素 | 現状 | 主な制限・誤差 | 予定 | 詳しく |
 | --- | --- | --- | --- | --- |
-| 通常のエンティティの `summon` | 一部対応 | BE にある種類を、タグ・向き・名前・装備・年齢つきで召喚できる。幼体が出る割合も Java に合わせる。落下アイテム・絵画・効果の雲・三叉槍・シュルカーの弾・落下ブロック・火の玉・額縁は別の方法で召喚する。ボートの木の種類も再現し、セレクタで見分ける（プレイヤーが置いたボートはオークとして扱う）。小さい火の玉などは召喚できない。`Passengers` は表示エンティティに乗せた mob 1 体だけで、ほかは省く | 段階2 [#668]、[#1213] | [BE が拒む種類](findings/05-コマンドの意味の違い/964-summon-types.md)、[ボート](findings/04-Script-API/879-boat-woods.md)、[落下ブロックと火の玉](findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[額縁](findings/04-Script-API/1222-summoned-frames.md)、[NBT なし](findings/57-NBT-のない-summon-449/01-NBT-のない-summon-449.md)、[タグと向き](findings/05-コマンドの意味の違い/459-summon-tags-rotation.md)、[装備](findings/60-summon-の装備-671/01-summon-の装備-671.md)、[幼体](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md) |
-| 無敵・AI 停止・消音・ポーズなどの状態 | 未対応 | 設定を省いて召喚・再配置する（警告あり）。透明化は防具立てだけ、重力なしは防具立て・落下アイテム・落下ブロック・三叉槍・シュルカーの弾だけ再現する | 段階2 [#182] | [初期状態の台帳](entity-initial-state.md) |
+| 通常のエンティティの `summon` | 一部対応 | BE にある種類を、タグ・向き・名前・装備・年齢つきで召喚できる。幼体が出る割合も Java に合わせる。落下アイテム・絵画・効果の雲・三叉槍・シュルカーの弾・落下ブロック・火の玉の類・エンダーパール・エンダーアイ・ポーション・ラマの唾・額縁は別の方法で召喚する。ボートの木の種類も再現し、セレクタで見分ける（プレイヤーが置いたボートはオークとして扱う）。`illusioner`・`ominous_item_spawner` は召喚できない。`Passengers` は表示エンティティに乗せた mob 1 体だけで、ほかは省く | 段階2 [#668] | [BE が拒む種類](findings/05-コマンドの意味の違い/964-summon-types.md)、[ボート](findings/04-Script-API/879-boat-woods.md)、[落下ブロックと火の玉](findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[投射物とポーション](findings/05-コマンドの意味の違い/1213-summon-projectiles.md)、[額縁](findings/04-Script-API/1222-summoned-frames.md)、[NBT なし](findings/57-NBT-のない-summon-449/01-NBT-のない-summon-449.md)、[タグと向き](findings/05-コマンドの意味の違い/459-summon-tags-rotation.md)、[装備](findings/60-summon-の装備-671/01-summon-の装備-671.md)、[幼体](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md) |
+| 無敵・AI 停止・消音・ポーズなどの状態 | 未対応 | 設定を省いて召喚・再配置する（警告あり）。透明化は防具立てだけ、重力なしは防具立てと、召喚した落下アイテム・落下ブロック・投射物だけ再現する | 段階2 [#182] | [初期状態の台帳](entity-initial-state.md) |
 | `marker` | 対応済み | 専用の見えないエンティティに置き換え、`data`・タグ・UUID を保つ。縦の向きも保つ。クライアントで見えないことは未確認 | — | [代替方式](findings/53-marker-の代替と仮想-NBT-484/01-marker-の代替と仮想-NBT-484.md)、[ランタイム](findings/53-marker-の代替と仮想-NBT-484/02-marker-runtime-500.md) |
 | `interaction` | 一部対応 | 当たり判定とクリックの記録を再現する。大きさは変換時にわかる値だけ。実クライアントの右クリックと反応音は未確認 | 段階1 [#421] | [ランタイムの実測](findings/04-Script-API/491-interaction-runtime.md) |
 | `text_display` | 一部対応 | 文字・背景・等倍の拡大を近似し、`data` による書き換えを反映する。スコアとセレクタは書いた時点の値になる（Java と同じ）。不透明度・折り返し・補間は再現しない。見た目は未確認 | 段階2 [#659]、[#825] | [召喚](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/461-summon-initial-nbt.md)、[保存済みの個体](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/640-saved-displays.md)、[書き換え](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/890-display-nbt-writes.md) |
@@ -179,13 +179,11 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#938]: https://github.com/tapu18/silkport/issues/938
 [#1008]: https://github.com/tapu18/silkport/issues/1008
 [#1013]: https://github.com/tapu18/silkport/issues/1013
-[#1017]: https://github.com/tapu18/silkport/issues/1017
 [#1021]: https://github.com/tapu18/silkport/issues/1021
 [#1071]: https://github.com/tapu18/silkport/issues/1071
 [#1119]: https://github.com/tapu18/silkport/issues/1119
 [#1120]: https://github.com/tapu18/silkport/issues/1120
 [#1205]: https://github.com/tapu18/silkport/issues/1205
-[#1213]: https://github.com/tapu18/silkport/issues/1213
 [#1940]: https://github.com/tapu18/silkport/issues/1940
 [#1941]: https://github.com/tapu18/silkport/issues/1941
 [#1942]: https://github.com/tapu18/silkport/issues/1942
@@ -197,3 +195,4 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1976]: https://github.com/tapu18/silkport/issues/1976
 [#2024]: https://github.com/tapu18/silkport/issues/2024
 [#2034]: https://github.com/tapu18/silkport/issues/2034
+[#2063]: https://github.com/tapu18/silkport/issues/2063

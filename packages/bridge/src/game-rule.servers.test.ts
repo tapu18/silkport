@@ -33,6 +33,14 @@ describe("game rule rewrite against fixed Java grammars and BDS", () => {
     return consoleReply(`gamerule ${name}`, line => line.toLowerCase().endsWith(`] ${name.toLowerCase()} = ${expected}`));
   }
 
+  async function mobEvent(event: string): Promise<boolean> {
+    const from = bds.log.length;
+    bds.console(`mobevent ${event}`);
+    let line: string | undefined;
+    await expect.poll(() => line = bds.log.slice(from).find(one => /set to:? (true|false)/i.test(one)), { timeout: 5000 }).toBeTruthy();
+    return /true/i.test(line!);
+  }
+
   function listRules(): Promise<string> {
     return consoleReply("gamerule", line => line.includes("commandBlockOutput = ") && line.includes(", "));
   }
@@ -59,7 +67,7 @@ describe("game rule rewrite against fixed Java grammars and BDS", () => {
     const listed = await listRules();
     for (const [id, rule] of gameRules) {
       const target = rule.bedrock;
-      if (!target || target.type === "waypoints") continue;
+      if (!target || target.type === "waypoints" || target.type === "mobevent") continue;
       const name = target.name;
       const defaultValue = listed.match(new RegExp(`\\b${name} = ([^,]+)`, "i"))?.[1];
       expect(defaultValue, name).toMatch(target.type === "bool" ? /^(true|false)$/ : /^-?\d+$/);
@@ -102,6 +110,22 @@ describe("game rule rewrite against fixed Java grammars and BDS", () => {
     expect(rewriteCommand("gamerule locator_bar", modern)).toMatchObject({
       status: "unsupported", issues: [{ message: expect.stringContaining("名前指定で照会できない") }],
     });
+  });
+
+  // `mobevent <event>` only answers in the console: `successCount` is 1 whatever the value is.
+  it("turns patrols and wandering traders off and on with mobevent (#1017)", async () => {
+    for (const [oldName, name, event] of [
+      ["doPatrolSpawning", "minecraft:spawn_patrols", "minecraft:pillager_patrols_event"],
+      ["doTraderSpawning", "minecraft:spawn_wandering_traders", "minecraft:wandering_trader_event"],
+    ] as const) {
+      for (const [source, value, ctx] of [[oldName, false, legacy], [name, true, modern], [name, false, modern]] as const) {
+        const set = convert(`gamerule ${source} ${value}`, ctx);
+        expect(set).toBe(`mobevent ${event} ${value}`);
+        expect(await bds.exec(set), set).toMatchObject({ ok: true, result: { successCount: 1 } });
+        expect(await mobEvent(event), set).toBe(value);
+      }
+      expect(rewriteCommand(`gamerule ${name}`, modern)).toMatchObject({ status: "unsupported", issues: [{ message: expect.stringContaining("名前指定で照会できない") }] });
+    }
   });
 
   it("reports missing rules, mismatched rules and values outside the Bedrock range", async () => {

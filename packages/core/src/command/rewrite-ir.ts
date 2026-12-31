@@ -507,7 +507,7 @@ const COMMANDS: Record<string, CommandHandler> = {
     ed.unsupported(warnings[0] ?? "attribute の実行にはランタイムが必要");
   },
   damage: (nodes, _head, _ctx, ed) => ed.unsupported(damageRewriteIssue(nodes)),
-  gamerule: (nodes, _head, _ctx, ed) => rewriteGameRule(nodes, ed),
+  gamerule: (nodes, head, _ctx, ed) => rewriteGameRule(nodes, head, ed),
   recipe: (nodes, _head, ctx, ed) => rewriteRecipe(nodes, ed, ctx.recipes),
   scoreboard: (nodes, _head, _ctx, ed) => {
     const [group, sub] = literals(nodes);

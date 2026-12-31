@@ -6,7 +6,7 @@ import { applyStateFields, isStateField, readStateField, type FieldRead } from "
 import { golemWeather, isCopperGolem, writeGolemWeather } from "./copper-golem.ts";
 import { canStop, isStopped, notePlace, readNoAi, writeNoAi } from "./no-ai.ts";
 import { readInteraction, writeInteractionFields } from "./interaction.ts";
-import { canFloat, floats, liftedImpulse, setFloating, verticalMotion } from "./lift.ts";
+import { canFloat, floats, liftedImpulse, javaMotion, setFloating } from "./lift.ts";
 import { heldRotation, holdRotation } from "./exact-rotation.ts";
 import { settleAbovePlates } from "./above-plates.ts";
 import { frameRotation, settleFrame } from "./frames.ts";
@@ -65,8 +65,7 @@ export function entityRotation(entity: Entity) {
 export function entityMotion(entity: Entity): Position {
   const pending = pendingMotion.get(entity.id);
   if (pending?.tick === system.currentTick) return pending.motion;
-  const {x, y, z} = entity.getVelocity();
-  return [x, verticalMotion(entity, y), z];
+  return javaMotion(entity);
 }
 
 export function applyTransform(entity: Entity, transform: EntityTransform): void {
@@ -120,7 +119,7 @@ export const hasVirtualInvisibility = (entity: Entity): boolean => entity.getDyn
 
 // The generated pack overrides minecraft:armor_stand with these events (pack/entities/armor_stand.json, #513).
 const noGravityProperty = "je2be:armor_stand_no_gravity";
-const armorStandGravityReason = "unsupported entity NBT: NoGravity is implemented for armor stands, dropped items, tridents and shulker bullets only";
+const armorStandGravityReason = "unsupported entity NBT: NoGravity is implemented for armor stands and some summoned entities only";
 
 export function applyNoGravity(entity: Entity, noGravity: boolean): void {
   if (!canFloat(entity)) return applyArmorStandGravity(entity, noGravity);

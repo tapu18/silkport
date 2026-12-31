@@ -693,6 +693,9 @@
     "poc/mannequin/mannequin.servers.test.ts": {
       "seconds": 6
     },
+    "poc/mob-events/mob-events.servers.test.ts": {
+      "seconds": 151
+    },
     "poc/marker/marker.servers.test.ts": {
       "seconds": 23
     },
@@ -749,6 +752,9 @@
     },
     "poc/summon-nbt/summon-nbt.servers.test.ts": {
       "seconds": 3
+    },
+    "poc/summon-projectiles/bedrock.servers.test.ts": {
+      "seconds": 10
     },
     "poc/summon-types/bedrock.servers.test.ts": {
       "seconds": 12
@@ -958,6 +964,10 @@
       "convert/legacy-item-counts": {
         "seconds": 30,
         "javaSeconds": 14
+      },
+      "convert/legacy-summon-potion": {
+        "seconds": 45,
+        "javaSeconds": 18
       },
       "convert/legacy-loaded-counts": {
         "seconds": 25,
@@ -1650,6 +1660,10 @@
       "datapack/summon-pos": {
         "seconds": 24,
         "javaSeconds": 10
+      },
+      "datapack/summon-projectiles": {
+        "seconds": 78,
+        "javaSeconds": 41
       },
       "datapack/summon-types": {
         "seconds": 60,

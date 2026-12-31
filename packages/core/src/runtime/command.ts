@@ -590,7 +590,7 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
     if (route.kind === "click" || route.kind === "nbtText") {
       const shown = resolveNbtText(state, ir, context);
       if ("error" in shown) return fail(`unsupported nbt text component: ${shown.error}`);
-      return yield route.kind === "click" ? {kind: "click", ir: shown, context} : {kind: "native", command: shown.command!, context, source: ir.source};
+      return yield clickText(shown) ? {kind: "click", ir: shown, context} : {kind: "native", command: shown.command!, context, source: ir.source};
     }
     if (route.kind === "targets") return yield* nativeTargetsRuntime.execute(state, ir, context);
     if (route.kind === "forceload") return yield* forceloadRuntime.execute(state, ir, context);

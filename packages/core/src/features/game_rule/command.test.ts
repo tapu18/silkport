@@ -62,13 +62,13 @@ it("keeps the block limit, which BE lacks, for the runtime's fills (#1016)", () 
 });
 
 /** The BE command, or the reported difference. */
-function rewrite(name: string, value?: number): string {
+function rewrite(name: string, value?: number | boolean): string {
   const ir = parse(name, value);
   let command = ir.source;
   let message: string | undefined;
   // Edits go from the end of the line to its start, so earlier positions stay valid.
   const edits: [number, number, string][] = [];
-  rewriteGameRule(ir.command!.nodes, { replace: (...edit) => { edits.push(edit); }, unsupported: text => { message = text; } });
+  rewriteGameRule(ir.command!.nodes, { kind: "literal", name: "gamerule", start: 0, end: 8 }, { replace: (...edit) => { edits.push(edit); }, unsupported: text => { message = text; } });
   for (const [start, end, text] of edits.sort((a, b) => b[0] - a[0])) command = command.slice(0, start) + text + command.slice(end);
   return message ?? command;
 }
@@ -90,6 +90,18 @@ it("returns Java's radius after BE accepts doFireTick, and fails an unchanged on
   expect(run(0)).toEqual({ success: true, result: 0 });
   expect(run(128)).toMatchObject({ success: false });
   expect(run(128, "26.2")).toEqual({ success: true, result: 128 });
+});
+
+it("turns patrols and wandering traders on and off with mobevent (#1017)", () => {
+  for (const [names, event] of [[["spawn_patrols", "minecraft:spawn_patrols", "doPatrolSpawning"], "minecraft:pillager_patrols_event"], [["spawn_wandering_traders", "doTraderSpawning"], "minecraft:wandering_trader_event"]] as const) for (const name of names) {
+    expect(rewrite(name, false)).toBe(`mobevent ${event} false`);
+    expect(rewrite(name, true)).toBe(`mobevent ${event} true`);
+    expect(rewrite(name)).toContain("名前指定で照会できない");
+    expect(evaluatesInRuntime(parse(name)), name).toBe(false);
+  }
+  const host = { entities: () => [], gameRule: () => undefined, runNative: () => ({ success: true, result: 1 }) } as unknown as ExecutionHost;
+  // The runtime cannot read the event, so it does not see an unchanged value.
+  for (const value of [false, true]) expect(executeCommand(new RuntimeState(host), parse("spawn_patrols", value))).toEqual({ success: true, result: Number(value) });
 });
 
 it("accepts spawnChunkRadius with a warning", () => {
