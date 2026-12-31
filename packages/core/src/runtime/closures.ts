@@ -267,7 +267,7 @@ const squared = (entity: RuntimeEntity, from: Position): number => {
   return dx * dx + dy * dy + dz * dz;
 };
 /** Delegated commands whose host operation needs nothing around it. */
-const plainNative: ReadonlySet<string> = new Set(["setblock", "fill", "clone", "tag", "particle", "playsound"]);
+const plainNative: ReadonlySet<string> = new Set(["setblock", "fill", "clone", "tag", "particle", "playsound", "stopsound"]);
 
 /** `resolvePosition` for coordinates without `^`. */
 function position(node: ParsedNode | undefined, source: string): (p: Position) => Position {

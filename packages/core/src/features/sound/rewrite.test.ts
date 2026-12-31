@@ -10,7 +10,9 @@ const tree: CommandTreeNode = { type: "root", children: { playsound: { type: "li
       pitch: argument("brigadier:float", { minVolume: argument("brigadier:float") }),
     }) }) }),
   } } }),
-} } } };
+} }, stopsound: { type: "literal", children: { targets: argument("minecraft:entity", Object.fromEntries(["*", "master", "music"].map((name) => [name, {
+  type: "literal", ...(name !== "*" && { executable: true }), children: { sound: argument("minecraft:resource_location") },
+}]))) } } } };
 const context: RewriteContext = {
   parser: new CommandParser(tree, { textFormat: "json" }), blockDefaults: () => undefined,
   mappings: new MappingLookup({
@@ -57,5 +59,24 @@ describe("playsound volume and pitch factors (#993)", () => {
     ["playsound plain master @a ~ ~ ~ 4 .5 1", "playsound be.plain @a ~ ~ ~ 4 0.5 1"],
   ])("leaves a sound without factors as before: %s", (java, bedrock) => {
     expect(rewrite(java)).toMatchObject({ status: "rewritten", command: bedrock });
+  });
+});
+
+describe("stopsound (#1940)", () => {
+  it.each([
+    ["stopsound @a", "stopsound @a"],
+    ["stopsound @a[distance=..5]", "stopsound @a[r=5]"],
+    ["stopsound @a * plain", "stopsound @a be.plain"],
+  ])("without a loss: %s", (java, bedrock) => {
+    expect(rewrite(java)).toMatchObject({ command: bedrock, issues: [] });
+  });
+
+  it.each([
+    ["stopsound @a master plain", "stopsound @a be.plain", "カテゴリ master を指定できない"],
+    ["stopsound @a[distance=..5] music", "stopsound @a[r=5]", "カテゴリ music だけを止められない"],
+    ["stopsound @a * example:a/b", 'stopsound @a "example:a/b"', "対応のないサウンド example:a/b"],
+    ["stopsound @a master missing", 'stopsound @a "minecraft:missing"', "対応のないサウンド minecraft:missing"],
+  ])("with a warning: %s", (java, bedrock, message) => {
+    expect(rewrite(java)).toMatchObject({ status: "rewritten", command: bedrock, issues: [{ severity: "warning", message: expect.stringContaining(message) }] });
   });
 });

@@ -10,7 +10,9 @@
         { "pos": [6, -60, 3], "kind": "chain", "facing": "south", "command": "setblock 6 -59 2 minecraft:emerald_block" },
         { "pos": [10, -60, 5], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "playsound example:unmapped master @p" },
         { "pos": [11, -60, 5], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "particle minecraft:dust{color:[1.0,0.0,0.0],scale:1.0} ~ ~ ~ 1 0 0 0.2 3 force @a" },
-        { "pos": [12, -60, 5], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "particle minecraft:elder_guardian ~ ~ ~" }
+        { "pos": [12, -60, 5], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "particle minecraft:elder_guardian ~ ~ ~" },
+        { "pos": [13, -60, 5], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "stopsound @a music" },
+        { "pos": [14, -60, 5], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "stopsound @a * example:unmapped" }
       ]
     }
   ],
