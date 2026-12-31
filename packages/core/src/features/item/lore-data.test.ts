@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { parseSnbt } from "../../command/snbt.ts";
 import type { NbtCompound } from "../../nbt/nbt.ts";
 import { equalNbt } from "../../runtime/nbt-mutation.ts";
-import { joinLore, splitLore, type RawLore } from "./lore-data.ts";
+import { apartKey, joinLore, splitLore, type RawLore } from "./lore-data.ts";
 
 const data = (snbt: string) => parseSnbt(snbt) as NbtCompound;
 /** Bedrock returns every line as a raw message. */
@@ -38,4 +38,16 @@ it("writes equal data as equal text, whatever the order of its keys", () => {
 
 it("names the limit when the data does not fit", () => {
   expect(() => joinLore([], data(`{a:"${"x".repeat(100_000)}"}`))).toThrow("more than Bedrock's 100");
+});
+
+it("keeps the mark of a dropped item out of its components", () => {
+  for (const snbt of ["{}", '{"minecraft:custom_data":{a:1b}}']) {
+    const components = data(snbt), plain = joinLore(["a"], components);
+    components.value.set(apartKey, { type: "string", value: "1" });
+    const stored = joinLore(["a"], components), read = splitLore(saved(stored));
+    expect(stored).not.toEqual(plain);
+    expect(read.apart).toBe(true);
+    expect(joinLore(read.lines, read.components)).toEqual(plain);
+    expect(splitLore(saved(plain)).apart).toBe(false);
+  }
 });
