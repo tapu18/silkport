@@ -335,17 +335,17 @@
     "scores.nbt.#noai"
   ],
   "knownDiffs": {
-    "scores.nbt.#glowing": "BDS に Java の輪郭表示フラグがない。",
-    "scores.nbt.#invulnerable": "BDS は防具立ての被ダメージを取り消せるイベントを出さない（#892）。",
-    "scores.nbt.#silent": "BDS の既存個体の音を無効化する汎用 API がない。",
-    "storage.m2:fields.ground_after_write": "BDS は物理的な接地を読み取れる。直接の書き込み口がない。",
-    "scores.nbt.#persistencerequired": "BDS の永続化設定は生成時のオプション。",
-    "scores.nbt.#canpickuploot": "BDS ではアイテム拾得がエンティティの行動として定義される。",
-    "scores.nbt.#deathloottable": "BDS では死亡時の戦利品がエンティティの定義に属する。",
-    "scores.nbt.#canbreakdoors": "BDS ではドアの破壊がエンティティの行動として定義される。",
-    "scores.nbt.#sitting": "BDS の既存個体に Java の待機命令フラグを設定する汎用 API がない。",
-    "scores.nbt.#frombucket": "BDS の既存個体のバケツ由来状態に対応する汎用 API がない。",
-    "scores.nbt.#isimmunetozombification": "BDS の既存個体のゾンビ化耐性を設定する汎用 API がない。",
-    "scores.nbt.#fixed": "BE の額縁はブロック。Java の額縁エンティティの固定フラグに対応する API がない。"
+    "scores.nbt.#glowing": "BDS に Java の輪郭表示フラグがない（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#invulnerable": "BDS は防具立ての被ダメージを取り消せるイベントを出さない（#892）。恒久の差：docs/compatibility/entities.md の `Invulnerable`。",
+    "scores.nbt.#silent": "BDS の既存個体の音を無効化する汎用 API がない（警告 DP_ENTITY_NBT）。",
+    "storage.m2:fields.ground_after_write": "BDS は物理的な接地を読み取れる。直接の書き込み口がない（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#persistencerequired": "BDS の永続化設定は生成時のオプション（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#canpickuploot": "BDS ではアイテム拾得がエンティティの行動として定義される（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#deathloottable": "BDS では死亡時の戦利品がエンティティの定義に属する（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#canbreakdoors": "BDS ではドアの破壊がエンティティの行動として定義される（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#sitting": "BDS の既存個体に Java の待機命令フラグを設定する汎用 API がない（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#frombucket": "BDS の既存個体のバケツ由来状態に対応する汎用 API がない（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#isimmunetozombification": "BDS の既存個体のゾンビ化耐性を設定する汎用 API がない（警告 DP_ENTITY_NBT）。",
+    "scores.nbt.#fixed": "BE の額縁はブロック。Java の額縁エンティティの固定フラグに対応する API がない（警告 DP_ENTITY_NBT）。"
   }
 }

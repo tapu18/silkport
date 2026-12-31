@@ -5,6 +5,7 @@ import type { BaseCi } from './base-ci.ts';
 import type { Context } from './context.ts';
 import { resolveDocConflicts } from './doc-conflicts.ts';
 import type { GitHub } from './github.ts';
+import { createRecoveryWait } from './recovery-wait.ts';
 import type { Store, Task } from './state.ts';
 import type { Worker } from './worker.ts';
 
@@ -14,6 +15,7 @@ import type { Worker } from './worker.ts';
  */
 export function createReview(context: Pick<Context, 'config' | 'log' | 'root' | 'signal'>, github: GitHub, { save }: Pick<Store, 'save'>, baseCi: BaseCi, { stopTask }: Pick<Worker, 'stopTask'>) {
   const { config, log } = context;
+  const waitsForRecovery = createRecoveryWait(context, github, { save });
   const { api, ciRuns, comment, gh, hasMarker, issue, manualRuns, prs, status } = github;
   /**
    * When every failed check is a job GitHub never assigned a runner (#1245), rerun those jobs instead of
@@ -112,6 +114,12 @@ export function createReview(context: Pick<Context, 'config' | 'log' | 'root' | 
       return false;
     }
   };
+  const inReview = async (task: Task) => {
+    if (task.phase === 'review') return;
+    await status(task.issue, 'status:in-review');
+    task.phase = 'review';
+    await save();
+  };
   return async (task: Task, item: Issue): Promise<{ launch: boolean; pr?: PullRequest | undefined }> => {
     const pulls = await prs(task);
     if (pulls.some(pr => pr.state === 'MERGED')) {
@@ -163,6 +171,7 @@ export function createReview(context: Pick<Context, 'config' | 'log' | 'root' | 
         return { launch: false };
       }
       if (await resolvedConflict(task, pr)) return { launch: false };
+      if (await waitsForRecovery(task, pr, runs)) { await inReview(task); return { launch: false }; }
       const ciRunning = waitsForCi(pr, runs);
       // A draft has work left, but its worker may have exited to wait for CI. Launch it again only once
       // the result is there, or when CI never registers (a run takes a moment to appear after a push).
@@ -178,7 +187,7 @@ export function createReview(context: Pick<Context, 'config' | 'log' | 'root' | 
         const checks = latestChecks(pr.statusCheckRollup);
         const passed = checks.filter(checkSucceeded).length;
         log(`#${task.issue} PR #${pr.number} CI・マージ待ち（チェック成功 ${passed}/${checks.length}、状態 ${pr.mergeStateStatus}、自動マージ ${config.autoMerge ? '有効' : '無効'}）`);
-        if (task.phase !== 'review') { await status(task.issue, 'status:in-review'); task.phase = 'review'; await save(); }
+        await inReview(task);
         return { launch: false };
       }
       if (!pr.isDraft && !needsWorkerNow(pr) && checksFailed(pr) && await rerunUnacquired(task, pr)) return { launch: false };

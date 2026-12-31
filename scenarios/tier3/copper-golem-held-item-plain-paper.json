@@ -154,8 +154,8 @@
     "players.golembot"
   ],
   "knownDiffs": {
-    "scores.t.#plain_stopped": "#1182: BE では銅ゴーレムの手持ちの成分を読めず、書き直しは種類（紙）だけで判定する。独自データのない紙を運ぶゴーレムも止まり、納品しない",
-    "scores.t.#stopped": "#1182: BE では銅ゴーレムの手持ちの成分を読めず、書き直しは種類（紙）だけで判定する。独自データのない紙を運ぶゴーレムも止まり、納品しない",
-    "scores.t.#delivered_plain": "#1182: BE では銅ゴーレムの手持ちの成分を読めず、書き直しは種類（紙）だけで判定する。独自データのない紙を運ぶゴーレムも止まり、納品しない"
+    "scores.t.#plain_stopped": "#1182: BE では銅ゴーレムの手持ちの成分を読めず、書き直しは種類（紙）だけで判定する。独自データのない紙を運ぶゴーレムも止まり、納品しない。恒久の差：docs/compatibility/entities.md の `equipment`",
+    "scores.t.#stopped": "#1182: BE では銅ゴーレムの手持ちの成分を読めず、書き直しは種類（紙）だけで判定する。独自データのない紙を運ぶゴーレムも止まり、納品しない。恒久の差：docs/compatibility/entities.md の `equipment`",
+    "scores.t.#delivered_plain": "#1182: BE では銅ゴーレムの手持ちの成分を読めず、書き直しは種類（紙）だけで判定する。独自データのない紙を運ぶゴーレムも止まり、納品しない。恒久の差：docs/compatibility/entities.md の `equipment`"
   }
 }

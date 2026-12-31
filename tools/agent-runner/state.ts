@@ -24,6 +24,17 @@ export interface Task {
   };
   /** Reruns requested for PR CI runs whose failed jobs never got a runner (#1245): run ID → attempt that failed and when. */
   runnerReruns?: Record<string, { attempt: number; at: number }>;
+  /**
+   * The PR failed only in tests that open recovery issues track (#2006). It waits for them to close and then takes in the
+   * base. Kept when the head changes meanwhile, so that full-queue.ts gives no turn to a run that would fail again.
+   */
+  recovery?: {
+    pr: number;
+    tests: string[];
+    issues: number[];
+    /** The base update requested after they closed, and the head it was requested for. */
+    updating?: { headSha: string; at: number };
+  };
   /** Set once the worktree and branches are removed; done tasks stay so the issue is not claimed again. */
   cleaned?: boolean;
   launches?: { agent: string; args: string[]; startedAt: number; finishedAt?: number; pid?: number; counted: boolean; limited?: boolean }[];

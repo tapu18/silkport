@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join, relative, resolve } from "node:path";
 import { repoRoot } from "../paths.ts";
 import { legacyCarpetVersions } from "./legacy-carpet-versions.ts";
+import { reasonCodes, reasonIssues } from "./reasons.ts";
 import type { NormalizedState, Scenario } from "./types.ts";
 
 /** JE2BE_SCENARIOS_DIR でリポジトリの外のシナリオを選べる。利用者の作品の断片をリポジトリに置かずに照合するため（#902） */
@@ -54,6 +55,12 @@ export function validateScenario(s: Scenario): void {
     || s.loadedDimensions.some(d => !["nether", "the_end"].includes(d)))) {
     throw new Error(`${s.id}: loadedDimensions は runtime actions の nether/the_end の観測範囲`);
   }
+  // A difference without an owner or a warning code is in neither the Issues nor the report (#2026).
+  for (const [path, reason] of Object.entries(s.knownDiffs ?? {})) {
+    if (typeof reason !== "string" || (!reasonIssues(reason).length && !reasonCodes(reason).length)) {
+      throw new Error(`${s.id}: knownDiffs の ${path} の理由には、受け持ちの Issue 番号（#数字）か変換レポートの警告コード（docs/compatibility/warnings.md）を書く`);
+    }
+  }
   if (s.bedrockRuntime !== undefined) {
     if (!["load-tick", "actions", "tick-end"].includes(s.bedrockRuntime) || !s.datapack || (s.bedrockRuntime !== "actions" && !s.observe.storage?.length)
       || s.bedrockPending !== undefined || s.bedrock || s.play) {
@@ -64,7 +71,7 @@ export function validateScenario(s: Scenario): void {
       throw new Error(`${s.id}: bedrockPending には理由が必要。bedrock、play、knownDiffs との併用はできない`);
     }
     // A reason without an owner outlives the work it names and hides the missing BE comparison (#584).
-    if (!/#\d+/.test(s.bedrockPending)) {
+    if (!reasonIssues(s.bedrockPending).length) {
       throw new Error(`${s.id}: bedrockPending の理由には受け持ちの Issue 番号（#数字）を書く`);
     }
   } else if (s.observe.storage || (s.datapack && !s.play)) {
