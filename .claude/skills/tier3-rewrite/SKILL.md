@@ -7,7 +7,7 @@ description: Java 版ワールドを統合版へ変換し、変換レポート�
 
 変換器が決定的に扱えなかった仕掛けを、意味と遊びを保ったまま書き直す。書き直しは Java のコマンドでも、BE 側の実装（Script API と BE のコマンド）でも書ける。決めたことの根拠は `docs/design.md` 5.12 にある。
 
-コマンドは bash で、リポジトリのルートから実行する。シェルの変数と関数（`WORK`・`WORLD`・`JE2BE_*`・`scenario`）が呼び出しごとに消える環境では、毎回定義し直す。1回に扱うのは1件。検証を通らない書き直しは採用しない。「書き直せない」と理由を付けて報告するのも正しい結果である。
+コマンドは bash で、リポジトリのルートから実行する。シェルの変数（`WORK`・`WORLD`・`JE2BE_*`）が呼び出しごとに消える環境では、毎回定義し直す。1回に扱うのは1件。検証を通らない書き直しは採用しない。「書き直せない」と理由を付けて報告するのも正しい結果である。
 
 ## この版で扱えるもの
 
@@ -18,7 +18,7 @@ description: Java 版ワールドを統合版へ変換し、変換レポート�
 | BE 側で直接書く実装 | 関数の中身を TypeScript に置き換える。追加した関数、イベント、タイマーも使える |
 | 関数とチェーンにまたがる仕掛け | 複合の項目（`composite`）1件にまとめ、一緒に検証して取り込む |
 | 要対応の独自レシピ・進捗・述語・ルートテーブル | 関数・チェーン・BE 側の実装で代替し、元の JSON の無効化と一緒に複合の項目にする。無効化だけの項目は作れない |
-| 1.20〜26.2 のワールド | 作品の版と有効パックのサーバーで記録し、そのワールドを変換して BDS と照合する。シナリオの `java` に書く（手順 1・5）。`tools/java-grammars.json` にない版は対象外として報告する |
+| 1.20〜26.2 のワールド | 検証のコマンドが、作品の版と有効パックをワールドから読み、そのサーバーで記録し、変換して BDS と照合する。`tools/java-grammars.json` にない版は対象外として報告する |
 | プレイヤーが要る仕掛け（`@a`・`@p`・`@r`、所持品、ボタンなどの操作） | シナリオの `players` に試験プレイヤーを書く（手順 5）。使える版は 26.3 と、`packages/bridge/src/scenario/legacy-carpet.json` にある旧版（1.20.2・1.20.4・1.20.5・1.21.1）。ほかの版では対象外として報告する |
 | プレイヤーの画面・音・見た目 | 検証で確かめられない。未対応のまま報告する |
 
@@ -41,7 +41,7 @@ description: Java 版ワールドを統合版へ変換し、変換レポート�
 ```sh
 export WORK=<リポジトリの外の空のディレクトリ>
 export WORLD=<Java ワールドのディレクトリ>
-mkdir -p "$WORK/scenarios/bedrock" "$WORK/rewrites/bedrock" "$WORK/rewrites/packs"
+mkdir -p "$WORK/scenarios" "$WORK/rewrites/bedrock" "$WORK/rewrites/packs"
 npm install
 npm run setup:servers && npm run setup:mappings && npm run setup:grammars -- 26.3
 node packages/converter/src/cli.ts extract "$WORLD" --summary --no-entities | tee "$WORK/summary.json" | jq -c .java
@@ -49,7 +49,7 @@ npm run setup:grammars -- <表示された version>   # 26.3 なら省く
 npm run build:pack
 ```
 
-- `.java` は作品の版と、有効な組み込みのパック（例: `{"version":"1.20.4","enabledPacks":["bundle","update_1_21"]}`）。シナリオにそのまま写す（手順 5）。`version` が `null` なら検証できない版なので、書き直しはせずに報告する
+- `.java` は作品の版と、有効な組み込みのパック（例: `{"version":"1.20.4","enabledPacks":["bundle","update_1_21"]}`）。検証のコマンドが同じ値をワールドから読むので、写さなくてよい。`version` が `null` なら検証できない版なので、書き直しはせずに報告する
 - 旧版で試験プレイヤーを使うサーバー（Fabric + Carpet）は、`players` のあるシナリオの初回の実行時に、その版だけを `servers/java-carpet-<版>` に取得する。先に用意する手順はないが、Minecraft とライブラリも取得するので、次の項目の同意を先に得る。版ごとの取得元と SHA-256 は `legacy-carpet.json` に固定してある
 - `setup:*` は Mojang のサーバーなどを取得し、Minecraft EULA に同意したものとして動く。実行の前に利用者の同意を得る。`servers/` に揃っていれば省く
 - `setup:servers` は Linux x64 専用。BDS が動かない環境では検証できないので、変換（`docs/setup.md`）だけを行い、書き直しはせず、残った項目を報告する
@@ -112,49 +112,68 @@ jq '.diagnostics, .uncounted, .limits' "$WORK/context.json"
 
 ## 5. 元の仕掛けで、正解の記録と失敗の再現をする
 
-書き直す前に `$WORK/scenarios/<ID>.json` を書く。形式は `docs/scenarios.md`。
+書き直す前に、項目とシナリオを書いて、元の仕掛けだけを動かす。
+
+`$WORK/rewrites/rewrites.json` に項目を書く。形は[設計 5.12](../../../docs/design.md#512-tier3-の書き直し)。ハッシュと `verification` は書かない（検証のコマンドが書く）。
+
+```json
+{
+  "schemaVersion": 1,
+  "rewrites": [{
+    "id": "join-red",
+    "status": "adopted",
+    "target": { "kind": "function", "pack": "gate", "functions": ["t3:join", "t3:count"] },
+    "warnings": [{ "code": "DP_NATIVE_UNSUPPORTED", "where": "gate data/t3/function/join.mcfunction:2（6〜41 文字目）" }],
+    "summary": "チームの所属をタグに置き換えた",
+    "differences": []
+  }]
+}
+```
+
+- `id` は英数字と `_`・`-`・`.` で付ける。記録のファイル名になる
+- `warnings` は、レポートの該当する要対応から `code` と `where` を写す
+- パック名はワールドの `datapacks/` にある名前（ZIP なら `.zip` まで）。追加する関数は、書き直すときに `functions` に足す
+- 関数とチェーンを一緒に直すとき、または定義を無効化するときは、`target` を `{ "kind": "composite", "targets": […] }` にする。片方だけの項目に分けると、警告のない側が不採用になる
+- BE 側の実装は `{ "kind": "bedrock", "pack": …, "functions": […], "script": "bedrock/<名前>.ts" }`
+
+次に `$WORK/scenarios/<名前>.json` を書く。形式は `docs/scenarios.md`（「書き直しの検証用のシナリオ」）。**関数・チェーン・無効化する定義の本文と Java の版は書かない。** コマンドが元のワールドから差し込む。
 
 ```json
 {
   "description": "赤の受付: 防具立てを赤チームに入れ、人数を数える",
-  "java": { "version": "1.20.4", "enabledPacks": ["bundle", "update_1_21"] },
   "setup": ["scoreboard objectives add t dummy", "team add red", "summon armor_stand 8.5 -60 8.5 {Tags:[\"p1\"],NoGravity:1b}", "summon armor_stand 10.5 -60 8.5 {Tags:[\"p2\"],NoGravity:1b}"],
-  "datapack": { "functions": {
-    "t3:join": ["team join red @e[type=armor_stand,tag=p1]", "function t3:count"],
-    "t3:count": ["execute store result score #red t if entity @e[team=red]", "execute store result score #all t if entity @e[type=armor_stand]"]
-  } },
-  "actions": [{ "commandBlocks": [{ "pos": [6, -58, 2], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "function t3:join" }] }],
+  "world": {
+    "functions": ["t3:show"],
+    "chains": [{ "head": [1040, 65, -312], "at": [6, -58, 2] }],
+    "positions": [{ "from": [1044, 70, -312], "to": [8, -56, 4] }]
+  },
   "play": [{ "run": "setblock 6 -58 1 minecraft:redstone_block" }, { "ticks": 10 }],
-  "observe": { "scores": ["t"] },
-  "requiredObservations": ["scores.t.#red", "scores.t.#all"]
+  "observe": { "scores": ["t"], "blocks": [{ "from": [8, -56, 4] }] },
+  "requiredObservations": ["scores.t.#red", "scores.t.#all", "blocks.8,-56,4"]
 }
 ```
 
-- `java` には、手順 1 で表示した値を写す。記録と、変換に渡すワールドの両方がその版と有効パックで作られる。version が 26.3 で `enabledPacks` が空なら `java` を省く。26.3 で代用しない。旧形式のアイテムの NBT などをエラーなしで無視し、誤った正解になる（[実測](../../../docs/findings/23-Java-版別シナリオの記録-216/1374-tier3-source-version.md)）
-- 作品の文は 26.3 の書き方に直さず、作品の版の書き方のまま書く。`setup`・`javaFunctions`・Java のコマンドでの書き直しも同じ
-- 改名されたブロックの記録は元の名前（1.20.4 なら `minecraft:chain`）のまま残り、照合のときに今の名前と比べる
-- `datapack.functions` に対象と依存の関数を**元のまま**写す。空行とコメントは省いてよい
-- チェーンが対象なら `actions[].commandBlocks` に元のチェーンを置く。各ブロックの種類・向き・条件付き・常時実行も再現する
-- `setup` には仕掛けの前提だけを置く。座標は x・z とも 0〜63 に移し、移した座標は書き直しのファイルに持ち込まない
+- `world.functions`・`world.definitions`・`world.chains` には、対象のほかに要るもの（4 で挙げた呼び出し先、同じ状態に触れるもの、対象を起動するチェーン）を挙げる。対象の関数・定義・チェーンは書かなくても入る
+- 座標は x・z とも 0〜63 に移す。チェーンの置き場所は `at`、本文の中の絶対座標は `positions` に書く。元と書き直しの両方に同じ置き換えがかかる。書き直しのファイルには元の座標を書く
+- コマンドが「シナリオにありません」と注意した関数は、`world.functions` に足す
+- 仕掛けにない補助（プレイヤーへの `give` など）は `datapack.functions` と `actions[].commandBlocks` に書く
+- `setup` には仕掛けの前提だけを置く。`setup` と `datapack` は作品の版の書き方のまま書く
 - `play` で、マップと同じきっかけ（多くはコマンドブロックの起動）を再現する。`play` のコマンドは BE でもそのまま実行されるので、両方で読める文だけを書く
-- プレイヤーが要る仕掛けは `"players": ["Probe"]` を足す（26.3 でも旧版でも同じ書き方）。例は `scenarios/convert/legacy-player-key.json`（1.20.4 で、旧形式の `tag` の鍵を持ってボタンを押す）
+- プレイヤーが要る仕掛けは `"players": ["Probe"]` を足す（26.3 でも旧版でも同じ書き方）。旧版では、コマンドの前に `JE2BE_ACCEPT_MOJANG_EULA=1` を付ける（利用者の同意を得てから）。例は `scenarios/convert/legacy-player-key.json`（1.20.4 で、旧形式の `tag` の鍵を持ってボタンを押す）
   - ボタンは `actions` の `run` で置き、`play` で届く位置へ `tp` してから `{ "useOn": { "player": "Probe", "block": [x, y, z], "face": "up" } }` で押す。`face` はボタンの表の向き（床なら `up`）。手には何か持たせ、次に押すまで、ボタンが戻る時間（石は 20 tick、木は 30 tick）より長く空ける（例では 40 tick）
   - 版で書き方が違う `give` などは `play` に直接書かず、`datapack.functions` に作品の版の書き方で書き、コマンドブロックから呼ぶ
   - 所持品は `observe.players` で数を比べる。操作の種類は `docs/scenarios.md`
-- 成功したときに変わる値と、変わってはいけない値の両方を `requiredObservations` に入れる
+- 成功したときに変わる値と、変わってはいけない値の両方を `requiredObservations` に入れる。BE 側の実装で直すなら、仕掛けが働かない側の分岐（条件を満たさない、対象がいない）も `play` と `observe` に入れる
 
 ```sh
-export JE2BE_SCENARIOS_DIR="$WORK/scenarios" JE2BE_SCENARIO_IDS='["<ID>"]'
-scenario() { npx vitest run --config vitest.servers.config.ts packages/bridge/src/scenario/scenarios.servers.test.ts "$@"; }
-JE2BE_RECORD=1 scenario -t 'java matches'   # 正解を <ID>.java.json に記録する
-scenario -t 'bedrock matches'               # 元の仕掛け。差分で失敗するはず
-cp "$WORK/scenarios/<ID>.json" "$WORK/<ID>.original.json"
+npm run verify:rewrite -- "$WORK/rewrites" --id <ID> --world "$WORLD" --scenario "$WORK/scenarios/<名前>.json" --original
+jq '.golden, (.stages[] | {name, status, differences, required})' "$WORK/rewrites/verification/<ID>.original.json"
 ```
 
-- 記録した値が、仕掛けが働いたときの値かを確かめる。Java でも何も起きていなければシナリオが誤っている
-- BE の失敗が、対象の未対応による差分であることを確かめる。起動の失敗や時間切れは再現ではない
+- `golden` が、仕掛けが働いたときの値かを確かめる。Java でも何も起きていなければシナリオが誤っている
+- `bedrock-original` の差分が、対象の未対応によるものかを確かめる。起動の失敗や時間切れは再現ではなく、コマンドも `error` として止まる
 - BE が通ったら、シナリオが問題を捉えていない。直すか、別の1件を選ぶ
-- **この後は記録し直さない。** `JE2BE_RECORD=1` を付けるのはここだけ
+- 観測と `play` はここで決める。書き直しに合わせて後から減らさない
 
 ## 6. 書き直す
 
@@ -177,11 +196,15 @@ cp "$WORK/scenarios/<ID>.json" "$WORK/<ID>.original.json"
 
 対応している形は `docs/feature-status.md` と `docs/compatibility/README.md` で確かめる。記憶で決めない。
 
-シナリオの対象関数は `datapack.functions`、対象チェーンは `actions[].commandBlocks` の `command` を書き直した本文に替える。ブロックの配置・数・種類・向き・条件付き・常時実行と、`setup`・`play`・`observe`・`requiredObservations` を維持する。`knownDiffs` で差分を通さない。
+- 関数は `$WORK/rewrites/packs/<パック名>/data/<名前空間>/function/<パス>.mcfunction` に置く。変えていない行とコメントは元のまま残す。旧版では元のパックと同じ `functions/` を使う。ID のパスが空の関数（`t:`）は `function/.mcfunction` に置く。`pack.mcmeta` の `overlays` の下にある関数も、オーバーレイのディレクトリ名を入れずに `data/…` に置く
+- チェーンは、項目の `commands`（複合の項目では、`parts` の同じ順の `{ "commands": […] }`）に、先頭から順に全ブロックのコマンドを書く。ブロックの配置・数・種類・向き・条件付き・常時実行は変えられない
+- 無効化する定義は `packs/` に置かず、`target` に挙げるだけでよい
+
+シナリオは変えない。
 
 ### BE 側の実装で書く
 
-`$WORK/scenarios/bedrock/<名前>.ts` に書く。例は `scenarios/tier3/bedrock-rewrite.ts`、使えるものの一覧は `packages/runtime-host/src/rewrite-api.ts`。
+`$WORK/rewrites/bedrock/<名前>.ts` に書き、項目の `target` に `bedrock` の対象を挙げる。例は `scenarios/tier3/bedrock-rewrite.ts`、使えるものの一覧は `packages/runtime-host/src/rewrite-api.ts`。
 
 ```ts
 import type { Rewrite } from "silkport";
@@ -206,18 +229,7 @@ export default {
 - イベントやタイマーで動かすときは、元の tick の前後関係が崩れないかを確かめる。稼働中の tick のずれは、関係する処理を丸ごと後ろにずらす場合だけ許される
 - チェーンは、コマンドを `function <追加した関数>` に替えて実装を呼ぶ。データパックのないワールドでも使える。実装を呼ぶチェーンは丸ごとその tick のコマンドブロックの後に動く
 
-シナリオは**元の仕掛けのまま残し**、次の項目を足す。Java は元のまま動き、BE だけが差し替わる。
-
-```json
-"bedrockRewrite": {
-  "script": "bedrock/join.ts",
-  "functions": ["t3:join"],
-  "javaFunctions": { "t3:count": ["一緒に直す関数の Java の行"] },
-  "commands": [{ "pos": [6, -58, 2], "command": "一緒に直すコマンドブロックの本文" }]
-}
-```
-
-`javaFunctions` と `commands` は要るときだけ書く。書き直しを Java で確かめられない分、仕掛けが働かない側の分岐（条件を満たさない、対象がいない）も `play` と `observe` に入れる。
+シナリオは変えない。検証では Java は元の仕掛けのまま動き、BE だけが差し替わる。一緒に直す Java の関数・チェーンは、複合の項目の別の対象にする。書き直しを Java で確かめられない分、働かない側の分岐が観測に入っているかを見直す。
 
 ### レシピなどの定義の代替
 
@@ -228,36 +240,20 @@ export default {
 ## 7. 検証する
 
 ```sh
-(
-  unset JE2BE_RETRY_REPORT   # 再試行で通った回を合格にしない
-  for i in 1 2 3; do
-    out="$WORK/verify-$i.json"; rm -f "$out"
-    scenario --reporter=default --reporter=json --outputFile="$out" || { echo "照合 $i 回目: 失敗" >&2; exit 1; }
-    jq -e '[.testResults[].assertionResults[]] | all(.status == "passed")
-      and any(.title == "java matches the golden data") and any(.title == "bedrock matches the golden data")' "$out" >/dev/null \
-      || { echo "照合 $i 回目: 飛ばされた照合がある" >&2; exit 1; }
-    echo "照合 $i 回目: 通過"
-  done
-)
+npm run verify:rewrite -- "$WORK/rewrites" --id <ID> --world "$WORLD" --scenario "$WORK/scenarios/<名前>.json"
 ```
 
-`java matches`（Java のコマンドで書いた場合は、書き直しが Java でも元と同じ結果になる。BE 側の実装では、元の仕掛けの記録が変わっていないことの確認）と `bedrock matches`（変換後に BE でも同じ結果になる）が、3回とも実行されて通れば合格とする。
+コマンドは、元の仕掛けの Java の記録、元の仕掛けの BE の失敗の確認、書き直しの Java と BE の照合を3回、の順に行う。Java の照合は、Java のコマンドだけの書き直しなら書き直した本文で、BE 側の実装を含む項目なら元の本文で動かす（記録が変わらないことの確認）。どこかで止まれば残りは実行しない。
 
-- 合格はコマンドの終了状態 0 と「照合 3 回目: 通過」の表示で確かめる。終了状態が 0 以外なら、表示された回で止まっており不合格
-- 1回でも失敗するか、照合が飛ばされた（`bedrockPending` など）回があれば、残りの回を実行せずに止まる。飛ばされて通った結果は合格にしない
-- `$WORK/verify-<回>.json` に各回の結果が残る。記録には3回分の終了状態と結果を使う
+- 合格は、終了状態 0 と「書き直しが 3 回続けて照合に通りました」の表示で確かめる
+- 結果は、合否を問わず `$WORK/rewrites/verification/<ID>.json`（各段階の成否・差分・秒数、Java の記録、変換器のコミット、Java と BDS の版、有効パック、ハッシュ）と、`rewrites.json` の項目（`files` などのハッシュと `verification`）に書かれる。**手で書いたり直したりしない**
+- 検証の後に書き直しを変えたら、もう一度検証する。変えたままでは取り込みで不採用になる
 
-通らなければ差分から原因を調べ、6 に戻る。3通り試しても通らなければ（Java のコマンドだけで試していたなら、BE 側の実装も試してから）9 の「書き直せなかったとき」に進む。シナリオの観測を減らして通すことはしない。
+通らなければ、`stages` の最後の `differences` と `log` から原因を調べ、6 に戻る。3通り試しても通らなければ（Java のコマンドだけで試していたなら、BE 側の実装も試してから）9 の「書き直せなかったとき」に進む。シナリオの観測を減らして通すことはしない。
 
 ## 8. 取り込む
 
-関数を `$WORK/rewrites/packs/<パック名>/data/<名前空間>/function/<パス>.mcfunction` に置く。シナリオと同じ本文にし、変えていない行とコメントは元のまま残す。パック名はワールドの `datapacks/` にある名前を使う（ZIP なら `.zip` まで）。旧版では元のパックと同じ `functions/` を使う。ID のパスが空の関数（`t:`）は `function/.mcfunction` に置く。`pack.mcmeta` の `overlays` の下にある関数も、オーバーレイのディレクトリ名を入れずに `data/…` に置き、`files` の `path` も同じ形にする。元の本文と `originalSha256` は、ワールドの版が選ぶオーバーレイのうち最後に重なるファイル（なければ本体）から取る。
-
-BE 側の実装は `$WORK/scenarios/bedrock/<名前>.ts` を `$WORK/rewrites/bedrock/` に写す。対象は `{ "kind": "bedrock", "pack": …, "functions": […], "script": "bedrock/<名前>.ts" }` とし、置き換えた関数は `files` に元の SHA-256 と `"sha256": null` を書く。`verification.java` は、BE 側の実装を含む項目では `"reference"`、Java のコマンドだけなら `"passed"`。
-
-`$WORK/rewrites/rewrites.json` に対象・元の警告・書き直し・検証記録を記入する。項目とハッシュの配列形式は [設計 5.12](../../../docs/design.md#512-tier3-の書き直し) を参照する。関数のハッシュは `sha256sum` を使う。チェーンの元の構成とコマンドは `node packages/converter/src/cli.ts extract "$WORLD" --no-entities` の `chains` から取り出す。配列の SHA-256 は `createHash("sha256").update(JSON.stringify(配列)).digest("hex")` で計算する。検証に使った版は `git rev-parse HEAD` で取得する。
-
-関数とチェーンを一緒に直したとき、または定義を無効化するときは、`target` を `{ "kind": "composite", "targets": […] }`、本文を同じ順の `parts` にする。無効化する JSON は `packs/` に置かず、`files` に元の SHA-256 と `"sha256": null` を書く。`verification.sha256` は、対象ごとのハッシュを順に並べた `["composite", [ハッシュ, …]]` の SHA-256。対象ごとの式と例は設計 5.12 にある。片方だけの項目に分けると、警告のない側が不採用になる。
+項目の `summary` と `differences`（Java と違う点）を仕上げてから変換する。この2つはハッシュに入らないので、検証の後に書いてよい。
 
 ```sh
 npm run convert:world -- "$WORLD" --out "$WORK/after.mcworld" --rewrites "$WORK/rewrites"
@@ -278,7 +274,7 @@ jq -r '.warnings[] | select(.severity == "action") | [.code, .where] | @tsv' "$W
 
 JSON と Markdown のレポートに採否・理由・Java との差・検証記録が出る。再変換に使う `rewrites/` を出力と一緒に残す。所有者に渡す一式に入れる作品では、[決まった置き場所](../../../docs/output-validation.md#所有者に渡すワールド一式1277)へ写す（`npm run handoff:worlds` がそこから取り込む）。
 
-**書き直せなかったとき**：Java のコマンドで書けなかっただけで打ち切らず、BE 側の実装も試してから未対応とする。7 で3回とも通った検証記録がなければ、`status` を `adopted` にしたり `verification` を書いたりせず、次の形の未対応の項目を `$WORK/rewrites/rewrites.json` に記入する。
+**書き直せなかったとき**：Java のコマンドで書けなかっただけで打ち切らず、BE 側の実装も試してから未対応とする。項目を次の未対応の形に書き換える。検証のコマンドが書いた `verification` とハッシュは消し、`files` は空にする（試した記録は `verification/<ID>.json` に残る）。
 
 ```json
 {

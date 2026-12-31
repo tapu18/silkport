@@ -267,6 +267,9 @@
     "packages/bridge/src/tier3-source-version.servers.test.ts": {
       "seconds": 65
     },
+    "packages/bridge/src/tier3-verify.servers.test.ts": {
+      "seconds": 240
+    },
     "packages/bridge/src/time-marker-normalize.servers.test.ts": {
       "seconds": 37
     },
