@@ -51,6 +51,7 @@
 - [コマンドで置くブロックエンティティと data block（#483）](research/block-entity-nbt.md)
 - [許諾作品 1 本目の「要対応」の原因（#1342）](research/permitted-work-1-actions.md)
 - [自動で達成しない進捗トリガーと Script API（#1633）](research/advancement-triggers.md)
+- [Script API で読めない状態と、エンティティの定義・Molang（#1632）](research/molang-detection.md)
 - [段階2 の大きい Issue 5 件の分割と許諾作品での件数（#1919）](research/stage2-large-issues.md)
 - 協力者のワールド: [許諾台帳](world-permissions.md)
 
