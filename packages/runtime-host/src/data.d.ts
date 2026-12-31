@@ -29,6 +29,7 @@ export const singleBoatType: InitPackData["singleBoatType"];
 export const locksByName: InitPackData["locksByName"];
 export const oldEyeHeights: InitPackData["oldEyeHeights"];
 export const potionRules: InitPackData["potionRules"];
+export const dispensers: InitPackData["dispensers"];
 export const windBurstRules: InitPackData["windBurstRules"];
 export const signTexts: InitPackData["signTexts"];
 export const signRules: InitPackData["signRules"];

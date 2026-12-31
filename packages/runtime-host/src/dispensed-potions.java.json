@@ -1,0 +1,320 @@
+{
+ "1.20.4": {
+  "a full dispenser": {
+   "shots": [
+    {
+     "gone": true
+    }
+   ],
+   "left": 8
+  },
+  "a target close by": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "different potions": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    },
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "weakness",
+       0,
+       2000
+      ]
+     ]
+    },
+    {
+     "gone": false,
+     "health": 14,
+     "effects": []
+    },
+    {
+     "gone": false,
+     "health": 20,
+     "effects": []
+    }
+   ],
+   "left": 0
+  },
+  "a cloud": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "item replace": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "copied contents": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "a placed dispenser": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "weakness",
+       0,
+       2000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "a cloned dispenser": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "a hopper": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  }
+ },
+ "26.3": {
+  "a full dispenser": {
+   "shots": [
+    {
+     "gone": true
+    }
+   ],
+   "left": 8
+  },
+  "a target close by": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "different potions": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    },
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "weakness",
+       0,
+       2000
+      ]
+     ]
+    },
+    {
+     "gone": false,
+     "health": 14,
+     "effects": []
+    },
+    {
+     "gone": false,
+     "health": 20,
+     "effects": []
+    }
+   ],
+   "left": 0
+  },
+  "a cloud": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       250
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "item replace": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "copied contents": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "a placed dispenser": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "weakness",
+       0,
+       2000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "a cloned dispenser": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  },
+  "a hopper": {
+   "shots": [
+    {
+     "gone": false,
+     "health": 20,
+     "effects": [
+      [
+       "slowness",
+       1,
+       1000
+      ]
+     ]
+    }
+   ],
+   "left": 0
+  }
+ }
+}

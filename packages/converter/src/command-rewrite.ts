@@ -42,6 +42,7 @@ import {
   type MappingTables,
   type BlockDefaults,
   type ContainerLockTable,
+  type DispenserTable,
   containerLockKey,
   deserializeCommandIR,
   executorKinds,
@@ -424,7 +425,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   omittedFunctions?: ReadonlySet<string>;
   /** The entities of the world and its structures, with their tags. */
   savedEntities?: () => Iterable<TaggedEntity>;
-}): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; signTexts: SignTextTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks; pendingTicks: PendingTick[]; packFunctions: PackFunctions } {
+}): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; signTexts: SignTextTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; dispensers: DispenserTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks; pendingTicks: PendingTick[]; packFunctions: PackFunctions } {
   const world = new JavaWorld(javaDir);
   const dataVersion = world.dataVersion();
   const grammar = worldRewriteContext(res, dataVersion, mappings);
@@ -469,6 +470,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   const loadIssues: LoadBlockIssue[] = [];
   const placedItems = emptyPlacedItemReport();
   const itemRestores: PlacedItemRestore[] = [];
+  const dispensers: DispenserTable = [];
   const savedBlocks: SavedBlocks = {issues: [], loot: []};
   const pendingTicks: PendingTick[] = [], blockMappings = mappings ?? ctx?.mappings;
   const dimensions = world.dimensions();
@@ -481,6 +483,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     if (blockTags) reportSignBlockConditions(signs.table, signs.report, blockTags, mappings ?? ctx?.mappings);
     if (BEDROCK_DIMENSIONS.has(dimension)) {
       itemRestores.push(...placedItemsInChunk(chunk, dimension, dataVersion, placedItems, mappings ?? ctx?.mappings));
+      const at = blockEntities(chunk).filter(be => child(be, "id")?.value === "minecraft:dispenser").flatMap(be => ["x", "y", "z"].map(axis => num(child(be, axis))));
+      if (at.length) dispensers.push([dimension, at]);
       savedBlocksInChunk(chunk, dimension, savedBlocks, ctx?.blockDefaults);
       if (blockMappings) pendingTicks.push(...savedTicksInChunk(chunk, dimension, blockMappings, ctx?.blockDefaults));
       signTexts.push(...signTextsInChunk(chunk, dimension, ctx, dataVersion, ctx?.blockDefaults));
@@ -714,5 +718,5 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     chains: groups.map((group, index) => ({ blocks: group.blocks, decision: chains[index]!, ...(repeatOrder.has(index) ? { order: repeatOrder.get(index)! } : {}) })),
   });
   hazards.push(...inputOrder.hazards);
-  return { report: { textFormat, counts, commandBlocks, chains, hazards, ...(signReports.length ? { signs: signReports } : {}), ...(lockIssues.length ? { containerLocks: lockIssues } : {}), ...(loadIssues.length ? { loadBlocks: loadIssues } : {}) }, executorLines, runtimeChains, signClicks, signTexts, containerLocks, ...(remembered && {remembered}), loadBlocks, placedItems, itemRestores, savedBlocks, pendingTicks, packFunctions: kills?.functions ?? new Map() };
+  return { report: { textFormat, counts, commandBlocks, chains, hazards, ...(signReports.length ? { signs: signReports } : {}), ...(lockIssues.length ? { containerLocks: lockIssues } : {}), ...(loadIssues.length ? { loadBlocks: loadIssues } : {}) }, executorLines, runtimeChains, signClicks, signTexts, containerLocks, ...(remembered && {remembered}), loadBlocks, dispensers, placedItems, itemRestores, savedBlocks, pendingTicks, packFunctions: kills?.functions ?? new Map() };
 }

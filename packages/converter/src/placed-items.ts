@@ -2,7 +2,7 @@
 // (#906) and reports what does not reach BE. What Chunker 1.21.0 keeps and drops was measured with BDS
 // (poc/terrain-converter/container-items.servers.test.ts).
 import {
-  blockEntities, child, isBundle, isPotion, legacyPotionKeys, NAMED_EFFECTS_DATA_VERSION, parseJsonText, potionContentsKey, potionEffects, profileText, textFormatFor, upgrade1_20_2Data,
+  blockEntities, child, isBundle, legacyPotionKeys, NAMED_EFFECTS_DATA_VERSION, parseJsonText, potionContentsKey, potionEffects, profileText, textFormatFor, upgrade1_20_2Data,
   type MappingLookup, type NbtCompound, type NbtTag, type TextFormat,
 } from "@je2be/core";
 import { editBlockEntities } from "./bedrock-db.ts";
@@ -52,7 +52,7 @@ export interface PlacedItemRestore {
 
 type Found = Map<PlacedItemIssueKind, Set<string>>;
 type Visit = (item: NbtTag, within: string[]) => void;
-interface Scope { text: TextFormat; /** The runtime cannot tell which potion a dispenser shoots (#1790). */ shot: boolean; restored: (field: string) => boolean; add: (kind: PlacedItemIssueKind, field: string) => void; nested: (items: NbtTag | undefined) => void }
+interface Scope { text: TextFormat; restored: (field: string) => boolean; add: (kind: PlacedItemIssueKind, field: string) => void; nested: (items: NbtTag | undefined) => void }
 
 const list = (tag: NbtTag | undefined): NbtTag[] => tag?.type === "list" ? tag.value : [];
 const string = (tag: NbtTag | undefined): string | undefined => tag?.type === "string" ? tag.value : undefined;
@@ -110,10 +110,9 @@ function blockEntityData(tag: NbtTag, field: string, scope: Scope): void {
 
 const EFFECTS = "custom_effects";
 /** Effects of a potion that the runtime does not give. */
-function customEffects(tag: NbtTag, field: string, part: string, { restored, shot, add }: Scope): void {
+function customEffects(tag: NbtTag, field: string, part: string, { restored, add }: Scope): void {
   const { missing } = potionEffects(tag);
   if (!restored(field)) add("dropped", part);
-  else if (shot) add("dropped", `${part}（発射装置が撃つとき）`);
   else if (missing.length) add("dropped", `${part}（${missing.map(plain).join("、")}）`);
 }
 
@@ -200,12 +199,11 @@ const texts = new Set(["custom_name", "item_name", "lore"]);
 /** The runtime gives the effects. What is left of the potion is still reported. */
 const potionKeys: ReadonlySet<string> = new Set([potionContentsKey, plain(potionContentsKey), ...legacyPotionKeys]);
 
-function inspect(stack: NbtCompound, textFormat: TextFormat, { covered, looks }: ItemPlan, visit: Visit, within: string[], container: string): Found {
+function inspect(stack: NbtCompound, textFormat: TextFormat, { covered, looks }: ItemPlan, visit: Visit, within: string[]): Found {
   const found: Found = new Map();
   const id = string(child(stack, "id"))!;
   const scope: Scope = {
     text: textFormat,
-    shot: container === "minecraft:dispenser" && !within.length && isPotion(id) && plain(id) !== "potion",
     restored: field => covered.has(field),
     add: (kind, field) => { const fields = found.get(kind); if (fields) fields.add(field); else found.set(kind, new Set([field])); },
     nested: items => { for (const item of list(items)) visit(item, [...within, id]); },
@@ -297,7 +295,7 @@ function stackIssues(stacks: readonly NbtCompound[], textFormat: TextFormat, at:
       const current = stackOf(tag);
       if (!current) return;
       const item = string(child(current, "id"))!;
-      for (const [kind, names] of inspect(current, textFormat, plans.get(current) ?? nothing, visit, within, at.container)) {
+      for (const [kind, names] of inspect(current, textFormat, plans.get(current) ?? nothing, visit, within)) {
         const fields = [...names];
         const key = JSON.stringify([kind, item, within, fields]);
         const known = issues.get(key);
@@ -325,6 +323,10 @@ function addStacks(report: PlacedItemReport, stacks: readonly NbtCompound[], tex
   report.issues.push(...stackIssues(stacks, textFormat, at, plans));
   return restores;
 }
+
+/** Whether a potion with effects of its own is among the items, at any depth. */
+export const restoresPotion = (items: readonly ItemRestore[]): boolean => items.some(({components, nested = []}) =>
+  components?.value.has(potionContentsKey) || restoresPotion(nested.map(([, item]) => item)));
 
 /** Put the data back into the world that Chunker wrote, and report the data that has no place there. */
 export function restorePlacedItems(db: string, restores: readonly PlacedItemRestore[], scriptModule: string): void {

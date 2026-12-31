@@ -1,27 +1,20 @@
-import { system, world, type Dimension, type Entity, type ItemStack, type Vector3 } from "@minecraft/server";
+import { system, world, type Dimension, type Entity, type Vector3 } from "@minecraft/server";
 import {
-  child, newestPotionRules, potionContentsKey, potionEffects, sharedDuration, SPLASH_MINIMUM, splashShare,
+  newestPotionRules, sharedDuration, SPLASH_MINIMUM, splashShare,
   type PotionEffect, type PotionRules,
 } from "@je2be/core/host";
 import { affectedByPotions, startCloud } from "./clouds.ts";
+import { dispensedPotion, watchDispensers } from "./dispensers.ts";
 import { attempt } from "./host-result.ts";
-import { storedItemComponents } from "./item-nbt.ts";
-import { givePotionEffects } from "./potion-effects.ts";
+import { customEffects, givePotionEffects, lingeringPotion as lingering, thrownPotions as thrownTypes } from "./potion-effects.ts";
 import { runtimeEntity } from "./runtime-entity.ts";
 
 // Effects of a map's own on potions (#1790). Bedrock throws and drinks the potion with its own type, and the runtime adds the
-// custom effects of the stack. A dispenser shoots without naming the stack, so those potions keep only their type.
+// custom effects of the stack. A dispenser shoots without naming the stack, which dispensers.ts finds out (#1805).
 
 let rules: PotionRules = newestPotionRules;
 export const setPotionRules = (of: PotionRules | undefined): void => { rules = of ?? newestPotionRules; };
 
-/** The custom effects that a stack holds. */
-function customEffects(stack: ItemStack): PotionEffect[] {
-  return potionEffects(child(storedItemComponents(stack).value.get(potionContentsKey), "custom_effects")).effects;
-}
-
-const lingering = "minecraft:lingering_potion";
-const thrownTypes = new Set(["minecraft:splash_potion", lingering]);
 interface Thrown { effects: PotionEffect[]; lingers: boolean; last: Vector3; missed: number }
 /** The effects of a summoned potion (#1213). */
 const summonedProperty = "je2be:potion";
@@ -66,9 +59,15 @@ const reported = (what: string, run: () => void): void => {
   if (!result.ok) console.warn(`[je2be] ${what}: ${result.error.message}`);
 };
 
+/** A dispenser's potion that broke in its first tick, of which no valid entity was seen. */
+function shotAt(dimension: Dimension, location: Vector3): Thrown | undefined {
+  const shot = dispensedPotion(dimension.id, location);
+  return shot?.effects.length ? {effects: shot.effects, lingers: shot.type === lingering, last: shot.from, missed: 0} : undefined;
+}
+
 function land(projectile: Entity, dimension: Dimension, location: Vector3, source: Entity | undefined, hit?: () => Entity | undefined): void {
   // Bedrock has removed the projectile, but still tells its ID.
-  const potion = thrown.size ? thrown.get(projectile.id) : undefined;
+  const potion = thrown.get(projectile.id) ?? shotAt(dimension, location);
   if (!potion) return;
   thrown.delete(projectile.id);
   reported("thrown potion", () => {
@@ -79,6 +78,7 @@ function land(projectile: Entity, dimension: Dimension, location: Vector3, sourc
 
 /** Follow the potions in the air. Runs before Bedrock tells of the hits of the tick, so the last place is the one before the hit. */
 export function tickPotions(): void {
+  watchDispensers();
   for (const [id, potion] of thrown) {
     const entity = world.getEntity(id);
     if (entity?.isValid) { potion.last = entity.location; potion.missed = 0; }
@@ -102,7 +102,9 @@ export function trackPotions(): void {
     if (entity.typeId === "minecraft:area_effect_cloud") appeared().clouds.push(entity);
     if (!thrownTypes.has(entity.typeId)) return;
     const owner = entity.getComponent("minecraft:projectile")?.owner;
-    if (owner) appeared().potions.set(owner.id, entity);
+    if (owner) return void appeared().potions.set(owner.id, entity);
+    const shot = thrown.has(entity.id) ? undefined : dispensedPotion(entity.dimension.id, entity.location, entity.typeId);
+    if (shot?.effects.length) thrown.set(entity.id, {effects: shot.effects, lingers: entity.typeId === lingering, last: entity.location, missed: 0});
   });
   // Bedrock tells of the projectile first, and of the stack in the same tick.
   world.afterEvents.itemUse.subscribe(({source, itemStack}) => {

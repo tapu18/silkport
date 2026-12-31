@@ -40,11 +40,10 @@ describe("placed container items (#842)", () => {
     expect(tag(thrown, "splash_potion")).toEqual([]);
     expect(tag(`${thrown},CustomPotionColor:3,HideFlags:32`, "splash_potion")).toEqual([["dropped", ["CustomPotionColor", "HideFlags"]]]);
     expect(tag(`custom_potion_effects:[{id:"minecraft:glowing"},{id:"minecraft:speed"}]`, "potion")).toEqual([["dropped", ["custom_potion_effects（glowing）"]]]);
-    // The runtime does not follow arrows, nor what a dispenser shoots.
+    // The runtime does not follow arrows.
     expect(tag(thrown, "tipped_arrow")).toEqual([["dropped", ["custom_potion_effects"]]]);
     const dispenser = (item: string, slot = 0) => inspect([`{id:"minecraft:dispenser",x:1,y:2,z:3,Items:[{Slot:${slot}b,id:"minecraft:${item}",count:1,components:{"minecraft:potion_contents":{custom_effects:${effects}}}}]}`]);
-    expect(kinds(dispenser("splash_potion"))).toEqual([["dropped", ["minecraft:potion_contents（custom_effects）（発射装置が撃つとき）"]]]);
-    expect(kinds(dispenser("potion"))).toEqual([]);
+    for (const id of ["splash_potion", "lingering_potion", "potion"]) expect(kinds(dispenser(id))).toEqual([]);
     const plan = (id: string, data: string) => planItem(snbt(`{id:"minecraft:${id}",Count:1b,tag:{${data}}}`), `minecraft:${id}`, true, mappings);
     expect(plan("splash_potion", `Potion:"minecraft:water",custom_potion_effects:[{id:"minecraft:slowness",amplifier:-3b,duration:9}]`).restore.components)
       .toEqual(snbt(`{"minecraft:potion_contents":{potion:"minecraft:water",custom_effects:[{id:"minecraft:slowness",duration:9}]}}`));
