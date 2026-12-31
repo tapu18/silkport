@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { boatStructures, bannerTable, bannerTablePath, deserializeStorage, displayModelProperty, displayTypes, paintingStructures, summonableCopies, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtCompound, type NbtTag, type ObjectiveScores, type OldEyeHeights, type PlacedEntity, type PotionRules, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable, type SignRules, type SignTextTable, type WindBurstRules } from "@je2be/core";
+import { boatStructures, bannerTable, bannerTablePath, deserializeStorage, displayModelProperty, displayTypes, paintingStructures, summonableCopies, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type DispenserTable, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtCompound, type NbtTag, type ObjectiveScores, type OldEyeHeights, type PlacedEntity, type PotionRules, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable, type SignRules, type SignTextTable, type WindBurstRules } from "@je2be/core";
 import { MIN_ENGINE_VERSION, SCRIPT_API_VERSION, SCRIPT_UI_VERSION } from "./bedrock-target.ts";
 import type { BedrockRewrite } from "./bedrock-rewrites.ts";
 import { collectDisplayModels, writeDisplayPack, type DisplayCommandWarning } from "./display-pack.ts";
@@ -75,6 +75,10 @@ export interface WriteInitPackOptions {
   locksByName?: boolean;
   oldEyeHeights?: OldEyeHeights | undefined;
   potionRules?: PotionRules | undefined;
+  /** Dispensers of the world (#1805) */
+  dispensers?: DispenserTable;
+  /** Whether saved items hold potions with effects of their own */
+  savedPotions?: boolean;
   windBurstRules?: WindBurstRules | undefined;
   signRules?: SignRules | undefined;
   loot?: Pick<SavedLoot, "runtime" | "files">;
@@ -101,7 +105,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, windBurstRules, signRules, loot, resources,
+    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, dispensers = [], savedPotions = false, windBurstRules, signRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -109,6 +113,8 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   const datapackData = datapacks ? JSON.stringify(datapacks) : "";
   const {modelIds, counts, dependency} = writeDisplayPack(worldDir, catalog, resources);
   const commands = datapackData + JSON.stringify([chains, signClicks]);
+  // Nothing else can bring a potion whose effects the runtime has to follow out of a dispenser.
+  const customPotions = savedPotions || [commands, storageData, JSON.stringify([entities, loads ?? null, recipes?.results ?? null])].some(data => /potion_contents|potion_?effects/i.test(data));
   const itemIds = scriptItemMappings(items);
   const scriptData = initPackDataModule({
     objectives: objectives.map(objectiveEntry), entities: inRestoreOrder(entities), nativeCommands, chains, itemIds,
@@ -124,6 +130,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     ...(locksByName && {locksByName: true as const}),
     ...(oldEyeHeights && {oldEyeHeights}),
     ...(potionRules && {potionRules}),
+    ...(customPotions && {dispensers}),
     ...(windBurstRules && {windBurstRules}),
     ...(signRules && {signRules}),
     ...(modelIds.length && {displayModels: modelIds}),
