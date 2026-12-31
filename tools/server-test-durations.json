@@ -435,8 +435,11 @@
     "packages/runtime-host/src/mined-criteria.servers.test.ts": {
       "seconds": 34
     },
+    "packages/runtime-host/src/no-ai-changes.servers.test.ts": {
+      "seconds": 90
+    },
     "packages/runtime-host/src/no-ai-held.servers.test.ts": {
-      "seconds": 70
+      "seconds": 205
     },
     "packages/runtime-host/src/no-ai.servers.test.ts": {
       "seconds": 65
