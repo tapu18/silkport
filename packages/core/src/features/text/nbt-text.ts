@@ -1,5 +1,7 @@
 // The `nbt` components of tellraw and title (#840): the runtime reads the values, and BE shows them as rawtext.
-import { ARGUMENT_PARSERS, readSelector, type ArgumentValue, type NbtPathNode } from "../../command/arguments.ts";
+import { ARGUMENT_PARSERS, readSelector, type ArgumentValue, type NbtPathNode, type TextFormat } from "../../command/arguments.ts";
+import { irGrammarVersion, irTextFormat } from "../../command/ir-codec.ts";
+import { isEarlierJavaRelease } from "../../command/java-release.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import { CommandSyntaxError, StringReader } from "../../command/reader.ts";
 import { rewriteSelectorString } from "../../command/rewrite-ir.ts";
@@ -7,7 +9,7 @@ import { rewriteRuntimeNative } from "../../command/runtime-native.ts";
 import { authoredTextPath, readTextPath } from "../../command/text-nbt-paths.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
-import { entityTarget, selectRuntimeEntities, type ExecutionContext, type RuntimeEntity } from "../../runtime/context.ts";
+import { entityTarget, findEntity, selectRuntimeEntities, type ExecutionContext, type RuntimeEntity } from "../../runtime/context.ts";
 import { getNbtPath } from "../../runtime/nbt-path.ts";
 import { blockPosition } from "../../runtime/world.ts";
 import { blockPathRejection } from "../block_nbt/capability.ts";
@@ -17,13 +19,13 @@ import { noAiRejection } from "../entity_nbt/fields.ts";
 import { canStopType } from "../entity/no-ai.ts";
 import { readBlockPath } from "../item/legacy-count.ts";
 import { equipmentTargetRejection, matchVirtualEntityPath, unsupportedEntityPath } from "../entity_nbt/virtual.ts";
-import { componentChildren, normalizeComponent, unwrapElement, withChildren } from "./component.ts";
+import { componentChildren, normalizeComponent, parseComponent, unwrapElement, withChildren } from "./component.ts";
 import { shownClicks } from "./click-command.ts";
 import { profileText } from "./components.ts";
 import { interpretNbt } from "./nbt-decode.ts";
 import { compactText, prettyRuns } from "./nbt-format.ts";
 import { toRawText } from "./rawtext.ts";
-import { mapComponent, resolveComponent, runtimeTextSource, UnresolvableText, type TextSource } from "./resolve.ts";
+import { anyTextSource, mapComponent, resolveComponent, runtimeTextSource, UnresolvableText, type TextSource } from "./resolve.ts";
 
 type TextValue = Extract<ArgumentValue, {kind: "text"}>;
 /** Java resolves components nested in interpreted values up to this depth. */
@@ -115,7 +117,10 @@ function resolveText({value, format, nbtText}: TextValue, read: (component: NbtC
     if (!component.value.has("nbt") || ["text", "translate", "score", "selector", "keybind"].some(key => component.value.has(key))) return;
     if (depth > MAX_DEPTH) return nbt.string("");
     const flag = (key: string) => { const tag = component.value.get(key); return typeof tag?.value === "number" && tag.value !== 0; };
-    const shown = read(component).map(unwrapElement).flatMap((tag): NbtTag[] => {
+    const values = read(component).map(unwrapElement), separator = component.value.get("separator");
+    // Up to Java 1.21.11 the values without a separator are one text.
+    if (nbtText === "compact" && !separator && !flag("interpret")) return nbt.string(values.map(tag => compactText(tag, format === "json")).join(", "));
+    const shown = values.flatMap((tag): NbtTag[] => {
       if (flag("interpret")) {
         const interpreted = interpretNbt(tag, format === "json");
         if (interpreted) interpretedText?.(interpreted);
@@ -128,7 +133,6 @@ function resolveText({value, format, nbtText}: TextValue, read: (component: NbtC
     const [first, ...rest] = shown;
     if (!first) return nbt.string("");
     if (!rest.length) return first;
-    const separator = component.value.get("separator");
     const between = separator ? part(separator) : nbt.string(", ");
     // Java appends the other values to the first one, so they inherit its style.
     return withChildren(first, [...componentChildren(first), ...rest.flatMap(next => [between, next])]);
@@ -270,4 +274,90 @@ export function sampleText(value: TextValue): {text: NbtTag} | {error: string} {
     if (reason instanceof Error) return {error: reason.message};
     throw reason;
   }
+}
+
+const nbtProblem = (reason: string) => Error(`text: nbt text component: ${reason}`);
+
+/** Keys that Java renamed after the JSON texts of 1.21.4. Conversion rewrites them in the paths of a command, not in the text inside NBT. */
+const renamedKeys = new Set(["Count", "tag", "HandItems", "ArmorItems", "Inventory", "FallDistance", "block_state"]);
+const filterKeys = (tag: NbtTag): string[] => tag.type === "compound" ? [...tag.value].flatMap(([key, child]) => [key, ...filterKeys(child)])
+  : tag.type === "list" ? tag.value.flatMap(filterKeys) : [];
+
+/** Why the runtime cannot resolve the nbt components of a display's text. */
+function storedProblem(text: NbtTag, format: TextFormat, summoning: boolean): string | undefined {
+  let problem: string | undefined;
+  mapComponent(normalizeComponent(text), component => {
+    if (!component.value.has("nbt")) return;
+    const found = reference(component);
+    if (typeof found === "string") problem ??= found;
+    else {
+      const {source, path} = found, [first] = path;
+      if (summoning && source.kind === "entity" && source.target.kind === "selector" && source.target.selector.variable === "s") {
+        problem ??= "@s is not supported in the text of a summoned display";
+      }
+      if (format === "json" && source.kind !== "storage" && !(first?.kind === "key" && first.key === "data")) {
+        const old = path.flatMap(node => node.kind === "key" ? [node.key] : node.kind === "filter" ? filterKeys(node.filter) : []).find(key => renamedKeys.has(key));
+        if (old) problem ??= `the older key ${old} is not converted in the text of a display`;
+      }
+      problem ??= referenceRejection(found);
+    }
+    return nbt.string("");
+  });
+  return problem;
+}
+
+/**
+ * What a display's text that `ir` writes resolves to (#1963). Java resolves it once, when the NBT is loaded, and stores the
+ * result. Without an executor the display is still being summoned.
+ */
+export function storedTextSource(state: RuntimeState, ir: CommandIR, context: Pick<ExecutionContext, "position" | "dimension"> & Partial<ExecutionContext>): TextSource {
+  const format = irTextFormat(ir), version = irGrammarVersion(ir);
+  const full: ExecutionContext = {rotation: [0, 0], anchor: "feet", ...context};
+  const compact = format === "json" || version !== undefined && isEarlierJavaRelease(version, "26.1");
+  return {
+    ...runtimeTextSource(state, context),
+    nbt(text) {
+      const problem = storedProblem(text, format, context.executor === undefined);
+      if (problem) throw nbtProblem(problem);
+      try {
+        return resolveText({kind: "text", format, value: text, ...(compact && {nbtText: "compact"})}, component => readReference(state, full, component, format));
+      } catch (error) {
+        throw error instanceof Unreadable ? nbtProblem(error.message) : error;
+      }
+    },
+  };
+}
+
+/** The source for the text of a display that exists. */
+export const displayTextSource = (state: RuntimeState, ir: CommandIR, id: string): TextSource | undefined => {
+  const entity = findEntity(state.host, id);
+  return entity && storedTextSource(state, ir, {position: entity.position, rotation: entity.rotation, dimension: entity.dimension, executor: id});
+};
+
+/** For display texts judged before they run: a readable nbt component resolves to some text. */
+export const anyStoredText = (format: TextFormat, summoning: boolean): TextSource => ({
+  ...anyTextSource, summoning,
+  nbt(text) {
+    const problem = storedProblem(text, format, summoning);
+    if (problem) throw nbtProblem(problem);
+    return resolveText({kind: "text", format: "snbt", value: text, nbtText: "compact"}, () => []);
+  },
+});
+
+/** The storages that the text of a display reads in the NBT that a line writes to entities (#1963). */
+export function displayTextStorages(ir: CommandIR): string[] {
+  const command = ir.command, nodes = command?.nodes ?? [];
+  if (command?.name !== "summon" && !(command?.name === "data" && nodes[1]?.name === "entity")) return [];
+  const written = nodes.find(node => node.value?.kind === "nbt")?.value, path = nodes.find(node => node.value?.kind === "nbtPath")?.value;
+  if (written?.kind !== "nbt") return [];
+  const [first] = path?.kind === "nbtPath" ? path.path : [];
+  const text = first?.kind === "key" ? first.key === "text" ? written.value : undefined
+    : written.value.type === "compound" ? written.value.value.get("text") : undefined;
+  const component = text && parseComponent(text, irTextFormat(ir)), ids = new Set<string>();
+  if (component) mapComponent(normalizeComponent(component), part => {
+    const found = part.value.has("nbt") ? reference(part) : undefined;
+    if (typeof found === "object" && found.source.kind === "storage") ids.add(found.source.id);
+    return undefined;
+  });
+  return [...ids];
 }

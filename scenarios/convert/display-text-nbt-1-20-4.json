@@ -1,0 +1,158 @@
+{
+  "description": "#1963: 1.20.4 の text_display の text（JSON 文字列）に storage の nbt 成分を書く。summon と data modify|merge の読み戻し、storage を後から変えたとき、interpret・separator・ないパスを含む。#changed_* は、読み戻した文字列が Java 1.20.4 の記録と違えば 1（Java では全部 0）",
+  "java": {
+    "version": "1.20.4"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "p:make": [
+        "summon text_display 8.5 -58 8.5 {Tags:[\"label\"],text:'\"Init\"'}",
+        "summon marker 4.5 -58 4.5 {Tags:[\"named\"],data:{k:\"one\"}}",
+        "data modify storage p:src v set value {s:\"Plain\",n:9,b:1b,l:[\"7\",\"-\",\"x\"],c:{b:1,a:\"x\"},t:'{\"text\":\"T\",\"color\":\"gold\"}'}",
+        "data modify storage p:src live set value \"First\"",
+        "data modify storage p: v set value \"empty path\""
+      ],
+      "p:forms": [
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #element t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.l[1]\",\"storage\":\"p:src\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_element t run data modify storage p:out v set value '\"-\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #string t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.s\",\"storage\":\"p:src\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_string t run data modify storage p:out v set value '\"Plain\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #int t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.n\",\"storage\":\"p:src\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_int t run data modify storage p:out v set value '\"9\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #byte t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.b\",\"storage\":\"p:src\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_byte t run data modify storage p:out v set value '\"1b\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #compound t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.c\",\"storage\":\"p:src\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_compound t run data modify storage p:out v set value '\"{a:\\\\\"x\\\\\",b:1}\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #many t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.l[]\",\"storage\":\"p:src\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_many t run data modify storage p:out v set value '\"7, -, x\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #separator t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.l[]\",\"storage\":\"p:src\",\"separator\":\"/\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_separator t run data modify storage p:out v set value '{\"text\":\"7\",\"extra\":[\"/\",\"-\",\"/\",\"x\"]}'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #missing t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.none\",\"storage\":\"p:src\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_missing t run data modify storage p:out v set value '\"\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #nowhere t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v\",\"storage\":\"p:none\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_nowhere t run data modify storage p:out v set value '\"\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #empty_id t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v\",\"storage\":\"p:\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_empty_id t run data modify storage p:out v set value '\"empty path\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #styled t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.s\",\"storage\":\"p:src\",\"color\":\"green\",\"bold\":true}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_styled t run data modify storage p:out v set value '{\"text\":\"Plain\",\"color\":\"green\",\"bold\":true}'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #in_list t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '[\"Code: \",{\"nbt\":\"v.n\",\"storage\":\"p:src\"},\"!\"]'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_in_list t run data modify storage p:out v set value '{\"text\":\"Code: \",\"extra\":[\"9\",\"!\"]}'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #interpret t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.t\",\"storage\":\"p:src\",\"interpret\":true}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_interpret t run data modify storage p:out v set value '{\"text\":\"T\",\"color\":\"gold\"}'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #interpret_word t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"v.s\",\"storage\":\"p:src\",\"interpret\":true}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_interpret_word t run data modify storage p:out v set value '\"Plain\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '\"reset\"'",
+        "execute store success score #entity t run data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"data.k\",\"entity\":\"@e[tag=named,limit=1]\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_entity t run data modify storage p:out v set value '\"one\"'",
+        "data modify entity @e[type=text_display,tag=label,limit=1] text set value '{\"nbt\":\"live\",\"storage\":\"p:src\"}'",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_fixed_before t run data modify storage p:out v set value '\"First\"'",
+        "data modify storage p:src live set value \"Second\"",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_fixed_after t run data modify storage p:out v set value '\"First\"'",
+        "data merge entity @e[type=text_display,tag=label,limit=1] {view_range:2f}",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_fixed_other t run data modify storage p:out v set value '\"First\"'",
+        "data merge entity @e[type=text_display,tag=label,limit=1] {text:'[\"m\",{\"nbt\":\"live\",\"storage\":\"p:src\"}]'}",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=label,limit=1] text",
+        "execute store success score #changed_merged t run data modify storage p:out v set value '{\"text\":\"m\",\"extra\":[\"Second\"]}'"
+      ],
+      "p:summon": [
+        "summon text_display 16.5 -58 8.5 {Tags:[\"s_element\"],text:'{\"nbt\":\"v.l[1]\",\"storage\":\"p:src\"}'}",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=s_element,limit=1] text",
+        "execute store success score #changed_summon_element t run data modify storage p:out v set value '\"-\"'",
+        "summon text_display 17.5 -58 8.5 {Tags:[\"s_many\"],text:'{\"nbt\":\"v.l[]\",\"storage\":\"p:src\"}'}",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=s_many,limit=1] text",
+        "execute store success score #changed_summon_many t run data modify storage p:out v set value '\"7, -, x\"'",
+        "summon text_display 18.5 -58 8.5 {Tags:[\"s_interpret\"],text:'{\"nbt\":\"v.t\",\"storage\":\"p:src\",\"interpret\":true}'}",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=s_interpret,limit=1] text",
+        "execute store success score #changed_summon_interpret t run data modify storage p:out v set value '{\"text\":\"T\",\"color\":\"gold\"}'",
+        "summon text_display 19.5 -58 8.5 {Tags:[\"s_missing\"],text:'{\"nbt\":\"v.none\",\"storage\":\"p:src\"}'}",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=s_missing,limit=1] text",
+        "execute store success score #changed_summon_missing t run data modify storage p:out v set value '\"\"'",
+        "summon text_display 20.5 -58 8.5 {Tags:[\"s_in_list\"],text:'[\"Code: \",{\"nbt\":\"v.n\",\"storage\":\"p:src\"},\"!\"]'}",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=s_in_list,limit=1] text",
+        "execute store success score #changed_summon_in_list t run data modify storage p:out v set value '{\"text\":\"Code: \",\"extra\":[\"9\",\"!\"]}'",
+        "data modify storage p:src v.l[1] set value \"changed\"",
+        "data modify storage p:out v set from entity @e[type=text_display,tag=s_element,limit=1] text",
+        "execute store success score #changed_summon_after t run data modify storage p:out v set value '\"-\"'"
+      ],
+      "p:go": [
+        "function p:make",
+        "function p:forms",
+        "function p:summon",
+        "scoreboard players set #end t 1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function p:go"
+        }
+      ]
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "play": [
+    {
+      "run": "setblock 2 -60 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "requiredObservations": [
+    "scores.t.#end",
+    "scores.t.#element",
+    "scores.t.#changed_element",
+    "scores.t.#changed_fixed_after",
+    "scores.t.#changed_summon_element",
+    "scores.t.#changed_summon_after"
+  ]
+}

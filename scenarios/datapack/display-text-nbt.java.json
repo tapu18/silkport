@@ -1,0 +1,1010 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "r": {
+        "#interpret_styled": 1,
+        "#plain_string": 1,
+        "#empty_list": 1,
+        "#array": 1,
+        "#seven": 7,
+        "#in_list": 1,
+        "#no_namespace": 1,
+        "#element": 1,
+        "#from": 1,
+        "#interpret_list": 1,
+        "#compound": 1,
+        "#string": 1,
+        "#plain_compound": 1,
+        "#missing_styled": 1,
+        "#with_score": 1,
+        "#live_same": 1,
+        "#plain": 1,
+        "#entity_none": 1,
+        "#summon_live": 1,
+        "#interpret_bad": 1,
+        "#quoted": 1,
+        "#interpret_nested": 1,
+        "#summon_element": 1,
+        "#block_sign": 1,
+        "#missing_storage": 1,
+        "#summon_interpret_compound": 1,
+        "#block_absolute": 1,
+        "#summon_many_separator": 1,
+        "#entity_data": 1,
+        "#block_local": 1,
+        "#summon_block_absolute": 1,
+        "#merge": 1,
+        "#in_extra": 1,
+        "#root": 1,
+        "#no_source": 1,
+        "#entity_name": 1,
+        "#missing_path": 1,
+        "#source_key": 1,
+        "#live_again": 1,
+        "#many_separator": 1,
+        "#summon_entity_data": 1,
+        "#summon_block_local": 1,
+        "#interpret_score": 1,
+        "#in_with": 1,
+        "#double": 1,
+        "#if_text": 0,
+        "#summon_int": 1,
+        "#interpret_string": 1,
+        "#summon_string": 1,
+        "#separator_nbt": 1,
+        "#list": 1,
+        "#interpret_separator": 1,
+        "#own_extra": 1,
+        "#summon_missing_path": 1,
+        "#append": 1,
+        "#int": 1,
+        "#block_none": 1,
+        "#byte": 1,
+        "#entity_self": 1,
+        "#styled": 1,
+        "#summon_block_relative": 1,
+        "#many": 1,
+        "#interpret_missing": 1,
+        "#block_relative": 1,
+        "#interpret_many": 1,
+        "#entity_many": 1,
+        "#interpret_number": 1,
+        "#summon_in_list": 1,
+        "#type_key": 1,
+        "#many_separator_styled": 1,
+        "#interpret_compound": 1,
+        "#empty_string": 1
+      }
+    },
+    "storage": {
+      "p:d": {
+        "summon_block_local": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "5"
+            }
+          ],
+          "text": ""
+        },
+        "block_sign": "Sign",
+        "summon_many_separator": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "7"
+            },
+            "\"",
+            "/",
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "-"
+                },
+                "\""
+              ],
+              "text": ""
+            },
+            "/",
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "x"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": ""
+        },
+        "entity_name": {
+          "color": "red",
+          "text": "Alice"
+        },
+        "block_none": "",
+        "empty_list": {
+          "extra": [
+            "[",
+            "]"
+          ],
+          "text": ""
+        },
+        "styled": {
+          "color": "green",
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "Plain"
+            },
+            "\""
+          ],
+          "text": "",
+          "bold": 1
+        },
+        "interpret_list": {
+          "color": "red",
+          "extra": [
+            "b"
+          ],
+          "text": "a"
+        },
+        "empty_string": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": ""
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "many_separator": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "7"
+            },
+            "\"",
+            "/",
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "-"
+                },
+                "\""
+              ],
+              "text": ""
+            },
+            "/",
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "x"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": ""
+        },
+        "block_relative": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "5"
+            }
+          ],
+          "text": ""
+        },
+        "quoted": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "it's"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "missing_storage": "",
+        "summon_block_relative": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "5"
+            }
+          ],
+          "text": ""
+        },
+        "plain": {
+          "extra": [
+            "9"
+          ],
+          "text": ""
+        },
+        "merge": {
+          "extra": [
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "Second"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": "m"
+        },
+        "from": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "7"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "interpret_score": "7",
+        "live_again": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "Second"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "element": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "-"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "byte": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "1"
+            },
+            {
+              "color": "red",
+              "text": "b"
+            }
+          ],
+          "text": ""
+        },
+        "double": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "1.5"
+            },
+            {
+              "color": "red",
+              "text": "d"
+            }
+          ],
+          "text": ""
+        },
+        "plain_compound": {
+          "extra": [
+            "{",
+            "",
+            "a",
+            ":",
+            " ",
+            "\"",
+            "x",
+            "\"",
+            ",",
+            " ",
+            "",
+            "b",
+            ":",
+            " ",
+            "1",
+            "}"
+          ],
+          "text": ""
+        },
+        "fixed_edited": {
+          "color": "gold",
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "First"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "summon_element": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "-"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "summon_missing_path": "",
+        "separator_nbt": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "7"
+            },
+            "\"",
+            {
+              "extra": [
+                "\"",
+                "Plain",
+                "\""
+              ],
+              "text": ""
+            },
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "-"
+                },
+                "\""
+              ],
+              "text": ""
+            },
+            {
+              "extra": [
+                "\"",
+                "Plain",
+                "\""
+              ],
+              "text": ""
+            },
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "x"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": ""
+        },
+        "list": {
+          "extra": [
+            "[",
+            "",
+            "\"",
+            {
+              "color": "green",
+              "text": "7"
+            },
+            "\"",
+            ",",
+            " ",
+            "",
+            "\"",
+            {
+              "color": "green",
+              "text": "-"
+            },
+            "\"",
+            ",",
+            " ",
+            "",
+            "\"",
+            {
+              "color": "green",
+              "text": "x"
+            },
+            "\"",
+            "]"
+          ],
+          "text": ""
+        },
+        "in_with": {
+          "with": [
+            {
+              "extra": [
+                {
+                  "color": "gold",
+                  "text": "9"
+                }
+              ],
+              "text": ""
+            },
+            "b"
+          ],
+          "translate": "%s-%s"
+        },
+        "plain_string": {
+          "extra": [
+            "\"",
+            "Plain",
+            "\""
+          ],
+          "text": ""
+        },
+        "with_score": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "9"
+            },
+            "7"
+          ],
+          "text": ""
+        },
+        "fixed_other_field": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "First"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "own_extra": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "9"
+            },
+            "x"
+          ],
+          "text": ""
+        },
+        "interpret_styled": {
+          "color": "blue",
+          "text": "T",
+          "italic": 1
+        },
+        "no_namespace": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "ns"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "interpret_number": "",
+        "interpret_compound": {
+          "color": "gold",
+          "text": "T"
+        },
+        "summon_int": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "9"
+            }
+          ],
+          "text": ""
+        },
+        "string": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "Plain"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "interpret_bad": "",
+        "fixed_before": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "First"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "summon_string": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "Plain"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "entity_self": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "ta"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "summon_live": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "Third"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "interpret_missing": "",
+        "interpret_many": {
+          "color": "red",
+          "extra": [
+            ", ",
+            "b"
+          ],
+          "text": "a"
+        },
+        "summon_live_after": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "Third"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "summon_interpret_compound": {
+          "color": "gold",
+          "text": "T"
+        },
+        "missing_styled": {
+          "color": "red",
+          "text": ""
+        },
+        "summon_block_absolute": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "5"
+            }
+          ],
+          "text": ""
+        },
+        "no_source": "reset",
+        "as_self": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "x"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "array": {
+          "extra": [
+            "[",
+            {
+              "color": "red",
+              "text": "I"
+            },
+            ";",
+            " ",
+            {
+              "color": "gold",
+              "text": "1"
+            },
+            ",",
+            " ",
+            {
+              "color": "gold",
+              "text": "2"
+            },
+            "]"
+          ],
+          "text": ""
+        },
+        "block_absolute": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "5"
+            }
+          ],
+          "text": ""
+        },
+        "root": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "7"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "in_extra": {
+          "color": "red",
+          "extra": [
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "7"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": "A"
+        },
+        "entity_many": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "two"
+            },
+            "\"",
+            "+",
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "one"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": ""
+        },
+        "entity_data": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "one"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "summon_entity_data": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "one"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "interpret_separator": {
+          "color": "red",
+          "extra": [
+            "|",
+            "b"
+          ],
+          "text": "a"
+        },
+        "rotated_block": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "5"
+            }
+          ],
+          "text": ""
+        },
+        "in_list": {
+          "extra": [
+            {
+              "extra": [
+                {
+                  "color": "gold",
+                  "text": "9"
+                }
+              ],
+              "text": ""
+            },
+            "!"
+          ],
+          "text": "Code: "
+        },
+        "fixed_after": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "First"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "many": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "7"
+            },
+            "\"",
+            ", ",
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "-"
+                },
+                "\""
+              ],
+              "text": ""
+            },
+            ", ",
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "x"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": ""
+        },
+        "compound": {
+          "extra": [
+            "{",
+            "",
+            {
+              "color": "aqua",
+              "text": "a"
+            },
+            ":",
+            " ",
+            "\"",
+            {
+              "color": "green",
+              "text": "x"
+            },
+            "\"",
+            ",",
+            " ",
+            "",
+            {
+              "color": "aqua",
+              "text": "b"
+            },
+            ":",
+            " ",
+            {
+              "color": "gold",
+              "text": "1"
+            },
+            "}"
+          ],
+          "text": ""
+        },
+        "int": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "9"
+            }
+          ],
+          "text": ""
+        },
+        "type_key": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "9"
+            }
+          ],
+          "text": ""
+        },
+        "merge_after": {
+          "extra": [
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "Second"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": "m"
+        },
+        "interpret_nested": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "9"
+            }
+          ],
+          "text": ""
+        },
+        "entity_none": "",
+        "missing_path": "",
+        "live_same": {
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "Second"
+            },
+            "\""
+          ],
+          "text": ""
+        },
+        "interpret_string": "Plain",
+        "block_local": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "5"
+            }
+          ],
+          "text": ""
+        },
+        "many_separator_styled": {
+          "color": "red",
+          "extra": [
+            "\"",
+            {
+              "color": "green",
+              "text": "7"
+            },
+            "\"",
+            {
+              "color": "blue",
+              "text": "-"
+            },
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "-"
+                },
+                "\""
+              ],
+              "text": ""
+            },
+            {
+              "color": "blue",
+              "text": "-"
+            },
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "x"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": ""
+        },
+        "summon_in_list": {
+          "extra": [
+            {
+              "extra": [
+                {
+                  "color": "gold",
+                  "text": "9"
+                }
+              ],
+              "text": ""
+            },
+            "!"
+          ],
+          "text": "Code: "
+        },
+        "source_key": {
+          "extra": [
+            {
+              "color": "gold",
+              "text": "9"
+            }
+          ],
+          "text": ""
+        },
+        "append": {
+          "extra": [
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "Second"
+                },
+                "\""
+              ],
+              "text": ""
+            },
+            {
+              "extra": [
+                "\"",
+                {
+                  "color": "green",
+                  "text": "Third"
+                },
+                "\""
+              ],
+              "text": ""
+            }
+          ],
+          "text": "m"
+        }
+      }
+    }
+  }
+}

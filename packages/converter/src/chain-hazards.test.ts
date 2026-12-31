@@ -374,3 +374,13 @@ it("detects the scores and storage that the names of a loot table show (#1846)",
     chain([block([0, 0, 5], "scoreboard players set #x a 1")], "native"),
   ], [], functions)).toMatchObject([{kind: "runtime_native_state", state: "score a"}]);
 });
+
+it("detects the storage that the text of a display reads (#1963)", () => {
+  for (const command of [
+    'data modify entity @e[limit=1] text set value ["a",{nbt:"v",storage:"demo:s"}]',
+    'data merge entity @e[limit=1] {text:{nbt:"v",storage:"demo:s"}}',
+  ]) expect(detect([
+    chain([block([0, 0, 0], command)], "runtime"),
+    chain([block([0, 0, 5], "data merge storage demo:s {v:1}")], "native"),
+  ]), command).toMatchObject([{kind: "runtime_native_state", state: "storage demo:s"}]);
+});
