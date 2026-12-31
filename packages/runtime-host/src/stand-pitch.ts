@@ -1,5 +1,6 @@
 import { system, world, type Entity } from "@minecraft/server";
 import { foreignPitch, turningTeleport } from "./pitch-decay.ts";
+import { watchFacings } from "./no-ai.ts";
 import { markerType } from "./pending-markers.ts";
 
 // The Java pitch of armor stands (#584, #603). Bedrock lets it decay, so it is held in a dynamic property and written again
@@ -73,7 +74,9 @@ export function watchTurns(command: string, executor: () => Entity | undefined):
   const turning = turningTeleport(command);
   if (!turning) return;
   restore();
+  const settleStopped = watchFacings(turning.steep, turning.self ? executor() : undefined);
   return () => {
+    settleStopped?.();
     const self = turning.self ? executor() : undefined;
     if (turning.steep) for (const marker of self ? [self] : dimensions.flatMap(id => world.getDimension(id).getEntities({type: markerType}))) if (marker.isValid && marker.typeId === markerType) steepen(marker);
     if (turning.self) { const stand = self && stands.get(self.id); if (stand?.entity.isValid) takeOver(stand, stand.entity.getRotation().x, false); return; }

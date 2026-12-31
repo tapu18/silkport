@@ -1,0 +1,182 @@
+{
+  "description": "コマンドブロックの tp（絶対・10 度以下・facing・移動先の個体・相対の積み重ね）が NoAI の豚と村人に付けた向きを、毎 tick 動く別のコマンドブロックの at と ^ ^ ^ で読み、50 tick 後に Java と比べる（#1954）",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "scoreboard players set #go r 0",
+    "scoreboard players set #t r 0",
+    "summon armor_stand 30.5 -57 50.5 {NoGravity:1b,Rotation:[135f,-20f],Tags:[\"goal\"]}",
+    "summon pig 4.5 -60 40.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[30f,10f],Tags:[\"abs\"]}",
+    "summon armor_stand 4.5 -60 44.5 {NoGravity:1b,Tags:[\"abs_at\"]}",
+    "summon villager 8.5 -60 40.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[30f,10f],Tags:[\"yaw\"]}",
+    "summon armor_stand 8.5 -60 44.5 {NoGravity:1b,Tags:[\"yaw_at\"]}",
+    "summon pig 12.5 -60 40.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[30f,10f],Tags:[\"facing\"]}",
+    "summon armor_stand 12.5 -60 44.5 {NoGravity:1b,Tags:[\"facing_at\"]}",
+    "summon villager 16.5 -60 40.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[30f,10f],Tags:[\"dest\"]}",
+    "summon armor_stand 16.5 -60 44.5 {NoGravity:1b,Tags:[\"dest_at\"]}",
+    "summon pig 20.5 -60 40.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[30f,10f],Tags:[\"spin\"]}",
+    "summon armor_stand 20.5 -60 44.5 {NoGravity:1b,Tags:[\"spin_at\"]}"
+  ],
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -60,
+            2
+          ],
+          "kind": "repeat",
+          "facing": "south",
+          "command": "execute if score #go r matches 1 run scoreboard players add #t r 1",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score #t r matches 10 run tp @e[tag=abs] 4.5 -60 40.5 35 -55",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score #t r matches 10 run tp @e[tag=yaw] 8.5 -60 40.5 50 5",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score #t r matches 10 run tp @e[tag=facing] 12.5 -60 40.5 facing 13.5 -56.5 42.5",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score #t r matches 10 run tp @e[tag=dest] @e[tag=goal,limit=1]",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if score #t r matches 1..10 as @e[tag=spin] at @s run tp @s ~ ~ ~ ~5 ~-2",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            2
+          ],
+          "kind": "repeat",
+          "facing": "south",
+          "command": "execute at @e[tag=abs] positioned 4.5 -40 45.5 run tp @e[type=armor_stand,tag=abs_at] ^ ^ ^4",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute at @e[tag=yaw] positioned 8.5 -40 45.5 run tp @e[type=armor_stand,tag=yaw_at] ^ ^ ^4",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute at @e[tag=facing] positioned 12.5 -40 45.5 run tp @e[type=armor_stand,tag=facing_at] ^ ^ ^4",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute at @e[tag=dest] positioned 16.5 -40 45.5 run tp @e[type=armor_stand,tag=dest_at] ^ ^ ^4",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            6,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute at @e[tag=spin] positioned 20.5 -40 45.5 run tp @e[type=armor_stand,tag=spin_at] ^ ^ ^4",
+          "alwaysActive": true
+        },
+        {
+          "pos": [
+            58,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "scoreboard players set #go r 1",
+          "alwaysActive": false
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 58 -60 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 60
+    }
+  ],
+  "observe": {
+    "entityPoses": [
+      "abs_at",
+      "yaw_at",
+      "facing_at",
+      "dest_at",
+      "spin_at"
+    ]
+  },
+  "requiredObservations": [
+    "entityPoses.abs_at",
+    "entityPoses.yaw_at",
+    "entityPoses.facing_at",
+    "entityPoses.dest_at",
+    "entityPoses.spin_at"
+  ]
+}

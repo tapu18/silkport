@@ -1493,7 +1493,7 @@ it("moves a chain that gives an armor stand a small pitch, unless a comparator r
   }
 });
 
-it("moves a chain that teleports a mob the runtime holds in place, unless a comparator reads it (#1306)", () => {
+it("moves a chain that teleports a mob the runtime holds in place, or turns one that it stops, unless a comparator reads it (#1306, #1954)", () => {
   const dir = mkdtempSync(join(tmpdir(), "je2be-chains-"));
   try {
     const region = join(dir, "region");
@@ -1502,7 +1502,7 @@ it("moves a chain that teleports a mob the runtime holds in place, unless a comp
       Data: nbt.compound({ DataVersion: nbt.int(fixedJavaDataVersion) }),
     }) }, "java")));
     const tree: CommandTreeNode = { type: "root", children: { ...readTree.children, tp: { type: "literal", children: { targets: { ...entities("multiple"), children: {
-      location: { type: "argument", parser: "minecraft:vec3", executable: true },
+      location: { type: "argument", parser: "minecraft:vec3", executable: true, children: { rotation: { type: "argument", parser: "minecraft:rotation", executable: true } } },
     } } } } } };
     const commandsJson = join(dir, "commands.json"), blocksJson = join(dir, "blocks.json");
     writeFileSync(commandsJson, JSON.stringify(tree));
@@ -1514,6 +1514,7 @@ it("moves a chain that teleports a mob the runtime holds in place, unless a comp
       { x: 3, z: 1, command: "tp @e[type=evoker] ~ ~0.1 ~", facing: "south" },
       { x: 5, z: 1, command: "tp @e[type=villager] ~ ~0.1 ~", facing: "south" },
       { x: 7, z: 5, command: boss, facing: "south" },
+      { x: 9, z: 1, command: "tp @e[type=villager] ~ ~ ~ 90 0", facing: "south" }, { x: 11, z: 1, command: "tp @e[type=creeper] ~ ~ ~ 90 0", facing: "south" },
       { x: 7, z: 4, command: "", facing: undefined, block: { name: "minecraft:comparator", properties: { facing: "south" } }, entity: { id: nbt.string("minecraft:comparator") } },
     ]);
     const mappings = new MappingLookup({
@@ -1524,16 +1525,17 @@ it("moves a chain that teleports a mob the runtime holds in place, unless a comp
       const {report} = prepareWorldCommands(dir, { commandsJson, blocksJson, mappingsJson: "" }, mappings, {
         datapacks: { schemaVersion: 1, packs: [] }, nativeCommands: [], savedEntities: () => [{type, tags: ["boss"], initialState: {noAi}}],
       });
-      return [1, 3, 5, 7].map(x => {
+      return [1, 3, 5, 7, 9, 11].map(x => {
         const chain = report.chains.find(({head}) => head.pos[0] === x)!;
         return [chain.status, chain.reason === heldMobChain, report.commandBlocks.some(({pos, issues}) => pos[0] === x && issues.some(({message}) => message === movedHeldMob))];
       });
     };
     const native = ["native", false, false], moved = ["runtime", true, false];
     // The converter places an evoker by Bedrock's name.
-    expect(chainsWith("minecraft:evocation_illager", true)).toEqual([moved, moved, native, ["native", false, true]]);
-    expect(chainsWith("minecraft:evocation_illager", false)).toEqual([native, native, native, native]);
-    expect(chainsWith("minecraft:villager_v2", true)).toEqual([native, native, native, native]);
+    expect(chainsWith("minecraft:evocation_illager", true)).toEqual([moved, moved, native, ["native", false, true], moved, native]);
+    expect(chainsWith("minecraft:evocation_illager", false)).toEqual([native, native, native, native, native, native]);
+    // It is not held in place, but its rotation is (#1954).
+    expect(chainsWith("minecraft:villager_v2", true)).toEqual([native, native, native, native, moved, native]);
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }

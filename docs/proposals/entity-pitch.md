@@ -7,7 +7,7 @@ PM 判断 [#594](https://github.com/tapu18/mc-je2be-map-converter/issues/594) �
 [#594の決定コメント](https://github.com/tapu18/mc-je2be-map-converter/issues/594#issuecomment-7379472702)で、案B（書き手・読み手をランタイムの論理回転へ統一する方式）を採用した。既存ホスト補正は40 tick保持する一方、ネイティブtpとの併用では論理値が古いままになり巻き戻ること、および防具立て・markerの相対ピッチ付きtpを計数したことが判断の根拠である。
 
 - 防具立てと #500 後のmarker代替への実装、サポート境界の検証、`docs/design.md` への反映は [#603](https://github.com/tapu18/mc-je2be-map-converter/issues/603) で行う。保存形式・生成物の形式は変更しない。
-- 通常mobへの拡張判断に必要なAI/NoAI同条件比較は [#604](https://github.com/tapu18/mc-je2be-map-converter/issues/604) で調査する。今回の豚の比較だけでは無条件のピッチ固定へ広げない。調査の結果は[実測](../findings/05-コマンドの意味の違い/604-mob-pitch.md)、`NoAI` の mob に限って保つ実装は [#1954](https://github.com/tapu18/silkport/issues/1954)。
+- 通常mobへの拡張判断に必要なAI/NoAI同条件比較は [#604](https://github.com/tapu18/mc-je2be-map-converter/issues/604) で調査する。今回の豚の比較だけでは無条件のピッチ固定へ広げない。調査の結果は[実測](../findings/05-コマンドの意味の違い/604-mob-pitch.md)、`NoAI` の mob に限って保つ実装は [#1954](https://github.com/tapu18/silkport/issues/1954)（[実測](../findings/05-コマンドの意味の違い/1954-noai-rotation.md)）。
 - 案Aは定数と参照先を静的に証明できる場合の将来最適化に限定する。案Cは現行構成で解決しないため見送る。
 
 後続2件は段階2の作業とし、段階1の範囲を広げない。#427は調査と方式決定までを完了範囲とする。

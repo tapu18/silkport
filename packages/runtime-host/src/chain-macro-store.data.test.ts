@@ -40,12 +40,13 @@ it("runs macro lines whose own stores use their outcome (#1638)", () => {
     "$execute store result score #s r run title @s actionbar \"$(n)\"",
     "$execute store result score #s r run say $(n)",
     "$execute store result score #s r run tag @e[limit=1] add n$(n)",
+    "$execute store result score #s r run weather rain $(n)",
   ]) expect(judge(line), line).toMatchObject(runs);
   // Bedrock does not tell the number, so these lines fail alone and the report names them.
   for (const line of [
     "$execute store result score #s r run title @a actionbar \"$(n)\"",
     "$execute store result score #s r run tag @e add n$(n)",
-    "$execute store result score #s r run weather rain $(n)",
+    "$execute store result score #s r run gamemode creative @a[tag=$(n)]",
   ]) expect(judge(line), line).toMatchObject({...runs, unresolved: [{reason: `${macroDelegatedResult}: t:lines: ${line}`}]});
   const open = "$execute store result score #s r run function t:$(n)";
   expect(judge(open)).toMatchObject({...runs, unresolved: [{reason: `${macroCallResult}: t:lines: ${open}`}]});

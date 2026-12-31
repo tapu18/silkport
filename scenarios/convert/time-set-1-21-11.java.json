@@ -1,0 +1,17 @@
+{
+  "java": "1.21.11",
+  "state": {
+    "scores": {
+      "value": {
+        "#after_again": 1,
+        "#add": 1000,
+        "#marker": 1000,
+        "#set": 6000,
+        "#read": 1007,
+        "#nether": 1007,
+        "#again": 6000,
+        "#weather": -1
+      }
+    }
+  }
+}
