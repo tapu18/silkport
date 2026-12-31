@@ -15,7 +15,8 @@ export function lineJumps(numbers: readonly number[]): LineJumps | undefined {
   return jumps.length ? jumps : undefined;
 }
 
-function fileLines(count: number, jumps: LineJumps): number[] {
+/** The file line of each of `count` commands. */
+export function fileLines(count: number, jumps: LineJumps): number[] {
   const numbers: number[] = [];
   let next = 0;
   for (let index = 0, line = 1; index < count; index++, line++) {

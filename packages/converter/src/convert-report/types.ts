@@ -1,4 +1,5 @@
 // 変換レポートの型。
+import type { References } from "../warning-references.ts";
 
 /** action：変換できず省いた・動かない恐れ。caution：変換したが変わり得る。info：処理の記録 */
 export type WarningSeverity = "action" | "caution" | "info";
@@ -26,6 +27,11 @@ export interface ReportWarning {
   effect?: "cosmetic" | "invisible";
   /** effect が invisible のとき、見えないものの種類。model：表示エンティティが見せるアイテム・ブロック */
   subject?: { kind: "particle" | "model"; id: string };
+  /**
+   * 警告の対象（保存済みのエンティティ、召喚する個体、目的変数）を使うほかの行（#1800）。先に見る場所を示すもので、壊れているという意味ではない。
+   * ないときは、見つからなかったか、数えていない。影響がないという意味ではない。
+   */
+  references?: References;
 }
 
 /** 値で文が変わる規則は、一覧（reportCodes）に載せる文を summary に書く。 */
