@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({blocks: new Map<string, string>(), power: 0, tick: 0, commands: [] as string[]}));
 vi.mock("@minecraft/server", () => ({
+  GameMode: {},
   system: {get currentTick() { return fake.tick; }},
   world: {
     getDimension: () => ({getBlock: ({x, y, z}: {x: number; y: number; z: number}) => blockAt(x, y, z)}),

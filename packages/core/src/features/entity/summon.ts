@@ -17,9 +17,16 @@ import { nbt, type NbtTag } from "../../nbt/nbt.ts";
 /** `natural` is a summon without NBT, for which Java also chooses what NBT leaves at its default. */
 export interface SummonInitial { type: string; tags: string[]; rotation: Rotation; state: EntityInitialState; natural?: true; /** How to create a type that Bedrock's `summon` refuses. */ special?: SpecialSummon }
 
-/** Why Bedrock has nothing to summon for a type. */
-export const noBedrockSummon = (type: string): string =>
-  `BE に対応のない召喚エンティティ ${type}`;
+const refused = "Java でも召喚できない種類";
+const unsummonedReasons = new Map([
+  ["minecraft:fishing_bobber", refused], ["minecraft:player", refused],
+  ["minecraft:ominous_item_spawner", "BE では次の tick に消え、アイテムを落とさない"], ["minecraft:illusioner", "BE にない mob で、動きの近い代わりもない"],
+]);
+/** Why Bedrock has nothing to summon for a type (#1213, poc/summon-projectiles). */
+export function noBedrockSummon(type: string): string {
+  const reason = unsummonedReasons.get(type);
+  return `BE に対応のない召喚エンティティ ${type}${reason ? ` (${reason})` : ""}`;
+}
 
 /** Why a summon without NBT is left to the runtime although Bedrock's own command accepts the type. */
 export function runtimeSummonReason(type: string): string | undefined {
@@ -28,6 +35,8 @@ export function runtimeSummonReason(type: string): string | undefined {
   if (type === "minecraft:wandering_trader") return "BE では連れのラマが付く行商人の summon はランタイムで扱う";
 }
 
+/** Whether the runtime or Bedrock itself has something to summon for a type. */
+export const canSummon = (id: string): boolean => isSpecialSummon(id) || !!bedrockBodyType(id) && !UNSUMMONABLE.has(id);
 /** The NBT of a summon that cannot be read: the command fails. The converter has a report rule for the list (#1301). */
 export const summonShapeErrors = {
   compound: "summon NBT must be a compound",
@@ -51,7 +60,7 @@ export function summonInitial(ir: CommandIR): PreparedSummon | {error: string} |
 export function entitySummonInitial(id: string, source: NbtTag, textFormat?: TextFormat, ir?: CommandIR): PreparedSummon | {error: string} {
   const other = isSpecialSummon(id);
   const type = bedrockBodyType(id);
-  if (!type || UNSUMMONABLE.has(id) && !other) return {error: noBedrockSummon(id)};
+  if (!type || !canSummon(id)) return {error: noBedrockSummon(id)};
   if (source.type !== "compound") return {error: summonShapeErrors.compound};
   const tags = source.value.get("Tags");
   const rotation = source.value.get("Rotation");

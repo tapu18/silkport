@@ -7,6 +7,7 @@ import { blockNbtRuntime } from "../features/block_nbt/registration.ts";
 import { bossbarRuntime } from "../features/bossbar/command.ts";
 import { displayRuntime } from "../features/entity/display.ts";
 import { isDisplayType } from "../features/entity/display-schema.ts";
+import { canSummon, noBedrockSummon } from "../features/entity/summon.ts";
 import { randomRuntime } from "../features/random/command.ts";
 import { scheduleRuntime } from "../features/schedule/registration.ts";
 import { scoreRuntime } from "../features/score/registration.ts";
@@ -18,7 +19,7 @@ import { nbtTextRuntime } from "../features/text/nbt-text.ts";
 /**
  * The family that owns a terminal command whose state lives only in the runtime (scores, storage, schedule,
  * advancements, boss bars, display entities, values shown by nbt text components). Delegating such a command to BE would change BE alone and desync the runtime state
- * (#771). `random`, `spectate` and `attribute` have no BE command at all, and `damage` loses fractions and results on BE, so their families name the form they cannot run (#947, #1137, #961, #962). Commands that the runtime delegates on purpose (other `tellraw`, `kill`, `summon` of other types) have no owner.
+ * (#771). `random`, `spectate` and `attribute` have no BE command at all, and `damage` loses fractions and results on BE, so their families name the form they cannot run (#947, #1137, #961, #962). Commands that the runtime delegates on purpose (other `tellraw`, `kill`, `summon` of other types) have no owner. A `summon` of a type without a Bedrock counterpart names the type (#1213).
  */
 function owner(ir: CommandIR): {assess: (input: {status: "parsed"; ir: CommandIR}) => CapabilityResult} | undefined {
   const command = ir.command;
@@ -35,7 +36,9 @@ function owner(ir: CommandIR): {assess: (input: {status: "parsed"; ir: CommandIR
     case "tellraw": case "title": return nbtTextRuntime.owns(ir) ? nbtTextRuntime : undefined;
     case "summon": {
       const type = command.nodes[0]?.value;
-      return type?.kind === "resource" && isDisplayType(type.id) ? displayRuntime : undefined;
+      if (type?.kind !== "resource") return;
+      if (isDisplayType(type.id)) return displayRuntime;
+      return canSummon(type.id) ? undefined : {assess: () => ({status: "unsupported", reason: noBedrockSummon(type.id), warnings: [], requiredContext: []})};
     }
   }
 }

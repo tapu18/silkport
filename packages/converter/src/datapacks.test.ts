@@ -988,6 +988,20 @@ it("keeps unsupported runtime-owned lines out of native delegation and reports t
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
+it("reports why a line summons a type that Bedrock has no counterpart for (#1213)", () => {
+  const types = ["illusioner", "fishing_bobber", "ominous_item_spawner"];
+  const lines = types.flatMap(type => [`summon ${type}`, `summon ${type} ~ ~ ~ {Tags:["a"]}`, `execute summon ${type} run say`]);
+  const world = packWorld([["one", 42, "function", {"a.mcfunction": ["summon ender_pearl", "summon small_fireball ~ ~ ~ {Tags:[\"a\"]}", ...lines].join("\n") + "\n"}]]);
+  try {
+    const {report} = collectDatapacks(world, {mappings, blocksJson: ""});
+    expect(report.diagnostics.map(d => d.command)).toEqual(lines);
+    for (const {command, reason, error} of report.diagnostics) {
+      expect(error, command).toMatch(/BE に対応のない召喚エンティティ \S+ \((?:BE にない mob|Java でも召喚できない|BE では次の tick に消え)/);
+      expect(classifyReason("datapack", reason === "runtime command unsupported" ? error! : reason)?.code, command).toBe(command!.startsWith("summon") ? "DP_RUNTIME_COMMAND_SUMMON_TYPE" : "DP_EXECUTE_STEP");
+    }
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
 it("reports unsupported advancement conditions and unresolved predicate references without dropping manual progress", () => {
   const world = mkdtempSync(join(tmpdir(), "je2be-trigger-report-"));
   try {
