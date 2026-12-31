@@ -108,7 +108,8 @@ const ops = {
       effects: Object.fromEntries(stopped.map(tag => [tag, one(tag)?.getEffects().map(({typeId}) => typeId)]).filter(([, list]) => list?.length))});
     for (const {entity} of victims) if (entity.isValid) entity.remove();
     await system.waitTicks(2);
-    // Java neither knocks a mob with NoAI back nor lets it go of its rider.
+    // Java does not knock a mob with NoAI back. Putting it back leaves its rider on; an untamed horse throws one off by itself.
+    one("s_horse").getComponent("minecraft:tamemount").tame(false);
     const riders = ridden.map((tag, n) => { const e = one(tag), rider = spawnSimulatedPlayer({dimension: dim(), ...e.location}, "rider" + n, GameMode.Survival); return {rider, rode: e.getComponent("minecraft:rideable").addRider(rider)}; });
     const struck = knocked.map(tag => one(tag).applyDamage(1, {cause: EntityDamageCause.entityAttack, damagingEntity: riders[0].rider}));
     out("struck", {struck, moved: await watch(stopped, 60), riding: riders.map(({rider, rode}) => rode && !!rider.getComponent("minecraft:riding"))});

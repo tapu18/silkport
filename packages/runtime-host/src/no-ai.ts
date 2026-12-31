@@ -105,7 +105,7 @@ function hold(entity: Entity): void {
 
 /**
  * Put a stopped mob back. The teleport is needed even if it has not moved: it is what keeps slimes and rabbits from jumping
- * and wolves from leaping. But it throws the rider off a horse (#2041), so a mob with riders is left alone until it moves.
+ * and wolves from leaping. Riders stay on (#2041).
  * It can limit the pitch, so the rotation is written after it. A place that Bedrock refuses must not stop the others.
  */
 function putBack(entity: Entity, place: Vector3 | undefined): void {
@@ -113,7 +113,6 @@ function putBack(entity: Entity, place: Vector3 | undefined): void {
   const at = entity.location;
   // A shulker goes farther by itself when it is hurt.
   if (!place || apart(at, place) > STEP && entity.typeId !== "minecraft:shulker") settle(entity, place = at);
-  if (same(at, place) && entity.getComponent("minecraft:rideable")?.getRiders().length) return;
   entity.tryTeleport(place);
 }
 
