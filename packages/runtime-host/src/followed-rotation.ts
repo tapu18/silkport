@@ -1,5 +1,6 @@
 import { entityTarget, selectRuntimeEntities, targetEntityType, type CommandIR, type ExecutionContext, type RuntimeState } from "@je2be/core/host";
 import { applyTransform } from "./entity-nbt.ts";
+import { isStopped } from "./no-ai.ts";
 import { currentEntity } from "./replaced-entities.ts";
 
 /** Java types whose pitch the runtime keeps, by the types of their entities in Bedrock. */
@@ -7,6 +8,7 @@ const pitched = /^(?:minecraft:armor_stand|je2be:(?:marker|interaction|mannequin
 
 /**
  * `tp … <entity>`: Java gives the targets the rotation of the destination, and Bedrock its yaw with a pitch of 0 (#603).
+ * A mob without `NoAI` loses its pitch in Java too.
  * Called right before Bedrock runs the command, since the targets can change with it. Returns what to do once they moved.
  */
 export function followRotation({name, nodes}: NonNullable<CommandIR["command"]>, context: ExecutionContext, state: RuntimeState): (() => void) | undefined {
@@ -21,7 +23,7 @@ export function followRotation({name, nodes}: NonNullable<CommandIR["command"]>,
   return () => {
     for (const id of ids) {
       const entity = currentEntity(id);
-      if (entity?.isValid && pitched.test(entity.typeId)) applyTransform(entity, {rotation});
+      if (entity?.isValid && (pitched.test(entity.typeId) || isStopped(entity))) applyTransform(entity, {rotation});
     }
   };
 }
