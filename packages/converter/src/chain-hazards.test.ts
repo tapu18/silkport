@@ -17,6 +17,10 @@ const tree: CommandTreeNode = { type: "root", children: {
   tag: lit({ children: { targets: arg("minecraft:entity", { properties: entities, children: {
     add: lit({ children: { name: arg("brigadier:string", { executable: true, properties: { type: "word" } }) } }),
   } }) } }),
+  team: lit({ children: {
+    join: lit({ children: { team: arg("minecraft:team", { executable: true, children: { members: arg("minecraft:score_holder", { executable: true }) } }) } }),
+    empty: lit({ children: { team: arg("minecraft:team", { executable: true }) } }),
+  } }),
   scoreboard: lit({ children: { players: lit({ children: {
     set: lit({ children: { targets: holder({ objective: arg("minecraft:objective", { children: { score: arg("brigadier:integer", { executable: true }) } }) }) } }),
     get: lit({ children: { target: holder({ objective: arg("minecraft:objective", { executable: true }) }) } }),
@@ -200,7 +204,7 @@ describe("ランタイムと BE のチェーンが同じ状態を読み書きす
   });
 });
 
-describe("bossbar・エンティティの Tags・ランタイムが扱うブロック NBT の共有（#1138）", () => {
+describe("bossbar・エンティティの Tags・ランタイムが扱うブロック NBT の共有（#1138）とチームの共有（#977）", () => {
   const pair = (write: string, read: string) => detect([
     chain([block([0, 0, 0], write)], "runtime", { deferred: true }),
     chain([block([0, 0, 5], read)], "native"),
@@ -220,6 +224,9 @@ describe("bossbar・エンティティの Tags・ランタイムが扱うブロ�
     ["data remove entity @s Tags[0]", "execute as @e[tag=ready] run say hi", "tag ready"],
     ['data modify entity @s Tags set value ["x"]', "execute as @e[tag=ready] run say hi", "tag ready"],
     ["data modify entity @s Tags append from entity @p Tags[0]", "execute as @e[tag=ready] run say hi", "tag ready"],
+    ["team join red @s", "execute as @e[team=red] run say hi", "team red"],
+    ["team join red @s", "execute as @e[team=!blue] run say hi", "team blue"],
+    ["team empty red", "execute as @e[team=] run say hi", "team red"],
     ['setblock 1 2 3 minecraft:chest{lock:{items:"minecraft:stick"}}', "execute if data block 1 2 3 lock run say hi", "items"],
     ['setblock 1 2 3 minecraft:chest{Items:[]}', 'execute if data entity @s {SelectedItem:{id:"minecraft:apple"}} run say hi', "items"],
     ['setblock 1 2 3 minecraft:structure_block{name:"demo:a",mode:"LOAD"}', "data get block 1 2 3 name", "items"],
@@ -235,6 +242,7 @@ describe("bossbar・エンティティの Tags・ランタイムが扱うブロ�
     ["data remove entity @s CustomName", "execute as @e[tag=ready] run say hi"],
     ["tag @s add ready", "data get entity @s Pos"],
     ["setblock 1 2 3 minecraft:stone", "data get block 1 2 3"],
+    ["team empty red", "execute as @e[team=blue] run say hi"],
     ['setblock 1 2 3 minecraft:sign{is_waxed:1b}', "data get block 1 2 3"],
   ])("%s と %s は共有しない", (write, read) => {
     expect(pair(write, read)).toEqual([]);
