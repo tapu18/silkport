@@ -22,7 +22,8 @@
         "data modify storage probe:made near set value 8",
         "data modify storage probe:other near set value 9",
         "summon minecraft:marker 8.5 -59 8.5 {Tags:[\"inf_data\"],data:{near:10}}",
-        "data modify entity @e[type=minecraft:marker,tag=inf_data,limit=1] data.box set from storage probe:made"
+        "data modify storage probe:wrap box set from storage probe:made",
+        "data modify entity @e[type=minecraft:marker,tag=inf_data,limit=1] data.box set from storage probe:wrap box"
       ],
       "probe:later": [
         "scoreboard players add #kept probe 1",
