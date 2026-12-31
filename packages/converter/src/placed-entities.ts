@@ -8,6 +8,8 @@ import { savedItem } from "./placed-dropped-items.ts";
 import { savedFrame, selectsAllFrames, type SavedFrameEntity } from "./placed-frames.ts";
 import { emptyPlacedItemReport, placedItemInFrame, type PlacedItemReport, type PlacedItemRestore } from "./placed-items.ts";
 
+import type { References } from "./warning-references.ts";
+
 export type { PlacedEntity } from "@je2be/core";
 
 export interface EntityIssue {
@@ -17,6 +19,8 @@ export interface EntityIssue {
   pos?: PlacedEntity["pos"];
   field: string;
   reason: string;
+  /** この個体を種類とタグで選ぶ行（#1800） */
+  references?: References;
 }
 
 /** 再配置（spawnEntity）に固有の変換。コマンドの `villager` は BE で `villager_v2` を指すが、spawnEntity には v2 の ID を渡す。 */
@@ -133,6 +137,8 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
   const entities: PlacedEntity[] = [];
   const skipped: EntityIssue[] = [];
   const fields: EntityIssue[] = [];
+  /** Saved Java tags of the entities with an issue (#1800). */
+  const issueTags = new Map<EntityIssue, readonly string[]>();
   const uuids = new Set<string>();
   let chunker = 0;
   const chunkerUuids = new Set<string>();
@@ -151,7 +157,13 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
     const [x, y, z] = list(child(entity, "Pos")).map(number);
     const pos = x === undefined || y === undefined || z === undefined ? undefined : { x, y, z };
     const source = { type, dimension: sourceDimension, ...(uuid ? { uuid } : {}), ...(pos ? { pos } : {}) };
-    const omit = (field: string, reason: string) => fields.push({ ...source, field, reason });
+    const savedTags = list(child(entity, "Tags")).flatMap(tag => string(tag) ?? []);
+    const issue = (field: string, reason: string): EntityIssue => {
+      const created = { ...source, field, reason };
+      if (savedTags.length) issueTags.set(created, savedTags);
+      return created;
+    };
+    const omit = (field: string, reason: string) => fields.push(issue(field, reason));
     // 表示エンティティに乗る 1 体（#1426）以外の乗客は、種類と UUID を個別にレポートする。
     const skipPassengers = (reason = "") => {
       for (const p of list(child(entity, "Passengers"))) if (p.type === "compound") collect(p, sourceDimension, reason);
@@ -160,7 +172,7 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
     const rider = found && "source" in found && !template && uuid && vehicle === undefined ? found.source : undefined;
     if (!rider) skipPassengers(found && "reason" in found ? found.reason : "");
     const skip = (reason: string) => {
-      skipped.push({ ...source, field: "type", reason });
+      skipped.push(issue("type", reason));
       if (rider) skipPassengers("台の表示エンティティを再配置しない");
     };
     const dimension = BEDROCK_DIMENSIONS.get(sourceDimension);
@@ -181,7 +193,7 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
         const frame = pos && !(uuid && uuids.has(uuid)) ? savedFrame(entity, type, dimension, pos, uuid, dataVersion, items.length ? id => mappings.get(id) : id => id, blocks) : undefined;
         if (frame) {
           if (uuid) uuids.add(uuid);
-          frames.push({entity: frame.entity, issues: frame.issues.map(([field, reason]) => ({...source, field, reason}))});
+          frames.push({entity: frame.entity, issues: frame.issues.map(([field, reason]) => issue(field, reason))});
         } else for (const field of ["Tags", "CustomName", "data"]) if (hasNonDefault(child(entity, field))) omit(field, "額縁の位置・向きを読み取れないか UUID が重複していて、タグ・名前・data を引き継げない");
         for (const field of ["Invisible", "Fixed"]) {
           // The entity in the block keeps the frame fixed (#1848).
@@ -317,7 +329,7 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
     // Java allows several frames in one block and Bedrock one, so the stack there may be that of another frame.
     const alone = ({ dimension, pos }: PlacedItemRestore) => framePlaces.get(JSON.stringify([dimension, pos])) === 1;
     for (const restore of frameRestores) if (!alone(restore)) restore.lost();
-    return { entities, frames, chunkerUuids, frameRestores: frameRestores.filter(alone), paintingTags, report: { scheduled: entities.length, skipped, fields, ...(chunker ? { chunker } : {}), ...(frameItems.items ? { frameItems } : {}) } as EntityReport };
+    return { entities, frames, issueTags, chunkerUuids, frameRestores: frameRestores.filter(alone), paintingTags, report: { scheduled: entities.length, skipped, fields, ...(chunker ? { chunker } : {}), ...(frameItems.items ? { frameItems } : {}) } as EntityReport };
   }
   return { collect, result };
 }
