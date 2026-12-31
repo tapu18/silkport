@@ -1,6 +1,6 @@
 import { assessEntityNbt } from "@je2be/core";
 import type { LecternStructures } from "./lectern-structures.ts";
-import { heldMobChain, movesStoppedMob, movedHeldMob, worldHasMobs, type MovedMobs } from "./held-moves.ts";
+import { heldMobChain, movesStoppedMob, movedHeldMob, worldStopsMobs } from "./held-moves.ts";
 import { losesStandPitch, lostStandPitch, standPitchChain } from "./stand-turns.ts";
 import { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
 import { signTextsInChunk } from "./sign-texts.ts";
@@ -518,7 +518,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   const worldLines: WorldLine[] = [];
   const standTurns = new Map<string, NonNullable<ReturnType<typeof losesStandPitch>>>();
   /** Sources that may move or turn a mob which the runtime keeps as it is (#1306, #1954). */
-  const heldMoves = new Map<string, MovedMobs>();
+  const heldMoves = new Set<string>();
   for (const block of blocks) {
     if (!block.command.trim()) continue;
     const source = block.command;
@@ -536,8 +536,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       if (shown) entry.effectOnly = shown;
       const turns = ir && losesStandPitch(ir);
       if (turns) standTurns.set(source, turns);
-      const moves = ir && movesStoppedMob(ir);
-      if (moves) heldMoves.set(source, moves);
+      if (ir && movesStoppedMob(ir)) heldMoves.add(source);
       const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
       if (ir) worldLines.push({ where: reportSite(block.dimension, block.pos), ir: normalized?.ok ? normalized.ir : ir });
       if (normalized?.ok) {
@@ -572,10 +571,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     });
     return [...commands, ...signs];
   }, savedEntities) : [];
-  for (const which of new Set(heldMoves.values())) {
-    if (worldHasMobs(which, functions, blocks.map(({command}) => command), savedEntities)) continue;
-    for (const [source, mobs] of heldMoves) if (mobs === which) heldMoves.delete(source);
-  }
+  if (heldMoves.size && !worldStopsMobs(functions, blocks.map(({command}) => command), savedEntities)) heldMoves.clear();
   const groups = groupCommandChains(blocks);
   /** Groups that compiled to runtime chains, with the block that needed the runtime (absent when pulled in). */
   const compiled: Compiled = new Map();
