@@ -37,13 +37,13 @@ const without = (...members: string[]): HostProfile => ({...functionHostProfile,
 
 describe("runtimeLineRejection (#624)", () => {
   it("accepts lines the bundled host runs", () => {
-    for (const source of ["say", "execute as @e run say", "execute if loaded ~ ~ ~ run say", "return run execute as @a run say", "data get entity @s Pos"]) {
+    for (const source of ["say", "execute as @e run say", "execute if loaded ~ ~ ~ run say", "execute positioned over ocean_floor run say", "return run execute as @a run say", "data get entity @s Pos"]) {
       expect(runtimeLineRejection(ir(source), functionHostProfile), source).toBeUndefined();
       expect(runtimeLineRejection(ir(source), chainHostProfile), source).toBeUndefined();
     }
   });
   it("names the first step the host cannot compile, through return run", () => {
-    expect(runtimeLineRejection(ir("execute positioned over world_surface run say"), functionHostProfile))
+    expect(runtimeLineRejection(ir("execute positioned over world_surface run say"), without("heightmapY")))
       .toMatchObject({kind: "executeStep", error: "unsupported execute step: execute positioned over"});
     expect(runtimeLineRejection(ir("return run execute summon minecraft:item run say"), functionHostProfile))
       .toMatchObject({kind: "executeStep", error: "unsupported execute step: execute summon minecraft:item (BE で召喚できない種類)"});

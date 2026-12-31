@@ -57,8 +57,8 @@ describe("runtime corpus coverage", () => {
     expect(runtimeCommandCoverage(blocks, steps, without("readBlock", "readBlockCandidates"))).toEqual({handled: false, reason: "blockRead"});
     expect(runtimeCommandCoverage("execute if loaded ~ ~ ~", steps)).toEqual({handled: true, route: "core"});
     expect(runtimeCommandCoverage("execute if loaded ~ ~ ~", steps, without("isLoaded"))).toEqual({handled: false, reason: "blockRead"});
-    // The bundled host has no heightmap reader.
-    expect(runtimeCommandCoverage("execute positioned over world_surface run say x", steps)).toEqual({handled: false, reason: "blockRead"});
+    expect(runtimeCommandCoverage("execute positioned over world_surface run say x", steps)).toEqual({handled: true, route: "host"});
+    expect(runtimeCommandCoverage("execute positioned over world_surface run say x", steps, without("heightmapY"))).toEqual({handled: false, reason: "blockRead"});
     // The runtime rejects execute on target (stable Script API) for every host; coverage used to count it as handled.
     expect(runtimeCommandCoverage("execute on target run say x", steps)).toEqual({handled: false, reason: "execute"});
   });
