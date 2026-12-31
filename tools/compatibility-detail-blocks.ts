@@ -119,7 +119,7 @@ function gameRuleTables(): Record<string, string> {
   const rows = [...gameRules].sort(([a], [b]) => a < b ? -1 : 1);
   return {
     "gamerules": table(["Java 26.3 の名前", "旧名", "BE の名前", "範囲"], rows.flatMap(([id, { legacy, bedrock }]) => bedrock
-      ? [[code(id), code(legacy), code(bedrock.name), bedrock.type === "integer" ? `${bedrock.min}〜${bedrock.max}` : "—"]] : [])),
+      ? [[code(id), code(legacy), code(bedrock.type === "mobevent" ? `mobevent ${bedrock.name}` : bedrock.name), bedrock.type === "integer" ? `${bedrock.min}〜${bedrock.max}` : "—"]] : [])),
     "gamerules-unsupported": table(["Java 26.3 の名前", "旧名", "Java の既定値", "理由"], rows.flatMap(([id, { legacy, bedrock, javaDefault, difference }]) => bedrock
       ? [] : [[code(id), code(legacy), code(String(javaDefault)), difference ?? "BE に対応するゲームルールがない"]])),
   };

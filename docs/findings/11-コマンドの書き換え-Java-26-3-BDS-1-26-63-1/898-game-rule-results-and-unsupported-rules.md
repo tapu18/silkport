@@ -13,4 +13,4 @@
 | BDS では 1 ブロックに詰めた牛 40 体が 10 秒後も減らなかった（Java の既定の上限は 24） | 同上 |
 | BDS の `randomTickSpeed = 0` ではツタが 10 秒間広がらず、1000 にすると広がった | 同上 |
 
-試練のスポナーは、`spawn_mobs = false` の Java と、変換後に `doMobSpawning = false` とした BDS の両方で 15 秒前後湧かなかった。ただし BDS で湧く条件を確かめた対照がないため、BE で止まる根拠としては弱い。
+試練のスポナーと、略奪隊・行商人・ネザーポータルは [#1017 の実測](1017-mob-events-trial-spawners-portals.md) を参照。

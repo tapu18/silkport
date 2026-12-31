@@ -1,13 +1,13 @@
 import type { ParsedNode } from "../../command/parser.ts";
 import { acceptedGameRule, gameRuleValue } from "./command.ts";
-import { bedrockGameRule, gameRuleByJavaName, unsupportedGameRuleEffect } from "./rules.ts";
+import { bedrockGameRule, gameRuleByJavaName, readableRule, unsupportedGameRuleEffect } from "./rules.ts";
 
 interface GameRuleEditor {
   replace(start: number, end: number, text: string): void;
   unsupported(message: string): void;
 }
 
-export function rewriteGameRule(nodes: ParsedNode[], ed: GameRuleEditor): void {
+export function rewriteGameRule(nodes: ParsedNode[], head: ParsedNode, ed: GameRuleEditor): void {
   const [name, value] = nodes;
   if (!name) return ed.unsupported("変換するゲームルール名を Java 側で指定する");
 
@@ -31,11 +31,12 @@ export function rewriteGameRule(nodes: ParsedNode[], ed: GameRuleEditor): void {
     }
   }
 
-  if (target.type === "waypoints") {
+  if (!readableRule(target)) {
     if (value?.value?.kind !== "bool") {
       return ed.unsupported(`${command}: BE では対応するルールの値を名前指定で照会できない。Java 側でこの照会に依存する処理を見直す`);
     }
-    ed.replace(value.start, value.end, value.value.value ? "everyone" : "off");
+    if (target.type === "waypoints") ed.replace(value.start, value.end, value.value.value ? "everyone" : "off");
+    else ed.replace(head.start, head.end, "mobevent");
   }
 
   if (value && rule.partial) ed.replace(value.start, value.end, String(mapped.value));
