@@ -242,6 +242,15 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 
 床で弾けて浮いたアイテムの動く距離は、Java でも毎回同じにはならない。
 
+## モブ・プレイヤーとウィンドチャージ
+
+ウィンドチャージの爆風は、近くのモブと防具立てを、変換元の版の Java と同じ強さで飛ばす（[実測](../findings/04-Script-API/1968-wind-burst-mobs.md)）。`NoAI` のモブと、1.21.2 以降・版がわからないワールドの防具立ては動かない。プレイヤーは、擬似プレイヤーで Java と一致した。
+
+残る差は次のとおり。
+
+- 弾が直接当たったモブは、Java より強く飛ぶ（[#2116](https://github.com/tapu18/silkport/issues/2116)）。
+- 防具の爆発耐性による弱まりは、モブと、1.20.6 以前のワールドのプレイヤーには再現しない。
+
 ## 落下アイテムの NBT 全体
 
 パスのない `data get entity` と `data modify … from entity` は、対象が落下アイテムだと同じ行からわかるとき（`@e[type=item,…]`、`if entity @s[type=item]` の後の `@s` など）だけ使える。`data modify entity <落下アイテム> {} merge from …` で別の落下アイテムへ写せる（[実測](../findings/38-エンティティの装備-インベントリ-アイテムの-NBT-382/1497-dropped-item-whole-nbt.md)）。
