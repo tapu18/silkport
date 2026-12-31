@@ -31,9 +31,10 @@ const invalidLine = (id: string, index: number, diagnostic: string) => `invalid 
 /**
  * Memory of the script engine per character of serialized IR, in bytes, and what functions may take of it. Measured in BDS
  * (docs/findings/08-性能/1987-function-line-memory.md): Bedrock closes the world at 250 MB, and cycles are only collected
- * after growing to 1.5 times of what is left, so that what stays has to be below about 165 MB with the rest of the runtime.
+ * after growing to 1.5 times of what is left, so that what stays has to be below about 165 MB. The rest is for the scores,
+ * storages and entities of the runtime.
  */
-export const FUNCTION_MEMORY = {serialized: 1.17, decoded: 6.5, budget: 138_000_000};
+export const FUNCTION_MEMORY = {serialized: 1.17, decoded: 6.5, budget: 120_000_000};
 /** The least that may stay decoded, in characters, whatever the serialized lines of the pack take. */
 const LEAST_DECODED = 4_000_000;
 /** The part of the limit that stays after dropping functions, so that the next drop is not soon. */

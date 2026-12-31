@@ -15,6 +15,8 @@ const sizes = (process.env.JE2BE_FUNCTION_MEMORY_LINES ?? "40000").split(",").ma
 const rounds = Number(process.env.JE2BE_FUNCTION_MEMORY_ROUNDS ?? 1);
 /** For recording: `keep` never drops what was decoded, as before #1987; `closures` and `skips` switch these off. */
 const without = (process.env.JE2BE_FUNCTION_MEMORY_WITHOUT ?? "").split(",").filter(Boolean);
+/** For recording: characters that may stay decoded, to drop and decode more often. */
+const limit = Number(process.env.JE2BE_FUNCTION_MEMORY_LIMIT ?? 0);
 
 // Tells how far the calls are, and when all functions were called.
 const probe = `
@@ -29,6 +31,7 @@ const run = system.runInterval(() => {
   if (!functions && session) {
     functions = session.state.functions;
     if (without.includes("keep")) functions.limit = Infinity;
+    if (${limit}) functions.limit = ${limit};
     const trim = functions.trim.bind(functions);
     functions.trim = () => { const start = Date.now(), all = trim(); if (all.length) { trims++; dropped += all.length; trimMs = Math.max(trimMs, Date.now() - start); } return all; };
   }
@@ -70,7 +73,7 @@ async function measure(lines: number) {
       const progress = log.filter(text => text.includes(MARK)).map(text => JSON.parse(text.slice(text.indexOf(MARK) + MARK.length)) as Progress);
       const memory = diagnostics.read(), end = progress.at(-1);
       return {
-        lines, functions: count, characters, rounds, without, error, done: !!end?.done, calledLines: end && (end.round * count + end.next) * perFunction, trims: end?.trims, dropped: end?.dropped, trimMs: end?.trimMs,
+        lines, functions: count, characters, rounds, without, limit, error, done: !!end?.done, calledLines: end && (end.round * count + end.next) * perFunction, trims: end?.trims, dropped: end?.dropped, trimMs: end?.trimMs,
         slowestTickMs: Math.max(...progress.map(({slowest}) => slowest)), startMb: memory[0]?.malloc, peakMb: Math.max(...memory.map(({malloc}) => malloc)), endMb: memory.at(-1)?.malloc, endUsedMb: memory.at(-1)?.used,
         progress, memory: memory.filter((_, i) => i % 4 === 0 || i === memory.length - 1),
         warnings: log.filter(text => /watchdog|memory|out of|\bERROR\]|\[je2be\]/i.test(text) && !text.includes(MARK)).map(text => text.slice(0, 300)).slice(0, 40),
