@@ -55,8 +55,8 @@ export { damageCauseLoss, damageTypeLoss, damageTypeRejection, damageTypeUnsuppo
 export { forceloadAreaLoss, forceloadClearLoss } from "./features/forceload/command.ts";
 export { damageType, damageTypeIds, ignoresArmor, ignoresResistance, scaleDamage, unscaleDamage, type DamageType } from "./features/damage/types.ts";
 export { changedDamageType, damageScalings, packDamageType, type DamageProperties } from "./features/damage/pack-types.ts";
-export { gameRuleSettingResult, isAcceptedGameRule, isGameRuleQuery } from "./features/game_rule/command.ts";
-export { isWorldTimeQuery } from "./features/time/query.ts";
+export { isAcceptedGameRule } from "./features/game_rule/command.ts";
+export { isWorldSetting, isWorldSettingQuery } from "./features/world_setting/command.ts";
 export * from "./features/score/runtime.ts";
 export * from "./features/score/trigger-input.ts";
 export * from "./runtime/command.ts";

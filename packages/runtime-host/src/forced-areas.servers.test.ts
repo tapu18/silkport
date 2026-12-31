@@ -70,6 +70,24 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
     out.cleared = run("forceload remove all", 0);
     await system.waitTicks(5);
     out.pack = [manager.getAllTickingAreas().length, loaded(20000)];
+
+    // Cutting chunks out of an area of the pack (#1960), as \`saved-forceload.ts\` does: 40000 to 40096 loses its third and fourth chunk.
+    const strip = (from, to) => ({dimension: overworld, from: {x: from, y: 0, z: 0}, to: {x: to, y: 0, z: 0}});
+    const chunks = [0, 16, 32, 48, 64, 80, 96].map(x => 40000 + x), kept = chunks.filter((_, i) => i !== 2 && i !== 3);
+    await manager.createTickingArea("whole", strip(40000, 40096));
+    const stands = kept.map(x => overworld.spawnEntity("minecraft:armor_stand", {x: x + 8, y: 0, z: 8}).id);
+    await system.waitTicks(5);
+    const before = manager.chunkCount;
+    manager.removeTickingArea("whole");
+    out.freed = before - manager.chunkCount;
+    const remade = Promise.all([manager.createTickingArea("west", strip(40000, 40016)), manager.createTickingArea("east", strip(40064, 40096))]);
+    // One that is removed again before it has loaded.
+    manager.createTickingArea("pending", strip(41600, 41616)).catch(() => {});
+    manager.removeTickingArea("pending");
+    out.cutKept = true;
+    for (let i = 0; i < 40; i++) { out.cutKept &&= kept.every(loaded) && stands.every(id => world.getEntity(id)); await system.waitTicks(1); }
+    await remade;
+    out.cut = [loaded(40032), loaded(40048), manager.getAllTickingAreas().length];
   } catch (error) { out.error = String(error) + error.stack; }
   console.warn("FORCED_AREAS " + JSON.stringify(out));
 });
@@ -85,6 +103,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
         removed: [1, "failed"], unloaded: true,
         large: [256, "failed"], single: [1, 1, 1, 1, 1, 1], partial: [96, "failed"], largeLoaded: true,
         largeRemoved: [256, "failed"], cleared: 0, pack: [12, true],
+        freed: 7, cutKept: true, cut: [false, false, 14],
       });
     } finally { await bds.stop(); }
   } finally { rmSync(root, {recursive: true, force: true}); }
