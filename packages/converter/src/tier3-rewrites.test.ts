@@ -360,6 +360,18 @@ it("runs a chain that reaches an added Bedrock function after the tick's command
   expect(warnings.map(w => w.code)).toContain("TIER3_BEDROCK_IMPLEMENTATION");
 });
 
+it("reports calls of functions in no pack, but not of those an adopted Bedrock implementation adds (#1868)", () => {
+  makeWorld({ pack: { [functionPath("main")]: unsupported } });
+  const main = functions("pack", { main: [unsupported, "function demo:added\nfunction demo:nowhere"] });
+  const added = bedrock(undefined, {}, script.replace("demo:main", "demo:added"), ["demo:added"]);
+  const { source, rewrites: [result], bedrock: compiled } = stage(inBedrock(composite(main, added)));
+  expect(result).toMatchObject({ status: "adopted" });
+  const missing = (bedrockRewrites: typeof compiled) => analyzeWorldConversion(source, { ...options, bedrockRewrites }).datapacks.diagnostics
+    .filter(({ reason }) => reason === "called function missing").map(({ error }) => error);
+  expect(missing(compiled)).toEqual(["demo:nowhere"]);
+  expect(missing([])).toEqual(["demo:added", "demo:nowhere"]);
+});
+
 it.each([
   ["a type error", script.replace("return 1", 'return "1"'), "型検査"],
   ["a missing implementation", script.replace("demo:main", "demo:other"), "型検査"],

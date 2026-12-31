@@ -5,6 +5,7 @@ import { writesBlocks, writtenBounds } from "./block-writes.ts";
 import { bookshelfType, invalidateBookshelfAt, invalidateBookshelvesForCommand } from "./bookshelf.ts";
 import { forgetContainerLock, trackLockedBlocks } from "./container-locks.ts";
 import { forgetPotsForCommand, mayPlacePot, potFreeRun, potType, potsMayBeIn, replacingPot, watchPotsForCommand } from "./decorated-pot.ts";
+import { noticeDispenser, trackDispensers } from "./dispensers.ts";
 import { fallableWriteRun, followFallable, followFallableAt, followFallableWrite } from "./falling-origins.ts";
 import { attempt } from "./host-result.ts";
 import { forgetLoadBlock, trackLoadBlocks } from "./load-blocks.ts";
@@ -29,7 +30,7 @@ export function blockWriteRun(open: boolean): void {
 export function trackBlockWrite(dimension: string, origin: Position | undefined, command: string): ((applied: boolean) => void) | undefined {
   if (!writesBlocks(command)) return;
   const settlePots = watchPotsForCommand(dimension, origin, command), places = mayPlacePot(dimension, origin, command);
-  const kept = [trackLockedBlocks, trackSignClicks, trackSignTexts, trackSavedLoot].map(track => track(dimension, origin, command));
+  const kept = [trackLockedBlocks, trackSignClicks, trackSignTexts, trackSavedLoot, trackDispensers].map(track => track(dimension, origin, command));
   const settleLoads = trackLoadBlocks(dimension, origin, command);
   return applied => {
     settlePots?.();
@@ -53,7 +54,11 @@ export function writingBlock<T>(dimension: string, at: Position, mode: string, w
   try { return replacingPot(dimension, at, mode, write); } finally {
     forgetPotsForCommand(dimension, undefined, command);
     forgetFacing(dimension, {x, y, z});
-    const type = attempt(() => world.getDimension(dimension).getBlock({x, y, z})?.typeId);
+    const type = attempt(() => {
+      const block = world.getDimension(dimension).getBlock({x, y, z});
+      noticeDispenser(block);
+      return block?.typeId;
+    });
     if (type.ok && type.value !== undefined && type.value !== bookshelfType) invalidateBookshelfAt(dimension, {x, y, z});
     for (const settle of settles) settle?.();
     // The type of a block that is not loaded is not known, and a LOAD structure block can have placed others.
