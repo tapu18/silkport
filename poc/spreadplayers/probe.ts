@@ -1,5 +1,7 @@
 // `scriptevent probe:run` を受けて spreadplayers を BE で試す（#1941）。変換後のランタイムと同じく Script の runCommand で実行する。
 import { system, world, type Entity } from "@minecraft/server";
+import { spreadPoints } from "../../packages/core/src/features/entity/spread-players.ts";
+import { landingOf } from "../../packages/runtime-host/src/landing.ts";
 import { groups, summarize, type At, type Case } from "./cases.ts";
 
 const dim = () => world.getDimension("overworld");
@@ -38,6 +40,21 @@ function* probe(): Generator<void, void> {
   pigs[0]!.addTag("spread");
   const far = run("spreadplayers 5000 5000 0 5 @e[tag=spread]");
   say("far", far);
+  // 変換後のランタイムが使う計算の、上限に当たるときの所要時間（ミリ秒。揺れるので照合しない）
+  const timed = (f: () => unknown) => { const start = Date.now(); const result = f(); return [Date.now() - start, result !== undefined]; };
+  const spread = (count: number, distance: number, range: number, surface: (x: number, z: number) => number | undefined) =>
+    timed(() => spreadPoints({ center: [32, 32], distance, range, count, random: Math.random, surface }));
+  const time: Record<string, unknown> = {};
+  time["4 pigs, open sky"] = spread(4, 3, 20, (x, z) => landingOf(dim(), x, z));
+  yield;
+  time["columns limit, no floor"] = spread(4, 0, 1000, (x, z) => { landingOf(dim(), x & 63, z & 63); return undefined; });
+  yield;
+  time["pairs limit, 20 pigs too close"] = spread(20, 3, 5, () => 0);
+  yield;
+  time["pairs limit, 100 pigs too close"] = spread(100, 9, 40, () => 0);
+  yield;
+  time["100 pigs, 10 apart in 100"] = spread(100, 10, 100, () => 0);
+  console.log(`TIMED ${JSON.stringify(time)}`);
   console.log("SPREAD_DONE");
 }
 system.afterEvents.scriptEventReceive.subscribe(({ id }) => { if (id === "probe:run") system.runJob(probe()); });

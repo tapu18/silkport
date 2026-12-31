@@ -83,6 +83,7 @@
 | `CHAIN_RUNTIME_COMMAND_STORAGE` | data … storage に、ランタイムが対応していない値の取得元（from block など）か書き方がある。BE に任せるとランタイムの状態とずれるため任せない | JSON レポートで未対応の形を確認する |
 | `CHAIN_RUNTIME_COMMAND_RANDOM_SEQUENCE` | random に乱数列の名前かシードを指定している。BE では Java と同じ順の値を再現できない。この命令は失敗する | Java 側で乱数列の名前・シードを外して random value <範囲> の形にする。決まった順の値が必要なら、値を storage やスコアに並べて順に読む |
 | `CHAIN_RUNTIME_COMMAND_DAMAGE_TYPE` | damage に、Java にもデータパックにも定義のないダメージ種別を指定している（定義を読み取れない場合を含む）。この命令は失敗する | Java 側で種別の ID を直すか、damage_type の定義を用意する |
+| `CHAIN_RUNTIME_COMMAND_SPREAD_TEAMS` | spreadplayers の respectTeams が true になっている。チームの所属を追えないため、同じチームをまとめて散らせず、誰も移動しない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で respectTeams を false にする。組ごとに同じ場所へ送るなら、組から 1 人だけを散らし、残りを tp でその位置へ送る |
 | `CHAIN_RUNTIME_COMMAND_TEXT_NBT` | tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない。BE に任せるとランタイムの状態とずれるため任せない | JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する |
 | `CHAIN_RUNTIME_COMMAND_SUMMON_TYPE` | summon が、BE に対応するもののない種類（illusioner など）か、Java でも召喚できない種類（fishing_bobber など）を指している。エンティティは現れない。この命令は失敗する | JSON レポートの理由を確認し、Java 側で BE にある種類に替える。Java でも召喚できない種類なら不要 |
 | `CHAIN_RUNTIME_COMMAND_DISPLAY_TEXT` | text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で text を固定の文字やスコアの表示だけにする |
@@ -183,6 +184,7 @@
 | `DP_RUNTIME_COMMAND_STORAGE` | data … storage に、ランタイムが対応していない値の取得元（from block など）か書き方がある。関数は同梱したが、この行は実行時に失敗する | JSON レポートで未対応の形を確認する |
 | `DP_RUNTIME_COMMAND_RANDOM_SEQUENCE` | random に乱数列の名前かシードを指定している。BE では Java と同じ順の値を再現できない。関数は同梱したが、この行は実行時に失敗する | Java 側で乱数列の名前・シードを外して random value <範囲> の形にする。決まった順の値が必要なら、値を storage やスコアに並べて順に読む |
 | `DP_RUNTIME_COMMAND_DAMAGE_TYPE` | damage に、Java にもデータパックにも定義のないダメージ種別を指定している（定義を読み取れない場合を含む）。関数は同梱したが、この行は実行時に失敗する | Java 側で種別の ID を直すか、damage_type の定義を用意する |
+| `DP_RUNTIME_COMMAND_SPREAD_TEAMS` | spreadplayers の respectTeams が true になっている。チームの所属を追えないため、同じチームをまとめて散らせず、誰も移動しない。関数は同梱したが、この行は実行時に失敗する | Java 側で respectTeams を false にする。組ごとに同じ場所へ送るなら、組から 1 人だけを散らし、残りを tp でその位置へ送る |
 | `DP_RUNTIME_COMMAND_TEXT_NBT` | tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない。関数は同梱したが、この行は実行時に失敗する | JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する |
 | `DP_RUNTIME_COMMAND_SUMMON_TYPE` | summon が、BE に対応するもののない種類（illusioner など）か、Java でも召喚できない種類（fishing_bobber など）を指している。エンティティは現れない。関数は同梱したが、この行は実行時に失敗する | JSON レポートの理由を確認し、Java 側で BE にある種類に替える。Java でも召喚できない種類なら不要 |
 | `DP_RUNTIME_COMMAND_DISPLAY_TEXT` | text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない。関数は同梱したが、この行は実行時に失敗する | Java 側で text を固定の文字やスコアの表示だけにする |

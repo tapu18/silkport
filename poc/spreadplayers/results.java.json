@@ -120,18 +120,6 @@
    "ok": 0,
    "y": []
   },
-  "on magma_block": {
-   "ok": 5,
-   "y": [
-    -59
-   ]
-  },
-  "on cactus": {
-   "ok": 5,
-   "y": [
-    -59
-   ]
-  },
   "on glass": {
    "ok": 5,
    "y": [
@@ -173,18 +161,6 @@
   "on cobweb": {
    "ok": 0,
    "y": []
-  },
-  "on powder_snow": {
-   "ok": 5,
-   "y": [
-    -60
-   ]
-  },
-  "on ladder": {
-   "ok": 5,
-   "y": [
-    -60
-   ]
   },
   "on torch": {
    "ok": 0,

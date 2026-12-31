@@ -102,7 +102,8 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `rotate` | 対応済み | 角度・`facing <位置>`・`facing entity` が動く。mob のピッチは保てない。防具立てと marker は保ち、後の `tp` の角度にも従う | 段階2 [#604] | [実測](findings/05-コマンドの意味の違い/948-rotate-and-random-selection.md) |
 | `bossbar` | 一部対応 | 全部の形と `execute store … bossbar` の成否・結果値・保存は Java と同じ。表示は、名前と █ を並べた文字をアクションバーに出す近似。`title … actionbar` の文は、ボスバーの下の行に並べる（#1847） | — | [成否・結果値・保存・表示](findings/05-コマンドの意味の違い/949-bossbar.md) |
 | `spectate` | 一部対応 | 成否・追従・解除とプレイヤーの位置は Java と同じ。視点は、対象の目の位置に置いたカメラで近似する。モブ固有の画面効果と、操作による対象の切り替えは再現しない。実クライアントでの見え方は未確認 | — | [成否・追従・解除・カメラ](findings/05-コマンドの意味の違い/1137-spectate.md) |
-| `spreadplayers`・`enchant`・`msg`・`me` | 未対応 | 実行すると失敗する。BE に近い命令があり、書き換えで対応する予定 | 段階2 [#1941]、[#1943]、[#1944] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
+| `spreadplayers` | 一部対応 | 成否・結果の値・範囲・間隔・置く高さ・足場にするブロックは Java と同じ。散る先は乱数なので座標は違う。`respectTeams true` は失敗し、レポートに出る。読み込まれていないチャンクには散らさない | 段階2 [#179] | [実測](findings/05-コマンドの意味の違い/1941-spreadplayers.md) |
+| `enchant`・`msg`・`me` | 未対応 | 実行すると失敗する。BE に近い命令があり、書き換えで対応する予定 | 段階2 [#1943]、[#1944] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
 | `worldborder`・`stopwatch`・`dialog`・`waypoint`・`swing`・`defaultgamemode`・`locate`・`place`（`template` 以外） | 未対応 | 実行すると失敗する。同じ働きの命令が BE にないか、結果が大きく違うため、近似の候補だけを決めた | 段階2 [#1945]、[#1946]、[#1947] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
 | `tick`・`fillbiome`・`posteffect` | 未対応 | 実行すると失敗する。BE に手段がないため、対応する予定はない | — | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
 | `team`・`ride`・`teammsg` など | 未対応 | 実行すると失敗する | 段階2 [#179] | [台帳](compatibility-ledger.md) |
@@ -185,7 +186,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1120]: https://github.com/tapu18/silkport/issues/1120
 [#1205]: https://github.com/tapu18/silkport/issues/1205
 [#1940]: https://github.com/tapu18/silkport/issues/1940
-[#1941]: https://github.com/tapu18/silkport/issues/1941
 [#1942]: https://github.com/tapu18/silkport/issues/1942
 [#1943]: https://github.com/tapu18/silkport/issues/1943
 [#1944]: https://github.com/tapu18/silkport/issues/1944

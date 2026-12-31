@@ -87,6 +87,13 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     expect([...new Set(leaked)].sort()).toEqual([]);
   });
 
+  it("reports spreadplayers with respectTeams true, also in a macro, and only that (#1941)", () => {
+    const report = diagnose({ functions: { "t:a": ["spreadplayers 0 0 1 10 false @a", "$spreadplayers $(x) $(z) 1 10 under 64 false @a[tag=$(tag)]", "spreadplayers 0 0 1 10 true @a", "$spreadplayers $(x) 0 1 10 true @a"] } });
+    expect(report.nativeLines).toEqual({ delegated: 0, undelegated: 0 });
+    expect(report.diagnostics.map(({ path }) => path)).toEqual([3, 4].map(line => `data/t/function/a.mcfunction:${line}`));
+    expect(warningsOf(report).map(({ code }) => code)).toEqual(["DP_RUNTIME_COMMAND_SPREAD_TEAMS", "DP_RUNTIME_COMMAND_SPREAD_TEAMS"]);
+  });
+
   // One line for each kind of reason. The text is a part of the sentence in the Markdown.
   const lines: [line: string, text: string][] = [
     ["data get entity @s", "NBT 全体を読んでいる"],

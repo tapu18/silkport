@@ -20,6 +20,7 @@ it("records where BE spreads entities", async () => {
       bds.console("scriptevent probe:run");
       await bds.waitForLog(line => /SPREAD_DONE|ran with error|Unhandled/.test(line), 60_000, "probe");
     } finally { await bds.stop(); }
+    console.log(bds.log.find(line => line.includes("TIMED")));
     const result = Object.fromEntries(jsonLines<{ key: string; value: unknown }>(bds.log, "SPREAD").map(({ key, value }) => [key, value]));
     expect(bds.log.some(line => line.includes("SPREAD_DONE")), bds.log.slice(-5).join("\n")).toBe(true);
     if (process.env.JE2BE_SPREADPLAYERS_RECORD) writeFileSync(file, `${JSON.stringify(result, null, 1)}\n`);

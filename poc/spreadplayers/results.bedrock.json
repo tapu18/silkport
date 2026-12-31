@@ -103,10 +103,6 @@
    ]
   }
  },
- "fill failed": [
-  "on magma_block",
-  "Syntax error: Unexpected \"magma_block\": at \"52 -60 52 >>magma_block<<\""
- ],
  "surfaces": {
   "in water": {
    "ok": 0,
@@ -121,16 +117,6 @@
    "y": []
   },
   "fire": {
-   "ok": 0,
-   "y": []
-  },
-  "on magma_block": {
-   "ok": 1,
-   "y": [
-    -59
-   ]
-  },
-  "on cactus": {
    "ok": 0,
    "y": []
   },
@@ -177,16 +163,6 @@
    ]
   },
   "on cobweb": {
-   "ok": 1,
-   "y": [
-    -59
-   ]
-  },
-  "on powder_snow": {
-   "ok": 0,
-   "y": []
-  },
-  "on ladder": {
    "ok": 1,
    "y": [
     -59

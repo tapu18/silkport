@@ -27,12 +27,14 @@ export const heights: Case[] = [
   { ...base, key: "under 400", under: 400 },
 ];
 
+// 支えを失って壊れるもの（cactus・ladder）と燃えて消える powder_snow は、1マスでも穴が空くと全員がそこへ散るので、ここでは使わない。
+// 全ブロックは blocks.servers.test.ts が、置いた直後に同じ tick で測る
 const on = (java: string, bedrock?: string): Case => ({ ...base, key: `on ${java}`, layers: [[-60, java, bedrock]] });
 export const surfaces: Case[] = [
   { ...base, key: "in water", layers: [[-61, "water"]] }, { ...base, key: "in lava", layers: [[-61, "lava"]] },
   { ...base, key: "under water -55", layers: [[-60, "water"], [-50, "stone"]], under: -55 },
   { ...base, key: "fire", layers: [[-61, "netherrack"], [-60, "fire"]] },
-  ...["magma_block", "cactus", "glass", "barrier", "oak_leaves", "oak_slab", "oak_fence", "white_carpet", "short_grass", "cobweb", "powder_snow", "ladder", "torch", "light", "structure_void"].map(id => on(id, ({ cobweb: "web", light: "light_block_15" } as Record<string, string>)[id])),
+  ...["glass", "barrier", "oak_leaves", "oak_slab", "oak_fence", "white_carpet", "short_grass", "cobweb", "torch", "light", "structure_void"].map(id => on(id, ({ cobweb: "web", light: "light_block_15" } as Record<string, string>)[id])),
   { ...on("snow", "snow_layer"), key: "on snow layer" },
 ];
 
