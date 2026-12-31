@@ -16,6 +16,7 @@ import { equipmentTargetRejection, targetEntityType, unsupportedEntityPath } fro
 import { bannerData } from "../item/banner.ts";
 import { bundleContents, isBundle } from "../item/legacy-stack.ts";
 import { componentStackSpec, lossWarnings, type Losses } from "../item/components.ts";
+import { filledMap, mapIdKey } from "../item/map.ts";
 import { loadBlockKeys } from "./load-block.ts";
 import { lockRejection } from "./lock.ts";
 import { signOpKey, signSides } from "./sign.ts";
@@ -289,9 +290,10 @@ type Check = {mappings: MappingLookup; json: boolean; losses?: Losses; lockName?
 function literalSpec(tag: NbtTag, json: boolean, blocks: (id: string) => readonly string[] | undefined, losses?: Losses): ReturnType<typeof componentStackSpec> | undefined {
   const id = tag.type === "compound" ? tag.value.get("id") : undefined, components = tag.type === "compound" ? tag.value.get("components") : undefined;
   if (components?.type !== "compound") return;
-  // Signed books need their own item. Enchanted books take every enchantment.
+  // Signed books and maps need their own item. Enchanted books take every enchantment.
   const book = [...components.value.keys()].some(name => name === writtenBook || "minecraft:" + name === writtenBook);
-  const item = id?.type === "string" ? id.value : book ? writtenBook.replace("_content", "") : "minecraft:enchanted_book";
+  const map = components.value.has(mapIdKey) || components.value.has("map_id");
+  const item = id?.type === "string" ? id.value : map ? filledMap : book ? writtenBook.replace("_content", "") : "minecraft:enchanted_book";
   return componentStackSpec(item.includes(":") ? item : "minecraft:" + item, components, json, blocks, losses);
 }
 
@@ -424,7 +426,9 @@ export function blockItemWarnings(ir: CommandIR): string[] {
   if (form ? form.status !== "runtime" || form.kind !== "write" : ir.command?.name !== "data" || !writesItem(ir)) return [];
   const {nodes} = ir.command!, type = nodes[1]?.name === "entity" ? targetEntityType(nodes[2]?.value) : undefined;
   // The converter makes a structure for a whole stack that a command sets (#1417).
-  const framed = type !== undefined && isFrameType(type) && nodes[4]?.name === "set" && pathOf(nodes[3])?.length === 1;
+  const path = pathOf(nodes[3]), last = path?.at(-1);
+  // It also makes them for the maps whose numbers it finds in the commands (#1849).
+  const framed = type !== undefined && isFrameType(type) && nodes[4]?.name === "set" && (path?.length === 1 || last?.kind === "key" && last.key === mapIdKey);
   const losses: Losses = {looks: [], effects: [], framed};
   const literal = ir.command!.nodes.find(node => node.value?.kind === "nbt")?.value;
   const blocks = literal?.kind === "nbt" ? literal.bedrockBlocks : undefined;

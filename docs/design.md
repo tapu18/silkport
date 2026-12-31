@@ -661,7 +661,7 @@ BE 側の実装の項目（`warnings`・`summary`・`differences`・`status` は
   - je2be は GPL-3.0 で、2025-11 以降更新がなく、Linux 用の CLI も配布されていないため比較対象から外した
 - [x] 同じく、エンティティとスコアボードはどこまで残るか
   - Chunker 1.21.0 は Java 26.3 のワールドから、防具立て・豚・marker・表示用エンティティ・interaction を運ばない。スコアボードと storage も運ばない（#6）
-  - 額縁・光る額縁・絵画は BE に運ばれる。額縁の不可視・固定と、額縁・絵画の名前・タグは Chunker では引き継がれない（#637・#852）。絵画のタグ（#1299）と、額縁のタグ・名前（#1416）・固定（#1848）は変換器とランタイムが補う
+  - 額縁・光る額縁・絵画は BE に運ばれる。額縁の不可視・固定と、額縁・絵画の名前・タグは Chunker では引き継がれない（#637・#852）。絵画のタグ（#1299）と、額縁のタグ・名前（#1416）・固定（#1848）は変換器とランタイムが補う。召喚・書き換えで額縁に入る地図には、変換器が保存済みの額縁と同じ番号（`map_uuid`）を構造物に書く（#1849、[実測](findings/04-Script-API/1849-frame-maps.md)）
   - 根拠は `poc/terrain-converter/` の `results.chunker.json` と `hanging-entities.servers.test.ts`
 - [x] `/scriptevent` とカスタムコマンドは、コマンドブロックから呼べるか。呼んだ処理は同tick内のどの時点で動くか
   - どちらも呼べる（`CommandPermissionLevel.GameDirectors`）。カスタムコマンドのハンドラはチェーンの途中で同期的に動く。`scriptevent` のハンドラと `system.run` で遅らせた処理は、チェーンの最後まで進んだ後、同じtick内で動く

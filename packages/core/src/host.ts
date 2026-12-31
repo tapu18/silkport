@@ -60,6 +60,7 @@ export { selectsTypes } from "./features/entity/kill.ts";
 export type { EntityField, EntityFieldUpdate, GolemWeather } from "./features/entity_nbt/fields.ts";
 export type { ItemOperation, ItemPredicate, ItemTarget, LootStacks } from "./features/item/command.ts";
 export { bannerData, bannerLook, bannerOfKey, bannerTablePath, bedrockBanner, patternsKey } from "./features/item/banner.ts";
+export { filledMap, mapLook, mapNumber } from "./features/item/map.ts";
 export { componentStackSpec, matchesStoredComponent } from "./features/item/components.ts";
 export {
   instantHealth, newestPotionRules, potionContentsKey, potionEffects, sharedDuration, SPLASH_MINIMUM, splashShare, type PotionEffect, type PotionRules,

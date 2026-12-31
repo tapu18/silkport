@@ -53,6 +53,8 @@ export interface WriteInitPackOptions {
   minedBlocks?: MinedBlockTable;
   signClicks?: SignClickTable;
   signTexts?: SignTextTable;
+  /** 地図データのある地図の番号（#1849） */
+  savedMaps?: ReadonlySet<number>;
   savedForceload?: SavedForceloadArea[];
   /** collectInitialBossbars の bossbars */
   bossbars?: [string, string][];
@@ -105,7 +107,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, dispensers = [], savedPotions = false, windBurstRules, signRules, loot, resources,
+    signClicks = [], signTexts = [], savedMaps, savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, dispensers = [], savedPotions = false, windBurstRules, signRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -213,7 +215,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   // A painting of a template is placed, and a new variant replaces it, from one structure per variant and facing (#1181).
   const paintings = loads?.templateContents?.some(([, contents]) => contents.paintings?.length) ? paintingStructures() : [];
   // The runtime places what BE's summon refuses from structures too (#964).
-  const placed = new Map([...paintings, ...frameStructures([chains, datapacks, signClicks], new Map(itemIds), new Map((datapacks?.packs ?? []).flatMap(pack => Object.entries(pack.lootTables ?? {}))), entities), ...boatStructures([...entities, ...templateEntities].flatMap(({type, boatWood}) => boatWood ? [{type: type === "minecraft:chest_boat" ? "chest_boat" : "boat", wood: boatWood} as const] : [])), ...summonStructures(commands, fallingBlocks([chains, datapacks, signClicks])), ...movingBlockStructures(movingBlocks.map(({states}) => states))]);
+  const placed = new Map([...paintings, ...frameStructures([chains, datapacks, signClicks], new Map(itemIds), new Map((datapacks?.packs ?? []).flatMap(pack => Object.entries(pack.lootTables ?? {}))), entities, savedMaps), ...boatStructures([...entities, ...templateEntities].flatMap(({type, boatWood}) => boatWood ? [{type: type === "minecraft:chest_boat" ? "chest_boat" : "boat", wood: boatWood} as const] : [])), ...summonStructures(commands, fallingBlocks([chains, datapacks, signClicks])), ...movingBlockStructures(movingBlocks.map(({states}) => states))]);
   if (lecterns?.assets.size || templates?.size || placed.size) {
     const structures = join(dir, "structures");
     const assets = [...(lecterns?.assets ?? [])].map(([name, bytes]) => [`je2be:${name}`, bytes] as const);

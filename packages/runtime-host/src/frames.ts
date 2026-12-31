@@ -1,5 +1,5 @@
 import { BlockPermutation, GameMode, ItemStack, StructureSaveMode, system, world, type Block, type Container, type Dimension, type Entity, type Vector3 } from "@minecraft/server";
-import { bannerData, bannerLook, deserializeStorage, equalNbt, frameAngles, frameCenter, frameStructureId, frameSupport, patternsKey, plainFrameItem, type FrameSpec, type NbtTag, type Position, type SavedFrame } from "@je2be/core/host";
+import { bannerData, bannerLook, deserializeStorage, equalNbt, filledMap, frameAngles, frameCenter, frameStructureId, frameSupport, mapLook, mapNumber, patternsKey, plainFrameItem, type FrameSpec, type NbtTag, type Position, type SavedFrame } from "@je2be/core/host";
 import { javaLocation, settleAbovePlates } from "./above-plates.ts";
 import { bannerId, bannerStack } from "./banners.ts";
 import { buildStack } from "./item-command.ts";
@@ -69,9 +69,10 @@ function visibleItem(block: Block): string | undefined {
   const stack = block.getItemStack(1, true);
   return stack && stack.typeId !== block.typeId ? kindOf(stack) : undefined;
 }
-/** Names the structure for a stack without the NBT of a command: the kind, and the patterns of a banner. */
+/** Names the structure for a stack without the NBT of a command: the kind, and the patterns of a banner or the number of a map. */
 function lookOf(stack: ItemStack): NbtTag {
-  const banner = bannerId(stack);
+  const banner = bannerId(stack), map = stack.typeId === filledMap ? mapNumber(filledMap, storedItemComponents(stack)) : undefined;
+  if (map !== undefined) return mapLook(map);
   return banner === undefined ? plainFrameItem(stack.typeId) : bannerLook(banner, storedItemComponents(stack).value.get(patternsKey));
 }
 
@@ -84,7 +85,8 @@ function show(frame: Frame, structure: string): void {
   const dimension = world.getDimension(frame.dimension), at = vector(frame.block);
   world.structureManager.place(structure, dimension, at);
   // The structure faces up. The block keeps its item while the type stays.
-  dimension.getBlock(at)!.setPermutation(empty(frame));
+  const block = dimension.getBlock(at)!;
+  block.setPermutation(block.permutation.withState("facing_direction", frame.facing));
 }
 
 /** Keep a copy of the block of a fixed frame, because no script can stop the hit that takes the item out (poc/item-frame/guard.servers.test.ts). */
@@ -214,7 +216,7 @@ export function emptyFrame(entity: Entity): boolean {
 
 /**
  * Java's `Item` write (#1417). `named` is the item as the command names it, which the converter made a structure for. Without one,
- * the block shows the plain type, or the patterns of a banner that a command names, and the entity keeps the rest. Fails before
+ * the block shows the plain type, or the patterns of a banner or the map that a command names, and the entity keeps the rest. Fails before
  * any change when no structure shows the type.
  */
 export function fillFrame(entity: Entity, stack: ItemStack | undefined, named?: NbtTag): void {
