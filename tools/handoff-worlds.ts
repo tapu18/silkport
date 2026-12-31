@@ -22,13 +22,14 @@ import type { PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 import { describeAction, readActions } from "./handoff-actions.ts";
 import { humanColumn, humanMarkdown, summarizeHuman, type HumanSummary } from "./handoff-human.ts";
 import { inputMarkdown } from "./handoff-inputs.ts";
+import { invisibleMarkdown, invisibleNote, resourcePackNames, summarizeInvisible, type InvisibleReport, type InvisibleSummary } from "./handoff-invisible.ts";
 import { routeMarkdown } from "./handoff-routes.ts";
 import { observe, prepareBedrockDir, UNCLASSIFIED, type Observation } from "./smoke-corpus.ts";
 
 type Run = Observation & { failedLineCount: { load: number; tick: number } };
 
-interface Report {
-  warnings: { code: string; severity: string }[];
+interface Report extends InvisibleReport {
+  warnings: (InvisibleReport["warnings"][number] & { code: string; severity: string })[];
   rewrites?: { id: string; status: string; reason?: string }[];
 }
 interface WorldSummary {
@@ -51,6 +52,8 @@ interface WorldSummary {
   ok: boolean;
   /** Which operations a person could not have done the same way, by scene (#1866). */
   human?: HumanSummary;
+  /** What people cannot see, and the resource packs in the file (#1909). */
+  invisible?: InvisibleSummary;
   verdict?: string;
 }
 
@@ -223,6 +226,7 @@ async function main(): Promise<number> {
         name, file, sha256: createHash("sha256").update(bytes).digest("hex"), bytes: bytes.length,
         warnings: { bySeverity: sorted(count(report.warnings.map((w) => w.severity))), byCode: sorted(count(report.warnings.map((w) => w.code))) },
         rewrites: (report.rewrites ?? []).map(({ id, status, reason }) => ({ id, status, ...(reason && { reason }) })), ...(rewritesDir && { rewritesDir }),
+        invisible: summarizeInvisible(report, resourcePackNames(bytes)),
         bedrock, bedrockPlayer, ...(steps && { actions: steps }), ...(bedrockActions && { bedrockActions }),
       };
       const judged = { ...measured, ok: passes(measured) }, human = humanSummary(judged);
@@ -231,7 +235,7 @@ async function main(): Promise<number> {
       for (const [label, b] of [["プレイヤーなし", bedrock], ["プレイヤーあり", bedrockPlayer]] as const) {
         console.log(`${name}（${label}）: BDS 起動 ${b.loaded}、パック ${b.packStarted}、load ${b.loadCompleted}、${b.ticks ?? "—"} tick、開始した関数 ${started(b)}、runTick 中央値 ${b.stats?.runTick.median ?? "—"} ms、失敗行 load ${b.failedLineCount.load}・tick ${b.failedLineCount.tick}`);
       }
-      console.log(`${name}: 操作 ${actionSummary(summary)}、判定 ${summary.verdict}`);
+      console.log(`${name}: 操作 ${actionSummary(summary)}、判定 ${summary.verdict}${invisibleNote(summary.invisible)}`);
       console.log(`${name}: 右クリック ${clickSummary(bedrockPlayer)}、書き直し ${summary.rewrites.map((r) => `${r.id}=${r.status}`).join(" ") || "なし"}`);
     }
 
@@ -299,8 +303,9 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
     "| --- | ---: | ---: | ---: | ---: | --- | --- | --- |",
   ];
   for (const w of result.worlds) {
-    rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${rewriteSummary(w)} | ${actionSummary(w)} | ${verdict(w)}${lacksRewrites(w) ? "（書き直しなし）" : ""} |`);
+    rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${rewriteSummary(w)} | ${actionSummary(w)} | ${verdict(w)}${lacksRewrites(w) ? "（書き直しなし）" : ""}${invisibleNote(w.invisible)} |`);
   }
+  rows.push(...invisibleMarkdown(result.worlds));
   rows.push("", "## BDS の観測", "",
     "開始した関数は、観測の終わりまでに 1 回でも実行を始めた関数の数 / 同梱した関数の数。runTick は観測した tick ごとの所要時間（ms、1 ms 単位）。分岐は 1 回の実行の最大で、tick の上限と並べる。",
     "診断は初期化の失敗・tick の停止・関数タグの欠け・チェーンの診断の件数。", "",

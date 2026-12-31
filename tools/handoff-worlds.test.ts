@@ -71,6 +71,14 @@ it("書き直しの場所と件数を出し、要対応があるのに書き直�
   expect(cells({ ...left, name: "crafting-recipes" })).toEqual(["—", "通過 |"]);
 });
 
+it("人に見えないものがあれば、判定を変えずに種類の数を並べる (#1909)", () => {
+  const w: Measured = { ...world({}), invisible: { kinds: [{ kind: "particle", id: "minecraft:dust", lines: 3, entities: 0 }], packs: [] } };
+  expect(row(w)!.split(" | ").at(-1)).toBe("通過（見えないもの 1 種） |");
+  expect(verdict({ ...w, ok: passes(w) })).toBe("通過");
+  expect(row({ ...w, warnings: { bySeverity: { action: 1 }, byCode: {} } })!.split(" | ").at(-1)).toBe("通過（書き直しなし）（見えないもの 1 種） |");
+  expect(row({ ...w, invisible: { kinds: [], packs: [] } })!.split(" | ").at(-1)).toBe("通過 |");
+});
+
 it("手順があれば、どの操作の後にも止まらないことを条件に足す (#1520)", () => {
   const actions = parseActions(JSON.stringify({ actions: [{ do: "press", at: [1, 2, 3], label: "a|b" }, { do: "wait", ticks: 5 }] }));
   const one = (index: number, more = {}) => ({ index, input: { ray: true }, done: true, stopped: false, runTick: { ticks: 20, max: 7, over50: 0 }, started: 2, failedLines: {}, slowTicks: 0, ...more });
