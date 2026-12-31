@@ -41,6 +41,10 @@ it('includes the actionable retry reasons and failed check names', () => {
   const sampleMapLines = first.split('。').filter(sentence => sentence.includes('sample-map'));
   expect(sampleMapLines).toHaveLength(1);
   expect(sampleMapLines[0]).toContain('Issue の本文が使うと明示したときだけ');
+  // Workers who hand over worlds update the owner's table themselves (#1911).
+  const handoff = first.split('\n').filter(line => line.includes('所有者に渡す一式'));
+  expect(handoff).toHaveLength(1);
+  expect(handoff[0]).toContain('docs/output-validation.md「渡すときの手順」');
   // Workers leave the wait for CI to the runner (#1345).
   expect(first).toContain('CI の完了は待たないでください');
   expect(first).toContain('CI の結果を見ないと満たせない完了条件');
