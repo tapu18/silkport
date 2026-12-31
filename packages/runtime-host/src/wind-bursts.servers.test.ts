@@ -60,7 +60,7 @@ function summarize(rounds: Round[], version: keyof typeof versions): Summary {
       const track = tracks[name]!, step = track.findIndex(([x, , z], i) => i > 0 && Math.hypot(x - track[0]![0], z - track[0]![2]) > 1e-3);
       return step < 0 ? 0 : Math.hypot(track[step]![0] - track[0]![0], track[step]![2] - track[0]![2]);
     };
-    const pushed = (name: string, power: number) => { const [x, , z] = burstPush(from, items[name]!, power, scale, 1); return Math.hypot(x, z); };
+    const pushed = (name: string, power: number) => { const [x, , z] = burstPush(from, items[name]!, 0.2125, power, scale, 1); return Math.hypot(x, z); };
     // The burst sees all of the item 1.5 blocks away. The push grows with the power.
     let low = 0, high = 100;
     for (let i = 0; i < 60; i++) { const middle = (low + high) / 2; if (pushed(`${station}.1.5`, middle) < speed(`${station}.1.5`)) low = middle; else high = middle; }
