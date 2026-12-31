@@ -1,0 +1,286 @@
+{
+  "description": "team add・remove・empty・join・leave の結果値と成否、その後の team= と predicate の team を Java と比べる（#1976）。保存済みの所属から始め、関数・マクロ・execute の分岐・毎 tick の関数で所属を変え、消えたエンティティが所属から外れることも確かめる",
+  "players": [
+    "A",
+    "B"
+  ],
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add ok dummy",
+    "team add red",
+    "team add blue",
+    "team add hollow",
+    "team modify red color red",
+    "summon armor_stand 20.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"a\",\"in\"]}",
+    "summon armor_stand 22.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"b\",\"in\"]}",
+    "summon armor_stand 24.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"c\"]}",
+    "summon marker 26.5 -60 8.5 {Tags:[\"s\",\"m\",\"in\"]}",
+    "summon pig 28.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"pig\"]}",
+    "team join red @e[tag=in]",
+    "team join red A",
+    "team join blue #fake"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:team/add": [
+        "scoreboard players set #add r -99",
+        "scoreboard players set #add ok -99",
+        "execute store result score #add r store success score #add ok run team add green",
+        "scoreboard players set #add_again r -99",
+        "scoreboard players set #add_again ok -99",
+        "execute store result score #add_again r store success score #add_again ok run team add green",
+        "scoreboard players set #add_name r -99",
+        "scoreboard players set #add_name ok -99",
+        "execute store result score #add_name r store success score #add_name ok run team add named {\"text\":\"N\",\"color\":\"red\"}",
+        "scoreboard players set #add_saved r -99",
+        "scoreboard players set #add_saved ok -99",
+        "execute store result score #add_saved r store success score #add_saved ok run team add hollow"
+      ],
+      "m2:team/join": [
+        "scoreboard players set #join r -99",
+        "scoreboard players set #join ok -99",
+        "execute store result score #join r store success score #join ok run team join green @e[tag=c]",
+        "execute store result score #green r if entity @e[tag=s,team=green]",
+        "scoreboard players set #join_again r -99",
+        "scoreboard players set #join_again ok -99",
+        "execute store result score #join_again r store success score #join_again ok run team join green @e[tag=c]",
+        "scoreboard players set #join_move r -99",
+        "scoreboard players set #join_move ok -99",
+        "execute store result score #join_move r store success score #join_move ok run team join green @e[tag=in]",
+        "execute store result score #moved_green r if entity @e[tag=s,team=green]",
+        "execute store result score #moved_red r if entity @e[tag=s,team=red]",
+        "scoreboard players set #join_none r -99",
+        "scoreboard players set #join_none ok -99",
+        "execute store result score #join_none r store success score #join_none ok run team join green @e[tag=missing]",
+        "scoreboard players set #join_unknown r -99",
+        "scoreboard players set #join_unknown ok -99",
+        "execute store result score #join_unknown r store success score #join_unknown ok run team join nowhere @e[tag=c]",
+        "scoreboard players set #join_fake r -99",
+        "scoreboard players set #join_fake ok -99",
+        "execute store result score #join_fake r store success score #join_fake ok run team join green #other",
+        "scoreboard players set #join_server r -99",
+        "scoreboard players set #join_server ok -99",
+        "execute store result score #join_server r store success score #join_server ok run team join green",
+        "execute as @e[tag=a] run team join red",
+        "scoreboard players set #join_self r -99",
+        "scoreboard players set #join_self ok -99",
+        "execute store result score #join_self r store success score #join_self ok run execute as @e[tag=b] run team join red",
+        "execute store result score #self_red r if entity @e[tag=s,team=red]",
+        "execute as @e[tag=s,team=green] run team join blue @s",
+        "execute store result score #fork_blue r if entity @e[tag=s,team=blue]",
+        "execute store result score #fork_green r if entity @e[tag=s,team=green]",
+        "execute store result score #none r if entity @e[tag=s,team=]",
+        "execute store result score #any r if entity @e[tag=s,team=!]",
+        "execute store result score #not_red r if entity @e[tag=s,team=!red]"
+      ],
+      "m2:team/player": [
+        "execute store result score #p_red r if entity @a[team=red]",
+        "scoreboard players set #p_join r -99",
+        "scoreboard players set #p_join ok -99",
+        "execute store result score #p_join r store success score #p_join ok run team join blue @a",
+        "execute store result score #p_blue r if entity @a[team=blue]",
+        "scoreboard players set #p_name r -99",
+        "scoreboard players set #p_name ok -99",
+        "execute store result score #p_name r store success score #p_name ok run team join red B",
+        "execute store result score #p_red2 r if entity @a[team=red]",
+        "scoreboard players set #p_leave r -99",
+        "scoreboard players set #p_leave ok -99",
+        "execute store result score #p_leave r store success score #p_leave ok run team leave A",
+        "execute store result score #p_none r if entity @a[team=]",
+        "scoreboard players reset B",
+        "execute store result score #p_reset r if entity @a[team=red,name=B]"
+      ],
+      "m2:team/leave": [
+        "scoreboard players set #leave r -99",
+        "scoreboard players set #leave ok -99",
+        "execute store result score #leave r store success score #leave ok run team leave @e[tag=a]",
+        "execute store result score #leave_red r if entity @e[tag=s,team=red]",
+        "scoreboard players set #leave_again r -99",
+        "scoreboard players set #leave_again ok -99",
+        "execute store result score #leave_again r store success score #leave_again ok run team leave @e[tag=a]",
+        "scoreboard players set #leave_none r -99",
+        "scoreboard players set #leave_none ok -99",
+        "execute store result score #leave_none r store success score #leave_none ok run team leave @e[tag=missing]",
+        "scoreboard players set #leave_fake r -99",
+        "scoreboard players set #leave_fake ok -99",
+        "execute store result score #leave_fake r store success score #leave_fake ok run team leave #other",
+        "scoreboard players set #leave_unknown r -99",
+        "scoreboard players set #leave_unknown ok -99",
+        "execute store result score #leave_unknown r store success score #leave_unknown ok run team leave #never",
+        "scoreboard players set #leave_all r -99",
+        "scoreboard players set #leave_all ok -99",
+        "execute store result score #leave_all r store success score #leave_all ok run team leave @e[tag=s]",
+        "execute store result score #left_any r if entity @e[tag=s,team=!]"
+      ],
+      "m2:team/empty": [
+        "scoreboard players set #empty_hollow r -99",
+        "scoreboard players set #empty_hollow ok -99",
+        "execute store result score #empty_hollow r store success score #empty_hollow ok run team empty hollow",
+        "team join hollow @e[tag=in]",
+        "team join hollow #x",
+        "team join hollow #y",
+        "scoreboard players set #empty r -99",
+        "scoreboard players set #empty ok -99",
+        "execute store result score #empty r store success score #empty ok run team empty hollow",
+        "execute store result score #emptied r if entity @e[tag=s,team=hollow]",
+        "scoreboard players set #empty_again r -99",
+        "scoreboard players set #empty_again ok -99",
+        "execute store result score #empty_again r store success score #empty_again ok run team empty hollow",
+        "scoreboard players set #empty_unknown r -99",
+        "scoreboard players set #empty_unknown ok -99",
+        "execute store result score #empty_unknown r store success score #empty_unknown ok run team empty nowhere"
+      ],
+      "m2:team/remove": [
+        "team join hollow @e[tag=in]",
+        "scoreboard players set #remove r -99",
+        "scoreboard players set #remove ok -99",
+        "execute store result score #remove r store success score #remove ok run team remove hollow",
+        "execute store result score #removed r if entity @e[tag=s,team=hollow]",
+        "execute store result score #removed_none r if entity @e[tag=s,team=]",
+        "scoreboard players set #remove_again r -99",
+        "scoreboard players set #remove_again ok -99",
+        "execute store result score #remove_again r store success score #remove_again ok run team remove hollow",
+        "scoreboard players set #readd r -99",
+        "scoreboard players set #readd ok -99",
+        "execute store result score #readd r store success score #readd ok run team add hollow",
+        "execute store result score #readded r if entity @e[tag=s,team=hollow]",
+        "scoreboard players set #readd_empty r -99",
+        "scoreboard players set #readd_empty ok -99",
+        "execute store result score #readd_empty r store success score #readd_empty ok run team empty hollow"
+      ],
+      "m2:team/macro": [
+        "$team add $(team)",
+        "$team join $(team) @e[tag=$(tag)]",
+        "$execute store result score #macro r if entity @e[tag=s,team=$(team)]",
+        "$execute store result score #macro_leave r run team leave @e[tag=$(tag)]"
+      ],
+      "m2:team/predicate": [
+        "team join red @e[tag=a]",
+        "team join blue @e[tag=b]",
+        "execute store result score #pred_red r if entity @e[tag=s,predicate=m2:red]",
+        "execute store result score #pred_not r if entity @e[tag=s,predicate=!m2:red]",
+        "execute store result score #pred_empty r if entity @e[tag=s,predicate=m2:no_name]",
+        "execute as @e[tag=s] if predicate m2:red run scoreboard players add #pred_if r 1",
+        "team leave @e[tag=a]",
+        "execute store result score #pred_left r if entity @e[tag=s,predicate=m2:red]"
+      ],
+      "m2:team/ended": [
+        "team empty red",
+        "team empty blue",
+        "team join red @e[tag=a]",
+        "team join red @e[tag=m]",
+        "team join red @e[tag=pig]",
+        "team join red #ghost",
+        "kill @e[tag=a]",
+        "kill @e[tag=m]",
+        "kill @e[tag=pig]",
+        "scoreboard players set #step r 1"
+      ],
+      "m2:team/tick": [
+        "execute if score #step r matches 1.. run scoreboard players add #step r 1",
+        "execute if score #step r matches 100.. as @e[tag=b,team=red] run scoreboard players add #tick_red r 1",
+        "execute if score #step r matches 100.. as @e[tag=b,team=blue] run scoreboard players add #tick_blue r 1",
+        "execute if score #step r matches 100.. as @e[tag=b,team=] run scoreboard players add #tick_none r 1",
+        "execute if score #step r matches 100..104 run team join red @e[tag=b]",
+        "execute if score #step r matches 105..108 run team join blue @e[tag=b]",
+        "execute if score #step r matches 109 run team remove blue",
+        "execute if score #step r matches 112 run team add blue",
+        "execute if score #step r matches 114 run team join blue @e[tag=b]",
+        "execute if score #step r matches 116 run team empty blue",
+        "execute if score #step r matches 118 run team leave @e[tag=b]",
+        "execute if score #step r matches 120 run scoreboard players set #step r -1"
+      ]
+    },
+    "functionTags": {
+      "minecraft:tick": {
+        "values": [
+          "m2:team/tick"
+        ]
+      }
+    },
+    "predicates": {
+      "m2:red": {
+        "type": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "minecraft:team": "red"
+        }
+      },
+      "m2:no_name": {
+        "type": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "minecraft:team": ""
+        }
+      }
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "scoreboard players set #step r 0"
+    },
+    {
+      "run": "function m2:team/add"
+    },
+    {
+      "run": "function m2:team/join"
+    },
+    {
+      "run": "function m2:team/player"
+    },
+    {
+      "run": "function m2:team/leave"
+    },
+    {
+      "run": "function m2:team/empty"
+    },
+    {
+      "run": "function m2:team/remove"
+    },
+    {
+      "run": "function m2:team/macro {team:\"macro\",tag:\"in\"}"
+    },
+    {
+      "run": "function m2:team/macro {team:\"red\",tag:\"pig\"}"
+    },
+    {
+      "run": "function m2:team/predicate"
+    },
+    {
+      "run": "execute store success score #direct ok store result score #direct r run team join red @e[tag=c]"
+    },
+    {
+      "run": "function m2:team/ended"
+    },
+    {
+      "ticks": 40
+    },
+    {
+      "run": "scoreboard players set #ended r -99"
+    },
+    {
+      "run": "scoreboard players set #ended ok -99"
+    },
+    {
+      "run": "execute store result score #ended r store success score #ended ok run team empty red"
+    },
+    {
+      "run": "scoreboard players set #step r 99"
+    },
+    {
+      "ticks": 30
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r",
+      "ok"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r",
+    "scores.ok"
+  ]
+}

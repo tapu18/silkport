@@ -338,7 +338,7 @@ it("rewrites concrete native lines and diagnoses unsupported terminals without s
   const {warnings, tick, score} = start({"test:tick": [
     "effect clear @e[tag=shape,limit=1]",
     "execute positioned 8 -60 8 run tp @e[tag=mover,limit=1] 14 -60 14 0 0",
-    "team add unsupported_team",
+    "team list",
     "particle minecraft:flame ~ ~ ~",
     "scoreboard players add #after clock 1",
   ]}, {failUndelegated: true, rewriteNative: true});

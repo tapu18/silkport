@@ -43,9 +43,8 @@ class Seen implements RuntimeEntity, Record<Exclude<keyof RuntimeEntity, "hasTag
   get name() { this.used |= 64; return this.entity.name; }
   get gamemode() { this.used |= 128; return this.entity.gamemode; }
   get level() { this.used |= 256; return this.entity.level; }
-  get team() { this.used |= 512; return this.entity.team; }
 }
-const attributes = ["type", "tags", "position", "rotation", "eyeHeight", "boundingBox", "name", "gamemode", "level", "team"] as const;
+const attributes = ["type", "tags", "position", "rotation", "eyeHeight", "boundingBox", "name", "gamemode", "level"] as const;
 
 interface Line { positional: boolean; tags: ReadonlySet<string> | undefined; storage: Map<string, unknown[]> }
 interface Frame {
@@ -287,7 +286,7 @@ export function lineTracer(session: RuntimeSession, traced: number, usesPosition
       }
       const name = command?.name ?? "execute";
       // Runtime state without its own hook: taken as changed whenever the command succeeds.
-      if (result.success && (name === "schedule" || name === "bossbar" || name === "advancement" && command!.nodes[0]?.name !== "test")) wrote(name, true);
+      if (result.success && (name === "schedule" || name === "bossbar" || name === "team" || name === "advancement" && command!.nodes[0]?.name !== "test")) wrote(name, true);
       if (name === "random") done.random = true;
       if (name === "time") note("time", "query", text(result));
       const outcome = text([result.success, result.result, result.error, result.status, done.writes]);
@@ -341,7 +340,7 @@ export function lineTracer(session: RuntimeSession, traced: number, usesPosition
   // Scores: `change` and `operation` call `get` and `set` of the instance.
   const {scores} = state;
   let muted = false;
-  const plain = {get: scores.get, set: scores.set, trackedHolders: scores.trackedHolders, matches: state.advancements.matches, storageGet: state.storage.get, writable: state.storage.writable};
+  const plain = {get: scores.get, set: scores.set, trackedHolders: scores.trackedHolders, matches: state.advancements.matches, teamOf: scores.teams.of, storageGet: state.storage.get, writable: state.storage.writable};
   scores.get = function (holder, objective) {
     const value = plain.get.call(scores, holder, objective);
     if (active && !muted) current.scores.push([holder, objective, value, selecting > 0]);
@@ -380,6 +379,11 @@ export function lineTracer(session: RuntimeSession, traced: number, usesPosition
       } finally { muted = outer; }
     };
   }
+  scores.teams.of = holder => {
+    const team = plain.teamOf.call(scores.teams, holder);
+    if (active) note("team", holder, String(team));
+    return team;
+  };
   state.advancements.matches = function (...args) {
     const matched = plain.matches.apply(state.advancements, args);
     if (active) note("advancement", text(args), String(matched));

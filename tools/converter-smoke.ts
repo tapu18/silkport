@@ -19,10 +19,10 @@ const { compound, list, string, int, byte, long } = nbt;
 const FUNCTION = "smoke:nested/folder/hello";
 /** tier3 のワールドにだけある、変換できない関数。書き直しの束が BE 側の実装（#1152）で置き換える。 */
 const BEDROCK_FUNCTION = "smoke:bedrock";
-const BEDROCK_BODY = "team add smoke\n";
+const BEDROCK_BODY = "team list\n";
 /** 変換できない関数の要対応の警告。書き直しの束は、解消する警告をこの形で挙げる。 */
 const BEDROCK_PATH = `data/smoke/function/${BEDROCK_FUNCTION.split(":")[1]}.mcfunction`;
-const BEDROCK_WARNING = { code: "DP_NATIVE_UNSUPPORTED", where: `smoke ${BEDROCK_PATH}:1（6〜14 文字目）` };
+const BEDROCK_WARNING = { code: "DP_NATIVE_UNSUPPORTED", where: `smoke ${BEDROCK_PATH}:1（6〜9 文字目）` };
 
 /**
  * 石の床とコマンドブロック1個、スコア、入れ子のフォルダの関数を持つ、固定版（26.3）の保存形式のワールド。

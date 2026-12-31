@@ -1,17 +1,19 @@
 import { system, world } from "@minecraft/server";
 import { deserializeStorage, readBossbarNbt, RESTORE_AREA_SIDE, RuntimeState } from "@je2be/core/host";
-import { restoreOrInitialize } from "./persistence.ts";
+import { commitState, restoreOrInitialize, type Properties } from "./persistence.ts";
 import { restoreEntities } from "./restore.ts";
 import { projectAllScores } from "./holders.ts";
 import { missingSavedForceload, readSavedForceload, restoreSavedForceload } from "./saved-forceload.ts";
+import { addInitialTeams, takeOverTeams, type InitialTeams } from "./teams.ts";
 import { forgetReleasedAreas } from "./ticking-area.ts";
 import type { ObjectiveData, PlacedEntity, SavedForceloadArea } from "@je2be/core/host";
 
 export const INIT_PROPERTY = "je2be:initialized";
 export const INIT_LOG_MARK = "[je2be] initialized";
 
-export async function initialize(objectives: ObjectiveData, entities: PlacedEntity[], storage: {id: string; chunks: string[]}[] = [], savedForceload: SavedForceloadArea[] = [], bossbars: [string, string][] = []): Promise<RuntimeState> {
-  const state = restoreOrInitialize({get: key => world.getDynamicProperty(key), set: (key, value) => world.setDynamicProperty(key, value)}, () => {
+export async function initialize(objectives: ObjectiveData, entities: PlacedEntity[], storage: {id: string; chunks: string[]}[] = [], savedForceload: SavedForceloadArea[] = [], bossbars: [string, string][] = [], teams: InitialTeams = {names: [], members: []}): Promise<RuntimeState> {
+  const properties: Properties = {get: key => world.getDynamicProperty(key), set: (key, value) => world.setDynamicProperty(key, value)};
+  const state = restoreOrInitialize(properties, () => {
     const initial = new RuntimeState();
     for (const [id, scores, criterion, enabled, display] of objectives) {
       initial.scores.addObjective(id, criterion ?? undefined, display?.displayName);
@@ -22,8 +24,10 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
     }
     for (const entry of storage) initial.storage.values.set(entry.id, deserializeStorage(entry.chunks.join("")));
     for (const [id, bar] of bossbars) initial.bossbars.restore(id, readBossbarNbt(deserializeStorage(bar)));
+    addInitialTeams(initial.scores.teams, teams);
     return initial;
   });
+  takeOverTeams(state.scores.teams, teams);
   projectAllScores(state);
   readSavedForceload(savedForceload);
   if (world.getDynamicProperty(INIT_PROPERTY)) {
@@ -33,7 +37,10 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
   const count = objectives.reduce((total, [, scores]) => total + scores.length, 0);
   // Before the entities, so that their chunks are not released and loaded again (#1604).
   await restoreSavedForceload(RESTORE_AREA_SIDE ** 2);
-  const {failures, pending, missing, loaded, elapsedMs} = await restoreEntities(entities);
+  const {failures, pending, missing, loaded, elapsedMs} = await restoreEntities(entities, {
+    join: ({id}, team) => { state.scores.teams.join(id, team); },
+    save: () => { if (state.scores.teams.changed) commitState(properties, state); },
+  });
   if (pending === 0) {
     world.setDynamicProperty(INIT_PROPERTY, true);
     if (missingSavedForceload()) {

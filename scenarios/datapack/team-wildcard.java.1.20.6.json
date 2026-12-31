@@ -1,0 +1,25 @@
+{
+  "java": "1.20.6",
+  "state": {
+    "scores": {
+      "r": {
+        "#leave_unknown": 1,
+        "#join_again": 3,
+        "#leave_again": 1,
+        "#star_blue": 0,
+        "#two": 2,
+        "#leave_some": 5,
+        "#one": 1
+      },
+      "ok": {
+        "#three": 4,
+        "#leave_unknown": 1,
+        "#join_again": 1,
+        "#leave_again": 1,
+        "#two": 4,
+        "#leave_some": 1,
+        "#one": 3
+      }
+    }
+  }
+}

@@ -15,7 +15,7 @@ const parser = new CommandParser({type: "root", children: {
   say: lit({message: arg("minecraft:message")}),
   function: lit({name: arg("minecraft:function")}),
   return: lit({run: {type: "literal"}}),
-  team: lit({add: lit({team: arg("minecraft:team")})}),
+  team: lit({list: lit({team: arg("minecraft:team")})}),
   kill: lit({targets: arg("minecraft:entity", {}, many)}),
   tellraw: lit({targets: arg("minecraft:entity", {message: arg("minecraft:component")}, players)}),
   title: lit({targets: arg("minecraft:entity", {
@@ -66,7 +66,7 @@ describe("macroLineRejection (#808)", () => {
     ["$data modify entity @s Brain.$(key) set value 1", "entityNbt", "unsupported entity NBT"],
     ["$return run data modify entity @s HandItems[$(i)] set value {}", "entityNbt", "HandItems"],
     ["$data get block $(x) $(y) $(z)", "blockNbt", "unsupported block NBT: reading the whole"],
-    ["$team add $(t)", "native", "team の実行時書き換えは未対応"],
+    ["$team list $(t)", "native", "team の実行時書き換えは未対応"],
   ])("reports %s", (source, kind, error) => {
     expect(reject(source)).toEqual({kind, error: expect.stringContaining(error)});
   });
@@ -93,7 +93,7 @@ describe("macroLineRejection (#808)", () => {
   });
 
   it("judges native delegation only when the line's block rows are known", () => {
-    expect(macroLineRejection(compile("$team add $(t)"), functionHostProfile)).toBeUndefined();
+    expect(macroLineRejection(compile("$team list $(t)"), functionHostProfile)).toBeUndefined();
   });
 
   it("shows the hole, not the sample, in the reason", () => {

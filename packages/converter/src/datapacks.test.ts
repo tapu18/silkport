@@ -65,7 +65,7 @@ vi.mock("./java-grammars.ts", async (importOriginal) => ({
       add: {type: "literal", children: {id: {type: "argument", parser: "minecraft:resource_location", children: {name: {type: "argument", parser: "minecraft:component", executable: true}}}}},
       set: {type: "literal", children: {id: {type: "argument", parser: "minecraft:resource_location", children: {value: {type: "literal", children: {value: {type: "argument", parser: "brigadier:integer", executable: true}}}}}}},
     }},
-    team: {type: "literal", children: {add: {type: "literal", children: {team: {type: "argument", parser: "minecraft:team", executable: true}}}}},
+    team: {type: "literal", children: {list: {type: "literal", children: {team: {type: "argument", parser: "minecraft:team", executable: true}}}}},
     setblock: {type: "literal", children: {pos: {type: "argument", parser: "minecraft:block_pos", children: {block: {type: "argument", parser: "minecraft:block_state", executable: true}}}}},
     data: {type: "literal", children: {merge: {type: "literal", children: {entity: {type: "literal", children: {target: {type: "argument", parser: "minecraft:entity", properties: {type: "entities", amount: "single"}, children: {
       nbt: {type: "argument", parser: "minecraft:nbt_compound_tag", executable: true},
@@ -710,7 +710,7 @@ it("warns at macro lines that fail for every value of their holes, and not at th
     ["$execute as @e[tag=$(tag),nbt={Inventory:[]}] run say", "entity NBT selector unsupported", "DP_ENTITY_NBT_SELECTOR"],
     ["$data merge entity $(uuid) {start_interpolation:0,text:'$(text)'}", "entity NBT unsupported", "DP_ENTITY_NBT"],
     ["$data modify entity @s HandItems[$(i)] set value {}", "entity NBT unsupported", "DP_ENTITY_NBT"],
-    ["$team add $(team)", "native rewrite unsupported", "DP_NATIVE_UNSUPPORTED"],
+    ["$team list $(team)", "native rewrite unsupported", "DP_NATIVE_UNSUPPORTED"],
     ["$setblock $(x) $(y) $(z) demo:unknown", "native rewrite unsupported", "DP_NATIVE_UNSUPPORTED"],
     ["$scoreboard players list $(holder)", "runtime command unsupported", "DP_RUNTIME_COMMAND"],
     ["$summon pig ~ ~ ~ {Silent:$(silent)b,Tags:['$(tag)']}", "summon NBT approximated", "DP_SUMMON_NBT"],

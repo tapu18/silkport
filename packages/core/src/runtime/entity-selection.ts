@@ -77,6 +77,7 @@ export function selectEntities(host: ExecutionHost | undefined, context: Executi
   }
   const nbtFilters = args.filter(arg => arg.key === "nbt");
   if (!scores && args.some(({value}) => value.kind === "scores" && Object.keys(value.scores).length > 0)) return unsupportedSelection;
+  if (!scores && args.some(({key}) => key === "team")) return unsupportedSelection;
   if (!advancements && args.some(({value}) => value.kind === "advancements" && Object.keys(value.advancements).length > 0)) return unsupportedSelection;
   playersOnly ||= ["a", "p", "r"].includes(variable);
   const origin = [...context.position] as Position;
@@ -129,7 +130,7 @@ export function selectEntities(host: ExecutionHost | undefined, context: Executi
         return value.tag || (entity.type === value.id) !== negated;
       }
       if (key === "tag" && value.kind === "string") return (value.value ? hasTag(entity, value.value) : entity.tags.length === 0) !== negated;
-      if (key === "team" && value.kind === "string") return ((entity.team ?? "") === value.value) !== negated;
+      if (key === "team" && value.kind === "string") return ((scores?.teams.of(scoreHolder(entity)) ?? "") === value.value) !== negated;
       if (key === "gamemode" && value.kind === "string") {
         return entity.type === "minecraft:player" && entity.gamemode !== undefined && (entity.gamemode === value.value) !== negated;
       }

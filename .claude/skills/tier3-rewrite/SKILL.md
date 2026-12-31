@@ -104,7 +104,7 @@ jq '.diagnostics, .uncounted, .limits' "$WORK/context.json"
 - `others` の書き手と読み手をすべて確かめる。`uncounted` の箇所は本文を読み、対象の状態に触れるかを決める。決められなければ「依存が閉じていない」ので、手順 3 に戻って別の1件を選ぶ
 - ブロックの位置を介した依存は出ない。`lines` の IR の座標を見て、同じ位置を読み書きする行をパックとレポートの `commands.commandBlocks` から探す
 
-警告が出た行だけを見ない。たとえば `team join red …` には警告が出るが、その所属を読む `@e[team=red]` には出ない。片方だけ直すと、警告は消えても仕掛けは動かない。
+警告が出た行だけを見ない。たとえば `ride @s mount …` には警告が出るが、乗っていることを読む `execute on vehicle` には出ない。片方だけ直すと、警告は消えても仕掛けは動かない。
 
 レシピなどの定義を無効化するときは、その ID を参照する箇所（`recipe give`、進捗の `parent`・報酬、`advancement` コマンド、`advancements=`・`predicate=` セレクタ、`loot`）もすべて挙げて直す。参照が残っても警告が出ないことがある。
 

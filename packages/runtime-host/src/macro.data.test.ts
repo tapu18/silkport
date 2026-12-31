@@ -212,7 +212,7 @@ it("runs the #373 hole shapes like the Java golden state, except for the diagnos
     expect.stringMatching(/^function m2:shapes\/tp_location: invalid macro argument \(minecraft:vec3\)/),
   ]);
   expect(native).toEqual([
-    "tag @e[tag=shape] add tagged", "team add shape_a",
+    "tag @e[tag=shape] add tagged",
     "tp @e[tag=mover] 12 -60 12", "tp @e[tag=mover] 14 -60 14",
   ]);
 });

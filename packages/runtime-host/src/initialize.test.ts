@@ -11,6 +11,8 @@ const fake = vi.hoisted(() => ({
   busy: 0,
   createArea: vi.fn(async (id: string) => { fake.loadedAreas.add(id); }),
   waitTicks: vi.fn(),
+  entities: [] as unknown[],
+  load: [] as ((event: {entity: unknown}) => void)[],
 }));
 vi.mock("@minecraft/server", () => ({
   system: {waitTicks: fake.waitTicks},
@@ -19,17 +21,24 @@ vi.mock("@minecraft/server", () => ({
   setDynamicProperty: (key: string, value: unknown) => fake.properties.set(key, value),
   scoreboard: { getObjectiveAtDisplaySlot: () => undefined, clearObjectiveAtDisplaySlot: () => undefined, setObjectiveAtDisplaySlot: () => undefined, getObjective: fake.getObjective, addObjective: fake.addObjective },
   tickingAreaManager: {hasTickingArea: (id: string) => fake.loadedAreas.has(id), maxChunkCount: 300, get chunkCount() { return fake.busy; }},
-  getDimension: (id: string) => id,
+  getDimension: (id: string) => ({id, getEntities: () => id === "overworld" ? fake.entities : []}),
+  afterEvents: {entityLoad: {subscribe: (run: (event: {entity: unknown}) => void) => { fake.load.push(run); }}},
   getPlayers: () => [],
   getEntity: () => undefined,
 } }));
 vi.mock("./ticking-area.ts", () => ({ loadTickingArea: fake.createArea, forgetReleasedAreas: () => {} }));
 vi.mock("./restore.ts", () => ({ restoreEntities: fake.restore }));
 import { serializeStorage } from "../../core/src/command/ir-codec.ts";
-import { commitState } from "./persistence.ts";
+import { commitState, restoreState } from "./persistence.ts";
+import type { TeamKeeper } from "./restore.ts";
+import { initialTeams } from "./teams.ts";
 import { initialize, INIT_PROPERTY } from "./initialize.ts";
 
+const properties = {get: (key: string) => fake.properties.get(key), set: (key: string, value?: string) => { if (value === undefined) fake.properties.delete(key); else fake.properties.set(key, value); }};
+
 beforeEach(() => {
+  fake.entities = [];
+  fake.load = [];
   fake.properties.clear();
   fake.loadedAreas.clear();
   fake.busy = 0;
@@ -45,7 +54,7 @@ describe("initialize", () => {
     await initialize([["points", [["#player", -3]]]], []);
     expect(fake.addObjective).toHaveBeenCalledWith("points", "points");
     expect(fake.setScore).toHaveBeenCalledWith("#player", -3);
-    expect(fake.restore).toHaveBeenCalledWith([]);
+    expect(fake.restore).toHaveBeenCalledWith([], expect.anything());
     expect(fake.properties.get(INIT_PROPERTY)).toBe(true);
     await initialize([["points", [["#player", -3]]]], []);
     expect(fake.restore).toHaveBeenCalledTimes(1);
@@ -67,6 +76,44 @@ describe("initialize", () => {
     commitState({get: key => fake.properties.get(key), set: (key, value) => { if (value === undefined) fake.properties.delete(key); else fake.properties.set(key, value); }}, first);
     const restored = await initialize([], [], [], [], saved);
     expect([...restored.bossbars.bars]).toEqual([["a:b", {...bar, value: 8}]]);
+  });
+  it("初期のチームを取り込み、置いたエンティティの所属を待つ前に保存し、次回は確定した値を使う（#1976）", async () => {
+    const teams = initialTeams({teams: ["empty", "red"], teamMembers: [["Alice", "red"]], entities: [{team: "blue"}] as never});
+    let saved: unknown;
+    fake.restore.mockImplementationOnce(async (_entities, keeper: TeamKeeper) => {
+      keeper.join({id: "7"} as never, "blue");
+      keeper.save();
+      saved = restoreState(properties)!.scores.teams.snapshot();
+      return {failures: 0, pending: 0, missing: 0, loaded: 0, elapsedMs: 0};
+    });
+    const first = await initialize([], [], [], [], [], teams);
+    expect(saved).toEqual([["blue", ["7"]], ["empty", []], ["red", ["Alice"]]]);
+    first.scores.teams.remove("red");
+    commitState(properties, first);
+    const again = await initialize([], [], [], [], [], teams);
+    expect(again.scores.teams.snapshot()).toEqual([["blue", ["7"]], ["empty", []]]);
+    expect(fake.load).toEqual([]);
+  });
+  it("所属をエンティティの動的プロパティに持つ以前のワールドから引き継ぐ（#758、#1976）", async () => {
+    const entity = (id: string, team?: string) => {
+      const kept = new Map<string, unknown>(team === undefined ? [] : [["je2be:team", team]]);
+      return {id, isValid: true, kept, getDynamicProperty: (key: string) => kept.get(key), setDynamicProperty: (key: string, value: unknown) => { if (value === undefined) kept.delete(key); else kept.set(key, value); }};
+    };
+    await initialize([], []);
+    const loaded = entity("1", "red"), later = entity("2", "red"), gone = entity("3", "blue");
+    fake.entities = [loaded, entity("4")];
+    const teams = initialTeams({teamMembers: [["Alice", "red"]], entities: [{team: "red"}, {team: "blue"}] as never});
+    const state = await initialize([], [], [], [], [], teams);
+    expect(state.scores.teams.snapshot()).toEqual([["blue", []], ["red", ["1", "Alice"]]]);
+    expect(loaded.kept.size).toBe(0);
+    commitState(properties, state);
+    // The others may load after a restart, and after their team is gone.
+    fake.load = [];
+    const next = await initialize([], [], [], [], [], teams);
+    next.scores.teams.remove("blue");
+    for (const entity of [later, gone]) for (const run of fake.load) run({entity});
+    expect(next.scores.teams.snapshot()).toEqual([["red", ["1", "2", "Alice"]]]);
+    expect([later.kept.size, gone.kept.size]).toEqual([0, 0]);
   });
   it("途中で失敗した場合は既存のスコアを再設定せず再開する", async () => {
     fake.restore.mockResolvedValueOnce({failures: 0, pending: 1, missing: 3, loaded: 0, elapsedMs: 0});
@@ -104,7 +151,7 @@ describe("saved forceload areas", () => {
   it("loads them before the entities, so that no chunk is released and loaded again (#1604)", async () => {
     fake.restore.mockImplementationOnce(async () => {
       expect(fake.createArea).toHaveBeenCalledExactlyOnceWith("je2be_saved_forceload_nether_-2_3_-1_4", {
-        dimension: "nether", from: {x: -32, y: 0, z: 48}, to: {x: -16, y: 0, z: 64},
+        dimension: expect.objectContaining({id: "nether"}), from: {x: -32, y: 0, z: 48}, to: {x: -16, y: 0, z: 64},
       });
       return {failures: 0, pending: 0, missing: 0, loaded: 1, elapsedMs: 0};
     });

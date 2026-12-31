@@ -57,7 +57,7 @@ it("runs macro lines whose own stores use their outcome (#1638)", () => {
   // A caller uses what the macro line returns.
   expect(judge("$return $(n)", "scoreboard players set #ok r 1")).toMatchObject({...runs, unresolved: []});
   expect(judge("$return run title @a actionbar \"$(n)\"", "scoreboard players set #ok r 1")).toMatchObject({...runs, unresolved: []});
-  for (const line of ["$return run function t:$(n)", "$return run team add n$(n)"]) {
+  for (const line of ["$return run function t:$(n)", "$return run team list n$(n)"]) {
     expect(judge(line, "scoreboard players set #ok r 1"), line).toMatchObject({reason: expect.stringMatching(/^呼び出し先のマクロ命令の結果/)});
   }
 });

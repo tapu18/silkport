@@ -144,6 +144,8 @@ export interface InitPackData {
   savedForceload?: SavedForceloadArea[];
   /** Saved custom boss bars: ID and the `bossbarNbt` as `serializeStorage` writes it (#657). */
   bossbars?: [string, string][];
+  /** Names of the saved teams, also of those without members (#1976). Packs from before name them only by their members. */
+  teams?: string[];
   /** Name and team of each saved team member that is not a placed entity (#758). */
   teamMembers?: [string, string][];
   /** The saved `max_block_modifications`, unless it is Java's default (#1016). */
@@ -152,6 +154,8 @@ export interface InitPackData {
   itemListArrays?: true;
   /** Bundles list the count of a single item: up to Java 1.21.11 (#1762). */
   bundlesListOne?: true;
+  /** `team leave` gives how many it names: up to Java 26.2 (#1976). */
+  teamLeaveCountsAll?: true;
   /** The world comes from a Java version that keeps the eyes of every interaction at its feet (#1738). */
   lowInteractionEyes?: true;
   /** The world comes from a Java version with one type for the boats of every wood (#879). */
@@ -174,7 +178,7 @@ export interface InitPackData {
   itemModels?: ItemModels;
 }
 
-const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "dispensers", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
+const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teams", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "teamLeaveCountsAll", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "dispensers", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */
 export function initPackDataModule(data: InitPackData): string {

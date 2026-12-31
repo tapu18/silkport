@@ -1,0 +1,28 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "r": {
+        "#blue": 0,
+        "#red": 1,
+        "#empty_red": 1,
+        "#empty_green": 2,
+        "#add_hollow": 4,
+        "#add_gone": 5,
+        "#none": 3,
+        "#empty_blue": 1,
+        "#gone": 0,
+        "#add_green": 0,
+        "#green": 1
+      },
+      "ok": {
+        "#empty_red": 1,
+        "#empty_green": 1,
+        "#add_hollow": 1,
+        "#add_gone": 1,
+        "#empty_blue": 1,
+        "#add_green": 0
+      }
+    }
+  }
+}

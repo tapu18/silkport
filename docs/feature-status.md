@@ -41,7 +41,7 @@ Java 版のどの要素が統合版（BE）に移るかを、マップ作者・�
 | 容器の中身 | 一部対応 | Chunker に任せ、Chunker が落とす独自データ・名前・説明・`unbreakable`・ブロック ID だけの `can_break`・`can_place_on` を変換器が書き足す（シュルカーボックス・バンドルの中も）。`custom_model_data`・光沢の指定は条件で比べる値だけ残る。ブロックタグを含む `can_break` などと本のクリックは失われる（警告あり）。容器の鍵は ID・名前・`custom_data` の条件なら再現する。バニラのルートテーブルは BE の同名の表になり、まだ開けていない容器が指すデータパックの表は、ワールドを読み込んだ時にランタイムが中身を作る（飾り壺は、1 回だけ抽選する表を BE の表に書き出す）。書見台の開いたページは見開き単位で移る（再現できないものは警告あり） | — | [容器のアイテムの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/842-容器のアイテム.md)、[書き足すデータ](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/906-容器のアイテムの補完.md)、[書見台とルートテーブルの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/952-書見台のページとルートテーブル.md)、[保存済みの容器の実測](findings/04-Script-API/1132-saved-container-loot.md) |
 | 額縁・絵画 | 一部対応 | 中身・向き・絵柄・絵画のタグは移る。額縁の固定・タグ・名前は、ランタイムのエンティティが受け持つ。額縁の透明化と絵画の名前は失われる。額縁の中のアイテムは容器の中身と同じデータを書き足し、残りは失われる（いずれも警告あり） | — | [額縁と絵画](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/637-額縁と絵画.md)、[絵画のタグ](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/1299-保存済みの絵画のタグ.md) |
 | 保存スコア | 一部対応 | 目的・値・対応する評価基準を移す。体力など未対応の基準は増えなくなり、ハート表示は数値になる（いずれも警告あり）。再配置しないエンティティのスコアは移らない | 段階2 [#810] | [評価基準](findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md)、[保持者](findings/27-地形とコマンドのブロック状態の対応差-111/12-エンティティとプレイヤーのスコア保持者-331.md) |
-| 保存チーム | 一部対応 | 所属は移し、`team=` で選べる。色・味方への攻撃などの設定は失われる（警告あり） | 段階2 [#1976] | [実測](findings/05-コマンドの意味の違い/758-saved-team-members.md) |
+| 保存チーム | 一部対応 | 所属は移し、`team=` で選べ、`team` コマンドで変えられる。色・味方への攻撃などの設定は失われる（警告あり） | 段階2 [#179] | [実測](findings/05-コマンドの意味の違い/758-saved-team-members.md) |
 | 保存 storage | 対応済み | 数値の型を保って移す。BE が強制終了すると、直前の保存より前に戻ることがある | 段階2 [#392] | [storage の操作](findings/22-execute-の追加修飾句-134/11-storage-の各操作と文字列化-384.md)、[強制終了後の復元](findings/27-地形とコマンドのブロック状態の対応差-111/15-確定世代の強制終了-部分書き込み-容量-200.md) |
 | 保存エンティティ | 一部対応 | 位置・向き・タグ・名前・装備などを初回起動時に再配置する。表示エンティティに乗せた mob 1 体は乗せたまま移す。落下アイテムは中身・`Age`・`PickupDelay`・速度なども移す。ほかの乗っているエンティティ、カスタムディメンションの個体は移らない。大きさ（`scale`）は標準に戻り、落下アイテムのほかは速度（`Motion`）が 0 になる（いずれも警告あり） | 段階2 [#668] | [再配置の実測](findings/18-変換前に配置したエンティティの復元-89/01-変換前に配置したエンティティの復元-89.md)、[初期状態の台帳](entity-initial-state.md) |
 | 保存済み `forceload` | 一部対応 | 10 領域・合計 300 チャンクまで。超えた分は省く（警告あり）。コマンドブロック、保存エンティティのあるチャンクを優先する。データパックの `forceload remove` で解除でき、再起動後も外れたまま | — | [forceload の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/652-保存済み-forceload.md)、[選定の実測（#866）](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/866-保存済み-forceload-の選定.md) |
@@ -84,7 +84,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | --- | --- | --- | --- | --- |
 | コマンドブロックとチェーン | 一部対応 | BE コマンドで済まないチェーンは丸ごとランタイムへ移す。移したチェーンの成否を読む比較器は点灯しない場合がある（警告あり）。合流・ループするチェーンも Java と同じ回数だけ動く。ただし、ランタイムへ移す合流で、条件付きブロックが実行順の直前以外の成否を読む形は未対応 | 段階2 [#876] | [チェーンの起動](findings/27-地形とコマンドのブロック状態の対応差-111/10-変換したコマンドブロックのチェーン起動-321.md)、[ランタイム起動の照合](findings/34-コマンドブロックからランタイムを起動する仕掛けの照合-375/01-コマンドブロックからランタイムを起動する仕掛けの照合-375.md)、[設計 5.4](design/output-target.md#54-出力先の決定) |
 | `execute` | 一部対応 | 主な修飾句・条件・`store` は動く。`on target`・`on attacker` は `interaction` のクリックだけ。`summon` は `summon` と同じ種類を召喚できる。`positioned over` は動かない。`if data block` は容器の `Items` と飾り壺の `item` など、`store … block` は容器の `Items` と看板だけ | 段階2 [#683] | [修飾句](findings/22-execute-の追加修飾句-134/01-execute-の追加修飾句-134.md)、[条件](findings/35-execute-if-unless-の条件-377/01-execute-if-unless-の条件-377.md)、[ワールドの読み取り](findings/35-execute-if-unless-の条件-377/02-ランタイムのワールド読み取り-470.md)、[`on`](findings/39-execute-on-の関係参照-378/01-execute-on-の関係参照-378.md)、[クリック関係](findings/04-Script-API/1064-interaction-click-relations.md)、[`summon`](findings/05-コマンドの意味の違い/963-execute-summon.md) |
-| セレクタ | 一部対応 | `scores`・`tag`・`predicate`・`advancements`・範囲などを評価する。`nbt=` はプレイヤーの持ち物・手持ち・装備、落下アイテム、接地、marker の `data`、落下ブロックの種類、効果の `id` などを読み、名前・説明などのコンポーネントやプレイヤー以外の持ち物は読めない。`team=` は保存済みの所属で評価する（`team` コマンドによる変更は未対応） | 段階2 [#492]、[#1976] | [範囲](findings/05-コマンドの意味の違い/577-runtime-selector-volume.md)、[`nbt=`](findings/52-落下アイテムと接地の-NBT-セレクタ-482/01-落下アイテムと接地の-NBT-セレクタ-482.md)、[持ち物](findings/52-落下アイテムと接地の-NBT-セレクタ-482/893-player-item-selectors.md) |
+| セレクタ | 一部対応 | `scores`・`tag`・`predicate`・`advancements`・範囲などを評価する。`nbt=` はプレイヤーの持ち物・手持ち・装備、落下アイテム、接地、marker の `data`、落下ブロックの種類、効果の `id` などを読み、名前・説明などのコンポーネントやプレイヤー以外の持ち物は読めない。`team=` は保存済みの所属と `team` コマンドによる変更を評価する | 段階2 [#492] | [範囲](findings/05-コマンドの意味の違い/577-runtime-selector-volume.md)、[`nbt=`](findings/52-落下アイテムと接地の-NBT-セレクタ-482/01-落下アイテムと接地の-NBT-セレクタ-482.md)、[持ち物](findings/52-落下アイテムと接地の-NBT-セレクタ-482/893-player-item-selectors.md) |
 | `function`・`return` | 対応済み | `with entity` は仮想 NBT で読めるパス、`with block` は容器の `Items` だけ使える | 段階2 [#492] | [戻り値](findings/05-コマンドの意味の違い/468-function-no-return.md)、[版による違い](findings/05-コマンドの意味の違い/1666-function-result-versions.md)、[`with entity`](findings/33-マクロを使う仕掛けのランタイム照合-374/465-function-with-entity.md) |
 | `schedule` | 対応済み | 予約は再起動後も残る | — | [保存と再起動](findings/21-schedule-の保存-再起動-123/01-schedule-の保存-再起動-123.md) |
 | `scoreboard`・`trigger` | 一部対応 | 値の演算、主なイベントの評価基準、表示場所の設定は動く。`*` の一括指定は動くが、対象の並び順が Java と違う。`health` などの基準、数値書式は未対応。`trigger` の入力方法は「5. UI・演出・出力」を参照 | 段階2 [#810]、[#2024] | [評価基準](findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md)、[表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md)、[`*` の一括指定](findings/05-コマンドの意味の違い/1060-score-wildcard.md)、[コマンドブロックの `*`](findings/05-コマンドの意味の違い/1163-score-wildcard-chain.md) |
@@ -106,7 +106,8 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `enchant`・`msg`・`me` | 未対応 | 実行すると失敗する。BE に近い命令があり、書き換えで対応する予定 | 段階2 [#1943]、[#1944] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
 | `worldborder`・`stopwatch`・`dialog`・`waypoint`・`swing`・`defaultgamemode`・`locate`・`place`（`template` 以外） | 未対応 | 実行すると失敗する。同じ働きの命令が BE にないか、結果が大きく違うため、近似の候補だけを決めた | 段階2 [#1945]、[#1946]、[#1947] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
 | `tick`・`fillbiome`・`posteffect` | 未対応 | 実行すると失敗する。BE に手段がないため、対応する予定はない | — | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
-| `team`・`ride`・`teammsg` など | 未対応 | 実行すると失敗する | 段階2 [#179] | [台帳](compatibility-ledger.md) |
+| `team` | 一部対応 | `add`・`remove`・`empty`・`join`・`leave` の成否・結果値・保存は Java と同じ。表示名は使わない。`modify`（色、味方への攻撃など）と `list` は失敗する | 段階2 [#179] | [成否・結果値・保存](findings/05-コマンドの意味の違い/1976-team-membership.md) |
+| `ride`・`teammsg` など | 未対応 | 実行すると失敗する | 段階2 [#179] | [台帳](compatibility-ledger.md) |
 | サーバー管理用のコマンド（`ban`・`op` など） | 未対応 | 実行すると失敗する | 段階2 [#389] | [#389] |
 | 実行量の上限 | 一部対応 | 1 tick の処理が 4,000 ms（`load` は 5,000 ms）か、1 回の実行で分岐 10,000 を超えると止まる。大量のエンティティを毎 tick 回すマップは遅くなり、上限を超えると止まる | 段階2 [#1008] | [上限の実測](findings/08-性能/1242-branch-budget.md) |
 
@@ -190,7 +191,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#1945]: https://github.com/tapu18/silkport/issues/1945
 [#1946]: https://github.com/tapu18/silkport/issues/1946
 [#1947]: https://github.com/tapu18/silkport/issues/1947
-[#1976]: https://github.com/tapu18/silkport/issues/1976
 [#2024]: https://github.com/tapu18/silkport/issues/2024
 [#2034]: https://github.com/tapu18/silkport/issues/2034
 [#2063]: https://github.com/tapu18/silkport/issues/2063

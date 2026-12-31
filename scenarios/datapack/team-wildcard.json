@@ -1,0 +1,63 @@
+{
+  "description": "team join *・team leave * の対象がスコアを持つ保持者すべてであることと、すでに属する・属さない対象の結果値を Java と比べる（#1976）",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add ok dummy",
+    "team add red",
+    "team add blue",
+    "team add hollow",
+    "team modify red color red",
+    "summon armor_stand 20.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"a\",\"in\"]}",
+    "summon armor_stand 22.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"b\",\"in\"]}",
+    "summon armor_stand 24.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"c\"]}",
+    "summon marker 26.5 -60 8.5 {Tags:[\"s\",\"m\",\"in\"]}",
+    "summon pig 28.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"pig\"]}",
+    "team join red @e[tag=in]",
+    "team join blue #fake"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:team/star": [
+        "scoreboard players reset * r",
+        "scoreboard players reset * ok",
+        "scoreboard players set #one r 1",
+        "scoreboard players set #two r 2",
+        "scoreboard players set @e[tag=a] ok 3",
+        "execute store result score #one ok run team join blue *",
+        "execute store result score #two ok run team empty blue",
+        "execute store result score #star_blue r if entity @e[tag=s,team=blue]",
+        "team join blue #three",
+        "execute store result score #three ok run team leave *",
+        "scoreboard players set #leave_unknown r -99",
+        "scoreboard players set #leave_unknown ok -99",
+        "execute store result score #leave_unknown r store success score #leave_unknown ok run team leave #never",
+        "scoreboard players set #leave_again r -99",
+        "scoreboard players set #leave_again ok -99",
+        "execute store result score #leave_again r store success score #leave_again ok run team leave @e[tag=c]",
+        "scoreboard players set #join_again r -99",
+        "scoreboard players set #join_again ok -99",
+        "execute store result score #join_again r store success score #join_again ok run team join red @e[tag=in]",
+        "scoreboard players set #leave_some r -99",
+        "scoreboard players set #leave_some ok -99",
+        "execute store result score #leave_some r store success score #leave_some ok run team leave @e[tag=s]",
+        "scoreboard players reset @e[tag=a]"
+      ]
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "function m2:team/star"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r",
+      "ok"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r",
+    "scores.ok"
+  ]
+}
