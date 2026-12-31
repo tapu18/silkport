@@ -1,6 +1,6 @@
 // Entities and block entity data of a structure template, for LOAD structure blocks (#1067).
 import {
-  child, componentStackSpec, displayModel, paintingSize, containerId, frameAngles, frameLooks, isItemLoss, lecternBlockEntity, legacyDisplayItem, legacyDisplayModelData, literalItemsRejection, nbt, nbtItemBlocks, prepareDisplay, serializeStorage, textFormatFor,
+  child, componentStackSpec, displayModel, filledMap, paintingSize, containerId, frameAngles, frameLooks, isItemLoss, lecternBlockEntity, legacyDisplayItem, legacyDisplayModelData, literalItemsRejection, nbt, nbtItemBlocks, prepareDisplay, serializeStorage, textFormatFor,
   type ItemMapping, type ItemModels, type Losses, type MappingLookup, type NbtCompound, type NbtTag, type PaintingFacing, type StackSpec, type StructureSpec, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplatePainting,
 } from "@je2be/core";
 import { savedLock, type LockVersions } from "./container-locks.ts";
@@ -58,7 +58,7 @@ const airs = new Set(["minecraft:air", "minecraft:cave_air", "minecraft:void_air
 /** The frame block of a template. Bedrock saves `ItemRotation` in degrees and turns it the other way when it mirrors. */
 export function frameBlock({pos, glow, facing, rotation, dropChance, item}: TemplateFrame, mirrored: boolean): StructureSpec["blocks"][number] {
   return {
-    pos, name: glow ? "minecraft:glow_frame" : "minecraft:frame", states: {facing_direction: facing, item_frame_map_bit: false, item_frame_photo_bit: false},
+    pos, name: glow ? "minecraft:glow_frame" : "minecraft:frame", states: {facing_direction: facing, item_frame_map_bit: child(item, "Name")?.value === filledMap, item_frame_photo_bit: false},
     blockEntity: nbt.compound({
       id: nbt.string(glow ? "GlowItemFrame" : "ItemFrame"), ItemDropChance: nbt.float(dropChance),
       ...(item && {Item: item, ItemRotation: nbt.float((mirrored ? -rotation : rotation) * 45)}),

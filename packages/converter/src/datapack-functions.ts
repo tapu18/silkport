@@ -8,6 +8,7 @@ import { approximationReason, blockStateLost, lineRejectionReasons, macroRejecti
 import { effectOnly, macroEffectOnly, type EffectOnly } from "./effect-only.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import { readFunctionLines, type FunctionLine } from "./mcfunction-lines.ts";
+import { frameMapWarnings } from "./frame-maps.ts";
 import type { ConvertedRecipes } from "./recipes.ts";
 
 /** A function while its lines compile. Its side results count only if Java loads it. */
@@ -183,6 +184,7 @@ function compileLine(reader: PackReader, draft: FunctionDraft, line: FunctionLin
     diagnoseSummons(reader, ir, site);
     for (const error of equipmentReadWarnings(ir)) diagnostics.push({...site, reason: "entity equipment target unchecked", error});
     diagnoseWrites(ir, site, diagnostics);
+    for (const error of nativeContext?.savedMaps ? frameMapWarnings(ir, nativeContext.savedMaps) : []) diagnostics.push({...site, reason: approximationReason("item", error), error});
     for (const error of selectorNameWarnings(ir)) diagnostics.push({...site, reason: "selector name unchecked", error});
     for (const error of boatSelectorWarnings(ir)) diagnostics.push({...site, reason: "selector boat unchecked", error});
     for (const error of frameSelectorWarnings(ir)) diagnostics.push({...site, reason: "selector frame unchecked", error});

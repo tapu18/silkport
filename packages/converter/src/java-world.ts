@@ -296,6 +296,13 @@ export class JavaWorld {
     return result;
   }
 
+  /** 地図データのある地図の番号（#1849）。26.x は data/minecraft/maps/<番号>.dat、それより前は data/map_<番号>.dat */
+  savedMaps(): Set<number> {
+    const numbers = (folder: string, name: RegExp) => existsSync(folder) ? readdirSync(folder).flatMap(file => name.exec(file)?.[1] ?? []) : [];
+    const data = join(this.dir, "data");
+    return new Set([...numbers(data, /^map_(\d+)\.dat$/), ...numbers(join(data, "minecraft", "maps"), /^(\d+)\.dat$/)].map(Number));
+  }
+
   /** command storage（`名前空間:パス` → 値）。26.x は data/<ns>/command_storage.dat、それより前は data/command_storage_<ns>.dat */
   storage(onError?: (file: string, error: unknown) => void): Map<string, NbtTag> {
     const out = new Map<string, NbtTag>();

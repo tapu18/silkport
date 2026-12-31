@@ -263,6 +263,11 @@ class Reader {
     const {data, book, components, problems} = legacyParts(readsLenientText(this.version) ? upgrade1_20_3ItemTag(effects) : effects, id !== undefined && isPotion(id) ? id : undefined), functions: LootFunction[] = [];
     for (const problem of problems) this.problems.add(problem);
     if (data) functions.push({kind: "data", tag: serializeStorage(data)});
+    if (data && id !== undefined) {
+      // Only for the warning about a map.
+      const spec = this.stack(id, [{key: customData, removed: false, value: data}]);
+      if (typeof spec !== "string") for (const warning of spec.warnings) this.warnings.add(warning);
+    }
     if (book && this.accept(id, [[bookContent, bookWith(book)]])) functions.push({kind: "data", component: bookContent, tag: serializeStorage(book)});
     const set = this.accept(id, components);
     return set ? [...functions, set] : functions;

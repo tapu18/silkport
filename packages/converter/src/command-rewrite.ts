@@ -425,6 +425,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   blockTags?: BlockTags;
   placeTemplate?: RewriteContext["placeTemplate"];
   recipes?: RecipeTable;
+  savedMaps?: ReadonlySet<number>;
   functionSites?: FunctionSites;
   omittedFunctions?: ReadonlySet<string>;
   /** The entities of the world and its structures, with their tags. */
@@ -437,6 +438,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   const ctx = grammar?.ctx;
   if (ctx && runtime?.placeTemplate) ctx.placeTemplate = runtime.placeTemplate;
   if (ctx && runtime?.recipes) ctx.recipes = runtime.recipes;
+  if (ctx && runtime?.savedMaps) ctx.savedMaps = runtime.savedMaps;
   if (ctx && runtime?.blockTags) ctx.blockTags = runtime.blockTags;
   const unavailable: RewriteResult = {
     status: "unsupported",

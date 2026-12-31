@@ -7,6 +7,7 @@ import { equalNbt } from "../../runtime/nbt-mutation.ts";
 import { bannerData, bannerPatterns, bannerTooltip, patternsKey, tooltipKey } from "./banner.ts";
 import { BOOK_PAGES, TITLE_BYTES, cutTitle, splitPage } from "./book.ts";
 import { bedrockEnchantments } from "./enchantments.ts";
+import { filledMap, mapIdKey, mapNumber } from "./map.ts";
 import { isPotion, potionContentsKey, readPotion } from "./potion.ts";
 import { NAME_BYTES, cutName, parseText, styledText } from "./name.ts";
 
@@ -46,7 +47,7 @@ const effectPrefix = "アイテムの効果: ";
 /** Whether a warning of `stackSpec` is about what the item does, not how it looks. */
 export const losesItemEffect = (warning: string): boolean => warning.startsWith(effectPrefix);
 /** What Bedrock does not reproduce of one stack. */
-export interface Losses {looks: string[]; effects: string[]; /** A frame shows the stack from a structure, which also has the patterns of a banner (#1468). */ framed?: boolean}
+export interface Losses {looks: string[]; effects: string[]; /** A frame shows the stack from a structure, which also has the patterns of a banner (#1468) and the number of a map (#1849). */ framed?: boolean}
 const looksPrefix = "アイテムの見た目: ";
 /** Whether a warning is one of `lossWarnings`. */
 export const isItemLoss = (warning: string): boolean => warning.startsWith(looksPrefix) || losesItemEffect(warning);
@@ -199,6 +200,11 @@ export function prepareItemBlocks(ir: CommandIR, mappings: Pick<MappingLookup, "
 }
 
 const unseen = "の見た目は変わらず、条件で比べる値だけ残る";
+/** Only a structure can give a stack the number of its map (#1849). */
+const mapLoss = `${mapIdKey} の地図の絵は、コマンドで額縁に入れた地図だけに出る。ほかでは番号も絵もない地図に変わる`;
+function noteMap({id, compared, customData}: StackSpec, losses: Losses): void {
+  if (!losses.framed && mapNumber(id, compared, customData) !== undefined) losses.looks.push(mapLoss);
+}
 /** Fills `spec` from one component. False when this value cannot be represented. */
 function applyComponent(spec: StackSpec, {key, value, bedrockBlocks}: ItemComponent & {value: NbtTag}, json: boolean, losses: Losses): boolean {
   const look = (note: string) => { losses.looks.push(`${key} ${note}`); };
@@ -268,6 +274,10 @@ function applyComponent(spec: StackSpec, {key, value, bedrockBlocks}: ItemCompon
       compare(value);
       look(unseen);
       return true;
+    case mapIdKey:
+      if (spec.id !== filledMap || typeof value.value !== "number" || !Number.isInteger(value.value)) return false;
+      compare(nbt.int(value.value));
+      return true;
     case "minecraft:written_book_content": {
       const read = spec.id === "minecraft:written_book" ? bookSpec(value, json) : undefined;
       if (!read) return false;
@@ -315,6 +325,7 @@ export function stackSpec(item: Item, amount: number, json: boolean): {stack: St
     seen.add(key);
     if (!applyComponent(stack, {...component, value}, json, losses)) return `アイテムのコンポーネント ${key} をこの値で再現できない`;
   }
+  noteMap(stack, losses);
   return {stack, warnings: lossWarnings(losses)};
 }
 
@@ -337,6 +348,7 @@ export function componentStackSpec(id: string, components: NbtCompound, json: bo
       return `アイテムのコンポーネント ${key} をこの値で再現できない`;
     }
   }
+  noteMap(stack, losses);
   return stack;
 }
 
