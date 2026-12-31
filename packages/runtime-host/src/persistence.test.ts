@@ -43,6 +43,25 @@ describe("committed runtime state", () => {
     commitState(fake, state);
     expect([...restoreState(fake)!.bossbars.bars]).toEqual([["m2:b", expect.objectContaining({value: 3, max: 100, visible: true})]]);
   });
+  it("restores infinite values, and one that cannot be saved does not stop the rest (#1951)", () => {
+    const fake = new Fake(), state = sample(), warned: string[] = [];
+    const commit = () => commitState(fake, state, undefined, message => warned.push(message));
+    const infinite: NbtTag = {type: "compound", value: new Map([["f", {type: "float", value: Infinity}], ["d", {type: "double", value: -Infinity}]])};
+    state.storage.values.set("test:inf", infinite);
+    commit();
+    expect([restoreState(fake), warned]).toEqual([state, []]);
+
+    state.storage.values.set("test:odd", {type: "compound", value: new Map<string, NbtTag>([["bad", {type: "int", value: NaN}], ["near", {type: "int", value: 7}]])});
+    state.scores.set("alice", "points", 5);
+    commit();
+    const restored = restoreState(fake)!;
+    expect(restored.scores.get("alice", "points")).toBe(5);
+    expect(restored.storage.values.get("test:odd")).toEqual({type: "compound", value: new Map([["near", {type: "int", value: 7}]])});
+    expect(restored.storage.values.get("test:inf")).toEqual(infinite);
+    expect(warned).toEqual([expect.stringContaining("storage:test:odd bad: ")]);
+    commit();
+    expect(warned).toHaveLength(1);
+  });
   it("ignores an uncommitted partial generation", () => {
     const fake = new Fake(), state = sample(); commitState(fake, state);
     state.scores.set("alice", "points", 5); fake.fail = true;

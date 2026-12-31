@@ -9,7 +9,7 @@ import { LecternStructures } from "./lectern-structures.ts";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, locksByName, lowInteractionEyes, minedBlockTable, movingBlockStates, oldEyeHeights, potionRules, signRules, singleBoatType, RuntimeState, serializeStorage, windBurstRules, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
+import { bundlesListOne, isSupportedCriterion, itemListsBecomeArrays, loadDatapacks, locksByName, lowInteractionEyes, minedBlockTable, movingBlockStates, oldEyeHeights, potionRules, signRules, singleBoatType, RuntimeState, serializeStorage, storablePart, windBurstRules, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
 import { stopMobEvents, writePendingTicks, type PendingTick } from "./bedrock-db.ts";
@@ -210,7 +210,8 @@ export function collectInitialStorage(source: JavaWorld) {
   for (const [id, value] of [...storage].sort(([a], [b]) => a.localeCompare(b))) {
     try {
       if (value.type !== "compound") throw new Error("storage value is not a compound");
-      const encoded = serializeStorage(value);
+      const saved = storablePart(value, path => storageErrors.push({ source: id, reason: `${path}: 保存できない値のため、この値だけを落としました` }));
+      const encoded = serializeStorage(saved);
       const chunks: string[] = [];
       let current = "", bytes = 0;
       for (const character of encoded) {

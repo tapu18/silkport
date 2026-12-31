@@ -1,0 +1,84 @@
+{
+  "description": "#1951 storage と entity の data にある無限大の float・double が、変換と再起動の後も同じ値で読め、同じ ID のほかの値とスコアも残るか",
+  "setup": [
+    "scoreboard objectives add probe dummy",
+    "scoreboard players set #two probe 2",
+    "scoreboard players set #minus probe -2",
+    "data merge storage probe:saved {near:7,list:[1.0f],zero:-0.0d}",
+    "execute store result storage probe:saved f_inf float 1000000000000000000000000000000000000000 run scoreboard players get #two probe",
+    "execute store result storage probe:saved f_neg_inf float 1000000000000000000000000000000000000000 run scoreboard players get #minus probe",
+    "execute store result storage probe:saved d_inf double 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 run scoreboard players get #two probe",
+    "execute store result storage probe:saved d_neg_inf double 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 run scoreboard players get #minus probe",
+    "data modify storage probe:saved list append from storage probe:saved f_inf"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:make": [
+        "scoreboard players set #kept probe 41",
+        "execute store result storage probe:made f_inf float 1000000000000000000000000000000000000000 run scoreboard players get #two probe",
+        "execute store result storage probe:made f_neg_inf float 1000000000000000000000000000000000000000 run scoreboard players get #minus probe",
+        "execute store result storage probe:made d_inf double 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 run scoreboard players get #two probe",
+        "execute store result storage probe:made d_neg_inf double 100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 run scoreboard players get #minus probe",
+        "data modify storage probe:made near set value 8",
+        "data modify storage probe:other near set value 9",
+        "summon minecraft:marker 8.5 -59 8.5 {Tags:[\"inf_data\"],data:{near:10}}",
+        "data modify storage probe:wrap box set from storage probe:made",
+        "data modify entity @e[type=minecraft:marker,tag=inf_data,limit=1] data.box set from storage probe:wrap box"
+      ],
+      "probe:later": [
+        "scoreboard players add #kept probe 1",
+        "data modify storage probe:other later set value 1"
+      ],
+      "probe:read": [
+        "execute store success storage probe:out saved.ok.f_inf int 1 run data modify storage probe:out saved.text.f_inf set string storage probe:saved f_inf",
+        "execute store success storage probe:out saved.ok.f_neg_inf int 1 run data modify storage probe:out saved.text.f_neg_inf set string storage probe:saved f_neg_inf",
+        "execute store success storage probe:out saved.ok.d_inf int 1 run data modify storage probe:out saved.text.d_inf set string storage probe:saved d_inf",
+        "execute store success storage probe:out saved.ok.d_neg_inf int 1 run data modify storage probe:out saved.text.d_neg_inf set string storage probe:saved d_neg_inf",
+        "execute store success storage probe:out made.ok.f_inf int 1 run data modify storage probe:out made.text.f_inf set string storage probe:made f_inf",
+        "execute store success storage probe:out made.ok.f_neg_inf int 1 run data modify storage probe:out made.text.f_neg_inf set string storage probe:made f_neg_inf",
+        "execute store success storage probe:out made.ok.d_inf int 1 run data modify storage probe:out made.text.d_inf set string storage probe:made d_inf",
+        "execute store success storage probe:out made.ok.d_neg_inf int 1 run data modify storage probe:out made.text.d_neg_inf set string storage probe:made d_neg_inf",
+        "execute store success storage probe:out entity.ok.f_inf int 1 run data modify storage probe:out entity.text.f_inf set string entity @e[type=minecraft:marker,tag=inf_data,limit=1] data.box.f_inf",
+        "execute store success storage probe:out entity.ok.f_neg_inf int 1 run data modify storage probe:out entity.text.f_neg_inf set string entity @e[type=minecraft:marker,tag=inf_data,limit=1] data.box.f_neg_inf",
+        "execute store success storage probe:out entity.ok.d_inf int 1 run data modify storage probe:out entity.text.d_inf set string entity @e[type=minecraft:marker,tag=inf_data,limit=1] data.box.d_inf",
+        "execute store success storage probe:out entity.ok.d_neg_inf int 1 run data modify storage probe:out entity.text.d_neg_inf set string entity @e[type=minecraft:marker,tag=inf_data,limit=1] data.box.d_neg_inf",
+        "data modify storage probe:out saved.item set string storage probe:saved list[1]",
+        "data modify storage probe:out saved.near set from storage probe:saved near",
+        "data modify storage probe:out made.near set from storage probe:made near",
+        "data modify storage probe:out entity.near set from entity @e[type=minecraft:marker,tag=inf_data,limit=1] data.near",
+        "data modify storage probe:out other set from storage probe:other",
+        "execute store result score #same probe run data modify storage probe:made f_inf set from storage probe:saved f_inf",
+        "execute store result score #get probe run data get storage probe:made d_neg_inf 1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function probe:make"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:later"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "restart": true
+    },
+    {
+      "run": "function probe:read"
+    }
+  ],
+  "observe": {
+    "storage": [
+      "probe:out"
+    ],
+    "scores": [
+      "probe"
+    ]
+  },
+  "bedrockRuntime": "actions"
+}

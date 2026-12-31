@@ -1,0 +1,68 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "probe": {
+        "#two": 2,
+        "#minus": -2,
+        "#get": -2147483648,
+        "#kept": 42,
+        "#same": 0
+      }
+    },
+    "storage": {
+      "probe:out": {
+        "other": {
+          "later": 1,
+          "near": 9
+        },
+        "saved": {
+          "item": "Infinityf",
+          "text": {
+            "f_inf": "Infinityf",
+            "f_neg_inf": "-Infinityf",
+            "d_inf": "Infinityd",
+            "d_neg_inf": "-Infinityd"
+          },
+          "near": 7,
+          "ok": {
+            "f_inf": 1,
+            "f_neg_inf": 1,
+            "d_inf": 1,
+            "d_neg_inf": 1
+          }
+        },
+        "made": {
+          "text": {
+            "f_inf": "Infinityf",
+            "f_neg_inf": "-Infinityf",
+            "d_inf": "Infinityd",
+            "d_neg_inf": "-Infinityd"
+          },
+          "near": 8,
+          "ok": {
+            "f_inf": 1,
+            "f_neg_inf": 1,
+            "d_inf": 1,
+            "d_neg_inf": 1
+          }
+        },
+        "entity": {
+          "text": {
+            "f_inf": "Infinityf",
+            "f_neg_inf": "-Infinityf",
+            "d_inf": "Infinityd",
+            "d_neg_inf": "-Infinityd"
+          },
+          "near": 10,
+          "ok": {
+            "f_inf": 1,
+            "f_neg_inf": 1,
+            "d_inf": 1,
+            "d_neg_inf": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -31,12 +31,16 @@ export function terminalIR(ir: CommandIR): CommandIR {
   return terminal;
 }
 
+/** Numbers that JSON has no literal for. Infinity and NaN are in the storage payload since #1951. */
+const namedNumbers: ReadonlyMap<unknown, number> = new Map([["-0", -0], ["Infinity", Infinity], ["-Infinity", -Infinity], ["NaN", NaN]]);
+const numberName = (v: number): string | undefined => Object.is(v, -0) ? "-0" : Number.isFinite(v) ? undefined : String(v);
+
 type Wire = null | boolean | number | string | Wire[];
 function encode(v: unknown): Wire {
   if (v === null || typeof v === "boolean" || typeof v === "string") return v;
   if (typeof v === "number") {
-    if (!Number.isFinite(v)) throw new Error("non-finite number");
-    return Object.is(v, -0) ? ["number", "-0"] : v;
+    const name = numberName(v);
+    return name === undefined ? v : ["number", name];
   }
   if (typeof v === "bigint") { long(v.toString()); return ["bigint", v.toString()]; }
   if (Array.isArray(v)) return ["array", ...v.map(encode)];
@@ -64,7 +68,7 @@ function decode(v: unknown): unknown {
   if (!Array.isArray(v) || typeof v[0] !== "string") return fail();
   const [tag, ...values] = v;
   switch (tag) {
-    case "number": if (values.length === 1 && values[0] === "-0") return -0; return fail();
+    case "number": if (values.length === 1) return namedNumbers.get(values[0]) ?? fail(); return fail();
     case "bigint": if (values.length === 1) return long(values[0]); return fail();
     case "array": return values.map(decode);
     case "int8": if (values.every(x => integer(x, -128, 127))) return Int8Array.from(values); return fail();
@@ -99,9 +103,10 @@ const obj = (required: Record<string, Check>, optional: Record<string, Check> = 
 };
 const record = (c: Check): Check => v => !!v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype && Object.values(v).every(c);
 const tagNames = ["byte", "short", "int", "long", "float", "double", "byteArray", "string", "list", "compound", "intArray", "longArray"];
-const nbtNumber = (type: string) => obj({ type: lit(type), value: num });
+const nbtNumber = (type: string, value: Check) => obj({ type: lit(type), value });
 const nbtShapes: ReadonlyMap<unknown, Check> = new Map<unknown, Check>([
-  ...["byte", "short", "int", "float", "double"].map((type): [string, Check] => [type, nbtNumber(type)]),
+  ...["byte", "short", "int"].map((type): [string, Check] => [type, nbtNumber(type, num)]),
+  ...["float", "double"].map((type): [string, Check] => [type, nbtNumber(type, x => typeof x === "number")]),
   ["long", obj({ type: lit("long"), value: x => typeof x === "bigint" })],
   ["string", obj({ type: lit("string"), value: str })],
   ["byteArray", obj({ type: lit("byteArray"), value: x => x instanceof Int8Array })],
@@ -218,8 +223,10 @@ function tagText(tag: NbtTag): string {
   switch (tag.type) {
     case "byte": case "short": case "int": case "float": case "double": {
       const {value} = tag;
-      if (typeof value !== "number" || !Number.isFinite(value)) throw irregular;
-      return '["object",["type","' + tag.type + '"],["value",' + (Object.is(value, -0) ? '["number","-0"]' : value) + "]]";
+      if (typeof value !== "number") throw irregular;
+      const name = numberName(value);
+      if (name !== undefined && name !== "-0" && tag.type !== "float" && tag.type !== "double") throw irregular;
+      return '["object",["type","' + tag.type + '"],["value",' + (name === undefined ? value : '["number","' + name + '"]') + "]]";
     }
     case "string":
       if (typeof tag.value !== "string") throw irregular;
@@ -266,6 +273,36 @@ export function serializeStorage(value: NbtCompound): string {
   // The steps decide the text or the error for the rest, such as keys in another order.
   if (!nbt(value)) throw new Error("invalid storage");
   return JSON.stringify(storageSteps.encode(value));
+}
+/** Whether `serializeStorage` takes this value, looking only at the values inside a list or compound that is itself sound. */
+const isStorable = (tag: NbtTag): boolean => { try { tagText(tag); return true; } catch { return nbt(tag) && !holdsWideLong(tag); } };
+const holdsWideLong = (tag: NbtTag): boolean => tag.type === "long" ? BigInt.asIntN(64, tag.value) !== tag.value
+  : tag.type === "list" ? tag.value.some(holdsWideLong) : tag.type === "compound" && [...tag.value.values()].some(holdsWideLong);
+/**
+ * The value without the parts that `serializeStorage` refuses, so that one of them does not keep the rest from being
+ * saved (#1951). `dropped` hears of the path of each part. The value itself when nothing is wrong; it is never changed.
+ */
+export function storablePart(value: NbtCompound, dropped: (path: string) => void): NbtCompound {
+  if (isStorable(value)) return value;
+  const part = (tag: NbtTag, path: string): NbtTag | undefined => {
+    if (tag?.type === "compound" && tag.value instanceof Map) {
+      const kept = new Map<string, NbtTag>();
+      for (const [key, child] of tag.value) {
+        if (typeof key !== "string") { dropped(path); continue; }
+        const at = path + (path && ".") + (/^[\w-]+$/.test(key) ? key : JSON.stringify(key)), value = part(child, at);
+        if (value) kept.set(key, value);
+      }
+      return {type: "compound", value: kept};
+    }
+    if (tag?.type === "list" && Array.isArray(tag.value) && elementTypes.has(tag.elementType)) {
+      const kept = tag.value.flatMap((child, i) => part(child, `${path}[${i}]`) ?? []);
+      return {type: "list", elementType: tag.elementType, value: kept};
+    }
+    if (isStorable(tag)) return tag;
+    dropped(path);
+    return undefined;
+  };
+  return part(value, "") as NbtCompound;
 }
 export function deserializeStorage(json: string): NbtCompound {
   const envelope: unknown = JSON.parse(json);
