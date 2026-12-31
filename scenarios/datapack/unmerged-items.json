@@ -1,0 +1,176 @@
+{
+  "description": "PickupDelay 32767 か Age -32768 の落下アイテムが、同じ位置の同じアイテムとまとまらないこと、読み取り・複製・ホッパーに影響がないことを Java と照合する（#2022）",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add t dummy",
+    "scoreboard objectives add p dummy",
+    "fill 0 -60 0 63 -60 40 stone",
+    "setblock 4 -59 24 hopper",
+    "setblock 12 -59 24 hopper",
+    "setblock 12 -59 28 chest"
+  ],
+  "datapack": {
+    "functions": {
+      "t:start": [
+        "summon item 4.5 -59 4.5 {Tags:[\"delay\",\"d1\"],PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 4.5 -59 4.5 {Tags:[\"delay\",\"d2\"],PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 4.5 -59 4.5 {Tags:[\"delay\",\"d3\"],PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 12.5 -59 4.5 {Tags:[\"age\",\"a1\"],Age:-32768s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 12.5 -59 4.5 {Tags:[\"age\",\"a2\"],Age:-32768s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 20.5 -59 4.5 {Tags:[\"one\",\"o1\"],PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 20.5 -59 4.5 {Tags:[\"one\",\"o2\"],Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 28.5 -59 4.5 {Tags:[\"plain\"],Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 28.5 -59 4.5 {Tags:[\"plain\"],Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 36.5 -59 4.5 {Tags:[\"late\",\"l1\"],Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 36.5 -59 4.5 {Tags:[\"late\",\"l2\"],Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 44.5 -59 4.5 {Tags:[\"aged\",\"g1\"],Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 44.5 -59 4.5 {Tags:[\"aged\",\"g2\"],Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 52.5 -59 4.5 {Tags:[\"data\",\"n1\"],PickupDelay:32767s,Item:{id:\"minecraft:stick\",count:2,components:{\"minecraft:custom_data\":{k:1}}}}",
+        "summon item 52.5 -59 4.5 {Tags:[\"data\",\"n2\"],PickupDelay:32767s,Item:{id:\"minecraft:stick\",count:2,components:{\"minecraft:custom_data\":{k:1}}}}",
+        "summon item 4.5 -59 12.5 {Tags:[\"copy\",\"c1\"],Item:{id:\"minecraft:stick\",count:1}}",
+        "summon item 4.5 -59 12.5 {Tags:[\"copy\",\"c2\"],Item:{id:\"minecraft:stick\",count:1}}",
+        "summon item 12.5 -59 12.5 {Tags:[\"swap\",\"s1\"],PickupDelay:32767s,Item:{id:\"minecraft:clock\",count:1}}",
+        "summon item 12.5 -59 12.5 {Tags:[\"swap\",\"s2\"],PickupDelay:32767s,Item:{id:\"minecraft:clock\",count:1}}",
+        "scoreboard players set @e[tag=d1] p 1",
+        "scoreboard players set @e[tag=d2] p 2",
+        "scoreboard players set @e[tag=l1] p 3",
+        "scoreboard players set @e[tag=l2] p 4"
+      ],
+      "t:write": [
+        "execute as @e[tag=late] run data merge entity @s {PickupDelay:32767}",
+        "execute as @e[tag=aged] run data modify entity @s Age set value -32768s",
+        "data modify entity @e[tag=c1,limit=1] Item set from entity @e[tag=d1,limit=1] Item",
+        "data modify entity @e[tag=c2,limit=1] Item set from entity @e[tag=d2,limit=1] Item",
+        "execute as @e[tag=swap] run data modify entity @s Item.id set value \"minecraft:stick\"",
+        "item replace block 12 -59 28 container.0 from entity @e[tag=d1,limit=1] contents",
+        "item replace block 12 -59 28 container.1 from entity @e[tag=d2,limit=1] contents"
+      ],
+      "t:first": [
+        "execute store result score #a.delay t if entity @e[type=item,tag=delay]",
+        "execute store result score #a.age t if entity @e[type=item,tag=age]",
+        "execute store result score #a.one t if entity @e[type=item,tag=one]",
+        "execute store result score #a.plain t if entity @e[type=item,tag=plain]",
+        "execute store result score #a.late t if entity @e[type=item,tag=late]",
+        "execute store result score #a.aged t if entity @e[type=item,tag=aged]",
+        "execute store result score #a.data t if entity @e[type=item,tag=data]",
+        "execute store result score #a.copy t if entity @e[type=item,tag=copy]",
+        "execute store result score #a.swap t if entity @e[type=item,tag=swap]",
+        "data modify storage t:o a.d1 set from entity @e[tag=d1,limit=1] Item",
+        "data modify storage t:o a.d2 set from entity @e[tag=d2,limit=1] Item",
+        "data modify storage t:o a.a1 set from entity @e[tag=a1,limit=1] Item",
+        "data modify storage t:o a.l1 set from entity @e[tag=l1,limit=1] Item",
+        "data modify storage t:o a.l2 set from entity @e[tag=l2,limit=1] Item",
+        "data modify storage t:o a.g1 set from entity @e[tag=g1,limit=1] Item",
+        "data modify storage t:o a.n1 set from entity @e[tag=n1,limit=1] Item",
+        "data modify storage t:o a.n2 set from entity @e[tag=n2,limit=1] Item",
+        "data modify storage t:o a.s1 set from entity @e[tag=s1,limit=1] Item",
+        "execute store result score #a.d1.delay t run data get entity @e[tag=d1,limit=1] PickupDelay",
+        "execute store result score #a.l1.delay t run data get entity @e[tag=l1,limit=1] PickupDelay",
+        "execute store result score #a.l2.delay t run data get entity @e[tag=l2,limit=1] PickupDelay",
+        "execute store result score #a.s1.delay t run data get entity @e[tag=s1,limit=1] PickupDelay",
+        "execute store result score #a.a1.age t run data get entity @e[tag=a1,limit=1] Age",
+        "execute store result score #a.g1.age t run data get entity @e[tag=g1,limit=1] Age",
+        "execute store result score #a.d1.p t run scoreboard players get @e[tag=d1,limit=1] p",
+        "execute store result score #a.d2.p t run scoreboard players get @e[tag=d2,limit=1] p",
+        "execute store result score #a.l1.p t run scoreboard players get @e[tag=l1,limit=1] p",
+        "execute store result score #a.l2.p t run scoreboard players get @e[tag=l2,limit=1] p",
+        "execute store result score #a.nbt t if entity @e[type=item,tag=delay,nbt={Item:{id:\"minecraft:apple\",count:1},PickupDelay:32767s}]",
+        "execute store result score #a.items t if items entity @e[type=item,tag=data] contents stick[custom_data~{k:1}]",
+        "data modify storage t:o a.copied set from entity @e[tag=copy,limit=1] Item"
+      ],
+      "t:hop": [
+        "summon item 4.5 -58 24.5 {Tags:[\"h\"],PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 4.5 -58 24.5 {Tags:[\"h\"],PickupDelay:32767s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 12.5 -58 24.5 {Tags:[\"h\"],Age:-32768s,Item:{id:\"minecraft:apple\",count:1}}",
+        "summon item 12.5 -58 24.5 {Tags:[\"h\"],Age:-32768s,Item:{id:\"minecraft:apple\",count:1}}"
+      ],
+      "t:hopped": [
+        "execute store result score #h.left t if entity @e[type=item,tag=h]",
+        "data modify storage t:o h.delay set from block 4 -59 24 Items",
+        "data modify storage t:o h.age set from block 12 -59 24 Items",
+        "data modify storage t:o h.chest set from block 12 -59 28 Items"
+      ],
+      "t:again": [
+        "execute store result score #b.delay t if entity @e[type=item,tag=delay]",
+        "execute store result score #b.age t if entity @e[type=item,tag=age]",
+        "execute store result score #b.one t if entity @e[type=item,tag=one]",
+        "execute store result score #b.plain t if entity @e[type=item,tag=plain]",
+        "execute store result score #b.late t if entity @e[type=item,tag=late]",
+        "execute store result score #b.aged t if entity @e[type=item,tag=aged]",
+        "execute store result score #b.data t if entity @e[type=item,tag=data]",
+        "execute store result score #b.copy t if entity @e[type=item,tag=copy]",
+        "execute store result score #b.swap t if entity @e[type=item,tag=swap]",
+        "data modify storage t:o b.d1 set from entity @e[tag=d1,limit=1] Item",
+        "data modify storage t:o b.d2 set from entity @e[tag=d2,limit=1] Item",
+        "data modify storage t:o b.a1 set from entity @e[tag=a1,limit=1] Item",
+        "data modify storage t:o b.l1 set from entity @e[tag=l1,limit=1] Item",
+        "data modify storage t:o b.l2 set from entity @e[tag=l2,limit=1] Item",
+        "data modify storage t:o b.g1 set from entity @e[tag=g1,limit=1] Item",
+        "data modify storage t:o b.n1 set from entity @e[tag=n1,limit=1] Item",
+        "data modify storage t:o b.n2 set from entity @e[tag=n2,limit=1] Item",
+        "data modify storage t:o b.s1 set from entity @e[tag=s1,limit=1] Item",
+        "execute store result score #b.d1.delay t run data get entity @e[tag=d1,limit=1] PickupDelay",
+        "execute store result score #b.l1.delay t run data get entity @e[tag=l1,limit=1] PickupDelay",
+        "execute store result score #b.l2.delay t run data get entity @e[tag=l2,limit=1] PickupDelay",
+        "execute store result score #b.s1.delay t run data get entity @e[tag=s1,limit=1] PickupDelay",
+        "execute store result score #b.a1.age t run data get entity @e[tag=a1,limit=1] Age",
+        "execute store result score #b.g1.age t run data get entity @e[tag=g1,limit=1] Age",
+        "execute store result score #b.d1.p t run scoreboard players get @e[tag=d1,limit=1] p",
+        "execute store result score #b.d2.p t run scoreboard players get @e[tag=d2,limit=1] p",
+        "execute store result score #b.l1.p t run scoreboard players get @e[tag=l1,limit=1] p",
+        "execute store result score #b.l2.p t run scoreboard players get @e[tag=l2,limit=1] p",
+        "execute store result score #b.nbt t if entity @e[type=item,tag=delay,nbt={Item:{id:\"minecraft:apple\",count:1},PickupDelay:32767s}]",
+        "execute store result score #b.items t if items entity @e[type=item,tag=data] contents stick[custom_data~{k:1}]",
+        "data modify storage t:o b.copied set from entity @e[tag=copy,limit=1] Item"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function t:start"
+    },
+    {
+      "ticks": 3
+    },
+    {
+      "run": "function t:write"
+    },
+    {
+      "ticks": 90
+    },
+    {
+      "run": "function t:first"
+    },
+    {
+      "run": "function t:hop"
+    },
+    {
+      "ticks": 40
+    },
+    {
+      "run": "function t:hopped"
+    },
+    {
+      "restart": true
+    },
+    {
+      "ticks": 60
+    },
+    {
+      "run": "function t:again"
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "t"
+    ],
+    "storage": [
+      "t:o"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t",
+    "storage.t:o"
+  ]
+}

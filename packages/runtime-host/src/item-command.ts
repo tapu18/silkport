@@ -1,5 +1,6 @@
 import { EnchantmentTypes, ItemStack, Potions, type Container, type Dimension, type Entity, type EquipmentSlot, type Player } from "@minecraft/server";
 import { bannerData, nbt, equalNbt, matchesNbt, matchesStoredComponent, scatterStacks, type ItemOperation, type ItemPredicate, type ItemTarget, type LootStacks, type Position, type StackSpec, type ExecutionResult, type RuntimeState } from "@je2be/core/host";
+import { droppedStack } from "./apart-items.ts";
 import { bannerStack } from "./banners.ts";
 import { writeItemStack } from "./dropped-item.ts";
 import { fillFrame, frameItem, isFrame } from "./frames.ts";
@@ -51,7 +52,7 @@ function entitySlot(entity: Entity, slot: string, scores?: RuntimeState["scores"
     if (slot !== "contents" && slot !== "container.0") return;
     if (frame) return {read: () => frameItem(entity), write: stack => { fillFrame(entity, stack); return true; }};
     return {
-      read: () => entity.getComponent("minecraft:item")?.itemStack,
+      read: () => droppedStack(entity),
       write: stack => {
         if (!scores) return unsupported("the scores of the dropped item are unavailable");
         writeItemStack(entity, stack, scores);

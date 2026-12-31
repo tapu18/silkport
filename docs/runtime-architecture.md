@@ -479,6 +479,7 @@ BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・
 - 説明があれば最後の行の末尾につなぎ、なければ 1 行足す。データを消すと元の説明に戻る。
 - BE の上限は 1 行が JSON で 1,000 文字、全体で 100 行。BE は渡した行をもう一度 `rawtext` で包んでから数えるので、包んだ形で 1,000 文字に収める（[実測](findings/04-Script-API/1468-frame-banners.md)）。1 行に入らない分は次の行に続け、100 行を超えたら理由を付けて失敗する。読むときは、見つけた順につなぐ。
 - BE は説明の文字列が同じものだけを重ねる。compound のキーは並べ替えてから書く。
+- Java がまとめない落下アイテム（`PickupDelay: 32767`・`Age: -32768`）の中身には、同じ JSON に、個体ごとに違う印 `je2be:apart` を足す（#2022、`packages/runtime-host/src/apart-items.ts`）。BE は中身が同じ個体をまとめるため。`splitLore` は印を成分に含めない。落下アイテムの中身は `droppedStack` で読む（印を消して返す）。拾われたときとホッパーに入ったときに、持ち物・容器から印を消す。
 - `getLore()` はこの行も返す。説明を読み書きするコードは `itemLore`・`setItemLore`・`storeItemComponents` を使う。
 - 遊んだ後のワールドにこの形が残る。形を変えるときは、この形も読めるようにする。JSON の `schemaVersion` で見分けられる。
 - 実クライアントでの見え方は未確認。

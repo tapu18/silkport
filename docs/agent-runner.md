@@ -393,7 +393,17 @@ worker が依存や判断を待つ場合、待つ Issue を本文に `Depends on
 - ロックの PID が自分
 - 実行中の worker・PM の CLI がない。状態ファイルで開始済み・未終了の起動を探し、記録したプロセスグループが残っていれば実行中とみなす。PID の記録がない古い起動は実行中とみなす
 - checkout が base のブランチにいて、追跡中のファイルに未コミットの変更がなく、`origin/<base>` へ fast-forward できる
-- `package-lock.json` が変わっていない（`npm ci` が要る変更は入れ替わらない。管理プログラムは `npm install` / `npm ci` を自動では実行しない）
+
+`package-lock.json` が変わっていても入れ替わる（#2049）。管理プログラムは `npm install` / `npm ci` を自動では実行しないので、入れ替わった後の root の `node_modules` は古いことがある。その場合は端末に知らせる。root の checkout で動くものが `node_modules` に頼るかは次のとおり。
+
+| root で動くもの | `node_modules` |
+| --- | --- |
+| 管理プログラム（`tools/agent-runner.ts`、`tools/agent-runner/`） | 使わない。`node:` の組み込みと相対パスだけを import する |
+| PM 巡回の `npm run decisions`・`npm run blockers`・`npm run flaky` | 使わない（同上） |
+| worker の準備（`tools/agent-runner/prepare.ts`）、`tools/new-worktree.sh` | root のものは使わない。worktree ごとに `npm ci` する。ただし管理プログラムの worktree は root の下にあるため、`npm ci` が済むまでは Node の探索が root の `node_modules` に届く |
+| 変換・試験・対応表の作成など、ほかの `npm run`（所有者の手元の実行と、PM 巡回が調査でまれに使う集計） | 使うものがある。端末に知らせが出ていたら、先に root で `npm ci` を実行する |
+
+上の 2 行は `tools/agent-runner/self-update.test.ts` が守る（npm パッケージの import が入ると落ちる）。パッケージが必要になったら、そのパッケージが変わったときに見送る条件を `checkoutBlockers` に足す。
 
 入れ替わり方は、終了コードで外側に知らせる方式にした。checkout を `git merge --ff-only origin/<base>` で進め、状態ファイルに `selfUpdate`（入れ替え前後のコードのハッシュ）を保存し、ロックを外して終了コード 75 で終わる。監視プロセスは終了コード 75 なら同じ引数で起動し直し、それ以外の終了コードではそのコードで終わる。新しいプロセスは同じ状態ファイルを読むため、claim・起動回数・worktree はそのまま続く。`--once` で入れ替わった場合も、新しいプロセスが `--once` でもう1回巡回する。自分で新しいプロセスを起動して終わる方式は、端末の Ctrl+C や systemd の管理から外れるため採らなかった。
 
@@ -407,7 +417,7 @@ worker が依存や判断を待つ場合、待つ Issue を本文に `Depends on
 | 未コミットの変更がある | `git status` で確かめ、コミットするか `git stash push -m <名前>` で退避する |
 | fast-forward できない・失敗した | `git log --oneline origin/<base>..HEAD` で base にない commit を確かめ、別ブランチへ移してから `git reset --hard origin/<base>` |
 | ロックの持ち主が自分ではない | `.git/agent-runner/lock` の PID を確かめ、別の管理プログラムを止める |
-| `package-lock.json` が変わった | 管理プログラムを止め（Ctrl+C）、`git pull --ff-only && npm ci` の後、`npm run agents` で起動し直す |
+| `package-lock.json` が変わった（#2049 より前の管理プログラムだけが出す） | 管理プログラムを止め（Ctrl+C）、`git pull --ff-only && npm ci` の後、`npm run agents` で起動し直す |
 | `selfUpdate` が `false`・監視プロセスなしで起動 | 管理プログラムを止め、`git pull --ff-only` の後、`npm run agents` で起動し直す |
 | CLI が実行中 | 操作は不要。終了後の巡回で入れ替わる |
 
