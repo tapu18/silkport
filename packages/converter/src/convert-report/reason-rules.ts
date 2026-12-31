@@ -336,7 +336,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "ENTITY_NAME", pattern: /^(旧版の名前|名前の|翻訳・スコア等の動的テキスト|テキストの|score の対象)/, message: "名前（CustomName）の一部を再現できない" },
     { code: "ENTITY_TAG", pattern: /^空または長すぎるタグ/, message: "空または 256 文字以上のタグを省いた" },
     { code: "ENTITY_INVISIBLE", pattern: /^この種類の透明化は未対応$/, message: "この種類の透明化（Invisible）は再現しない" },
-    { code: "ENTITY_VILLAGER", pattern: /^(職業に対応する|取引レベル|.+ の服装を)/, message: "村人の職業・レベル・服装の一部を再現しない" },
+    { code: "ENTITY_VILLAGER", pattern: /^村人の(?:職業|服装|取引レベル|幼体)/, message: "村人の職業・取引レベル・服装の一部を再現しない" },
     { code: "ENTITY_EQUIPMENT", pattern: /のスロットまたはデータ値は未対応$|アイテム ID がない$|の追加データを省略$|^equipment: expected a compound$/, message: "装備の一部（スロット、アイテム ID、データ値、追加データ）を再現しない" },
     ...initialStateRules,
     ...mannequinRules,

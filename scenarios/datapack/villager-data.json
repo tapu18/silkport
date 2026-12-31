@@ -1,0 +1,370 @@
+{
+  "description": "VillagerData（職業・服装）を付けた村人を、保存済み・summon・表示エンティティの乗客で作り、成否・個体数・位置・乗客の関係を、直後と再起動の後に Java と照合する（#1936）。職業と服装の値は packages/runtime-host/src/villagers.servers.test.ts で確かめる",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add t dummy",
+    "fill 0 -51 0 40 -51 20 stone",
+    "summon villager 4.5 -50 4.5 {NoAI:1b,Tags:[\"v\",\"saved\"],VillagerData:{profession:\"minecraft:nitwit\",type:\"minecraft:swamp\",level:1}}",
+    "summon text_display 8.5 -50 4.5 {Tags:[\"d\",\"saved_r_d\"],Passengers:[{id:\"minecraft:villager\",NoAI:1b,Tags:[\"v\",\"saved_r\"],VillagerData:{profession:\"minecraft:nitwit\",type:\"minecraft:desert\",level:1}}]}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:ride": [
+        "execute store success score #ok.item_r t run summon item_display 16.5 -50 12.5 {Tags:[\"d\",\"item_r_d\"],Passengers:[{id:\"minecraft:villager\",NoAI:1b,Tags:[\"v\",\"item_r\"],VillagerData:{profession:\"minecraft:cleric\",type:\"minecraft:plains\",level:1}}]}"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "execute store success score #ok.farmer t run summon villager 12.5 -50 4.5 {NoAI:1b,Tags:[\"v\",\"farmer\"],VillagerData:{profession:\"minecraft:farmer\",type:\"minecraft:desert\",level:1}}"
+    },
+    {
+      "run": "execute store success score #ok.nitwit t run summon villager 16.5 -50 4.5 {NoAI:1b,Tags:[\"v\",\"nitwit\"],VillagerData:{profession:\"minecraft:nitwit\",type:\"minecraft:snow\",level:1}}"
+    },
+    {
+      "run": "execute store success score #ok.none t run summon villager 20.5 -50 4.5 {NoAI:1b,Tags:[\"v\",\"none\"],VillagerData:{profession:\"minecraft:none\",type:\"minecraft:jungle\",level:1}}"
+    },
+    {
+      "run": "execute store success score #ok.high t run summon villager 24.5 -50 4.5 {NoAI:1b,Tags:[\"v\",\"high\"],VillagerData:{profession:\"minecraft:librarian\",type:\"minecraft:taiga\",level:3}}"
+    },
+    {
+      "run": "execute store success score #ok.partial t run summon villager 4.5 -50 12.5 {NoAI:1b,Tags:[\"v\",\"partial\"],VillagerData:{profession:\"minecraft:mason\"}}"
+    },
+    {
+      "run": "execute store success score #ok.unknown t run summon villager 8.5 -50 12.5 {NoAI:1b,Tags:[\"v\",\"unknown\"],VillagerData:{profession:\"minecraft:unknown_job\",type:\"minecraft:plains\",level:1}}"
+    },
+    {
+      "run": "execute store success score #ok.text_r t run summon text_display 12.5 -50 12.5 {Tags:[\"d\",\"text_r_d\"],Passengers:[{id:\"minecraft:villager\",NoAI:1b,Tags:[\"v\",\"text_r\"],VillagerData:{profession:\"minecraft:nitwit\",type:\"minecraft:savanna\",level:1}}]}"
+    },
+    {
+      "run": "function t:ride"
+    },
+    {
+      "run": "execute store result score #now.all t if entity @e[type=villager,tag=v]"
+    },
+    {
+      "run": "execute store result score #now.saved t if entity @e[type=villager,tag=saved]"
+    },
+    {
+      "run": "execute store result score #now.saved_r t if entity @e[type=villager,tag=saved_r]"
+    },
+    {
+      "run": "execute store result score #now.farmer t if entity @e[type=villager,tag=farmer]"
+    },
+    {
+      "run": "execute store result score #now.nitwit t if entity @e[type=villager,tag=nitwit]"
+    },
+    {
+      "run": "execute store result score #now.none t if entity @e[type=villager,tag=none]"
+    },
+    {
+      "run": "execute store result score #now.high t if entity @e[type=villager,tag=high]"
+    },
+    {
+      "run": "execute store result score #now.partial t if entity @e[type=villager,tag=partial]"
+    },
+    {
+      "run": "execute store result score #now.unknown t if entity @e[type=villager,tag=unknown]"
+    },
+    {
+      "run": "execute store result score #now.text_r t if entity @e[type=villager,tag=text_r]"
+    },
+    {
+      "run": "execute store result score #now.item_r t if entity @e[type=villager,tag=item_r]"
+    },
+    {
+      "run": "scoreboard players set #now.saved_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=saved_r_d] on passengers if entity @s[type=villager,tag=saved_r] run scoreboard players add #now.saved_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #now.saved_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=saved_r] on vehicle if entity @s[tag=saved_r_d] run scoreboard players add #now.saved_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #now.saved_r.x t run data get entity @e[tag=saved_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #now.saved_r.y t run data get entity @e[tag=saved_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "scoreboard players set #now.text_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=text_r_d] on passengers if entity @s[type=villager,tag=text_r] run scoreboard players add #now.text_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #now.text_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=text_r] on vehicle if entity @s[tag=text_r_d] run scoreboard players add #now.text_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #now.text_r.x t run data get entity @e[tag=text_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #now.text_r.y t run data get entity @e[tag=text_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "scoreboard players set #now.item_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=item_r_d] on passengers if entity @s[type=villager,tag=item_r] run scoreboard players add #now.item_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #now.item_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=item_r] on vehicle if entity @s[tag=item_r_d] run scoreboard players add #now.item_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #now.item_r.x t run data get entity @e[tag=item_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #now.item_r.y t run data get entity @e[tag=item_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #now.farmer.x t run data get entity @e[tag=farmer,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #now.farmer.y t run data get entity @e[tag=farmer,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #now.farmer.z t run data get entity @e[tag=farmer,limit=1] Pos[2] 100"
+    },
+    {
+      "run": "execute store result score #now.nitwit.x t run data get entity @e[tag=nitwit,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #now.nitwit.y t run data get entity @e[tag=nitwit,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #now.nitwit.z t run data get entity @e[tag=nitwit,limit=1] Pos[2] 100"
+    },
+    {
+      "ticks": 5
+    },
+    {
+      "run": "execute store result score #later.all t if entity @e[type=villager,tag=v]"
+    },
+    {
+      "run": "execute store result score #later.saved t if entity @e[type=villager,tag=saved]"
+    },
+    {
+      "run": "execute store result score #later.saved_r t if entity @e[type=villager,tag=saved_r]"
+    },
+    {
+      "run": "execute store result score #later.farmer t if entity @e[type=villager,tag=farmer]"
+    },
+    {
+      "run": "execute store result score #later.nitwit t if entity @e[type=villager,tag=nitwit]"
+    },
+    {
+      "run": "execute store result score #later.none t if entity @e[type=villager,tag=none]"
+    },
+    {
+      "run": "execute store result score #later.high t if entity @e[type=villager,tag=high]"
+    },
+    {
+      "run": "execute store result score #later.partial t if entity @e[type=villager,tag=partial]"
+    },
+    {
+      "run": "execute store result score #later.unknown t if entity @e[type=villager,tag=unknown]"
+    },
+    {
+      "run": "execute store result score #later.text_r t if entity @e[type=villager,tag=text_r]"
+    },
+    {
+      "run": "execute store result score #later.item_r t if entity @e[type=villager,tag=item_r]"
+    },
+    {
+      "run": "scoreboard players set #later.saved_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=saved_r_d] on passengers if entity @s[type=villager,tag=saved_r] run scoreboard players add #later.saved_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #later.saved_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=saved_r] on vehicle if entity @s[tag=saved_r_d] run scoreboard players add #later.saved_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #later.saved_r.x t run data get entity @e[tag=saved_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #later.saved_r.y t run data get entity @e[tag=saved_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "scoreboard players set #later.text_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=text_r_d] on passengers if entity @s[type=villager,tag=text_r] run scoreboard players add #later.text_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #later.text_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=text_r] on vehicle if entity @s[tag=text_r_d] run scoreboard players add #later.text_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #later.text_r.x t run data get entity @e[tag=text_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #later.text_r.y t run data get entity @e[tag=text_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "scoreboard players set #later.item_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=item_r_d] on passengers if entity @s[type=villager,tag=item_r] run scoreboard players add #later.item_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #later.item_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=item_r] on vehicle if entity @s[tag=item_r_d] run scoreboard players add #later.item_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #later.item_r.x t run data get entity @e[tag=item_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #later.item_r.y t run data get entity @e[tag=item_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #later.farmer.x t run data get entity @e[tag=farmer,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #later.farmer.y t run data get entity @e[tag=farmer,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #later.farmer.z t run data get entity @e[tag=farmer,limit=1] Pos[2] 100"
+    },
+    {
+      "run": "execute store result score #later.nitwit.x t run data get entity @e[tag=nitwit,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #later.nitwit.y t run data get entity @e[tag=nitwit,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #later.nitwit.z t run data get entity @e[tag=nitwit,limit=1] Pos[2] 100"
+    },
+    {
+      "restart": true
+    },
+    {
+      "run": "execute store result score #restart.all t if entity @e[type=villager,tag=v]"
+    },
+    {
+      "run": "execute store result score #restart.saved t if entity @e[type=villager,tag=saved]"
+    },
+    {
+      "run": "execute store result score #restart.saved_r t if entity @e[type=villager,tag=saved_r]"
+    },
+    {
+      "run": "execute store result score #restart.farmer t if entity @e[type=villager,tag=farmer]"
+    },
+    {
+      "run": "execute store result score #restart.nitwit t if entity @e[type=villager,tag=nitwit]"
+    },
+    {
+      "run": "execute store result score #restart.none t if entity @e[type=villager,tag=none]"
+    },
+    {
+      "run": "execute store result score #restart.high t if entity @e[type=villager,tag=high]"
+    },
+    {
+      "run": "execute store result score #restart.partial t if entity @e[type=villager,tag=partial]"
+    },
+    {
+      "run": "execute store result score #restart.unknown t if entity @e[type=villager,tag=unknown]"
+    },
+    {
+      "run": "execute store result score #restart.text_r t if entity @e[type=villager,tag=text_r]"
+    },
+    {
+      "run": "execute store result score #restart.item_r t if entity @e[type=villager,tag=item_r]"
+    },
+    {
+      "run": "scoreboard players set #restart.saved_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=saved_r_d] on passengers if entity @s[type=villager,tag=saved_r] run scoreboard players add #restart.saved_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #restart.saved_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=saved_r] on vehicle if entity @s[tag=saved_r_d] run scoreboard players add #restart.saved_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #restart.saved_r.x t run data get entity @e[tag=saved_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #restart.saved_r.y t run data get entity @e[tag=saved_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "scoreboard players set #restart.text_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=text_r_d] on passengers if entity @s[type=villager,tag=text_r] run scoreboard players add #restart.text_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #restart.text_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=text_r] on vehicle if entity @s[tag=text_r_d] run scoreboard players add #restart.text_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #restart.text_r.x t run data get entity @e[tag=text_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #restart.text_r.y t run data get entity @e[tag=text_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "scoreboard players set #restart.item_r.on t 0"
+    },
+    {
+      "run": "execute as @e[tag=item_r_d] on passengers if entity @s[type=villager,tag=item_r] run scoreboard players add #restart.item_r.on t 1"
+    },
+    {
+      "run": "scoreboard players set #restart.item_r.vehicle t 0"
+    },
+    {
+      "run": "execute as @e[tag=item_r] on vehicle if entity @s[tag=item_r_d] run scoreboard players add #restart.item_r.vehicle t 1"
+    },
+    {
+      "run": "execute store result score #restart.item_r.x t run data get entity @e[tag=item_r,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #restart.item_r.y t run data get entity @e[tag=item_r,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #restart.farmer.x t run data get entity @e[tag=farmer,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #restart.farmer.y t run data get entity @e[tag=farmer,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #restart.farmer.z t run data get entity @e[tag=farmer,limit=1] Pos[2] 100"
+    },
+    {
+      "run": "execute store result score #restart.nitwit.x t run data get entity @e[tag=nitwit,limit=1] Pos[0] 100"
+    },
+    {
+      "run": "execute store result score #restart.nitwit.y t run data get entity @e[tag=nitwit,limit=1] Pos[1] 100"
+    },
+    {
+      "run": "execute store result score #restart.nitwit.z t run data get entity @e[tag=nitwit,limit=1] Pos[2] 100"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "bedrockRuntime": "actions"
+}
