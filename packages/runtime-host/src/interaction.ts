@@ -6,13 +6,10 @@ import { javaUuid, javaUuidProperty, writeCustomData } from "./entity-nbt.ts";
 import { randomUuid, summonUuid } from "./java-uuid.ts";
 import { turn } from "./exact-rotation.ts";
 import { holdOnGround } from "./on-ground.ts";
+import { versionRules } from "./version-rules.ts";
 
 const property = "je2be:interaction_nbt";
 const fields = ["width", "height", "response", "interaction", "attack"];
-
-let lowEyes = false;
-/** Whether the converted world comes from a Java version before 1.21.2. */
-export const setLowInteractionEyes = (on: boolean): void => { lowEyes = on; };
 
 /** Interactions whose size changed since they were loaded. Java recomputes the eyes only then, and forgets that at the next load. */
 const resized = new Set<string>();
@@ -22,7 +19,7 @@ const resized = new Set<string>();
  * default size of 1x1 since it was loaded, and for every interaction before Java 1.21.2.
  */
 export function interactionEyeHeight(entity: Entity): number {
-  if (lowEyes || typeof entity.getDynamicProperty(property) !== "string") return 0;
+  if (versionRules.lowInteractionEyes || typeof entity.getDynamicProperty(property) !== "string") return 0;
   const {value} = readInteraction(entity), width = Number(value.get("width")?.value), height = Number(value.get("height")?.value);
   return width === 1 && height === 1 && !resized.has(entity.id) ? 0 : Math.fround(height * Math.fround(0.85));
 }

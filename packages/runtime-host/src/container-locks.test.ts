@@ -16,7 +16,8 @@ vi.mock("./item-nbt.ts", () => ({predicateComponents: () => fake.components, sto
 vi.mock("./native.ts", () => ({bedrockDimension: (id: string) => id}));
 import { containerLockKey, lockTest, nbt, normalizeLock, serializeStorage, type ContainerLock, type ContainerLockTable } from "@je2be/core/host";
 import { parseSnbt } from "../../core/src/command/snbt.ts";
-import { containerLock, ContainerLockRegistry, registerContainerLocks, setContainerLock, setContainerLockRegistry, setLocksByName, sweepContainerLocks, trackLockedBlocks } from "./container-locks.ts";
+import { containerLock, ContainerLockRegistry, registerContainerLocks, setContainerLock, setContainerLockRegistry, sweepContainerLocks, trackLockedBlocks } from "./container-locks.ts";
+import { setVersionRules } from "./version-rules.ts";
 import type { Block } from "@minecraft/server";
 import java from "../../../poc/container-lock/results.java.1.21.1.json" with { type: "json" };
 
@@ -50,7 +51,7 @@ beforeEach(() => {
   fake.blocks.clear();
   saved.clear();
   fake.large = false;
-  setLocksByName(false);
+  setVersionRules({});
   fake.components = nbt.compound({});
   for (const x of [0, 1, 2, 3]) fake.blocks.set(`${x} 0 0`, "minecraft:barrel");
   registerContainerLocks(itemIds);
@@ -107,7 +108,7 @@ it("rejects a condition it cannot compare without changing the lock", () => {
 });
 
 it("compares the text of the held item's custom name with a Lock of Java 1.21.1 and earlier (#1089)", () => {
-  setLocksByName(true);
+  setVersionRules({locksByName: true});
   // The Bedrock name of each held item of the recorded clicks.
   const names: Record<string, string | undefined> = {
     "(no name)": undefined, '"x"': "x", '{"text":"x"}': "x", '["x"]': "x", '{"text":"x","color":"red"}': "§cx", '{"text":"","extra":[{"text":"x","bold":true}]}': "§lx", '"X"': "X", '"x "': "x ", '"Stick"': "Stick",
@@ -132,7 +133,7 @@ it("compares the text of the held item's custom name with a Lock of Java 1.21.1 
 });
 
 it("reads and writes Lock instead of lock in a world before Java 1.21.2 (#1089)", () => {
-  setLocksByName(true);
+  setVersionRules({locksByName: true});
   use([]);
   const write = (value: string, name = "Lock") => { setContainerLock(block(0), written(value, name), true, itemIds)(); return containerLock(block(0)); };
   expect(write('"a"')).toEqual(["Lock", nbt.string("a")]);

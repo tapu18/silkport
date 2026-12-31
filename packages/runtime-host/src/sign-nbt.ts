@@ -5,6 +5,7 @@ import {
 } from "@je2be/core/host";
 import { followWrite } from "./block-writes.ts";
 import { rewrittenSignLines, placedSignClicks } from "./sign-clicks.ts";
+import { versionRules } from "./version-rules.ts";
 
 // The text of signs as Java's NBT (#1141). A Bedrock sign holds one text per side and gives it back exactly as it was
 // set, so the pack keeps only what that text does not tell: components, glow, and the flag of Java 26.3.
@@ -40,8 +41,9 @@ export class SignTextRegistry {
   }
 }
 
-let registry: SignTextRegistry | undefined, rules: SignRules = newestSignRules;
-export function setSignTexts(value: SignTextRegistry | undefined, worldRules: SignRules = newestSignRules): void { registry = value; rules = worldRules; }
+let registry: SignTextRegistry | undefined;
+export function setSignTexts(value: SignTextRegistry | undefined): void { registry = value; }
+const rules = (): SignRules => versionRules.signRules ?? newestSignRules;
 export function* storedSignTexts(): Generator<[string, string]> {
   for (const id of world.getDynamicPropertyIds()) {
     const value = id.startsWith(prefix) ? world.getDynamicProperty(id) : undefined;
@@ -84,9 +86,9 @@ function readSide(sign: BlockSignComponent, key: SignSideKey, kept: KeptSign | u
 /** What Java saves for the sign. */
 export function readSign(block: Block, sign: BlockSignComponent): SignData {
   const entry = registry?.size ? registry.get(keyOf(block)) : undefined, kept = entry?.id === block.typeId ? entry : undefined;
-  return {front_text: readSide(sign, "front_text", kept), back_text: readSide(sign, "back_text", kept), waxed: sign.isWaxed, op: rules.gated && kept?.op === true};
+  return {front_text: readSide(sign, "front_text", kept), back_text: readSide(sign, "back_text", kept), waxed: sign.isWaxed, op: rules().gated && kept?.op === true};
 }
-export const signRoot = (block: Block, sign: BlockSignComponent): NbtCompound => signNbt(readSign(block, sign), rules.json);
+export const signRoot = (block: Block, sign: BlockSignComponent): NbtCompound => signNbt(readSign(block, sign), rules().json);
 
 const shownLength = (face: SignFace) => typeof face === "string" ? face.length : JSON.stringify(face).length + 1;
 
@@ -117,21 +119,21 @@ export function writeSign(block: Block, sign: BlockSignComponent, next: SignData
 
 /** `data merge|modify|remove block` and `execute store … block` on a sign. */
 export function editSign(block: Block, sign: BlockSignComponent, position: Position, change: (root: NbtCompound) => ExecutionResult, resolve: SignLineResolver | undefined): ExecutionResult {
-  const before = readSign(block, sign), root = signNbt(before, rules.json);
+  const before = readSign(block, sign), root = signNbt(before, rules().json);
   for (const [axis, key] of ["x", "y", "z"].entries()) root.value.set(key, nbt.int(position[axis]!));
   const result = change(root);
   if (!result.success) return result;
-  const next = loadSign(root, before, rules, resolve);
+  const next = loadSign(root, before, rules(), resolve);
   writeSign(block, sign, next, before);
   // Java takes the click from the text and needs the flag to run it.
-  if (rules.gated && before.op && !next.op) placedSignClicks(block.dimension.id, position, undefined);
+  if (rules().gated && before.op && !next.op) placedSignClicks(block.dimension.id, position, undefined);
   else rewrittenSignLines(block.dimension.id, position, before, next);
   return result;
 }
 
 /** The sign that a `setblock` describes. */
 export const placedSign = (placement: {front: string; back: string; waxed: boolean; data?: SignPlacementData}): SignData =>
-  placement.data?.type === "compound" ? loadSign(placement.data, blankSign(), {...newestSignRules, gated: rules.gated})
+  placement.data?.type === "compound" ? loadSign(placement.data, blankSign(), {...newestSignRules, gated: rules().gated})
     : {front_text: shownSide(placement.front, "black"), back_text: shownSide(placement.back, "black"), waxed: placement.waxed, op: false};
 type SignPlacementData = NonNullable<import("@je2be/core/host").SignPlacement["data"]>;
 

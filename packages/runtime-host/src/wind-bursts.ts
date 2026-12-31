@@ -3,14 +3,14 @@ import { BURST_OFFSET, burstPush, burstSamples, itemTarget, newestWindBurstRules
 import { javaEyeHeight } from "./eye-height.ts";
 import { attempt } from "./host-result.ts";
 import { isStopped } from "./no-ai.ts";
+import { versionRules } from "./version-rules.ts";
 
 // What is near the burst of a wind charge: dropped items (#1747), mobs and players (#1968). Bedrock pushes them by numbers of its
 // own, so the runtime puts back the velocity they had and adds the push of the Java version of the world.
 
-let rules = newestWindBurstRules;
+const worldRules = (): WindBurstRules => versionRules.windBurstRules ?? newestWindBurstRules;
 /** The newest versions leave dropped items and armor stands. */
-let spares = true;
-export const setWindBurstRules = (of: WindBurstRules | undefined): void => { rules = of ?? newestWindBurstRules; spares = !of; };
+const spares = (): boolean => !versionRules.windBurstRules;
 
 /** The charges, and farther than Bedrock's bursts of them reach. Large mobs are reached from farther than their middle. */
 const breeze = "minecraft:breeze_wind_charge_projectile", charges = new Map([["minecraft:wind_charge_projectile", 5], [breeze, 10]]);
@@ -25,12 +25,12 @@ function pushed(entity: Entity, charge: string): boolean {
   if (isItem(entity)) return true;
   if (entity.typeId.startsWith("je2be:") || !entity.getComponent("minecraft:health") || entity.getComponent("minecraft:riding")) return false;
   // Bedrock pushes players as Java does since 1.21, and a real one moves by itself.
-  if (entity.typeId === "minecraft:player") return rules.origin === "start";
+  if (entity.typeId === "minecraft:player") return worldRules().origin === "start";
   // The hit itself throws a mob too, in the same velocity. That stays Bedrock's, except for a mob that cannot move.
   return struck.get(charge) !== entity.id || isStopped(entity);
 }
 /** Java moves neither mobs with `NoAI` nor players who fly. */
-const stays = (entity: Entity) => spares && (isItem(entity) || entity.typeId === "minecraft:armor_stand")
+const stays = (entity: Entity) => spares() && (isItem(entity) || entity.typeId === "minecraft:armor_stand")
   || (entity.typeId === "minecraft:player" ? (entity as Player).isFlying : isStopped(entity));
 
 function targetOf(entity: Entity): BurstTarget {
@@ -76,8 +76,8 @@ function settle(id: string, hit?: Vector3): void {
   const burst = bursts.get(id);
   if (!burst) return;
   bursts.delete(id);
-  const {dimension} = burst, from = rules.origin === "hit" && hit || burst.from, start: Position = [from.x, from.y, from.z];
-  const [least, most] = burst.breeze ? rules.breeze : rules.power, power = least + Math.random() * (most - least), scale = burst.breeze ? 1 : rules.scale;
+  const {dimension} = burst, from = worldRules().origin === "hit" && hit || burst.from, start: Position = [from.x, from.y, from.z];
+  const [least, most] = burst.breeze ? worldRules().breeze : worldRules().power, power = least + Math.random() * (most - least), scale = burst.breeze ? 1 : worldRules().scale;
   for (const near of burst.near) {
     const {entity, velocity} = near;
     const result = attempt(() => {
@@ -103,7 +103,7 @@ function settle(id: string, hit?: Vector3): void {
 /** Follow the charges in the air. Runs before Bedrock moves them, so the place is the one before the hit. */
 export function tickWindBursts(): void {
   // The hit comes after this in the same tick. Without one, something else set the charge off.
-  for (const [id, {tick}] of [...bursts]) if (rules.origin !== "hit" || system.currentTick - tick > 1) settle(id);
+  for (const [id, {tick}] of [...bursts]) if (worldRules().origin !== "hit" || system.currentTick - tick > 1) settle(id);
   for (const id of flying.keys()) {
     const entity = world.getEntity(id);
     if (entity?.isValid) flying.set(id, entity.location);
@@ -123,7 +123,7 @@ export function trackWindBursts(): void {
     const {source, dimension} = event;
     const least = source && charges.get(source.typeId);
     if (event.cancel || !source || !least) return;
-    const from = flying.get(source.id) ?? source.location, ofBreeze = source.typeId === breeze, reach = Math.max(least, 2 * (ofBreeze ? rules.breeze : rules.power)[1] + 1);
+    const from = flying.get(source.id) ?? source.location, ofBreeze = source.typeId === breeze, reach = Math.max(least, 2 * (ofBreeze ? worldRules().breeze : worldRules().power)[1] + 1);
     const known = new Map([...bursts.values()].filter(({tick}) => tick === system.currentTick).flatMap(({near}) => near.map(one => [one.entity.id, one])));
     const near = dimension.getEntities({location: source.location, maxDistance: reach}).filter(entity => pushed(entity, source.id))
       .map((entity): Near => known.get(entity.id) ?? {entity, velocity: velocityOf(entity)});
@@ -138,5 +138,5 @@ export function trackWindBursts(): void {
     const off = {Up: [0, 1, 0], Down: [0, -1, 0], North: [0, 0, -1], South: [0, 0, 1], West: [-1, 0, 0], East: [1, 0, 0]}[event.getBlockHit().face]!;
     settle(projectile.id, vector(x + off[0]! * BURST_OFFSET, y + off[1]! * BURST_OFFSET, z + off[2]! * BURST_OFFSET));
   });
-  world.afterEvents.projectileHitEntity.subscribe(({projectile, location}) => settle(projectile.id, spares ? location : undefined));
+  world.afterEvents.projectileHitEntity.subscribe(({projectile, location}) => settle(projectile.id, spares() ? location : undefined));
 }

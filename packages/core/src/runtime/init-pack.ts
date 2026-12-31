@@ -2,9 +2,7 @@
 // 両方がこの型を参照し、片方だけの変更を型検査で検出する。
 import type { BoatWood } from "../features/entity/boat.ts";
 import type { RecipeResult } from "../features/advancement/crafting.ts";
-import type { WindBurstRules } from "../features/entity/wind-burst.ts";
-import type { PotionRules } from "../features/item/potion.ts";
-import type { OldEyeHeights, SignRules } from "../command/version.ts";
+import type { VersionRules } from "../command/version.ts";
 import type { RecipeTable } from "../features/recipe/rewrite.ts";
 import type { SavedFrame } from "../features/entity/frame.ts";
 import type { SavedItem } from "../features/entity/special-summon.ts";
@@ -150,35 +148,48 @@ export interface InitPackData {
   teamMembers?: [string, string][];
   /** The saved `max_block_modifications`, unless it is Java's default (#1016). */
   maxBlockModifications?: number;
-  /** Items turn number lists of `custom_data` into arrays: Java 1.20.5 to 1.21.4 (#1619). */
-  itemListArrays?: true;
-  /** Bundles list the count of a single item: up to Java 1.21.11 (#1762). */
-  bundlesListOne?: true;
-  /** `team leave` gives how many it names: up to Java 26.2 (#1976). */
-  teamLeaveCountsAll?: true;
-  /** The world comes from a Java version that keeps the eyes of every interaction at its feet (#1738). */
-  lowInteractionEyes?: true;
-  /** The world comes from a Java version with one type for the boats of every wood (#879). */
-  singleBoatType?: true;
-  /** Containers are locked by the name in `Lock`: up to Java 1.21.1 (#1089). */
-  locksByName?: true;
-  /** Which older eye heights of babies and rabbits the Java version of the world has (#801). */
-  oldEyeHeights?: OldEyeHeights;
-  /** How the Java version of the world spreads thrown potions, unless it is as in the newest (#1790). */
-  potionRules?: PotionRules;
+  /** How the Java version of the world differs from the newest. Packs without it follow the newest (#2004). */
+  versionRules?: VersionRules;
   /** Dispensers of the saved world, when something in it can make potions with effects of their own (#1805). */
   dispensers?: DispenserTable;
-  /** How a wind charge pushes dropped items in the Java version of the world, unless it does not, as in the newest (#1747). */
-  windBurstRules?: WindBurstRules;
-  /** How the Java version of the world loads the text of signs, unless it is as in the newest (#1141). */
-  signRules?: SignRules;
   /** モデルの種類と内容から、リソースパック内の選択番号を引く。 */
   displayModels?: [string, number][];
   /** Models of the world's Java resource pack for the items that displays show (#1639). */
   itemModels?: ItemModels;
 }
 
-const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teams", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "teamLeaveCountsAll", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "dispensers", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
+const initPackKeys = [
+  "objectives",
+  "entities",
+  "nativeCommands",
+  "chains",
+  "itemIds",
+  "lecternIds",
+  "signClicks",
+  "signTexts",
+  "containerLocks",
+  "savedLoot",
+  "loadBlocks",
+  "structureTemplates",
+  "templateContents",
+  "blockStates",
+  "macroBlocks",
+  "rememberedBlocks",
+  "movingBlocks",
+  "fallingBlocks",
+  "minedBlocks",
+  "recipes",
+  "recipeResults",
+  "savedForceload",
+  "bossbars",
+  "teams",
+  "teamMembers",
+  "maxBlockModifications",
+  "versionRules",
+  "dispensers",
+  "displayModels",
+  "itemModels",
+] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */
 export function initPackDataModule(data: InitPackData): string {
