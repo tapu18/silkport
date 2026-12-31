@@ -23,7 +23,7 @@ type Properties = {/** Type IDs, or one entity type tag written as `#id`. */ typ
   location?: LocationTest; flags?: Record<string, boolean>; nbt?: string;
   /** The Java version `nbt` was written for, when its form differs from the current one. */ nbtVersion?: string;
   equipment?: EquipmentTest; slots?: SlotsTest; effects?: Record<string, {amplifier?: Bounds; duration?: Bounds}>;
-  player?: PlayerTest; vehicle?: Properties; passenger?: Properties};
+  team?: string; player?: PlayerTest; vehicle?: Properties; passenger?: Properties};
 /** A score limit: an integer, or the score of a fixed holder or of the context entity (no holder). */
 type ScoreLimit = number | {holder?: string; objective: string};
 type ScoreRange = {min?: ScoreLimit; max?: ScoreLimit};
@@ -103,7 +103,7 @@ const onlyText = (props: Properties, fields: NbtCompound) => !!props.type?.every
 function readProperties(raw: unknown, mappings: MappingLookup | undefined, sourceVersion: string): Properties {
   // Since 26.3 the fields are registry IDs, and the type has another name.
   const e = Object.fromEntries(Object.entries(object(raw)).map(([k, v]) => [k === "minecraft:entity_type" ? "type" : k.replace(/^minecraft:/, ""), v]));
-  keys(e, ["type", "distance", "location", "flags", "nbt", "equipment", "slots", "effects", "type_specific", "type_specific/player", "vehicle", "passenger"]);
+  keys(e, ["type", "distance", "location", "flags", "nbt", "equipment", "slots", "effects", "type_specific", "type_specific/player", "vehicle", "passenger", "team"]);
   const properties: Properties = {};
   if (typeof e.type === "string" && e.type.startsWith("#")) properties.type = ["#" + resourceId(e.type.slice(1))];
   else if (e.type !== undefined) properties.type = (Array.isArray(e.type) ? e.type : [e.type]).map(resourceId);
@@ -114,6 +114,10 @@ function readProperties(raw: unknown, mappings: MappingLookup | undefined, sourc
     keys(flags, ["is_on_ground", "is_on_fire", "is_sneaking", "is_sprinting", "is_swimming", "is_baby"]);
     if (Object.values(flags).some(v => typeof v !== "boolean")) throw Error("expected boolean flags");
     properties.flags = flags as Record<string, boolean>;
+  }
+  if (e.team !== undefined) {
+    if (typeof e.team !== "string") throw Error("expected team name");
+    properties.team = e.team;
   }
   if (e.equipment !== undefined) properties.equipment = within("equipment", () => readEquipmentTest(e.equipment, mappings, sourceVersion));
   if (e.slots !== undefined) properties.slots = within("slots", () => readSlotsTest(e.slots, mappings, sourceVersion));
@@ -238,13 +242,14 @@ export class PredicateState {
   entityTypeTags: EntityTypeTags | undefined;
   private readonly scores: Scoreboard | undefined;
   constructor(scores?: Scoreboard) { this.scores = scores; }
-  /** State read through references (`tag x`, `score x`, `items`), for the converter's shared-state analysis. */
+  /** State read through references (`tag x`, `score x`, `team x`, `items`), for the converter's shared-state analysis. */
   stateReads(id: string | Predicate): {state: string; holder?: string}[] {
     const reads = new Map<string, {state: string; holder?: string}>(), seen = new Set<string>();
     const add = (state: string, holder?: string) => reads.set(JSON.stringify([state, holder]), {state, ...(holder === undefined ? {} : {holder})});
     const limits = (range: ScoreRange) => { for (const limit of [range.min, range.max]) if (typeof limit === "object") add(`score ${limit.objective}`, limit.holder); };
     const visitEntity = (props: Properties): void => {
       if (props.equipment || props.slots) add("items");
+      if (props.team !== undefined) add(`team ${props.team}`);
       for (const nested of [props.player?.looking_at, props.vehicle, props.passenger]) if (nested) visitEntity(nested);
       if (!props.nbt) return;
       const {tags, fields} = parsedNbt(props);
@@ -365,6 +370,10 @@ export class PredicateState {
       const actual = host?.entityPredicateFlag?.(e.id, key);
       if (actual === undefined) return `entity flag unavailable: ${key}`;
       if (actual !== value) return false;
+    }
+    if (props.team !== undefined) {
+      if (!this.scores) return "scoreboard unavailable";
+      if (this.scores.teams.of(scoreHolder(e)) !== props.team) return false;
     }
     for (const [effect, test] of Object.entries(props.effects ?? {})) {
       const read = host?.readEntityEffect?.(e.id, effect);

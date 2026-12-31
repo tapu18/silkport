@@ -23,14 +23,11 @@ const administration = new Set([
   "ban", "ban-ip", "banlist", "pardon", "pardon-ip", "op", "deop", "whitelist", "kick", "list", "save-all", "save-on", "save-off", "stop",
   "seed", "help", "publish", "unpublish", "setidletimeout", "transfer", "version", "fetchprofile", "jfr", "perf", "debug", "test", "reload", "datapack",
 ]);
-/** Team membership, as listed in #1976. `team modify` and `team list` are outside it. */
-const teamMembership = new Set(["add", "remove", "empty", "join", "leave"]);
 
 /** The open issue that takes on an uninvestigated command shape: a narrower one when it names the command, or the family's. */
 export function commandIssue(shape: string): number {
-  const [name = "", action = ""] = shape.split(" ");
+  const [name = ""] = shape.split(" ");
   if (administration.has(name)) return 389;
-  if (name === "team" && teamMembership.has(action)) return 1976;
   return familyIssues.command;
 }
 

@@ -1,0 +1,91 @@
+{
+  "description": "ゲーム中に変えたチームの所属が、保存と再起動の後も残る（#1976）。作ったチーム、消したチーム、移した所属、外した所属、架空の名前を確かめる",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add ok dummy",
+    "team add red",
+    "team add blue",
+    "team add hollow",
+    "team modify red color red",
+    "summon armor_stand 20.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"a\",\"in\"]}",
+    "summon armor_stand 22.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"b\",\"in\"]}",
+    "summon armor_stand 24.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"c\"]}",
+    "summon marker 26.5 -60 8.5 {Tags:[\"s\",\"m\",\"in\"]}",
+    "summon pig 28.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"pig\"]}",
+    "team join red @e[tag=in]",
+    "team join blue #fake"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:team/before": [
+        "team add green",
+        "team add gone",
+        "team join gone @e[tag=c]",
+        "team join green @e[tag=a]",
+        "team join green #new",
+        "team leave @e[tag=m]",
+        "team remove hollow"
+      ],
+      "m2:team/after": [
+        "execute store result score #green r if entity @e[tag=s,team=green]",
+        "execute store result score #red r if entity @e[tag=s,team=red]",
+        "execute store result score #blue r if entity @e[tag=s,team=blue]",
+        "execute store result score #none r if entity @e[tag=s,team=]",
+        "execute store result score #gone r if entity @e[tag=s,team=gone]",
+        "scoreboard players set #add_green r -99",
+        "scoreboard players set #add_green ok -99",
+        "execute store result score #add_green r store success score #add_green ok run team add green",
+        "scoreboard players set #add_hollow r -99",
+        "scoreboard players set #add_hollow ok -99",
+        "execute store result score #add_hollow r store success score #add_hollow ok run team add hollow",
+        "scoreboard players set #add_gone r -99",
+        "scoreboard players set #add_gone ok -99",
+        "execute store result score #add_gone r store success score #add_gone ok run team add gone",
+        "scoreboard players set #empty_green r -99",
+        "scoreboard players set #empty_green ok -99",
+        "execute store result score #empty_green r store success score #empty_green ok run team empty green",
+        "scoreboard players set #empty_red r -99",
+        "scoreboard players set #empty_red ok -99",
+        "execute store result score #empty_red r store success score #empty_red ok run team empty red",
+        "scoreboard players set #empty_blue r -99",
+        "scoreboard players set #empty_blue ok -99",
+        "execute store result score #empty_blue r store success score #empty_blue ok run team empty blue"
+      ]
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "function m2:team/before"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "team remove gone"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "restart": true
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function m2:team/after"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r",
+      "ok"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r",
+    "scores.ok"
+  ]
+}

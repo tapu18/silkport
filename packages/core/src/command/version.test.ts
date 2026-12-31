@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bundlesListOne, itemListsBecomeArrays, lowInteractionEyes, oldEyeHeights, potionRules, windBurstRules } from "./version.ts";
+import { bundlesListOne, itemListsBecomeArrays, lowInteractionEyes, oldEyeHeights, potionRules, teamLeaveCountsAll, windBurstRules } from "./version.ts";
 
 it("knows the versions whose items turn number lists into arrays", () => {
   // 1.20.4, 1.20.5, 1.21.4 and 1.21.5 (scenarios/convert/item-number-lists-*, datapack/nbt-mixed-lists).
@@ -8,6 +8,11 @@ it("knows the versions whose items turn number lists into arrays", () => {
 
 it("lists the count of a single item in a bundle before 26.1 (#1762)", () => {
   expect([undefined, 3700, 4785, 4786].map(bundlesListOne)).toEqual([false, true, true, false]);
+});
+
+it("counts everyone that team leave names up to 26.2 (#1976)", () => {
+  // 1.20.6, 1.21.11, 26.1, 26.2 and 26.3 (scenarios/datapack/team-wildcard).
+  expect([undefined, 3839, 4671, 4786, 4903, 5023].map(teamLeaveCountsAll)).toEqual([false, true, true, true, true, false]);
 });
 
 it("keeps the eyes of interactions at their feet up to 1.21.1 (#1738)", () => {

@@ -49,8 +49,6 @@ export interface RuntimeEntity {
   tags: readonly string[];
   /** The same as `tags.includes`, for a wrapper that follows which tags are looked at (#1593). */
   hasTag?(tag: string): boolean;
-  /** Absent for an entity without a team. */
-  team?: string | undefined;
   /** Supplied for player candidates when the host knows their game mode. */
   gamemode?: "survival" | "creative" | "adventure" | "spectator" | undefined;
   /** Current experience level of a player, when readable. */

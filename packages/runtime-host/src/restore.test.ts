@@ -75,7 +75,6 @@ import { spawnInteraction } from "./interaction.ts";
 import { spawnDisplay } from "./display.ts";
 import { spawnMarker } from "./marker.ts";
 import { restoreEntities } from "./restore.ts";
-import { setTeamMembers, teamOf } from "./teams.ts";
 
 beforeEach(() => { fake.properties.clear(); fake.entities.length = 0; fake.queries.length = 0;
   fake.busy = 0; fake.areas.clear(); fake.log.length = 0; fake.loads.length = 0; fake.beforeLoad = undefined; });
@@ -192,11 +191,11 @@ describe.each(["minecraft:armor_stand", "minecraft:villager_v2"])("ordinary %s (
   });
 });
 
-it("keeps the saved team of an entity, and that of a player by name (#758)", async () => {
-  await restoreEntities(["minecraft:pig", "je2be:marker", "je2be:marker"].map((type, i) => ({...placed(type, i), ...(i < 2 && {team: "red"})})));
-  setTeamMembers([["Alice", "blue"]]);
-  const player = (name: string) => ({typeId: "minecraft:player", id: name, name, getDynamicProperty: () => undefined});
-  expect([...fake.entities, player("Alice"), player("Bob")].map(entity => teamOf(entity as never))).toEqual(["red", "red", undefined, "blue", undefined]);
+it("gives the keeper the saved team of each entity, and saves before a wait and at the end (#1976)", async () => {
+  const joined: [unknown, string][] = [], save = vi.fn();
+  await restoreEntities(["minecraft:pig", "je2be:marker", "je2be:marker"].map((type, i) => ({...placed(type, i), ...(i < 2 && {team: "red"})})), {join: (entity, team) => { joined.push([entity, team]); }, save});
+  expect(joined).toEqual([[fake.entities[0], "red"], [fake.entities[1], "red"]]);
+  expect(save).toHaveBeenCalled();
 });
 
 describe("chunk limit (#853)", () => {

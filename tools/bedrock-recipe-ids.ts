@@ -9,7 +9,7 @@ import type { BedrockRecipeKind } from "../packages/converter/src/blocked-recipe
 export const bedrockRecipeIdsFile = fileURLToPath(new URL("../packages/converter/src/bedrock-recipe-ids.json", import.meta.url));
 
 /** The files of a `.brarchive`: a count, then per file its name and where its text lies after the table. */
-function readArchive(path: string): string[] {
+export function readArchive(path: string): string[] {
   const data = readFileSync(path), count = data.readUInt32LE(8), start = 16 + 256 * count;
   return Array.from({ length: count }, (_, index) => {
     const entry = 16 + 256 * index, offset = start + data.readUInt32LE(entry + 248);
@@ -35,18 +35,21 @@ function kindOf(type: string, tags: string[]): BedrockRecipeKind | undefined {
   }
 }
 
-export function readBedrockRecipeIds(server = paths.bedrockServer): Record<BedrockRecipeKind, string[]> {
+/** The archives of one kind in the vanilla packs, from the oldest version to the newest. */
+export function vanillaArchives(kind: string, server = paths.bedrockServer): string[] {
   const root = join(server, "behavior_packs");
   const version = (name: string) => (name.split("_")[1] ?? "0").split(".").map(Number);
   const packs = readdirSync(root).filter(name => /^vanilla(?:_[\d.]+)?$/.test(name)).sort((a, b) => {
     const [x, y] = [version(a), version(b)];
     return [0, 1, 2].map(index => (x[index] ?? 0) - (y[index] ?? 0)).find(difference => difference) ?? 0;
   });
+  return packs.map(pack => join(root, pack, "__brarchive", `${kind}.brarchive`)).filter(existsSync);
+}
+
+export function readBedrockRecipeIds(server = paths.bedrockServer): Record<BedrockRecipeKind, string[]> {
   // A newer pack replaces the recipe of the same ID.
   const kinds = new Map<string, BedrockRecipeKind | undefined>();
-  for (const pack of packs) {
-    const archive = join(root, pack, "__brarchive", "recipes.brarchive");
-    if (!existsSync(archive)) continue;
+  for (const archive of vanillaArchives("recipes", server)) {
     for (const text of readArchive(archive)) {
       const json = JSON.parse(text.replace(/\/\*[^]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")) as Record<string, Definition>;
       const [type, definition] = Object.entries(json).find(([key]) => key !== "format_version")!;
