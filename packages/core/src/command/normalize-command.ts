@@ -2,7 +2,7 @@ import { normalize1_20_2Effects } from "./normalize-1-20-2.ts";
 import { normalize1_20_3FunctionResult, normalize1_20_3Names } from "./normalize-1-20-3.ts";
 import { normalize1_20_5ItemsAndText } from "./normalize-1-20-5.ts";
 import { normalizeLooseLists } from "./normalize-loose-lists.ts";
-import { normalize1_21Attribute } from "./normalize-1-21.ts";
+import { normalize1_21Attribute, normalize1_21SummonedAttributes } from "./normalize-1-21.ts";
 import { normalize1_21_2Arguments } from "./normalize-1-21-2.ts";
 import { normalize1_21_4CustomModelData } from "./normalize-1-21-4.ts";
 import { normalize1_21_5BannerTooltip } from "./normalize-1-21-5-banner.ts";
@@ -15,6 +15,7 @@ import { normalize26_2TeamColor } from "./normalize-26-2.ts";
 import { normalize26_3DataArgumentNames } from "./normalize-26-3.ts";
 import { normalize26_3DisplayBlockState } from "./normalize-26-3-display.ts";
 import { normalize26_3Schedule } from "./normalize-schedule-26-3.ts";
+import { normalize1_21_2SummonedAttributes, normalize1_21_5SummonedHealth } from "./normalize-summoned-attributes.ts";
 import { isEarlierJavaRelease } from "./java-release.ts";
 import type { CommandIR } from "./parser.ts";
 import type { BlockDefaults } from "../java/world.ts";
@@ -33,12 +34,14 @@ const boundaries: readonly {
     const items = normalize1_20_5ItemsAndText(ir);
     return items.ok ? normalizeLooseLists(items.ir) : items;
   } },
-  { from: "1.20.6", to: "1.21", apply: normalize1_21Attribute },
-  { from: "1.21.1", to: "1.21.2", apply: normalize1_21_2Arguments },
+  { from: "1.20.6", to: "1.21", apply: ir => normalize1_21SummonedAttributes(normalize1_21Attribute(ir)) },
+  { from: "1.21.1", to: "1.21.2", apply: ir => normalize1_21_2SummonedAttributes(normalize1_21_2Arguments(ir)) },
   { from: "1.21.3", to: "1.21.4", apply: normalize1_21_4CustomModelData },
   { from: "1.21.4", to: "1.21.5", apply: ir => {
     const potion = normalize1_21_5Potion(normalize1_21_5BannerTooltip(ir));
-    return potion.ok ? normalize1215Equipment(potion.ir) : potion;
+    if (!potion.ok) return potion;
+    const equipment = normalize1215Equipment(potion.ir);
+    return equipment.ok ? normalize1_21_5SummonedHealth(equipment.ir) : equipment;
   } },
   { from: "1.21.8", to: "1.21.9", apply: ir => normalize1_21_9Chain(normalize1_21_9SpawnRotation(ir)) },
   { from: "1.21.10", to: "1.21.11", apply: normalize1_21_11Worldborder },
