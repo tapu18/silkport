@@ -2,6 +2,7 @@ import { displayRuntime } from "../features/entity/display.ts";
 import { interactionRuntime } from "../features/entity/interaction-runtime.ts";
 import { itemCommandRejection, itemRuntime } from "../features/item/command.ts";
 import { lootCommandRejection, lootRuntime } from "../features/loot/command.ts";
+import type { DamageType } from "../features/damage/types.ts";
 import type { LootTable } from "../features/loot/table.ts";
 import { lecternPlacement, placesLecterns } from "../features/lectern/placement.ts";
 import type { CommandIR } from "../command/parser.ts";
@@ -93,6 +94,10 @@ export class RuntimeState {
   entityTypeTags: EntityTypeTags | undefined;
   /** The Java blocks of each block tag that a condition names (#1275). */
   readonly blockTags = new Map<string, readonly string[]>();
+  /** The damage types that data packs define or change (#1207). */
+  readonly damageTypes = new Map<string, DamageType>();
+  /** The damage types of each tag that an advancement names (#1207). */
+  readonly damageTags = new Map<string, ReadonlySet<string>>();
   /** Compiled execute modifiers of executed lines (#648). Not saved. */
   readonly preparedLines: PreparedLines = new WeakMap();
   host: ExecutionHost | undefined;

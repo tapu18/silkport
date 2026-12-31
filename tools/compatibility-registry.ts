@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { bedrockEntityType, rewriteCommand, type RewriteContext } from "@je2be/core";
+import { bedrockEntityType, boatOf, rewriteCommand, type RewriteContext } from "@je2be/core";
 import { familyIssues } from "./compatibility-issues.ts";
 import { rowKey, unknown, type Family, type Row, type Verdict } from "./compatibility-inventory.ts";
 
@@ -22,6 +22,10 @@ export const REGISTRY_EVIDENCE_TESTS = {
   marker: {
     path: "packages/runtime-host/src/marker.servers.test.ts",
     marker: "preserves marker NBT and identities",
+  },
+  boats: {
+    path: "scenarios/convert/boat-woods.json",
+    marker: '"play"',
   },
   mannequin: {
     path: "packages/bridge/src/mannequin-convert.servers.test.ts",
@@ -104,6 +108,11 @@ export function registryVerdict(
     if (!dedicated) throw new Error(`Name the evidence of the dedicated entity of ${id}`);
     return { method: "asset", implementation: "partial", loss: null, issue: dedicated.issue,
       evidence: { confidence: "measured", source: dedicated.source, scope: `${versionTag}: ${dedicated.scope}` } };
+  }
+  if (family === "entity" && boatOf(id)) {
+    return {method: "runtime", implementation: "partial", loss: ["Boats that players or dispensers place count as oak: BE does not tell their wood"], issue: 879,
+      evidence: {confidence: "measured", source: REGISTRY_EVIDENCE_TESTS.boats.path,
+        scope: `${versionTag}: BDS agrees with Java on summon, saved placement, type=, entity type tag, predicate, name=, kill and the dropped item`}};
   }
   if (family === "entity" || family === "effect") {
     const probe = family === "entity" ? `execute if entity @e[type=${id}]` : `effect give @e[type=pig] ${id} 20`;

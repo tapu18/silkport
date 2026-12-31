@@ -1,5 +1,5 @@
 // 分野ごとの規則と、変換の JSON の reason・issues の分類。
-import { boatWarning, bossbarDisplayLoss, damageCauseLoss, damageTypeUnsupported, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
+import { bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, damageTypeUnsupported, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
 import { SAVED_FORCELOAD_LIMITS } from "../saved-forceload.ts";
 import { JAPANESE, UNDECIDED } from "./text.ts";
 import type { Rule, WarningArea } from "./types.ts";
@@ -27,6 +27,9 @@ const SELECTOR_NAME_TARGET = /^name=: the runtime cannot read the Java name of /
 const SELECTOR_NAME_TARGET_MESSAGE = "セレクタの name= が、村人の職業・ボートの木材・落下中のブロック・落ちているポーションなど、データで変わる Java の名前と一致し得る。これらの名前は読めず、CustomName のないそのエンティティが候補にあると命令が失敗する";
 const SELECTOR_NAME_TARGET_REMEDY = "Java 側で name= の代わりに tag= で選ぶ。ほかの種類に付けた名前で選んでいる場合は type= を付ける";
 /** frameSelectorWarnings の文（#1222） */
+const BOAT_SELECTOR = /^type=oak_boat: boats that players or dispensers place /;
+const BOAT_SELECTOR_MESSAGE = "セレクタの type=oak_boat などは、ワールドに保存されていたボートとコマンドで召喚したボートを木の種類で選ぶ。BE は、プレイヤーやディスペンサーが置いたボートの木の種類を知らせないため、置いたボートはどれもオークとして扱う";
+const BOAT_SELECTOR_REMEDY = "対象が保存されたボートか summon で作ったボートなら不要。プレイヤーに置かせたオーク以外のボートを選ぶ仕掛けは、Java 側で summon で作ったボートを使うように直す";
 const FRAME_SELECTOR = /^type=item_frame: frames that players place cannot /;
 const FRAME_SELECTOR_MESSAGE = "セレクタの type=item_frame・type=glow_item_frame は、ワールドに保存されていた額縁とコマンドで召喚した額縁を選ぶ。BE の額縁はブロックのため、プレイヤーが置いた額縁は選ばれない";
 const FRAME_SELECTOR_REMEDY = "対象が保存された額縁か summon で作った額縁なら不要。プレイヤーに額縁を置かせる仕掛けは、Java 側で summon で作った額縁を使うように直す";
@@ -60,6 +63,7 @@ const initialStateRules: Rule[] = [
   { code: "ENTITY_STATE_INVALID", pattern: /^(\w+): expected an integer boolean$/, summary: "真偽値のキーの値が整数でなく、再現しない", message: (m) => `${m[1]} の値が整数の真偽値でなく、再現しない`, remedy: "Java 側で値を 0b または 1b にする" },
   { code: "ENTITY_INVULNERABLE", pattern: /^Invulnerable: Bedrock (?:breaks armor stands|has no cancelable)/, message: "ダメージを受けない設定（Invulnerable）は mob でだけ再現し、防具立て・乗り物・アイテムなどでは再現しない。BE では攻撃や爆発で壊れることがある", remedy: "防具立てはプレイヤーをアドベンチャーモードにすると殴っても壊れない。爆発は近くで起こさない" },
   { code: "ENTITY_AGE", pattern: /^Age: Bedrock cannot give this type an age$/, message: "成長までの時間（Age）はこの種類の BE のモブに設定できず、引き継がない" },
+  { code: "ENTITY_ATTRIBUTE", pattern: /^attribute (\w+): /, message: "属性（attributes）に、BE で変えられない属性か値がある。コマンドで読み取る値は Java と同じだが、BE の動作は変わらない", remedy: "JSON レポートの詳細で属性と理由を確認する。進行に必要なら、Java 側で BE でも働く効果（effect）などに置き換える" },
   { code: "ENTITY_NAME", pattern: /^(CustomName: |unsupported entity NBT: CustomName )/, message: "名前（CustomName）の一部を再現できない" },
   {
     code: "ENTITY_STATE_UNSUPPORTED", pattern: new RegExp(`^(${Object.keys(UNSUPPORTED_INITIAL_KEYS).join("|")}): `),
@@ -92,6 +96,8 @@ const SPECTATE_REMEDY = "演出の場面を実際に見て、カメラの動き�
 const DAMAGE_CAUSE = "damage のダメージ種別（generic・in_wall など）に当たる原因が BE にないため、防具と効果の扱いが同じ別の原因で与える。ダメージの量・成否は Java と同じ種別の扱いにし、死亡メッセージが変わる";
 const DAMAGE_REMEDY = "このダメージで倒れる場面があれば、死亡メッセージを確かめる。気になる場合は showDeathMessages を切る";
 
+const DAMAGE_TYPE_REMEDY = "JSON レポートの、種別の定義についての警告（DP_DAMAGE_TYPE）の error で、使う原因と再現しない性質を確認する";
+
 /**
  * ランタイム専用コマンドの未対応の形（core の runtimeCommandRejection、#838）。ここに当たらない形は *_RUNTIME_COMMAND の汎用文で受ける。
  * pattern は「unsupported runtime command: 」に続く理由に当てる。
@@ -103,7 +109,7 @@ const RUNTIME_COMMAND_FORMS: { suffix: string; pattern: string; message: string;
   { suffix: "BOSSBAR_NAME", pattern: "bossbar: name: ", message: "bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない", remedy: "Java 側で名前を固定の文字・スコア・storage の値にする" },
   { suffix: "STORAGE", pattern: "data: unsupported storage form", message: "data … storage に、ランタイムが対応していない値の取得元（from block など）か書き方がある", remedy: "JSON レポートで未対応の形を確認する" },
   { suffix: "RANDOM_SEQUENCE", pattern: "random: (?:named sequence|sequence seed)", message: "random に乱数列の名前かシードを指定している。BE では Java と同じ順の値を再現できない", remedy: "Java 側で乱数列の名前・シードを外して random value <範囲> の形にする。決まった順の値が必要なら、値を storage やスコアに並べて順に読む", chainEffect: "この命令は失敗する" },
-  { suffix: "DAMAGE_TYPE", pattern: `damage: ${damageTypeUnsupported}`, message: "damage に、データパック独自のダメージ種別を指定している。BE に独自の種別はなく、防具・無敵時間・難易度の扱いを決められない", remedy: "Java 側で、同じ扱いになる標準のダメージ種別（out_of_world・generic・mob_attack など）に替える", chainEffect: "この命令は失敗する" },
+  { suffix: "DAMAGE_TYPE", pattern: `damage: ${damageTypeUnsupported}`, message: "damage に、Java にもデータパックにも定義のないダメージ種別を指定している（定義を読み取れない場合を含む）", remedy: "Java 側で種別の ID を直すか、damage_type の定義を用意する", chainEffect: "この命令は失敗する" },
   { suffix: "TEXT_NBT", pattern: "(?:tellraw|title): nbt text component: ", message: "tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない", remedy: "JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する" },
   { suffix: "DISPLAY_TEXT", pattern: "summon: (?:Error: )?text: ", message: "text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない", remedy: "Java 側で text を固定の文字やスコアの表示だけにする" },
   { suffix: "DISPLAY_MATRIX", pattern: "summon: (?:Error: )?transformation: matrix decomposition", message: "表示エンティティの transformation が 16 個の数の行列で、回転や軸ごとに違う拡大を含む。ランタイムが読める行列は平行移動と均一な拡大だけで、表示エンティティは召喚されない", remedy: "Java 側で transformation を translation・left_rotation・scale・right_rotation に分けて書く" },
@@ -164,7 +170,6 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CMD_SUMMON_NBT", pattern: /^summon NBT 未対応キー:/, message: "召喚の NBT の一部のキーを再現しない" },
     { code: "CMD_SUMMON_NBT_APPROXIMATED", pattern: /^summon NBT 近似キー:/, message: "召喚の NBT の一部のキー（体力など）を BE の範囲に合わせて近似する" },
     { code: "CMD_SUMMON_INVALID", pattern: new RegExp(`^(?:${Object.values(summonShapeErrors).join("|")})$`), message: "召喚の NBT の形を読み取れない（空または 256 文字以上のタグ、数値 2 個でない Rotation など）。命令は失敗し、召喚されない", remedy: "Java 側で、空のタグや長すぎるタグを消し、Rotation を数値 2 個にする" },
-    { code: "CMD_SUMMON_BOAT", pattern: new RegExp(`^${boatWarning}$`), message: "召喚するボートの木の種類を再現せず、オークのボートにする" },
     // 表示エンティティの召喚（core の features/entity/rewrite.ts と display.ts の displayWarnings、#461・#714）
     { code: "CMD_DISPLAY_RUNTIME", pattern: /^display summon uses runtime initialization$/, message: "表示エンティティの召喚は BE のコマンド 1 個に書き換えず、ランタイムで初期化する", remedy: "チェーンの警告を確認し、チェーンをランタイムで実行できる形にする" },
     { code: "CMD_DISPLAY_TEXT_APPROXIMATED", pattern: /^display: TextPrimitive approximates /, message: "text_display の見た目は BE の文字表示で近似する（静的な文字・背景・奥行き・回転・均一な拡大）。不透明度・文字揃え・折り返し・四元数の回転・不均一な拡大・向き付きのビルボードは異なり、表示数の上限で描画されないことがある" },
@@ -174,7 +179,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CMD_BOSSBAR_DISPLAY", pattern: new RegExp(`^${bossbarDisplayLoss}$`), message: BOSSBAR_DISPLAY, remedy: BOSSBAR_REMEDY },
     { code: "CMD_SPECTATE_VIEW", pattern: new RegExp(`^${spectateViewLoss}$`), message: SPECTATE_VIEW, remedy: SPECTATE_REMEDY },
     { code: "CMD_ATTRIBUTE", pattern: ATTRIBUTE_LOSS, message: ATTRIBUTE, remedy: ATTRIBUTE_REMEDY },
-    { code: "CMD_DAMAGE_TYPE", pattern: new RegExp(`^${damageTypeUnsupported}`), message: "damage に、BE に対応のないデータパック独自のダメージ種別を指定している" },
+    { code: "CMD_DAMAGE_TYPE", pattern: new RegExp(`^${damageTypeLoss}`), message: "damage のダメージ種別がデータパックのもので、性質の近い BE の原因で与える。死亡メッセージは変わる", remedy: DAMAGE_TYPE_REMEDY },
     { code: "CMD_DAMAGE_CAUSE", pattern: new RegExp(`^${damageCauseLoss}`), message: DAMAGE_CAUSE, remedy: DAMAGE_REMEDY },
     { code: "CMD_GAME_RULE", pattern: /^gamerule \S+: .*値は受け取るが、BE の動作は変わらない$/, message: "gamerule が、BE に対応する設定のないルールを変えている。コマンドは Java と同じく成功するが、BE の動作は変わらない", remedy: "違いが困る場合は、詳細の理由を確認する" },
     { code: "CMD_SIGN_UNSUPPORTED", pattern: /^看板の配置を変換できない/, message: "看板の配置を変換できない" },
@@ -198,6 +203,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CHAIN_DROPPED_ITEM_REPLACED", pattern: ITEM_WRITE, message: `チェーンの${ITEM_WRITE_MESSAGE}`, remedy: ITEM_WRITE_REMEDY },
     { code: "CHAIN_DROPPED_ITEM_NBT", pattern: WHOLE_ITEM, message: `チェーンの${WHOLE_ITEM_MESSAGE}`, remedy: WHOLE_ITEM_REMEDY },
     { code: "CHAIN_SELECTOR_NAME_TARGET", pattern: SELECTOR_NAME_TARGET, message: `チェーンの${SELECTOR_NAME_TARGET_MESSAGE}`, remedy: SELECTOR_NAME_TARGET_REMEDY },
+    { code: "CHAIN_BOAT_SELECTOR", pattern: BOAT_SELECTOR, message: `チェーンの${BOAT_SELECTOR_MESSAGE}`, remedy: BOAT_SELECTOR_REMEDY },
     { code: "CHAIN_FRAME_SELECTOR", pattern: FRAME_SELECTOR, message: `チェーンの${FRAME_SELECTOR_MESSAGE}`, remedy: FRAME_SELECTOR_REMEDY },
     { code: "CHAIN_ITEM_APPEARANCE", pattern: /^アイテムの見た目: /, message: `チェーンが置く${ITEM_APPEARANCE}`, remedy: ITEM_LOSS_REMEDY },
     { code: "CHAIN_ITEM_EFFECT", pattern: /^アイテムの効果: /, message: `チェーンが置く${ITEM_EFFECT}`, remedy: ITEM_LOSS_REMEDY },
@@ -219,6 +225,10 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "DP_SPECTATE_VIEW", pattern: /^spectator view approximated$/, message: `関数の ${SPECTATE_VIEW}`, remedy: SPECTATE_REMEDY },
     { code: "DP_ATTRIBUTE", pattern: /^attribute without effect$/, message: `関数の ${ATTRIBUTE}`, remedy: ATTRIBUTE_REMEDY },
     { code: "DP_DAMAGE_CAUSE", pattern: /^damage cause approximated$/, message: `関数の ${DAMAGE_CAUSE}`, remedy: DAMAGE_REMEDY },
+    { code: "DP_DAMAGE_TYPE", pattern: /^damage type approximated$/, message: "データパックが定義した、または性質を変えたダメージ種別を、性質（scaling とタグ）の近い BE の原因で与える。死亡メッセージ（message_id）・被弾の音（effects）・満腹度の減り（exhaustion）は引き継がない", remedy: "JSON レポートの error で、使う原因と再現しない性質を確認する" },
+    { code: "DP_DAMAGE_TYPE_JSON", pattern: /^(?:invalid damage type JSON|damage type tag not loaded)$/, message: "ダメージ種別かそのタグの JSON を読み取れないか、タグに読み込めない参照がある", remedy: "Java 側で JSON の書式と、タグの必須参照と入れ子を確認する" },
+    { code: "DP_DAMAGE_TYPE_UNAVAILABLE", pattern: /^damage types unavailable$/, message: "変換元の Java 版の標準のダメージ種別を読み取れず、データパックのダメージ種別と、進捗のダメージの種類の条件が働かない", remedy: "変換元と同じ Java 版のサーバーとレポートを準備する" },
+    { code: "DP_ADVANCEMENT_DAMAGE", pattern: /^advancement damage approximated$/, message: "進捗のダメージの種類（タグ）と量（dealt）の条件は、damage コマンドのダメージでは Java と同じに評価し、ゲーム自身が与えるダメージでは近似する", remedy: "JSON レポートの error で基準名を確認し、落下やモブの攻撃などで達成させる進捗なら動作を確かめる" },
     { code: "DP_GAME_RULE", pattern: /^game rule without effect$/, message: "関数の gamerule の行が、BE に対応する設定のないルールを変えている。行は Java と同じく成功するが、BE の動作は変わらない", remedy: "違いが困る場合は、JSON レポートの error で内容を確認する" },
     { code: "DP_PREDICATE_UNSUPPORTED", pattern: /^predicate unsupported$/, message: "predicate に評価できない条件がある", remedy: "JSON レポートの理由を確認し、対応する条件へ変更する" },
     { code: "DP_LOOT_TABLE", pattern: /^loot table unsupported$/, message: "ルートテーブルに再現できない部分がある。未対応の修飾子は適用せずにアイテムを渡し、未対応の項目・条件・抽選回数・参照に当たった loot コマンドと LootTable の設定は失敗する", remedy: "JSON レポートの error で該当する項目を確認し、Java 側で対応する修飾子（set_count・set_components・set_name・set_lore・set_custom_data）だけの定義に変える。名前・説明文に storage の値・スコア・セレクタを表示するときは、set_name・set_lore に entity: \"this\" を付ける" },
@@ -266,6 +276,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "DP_DROPPED_ITEM_REPLACED", pattern: /^dropped item replaced$/, message: `関数の行の${ITEM_WRITE_MESSAGE}`, remedy: ITEM_WRITE_REMEDY },
     { code: "DP_DROPPED_ITEM_NBT", pattern: /^dropped item NBT partial$/, message: `関数の行の${WHOLE_ITEM_MESSAGE}`, remedy: WHOLE_ITEM_REMEDY },
     { code: "DP_SELECTOR_NAME_TARGET", pattern: /^selector name unchecked$/, message: `関数の行の${SELECTOR_NAME_TARGET_MESSAGE}`, remedy: SELECTOR_NAME_TARGET_REMEDY },
+    { code: "DP_BOAT_SELECTOR", pattern: /^selector boat unchecked$/, message: `関数の行の${BOAT_SELECTOR_MESSAGE}`, remedy: BOAT_SELECTOR_REMEDY },
     { code: "DP_FRAME_SELECTOR", pattern: /^selector frame unchecked$/, message: `関数の行の${FRAME_SELECTOR_MESSAGE}`, remedy: FRAME_SELECTOR_REMEDY },
     { code: "DP_ENTITY_NBT", pattern: /^entity NBT unsupported$/, message: "関数の行に、ランタイムが対応していないエンティティ NBT の条件・格納・操作がある。関数は同梱したが、この行は実行時に失敗する", remedy: "JSON レポートの error で該当する NBT パスを確認する" },
     { code: "DP_BLOCK_NBT", pattern: /^block NBT unsupported$/, message: "関数の行に、ランタイムが対応していないブロック NBT の読み書き・条件・格納がある。対応するのは容器の Items と lock、飾り壺の item（読むだけ）、動いているピストンの値（条件だけ。blockState は種類だけ）、LOAD ストラクチャーブロックの name、データパックのルートテーブルを LootTable に設定する行だけ。関数は同梱したが、この行は実行時に失敗する", remedy: "JSON レポートの error で該当する NBT パス・アイテム・コンポーネントを確認する" },
@@ -328,7 +339,6 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "ENTITY_SCALE", pattern: /^大きさ（scale 属性）の復元は未対応/, message: "保存された大きさ（scale 属性）を引き継がず、BE の標準の大きさで再配置する" },
     { code: "ENTITY_LOOT_TABLE", pattern: /^中身のルートテーブルの復元は未対応/, message: "チェスト付きトロッコなどの中身のルートテーブル（LootTable）を引き継がず、開けたときに入るはずの中身は入らない" },
     { code: "ENTITY_CUSHION", pattern: /^クッションの(?:色|設置座標)の復元は未対応/, message: "クッションの色（color）・設置座標（block_pos）を引き継がない" },
-    { code: "ENTITY_BOAT_TYPE", pattern: /^ボートの木材の復元は未対応/, message: "ボートの木材の種類（Type）を引き継がず、BE の既定のボートで再配置する" },
     { code: "ENTITY_VARIANT", pattern: /^模様・品種の復元は未対応/, message: "模様・毛色・品種（variant・Variant・Type・RabbitType・パンダの遺伝子）を引き継がない" },
     { code: "ENTITY_SOUND_VARIANT", pattern: /^鳴き声の種類の復元は未対応/, message: "鳴き声の種類（sound_variant）を引き継がない" },
     { code: "ENTITY_COLOR", pattern: /^体・首輪の色の復元は未対応/, message: "体や首輪の色（Color・CollarColor）を引き継がない" },

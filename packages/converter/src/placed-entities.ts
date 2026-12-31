@@ -1,4 +1,4 @@
-import { bedrockMotif, paintingSize, mannequinJavaType, bedrockEntityType, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, keptCustomData, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, isLegacyStack, upgradeSavedStack, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
+import { unprefixAttributeList, upgradeAttributeList, bedrockMotif, paintingSize, mannequinJavaType, bedrockBodyType, boatOf, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, keptCustomData, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, isLegacyStack, upgradeSavedStack, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
 import type { JavaWorld } from "./java-world.ts";
 import { editActors } from "./bedrock-db.ts";
 import { hasDefaultHealth } from "./java-default-health.ts";
@@ -29,7 +29,7 @@ export function placedEntityType(type: string): { type: string } | { error: stri
   if (UNSUMMONABLE.has(type)) return { error: `BE で召喚できない種類 ${type}` };
   const spawn = SPAWN_IDS.get(type);
   if (spawn) return { type: spawn };
-  const bedrock = bedrockEntityType(type);
+  const bedrock = bedrockBodyType(type);
   if (!bedrock) return { error: `BE に対応する種類がない ${type}` };
   return { type: bedrock.includes(":") ? bedrock : `minecraft:${bedrock}` };
 }
@@ -50,14 +50,20 @@ const string = (tag: NbtTag | undefined) => tag?.type === "string" ? tag.value :
 const number = (tag: NbtTag | undefined) => tag && typeof tag.value === "number" && Number.isFinite(tag.value) ? tag.value : undefined;
 const list = (tag: NbtTag | undefined) => tag?.type === "list" ? tag.value : [];
 
-/** 既定（等倍・修飾子なし）でない scale 属性の説明。旧形式の Name・Base・Modifiers と `generic.` 付きの ID も読む。 */
+/** Java 1.21 が `Attributes` を `attributes` に、1.21.2 が `generic.max_health` を `max_health` にした。保存データを今の形にそろえる（#1206）。 */
+function currentAttributes(entity: NbtCompound): NbtCompound {
+  const legacy = child(entity, "Attributes"), saved = legacy ? upgradeAttributeList(legacy) : child(entity, "attributes");
+  if (saved?.type !== "list") return entity;
+  const prefixed = saved.value.some(attribute => /^(?:minecraft:)?(?:generic|player|zombie)\./.test(string(child(attribute, "id")) ?? ""));
+  if (!legacy && !prefixed) return entity;
+  return nbt.compound(new Map([...[...entity.value].filter(([key]) => key !== "Attributes"), ["attributes", prefixed ? unprefixAttributeList(saved) : saved]]));
+}
+
+/** 既定（等倍・修飾子なし）でない scale 属性の説明。 */
 function nonDefaultScale(entity: NbtCompound): string | undefined {
-  for (const attribute of list(child(entity, "attributes") ?? child(entity, "Attributes"))) {
-    if (attribute.type !== "compound") continue;
-    const id = string(child(attribute, "id") ?? child(attribute, "Name"));
-    if (!id || !/^(minecraft:)?(generic\.)?scale$/.test(id)) continue;
-    const base = number(child(attribute, "base") ?? child(attribute, "Base")) ?? 1;
-    const modifiers = list(child(attribute, "modifiers") ?? child(attribute, "Modifiers")).length;
+  for (const attribute of list(child(entity, "attributes"))) {
+    if (attribute.type !== "compound" || !/^(minecraft:)?scale$/.test(string(child(attribute, "id")) ?? "")) continue;
+    const base = number(child(attribute, "base")) ?? 1, modifiers = list(child(attribute, "modifiers")).length;
     if (base !== 1 || modifiers) return `基礎値 ${Number(base.toFixed(4))}${modifiers ? `、修飾子 ${modifiers} 件` : ""}`;
   }
   return undefined;
@@ -75,10 +81,6 @@ function omittedTypeFields(type: string, entity: NbtCompound): [field: string, r
     if (color) omitted.push(["color", `クッションの色の復元は未対応: ${color}`]);
     const block = child(entity, "block_pos");
     if (block?.type === "intArray") omitted.push(["block_pos", `クッションの設置座標の復元は未対応: ${[...block.value].join(" ")}`]);
-  }
-  if (type === "minecraft:boat" || type === "minecraft:chest_boat") {
-    const wood = string(child(entity, "Type"))?.replace(/^minecraft:/, "");
-    if (wood && wood !== "oak") omitted.push(["Type", `ボートの木材の復元は未対応: ${wood}`]);
   }
   omitted.push(...nonDefaultLooks(type, entity));
   return omitted;
@@ -142,7 +144,7 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
 
   function collect(saved: NbtCompound, sourceDimension: string, vehicle?: PlacedEntity | string): void {
     const named = dataVersion !== undefined && dataVersion < NAMED_EFFECTS_DATA_VERSION ? upgrade1_20_2Data(saved) : saved;
-    const entity = dataVersion !== undefined && dataVersion < SHORT_GRASS_DATA_VERSION ? upgrade1_20_3Data(named) : named;
+    const entity = currentAttributes(dataVersion !== undefined && dataVersion < SHORT_GRASS_DATA_VERSION ? upgrade1_20_3Data(named) : named);
     const rawType = string(child(entity, "id")) ?? "(id なし)";
     const type = /^[a-z0-9_]+$/.test(rawType) ? `minecraft:${rawType}` : rawType;
     const uuid = entityUuid(entity);
@@ -250,6 +252,8 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
       ...(vehicle?.uuid && { vehicle: vehicle.uuid }),
       ...(uuid ? { uuid } : {}), tags: [], persistent: false, equipment: [], scores: [],
     };
+    const wood = boatOf(type, entity)?.wood;
+    if (wood && wood !== "oak") next.boatWood = wood;
     if (type === "minecraft:marker") {
       next.persistent = true;
       const data = child(entity, "data");
@@ -266,14 +270,15 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
     if ((type === "minecraft:marker" || type === "minecraft:interaction") && savedOnGround(entity)) next.onGround = true;
     // 満タンの Health は Java が必ず保存する既定値で、BE の既定の体力に任せる（設定も近似の警告もしない）。
     const initial = hasDefaultHealth(type, entity) ? nbt.compound(new Map([...entity.value].filter(([key]) => key !== "Health"))) : entity;
-    const prepared = prepareEntityInitialState(type, initial, textFormatFor(dataVersion));
+    const prepared = prepareEntityInitialState(type, initial, textFormatFor(dataVersion), true);
     // 装備は対応表で BE の ID にした next.equipment で適用する。
     const { equipment: _javaIds, ...state } = prepared.state;
     next.initialState = state;
     next.persistent = prepared.state.persistent ?? next.persistent;
     for (const issue of prepared.issues) {
       if (type === mannequinJavaType) { omit(issue.field, issue.reason); continue; }
-      if (issue.field.startsWith("equipment.")) continue;
+      // The scale has its own warning, with the value (#856).
+      if (issue.field.startsWith("equipment.") || issue.reason.startsWith("attribute scale: ")) continue;
       if (hasNonDefault(child(entity, issue.field))) omit(issue.field, issue.reason);
     }
     for (const tag of list(child(entity, "Tags"))) {

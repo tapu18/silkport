@@ -976,7 +976,7 @@ it("reports unsupported advancement conditions and unresolved predicate referenc
     writeFileSync(join(dir, "pack.mcmeta"), JSON.stringify({pack: {min_format: 42, max_format: 42}}));
     writeFileSync(join(dir, "data", "probe", "advancement", "events.json"), JSON.stringify({criteria: {
       tick: {trigger: "minecraft:tick", conditions: {player: [{condition: "minecraft:reference", name: "probe:missing"}]}},
-      damage: {trigger: "minecraft:player_hurt_entity", conditions: {damage: {dealt: {min: 2}}}},
+      damage: {trigger: "minecraft:player_hurt_entity", conditions: {damage: {taken: {min: 2}}}},
       component: {trigger: "minecraft:using_item", conditions: {item: {components: {"minecraft:damage": 1}}}},
       custom: {trigger: "minecraft:using_item", conditions: {item: {predicates: {"minecraft:custom_data": {id: "key"}}}}},
       manual: {trigger: "minecraft:impossible"},
@@ -984,7 +984,7 @@ it("reports unsupported advancement conditions and unresolved predicate referenc
     const result = collectDatapacks(world);
     const errors = result.report.diagnostics.filter(d => d.reason === "advancement trigger unsupported");
     expect(errors.map(d => d.error)).toEqual(expect.arrayContaining([
-      "tick: missing predicate probe:missing", "damage: unsupported field damage", "component: unsupported component minecraft:damage",
+      "tick: missing predicate probe:missing", "damage: unsupported damage field taken", "component: unsupported component minecraft:damage",
     ]));
     expect(errors).toHaveLength(3);
     expect(result.packs[0]!.advancements!["probe:events"]!.criteria).toHaveLength(5);
@@ -1567,6 +1567,17 @@ it("reports the frame selectors and the frame keys that Bedrock cannot reproduce
     expect(warnings.map(w => [w.what, w.code, w.severity])).toEqual([[lines[0], "DP_FRAME_SELECTOR", "caution"], ...Array<unknown>(2).fill([lines[4], "DP_SUMMON_NBT", "caution"])]);
     for (const key of ["Invisible", "Invulnerable"]) expect(warnings.some(w => w.detail?.includes(`${key} (`)), key).toBe(true);
     expect(classifyReason("chain", report.diagnostics[0]!.error!)).toMatchObject({ code: "CHAIN_FRAME_SELECTOR" });
+  } finally { rmSync(world, { recursive: true, force: true }); }
+});
+
+it("reports the boat selectors that players' boats can meet (#879)", () => {
+  const lines = ["kill @e[type=oak_boat]", "execute as @e[type=oak_boat,tag=a] run say", "kill @e[type=pig]"];
+  const world = packWorld([["one", 42, "function", { "a.mcfunction": `${lines.join("\n")}\n` }]]);
+  try {
+    const { report } = collectDatapacks(world, { mappings, blocksJson: "" });
+    const warnings = collectWarnings({ datapacks: report, entities: { skipped: [], fields: [] }, scores: { skipped: [] }, storage: { errors: [] } } as unknown as ConvertReport);
+    expect(warnings.map(w => [w.what, w.code, w.severity])).toEqual([[lines[0], "DP_BOAT_SELECTOR", "caution"]]);
+    expect(classifyReason("chain", report.diagnostics[0]!.error!)).toMatchObject({ code: "CHAIN_BOAT_SELECTOR" });
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
 

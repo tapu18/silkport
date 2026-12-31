@@ -98,7 +98,7 @@ describe("警告コード", () => {
     ["summon text_display ~ ~ ~ {}", "unsupported runtime command: summon: Error: text: unsupported entity NBT: CustomName requires a static text component for nameTag", "DISPLAY_TEXT", "動的なテキスト"],
     ["random value 1..6 demo:a", "unsupported runtime command: random: named sequence", "RANDOM_SEQUENCE", "乱数列の名前"],
     ["random reset * 5", "unsupported runtime command: random: sequence seed", "RANDOM_SEQUENCE", "シード"],
-    ["damage @s 1 my:type", "unsupported runtime command: damage: unsupported damage type: my:type", "DAMAGE_TYPE", "独自のダメージ種別"],
+    ["damage @s 1 my:type", "unsupported runtime command: damage: unsupported damage type: my:type", "DAMAGE_TYPE", "定義のないダメージ種別"],
     ["data modify storage demo:a k set from block ~ ~ ~ Items", "unsupported runtime command: data: unsupported storage form", "STORAGE", "from block"],
   ])("ランタイム専用コマンドの未対応を error の文から分ける: %s (#838)", expectRuntimeCause);
 
@@ -133,6 +133,24 @@ describe("警告コード", () => {
     const warnings = collectWarnings({ ...empty, datapacks: { ...empty.datapacks, diagnostics: [{ pack: "p", path: "a:1", reason: lineRejectionReasons.entityNbt, command, error }] } });
     expect(warnings).toMatchObject([{ code: "DP_ENTITY_NBT", detail: error }]);
     expect(classifyReason("chain", error)).toMatchObject({ code: "CHAIN_ENTITY_NBT" });
+  });
+
+  it("英語の detail は日本語にして出し、関数の ID はそのまま出す (#1498)", () => {
+    const row = (reason: string, error: string) => {
+      const diagnostics = [{ pack: "p", path: "data/p/function/a.mcfunction:1", reason, command: "say a", error }];
+      const warnings = collectWarnings({ ...empty, datapacks: { ...empty.datapacks, diagnostics } });
+      expect(warnings[0]!.detail).toBe(error);
+      return renderMarkdownReport(empty, warnings, ctx).split("\n").find(line => line.startsWith("| p data/p/function/a.mcfunction:1 "))!;
+    };
+    expect(row(lineRejectionReasons.entityNbt, "unsupported entity NBT: reading an entity's whole NBT is not supported")).toContain("（詳細: NBT 全体を読んでいる。");
+    expect(row(lineRejectionReasons.entityNbt, "unsupported entity NBT: block source: block key CustomName is not exposed")).toContain("（詳細: 取得元のブロック: ブロックの CustomName は読み取れない）");
+    expect(row(lineRejectionReasons.blockNbt, "unsupported block NBT: block key front_text cannot be written")).toContain("（詳細: ブロックの front_text は書き換えられない）");
+    expect(row(lineRejectionReasons.blockNbt, "unsupported block NBT: 未対応のアイテム NBT")).toContain("（詳細: 未対応のアイテム NBT）");
+    expect(row("called function omitted", "demo:main/loop")).toContain("（詳細: 呼び出し先 demo:main/loop）");
+    expect(row("called function missing", "demo:gone")).toContain("（詳細: 呼び出し先 demo:gone）");
+    expect(row("summon NBT approximated", "summon NBT 未対応キー: NoAI (NoAI: Bedrock stops only some walking mobs, by their movement; not minecraft:bee)")).toMatch(/未対応キー: NoAI（AI の停止は[^A-Z]*）/);
+    // 対応づけていない英語の理由は、コードの文だけにする。
+    expect(row(lineRejectionReasons.entityNbt, "unsupported entity NBT: brand new reason")).not.toMatch(/brand|詳細/);
   });
 
   it.each([undefined, "unsupported runtime command: schedule: unsupported schedule form", "unsupported runtime command: scoreboard: unsupported score form", "unsupported runtime command: brandnew: x", "別の理由"])("知らないランタイム専用コマンドの未対応は汎用文で受ける: %s (#838)", error => {
@@ -447,20 +465,18 @@ it("classifies the rewrite warnings of data pack lines as cautions with their de
   for (const warning of rewritten.warnings) expect(markdown).toContain(warning);
 });
 
-it("引き継がない大きさ・ルートテーブル・クッション・ボートの木材を、安定したコードと日本語でレポートに出す（#856）", () => {
+it("引き継がない大きさ・ルートテーブル・クッションを、安定したコードと日本語でレポートに出す（#856）", () => {
   const field = (type: string, field: string, reason: string) => ({ type, dimension: "minecraft:overworld", pos: { x: 0, y: 64, z: 0 }, field, reason });
   const input: ConvertReport = { ...empty, entities: { scheduled: 4, skipped: [], fields: [
     field("minecraft:cat", "scale", "大きさ（scale 属性）の復元は未対応: 基礎値 1.3"),
     field("minecraft:chest_minecart", "LootTable", "中身のルートテーブルの復元は未対応: minecraft:chests/abandoned_mineshaft"),
     field("minecraft:cushion", "color", "クッションの色の復元は未対応: brown"),
     field("minecraft:cushion", "block_pos", "クッションの設置座標の復元は未対応: 0 64 0"),
-    field("minecraft:boat", "Type", "ボートの木材の復元は未対応: cherry"),
   ] } };
   const warnings = collectWarnings(input);
   expect(warnings.map(w => [w.code, w.severity, w.what])).toEqual([
     ["ENTITY_SCALE", "caution", "minecraft:cat の scale"], ["ENTITY_LOOT_TABLE", "caution", "minecraft:chest_minecart の LootTable"],
     ["ENTITY_CUSHION", "caution", "minecraft:cushion の color"], ["ENTITY_CUSHION", "caution", "minecraft:cushion の block_pos"],
-    ["ENTITY_BOAT_TYPE", "caution", "minecraft:boat の Type"],
   ]);
   const md = renderMarkdownReport(input, warnings, ctx);
   for (const w of warnings) {
@@ -473,7 +489,8 @@ it("引き継がない大きさ・ルートテーブル・クッション・ボ�
 describe("エンティティの初期状態の理由（#665）", () => {
   // initialEntityKeys の全キーに、未対応・近似・不正値を作る値を入れ、prepareEntityInitialState が返し得る理由を集める。
   const values: NbtTag[] = [nbt.byte(1), nbt.float(10), nbt.float(0), nbt.string("x"), nbt.string("{bad"), nbt.string('{"selector":"@p"}'),
-    nbt.compound({selector: nbt.string("@p")}), nbt.compound({text: nbt.string("a")})];
+    nbt.compound({selector: nbt.string("@p")}), nbt.compound({text: nbt.string("a")}),
+    nbt.list("compound", [nbt.compound({id: nbt.string("minecraft:follow_range"), base: nbt.double(3)})])];
   const issues = new Map<string, InitialStateIssue>();
   for (const key of Object.keys(initialEntityKeys)) for (const value of values) for (const type of ["minecraft:zombie", "minecraft:armor_stand", "minecraft:tadpole"])
     for (const format of ["snbt", "json"] as const) {

@@ -143,3 +143,75 @@ it("marks only function calls written before 1.20.3, and keeps the mark in the p
   expect(normalized(call("function"), "1.20.3").command).not.toHaveProperty("legacyResult");
   expect(normalized(call("say"), "1.20.2").command).not.toHaveProperty("legacyResult");
 });
+
+/** What `line` becomes, and what the same line with the current name becomes. */
+const renames = (line: string, old: string, current: string, version: string) => {
+  const from = (source: string) => values(normalized(parse(source, version), version));
+  return { result: from(line), expected: from(line.replaceAll(`"${old}"`, `"minecraft:${current}"`).replaceAll(`minecraft:${old}`, `minecraft:${current}`)) };
+};
+const text = (value: unknown) => JSON.stringify(value, (_, part) => part instanceof Map ? [...part] : part);
+
+// The forms of Java 1.20.4, which has both old names.
+it.each([
+  "give @a minecraft:ID",
+  "clear @a minecraft:ID",
+  "particle item minecraft:ID",
+  'setblock 0 0 0 chest{Items:[{Slot:0b,id:"minecraft:ID",Count:1b}]}',
+  'setblock 0 0 0 chest{Items:[{Slot:0b,id:"ID",Count:1b}]}',
+  'execute if block 0 0 0 chest{Items:[{id:"minecraft:ID"}]}',
+  'summon item 0 0 0 {Item:{id:"minecraft:ID",Count:1b}}',
+  'summon zombie 0 0 0 {HandItems:[{id:"minecraft:ID",Count:1b},{}],Passengers:[{id:"item",Item:{id:"ID",Count:1b}}]}',
+  'data modify block 0 0 0 Items append value {Slot:1b,id:"minecraft:ID",Count:1b}',
+  'data modify entity @s Item.id set value "minecraft:ID"',
+  'execute if entity @e[nbt={Item:{id:"minecraft:ID"}}]',
+  'execute if entity @a[nbt={Inventory:[{id:"minecraft:ID"}]}]',
+  'execute if data entity @s Inventory[{id:"minecraft:ID"}]',
+  'execute if data entity @s HandItems[{id:"minecraft:ID"}]',
+])("reads the scute and the chain of 1.20.4 in %s (#1461)", line => {
+  for (const [old, current] of [["scute", "turtle_scute"], ["chain", "iron_chain"]] as const) {
+    const { result, expected } = renames(line.replaceAll("ID", old), old, current, "1.20.4");
+    expect(result).toEqual(expected);
+    expect(text(result)).toContain(`minecraft:${current}`);
+    expect(text(result)).not.toMatch(new RegExp(`"(?:minecraft:)?${old}"`));
+  }
+});
+
+// The forms of Java 1.20.5 to 1.21.8, which has only the old name of the chain.
+it.each([
+  "give @a stone[can_break={blocks:\"minecraft:chain\"}]",
+  "give @a stone[minecraft:can_place_on={predicates:[{blocks:[\"chain\",\"minecraft:stone\"]}]}]",
+  "give @a chest[container=[{slot:0,item:{id:\"minecraft:chain\",count:1}}]]",
+  "give @a chest[block_entity_data={id:\"chest\",Items:[{id:\"minecraft:chain\",count:1}]}]",
+  "clear @a stone[can_break={blocks:\"minecraft:chain\"}]",
+  'setblock 0 0 0 chest{Items:[{id:"stone",count:1,components:{"minecraft:can_break":{blocks:"minecraft:chain"}}}]}',
+  'particle item{item:"minecraft:chain"}',
+  'particle item{item:{id:"minecraft:chain"}}',
+  'particle block{block_state:"minecraft:chain"}',
+  'particle falling_dust{block_state:{Name:"minecraft:chain",Properties:{axis:"x"}}}',
+  'summon item 0 0 0 {Item:{id:"minecraft:chain",count:1}}',
+  'summon zombie 0 0 0 {equipment:{mainhand:{id:"minecraft:chain",count:1}}}',
+  'execute if entity @e[nbt={equipment:{mainhand:{id:"minecraft:chain"}}}]',
+  'execute if data entity @s equipment.mainhand{id:"minecraft:chain"}',
+])("reads the chain of 1.21.8 in %s (#1461)", line => {
+  const { result, expected } = renames(line, "chain", "iron_chain", "1.21.8");
+  expect(result).toEqual(expected);
+  expect(text(result)).toContain("minecraft:iron_chain");
+  // Java 1.21.9 does not know the name.
+  expect(text(values(normalized(parse(line, "1.21.9"), "1.21.9")))).not.toContain("iron_chain");
+});
+
+it("reads the blocks of CanDestroy and CanPlaceOn, with their states (#1461)", () => {
+  const { result, expected } = renames('give @a stone{CanDestroy:["minecraft:chain[axis=x]"],CanPlaceOn:["chain"]}', "chain", "iron_chain", "1.20.4");
+  expect(result).toEqual(expected);
+  expect(text(result).match(/minecraft:iron_chain/g)).toHaveLength(2);
+});
+
+it.each([
+  ['give @a stone{mine:{id:"minecraft:scute",Items:[{id:"minecraft:scute"}]}}', "1.20.4"],
+  ['data modify storage a:b x set value {Item:{id:"minecraft:chain"}}', "1.20.4"],
+  ['summon marker 0 0 0 {data:{Item:{id:"minecraft:chain"}}}', "1.21.8"],
+  ['give @a stone[custom_data={can_break:{blocks:"minecraft:chain"}}]', "1.21.8"],
+])("keeps the map's own data in %s (#1461)", (line, version) => {
+  const result = text(values(normalized(parse(line, version), version)));
+  expect(result).not.toMatch(/turtle_scute|iron_chain/);
+});

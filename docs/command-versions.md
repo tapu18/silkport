@@ -168,21 +168,25 @@ node tools/parse-corpus.ts /tmp/commands.jsonl --java
 新しい名前でも引いて補う（`block-defaults.ts`、#1499）。
 アイテムの `minecraft:chain` も同じ版で `minecraft:iron_chain` に改名された（1.20.4〜26.3 の各版でデータ生成した `registries.json` で確認）。
 アイテムの引数（`give`・`clear`・`if items` など）は同じ境界で、ブロックタグの JSON はワールドの版のレジストリで解決した後に、
-新しい名前へ直す（`block-tags.ts`、#1401）。コマンドの NBT の中のアイテム ID は直していない（#1461）。
+新しい名前へ直す（`block-tags.ts`、#1401）。
+アイテムの `minecraft:scute` は 1.20.5 で `minecraft:turtle_scute` に改名された（1.20.4〜26.3 の各版でデータ生成した `registries.json` で確認。同じ名前のブロックはない）。
+コマンドの `scute` は 1.20.4 → 1.20.5、`chain` は 1.21.8 → 1.21.9 の境界で、`grass` と同じ処理（`renamed-nbt.ts`）が直す
+（[実測](findings/23-Java-版別シナリオの記録-216/1461-renamed-items.md)、#1461）。1.20.5 以降の `components` の中は、
+`can_break`・`can_place_on` のブロックと、`container`・`bundle_contents`・`charged_projectiles`・`use_remainder`・`block_entity_data`・`entity_data` のアイテムとブロックを直す。
 
 ブロックとアイテムの `minecraft:grass` は 1.20.3 で `minecraft:short_grass` に改名された（#1667、#1669）。データパックの JSON は、
-改名の表（`renamed-ids.ts` の `currentId`）で、ファイルを書いた版より後の改名だけを直して読む（#1680）。`grass` は 1.20.2 以前、`chain` は 1.21.8 以前。
+改名の表（`renamed-ids.ts` の `currentId`）で、ファイルを書いた版より後の改名だけを直して読む（#1680）。`grass` は 1.20.2 以前、`scute` は 1.20.4 以前、`chain` は 1.21.8 以前。
 対象は predicate と進捗のアイテム・ブロック（`nbt` の中のスタックの ID を含む）、ルートテーブルの項目と `can_break`・`can_place_on`
 （1.20.4 以前の `set_nbt` の `CanDestroy`・`CanPlaceOn`）、レシピの材料と結果、ブロックタグ。改名後の版の JSON にある古い名前は、
 Java が読み込まないため直さない。作品が自分で決めた `custom_data` の値も直さない。
-コマンドの `grass` は 1.20.2 → 1.20.3 の境界（`normalize-1-20-3.ts`）で直す（#1667）。対象は、ブロック・アイテム・アイテム述語・粒子の引数と、
+コマンドの `grass` は 1.20.2 → 1.20.3 の境界（`normalize-1-20-3.ts`、位置の一覧は `renamed-nbt.ts`）で直す（#1667）。対象は、ブロック・アイテム・アイテム述語・粒子の引数と、
 `summon`・`data`・`setblock`・`fill`・`nbt=`・`if data`・`if block` の NBT のうち Java が読む位置（スタックの `id`、`BlockState` などの `Name`、
 `CanPlaceOn`・`CanDestroy`、入れ子の `BlockEntityTag`・`EntityTag`・`Passengers`）。保存されたエンティティも同じ規則で直す（`placed-entities.ts`）。
 marker の `data`、アイテムの独自のキー、storage は作品のデータなので直さない。
 頭蓋骨類の `powered` と `barrier` の `waterlogged` は 1.20.2 で増えた。1.20・1.20.1 の `blocks.json` にはないので、`false` を補う（`block-defaults.ts`）。
 
-エンティティの NBT の中のブロック名は、変換が読む落下ブロックの `BlockState` とブロック表示の `block_state` を直す。対象は
-`summon`・`data merge|modify entity` が書く値と、`nbt=`・`if data entity` の条件（`normalize1_21_9NbtChain`）、保存されたブロック表示
+エンティティの NBT の中のブロック名（落下ブロックの `BlockState`、ブロック表示の `block_state` など）も同じ処理で直す。対象は
+`summon`・`data merge|modify entity` が書く値と、`nbt=`・`if data entity` の条件（`normalize1_21_9Chain`）、保存されたブロック表示
 （`placed-entities.ts`）（#1545）。storage に入れた値は、作品のデータなので直さない。
 
 エフェクトの NBT は 1.20.2 で、数値の `Id` から名前の `id` に、キーも小文字に変わった（[実測](findings/23-Java-版別シナリオの記録-216/1668-effect-nbt.md)、#1668）。

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { gzipSync } from "node:zlib";
 import {
-  bedrockEntityType, compileSignClicks, isSpecialSummon, summonBoat, displayTypes, gameRules, initialEntityKeys, nbt, noAiTypes, parseSnbt, predicateProblems, readAdvancementDefinition,
+  bedrockEntityType, compileSignClicks, isSpecialSummon, boatOf, displayTypes, gameRules, initialEntityKeys, nbt, noAiTypes, parseSnbt, predicateProblems, readAdvancementDefinition,
   readPredicate, rewriteCommand, runtimeConditions, runtimeTriggers, UNSUMMONABLE, writeNbt, type RewriteContext,
 } from "@je2be/core";
 import { collectDatapacks, GEYSER_SOURCE, reportCodes, WARNING_AREAS, type WarningArea } from "@je2be/converter";
@@ -152,9 +152,9 @@ function entityTypeTable(registries: Registries): string {
   return table(["扱い", "種類"], [
     ["専用の代替エンティティで召喚・再配置する", ids(id => replaced.has(id))],
     ["BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない", ids(isSpecialSummon)],
-    ["オークのボートとして召喚する（オーク以外は警告あり）。セレクタの `type=` には使えず、保存済みの個体は再配置しない", ids(id => !!summonBoat(id))],
+    ["同じ木の BE のボートになる。セレクタの `type=` は木の種類まで見分ける。プレイヤーやディスペンサーが置いたボートはオークとして扱う（警告 `CHAIN_BOAT_SELECTOR`・`DP_BOAT_SELECTOR`）", ids(id => !!boatOf(id))],
     ["BE に種類はあるが、`summon` で召喚できない", ids(id => !replaced.has(id) && !isSpecialSummon(id) && UNSUMMONABLE.has(id) && !!bedrockEntityType(id))],
-    ["BE に対応する種類がない（セレクタの `type=` にも使えない）", ids(id => !replaced.has(id) && !summonBoat(id) && !bedrockEntityType(id))],
+    ["BE に対応する種類がない（セレクタの `type=` にも使えない）", ids(id => !replaced.has(id) && !boatOf(id) && !bedrockEntityType(id))],
     ["召喚できる", "上記以外"],
   ]);
 }
@@ -212,6 +212,7 @@ const initialModes: Record<typeof initialEntityKeys[keyof typeof initialEntityKe
   data: ["○", "`marker` と `interaction` を含む全種類。1.21.4 以前のワールド・パックでは、Java と同じく `marker` だけが持つ"],
   baby: ["○", "幼体・成体を合わせる。`Age` は幼体を持つ種類、`IsBaby` はゾンビの仲間とピグリン・ゾグリンだけ反映し、ほかの種類では Java と同じく無視する。オタマジャクシと行商人の `Age` は省く（警告あり）"],
   equipment: ["△", "手・頭・胴・脚・足の ID・個数・耐久値だけ。`body`・`saddle` と、耐久値以外のコンポーネントは省く。`drop_chances` は使わない"],
+  attributes: ["△", "値は `attribute` で変えたときと同じに扱う。1.20.6 以前の `Attributes` も読む。BE の動作が変わらない属性は警告する。`mannequin` は大きさだけ"],
   unsupported: ["×", "省いて召喚・再配置する（警告あり）"],
 };
 function initialTable(): string {
@@ -362,8 +363,8 @@ function triggerBlocks(context: RewriteContext, registries: Registries): Record<
   const notes: Record<typeof runtimeTriggers[number], string> = {
     tick: "—", location: "20 tick ごとの検査。何 tick 目に検査するかは Java と比べていない", using_item: "使い始めた次の tick から評価する。弓の使用は実測できていない",
     inventory_changed: "装備だけの変更では達成しない。位置などのプレイヤー条件は、変更の後で処理するときに調べる", consume_item: "バニラで食べられる・飲めるアイテムだけ。`consumable` を付けたアイテムは達成しない",
-    player_interacted_with_entity: "実クライアントの右クリックでの確認は未実施（#421）", player_hurt_entity: "ダメージの条件（`damage`）は未対応",
-    player_killed_entity: "`killing_blow` は `source_entity`・`direct_entity` だけ。火の玉・ウィザーの頭蓋による撃破は比べていない", entity_hurt_player: "`damage` は攻撃者の条件だけ。ダメージの量・種類のタグは未対応",
+    player_interacted_with_entity: "実クライアントの右クリックでの確認は未実施（#421）", player_hurt_entity: "`damage` は攻撃者・`dealt`・`type.tags` だけ。種類と量は `damage` コマンドで確かめた。ゲーム自身が与えるダメージでは近似（#2035）",
+    player_killed_entity: "`killing_blow` は `source_entity`・`direct_entity`・`tags` だけ。火の玉・ウィザーの頭蓋による撃破は比べていない", entity_hurt_player: "`damage` は攻撃者・`dealt`・`type.tags` だけ。種類と量は `damage` コマンドで確かめた。ゲーム自身が与えるダメージでは近似（#2035）",
     used_totem: "両手に持つと、Java は利き手、BE はオフハンドのトーテムを使う", item_durability_changed: "利き手の道具を自分の操作で使ったときだけ。防具とオフハンドの消耗では達成しない",
     item_used_on_block: "`location` は `match_tool` と、対応する `predicate` の条件だけ。クリエイティブで素手でも反応するブロックに使うと `default_block_use` になる", default_block_use: "`location` は対応する `predicate` の条件だけ。素手の操作は実測できていない",
     any_block_use: "`item_used_on_block` と `default_block_use` のどちらかに当たる操作。Java の記録とは比べていない",
@@ -391,14 +392,14 @@ function packDirectories({ context, reports, java }: DetailInput): string {
     const write = (path: string, content: string | Uint8Array) => { const file = join(world, path); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, content); };
     write("level.dat", gzipSync(writeNbt({ name: "", tag: nbt.compound({ Data: nbt.compound({ DataVersion: nbt.int(java.dataVersion), DataPacks: nbt.compound({ Enabled: nbt.list("string", [nbt.string("file/probe")]), Disabled: nbt.list("string", []) }) }) }) }, "java")));
     write("datapacks/probe/pack.mcmeta", JSON.stringify({ pack: { description: "", min_format: 1, max_format: 9999 } }));
-    const files: Record<string, string> = { function: "say a", advancement: JSON.stringify({ criteria: { a: { trigger: "minecraft:impossible" } } }), recipe: JSON.stringify({ type: "minecraft:crafting_shapeless", ingredients: ["minecraft:dirt", "minecraft:feather"], result: { id: "minecraft:diamond" } }), predicate: JSON.stringify({ type: "minecraft:random_chance", chance: 1 }) };
+    const files: Record<string, string> = { function: "say a", advancement: JSON.stringify({ criteria: { a: { trigger: "minecraft:impossible" } } }), recipe: JSON.stringify({ type: "minecraft:crafting_shapeless", ingredients: ["minecraft:dirt", "minecraft:feather"], result: { id: "minecraft:diamond" } }), damage_type: JSON.stringify({ message_id: "a", scaling: "never", exhaustion: 0 }), predicate: JSON.stringify({ type: "minecraft:random_chance", chance: 1 }) };
     for (const name of elements) write(`datapacks/probe/data/probe/${name}/a.${name === "function" ? "mcfunction" : name === "structure" ? "nbt" : "json"}`, files[name] ?? "{}");
     const { report } = collectDatapacks(world, { mappings: context.mappings, blocksJson: join(reports, "blocks.json") });
     // Without npm run setup:grammars the pack's contents are not read, but the omitted directories are the same.
-    if (report.diagnostics.some(one => one.reason !== "unavailable")) throw new Error(`The probe pack is not read cleanly: ${JSON.stringify(report.diagnostics)}`);
+    if (report.diagnostics.some(one => !["unavailable", "damage type approximated"].includes(one.reason))) throw new Error(`The probe pack is not read cleanly: ${JSON.stringify(report.diagnostics)}`);
     // Nested directories are reported by their first segment.
     const omitted = new Set(report.omitted), read = elements.filter(name => !omitted.has(name.split("/")[0]!));
-    return `- 変換する：${list(read)}、タグは \`tags/function\`・\`tags/entity_type\`\n- 変換しない（警告 \`DP_OMITTED\`）：${list(elements.filter(name => !read.includes(name)))}、上記以外のタグ`;
+    return `- 変換する：${list(read)}、タグは \`tags/function\`・\`tags/entity_type\`・\`tags/damage_type\`\n- 変換しない（警告 \`DP_OMITTED\`）：${list(elements.filter(name => !read.includes(name)))}、上記以外のタグ`;
   } finally { rmSync(world, { recursive: true, force: true }); }
 }
 

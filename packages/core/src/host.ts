@@ -17,14 +17,15 @@ export type { TemplateContainer, TemplateContents, TemplateEntity, TemplateFrame
 export { paintingBlock, paintingCenter, paintingSize, paintingStructureId, templateFacing, type PaintingFacing } from "./features/entity/painting.ts";
 export { frameAngles, frameCenter, frameStructureId, frameSupport, plainFrameItem, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export type { SummonInitial } from "./features/entity/summon.ts";
-export { fallingStructureId, summonStructureId, type CloudState, type FallingJavaBlock, type FallState, type SavedItem, type SpecialSummon } from "./features/entity/special-summon.ts";
+export { bedrockBodyType, isWoodenBoat, javaBoatType, type BoatType, type BoatWood } from "./features/entity/boat.ts";
+export { boatStructureId, fallingStructureId, summonStructureId, type CloudState, type FallingJavaBlock, type FallState, type SavedItem, type SpecialSummon } from "./features/entity/special-summon.ts";
 export { rollLoot } from "./features/loot/evaluate.ts";
 export type { ContainerPlacement } from "./features/block_nbt/placement.ts";
-export { armorFactor, attributeValue, creativeModifiers, damageBeforeArmor, defaultBase, effectModifiers, spawnBase, sprintingModifier } from "./features/attribute/value.ts";
+export { armorFactor, attributeValue, creativeModifiers, damageBeforeArmor, defaultBase, effectModifiers, ownSpeed, spawnBase, sprintingModifier } from "./features/attribute/value.ts";
 export type { AttributeId, AttributeModifiers, AttributeRecord, EntityAttributes } from "./features/attribute/value.ts";
 export { bossbarText } from "./features/bossbar/display.ts";
 export { bossbarNbt, readBossbarNbt } from "./features/bossbar/state.ts";
-export { damageType, isProjectileDamage, scaleDamage, type DamageType, type Difficulty } from "./features/damage/types.ts";
+export { damageType, ignoresArmor, ignoresResistance, naturalDamageType, scaleDamage, unscaleDamage, type DamageType, type Difficulty } from "./features/damage/types.ts";
 export type { DamageRequest } from "./features/damage/command.ts";
 export { bedrockEffect } from "./features/effect/ids.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";

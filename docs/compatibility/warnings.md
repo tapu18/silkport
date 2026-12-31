@@ -22,7 +22,6 @@
 | `CMD_SUMMON_NBT` | 召喚の NBT の一部のキーを再現しない | 対処は未定（変換器の対応を待つ） |
 | `CMD_SUMMON_NBT_APPROXIMATED` | 召喚の NBT の一部のキー（体力など）を BE の範囲に合わせて近似する | 対処は未定（変換器の対応を待つ） |
 | `CMD_SUMMON_INVALID` | 召喚の NBT の形を読み取れない（空または 256 文字以上のタグ、数値 2 個でない Rotation など）。命令は失敗し、召喚されない | Java 側で、空のタグや長すぎるタグを消し、Rotation を数値 2 個にする |
-| `CMD_SUMMON_BOAT` | 召喚するボートの木の種類を再現せず、オークのボートにする | 対処は未定（変換器の対応を待つ） |
 | `CMD_DISPLAY_RUNTIME` | 表示エンティティの召喚は BE のコマンド 1 個に書き換えず、ランタイムで初期化する | チェーンの警告を確認し、チェーンをランタイムで実行できる形にする |
 | `CMD_DISPLAY_TEXT_APPROXIMATED` | text_display の見た目は BE の文字表示で近似する（静的な文字・背景・奥行き・回転・均一な拡大）。不透明度・文字揃え・折り返し・四元数の回転・不均一な拡大・向き付きのビルボードは異なり、表示数の上限で描画されないことがある | 対処は未定（変換器の対応を待つ） |
 | `CMD_DISPLAY_APPROXIMATED` | 表示エンティティの NBT は型を保って保持するが、補間・明るさ・影・カリング・Java の文字の配置は再現しない | 対処は未定（変換器の対応を待つ） |
@@ -31,7 +30,7 @@
 | `CMD_BOSSBAR_DISPLAY` | bossbar のボスバーは、名前と █ を並べた文字でアクションバーに表示する。値・最大値・表示の有無・対象のプレイヤーは Java と同じに扱う。位置と見た目は異なる。title … actionbar の文が出ている間は、ボスバーの下の行に文を並べる。BE のコマンドのまま動くコマンドブロックの文だけは並べられず、ボスバーと交互に上書きし合う | コマンドブロックでアクションバーを常に使うマップでは、その文を関数から出すか、どちらかの情報をサイドバーやチャットに移す |
 | `CMD_SPECTATE_VIEW` | spectate は、カメラを対象の目の位置と向きに毎 tick 合わせて近似する。成否・解除の条件とプレイヤーの位置は Java と同じに扱う。モブ固有の見え方（クリーパーなどの画面効果）と、プレイヤーの操作による観戦対象の切り替えは再現しない | 演出の場面を実際に見て、カメラの動きと、終わった後に視点が戻ることを確かめる |
 | `CMD_ATTRIBUTE` | attribute が、BE で変えられない属性か値を設定している。コマンドの成否と読み取る値は Java と同じだが、BE の動作は変わらない | JSON レポートの詳細で属性と理由を確認する。進行に必要なら、Java 側で BE でも働く効果（effect）などに置き換える |
-| `CMD_DAMAGE_TYPE` | damage に、BE に対応のないデータパック独自のダメージ種別を指定している | 対処は未定（変換器の対応を待つ） |
+| `CMD_DAMAGE_TYPE` | damage のダメージ種別がデータパックのもので、性質の近い BE の原因で与える。死亡メッセージは変わる | JSON レポートの、種別の定義についての警告（DP_DAMAGE_TYPE）の error で、使う原因と再現しない性質を確認する |
 | `CMD_DAMAGE_CAUSE` | damage のダメージ種別（generic・in_wall など）に当たる原因が BE にないため、防具と効果の扱いが同じ別の原因で与える。ダメージの量・成否は Java と同じ種別の扱いにし、死亡メッセージが変わる | このダメージで倒れる場面があれば、死亡メッセージを確かめる。気になる場合は showDeathMessages を切る |
 | `CMD_GAME_RULE` | gamerule が、BE に対応する設定のないルールを変えている。コマンドは Java と同じく成功するが、BE の動作は変わらない | 違いが困る場合は、詳細の理由を確認する |
 | `CMD_SIGN_UNSUPPORTED` | 看板の配置を変換できない | 対処は未定（変換器の対応を待つ） |
@@ -68,6 +67,7 @@
 | `CHAIN_DROPPED_ITEM_REPLACED` | チェーンの落下アイテムの中身の書き換えは、同じ位置に新しい個体を出して置き換える。位置・速度・タグ・スコア・UUID・PickupDelay・Age などは引き継ぐが、BE 固有の拾得遅延は最初からになり、乗せている・乗っているエンティティとの関係と、ランタイムが数える前からあったアイテムの経過時間は引き継がない | 書き換えた直後に拾わせる場面があれば、拾えるまでの時間を確かめる |
 | `CHAIN_DROPPED_ITEM_NBT` | チェーンの落下アイテムの NBT 全体の読み取りは、BE で読めるキー（位置・速度・向き・UUID・タグ・名前・火・接地・重力なし・所有者・中身と、わかっている PickupDelay・Age）だけを返す。Health・Air・Invulnerable などのキーと、薬の種類・本の中身・色など BE から読めないアイテムのコンポーネントは入らず、写した先に移らない | 写すのが名前・説明・エンチャント・個数・耐久値・custom_data のアイテムなら不要。薬や本などを写す場合は、NBT を写す代わりに元のエンティティを tp で動かす |
 | `CHAIN_SELECTOR_NAME_TARGET` | チェーンのセレクタの name= が、村人の職業・ボートの木材・落下中のブロック・落ちているポーションなど、データで変わる Java の名前と一致し得る。これらの名前は読めず、CustomName のないそのエンティティが候補にあると命令が失敗する | Java 側で name= の代わりに tag= で選ぶ。ほかの種類に付けた名前で選んでいる場合は type= を付ける |
+| `CHAIN_BOAT_SELECTOR` | チェーンのセレクタの type=oak_boat などは、ワールドに保存されていたボートとコマンドで召喚したボートを木の種類で選ぶ。BE は、プレイヤーやディスペンサーが置いたボートの木の種類を知らせないため、置いたボートはどれもオークとして扱う | 対象が保存されたボートか summon で作ったボートなら不要。プレイヤーに置かせたオーク以外のボートを選ぶ仕掛けは、Java 側で summon で作ったボートを使うように直す |
 | `CHAIN_FRAME_SELECTOR` | チェーンのセレクタの type=item_frame・type=glow_item_frame は、ワールドに保存されていた額縁とコマンドで召喚した額縁を選ぶ。BE の額縁はブロックのため、プレイヤーが置いた額縁は選ばれない | 対象が保存された額縁か summon で作った額縁なら不要。プレイヤーに額縁を置かせる仕掛けは、Java 側で summon で作った額縁を使うように直す |
 | `CHAIN_ITEM_APPEARANCE` | チェーンが置くアイテムは渡すが、名前・説明・ツールチップ・モデル・光沢などの見た目の一部を再現しない | JSON レポートの詳細で該当するコンポーネントを確認する |
 | `CHAIN_ITEM_EFFECT` | チェーンが置くアイテムは渡すが、属性・食べ物・最大数などの働きを変えるコンポーネントを再現しない。BE の元のアイテムと同じ働きをする | JSON レポートの詳細で該当するコンポーネントを確認する |
@@ -82,7 +82,7 @@
 | `CHAIN_RUNTIME_COMMAND_BOSSBAR_NAME` | bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で名前を固定の文字・スコア・storage の値にする |
 | `CHAIN_RUNTIME_COMMAND_STORAGE` | data … storage に、ランタイムが対応していない値の取得元（from block など）か書き方がある。BE に任せるとランタイムの状態とずれるため任せない | JSON レポートで未対応の形を確認する |
 | `CHAIN_RUNTIME_COMMAND_RANDOM_SEQUENCE` | random に乱数列の名前かシードを指定している。BE では Java と同じ順の値を再現できない。この命令は失敗する | Java 側で乱数列の名前・シードを外して random value <範囲> の形にする。決まった順の値が必要なら、値を storage やスコアに並べて順に読む |
-| `CHAIN_RUNTIME_COMMAND_DAMAGE_TYPE` | damage に、データパック独自のダメージ種別を指定している。BE に独自の種別はなく、防具・無敵時間・難易度の扱いを決められない。この命令は失敗する | Java 側で、同じ扱いになる標準のダメージ種別（out_of_world・generic・mob_attack など）に替える |
+| `CHAIN_RUNTIME_COMMAND_DAMAGE_TYPE` | damage に、Java にもデータパックにも定義のないダメージ種別を指定している（定義を読み取れない場合を含む）。この命令は失敗する | Java 側で種別の ID を直すか、damage_type の定義を用意する |
 | `CHAIN_RUNTIME_COMMAND_TEXT_NBT` | tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない。BE に任せるとランタイムの状態とずれるため任せない | JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する |
 | `CHAIN_RUNTIME_COMMAND_DISPLAY_TEXT` | text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で text を固定の文字やスコアの表示だけにする |
 | `CHAIN_RUNTIME_COMMAND_DISPLAY_MATRIX` | 表示エンティティの transformation が 16 個の数の行列で、回転や軸ごとに違う拡大を含む。ランタイムが読める行列は平行移動と均一な拡大だけで、表示エンティティは召喚されない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で transformation を translation・left_rotation・scale・right_rotation に分けて書く |
@@ -117,6 +117,10 @@
 | `DP_SPECTATE_VIEW` | 関数の spectate は、カメラを対象の目の位置と向きに毎 tick 合わせて近似する。成否・解除の条件とプレイヤーの位置は Java と同じに扱う。モブ固有の見え方（クリーパーなどの画面効果）と、プレイヤーの操作による観戦対象の切り替えは再現しない | 演出の場面を実際に見て、カメラの動きと、終わった後に視点が戻ることを確かめる |
 | `DP_ATTRIBUTE` | 関数の attribute が、BE で変えられない属性か値を設定している。コマンドの成否と読み取る値は Java と同じだが、BE の動作は変わらない | JSON レポートの詳細で属性と理由を確認する。進行に必要なら、Java 側で BE でも働く効果（effect）などに置き換える |
 | `DP_DAMAGE_CAUSE` | 関数の damage のダメージ種別（generic・in_wall など）に当たる原因が BE にないため、防具と効果の扱いが同じ別の原因で与える。ダメージの量・成否は Java と同じ種別の扱いにし、死亡メッセージが変わる | このダメージで倒れる場面があれば、死亡メッセージを確かめる。気になる場合は showDeathMessages を切る |
+| `DP_DAMAGE_TYPE` | データパックが定義した、または性質を変えたダメージ種別を、性質（scaling とタグ）の近い BE の原因で与える。死亡メッセージ（message_id）・被弾の音（effects）・満腹度の減り（exhaustion）は引き継がない | JSON レポートの error で、使う原因と再現しない性質を確認する |
+| `DP_DAMAGE_TYPE_JSON` | ダメージ種別かそのタグの JSON を読み取れないか、タグに読み込めない参照がある | Java 側で JSON の書式と、タグの必須参照と入れ子を確認する |
+| `DP_DAMAGE_TYPE_UNAVAILABLE` | 変換元の Java 版の標準のダメージ種別を読み取れず、データパックのダメージ種別と、進捗のダメージの種類の条件が働かない | 変換元と同じ Java 版のサーバーとレポートを準備する |
+| `DP_ADVANCEMENT_DAMAGE` | 進捗のダメージの種類（タグ）と量（dealt）の条件は、damage コマンドのダメージでは Java と同じに評価し、ゲーム自身が与えるダメージでは近似する | JSON レポートの error で基準名を確認し、落下やモブの攻撃などで達成させる進捗なら動作を確かめる |
 | `DP_GAME_RULE` | 関数の gamerule の行が、BE に対応する設定のないルールを変えている。行は Java と同じく成功するが、BE の動作は変わらない | 違いが困る場合は、JSON レポートの error で内容を確認する |
 | `DP_PREDICATE_UNSUPPORTED` | predicate に評価できない条件がある | JSON レポートの理由を確認し、対応する条件へ変更する |
 | `DP_LOOT_TABLE` | ルートテーブルに再現できない部分がある。未対応の修飾子は適用せずにアイテムを渡し、未対応の項目・条件・抽選回数・参照に当たった loot コマンドと LootTable の設定は失敗する | JSON レポートの error で該当する項目を確認し、Java 側で対応する修飾子（set_count・set_components・set_name・set_lore・set_custom_data）だけの定義に変える。名前・説明文に storage の値・スコア・セレクタを表示するときは、set_name・set_lore に entity: "this" を付ける |
@@ -164,6 +168,7 @@
 | `DP_DROPPED_ITEM_REPLACED` | 関数の行の落下アイテムの中身の書き換えは、同じ位置に新しい個体を出して置き換える。位置・速度・タグ・スコア・UUID・PickupDelay・Age などは引き継ぐが、BE 固有の拾得遅延は最初からになり、乗せている・乗っているエンティティとの関係と、ランタイムが数える前からあったアイテムの経過時間は引き継がない | 書き換えた直後に拾わせる場面があれば、拾えるまでの時間を確かめる |
 | `DP_DROPPED_ITEM_NBT` | 関数の行の落下アイテムの NBT 全体の読み取りは、BE で読めるキー（位置・速度・向き・UUID・タグ・名前・火・接地・重力なし・所有者・中身と、わかっている PickupDelay・Age）だけを返す。Health・Air・Invulnerable などのキーと、薬の種類・本の中身・色など BE から読めないアイテムのコンポーネントは入らず、写した先に移らない | 写すのが名前・説明・エンチャント・個数・耐久値・custom_data のアイテムなら不要。薬や本などを写す場合は、NBT を写す代わりに元のエンティティを tp で動かす |
 | `DP_SELECTOR_NAME_TARGET` | 関数の行のセレクタの name= が、村人の職業・ボートの木材・落下中のブロック・落ちているポーションなど、データで変わる Java の名前と一致し得る。これらの名前は読めず、CustomName のないそのエンティティが候補にあると命令が失敗する | Java 側で name= の代わりに tag= で選ぶ。ほかの種類に付けた名前で選んでいる場合は type= を付ける |
+| `DP_BOAT_SELECTOR` | 関数の行のセレクタの type=oak_boat などは、ワールドに保存されていたボートとコマンドで召喚したボートを木の種類で選ぶ。BE は、プレイヤーやディスペンサーが置いたボートの木の種類を知らせないため、置いたボートはどれもオークとして扱う | 対象が保存されたボートか summon で作ったボートなら不要。プレイヤーに置かせたオーク以外のボートを選ぶ仕掛けは、Java 側で summon で作ったボートを使うように直す |
 | `DP_FRAME_SELECTOR` | 関数の行のセレクタの type=item_frame・type=glow_item_frame は、ワールドに保存されていた額縁とコマンドで召喚した額縁を選ぶ。BE の額縁はブロックのため、プレイヤーが置いた額縁は選ばれない | 対象が保存された額縁か summon で作った額縁なら不要。プレイヤーに額縁を置かせる仕掛けは、Java 側で summon で作った額縁を使うように直す |
 | `DP_ENTITY_NBT` | 関数の行に、ランタイムが対応していないエンティティ NBT の条件・格納・操作がある。関数は同梱したが、この行は実行時に失敗する | JSON レポートの error で該当する NBT パスを確認する |
 | `DP_BLOCK_NBT` | 関数の行に、ランタイムが対応していないブロック NBT の読み書き・条件・格納がある。対応するのは容器の Items と lock、飾り壺の item（読むだけ）、動いているピストンの値（条件だけ。blockState は種類だけ）、LOAD ストラクチャーブロックの name、データパックのルートテーブルを LootTable に設定する行だけ。関数は同梱したが、この行は実行時に失敗する | JSON レポートの error で該当する NBT パス・アイテム・コンポーネントを確認する |
@@ -173,7 +178,7 @@
 | `DP_RUNTIME_COMMAND_BOSSBAR_NAME` | bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない。関数は同梱したが、この行は実行時に失敗する | Java 側で名前を固定の文字・スコア・storage の値にする |
 | `DP_RUNTIME_COMMAND_STORAGE` | data … storage に、ランタイムが対応していない値の取得元（from block など）か書き方がある。関数は同梱したが、この行は実行時に失敗する | JSON レポートで未対応の形を確認する |
 | `DP_RUNTIME_COMMAND_RANDOM_SEQUENCE` | random に乱数列の名前かシードを指定している。BE では Java と同じ順の値を再現できない。関数は同梱したが、この行は実行時に失敗する | Java 側で乱数列の名前・シードを外して random value <範囲> の形にする。決まった順の値が必要なら、値を storage やスコアに並べて順に読む |
-| `DP_RUNTIME_COMMAND_DAMAGE_TYPE` | damage に、データパック独自のダメージ種別を指定している。BE に独自の種別はなく、防具・無敵時間・難易度の扱いを決められない。関数は同梱したが、この行は実行時に失敗する | Java 側で、同じ扱いになる標準のダメージ種別（out_of_world・generic・mob_attack など）に替える |
+| `DP_RUNTIME_COMMAND_DAMAGE_TYPE` | damage に、Java にもデータパックにも定義のないダメージ種別を指定している（定義を読み取れない場合を含む）。関数は同梱したが、この行は実行時に失敗する | Java 側で種別の ID を直すか、damage_type の定義を用意する |
 | `DP_RUNTIME_COMMAND_TEXT_NBT` | tellraw・title の nbt 成分が、ランタイムで読めない値（未対応のエンティティ・ブロックの NBT など）を参照している。文は表示されない。関数は同梱したが、この行は実行時に失敗する | JSON レポートで読めないパスを確認し、Java 側で値を storage かスコアに移してから表示する |
 | `DP_RUNTIME_COMMAND_DISPLAY_TEXT` | text_display の text に、BE の文字にできない成分（nbt・keybind・object などの動的なテキスト）がある。表示エンティティは召喚されない。関数は同梱したが、この行は実行時に失敗する | Java 側で text を固定の文字やスコアの表示だけにする |
 | `DP_RUNTIME_COMMAND_DISPLAY_MATRIX` | 表示エンティティの transformation が 16 個の数の行列で、回転や軸ごとに違う拡大を含む。ランタイムが読める行列は平行移動と均一な拡大だけで、表示エンティティは召喚されない。関数は同梱したが、この行は実行時に失敗する | Java 側で transformation を translation・left_rotation・scale・right_rotation に分けて書く |
@@ -245,6 +250,7 @@
 | `ENTITY_STATE_INVALID` | 真偽値のキーの値が整数でなく、再現しない | Java 側で値を 0b または 1b にする |
 | `ENTITY_INVULNERABLE` | ダメージを受けない設定（Invulnerable）は mob でだけ再現し、防具立て・乗り物・アイテムなどでは再現しない。BE では攻撃や爆発で壊れることがある | 防具立てはプレイヤーをアドベンチャーモードにすると殴っても壊れない。爆発は近くで起こさない |
 | `ENTITY_AGE` | 成長までの時間（Age）はこの種類の BE のモブに設定できず、引き継がない | 対処は未定（変換器の対応を待つ） |
+| `ENTITY_ATTRIBUTE` | 属性（attributes）に、BE で変えられない属性か値がある。コマンドで読み取る値は Java と同じだが、BE の動作は変わらない | JSON レポートの詳細で属性と理由を確認する。進行に必要なら、Java 側で BE でも働く効果（effect）などに置き換える |
 | `ENTITY_STATE_UNSUPPORTED` | BE で設定する汎用の方法がない初期状態（DeathLootTable・Marker・Silent・NoAI・active_effects・Small・ShowArms・NoBasePlate・CustomNameVisible・Pose）は再現しない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_MANNEQUIN_EQUIPMENT` | mannequin の装備は、メインハンドのアイテムの種類と個数だけを引き継ぐ。ほかの部位・耐久値と、読み取れない装備は引き継がない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_MANNEQUIN_POSE` | mannequin の姿勢は立ち姿と屈んだ姿だけを再現し、ほかの姿勢は立ち姿にする | 対処は未定（変換器の対応を待つ） |
@@ -255,7 +261,6 @@
 | `ENTITY_SCALE` | 保存された大きさ（scale 属性）を引き継がず、BE の標準の大きさで再配置する | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_LOOT_TABLE` | チェスト付きトロッコなどの中身のルートテーブル（LootTable）を引き継がず、開けたときに入るはずの中身は入らない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_CUSHION` | クッションの色（color）・設置座標（block_pos）を引き継がない | 対処は未定（変換器の対応を待つ） |
-| `ENTITY_BOAT_TYPE` | ボートの木材の種類（Type）を引き継がず、BE の既定のボートで再配置する | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_VARIANT` | 模様・毛色・品種（variant・Variant・Type・RabbitType・パンダの遺伝子）を引き継がない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_SOUND_VARIANT` | 鳴き声の種類（sound_variant）を引き継がない | 対処は未定（変換器の対応を待つ） |
 | `ENTITY_COLOR` | 体や首輪の色（Color・CollarColor）を引き継がない | 対処は未定（変換器の対応を待つ） |

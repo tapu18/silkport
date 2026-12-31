@@ -29,8 +29,9 @@ export { bedrockTemplate, structureName, templateMirror, templateRotation, type 
 export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateFrameStructures, type TemplatePainting } from "./features/block_nbt/template-contents.ts";
 export { frameAngles, frameLooks, frameSelectorWarnings, frameStructureId, isFrameType, plainFrameItem, selectsUntaggedFrames, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export { legacyParts } from "./features/loot/legacy-tag.ts";
-export { fireball, isSpecialSummon, itemStack, losesAdventureUse, prepareFallingBlocks, summonStructures, summonsType, type SavedItem } from "./features/entity/special-summon.ts";
-export { boatWarning, summonBoat, summonShapeErrors, summonInitial as prepareSummon, type SummonInitial } from "./features/entity/summon.ts";
+export { fireball, isSpecialSummon, itemStack, losesAdventureUse, boatStructures, prepareFallingBlocks, summonStructures, summonsType, type SavedItem } from "./features/entity/special-summon.ts";
+export { summonShapeErrors, summonInitial as prepareSummon, type SummonInitial } from "./features/entity/summon.ts";
+export { bedrockBodyType, boatOf, boatSelectorWarnings, type Boat, type BoatWood } from "./features/entity/boat.ts";
 export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, type PaintingFacing } from "./features/entity/painting.ts";
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
 
@@ -48,9 +49,12 @@ export { bossbarDisplayLoss } from "./features/bossbar/command.ts";
 export { bossbarNbt } from "./features/bossbar/state.ts";
 export { spectateViewLoss } from "./features/spectate/command.ts";
 export { attributeSupport } from "./features/attribute/loss.ts";
-export { damageCauseLoss, damageTypeUnsupported } from "./features/damage/command.ts";
+export { upgradeAttributeList } from "./command/normalize-1-21.ts";
+export { unprefixAttributeList } from "./command/normalize-summoned-attributes.ts";
+export { damageCauseLoss, damageTypeLoss, damageTypeRejection, damageTypeUnsupported, packTypeOf } from "./features/damage/command.ts";
 export { forceloadAreaLoss, forceloadClearLoss } from "./features/forceload/command.ts";
-export { damageType, damageTypeIds, scaleDamage } from "./features/damage/types.ts";
+export { damageType, damageTypeIds, ignoresArmor, ignoresResistance, scaleDamage, unscaleDamage, type DamageType } from "./features/damage/types.ts";
+export { changedDamageType, damageScalings, packDamageType, type DamageProperties } from "./features/damage/pack-types.ts";
 export { gameRuleSettingResult, isAcceptedGameRule, isGameRuleQuery } from "./features/game_rule/command.ts";
 export { isWorldTimeQuery } from "./features/time/query.ts";
 export * from "./features/score/runtime.ts";

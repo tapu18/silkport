@@ -479,6 +479,47 @@
    "void": "2.5 event 2.5"
   }
  },
+ "bypass": {
+  "overrideFirst": {
+   "hits": [
+    "2 event 2",
+    "0",
+    "3 event 3"
+   ]
+  },
+  "overrideLower": {
+   "hits": [
+    "5 event 5",
+    "2 event 2",
+    "0",
+    "0"
+   ]
+  },
+  "overrideHigher": {
+   "hits": [
+    "2 event 2",
+    "5 event 5",
+    "0",
+    "0"
+   ]
+  },
+  "armored": {
+   "hits": [
+    "3 event 3",
+    "10 event 10"
+   ]
+  },
+  "restart override": [
+   "2 event 2",
+   "1 event 1",
+   "0"
+  ],
+  "restart magic": [
+   "2 event 2",
+   "1 event 1",
+   "0"
+  ]
+ },
  "others": {
   "armor_stand": {
    "health": 6,

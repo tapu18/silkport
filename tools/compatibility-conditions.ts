@@ -33,6 +33,7 @@ const conditionLoss: Record<Condition, string[]> = {
 const player = "player and entity conditions only as far as predicates support them";
 const item = "item fields other than items, count, exact custom_data, custom_model_data, static custom_name, plain item_name and enchantment_glint_override, partial custom_data, damage.damage and the presence of custom_model_data; item tags";
 const itemData = "custom item data only on items the runtime created";
+const naturalDamage = "types and amounts of damage that the game itself deals are approximated";
 const triggerLoss: Record<Trigger, string[]> = {
   impossible: [],
   tick: [player],
@@ -41,10 +42,10 @@ const triggerLoss: Record<Trigger, string[]> = {
   consume_item: [player, item, itemData, "items made consumable by a component; only vanilla consumables have a Bedrock completion event"],
   inventory_changed: [player, item, itemData, "equipment-only changes have no inventory event", "player conditions are sampled when the change is replayed",
     "slot counts of versions other than 26.3"],
-  player_hurt_entity: [player, "damage conditions"],
+  player_hurt_entity: [player, "damage fields taken, blocked and type.is_direct", naturalDamage],
   player_interacted_with_entity: [player, item, itemData, "input delivery from a normal client is not compared (#421)"],
-  player_killed_entity: [player, "killing_blow fields other than source_entity and direct_entity (tags, is_direct)", "projectiles Bedrock scripts cannot spawn (fireball, small_fireball, wither_skull) are not compared"],
-  entity_hurt_player: [player, "damage fields other than source_entity, type.source_entity and type.direct_entity (dealt, taken, blocked, type.tags, type.is_direct)"],
+  player_killed_entity: [player, "killing_blow fields other than source_entity, direct_entity and tags (is_direct)", "projectiles Bedrock scripts cannot spawn (fireball, small_fireball, wither_skull) are not compared"],
+  entity_hurt_player: [player, "damage fields taken, blocked and type.is_direct", naturalDamage],
   used_totem: [player, item, itemData, "with a totem in both hands Bedrock uses the offhand one, Java the main hand one"],
   item_durability_changed: [player, item, itemData, "armor and offhand wear, and wear of the held item without an action of the player", "with delta or durability, the exact value of the use that breaks the item"],
   item_used_on_block: [player, item, itemData, "location conditions other than match_tool and the supported predicates (block_state_property…)", "in creative mode, an item used on a block that also reacts to an empty hand counts as default_block_use"],

@@ -1,12 +1,13 @@
 import { EquipmentSlot, system, type Entity, type EntityDamageSource, type ItemStack, type Player } from "@minecraft/server";
-import { dimensionId, javaEntityType, type AdvancementEvent, type RuntimeEntity, type TriggerItem } from "@je2be/core/host";
+import { dimensionId, naturalDamageType, type AdvancementEvent, type RuntimeEntity, type TriggerItem } from "@je2be/core/host";
+import { javaTypeOf } from "./boats.ts";
 import { predicateComponents } from "./item-nbt.ts";
 
 // What advancement events hold, read from Bedrock for game events (advancement-triggers.ts) and commands (command-events.ts).
 
 export function entity(e: Entity): RuntimeEntity {
   const {x, y, z} = e.location, rotation = e.getRotation();
-  return {id: e.id, ...(e.typeId === "minecraft:player" && {name: (e as Player).name}), type: javaEntityType(e.typeId),
+  return {id: e.id, ...(e.typeId === "minecraft:player" && {name: (e as Player).name}), type: javaTypeOf(e),
     tags: e.getTags(), position: [x, y, z], rotation: [rotation.y, rotation.x], dimension: dimensionId(e.dimension.id), eyeHeight: 1.62};
 }
 /** Components are read only when a criterion tests them: an inventory change passes every slot. */
@@ -41,10 +42,12 @@ export function attackerOf({damagingEntity, damagingProjectile}: EntityDamageSou
     ? hits.get(damagingProjectile.id)?.owner : damagingEntity;
   return attacker?.isValid ? attacker : undefined;
 }
-export function damage(source: EntityDamageSource): Pick<AdvancementEvent, "source" | "direct"> {
+/** `done` is what a command dealt. Without it the Java type follows from Bedrock's cause, and the amount is unknown: Bedrock reports it after armor. */
+export function damage(source: EntityDamageSource, done?: AdvancementEvent["damage"]): Pick<AdvancementEvent, "source" | "direct" | "damage"> {
   const attacker = attackerOf(source), projectile = source.damagingProjectile;
   const direct = !projectile ? attacker && entity(attacker) : hits.get(projectile.id)?.projectile;
-  return {...(attacker && {source: entity(attacker)}), ...(direct && {direct})};
+  const type = done ? undefined : naturalDamageType(source.cause, attacker && (attacker.typeId === "minecraft:player" ? "player" : "other"), direct?.type);
+  return {...(attacker && {source: entity(attacker)}), ...(direct && {direct}), damage: done ?? (type === undefined ? {} : {type})};
 }
 
 export const sameStack = (a?: ItemStack, b?: ItemStack) => a?.typeId === b?.typeId && a?.amount === b?.amount

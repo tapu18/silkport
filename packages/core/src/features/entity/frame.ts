@@ -64,21 +64,23 @@ export const frameStructureId = (glow: boolean, turned: number, item: NbtTag): s
 /** In place of the NBT: any stack of a Bedrock type, without a name or data (#1417). */
 export const plainFrameItem = (bedrockId: string): NbtTag => nbt.string(bedrockId);
 
-/**
- * Whether a selector of the line names a frame type without a tag. Only such a line can reach frames that have no tag, and only
- * those are missing in Bedrock: untagged saved frames that the converter leaves alone, and the frames that players place.
- */
-export function selectsUntaggedFrames(ir: CommandIR): boolean {
+/** Whether a selector of the line names one of the types without a tag, so that it can reach entities that no command made. */
+export function selectsUntagged(ir: CommandIR, wanted: (id: string) => boolean): boolean {
   for (let line: CommandIR | undefined = ir; line; line = line.command?.run) {
     for (const {value} of [...line.context.flatMap(step => step.nodes), ...line.command?.nodes ?? []]) {
       if (value?.kind !== "selector") continue;
       const {arguments: args} = value.selector;
-      if (args.some(({key, value, negated}) => key === "type" && !negated && value.kind === "resource" && !value.tag && isFrameType(value.id.includes(":") ? value.id : `minecraft:${value.id}`))
+      if (args.some(({key, value, negated}) => key === "type" && !negated && value.kind === "resource" && !value.tag && wanted(value.id.includes(":") ? value.id : `minecraft:${value.id}`))
         && !args.some(({key, value, negated}) => key === "tag" && !negated && value.kind === "string" && value.value !== "")) return true;
     }
   }
   return false;
 }
+/**
+ * Only a line that names a frame type without a tag can reach frames that have none, and only those are missing in Bedrock:
+ * untagged saved frames that the converter leaves alone, and the frames that players place.
+ */
+export const selectsUntaggedFrames = (ir: CommandIR): boolean => selectsUntagged(ir, isFrameType);
 
 /** The frames that players place are blocks without an entity. */
 export const frameSelectorWarnings = (ir: CommandIR): string[] => selectsUntaggedFrames(ir)

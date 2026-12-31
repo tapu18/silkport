@@ -1,4 +1,5 @@
-import { mergeFunctionTags, missingLootTable, predicateProblems, readFunctionTagEntry, resolveFunctionTags, rewriteNativeCommand, type CommandIR, type FunctionTagEntry } from "@je2be/core";
+import { damageTypeRejection, mergeFunctionTags, missingLootTable, predicateProblems, readFunctionTagEntry, resolveFunctionTags, rewriteNativeCommand, type CommandIR, type FunctionTagEntry } from "@je2be/core";
+import type { DamageTypes } from "./damage-types.ts";
 import type { BlockTags } from "./block-tags.ts";
 import type { DatapackCollection, NativeLine } from "./datapack-collection.ts";
 import { blockTagReasons, lineRejectionReasons } from "./datapack-diagnostics.ts";
@@ -70,6 +71,22 @@ export function checkBlockTags(tags: BlockTags, { blockTagSites, diagnostics }: 
       else for (const error of tags.warnings(line)) diagnostics.push({ ...site, reason: blockTagReasons.ambiguous, error });
     }
   }
+}
+
+/** `damage` lines whose type no pack defines (#1207). */
+export function checkDamageTypes({ types }: DamageTypes, { damageSites, diagnostics }: DatapackCollection): void {
+  const defined = new Map(Object.entries(types));
+  for (const { ir, ...site } of damageSites) {
+    const error = damageTypeRejection(ir, defined);
+    if (error) diagnostics.push({ ...site, reason: lineRejectionReasons.runtimeCommand, error });
+  }
+}
+
+/** The damage type tags that the criteria of the packs name. */
+export function namedDamageTags({ packs }: DatapackCollection): string[] {
+  const triggers = packs.flatMap(pack => Object.values(pack.advancements ?? {})).flatMap(definition => Object.values(definition.triggers ?? {}));
+  const ids = triggers.flatMap(trigger => "reason" in trigger ? [] : trigger.damage?.tags ?? []).flatMap(({ types }) => types);
+  return [...new Set(ids.filter(id => id.startsWith("#")).map(id => id.slice(1)))].sort();
 }
 
 /** References between resources that resolve only once every pack is read. */

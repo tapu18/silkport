@@ -1,4 +1,4 @@
-import { javaEntityType, mannequinPoseProperty, type OldEyeHeights } from "@je2be/core/host";
+import { bedrockBodyType, isWoodenBoat, javaEntityType, mannequinPoseProperty, type OldEyeHeights } from "@je2be/core/host";
 import type { Entity } from "@minecraft/server";
 import { interactionEyeHeight } from "./interaction.ts";
 import { isBaby } from "./mob-age.ts";
@@ -84,7 +84,8 @@ function otherEyeHeight(entity: Entity): number {
 /** `type` is the Java type of the entity. */
 export function javaEyeHeight(entity: Entity, type: string = javaEntityType(entity.typeId)): number {
   if (type === "minecraft:interaction") return interactionEyeHeight(entity);
-  const name = type.replace("minecraft:", ""), size = sized[name];
+  // Boats of every wood have the same height (#879).
+  const name = isWoodenBoat(type) ? bedrockBodyType(type)! : type.replace("minecraft:", ""), size = sized[name];
   if (size) return Math.fround(size(entity));
   const known = current[name];
   if (!known) return otherEyeHeight(entity);

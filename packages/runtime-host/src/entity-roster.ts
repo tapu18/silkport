@@ -1,6 +1,7 @@
 import type { EntityHint, EntityRange, Position, RuntimeEntity } from "@je2be/core/host";
-import { bedrockEntityType, dimensionId, javaEntityType } from "@je2be/core/host";
+import { bedrockBodyType, dimensionId } from "@je2be/core/host";
 import { world, type Entity, type EntityQueryOptions } from "@minecraft/server";
+import { javaTypeOf } from "./boats.ts";
 import { NATIVE_FAILED } from "./diagnostics.ts";
 import { dimensionOf } from "./dimension.ts";
 import { itemFields } from "./dropped-item.ts";
@@ -75,7 +76,7 @@ class Listed {
   get lastTags(): readonly string[] { return this.knownTags ?? []; }
   /** The tags that `tags` would answer without reading them. */
   get keptTags(): string[] | undefined { return this.roster.version !== undefined && this.readAt === this.roster.version ? this.knownTags : undefined; }
-  get type(): string { return this.knownType ??= javaEntityType(this.entity.typeId); }
+  get type(): string { return this.knownType ??= javaTypeOf(this.entity); }
   get tags(): string[] {
     const {version} = this.roster;
     if (version === undefined) return this.entity.getTags();
@@ -407,8 +408,9 @@ export class EntityRoster {
   private ofType(kept: Map<string, Listing>, type: string): Listed[] | undefined {
     const key = `type ${type}`, known = kept.get(key)?.entities;
     if (known || this.index || this.queries * QUERY_COST >= this.size) return known;
-    // BE answers for a villager with those of either of its two identifiers, and so for a zombie villager.
-    const asked = bedrockEntityType(type);
+    // BE answers for a villager with those of either of its two identifiers, and so for a zombie villager. For a boat it
+    // answers with those of every wood, which `select` tells apart.
+    const asked = bedrockBodyType(type);
     if (!asked) return;
     this.queries++;
     const entities = this.enumerate([], false, asked.includes(":") ? asked : `minecraft:${asked}`);

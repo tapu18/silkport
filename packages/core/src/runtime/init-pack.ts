@@ -1,5 +1,6 @@
 // 初期化パックの scripts/data.js の形（#634）。converter が書き、runtime-host が読む。
 // 両方がこの型を参照し、片方だけの変更を型検査で検出する。
+import type { BoatWood } from "../features/entity/boat.ts";
 import type { RecipeResult } from "../features/advancement/crafting.ts";
 import type { WindBurstRules } from "../features/entity/wind-burst.ts";
 import type { PotionRules } from "../features/item/potion.ts";
@@ -41,6 +42,8 @@ export interface PlacedEntity {
   /** The stack, counters and motion of a dropped item (#1201). */
   savedItem?: SavedItem;
   initialState?: EntityInitialState;
+  /** The wood of a boat, unless it is oak (#879). */
+  boatWood?: BoatWood;
   name?: string;
   nameNbt?: string;
   tags: string[];
@@ -149,6 +152,8 @@ export interface InitPackData {
   bundlesListOne?: true;
   /** The world comes from a Java version that keeps the eyes of every interaction at its feet (#1738). */
   lowInteractionEyes?: true;
+  /** The world comes from a Java version with one type for the boats of every wood (#879). */
+  singleBoatType?: true;
   /** Containers are locked by the name in `Lock`: up to Java 1.21.1 (#1089). */
   locksByName?: true;
   /** Which older eye heights of babies and rabbits the Java version of the world has (#801). */
@@ -165,7 +170,7 @@ export interface InitPackData {
   itemModels?: ItemModels;
 }
 
-const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
+const initPackKeys = ["objectives", "entities", "nativeCommands", "chains", "itemIds", "lecternIds", "signClicks", "signTexts", "containerLocks", "savedLoot", "loadBlocks", "structureTemplates", "templateContents", "blockStates", "macroBlocks", "rememberedBlocks", "movingBlocks", "fallingBlocks", "minedBlocks", "recipes", "recipeResults", "savedForceload", "bossbars", "teamMembers", "maxBlockModifications", "itemListArrays", "bundlesListOne", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules", "displayModels", "itemModels"] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */
 export function initPackDataModule(data: InitPackData): string {

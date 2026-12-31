@@ -4,7 +4,7 @@ import {
   entityNbtRejection, entityTarget, functionEntityArgumentRejection, evaluatesInRuntime, itemCommandRejection, prepareFallingBlocks, prepareItemBlocks,
   lecternPlacement, placesLecterns, normalizeCommandIR, prepareClickText,
   prepareBlockPlacement, volumeIssue, blockItemValueRejection, blockNbtForm, functionBlockArgumentRejection, rewriteNativeCommand, setIrTextFormat, toCommandIR,
-  placeTemplate, readPredicate, predicateProblems, readAdvancementDefinition, bedrockEntityType, UNSUMMONABLE, summonBoat, isSupportedCriterion,
+  placeTemplate, readPredicate, predicateProblems, readAdvancementDefinition, bedrockEntityType, UNSUMMONABLE, bedrockBodyType, isSupportedCriterion,
   type CommandIR, type ExecuteStep, type ExecutionHost, type HostProfile, type LineRejection, type ParsedNode, type RewriteContext,
 } from "@je2be/core";
 
@@ -39,7 +39,6 @@ export const runtimeReasons = {
   score: ["scoreboard の未対応の形（要 Issue 化）", 0, 0],
   native: ["中核の受け手・BE 委譲がない命令（下の個別の命令を除く）", 2, 179],
   nativeNoForm: ["BE に表す手段がない tp・tag・tellraw（keybind など）", 0, "BE に受け皿なし。変換レポートが行ごとに理由を示す"],
-  damageType: ["damage のデータパック独自のダメージ種別が未対応", 2, 1207],
   blockVolume: ["分割できない fill・clone の範囲が BE の上限（32,768 ブロック）を超える", 0, "コーパスに該当なし。変換レポートが行ごとに理由を示す"],
   templateResource: ["place template の参照構造物を確認できない", 0, "構造物ファイルを含むワールドで判定"],
   templateArguments: ["place template の引数に未対応", 0, 0],
@@ -136,10 +135,6 @@ const levelReasons: Record<Exclude<LineRejection["kind"], "executeStep" | "block
   selectorArgument: "selector",
   runtimeCommand: "native", // Terminal only; executeLevelRejection never returns it.
 };
-/** Commands without a receiver that stage 1 issues own (#900). The other ones stay with #179. */
-const nativeReasons: Readonly<Record<string, RuntimeReason>> = {
-  damage: "damageType",
-};
 /** The execute steps the bundled host cannot compile. */
 function stepReason(step: ExecuteStep | undefined): RuntimeReason {
   if (!step) return "execute";
@@ -225,7 +220,7 @@ function assess(ir: CommandIR, ctx: RewriteContext, host: ExecutionHost): Assess
         if (entity.id === "minecraft:interaction") return fail("summonInteraction", terminal);
         if (["minecraft:text_display", "minecraft:item_display", "minecraft:block_display"].includes(entity.id)) return fail("summonDisplay", terminal);
         // A type BE cannot summon fails whatever its NBT is (#680).
-        if (UNSUMMONABLE.has(entity.id) || !bedrockEntityType(entity.id) && !summonBoat(entity.id)) return fail("summonType", terminal);
+        if (UNSUMMONABLE.has(entity.id) || !bedrockBodyType(entity.id)) return fail("summonType", terminal);
       }
       const nbt = ir.command.nodes.find(n => n.value?.kind === "nbt")?.value;
       if (nbt?.kind === "nbt" && nbt.value.type === "compound" && nbt.value.value.size) {
@@ -236,7 +231,7 @@ function assess(ir: CommandIR, ctx: RewriteContext, host: ExecutionHost): Assess
     case "scoreboard": return fail(scoreReason(ir.command.nodes), terminal);
     case "setblock": case "fill": case "data": return fail("blockNbt", terminal);
     case "tp": case "teleport": case "tag": case "tellraw": return fail("nativeNoForm", terminal); // Neither BE nor the runtime's selection has a form (#948).
-    default: return fail(nativeReasons[ir.command.name] ?? "native", terminal);
+    default: return fail("native", terminal);
   }
 }
 function scoreReason(nodes: NonNullable<CommandIR["command"]>["nodes"]): RuntimeReason {
