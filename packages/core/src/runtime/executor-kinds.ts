@@ -7,7 +7,7 @@ import type { RuntimeState } from "./command.ts";
 
 /*
  * Static judgement of `execute on target` and `on attacker` (#1064), and of `NoAI`, which Bedrock has only for copper
- * golems and some other walking mobs (#1179, #1295). The runtime resolves them for interactions, from
+ * golems and some other mobs (#1179, #1295, #1306). The runtime resolves them for interactions, from
  * the recorded clicks. Stable Script API has neither relation for mobs, so a line whose executor is not known to be
  * an interaction stays in the conversion report.
  */

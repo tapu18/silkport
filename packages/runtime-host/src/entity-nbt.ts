@@ -4,7 +4,7 @@ import { readDisplay, writeDisplay } from "./display.ts";
 import { mannequinPoseProperty, mannequinType, legacyFallDistance, isDisplayField, isDisplayType, noAiRejection, deserializeStorage, serializeStorage, nbt, type EntityField, type EntityFieldUpdate, type NbtTag, type NbtCompound, type EntityTransform, type Position, type RuntimeState } from "@je2be/core/host";
 import { applyStateFields, isStateField, readStateField, type FieldRead } from "./entity-state.ts";
 import { golemWeather, isCopperGolem, writeGolemWeather } from "./copper-golem.ts";
-import { canStop, isStopped, readNoAi, writeNoAi } from "./no-ai.ts";
+import { canStop, isStopped, notePlace, readNoAi, writeNoAi } from "./no-ai.ts";
 import { readInteraction, writeInteractionFields } from "./interaction.ts";
 import { canFloat, floats, liftedImpulse, javaMotion, setFloating } from "./lift.ts";
 import { heldRotation, holdRotation } from "./exact-rotation.ts";
@@ -88,7 +88,7 @@ export function applyTransform(entity: Entity, transform: EntityTransform): void
     }
     holdStandPitch(entity, angles.x);
   }
-  if (position) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); }
+  if (position) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); notePlace(entity); }
   if (motion) {
     entity.clearVelocity();
     entity.applyImpulse(liftedImpulse(entity, motion));

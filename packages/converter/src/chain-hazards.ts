@@ -78,7 +78,7 @@ type NbtPathNode = Extract<NonNullable<Nodes[number]["value"]>, { kind: "nbtPath
 const blockSite = (block: CommandBlockInfo, extra: Partial<HazardSite> = {}): HazardSite =>
   ({ dimension: block.dimension, pos: block.pos, ...(block.command.trim() ? { command: block.command } : {}), ...extra });
 
-/** チェーンのブロックと、そこから呼ぶ関数が読み書きするスコア・タグ・storage。解析できない命令は数えない。 */
+/** チェーンのブロックと、そこから呼ぶ関数が読み書きするスコア・タグ・チーム・storage。解析できない命令は数えない。 */
 export function chainStateAccesses(
   blocks: readonly CommandBlockInfo[],
   parse: (source: string) => CommandIR | undefined,
@@ -109,12 +109,18 @@ export function chainStateAccesses(
 /** 名前を静的に決められないタグの読み書き（`data modify entity … Tags set from …` など）。すべての `tag <名前>` と重なる（#1138） */
 export const anyTag = "tag *";
 
+/** どのチームか決められない所属の読み書き（`team leave`、`team=` の有無だけの条件など）。すべての `team <名前>` と重なる（#977） */
+export const anyTeam = "team *";
+
 /** 何を読み書きするか静的にわからない関数（Tier3 の BE 側実装）。すべての状態と重なる（#1173） */
 export const anyState = "*（BE 側実装）";
 
-/** 同じ状態か。`anyTag` はどのタグとも、`anyState` はどの状態とも同じとみなす */
+/** `tag *` のような、名前を決められない読み書きが重なる状態か */
+const covers = (wildcard: string, state: string): boolean => wildcard.endsWith(" *") && state.startsWith(wildcard.slice(0, -1));
+
+/** 同じ状態か。`anyTag` はどのタグとも、`anyTeam` はどのチームとも、`anyState` はどの状態とも同じとみなす */
 export const sameState = (a: string, b: string): boolean =>
-  a === b || a === anyState || b === anyState || (a === anyTag && b.startsWith("tag ")) || (b === anyTag && a.startsWith("tag "));
+  a === b || a === anyState || b === anyState || covers(a, b) || covers(b, a);
 
 /** 片方が書き、保持者が重なり得る */
 export const accessesConflict = (a: StateAccess, b: StateAccess): boolean =>
@@ -126,6 +132,8 @@ export const sameBlock = (a: StateAccess, b: StateAccess): boolean => a.site.pos
 function selectorReads(selector: EntitySelector, add: (state: string, write: boolean, holder?: string) => void) {
   for (const argument of selector.arguments) {
     if (argument.key === "tag" && argument.value.kind === "string" && argument.value.value) add(`tag ${argument.value.value}`, false);
+    // `team=` と `team=!` は、どのチームへの出入りでも変わる
+    if (argument.key === "team" && argument.value.kind === "string") add(argument.value.value ? `team ${argument.value.value}` : anyTeam, false);
     if (argument.value.kind === "nbt" && argument.value.value.type === "compound") {
       if (selectorNbtReadsItems(argument.value.value)) add("items", false);
       const tags = argument.value.value.value.get("Tags");
@@ -153,7 +161,7 @@ const managedBlockNbt = (node: Nodes[number]): boolean => {
 };
 
 /** タグの名前の一覧。文字列かその list でなければ undefined */
-function tagNames(tag: NbtTag): string[] | undefined {
+export function tagNames(tag: NbtTag): string[] | undefined {
   if (tag.type === "string") return [tag.value];
   if (tag.type === "list" && tag.value.every(item => item.type === "string")) return tag.value.map(item => item.value as string);
 }
@@ -174,7 +182,7 @@ function entityTagAccess(path: NbtPathNode[], add: (state: string, write: boolea
 }
 
 /** 渡すアイテムの名前・説明文が表示するスコアと storage（#1846） */
-function textReads(text: NbtTag, add: (state: string, write: boolean, holder?: string) => void): void {
+export function textReads(text: NbtTag, add: (state: string, write: boolean, holder?: string) => void): void {
   if (text.type === "list") for (const part of text.value) textReads(part, add);
   if (text.type !== "compound") return;
   const id = child(text, "storage"), score = child(text, "score");
@@ -186,7 +194,7 @@ function textReads(text: NbtTag, add: (state: string, write: boolean, holder?: s
   for (const part of text.value.values()) textReads(part, add);
 }
 
-/** 1 行のコマンドが読み書きするスコア・タグ・storage。関数呼び出しは `calls` に返す。 */
+/** 1 行のコマンドが読み書きするスコア・タグ・チーム・storage。関数呼び出しは `calls` に返す。 */
 export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean, holder?: string) => void, calls: (id: string, tag: boolean) => void, advancements?: RuntimeState["advancements"], predicates?: RuntimeState["predicates"], lootTables?: RuntimeState["lootTables"]): void {
   for (const id of predicateReferences(ir)) for (const read of predicates?.stateReads(id) ?? []) add(read.state, false, read.holder);
   const all: Nodes = [...ir.context.flatMap(step => step.nodes), ...(ir.command?.nodes ?? [])];
@@ -284,6 +292,12 @@ export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean
   if (command.name === "tag" && ["add", "remove"].includes(nodes[1]?.name ?? "")) {
     const name = wordOf(named(nodes, "name"));
     if (name) add(`tag ${name}`, true);
+  }
+  if (command.name === "team") {
+    const sub = nodes[0]?.name, team = wordOf(named(nodes, "team"));
+    if (team) add(`team ${team}`, sub !== "list", sub === "join" ? holderOf(named(nodes, "members")) : undefined);
+    // 所属は1つだけなので、join は前のチームから外すことにもなる
+    if (sub === "join" || sub === "leave") add(anyTeam, true, holderOf(named(nodes, "members")));
   }
   if (command.name === "data") {
     const sub = nodes[0]?.name;
@@ -509,7 +523,7 @@ export function detectChainHazards(input: HazardInput): ChainHazard[] {
     };
     for (const chain of members) for (const access of footprints[chain]!) push(access.state, { chain, access });
     // 名前を決められないタグ・状態の読み書きは、重なる各状態の組にも入れる
-    const wildcards = [anyTag, anyState].map(state => [state, byState.get(state) ?? []] as const);
+    const wildcards = [anyTag, anyTeam, anyState].map(state => [state, byState.get(state) ?? []] as const);
     for (const [state, list] of byState) {
       const extra = wildcards.flatMap(([wildcard, entries]) => state !== wildcard && sameState(state, wildcard) ? entries : []);
       if (extra.length) list.push(...extra), list.sort((a, b) => a.chain - b.chain);
