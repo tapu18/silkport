@@ -1,6 +1,14 @@
-import type { Entity } from "@minecraft/server";
-import { instantHealth, type PotionEffect } from "@je2be/core/host";
+import type { Entity, ItemStack } from "@minecraft/server";
+import { child, instantHealth, potionContentsKey, potionEffects, type PotionEffect } from "@je2be/core/host";
 import { damageEntity } from "./damage.ts";
+import { storedItemComponents } from "./item-nbt.ts";
+
+export const lingeringPotion = "minecraft:lingering_potion";
+export const thrownPotions: ReadonlySet<string> = new Set(["minecraft:splash_potion", lingeringPotion]);
+/** The custom effects that a stack holds. */
+export function customEffects(stack: ItemStack): PotionEffect[] {
+  return potionEffects(child(storedItemComponents(stack).value.get(potionContentsKey), "custom_effects")).effects;
+}
 
 /** Bedrock's longest effect stands for Java's infinite duration. */
 const infinite = 20_000_000;
