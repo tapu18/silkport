@@ -1,0 +1,278 @@
+{
+  "description": "Java が保存した個体の attributes（NBT で召喚したものと attribute で変えたもの）を、変換後に attribute get・base get・体力で読み、ダメージ・落下・後からの attribute の結果も比べる（#1206）",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "gamerule natural_health_regeneration false",
+    "time set midnight",
+    "scoreboard objectives add r dummy",
+    "summon cow 4.5 -60 4.5 {Tags:[\"raised\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:40d}]}",
+    "summon cow 8.5 -60 4.5 {Tags:[\"lowered\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"max_health\",base:4}]}",
+    "summon cow 12.5 -60 4.5 {Tags:[\"healed\"],NoAI:1b,PersistenceRequired:1b,Health:33f,attributes:[{id:\"minecraft:max_health\",base:40d}]}",
+    "summon cow 16.5 -60 4.5 {Tags:[\"over\"],NoAI:1b,PersistenceRequired:1b,Health:33f,attributes:[{id:\"minecraft:max_health\",base:21d}]}",
+    "summon cow 20.5 -60 4.5 {Tags:[\"mods\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:10d,modifiers:[{id:\"t:a\",amount:2d,operation:\"add_value\"},{id:\"b\",amount:0.5d,operation:\"add_multiplied_base\"},{id:\"t:c\",amount:1d,operation:\"add_multiplied_total\"}]}]}",
+    "summon cow 24.5 -60 4.5 {Tags:[\"twice\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:20d,modifiers:[{id:\"t:a\",amount:2d,operation:\"add_value\"}]},{id:\"minecraft:max_health\",base:30d}]}",
+    "summon cow 28.5 -60 4.5 {Tags:[\"broken\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:nothing\",base:3d},{id:\"minecraft:luck\",base:3d},{id:\"minecraft:max_health\",base:17d,modifiers:[{id:\"t:a\",amount:2d,operation:\"add\"},{id:\"t:b\",operation:\"add_value\"}]}]}",
+    "summon cow 32.5 -60 4.5 {Tags:[\"nobase\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",modifiers:[{id:\"t:a\",amount:13d,operation:\"add_value\"}]}]}",
+    "summon zombie 4.5 -60 10.5 {Tags:[\"armored\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:armor\",base:20d},{id:\"minecraft:armor_toughness\",base:8d},{id:\"minecraft:max_health\",base:60d}]}",
+    "summon zombie 8.5 -60 10.5 {Tags:[\"slow\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:movement_speed\",base:0.1d},{id:\"minecraft:follow_range\",base:35d,modifiers:[{id:\"minecraft:random_spawn_bonus\",amount:0.25d,operation:\"add_multiplied_base\"}]}]}",
+    "summon horse 12.5 -60 10.5 {Tags:[\"horse\"],NoAI:1b,PersistenceRequired:1b,attributes:[{id:\"minecraft:max_health\",base:26d},{id:\"minecraft:movement_speed\",base:0.3d},{id:\"minecraft:jump_strength\",base:0.9d}]}",
+    "summon cow 16.5 -60 10.5 {Tags:[\"plain\"],NoAI:1b,PersistenceRequired:1b,attributes:[]}",
+    "attribute @e[tag=plain,limit=1] max_health base set 27",
+    "attribute @e[tag=plain,limit=1] movement_speed modifier add t:slow -0.5 add_multiplied_total"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:saved/read": [
+        "scoreboard players set #raised_max_health_get r -99",
+        "execute store result score #raised_max_health_get r run attribute @e[tag=raised,limit=1] max_health get 10",
+        "scoreboard players set #raised_max_health_base r -99",
+        "execute store result score #raised_max_health_base r run attribute @e[tag=raised,limit=1] max_health base get 10",
+        "scoreboard players set #lowered_max_health_get r -99",
+        "execute store result score #lowered_max_health_get r run attribute @e[tag=lowered,limit=1] max_health get 10",
+        "scoreboard players set #lowered_max_health_base r -99",
+        "execute store result score #lowered_max_health_base r run attribute @e[tag=lowered,limit=1] max_health base get 10",
+        "scoreboard players set #healed_max_health_get r -99",
+        "execute store result score #healed_max_health_get r run attribute @e[tag=healed,limit=1] max_health get 10",
+        "scoreboard players set #healed_max_health_base r -99",
+        "execute store result score #healed_max_health_base r run attribute @e[tag=healed,limit=1] max_health base get 10",
+        "scoreboard players set #over_max_health_get r -99",
+        "execute store result score #over_max_health_get r run attribute @e[tag=over,limit=1] max_health get 10",
+        "scoreboard players set #over_max_health_base r -99",
+        "execute store result score #over_max_health_base r run attribute @e[tag=over,limit=1] max_health base get 10",
+        "scoreboard players set #mods_max_health_get r -99",
+        "execute store result score #mods_max_health_get r run attribute @e[tag=mods,limit=1] max_health get 10",
+        "scoreboard players set #mods_max_health_base r -99",
+        "execute store result score #mods_max_health_base r run attribute @e[tag=mods,limit=1] max_health base get 10",
+        "scoreboard players set #twice_max_health_get r -99",
+        "execute store result score #twice_max_health_get r run attribute @e[tag=twice,limit=1] max_health get 10",
+        "scoreboard players set #twice_max_health_base r -99",
+        "execute store result score #twice_max_health_base r run attribute @e[tag=twice,limit=1] max_health base get 10",
+        "scoreboard players set #broken_max_health_get r -99",
+        "execute store result score #broken_max_health_get r run attribute @e[tag=broken,limit=1] max_health get 10",
+        "scoreboard players set #broken_max_health_base r -99",
+        "execute store result score #broken_max_health_base r run attribute @e[tag=broken,limit=1] max_health base get 10",
+        "scoreboard players set #nobase_max_health_get r -99",
+        "execute store result score #nobase_max_health_get r run attribute @e[tag=nobase,limit=1] max_health get 10",
+        "scoreboard players set #nobase_max_health_base r -99",
+        "execute store result score #nobase_max_health_base r run attribute @e[tag=nobase,limit=1] max_health base get 10",
+        "scoreboard players set #armored_max_health_get r -99",
+        "execute store result score #armored_max_health_get r run attribute @e[tag=armored,limit=1] max_health get 10",
+        "scoreboard players set #armored_max_health_base r -99",
+        "execute store result score #armored_max_health_base r run attribute @e[tag=armored,limit=1] max_health base get 10",
+        "scoreboard players set #armored_armor_get r -99",
+        "execute store result score #armored_armor_get r run attribute @e[tag=armored,limit=1] armor get 10",
+        "scoreboard players set #armored_armor_base r -99",
+        "execute store result score #armored_armor_base r run attribute @e[tag=armored,limit=1] armor base get 10",
+        "scoreboard players set #armored_armor_toughness_get r -99",
+        "execute store result score #armored_armor_toughness_get r run attribute @e[tag=armored,limit=1] armor_toughness get 10",
+        "scoreboard players set #armored_armor_toughness_base r -99",
+        "execute store result score #armored_armor_toughness_base r run attribute @e[tag=armored,limit=1] armor_toughness base get 10",
+        "scoreboard players set #slow_max_health_get r -99",
+        "execute store result score #slow_max_health_get r run attribute @e[tag=slow,limit=1] max_health get 10",
+        "scoreboard players set #slow_max_health_base r -99",
+        "execute store result score #slow_max_health_base r run attribute @e[tag=slow,limit=1] max_health base get 10",
+        "scoreboard players set #slow_movement_speed_get r -99",
+        "execute store result score #slow_movement_speed_get r run attribute @e[tag=slow,limit=1] movement_speed get 1000",
+        "scoreboard players set #slow_movement_speed_base r -99",
+        "execute store result score #slow_movement_speed_base r run attribute @e[tag=slow,limit=1] movement_speed base get 1000",
+        "scoreboard players set #slow_follow_range_get r -99",
+        "execute store result score #slow_follow_range_get r run attribute @e[tag=slow,limit=1] follow_range get 100",
+        "scoreboard players set #slow_follow_range_base r -99",
+        "execute store result score #slow_follow_range_base r run attribute @e[tag=slow,limit=1] follow_range base get 100",
+        "scoreboard players set #horse_max_health_get r -99",
+        "execute store result score #horse_max_health_get r run attribute @e[tag=horse,limit=1] max_health get 10",
+        "scoreboard players set #horse_max_health_base r -99",
+        "execute store result score #horse_max_health_base r run attribute @e[tag=horse,limit=1] max_health base get 10",
+        "scoreboard players set #horse_movement_speed_get r -99",
+        "execute store result score #horse_movement_speed_get r run attribute @e[tag=horse,limit=1] movement_speed get 1000",
+        "scoreboard players set #horse_movement_speed_base r -99",
+        "execute store result score #horse_movement_speed_base r run attribute @e[tag=horse,limit=1] movement_speed base get 1000",
+        "scoreboard players set #horse_jump_strength_get r -99",
+        "execute store result score #horse_jump_strength_get r run attribute @e[tag=horse,limit=1] jump_strength get 100",
+        "scoreboard players set #horse_jump_strength_base r -99",
+        "execute store result score #horse_jump_strength_base r run attribute @e[tag=horse,limit=1] jump_strength base get 100",
+        "scoreboard players set #plain_max_health_get r -99",
+        "execute store result score #plain_max_health_get r run attribute @e[tag=plain,limit=1] max_health get 10",
+        "scoreboard players set #plain_max_health_base r -99",
+        "execute store result score #plain_max_health_base r run attribute @e[tag=plain,limit=1] max_health base get 10",
+        "scoreboard players set #mods_value r -99",
+        "execute store result score #mods_value r run attribute @e[tag=mods,limit=1] max_health modifier value get minecraft:b 100",
+        "scoreboard players set #raised_health_new r -99",
+        "execute store result score #raised_health_new r run data get entity @e[tag=raised,limit=1] Health 10",
+        "scoreboard players set #lowered_health_new r -99",
+        "execute store result score #lowered_health_new r run data get entity @e[tag=lowered,limit=1] Health 10",
+        "scoreboard players set #healed_health_new r -99",
+        "execute store result score #healed_health_new r run data get entity @e[tag=healed,limit=1] Health 10",
+        "scoreboard players set #over_health_new r -99",
+        "execute store result score #over_health_new r run data get entity @e[tag=over,limit=1] Health 10",
+        "scoreboard players set #mods_health_new r -99",
+        "execute store result score #mods_health_new r run data get entity @e[tag=mods,limit=1] Health 10",
+        "scoreboard players set #twice_health_new r -99",
+        "execute store result score #twice_health_new r run data get entity @e[tag=twice,limit=1] Health 10",
+        "scoreboard players set #broken_health_new r -99",
+        "execute store result score #broken_health_new r run data get entity @e[tag=broken,limit=1] Health 10",
+        "scoreboard players set #nobase_health_new r -99",
+        "execute store result score #nobase_health_new r run data get entity @e[tag=nobase,limit=1] Health 10",
+        "scoreboard players set #armored_health_new r -99",
+        "execute store result score #armored_health_new r run data get entity @e[tag=armored,limit=1] Health 10",
+        "scoreboard players set #slow_health_new r -99",
+        "execute store result score #slow_health_new r run data get entity @e[tag=slow,limit=1] Health 10",
+        "scoreboard players set #horse_health_new r -99",
+        "execute store result score #horse_health_new r run data get entity @e[tag=horse,limit=1] Health 10",
+        "scoreboard players set #plain_health_new r -99",
+        "execute store result score #plain_health_new r run data get entity @e[tag=plain,limit=1] Health 10",
+        "scoreboard players set #plain_speed r -99",
+        "execute store result score #plain_speed r run attribute @e[tag=plain,limit=1] movement_speed get 1000",
+        "damage @e[tag=raised,limit=1] 25 minecraft:out_of_world",
+        "damage @e[tag=armored,limit=1] 12 minecraft:mob_attack",
+        "damage @e[tag=mods,limit=1] 21 minecraft:out_of_world"
+      ],
+      "m2:saved/hit": [
+        "scoreboard players set #raised_health_hit r -99",
+        "execute store result score #raised_health_hit r run data get entity @e[tag=raised,limit=1] Health 10",
+        "scoreboard players set #lowered_health_hit r -99",
+        "execute store result score #lowered_health_hit r run data get entity @e[tag=lowered,limit=1] Health 10",
+        "scoreboard players set #healed_health_hit r -99",
+        "execute store result score #healed_health_hit r run data get entity @e[tag=healed,limit=1] Health 10",
+        "scoreboard players set #over_health_hit r -99",
+        "execute store result score #over_health_hit r run data get entity @e[tag=over,limit=1] Health 10",
+        "scoreboard players set #mods_health_hit r -99",
+        "execute store result score #mods_health_hit r run data get entity @e[tag=mods,limit=1] Health 10",
+        "scoreboard players set #twice_health_hit r -99",
+        "execute store result score #twice_health_hit r run data get entity @e[tag=twice,limit=1] Health 10",
+        "scoreboard players set #broken_health_hit r -99",
+        "execute store result score #broken_health_hit r run data get entity @e[tag=broken,limit=1] Health 10",
+        "scoreboard players set #nobase_health_hit r -99",
+        "execute store result score #nobase_health_hit r run data get entity @e[tag=nobase,limit=1] Health 10",
+        "scoreboard players set #armored_health_hit r -99",
+        "execute store result score #armored_health_hit r run data get entity @e[tag=armored,limit=1] Health 10",
+        "scoreboard players set #slow_health_hit r -99",
+        "execute store result score #slow_health_hit r run data get entity @e[tag=slow,limit=1] Health 10",
+        "scoreboard players set #horse_health_hit r -99",
+        "execute store result score #horse_health_hit r run data get entity @e[tag=horse,limit=1] Health 10",
+        "scoreboard players set #plain_health_hit r -99",
+        "execute store result score #plain_health_hit r run data get entity @e[tag=plain,limit=1] Health 10",
+        "attribute @e[tag=raised,limit=1] max_health base reset",
+        "attribute @e[tag=mods,limit=1] max_health modifier remove t:c",
+        "attribute @e[tag=twice,limit=1] max_health base set 12",
+        "summon cow 6.5 -53 40.5 {Tags:[\"fall_half\"],PersistenceRequired:1b,attributes:[{id:\"minecraft:fall_damage_multiplier\",base:0.5d}]}",
+        "summon cow 12.5 -53 40.5 {Tags:[\"fall_safe\"],PersistenceRequired:1b,attributes:[{id:\"minecraft:safe_fall_distance\",base:5d}]}",
+        "summon cow 18.5 -53 40.5 {Tags:[\"fall_plain\"],PersistenceRequired:1b}"
+      ],
+      "m2:saved/changed": [
+        "scoreboard players set #raised_health_changed r -99",
+        "execute store result score #raised_health_changed r run data get entity @e[tag=raised,limit=1] Health 10",
+        "scoreboard players set #lowered_health_changed r -99",
+        "execute store result score #lowered_health_changed r run data get entity @e[tag=lowered,limit=1] Health 10",
+        "scoreboard players set #healed_health_changed r -99",
+        "execute store result score #healed_health_changed r run data get entity @e[tag=healed,limit=1] Health 10",
+        "scoreboard players set #over_health_changed r -99",
+        "execute store result score #over_health_changed r run data get entity @e[tag=over,limit=1] Health 10",
+        "scoreboard players set #mods_health_changed r -99",
+        "execute store result score #mods_health_changed r run data get entity @e[tag=mods,limit=1] Health 10",
+        "scoreboard players set #twice_health_changed r -99",
+        "execute store result score #twice_health_changed r run data get entity @e[tag=twice,limit=1] Health 10",
+        "scoreboard players set #broken_health_changed r -99",
+        "execute store result score #broken_health_changed r run data get entity @e[tag=broken,limit=1] Health 10",
+        "scoreboard players set #nobase_health_changed r -99",
+        "execute store result score #nobase_health_changed r run data get entity @e[tag=nobase,limit=1] Health 10",
+        "scoreboard players set #armored_health_changed r -99",
+        "execute store result score #armored_health_changed r run data get entity @e[tag=armored,limit=1] Health 10",
+        "scoreboard players set #slow_health_changed r -99",
+        "execute store result score #slow_health_changed r run data get entity @e[tag=slow,limit=1] Health 10",
+        "scoreboard players set #horse_health_changed r -99",
+        "execute store result score #horse_health_changed r run data get entity @e[tag=horse,limit=1] Health 10",
+        "scoreboard players set #plain_health_changed r -99",
+        "execute store result score #plain_health_changed r run data get entity @e[tag=plain,limit=1] Health 10",
+        "scoreboard players set #fall_half_health_fallen r -99",
+        "execute store result score #fall_half_health_fallen r run data get entity @e[tag=fall_half,limit=1] Health 10",
+        "scoreboard players set #fall_safe_health_fallen r -99",
+        "execute store result score #fall_safe_health_fallen r run data get entity @e[tag=fall_safe,limit=1] Health 10",
+        "scoreboard players set #fall_plain_health_fallen r -99",
+        "execute store result score #fall_plain_health_fallen r run data get entity @e[tag=fall_plain,limit=1] Health 10",
+        "scoreboard players set #raised_max_health_get r -99",
+        "execute store result score #raised_max_health_get r run attribute @e[tag=raised,limit=1] max_health get 10",
+        "scoreboard players set #raised_max_health_base r -99",
+        "execute store result score #raised_max_health_base r run attribute @e[tag=raised,limit=1] max_health base get 10",
+        "scoreboard players set #mods_max_health_get r -99",
+        "execute store result score #mods_max_health_get r run attribute @e[tag=mods,limit=1] max_health get 10",
+        "scoreboard players set #mods_max_health_base r -99",
+        "execute store result score #mods_max_health_base r run attribute @e[tag=mods,limit=1] max_health base get 10",
+        "scoreboard players set #twice_max_health_get r -99",
+        "execute store result score #twice_max_health_get r run attribute @e[tag=twice,limit=1] max_health get 10",
+        "scoreboard players set #twice_max_health_base r -99",
+        "execute store result score #twice_max_health_base r run attribute @e[tag=twice,limit=1] max_health base get 10"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "ticks": 5
+    },
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            4,
+            -60,
+            56
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function m2:saved/read",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            8,
+            -60,
+            56
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function m2:saved/hit",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            12,
+            -60,
+            56
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function m2:saved/changed",
+          "alwaysActive": false
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 4 -60 55 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 8 -60 55 minecraft:redstone_block"
+    },
+    {
+      "ticks": 60
+    },
+    {
+      "run": "setblock 12 -60 55 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r"
+  ]
+}

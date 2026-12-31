@@ -1,5 +1,8 @@
+import { nbt, type NbtCompound, type NbtTag } from "../nbt/nbt.ts";
+import { normalizeArguments } from "./normalize-arguments.ts";
+import type { CommandNormalization } from "./normalize-command.ts";
 import type { CommandIR, ParsedNode } from "./parser.ts";
-import { uuidToInts } from "./snbt.ts";
+import { nbtList, uuidToInts } from "./snbt.ts";
 
 // Java 1.21 の AttributeModifierIdFix で UUID が固定されている旧 modifier。
 const BUILTIN_IDS = new Map([
@@ -45,17 +48,22 @@ const BUILTIN_IDS = new Map([
   ["fa233e1c-4180-4865-b01b-bcce9785aca3", "base_attack_speed"],
 ]);
 
+/** The ID that 1.21 gives the modifier of a UUID. */
+function modifierId(ints: ArrayLike<number>): string {
+  const hex = Array.from(ints, part => (part >>> 0).toString(16).padStart(8, "0")).join("");
+  const canonical = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+  return `minecraft:${BUILTIN_IDS.get(canonical) ?? canonical}`;
+}
+
 function normalizeModifier(nodes: ParsedNode[]): ParsedNode[] {
   const uuidIndex = nodes.findIndex(node => node.kind === "argument" && node.name === "uuid" && node.parser === "minecraft:uuid");
   const uuid = nodes[uuidIndex];
   if (uuid?.value?.kind !== "word") return nodes;
   const ints = uuidToInts(uuid.value.value);
   if (!ints) return nodes;
-  const hex = Array.from(ints, part => (part >>> 0).toString(16).padStart(8, "0")).join("");
-  const canonical = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
   const id: ParsedNode = {
     ...uuid, name: "id", parser: "minecraft:resource_location",
-    value: { kind: "resource", id: `minecraft:${BUILTIN_IDS.get(canonical) ?? canonical}`, tag: false },
+    value: { kind: "resource", id: modifierId(ints), tag: false },
   };
   // modifier add だけに UUID の直後の表示名がある。
   const next = nodes[uuidIndex + 1];
@@ -69,4 +77,63 @@ export function normalize1_21Attribute(ir: CommandIR): CommandIR {
   if (!command) return ir;
   const nodes = command.name === "attribute" ? normalizeModifier(command.nodes) : command.nodes;
   return { ...ir, command: { ...command, nodes, ...(command.run ? { run: normalize1_21Attribute(command.run) } : {}) } };
+}
+
+/** The modifiers that the game named by their text and not by their UUID, which it drew. */
+const NAMED_IDS = new Map([
+  ["Random spawn bonus", "random_spawn_bonus"], ["Random zombie-spawn bonus", "zombie_random_spawn_bonus"], ["Leader zombie bonus", "leader_zombie_bonus"],
+  ["Zombie reinforcement caller charge", "reinforcement_caller_charge"], ["Zombie reinforcement callee charge", "reinforcement_callee_charge"],
+]);
+const OPERATIONS = ["add_value", "add_multiplied_base", "add_multiplied_total"];
+
+function upgradeModifier(tag: NbtTag): NbtTag[] {
+  if (tag.type !== "compound") return [];
+  const uuid = tag.value.get("UUID"), name = tag.value.get("Name"), amount = tag.value.get("Amount"), operation = tag.value.get("Operation");
+  if (uuid?.type !== "intArray" || uuid.value.length !== 4) return [];
+  const named = name?.type === "string" ? NAMED_IDS.get(name.value) : undefined;
+  return [nbt.compound({
+    id: nbt.string(named ? `minecraft:${named}` : modifierId(uuid.value)), amount: nbt.double(typeof amount?.value === "number" ? amount.value : 0),
+    operation: nbt.string(OPERATIONS[Number(operation?.value ?? 0)] ?? OPERATIONS[0]!),
+  })];
+}
+
+/** The `Attributes` list of a mob before Java 1.21, as the `attributes` of 1.21. */
+export function upgradeAttributeList(list: NbtTag): NbtTag {
+  return nbtList(list.type !== "list" ? [] : list.value.flatMap(entry => {
+    const name = entry.type === "compound" ? entry.value.get("Name") : undefined;
+    if (entry.type !== "compound" || name?.type !== "string") return [];
+    const base = entry.value.get("Base"), modifiers = entry.value.get("Modifiers");
+    return [nbt.compound({
+      id: name, ...(base && {base}), ...(modifiers?.type === "list" && {modifiers: nbtList(modifiers.value.flatMap(upgradeModifier))}),
+    })];
+  }));
+}
+
+/** 1.20.6 → 1.21: the attributes of a summoned mob and of its passengers (#1206). The older game ignores the newer key. */
+export const normalize1_21SummonedAttributes = (ir: CommandIR): CommandNormalization => normalizeSummoned(ir, data => {
+  const list = data.value.get("Attributes");
+  if (!list && !data.value.has("attributes")) return data;
+  const value = new Map([...data.value].filter(([key]) => key !== "Attributes" && key !== "attributes"));
+  if (list) value.set("attributes", upgradeAttributeList(list));
+  return nbt.compound(value);
+});
+
+/** Changes the NBT of a summon and of its passengers. `type` is the ID as it is written. */
+export function normalizeSummoned(ir: CommandIR, change: (data: NbtCompound, type: string) => NbtCompound): CommandNormalization {
+  const upgrade = (data: NbtTag, type: string): NbtTag => {
+    if (data.type !== "compound") return data;
+    const changed = change(data, type), passengers = changed.value.get("Passengers");
+    if (passengers?.type !== "list") return changed;
+    const riders = passengers.value.map(rider => {
+      const id = rider.type === "compound" ? rider.value.get("id") : undefined;
+      return upgrade(rider, id?.type === "string" ? id.value : "");
+    });
+    return riders.some((rider, index) => rider !== passengers.value[index]) ? nbt.compound(new Map([...changed.value, ["Passengers", {...passengers, value: riders}]])) : changed;
+  };
+  return normalizeArguments(ir, (nodes, index, owner) => {
+    const {value} = nodes[index]!, type = nodes[0]?.value;
+    if (owner !== "summon" || value?.kind !== "nbt") return;
+    const changed = upgrade(value.value, type?.kind === "resource" ? type.id : "");
+    return changed === value.value ? undefined : {...value, value: changed};
+  });
 }

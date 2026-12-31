@@ -31,6 +31,15 @@ export function spawnBase(type: string, id: AttributeId, nativeMaxHealth?: numbe
   return natural && id === "max_health" && nativeMaxHealth !== undefined ? nativeMaxHealth : defaultBase(type, id);
 }
 
+/**
+ * The Java speed that a Bedrock entity's own default speed stands for (poc/attribute-nbt). Both editions draw the same
+ * values for horses and pandas, and take those of slimes from the size (Bedrock's `variant`).
+ */
+export function ownSpeed(type: string, native: number, size = 1): number | undefined {
+  const natural = JAVA_SPAWN_BASES[plain(type)]?.movement_speed?.natural;
+  return natural === "size" ? 0.2 + 0.1 * size : natural === "random" ? native : defaultBase(type, "movement_speed");
+}
+
 /** Java's value: the sum, then the share of that sum, then each factor, kept within the attribute's range. */
 export function attributeValue(id: AttributeId, base: number, ...sources: (AttributeModifiers | undefined)[]): number {
   const modifiers = sources.flatMap(source => source ? Object.values(source) : []);

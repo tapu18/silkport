@@ -3,6 +3,8 @@ import type { TextFormat } from "../../command/arguments.ts";
 import { serializeStorage } from "../../command/ir-codec.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { entityFieldRejection, keptCustomData, updateEntityField, type EntityFieldUpdate } from "../entity_nbt/fields.ts";
+import { readAttributeNbt } from "../attribute/nbt.ts";
+import type { EntityAttributes } from "../attribute/value.ts";
 import { isLivingType } from "./living.ts";
 import { canStopType, noAiTypeRejection } from "./no-ai.ts";
 
@@ -17,6 +19,7 @@ export const initialEntityKeys = {
   NoGravity: "armor_stand", Marker: "unsupported", Health: "health", Silent: "unsupported", NoAI: "no_ai", CustomName: "name",
   active_effects: "unsupported", Small: "unsupported", ShowArms: "unsupported", NoBasePlate: "unsupported",
   CustomNameVisible: "unsupported", Pose: "unsupported", equipment: "equipment", data: "data", Age: "baby", IsBaby: "baby",
+  attributes: "attributes",
 } as const;
 export interface EntityInitialState {
   persistent?: boolean;
@@ -27,6 +30,8 @@ export interface EntityInitialState {
   noGravity?: boolean;
   noAi?: boolean;
   health?: number;
+  /** What differs from the type (#1206). Without `health`, a changed maximum also fills the health, as in Java. */
+  attributes?: EntityAttributes;
   /** Java's `Age` when it is not 0: negative for a baby (#1029). */
   age?: number;
   /** Java's `IsBaby`, on the types that never grow up. */
@@ -42,7 +47,7 @@ const invulnerableRejection = (type: string): string | undefined => {
   if (type === "minecraft:armor_stand") return "Invulnerable: Bedrock breaks armor stands without a damage event to cancel";
   return isLivingType(type) ? undefined : `Invulnerable: Bedrock has no cancelable damage event for ${type}`;
 };
-export function prepareEntityInitialState(type: string, source: NbtCompound, textFormat: TextFormat = "snbt") {
+export function prepareEntityInitialState(type: string, source: NbtCompound, textFormat: TextFormat = "snbt", saved = false) {
   const mannequin = type === mannequinJavaType ? mannequinInitialState(source) : undefined;
   const state: EntityInitialState = mannequin?.state ?? {};
   const issues: InitialStateIssue[] = mannequin?.issues ?? [];
@@ -59,6 +64,10 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
       const read = babyField(type, field as "Age" | "IsBaby", value.value);
       if ("reason" in read) reject(field, read.reason);
       else Object.assign(state, read.state);
+    } else if (mode === "attributes") {
+      const {attributes, losses} = readAttributeNbt(type, value, saved);
+      if (attributes) state.attributes = attributes;
+      for (const reason of losses) issues.push({field, reason, approximation: true});
     } else if (mode === "data") {
       const data = type === "minecraft:marker" || type === "minecraft:interaction" ? undefined : keptCustomData(type, source, textFormat);
       if (data) state.data = serializeStorage(data);
@@ -94,6 +103,8 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
       else state.invisible = Boolean(value.value);
     }
   }
-  return {state, issues};
+  // The runtime gives the entity the maximum of the NBT, so its health needs no clamping to Bedrock's.
+  const exactHealth = state.attributes?.max_health && type !== "minecraft:armor_stand";
+  return {state, issues: exactHealth ? issues.filter(({field, approximation}) => field !== "Health" || !approximation) : issues};
 }
 export const initialStateWarning = ({field, reason, approximation}: InitialStateIssue) => `summon NBT ${approximation ? "近似" : "未対応"}キー: ${field} (${reason})`;

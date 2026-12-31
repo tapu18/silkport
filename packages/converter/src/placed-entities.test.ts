@@ -334,7 +334,7 @@ describe("見た目・中身に関わる保存値 (#856・#1002)", () => {
       scores: { objectives: 0, participants: 0, skipped: [] }, storage: { entries: 0, errors: [] }, entities: placed.report,
       datapacks: { functions: 0, omitted: [], nativeLines: { delegated: 0, undelegated: 0 }, diagnostics: [] },
     });
-    return { report: placed.report, warnings };
+    return { entities: placed.entities, report: placed.report, warnings };
   };
   const at = "Pos:[1.5d,2.5d,3.5d]";
 
@@ -355,6 +355,17 @@ describe("見た目・中身に関わる保存値 (#856・#1002)", () => {
     expect(report.fields.map(issue => issue.field)).toEqual(fields);
     expect(warnings.map(warning => warning.code)).toEqual(fields.map(() => code));
     expect(warnings[0]).toMatchObject({ severity: "caution", area: "entity", detail: expect.stringContaining(detail) });
+  });
+
+  it("保存された属性を渡し、BE の動作が変わらないものだけを警告する (#1206)", () => {
+    const placed = collect([
+      `{id:"minecraft:zombie",${at},Health:40f,attributes:[{id:"minecraft:max_health",base:40d},{id:"minecraft:armor",base:2d},{id:"minecraft:follow_range",base:35d,modifiers:[{id:"minecraft:random_spawn_bonus",amount:0.1d,operation:"add_multiplied_base"}]}]}`,
+      `{id:"minecraft:cow",${at},Health:12f,Attributes:[{Name:"minecraft:generic.max_health",Base:40d,Modifiers:[{UUID:[I;1,2,3,4],Name:"a",Amount:2d,Operation:0}]},{Name:"minecraft:generic.follow_range",Base:3d}]}`,
+    ]);
+    const states = placed.entities.map(entity => entity.initialState);
+    expect(states[0]).toEqual({ attributes: { max_health: { base: 40 }, follow_range: { modifiers: { "minecraft:random_spawn_bonus": { amount: 0.1, operation: "add_multiplied_base" } } } } });
+    expect(states[1]).toEqual({ health: 12, attributes: { max_health: { base: 40, modifiers: { "minecraft:00000001-0000-0002-0000-000300000004": { amount: 2, operation: "add_value" } } }, follow_range: { base: 3 } } });
+    expect(placed.warnings).toMatchObject([{ code: "ENTITY_ATTRIBUTE", severity: "caution", detail: expect.stringContaining("attribute follow_range") }]);
   });
 
   it("ボートの木の種類を、種類の名前か Type から引き継ぐ (#879)", () => {

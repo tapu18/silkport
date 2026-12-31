@@ -22,17 +22,17 @@ export const JAVA_DEFAULT_HEALTH: Readonly<Record<string, number>> = {
 
 const number = (tag: NbtTag | undefined): number | undefined => tag && typeof tag.value === "number" && Number.isFinite(tag.value) ? tag.value : undefined;
 
-/** 保存された最大体力の基礎値。属性に max_health がなければ undefined、修飾子があるか読めなければ NaN（判定しない）。 */
+/** 保存された最大体力の基礎値（属性は 26.3 の形にそろえた後）。属性に max_health がなければ undefined、修飾子があるか読めなければ NaN（判定しない）。 */
 function savedMaxHealth(entity: NbtCompound): number | undefined {
-  const attributes = child(entity, "attributes") ?? child(entity, "Attributes");
+  const attributes = child(entity, "attributes");
   if (attributes?.type !== "list") return undefined;
   for (const attribute of attributes.value) {
     if (attribute.type !== "compound") continue;
-    const id = child(attribute, "id") ?? child(attribute, "Name");
-    if (id?.type !== "string" || !/^(minecraft:)?(generic\.)?max_health$/.test(id.value)) continue;
-    const modifiers = child(attribute, "modifiers") ?? child(attribute, "Modifiers");
+    const id = child(attribute, "id");
+    if (id?.type !== "string" || !/^(minecraft:)?max_health$/.test(id.value)) continue;
+    const modifiers = child(attribute, "modifiers");
     if (modifiers?.type === "list" && modifiers.value.length > 0) return NaN;
-    return number(child(attribute, "base") ?? child(attribute, "Base")) ?? NaN;
+    return number(child(attribute, "base")) ?? NaN;
   }
   return undefined;
 }
