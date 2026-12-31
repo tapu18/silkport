@@ -25,6 +25,7 @@ import { moveScores } from "./move-scores.ts";
 import { unlockRecipes } from "./recipe-rewards.ts";
 import { followRotation } from "./followed-rotation.ts";
 import { amongCommandBlocks } from "./stand-pitch.ts";
+import { watchPlaces } from "./no-ai.ts";
 import { beginPending, endPending } from "./pending-markers.ts";
 import { project, snapshot, type Projection, type Scores } from "./score-projection.ts";
 import { budgetFailure, throwOnBudget, launchDeadline } from "./tick-budget.ts";
@@ -312,7 +313,8 @@ export class RuntimeSession {
       if (!this.writing) return {success: false, error: "unsupported Bedrock implementation in a command callback"};
       // It can change blocks without a command.
       releaseKills();
-      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args), this.dataLost))); } finally { forgetPots(); settleEnded(); }
+      const settlePlaces = watchPlaces();
+      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args), this.dataLost))); } finally { settlePlaces?.(); forgetPots(); settleEnded(); }
     };
     if (options.continueOnUnsupported) state.host.unsupportedLine = (error, source, origin) => {
       this.unsupportedLines.add(`${origin.function}:${origin.line}`);

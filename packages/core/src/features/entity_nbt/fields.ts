@@ -61,7 +61,9 @@ export interface EntityFieldUpdate {
   variant?: string;
 }
 
+const attributesReason = "Java lists only the attributes that the mob has used so far; read and change them with the attribute command";
 const unavailable = new Map([
+  ["attributes", attributesReason],
   ["Glowing", "the Java outline flag has no Bedrock equivalent"],
   ["Silent", "there is no generic setter for entity sounds"],
   ["Pose", "the joint angles of a Bedrock armor stand are not exposed to scripts"],

@@ -14,6 +14,7 @@ import { attempt } from "./host-result.ts";
 import { mayHaveWritten, runNative } from "./host-api.ts";
 import { droplessKillTarget, killTargets } from "./kill.ts";
 import { noteActionBar, yieldActionBar } from "./bossbars.ts";
+import { movesEntities, watchPlaces } from "./no-ai.ts";
 import { spawnPending } from "./pending-markers.ts";
 import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
 import { mixesSharedIds, watchRemembered, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
@@ -125,6 +126,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   const settleSpectators = watchSpectators();
   const follow = native.follow?.();
   const settleTurns = watchTurns(native.command, () => context.executor === undefined ? undefined : currentEntity(context.executor));
+  const settlePlaces = movesEntities(native.command) ? watchPlaces() : undefined;
   if (/(?:^|\brun )give /.test(native.command)) markGive();
   let result = runNative(source, commands[0]!, native.completion);
   let applied = mayHaveWritten(result);
@@ -146,6 +148,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
     if (hasFrames()) settleFrames();
     settleTeleported(dimension, context.position, native.command);
   }
+  settlePlaces?.();
   if (actionBar && result.ok) noteActionBar(actionBar.texts, true);
   else yieldActionBar(native.command);
   if (!result.ok) return {success: false, error: result.error.message};

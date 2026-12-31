@@ -49,6 +49,8 @@ export { bossbarDisplayLoss } from "./features/bossbar/command.ts";
 export { bossbarNbt } from "./features/bossbar/state.ts";
 export { spectateViewLoss } from "./features/spectate/command.ts";
 export { attributeSupport } from "./features/attribute/loss.ts";
+export { upgradeAttributeList } from "./command/normalize-1-21.ts";
+export { unprefixAttributeList } from "./command/normalize-summoned-attributes.ts";
 export { damageCauseLoss, damageTypeLoss, damageTypeRejection, damageTypeUnsupported, packTypeOf } from "./features/damage/command.ts";
 export { forceloadAreaLoss, forceloadClearLoss } from "./features/forceload/command.ts";
 export { damageType, damageTypeIds, ignoresArmor, ignoresResistance, scaleDamage, unscaleDamage, type DamageType } from "./features/damage/types.ts";
@@ -116,7 +118,7 @@ export { interactionSizeEvent, interactionNbtFields } from "./features/entity/in
 
 export * from "./features/entity/initial-state.ts";
 export { displayPassengerTag, passengerTypes } from "./features/entity/passenger.ts";
-export { canStopType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
+export { canStopType, isHeldType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
 export { mannequinReasons, mannequinType, mannequinJavaType } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby, summonedBabyChance } from "./features/entity/babies.ts";
 export { keptCustomData, noAiRejection, updateEntityField, type EntityFieldUpdate } from "./features/entity_nbt/fields.ts";

@@ -21,7 +21,7 @@ export { bedrockBodyType, isWoodenBoat, javaBoatType, type BoatType, type BoatWo
 export { boatStructureId, fallingStructureId, summonStructureId, type CloudState, type FallingJavaBlock, type FallState, type SavedItem, type SpecialSummon } from "./features/entity/special-summon.ts";
 export { rollLoot } from "./features/loot/evaluate.ts";
 export type { ContainerPlacement } from "./features/block_nbt/placement.ts";
-export { armorFactor, attributeValue, creativeModifiers, damageBeforeArmor, defaultBase, effectModifiers, spawnBase, sprintingModifier } from "./features/attribute/value.ts";
+export { armorFactor, attributeValue, creativeModifiers, damageBeforeArmor, defaultBase, effectModifiers, ownSpeed, spawnBase, sprintingModifier } from "./features/attribute/value.ts";
 export type { AttributeId, AttributeModifiers, AttributeRecord, EntityAttributes } from "./features/attribute/value.ts";
 export { bossbarText } from "./features/bossbar/display.ts";
 export { bossbarNbt, readBossbarNbt } from "./features/bossbar/state.ts";
@@ -55,7 +55,7 @@ export { interactionSizeEvent } from "./features/entity/interaction.ts";
 export { isProbedEquipmentPath, legacyEquipmentSlots, legacyFallDistance, legacyInventory, probedEquipmentTypes } from "./features/entity_nbt/equipment.ts";
 export { itemComponentProblem, nameTagComponent, readableItemComponents } from "./features/entity_nbt/source-stacks.ts";
 export { golemWeathers, noAiRejection } from "./features/entity_nbt/fields.ts";
-export { canStopType } from "./features/entity/no-ai.ts";
+export { canStopType, isHeldType } from "./features/entity/no-ai.ts";
 export { selectsTypes } from "./features/entity/kill.ts";
 export type { EntityField, EntityFieldUpdate, GolemWeather } from "./features/entity_nbt/fields.ts";
 export type { ItemOperation, ItemPredicate, ItemTarget, LootStacks } from "./features/item/command.ts";
