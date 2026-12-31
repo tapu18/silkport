@@ -1,11 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-type Stack = {typeId: string; amount: number; nameTag?: string};
+type Stack = {typeId: string; amount: number; nameTag?: string; sherds?: string};
 type Item = {id: string; stack: Stack; at: [number, number, number]};
 // A world where a cloned pot drops its contents when it is broken, as measured in poc/block-nbt-keys.
 const fake = vi.hoisted(() => ({
   tick: 0, tileDrops: true, cloneWorks: true, breakWorks: true, solid: false, nextId: 0,
-  blocks: new Map<string, {typeId: string; stack?: unknown}>(), items: [] as unknown[], commands: [] as string[], queries: 0,
+  blocks: new Map<string, {typeId: string; stack?: unknown; sherds?: string}>(), items: [] as unknown[], commands: [] as string[], queries: 0,
 }));
 vi.mock("@minecraft/server", () => ({
   system: {get currentTick() { return fake.tick; }},
@@ -17,12 +17,12 @@ vi.mock("@minecraft/server", () => ({
   EquipmentSlot: {}, GameMode: {}, DyeColor: {}, SignSide: {}, ItemStack: class {},
 }));
 import type { Block, Vector3 } from "@minecraft/server";
-import { forgetPots, forgetPotsForCommand, potItem, replacingPot, watchPotsForCommand } from "./decorated-pot.ts";
+import { emptyPot, forgetPots, forgetPotsForCommand, potItem, replacingPot, watchPotsForCommand } from "./decorated-pot.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { blockWriteRun, trackBlockWrite } from "./written-blocks.ts";
 
 const items = fake.items as Item[], warnings: string[] = [];
-const entity = (item: Item) => ({id: item.id, location: {x: item.at[0] + 0.5, y: item.at[1] + 0.3, z: item.at[2] + 0.5}, getComponent: () => ({itemStack: {...item.stack, getRawLore: () => []}}), remove: () => { items.splice(items.indexOf(item), 1); }});
+const entity = (item: Item) => ({id: item.id, location: {x: item.at[0] + 0.5, y: item.at[1] + 0.3, z: item.at[2] + 0.5}, getComponent: () => ({itemStack: {...item.stack, getRawLore: () => [], isStackableWith: (other: Stack) => other.typeId === item.stack.typeId && other.sherds === item.stack.sherds}}), remove: () => { items.splice(items.indexOf(item), 1); }});
 const dimension = {
   id: "minecraft:overworld", heightRange: {min: -64, max: 320},
   getBlock({x, y, z}: {x: number; y: number; z: number}) {
@@ -39,6 +39,7 @@ const dimension = {
     return {getBlockLocationIterator: () => inside.map(([x, y, z]) => ({x, y, z}))};
   },
   setBlockType({x, y, z}: {x: number; y: number; z: number}) { fake.blocks.delete(`${x} ${y} ${z}`); },
+  setBlockPermutation({x, y, z}: Vector3, {typeId}: {typeId: string}) { fake.blocks.set(`${x} ${y} ${z}`, {typeId}); },
   getEntities: () => items.map(entity),
   runCommand(command: string) {
     fake.commands.push(command);
@@ -48,10 +49,10 @@ const dimension = {
       return {successCount: Number(fake.cloneWorks)};
     }
     if (!fake.breakWorks) return {successCount: 0};
-    const at = tokens.slice(1, 4).join(" "), stack = fake.blocks.get(at)!.stack as Stack | undefined;
+    const at = tokens.slice(1, 4).join(" "), {sherds} = fake.blocks.get(at)!, stack = fake.blocks.get(at)!.stack as Stack | undefined;
     fake.blocks.delete(at);
     const drop = (stack: Stack) => items.push({id: `i${fake.nextId++}`, stack, at: at.split(" ").map(Number) as Item["at"]});
-    if (fake.tileDrops) drop({typeId: "minecraft:decorated_pot", amount: 1});
+    if (fake.tileDrops) drop({typeId: "minecraft:decorated_pot", amount: 1, ...(sherds && {sherds})});
     if (stack) drop(stack);
     return {successCount: 1};
   },
@@ -79,6 +80,32 @@ it("reads the contents from a broken copy and leaves only the pots behind (#1033
   }
   expect(items.map(item => item.id)).toEqual(["other"]);
   expect([...fake.blocks.keys()]).toEqual(["1 0 1", "2 0 1", "3 0 1"]);
+});
+
+it("empties a pot by a copy of an empty one and reports lost sherds (#1921)", () => {
+  put(1, iron); put(2, iron); put(3);
+  fake.blocks.get("2 0 1")!.sherds = "angler";
+  const wet: boolean[] = [];
+  const target = (x: number, isWaterlogged = false) => Object.assign(pot(x), {permutation: {typeId: "minecraft:decorated_pot"}, isWaterlogged, setWaterlogged: (on: boolean) => { wet.push(on); }});
+  emptyPot(target(1, true));
+  expect([read(1), read(2), wet, warnings]).toEqual([undefined, ["minecraft:iron_ingot", 3, "Tablet"], [true], []]);
+  emptyPot(target(2));
+  expect(warnings).toEqual(["[je2be] decorated pot at overworld 2 0 1: emptied, but its sherds are lost"]);
+  fake.tick++;
+  expect([read(1), read(2), wet]).toEqual([undefined, undefined, [true]]);
+  // The pots drop nothing that tells their sherds.
+  fake.tileDrops = false;
+  put(1, iron);
+  fake.tick++;
+  emptyPot(target(1));
+  expect([read(1), warnings.length, items]).toEqual([undefined, 1, []]);
+  expect([...fake.blocks.keys()].sort()).toEqual(["1 0 1", "2 0 1", "3 0 1"]);
+  put(1, iron);
+  fake.tick++;
+  read(1);
+  fake.cloneWorks = false;
+  expect(() => emptyPot(target(1))).toThrow("did not replace the pot");
+  expect([read(1), items, fake.blocks.size]).toEqual([["minecraft:iron_ingot", 3, "Tablet"], [], 3]);
 });
 
 it("copies a pot once per tick until a command may have replaced it", () => {

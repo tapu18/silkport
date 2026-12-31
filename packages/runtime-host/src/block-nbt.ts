@@ -11,7 +11,7 @@ import { editLoadBlock, loadBlockRoot, loadBlockType } from "./load-blocks.ts";
 import { awaitsLoot, forgetSavedLoot } from "./saved-loot.ts";
 import { isMovingType, movingPart, movingPartRoot, movingPistonRoot, UnreadableMovingBlock } from "./moving-pistons.ts";
 import { editSign, signRoot } from "./sign-nbt.ts";
-import { potItem, potType, UnreadablePot } from "./decorated-pot.ts";
+import { emptyPot, potItem, potType, UnreadablePot } from "./decorated-pot.ts";
 import { bookshelfItems, bookshelfType, writtenBookContent } from "./bookshelf.ts";
 
 const fail = (error: string) => ({success: false as const, error});
@@ -120,11 +120,23 @@ export function blockNbt(itemIds: ReadonlyMap<string, string>) {
     return root;
   }
 
+  /** The `item` of a pot can only be taken away (#1921). As in Java, a pot drops the other keys that are written. */
+  function editPot(block: Block, position: Position, change: (root: NbtCompound) => ExecutionResult): ExecutionResult {
+    const root = virtual(block, position)!, before = child(root, "item"), old = before && copyNbt(before);
+    const result = change(root);
+    if (!result.success) return result;
+    const after = child(root, "item");
+    if (after?.type === "compound" && after.value.size) return old && equalNbt(old, after) ? result : unsupported("a decorated pot can only be emptied");
+    if (old) emptyPot(block);
+    return result;
+  }
+
   function edit(dimension: string, position: Position, change: (root: NbtCompound) => ExecutionResult, format: TextFormat, blocks?: ItemBlocks, resolve?: SignLineResolver): ExecutionResult {
     const block = at(dimension, position);
     if (block?.typeId === loadBlockType) return editLoadBlock(block, change);
     const sign = block?.getComponent("minecraft:sign");
     if (block && sign) return editSign(block, sign, position, change, resolve);
+    if (block?.typeId === potType) return editPot(block, position, change);
     const slots = block && javaSlots(block);
     if (!slots) return fail("the target block is not loaded or exposes no single container to the Script API");
     const root = virtual(block, position, true)!;
