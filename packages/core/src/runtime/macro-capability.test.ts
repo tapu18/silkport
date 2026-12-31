@@ -54,7 +54,6 @@ const reject = (source: string) => macroLineRejection(compile(source), functionH
 
 describe("macroLineRejection (#808)", () => {
   it.each([
-    ["$execute positioned over world_surface run say $(x)", "executeStep", "unsupported execute step: execute positioned over"],
     ["$execute if biome $(x) $(y) $(z) #minecraft:is_ocean run say a", "executeStep", "unsupported execute step: execute if biome"],
     ["$execute in demo:room run say $(x)", "dimension", "unsupported dimension: demo:room"],
     ["$execute on target run say $(x)", "executeTarget", "unsupported execute on target"],
@@ -74,7 +73,7 @@ describe("macroLineRejection (#808)", () => {
   it.each([
     "$say $(x)", "$function $(f)", "$kill $(who)", "$kill @e[type=$(type)]", "$kill @e[gamemode=$(mode),sort=$(sort),limit=$(n)]",
     "$execute in $(dimension) run say a", "$execute in demo:$(room) run say a",
-    "$execute positioned $(x) $(y) $(z) run say a", "$execute if loaded $(x) $(y) $(z) run say a",
+    "$execute positioned $(x) $(y) $(z) run say a", "$execute positioned over world_surface run say $(x)", "$execute if loaded $(x) $(y) $(z) run say a",
     "$execute as @e[nbt={$(key):1b}] run say a", "$execute if data entity @s $(path) run say a",
     "$data modify storage demo:a k set value $(v)", "$data modify storage demo:a $(path).x set value 1",
     "$data modify entity @s $(path) set value 1", "$data modify entity @s Pos[$(i)] set value 1d", "$data modify entity @s equipment.$(slot) set value {}",
