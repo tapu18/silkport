@@ -64,7 +64,7 @@ load・tick の実行（`packages/runtime-host/src/loop.ts`）では、書き換
 | `NO_BE_COMMAND` | 対応する BE のコマンドがない | 常に |
 | `NATIVE_SYNTAX` | 委譲したコマンドを BE が構文エラーとして拒否した（変換器の誤りの疑い） | 常に |
 | `FUNCTION_PREPARATION` | マクロの展開か復号に失敗し、関数のどの行も実行されなかった | 常に（1関数につき理由 5 種類まで） |
-| `STORE_FAILED` | `execute store` の書き込みか、tick の終わりにまとめる `data` の書き込み（#1858）、進捗の報酬によるレシピの解放（#1097）に失敗した | 常に |
+| `STORE_FAILED` | `execute store` の書き込みか、tick の終わりにまとめる `data` の書き込み（#1858）、進捗の報酬によるレシピの解放（#1097）に失敗した。または、storage・ボスバー・`data` に保存できない値があり、その値だけを落とした（#1951） | 常に |
 | `BEDROCK_FAILED` | Tier3 の BE 側の実装が例外を投げた、整数以外を返した、または登録されていない | 常に |
 | `NATIVE_FAILED` | 委譲したコマンドの成功件数が 0 だった | 診断モード |
 | `UNKNOWN_FUNCTION` | 呼び出し先の関数がない | 診断モード |
