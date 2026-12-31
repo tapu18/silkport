@@ -240,7 +240,7 @@ M0 の結論（#11、2026-11-15 確定）。根拠は 7章のチェックリス�
   - コマンドブロック自身を書き換えるコマンド（`data modify block` など）。
   - 実装（#371、`packages/converter/src/chain-hazards.ts`）：`ConvertReport.commands.hazards` に、Java の座標（チェーンから呼んだ関数の中ならその関数の ID も）と理由を出す。レポートの警告コードは `CHAIN_SUCCESS_READ`・`CHAIN_SHARED_STATE`・`CHAIN_REPEAT_CHUNK_ORDER`・`CHAIN_REPEAT_BLOCK_ORDER`（#1241）・`CMD_WRITES_COMMAND_BLOCK`・`CHAIN_INPUT_ORDER`（#722）。範囲は次のとおりで、実行時に同じ tick に動くかは確かめない。
     - 成否：入力側（JE の `facing` の先）がランタイムのチェーンの2個目以降か、後に回したチェーン（`deferred`）の先頭である比較器と、チェーンの外の条件付きブロック。固体ブロック越しに読む比較器は数えない。
-    - 共有状態：スコア（目的、保持者が名前ならその名前）、タグ、storage、bossbar の読み書き。タグには `data … entity` の `Tags`（ルートの読み取りと、`Tags` を含む `data merge entity` を含む）とセレクタの `nbt={Tags:[…]}` も数え、名前を値から決められないもの（`set`・`from`・`remove`・`merge`）はすべてのタグと重なる `tag *` にする。ランタイムが扱うブロック NBT（容器の `Items`・`lock`・`LootTable` と LOAD のストラクチャーブロック）は、`data … block`・`if data block`・`execute store … block` と、それらの NBT を持つ `setblock`・`if block` で数える（#1138）。チェーンから呼ぶ関数もたどる。Tier3 の BE 側の実装に置き換えた関数は、どの状態とも重なる読み書きとして数える（#1173）。ブロック・エンティティそのものを介した依存と、データパックの `tick` 関数とチェーンの依存は数えない。
+    - 共有状態：スコア（目的、保持者が名前ならその名前）、タグ、チーム、storage、bossbar の読み書き。チームは `team` コマンドとセレクタの `team=` を数える。所属は1つだけなので、`team join`・`team leave` はほかのチームの所属も変え得る書き込み（`team *`）にもする（#977）。タグには `data … entity` の `Tags`（ルートの読み取りと、`Tags` を含む `data merge entity` を含む）とセレクタの `nbt={Tags:[…]}` も数え、名前を値から決められないもの（`set`・`from`・`remove`・`merge`）はすべてのタグと重なる `tag *` にする。ランタイムが扱うブロック NBT（容器の `Items`・`lock`・`LootTable` と LOAD のストラクチャーブロック）は、`data … block`・`if data block`・`execute store … block` と、それらの NBT を持つ `setblock`・`if block` で数える（#1138）。チェーンから呼ぶ関数もたどる。Tier3 の BE 側の実装に置き換えた関数は、どの状態とも重なる読み書きとして数える（#1173）。ブロック・エンティティそのものを介した依存と、データパックの `tick` 関数とチェーンの依存は数えない。
     - 書き換え：`data merge|modify|remove block`・`execute store … block` が、位置が静的に決まりコマンドブロックを指すもの、または `Command`・`auto` などの項目に触れるもの。コマンドブロックを置く `setblock`・`fill`、コマンドブロックの位置を埋める・複製する・上書きする `setblock`・`fill`・`clone`。実行位置を変える `execute` を挟む座標は解決しない。データパックの関数は位置を解決せず、項目と置くブロックだけで判定する。
 
 ### 5.6 ランタイム
@@ -442,10 +442,16 @@ M0 の結論（#11、2026-11-15 確定）：
 
 | 段階 | 決めたこと | まだないもの |
 | --- | --- | --- |
-| 入力 | 変換レポート（JSON）の `warnings` のうち `severity` が `action` の項目と、`datapacks.diagnostics`・`commands.chains` の同じ箇所。加えて対象の本文と、呼び出し元・呼び出し先、同じ状態を読み書きする箇所 | 本文・IR・依存を1件分だけ取り出すコマンド（#977）。今はエージェントがパックを検索する |
+| 入力 | 変換レポート（JSON）の `warnings` のうち `severity` が `action` の項目と、`datapacks.diagnostics`・`commands.chains` の同じ箇所。加えて対象の本文と、呼び出し元・呼び出し先、同じ状態を読み書きする箇所 | —。本文・IR・依存は `cli.ts context` が1件分だけ取り出す（#977、下記） |
 | 出力 | 書き直しのディレクトリ（下記）。中身は Java のコマンドか BE 側の実装で書く。`.mcworld` や生成パックは手で書き換えない | — |
 | 検証 | 元の仕掛けを、作品の版と有効パックの Java で記録して正解とし（シナリオの `java`、#1448）、書き直しを変換して BDS で照合する。`npm run verify:rewrite` が本文をワールドと書き直しのディレクトリから差し込み、結果とハッシュを記録に書く（#978） | — |
 | 取り込み | `convert --rewrites <ディレクトリ>` が作業用コピーに重ね、JSON と Markdown のレポートに採否を記録する（#976） | — |
+
+**1件の文脈**（#977、`packages/converter/src/rewrite-context.ts`）：`cli.ts context <ワールド> --function <ID>`（チェーンは `--chain <次元> <x> <y> <z>`）が、対象の本文・行ごとの IR と診断、呼び出し元・呼び出し先、対象が読み書きする状態と同じ状態に触れるほかの行を JSON で出す。
+
+- 診断は変換と同じ解析から、読み書きは 5.5 の共有状態と同じ `stateAccesses` から取る。文脈にだけ、召喚の `Tags`・`Team`、表示する文のスコア・storage・セレクタ、`trigger`、`function … with storage`、クリックの命令を足す
+- エージェントに渡す範囲を絞るため、ほかの行は対象と同じ状態に触れるか対象を呼ぶものだけを出す。相手を絞れない所持品と `tag *` は件数と箇所だけにする
+- マクロの値で名前が決まる行は、型紙の仮の値を状態として数えず、依存を数え切れない理由（`uncounted`）に入れる。名前の一部が静的なら、対象の名前になり得る行だけを挙げる
 
 **skill の置き場所**：`.claude/skills/<名前>/SKILL.md`。`name` と `description` の前書きを持つ Markdown だけで書き、特定のエージェントの道具の名前に依存しない。Claude Code 以外は [AGENTS.md](../AGENTS.md) の案内からこのファイルを読む。写しは作らない。
 

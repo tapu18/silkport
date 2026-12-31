@@ -44,12 +44,11 @@ it("keeps Invulnerable of mobs and says why other types lose it (#971)", () => {
   }
   expect(prepare('{Invulnerable:"x"}', "minecraft:cow").issues).toEqual([{field: "Invulnerable", reason: "Invulnerable: expected an integer boolean"}]);
 });
-it("stops copper golems only (#1179)", () => {
+it("stops the types that Bedrock can stop (#1179, #1295, #1306)", () => {
   expect(prepare("{NoAI:1b}", "minecraft:copper_golem")).toEqual({state: {noAi: true}, issues: []});
   expect(prepare("{NoAI:0b}", "minecraft:copper_golem")).toEqual({state: {noAi: false}, issues: []});
-  expect(prepare("{NoAI:1b}", "minecraft:zombie")).toMatchObject({state: {}, issues: [{field: "NoAI", reason: expect.stringMatching(/^NoAI: .*minecraft:zombie$/)}]});
-  // #1295: other walking mobs stop the same way.
-  for (const type of ["minecraft:cat", "minecraft:villager"]) expect(prepare("{NoAI:1b}", type)).toEqual({state: {noAi: true}, issues: []});
+  expect(prepare("{NoAI:1b}", "minecraft:enderman")).toMatchObject({state: {}, issues: [{field: "NoAI", reason: expect.stringMatching(/^NoAI: .*minecraft:enderman$/)}]});
+  for (const type of ["minecraft:cat", "minecraft:villager", "minecraft:evoker"]) expect(prepare("{NoAI:1b}", type)).toEqual({state: {noAi: true}, issues: []});
 });
 it("keeps the custom data that Java keeps: of every type since 1.21.5, and only of markers before (#1050)", () => {
   for (const type of ["minecraft:pig", "minecraft:item", "minecraft:end_crystal"]) {

@@ -10,6 +10,7 @@ import { anyState } from "./chain-hazards.ts";
 import { prepareWorldCommands } from "./command-rewrite.ts";
 import { fixedJavaDataVersion, fixedJavaVersion } from "./java-grammars.ts";
 import { JavaWorld } from "./java-world.ts";
+import { heldMobChain, movedHeldMob } from "./held-moves.ts";
 import { LecternStructures } from "./lectern-structures.ts";
 import { lostStandPitch, standPitchChain } from "./stand-turns.ts";
 
@@ -1487,6 +1488,52 @@ it("moves a chain that gives an armor stand a small pitch, unless a comparator r
     expect(at(3)).toEqual(["native", false, false]);
     expect(at(5)).toEqual(["native", false, true]);
     expect(at(7)).toEqual(["native", false, true]);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+it("moves a chain that teleports a mob the runtime holds in place, unless a comparator reads it (#1306)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "je2be-chains-"));
+  try {
+    const region = join(dir, "region");
+    mkdirSync(region);
+    writeFileSync(join(dir, "level.dat"), gzipSync(writeNbt({ name: "", tag: nbt.compound({
+      Data: nbt.compound({ DataVersion: nbt.int(fixedJavaDataVersion) }),
+    }) }, "java")));
+    const tree: CommandTreeNode = { type: "root", children: { ...readTree.children, tp: { type: "literal", children: { targets: { ...entities("multiple"), children: {
+      location: { type: "argument", parser: "minecraft:vec3", executable: true },
+    } } } } } };
+    const commandsJson = join(dir, "commands.json"), blocksJson = join(dir, "blocks.json");
+    writeFileSync(commandsJson, JSON.stringify(tree));
+    writeFileSync(blocksJson, "{}");
+    const boss = "tp @e[tag=boss] ~ ~0.1 ~";
+    // The commands are rewritten in place.
+    const write = () => writeRegion(region, 0, [
+      { x: 1, z: 1, command: "say first", facing: "south" }, { x: 1, z: 2, command: boss, facing: "south", chain: true },
+      { x: 3, z: 1, command: "tp @e[type=evoker] ~ ~0.1 ~", facing: "south" },
+      { x: 5, z: 1, command: "tp @e[type=villager] ~ ~0.1 ~", facing: "south" },
+      { x: 7, z: 5, command: boss, facing: "south" },
+      { x: 7, z: 4, command: "", facing: undefined, block: { name: "minecraft:comparator", properties: { facing: "south" } }, entity: { id: nbt.string("minecraft:comparator") } },
+    ]);
+    const mappings = new MappingLookup({
+      schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, blocks: [], items: [],
+    });
+    const chainsWith = (type: string, noAi: boolean) => {
+      write();
+      const {report} = prepareWorldCommands(dir, { commandsJson, blocksJson, mappingsJson: "" }, mappings, {
+        datapacks: { schemaVersion: 1, packs: [] }, nativeCommands: [], savedEntities: () => [{type, tags: ["boss"], initialState: {noAi}}],
+      });
+      return [1, 3, 5, 7].map(x => {
+        const chain = report.chains.find(({head}) => head.pos[0] === x)!;
+        return [chain.status, chain.reason === heldMobChain, report.commandBlocks.some(({pos, issues}) => pos[0] === x && issues.some(({message}) => message === movedHeldMob))];
+      });
+    };
+    const native = ["native", false, false], moved = ["runtime", true, false];
+    // The converter places an evoker by Bedrock's name.
+    expect(chainsWith("minecraft:evocation_illager", true)).toEqual([moved, moved, native, ["native", false, true]]);
+    expect(chainsWith("minecraft:evocation_illager", false)).toEqual([native, native, native, native]);
+    expect(chainsWith("minecraft:villager_v2", true)).toEqual([native, native, native, native]);
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }

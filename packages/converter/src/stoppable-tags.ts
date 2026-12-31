@@ -1,6 +1,7 @@
-import { kindOfType, noAiTypes, executorKinds, type CommandIR, type ExecutorKinds, type RuntimeState, type StoppableTags } from "@je2be/core";
+import { javaEntityType, kindOfType, noAiTypes, executorKinds, type CommandIR, type ExecutorKinds, type RuntimeState, type StoppableTags } from "@je2be/core";
 
-export interface TaggedEntity { type: string; tags: readonly string[] }
+/** `type` is the one that the converter places, which can be Bedrock's name. */
+export interface TaggedEntity { type: string; tags: readonly string[]; initialState?: { noAi?: boolean } }
 
 /** The kind of an entity type whose `NoAI` Bedrock reproduces, or 0. */
 const stopKind = (id: string): ExecutorKinds => kindOfType(id) & (executorKinds.copperGolem | executorKinds.stoppable);
@@ -87,7 +88,7 @@ export function stoppableTags(state: RuntimeState, commands: readonly CommandIR[
   for (const [, line] of state.functions.search(relevant)) check(line);
   commands.forEach(check);
   if (tags.size) for (const {type, tags: held} of saved()) {
-    const kind = stopKind(type);
+    const kind = stopKind(javaEntityType(type));
     for (const tag of held) if (!kind) tags.delete(tag);
     else if (tags.has(tag)) tags.set(tag, tags.get(tag)! | kind);
   }

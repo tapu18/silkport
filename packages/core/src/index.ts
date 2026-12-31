@@ -118,7 +118,7 @@ export { interactionSizeEvent, interactionNbtFields } from "./features/entity/in
 
 export * from "./features/entity/initial-state.ts";
 export { displayPassengerTag, passengerTypes } from "./features/entity/passenger.ts";
-export { canStopType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
+export { canStopType, isHeldType, noAiTypes, noAiTypeRejection } from "./features/entity/no-ai.ts";
 export { mannequinReasons, mannequinType, mannequinJavaType } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby, summonedBabyChance } from "./features/entity/babies.ts";
 export { keptCustomData, noAiRejection, updateEntityField, type EntityFieldUpdate } from "./features/entity_nbt/fields.ts";
