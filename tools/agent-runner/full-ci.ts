@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { isFailedJob, parseFailedTests } from '../flaky-tests.ts';
-import { hasLabel, inertBaseChange, mainlineConclusion, recoveryIssueFor } from './policy.ts';
+import { dependencies, hasLabel, inertBaseChange, mainlineConclusion, recoveryIssueFor } from './policy.ts';
 import type { Issue, WorkflowRun } from './policy.ts';
 import type { Context } from './context.ts';
 import type { GitHub } from './github.ts';
@@ -34,6 +34,43 @@ const covers = (mark: string, name: string) => plain(name) === plain(mark) || pl
 const issueFields = ['--limit', '100', '--json', 'number,title,body,state,labels,milestone,comments,author,createdAt,closedAt'];
 const filedSearch = '"agent-runner full CI run" in:title';
 const markedSearch = '"agent-runner-failed-test"';
+/** Finds worker-filed issues that were adopted by run ID: only our comment on them names the tests. */
+const adoptedSearch = '"agent-runner-full-ci-tests"';
+
+/** The tests that failed in a job, as `file > test`. */
+export const testNames = (log: string) => parseFailedTests(log).map(({ file, test }) => `${file} > ${test}`);
+
+const searchIssues = ({ json }: Pick<GitHub, 'json'>, issueState: 'all' | 'open', search: string) =>
+  json<RecoveryIssue[]>(['issue', 'list', '--state', issueState, '--search', search, ...issueFields]);
+
+/** The body and the marked comments, leaving out what people other than collaborators wrote. */
+async function trustedTexts({ isTrusted }: Pick<GitHub, 'isTrusted'>, item: RecoveryIssue): Promise<string[]> {
+  const texts = await isTrusted({ body: item.body, author: item.author, viewerDidAuthor: false }) ? [item.body] : [];
+  for (const entry of item.comments)
+    if (/agent-runner-(?:full-ci-tests|failed-test):/.test(entry.body) && await isTrusted(entry)) texts.push(entry.body);
+  return texts;
+}
+
+export interface OpenRecovery {
+  number: number;
+  /** Issues this recovery waits for. */
+  dependencies: number[];
+  /** Whether the issue tracks this test (`file > test`). */
+  tracks: (name: string) => boolean;
+}
+
+/** The open issues that track tests failing on the base, by our marker or by a worker's (#2006). */
+export async function openRecoveries(github: Pick<GitHub, 'json' | 'isTrusted'>): Promise<OpenRecovery[]> {
+  const found = (await Promise.all([filedSearch, markedSearch, adoptedSearch].map(search => searchIssues(github, 'open', search)))).flat();
+  const recoveries: OpenRecovery[] = [];
+  for (const item of new Map(found.map(entry => [entry.number, entry])).values()) {
+    const texts = await trustedTexts(github, item);
+    const known = new Set(texts.flatMap(markedTests)), marks = texts.flatMap(workerMarks);
+    if (known.size || marks.length) recoveries.push({ number: item.number, dependencies: dependencies(item.body),
+      tracks: name => known.has(hash(name)) || marks.some(mark => covers(mark, name)) });
+  }
+  return recoveries.sort((a, b) => a.number - b.number);
+}
 
 /** The tests that failed in the latest attempt of a run, from the job logs. Empty if no job failed. */
 export async function failedTestsOf({ log }: Pick<Context, 'log'>, { jobLog, json }: Pick<GitHub, 'jobLog' | 'json'>, runId: number): Promise<Failure[]> {
@@ -41,7 +78,7 @@ export async function failedTestsOf({ log }: Pick<Context, 'log'>, { jobLog, jso
   const found = new Map<string, Failure>();
   for (const job of jobs.filter(isFailedJob)) {
     let names: string[] = [];
-    try { names = parseFailedTests(await jobLog(job.databaseId)).map(({ file, test }) => `${file} > ${test}`); }
+    try { names = testNames(await jobLog(job.databaseId)); }
     catch (error) { log(`ジョブ ${job.name} のログを読めません: ${String(error)}`); }
     // Setup failures and timeouts have no Vitest failure line. Shard numbers move, so this name is only a fallback.
     for (const name of names.length ? names : [`ジョブ ${job.name}`]) if (!found.has(name)) found.set(name, { name, job: job.name, url: job.url });
@@ -55,7 +92,7 @@ export async function failedTestsOf({ log }: Pick<Context, 'log'>, { jobLog, jso
  * recovery issue. It never stops merges: only the base's push CI does (base-ci.ts).
  */
 export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, github: GitHub, { state, save }: Pick<Store, 'state' | 'save'>) {
-  const { claimsOf, comment, gh, git, hasMarker, isTrusted, json } = github;
+  const { claimsOf, comment, gh, git, hasMarker, json } = github;
   const url = (path: string) => `https://github.com/${config.repo}/${path}`;
   const jobsOf = async (run: FullRun) => (await json<{ jobs: Job[] }>(['run', 'view', String(run.databaseId), '--json', 'jobs'])).jobs;
   // quarantine-* failures alone do not make a full run red (#1086).
@@ -91,16 +128,6 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     ...(failures.length > listed ? [`- ほか ${failures.length - listed} 件`] : []), '', testsMarker(failures),
   ].join('\n');
 
-  const searchIssues = (issueState: 'all' | 'open', search: string) =>
-    json<RecoveryIssue[]>(['issue', 'list', '--state', issueState, '--search', search, ...issueFields]);
-  /** The body and the marked comments, leaving out what people other than collaborators wrote. */
-  const trustedTexts = async (item: RecoveryIssue): Promise<string[]> => {
-    const texts = await isTrusted({ body: item.body, author: item.author, viewerDidAuthor: false }) ? [item.body] : [];
-    for (const entry of item.comments)
-      if (/agent-runner-(?:full-ci-tests|failed-test):/.test(entry.body) && await isTrusted(entry)) texts.push(entry.body);
-    return texts;
-  };
-
   /** Put a worker-filed issue in the queue like one of ours. Its state stays if somebody already set one or works on it. */
   const queue = async (item: RecoveryIssue): Promise<void> => {
     const decided = item.labels.some(({ name }) => name.startsWith('status:')) || hasLabel(item, 'needs-approval') || hasLabel(item, 'owner-task') ||
@@ -113,16 +140,16 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     const id = run.databaseId;
     const failures = await failuresOf(run);
     const range = await rangeOf(runs, run);
-    const filed = await searchIssues('all', filedSearch);
+    const filed = await searchIssues(github, 'all', filedSearch);
     // A worker may have filed the failure first, with the run ID in the title or the tests in marks (docs/workflow.md).
-    const named = await searchIssues('open', `${id} in:title`);
-    const marked = await searchIssues('all', markedSearch);
+    const named = await searchIssues(github, 'open', `${id} in:title`);
+    const marked = await searchIssues(github, 'all', markedSearch);
     const byRun = recoveryIssueFor(named, id);
     const candidates: { item: RecoveryIssue; texts: string[]; covered: Failure[]; adopt: boolean }[] = [];
     for (const item of [...new Map([...filed, ...named, ...marked].map(entry => [entry.number, entry])).values()].sort((a, b) => a.number - b.number)) {
       // An issue closed after this run started was fixed (or judged) later than the commit under test.
       if (item.state !== 'OPEN' && !(item.closedAt && Date.parse(item.closedAt) > Date.parse(run.createdAt))) continue;
-      candidates.push({ item, texts: await trustedTexts(item), covered: [], adopt: item.number === byRun });
+      candidates.push({ item, texts: await trustedTexts(github, item), covered: [], adopt: item.number === byRun });
     }
     let rest = failures;
     const assign = (candidate: typeof candidates[number], matches: (name: string) => boolean): boolean => {
@@ -175,15 +202,15 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     for (const number of pending) {
       const closed = await json<RecoveryIssue>(['issue', 'view', String(number), '--json', issueFields.at(-1)!]);
       if (closed.state === 'OPEN') continue;
-      const texts = await trustedTexts(closed);
+      const texts = await trustedTexts(github, closed);
       const names = texts.flatMap(text => [...listedTests(text), ...workerMarks(text)]);
       const hashes = new Set(texts.flatMap(markedTests));
       const marker = `<!-- agent-runner-recovery-closed:${number} -->`;
-      const open = [...await searchIssues('open', filedSearch), ...await searchIssues('open', markedSearch)];
+      const open = [...await searchIssues(github, 'open', filedSearch), ...await searchIssues(github, 'open', markedSearch)];
       for (const item of new Map(open.map(entry => [entry.number, entry])).values()) {
         // An issue filed after the close reports a new failure.
         if (item.number === number || !closed.closedAt || Date.parse(item.createdAt) > Date.parse(closed.closedAt)) continue;
-        const others = await trustedTexts(item);
+        const others = await trustedTexts(github, item);
         const same = others.flatMap(markedTests).some(test => hashes.has(test)) ||
           others.flatMap(workerMarks).some(mark => hashes.has(hash(mark)) || names.some(name => covers(mark, name)));
         if (!same || await hasMarker(item, marker)) continue;

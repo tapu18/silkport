@@ -1,5 +1,5 @@
 import { actionsRun, checkPending, latestChecks } from './checks.ts';
-import { checksFailed, fullPrLabel, fullQueueJob, fullQueueResult, fullTurnContext, fullTurnText, hasLabel } from './policy.ts';
+import { awaitsRecovery, checksFailed, fullPrLabel, fullQueueJob, fullQueueResult, fullTurnContext, fullTurnText, hasLabel } from './policy.ts';
 import type { BaseCi } from './base-ci.ts';
 import type { Context } from './context.ts';
 import type { GitHub, OpenPullRequest } from './github.ts';
@@ -76,7 +76,11 @@ export function createFullQueue({ config, log }: Pick<Context, 'config' | 'log'>
     refresh: async (): Promise<void> => {
       try {
         const turns = await releaseTurns();
-        const queue = (await openPrs()).flatMap(pr => candidate(pr) ?? []).filter(({ run }) => !turns[run])
+        const candidates = (await openPrs()).flatMap(pr => candidate(pr) ?? []).filter(({ run }) => !turns[run]);
+        // Their full runs would fail in the same tests again (#2006). recovery-wait.ts lets them queue once the base is fixed.
+        const held = candidates.filter(({ pr }) => awaitsRecovery(state.tasks, pr));
+        if (held.length) log(`全件の順番を渡しません（復旧待ち）: ${held.map(({ pr }) => `PR #${pr.number}`).join('、')}`);
+        const queue = candidates.filter(entry => !held.includes(entry))
           .sort((a, b) => a.since - b.since || a.pr.number - b.pr.number);
         const left: number[] = [];
         for (const entry of queue) {
