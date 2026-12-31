@@ -92,6 +92,14 @@ it("人に見えないものがあれば、判定を変えずに種類の数を�
   expect(statusLines("x", { commit: "0000000", dirty: false, worlds: [{ ...w, ok: passes(w) }] })).toEqual(["demo: `x`（コミット `0000000`）。判定：通過（見えないもの 1 種）"]);
 });
 
+it("ほかの作業と重なった回の印を、判定を変えずに handoff.md に出す (#1931)", () => {
+  const w: Measured = { ...world({}), bedrock: { ...run, otherCpu: { wallMs: 10_000, cpuMs: 19_000 }, memory: { availableMb: 300, swapFreeMb: 0, oomKills: 0 } } };
+  const text = markdown({ commit: "0000000", dirty: false, createdAt: "", ticks: 600, clicks: 10, worlds: [{ ...w, ok: passes(w) }] });
+  expect(text).toContain("回：demo.mcworld（なし、重なり・メモリ不足）。");
+  expect(text).toContain("| demo.mcworld | なし | 1.90 | — | 300 / 0 | **重なり**・**メモリ不足** |");
+  expect(row(w)).toBe(row(world({})));
+});
+
 it("手順があれば、どの操作の後にも止まらないことを条件に足す (#1520)", () => {
   const actions = parseActions(JSON.stringify({ actions: [{ do: "press", at: [1, 2, 3], label: "a|b" }, { do: "wait", ticks: 5 }] }));
   const one = (index: number, more = {}) => ({ index, input: { ray: true }, done: true, stopped: false, runTick: { ticks: 20, max: 7, over50: 0 }, started: 2, failedLines: {}, slowTicks: 0, ...more });

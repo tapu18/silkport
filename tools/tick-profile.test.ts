@@ -3,7 +3,7 @@ import type { ProfileMode, SmokeStats, TickProfile } from "../packages/bridge/sr
 import { markdown, parseSections, splitLines, type ProfileRun } from "./tick-profile.ts";
 
 const run = (mode: ProfileMode, round: number, profile: TickProfile): ProfileRun => ({
-  mode, round, player: false, load: "0.1", overlapped: false, attempts: [null],
+  mode, round, player: false, load: "0.1", overlapped: false, memoryShort: false, attempts: [null],
   observation: {
     profile, stats: { functions: 3, started: { startup: 0, load: 0, tick: 2 }, runTick: { ticks: 10, median: 60, p95: 70, max: 80, over50: 10 }, withCommit: { ticks: 10, median: 61, p95: 71, max: 81, over50: 10 }, window: { ms: 650, ticks: 10 } } as SmokeStats,
   } as ProfileRun["observation"],
@@ -23,7 +23,7 @@ it("reports the range of the rounds, repeated reads, markers and the tick rate",
       enumerations: [{ kind: "tags", count: 20, withMarkers: 2, withoutMarkers: 1 }] }),
     run("capacity", 1, { capacity: [{ busy: 60, mean: 80, median: 79, p95: 90 }] }),
   ]);
-  expect(text).toContain("| lines | なし | 1 | — | — | 0.1 | 60 / 70 / 80 | 4.0 | 15.4 | 2 / 3 |");
+  expect(text).toContain("| lines | なし | 1 | — | — | — | 0.1 | 60 / 70 / 80 | 4.0 | 15.4 | 2 / 3 |");
   expect(text).toContain("| core | 10.00〜12.00 | 0.0 |");
   expect(text).toContain("| matchBlock | 10.00 | 1.00 | 4.00 | 0.40 | 2.00 | 0.20 |");
   expect(text).toContain("| Entity.location | 5.00 | 2.00 | 1.00 | 0.40 | 3.00 | 1.20 | 0.50 | 0.10 |");
@@ -53,11 +53,23 @@ it("shows the CPU time of other processes and marks the runs that overlapped (#1
   };
   const again = measured(2, quiet, { attempts: [busy, quiet] });
   const text = markdown([measured(1, quiet, {}), again, measured(3, busy, { overlapped: true, attempts: [busy, busy, busy] })]);
-  expect(text).toContain("| plain | なし | 1 | 2.5 s（0.25） | なし | 0.1 |");
-  expect(text).toContain("| plain | なし | 2 | 2.5 s（0.25） | なし（2 回測定） | 0.1 |");
-  expect(text).toContain("| plain | なし | 3 | 42.0 s（4.20） | **重なり**（3 回測定） | 0.1 |");
+  expect(text).toContain("| plain | なし | 1 | 2.5 s（0.25） | なし | — | 0.1 |");
+  expect(text).toContain("| plain | なし | 2 | 2.5 s（0.25） | なし（2 回測定） | — | 0.1 |");
+  expect(text).toContain("| plain | なし | 3 | 42.0 s（4.20） | **重なり**（3 回測定） | — | 0.1 |");
   expect(text).toContain("**1 回は、測り直しても");
   expect(markdown([again])).not.toContain("測り直しても");
+});
+
+it("shows the lowest free memory and marks the runs without enough (#1931)", () => {
+  const measured = (availableMb: number, memoryShort: boolean): ProfileRun => {
+    const base = run("plain", 1, {});
+    return { ...base, memoryShort, observation: { ...base.observation, memory: { availableMb, swapFreeMb: 0, oomKills: 0 } } };
+  };
+  const text = markdown([measured(2000, false), measured(300, true)]);
+  expect(text).toContain("| — | 2000 / 0 | 0.1 |");
+  expect(text).toContain("| — | 300 / 0 **不足** | 0.1 |");
+  expect(text).toContain("**1 回は、空きメモリが 512 MiB を下回ったか");
+  expect(markdown([measured(2000, false)])).not.toContain("下回ったか");
 });
 
 it("breaks down only the ticks over the limit, by part, form and function (#1833)", () => {

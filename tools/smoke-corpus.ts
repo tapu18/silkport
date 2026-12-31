@@ -13,9 +13,10 @@ import { createSpawnedPlayerPack } from "../packages/bridge/src/simulated-player
 import { paths, repoRoot } from "../packages/bridge/src/paths.ts";
 import { ServerProcess } from "../packages/bridge/src/process.ts";
 import { DirLock, freeBedrockPorts } from "../packages/bridge/src/resources.ts";
-import { acquireServerTestLock } from "../packages/bridge/src/server-test-lock.ts";
+import { acquireServerTestLock, holdServerLock } from "../packages/bridge/src/server-test-lock.ts";
 import { isFailureReason, reasonOrigins, type FailureReason, type ReasonOrigin } from "../packages/runtime-host/src/probe/failure-reasons.ts";
 import type { ReuseCounts } from "../packages/runtime-host/src/probe/reuse-compare.ts";
+import { watchMemory, type LowMemory } from "./low-memory.ts";
 import {otherCpu, sampleCpu, type CpuSample, type OtherCpu} from "./other-cpu.ts";
 import { failureCodes, installProbe, phases, repeatEvidence, type Counts, type Phase } from "./smoke-corpus-probe.ts";
 
@@ -46,6 +47,11 @@ interface WorldResult {
     player?: PlayerObservation;
     /** JE2BE_VERIFY_REUSE=1 only (#1517): comparisons by kind up to the end of the run (null when BDS did not answer), and the mismatches. */
     reuse?: {counts: ReuseCounts | null; mismatches: string[]};
+    /** CPU time that other processes used in the window (#1560), and while the operations ran, up to the last one that reported (#1931). */
+    otherCpu?: OtherCpu;
+    actionsCpu?: OtherCpu;
+    /** The machine's lowest free memory from the start of BDS to the end of the observation (#1931). */
+    memory?: LowMemory;
   } | null;
   /** The same world with a simulated player at its spawn (`--player`, #1302). */
   bedrockPlayer?: WorldResult["bedrock"];
@@ -76,8 +82,8 @@ const add = (counts: Counts, code: string, n = 1) => { counts[code] = (counts[co
 const byPhase = <T>(make: () => T): Record<Phase, T> => ({startup: make(), load: make(), tick: make()});
 
 export type Observation = NonNullable<WorldResult["bedrock"]>;
-/** `sectionCpu`: as `otherCpu`, for each section of the operations that ended (#1836). */
-export interface Profiled { profile?: TickProfile; otherCpu?: OtherCpu; sectionCpu?: (OtherCpu | null)[] }
+/** `sectionCpu`: as `actionsCpu`, for each section of the operations that ended (#1836). */
+export interface Profiled { profile?: TickProfile; sectionCpu?: (OtherCpu | null)[] }
 
 /** Adds one `line` or `reason` record of the probe. Anything but fixed names and counts is ignored. */
 export function recordFailure(result: Pick<Observation, "failedLines" | "failureReasons">, fields: readonly (string | undefined)[]): void {
@@ -136,10 +142,11 @@ function addSpawnedPlayer(world: string, dat: ReturnType<typeof readBedrockLevel
  * Starts BDS on a converted world and watches the init pack, `#minecraft:load` and `ticks` ticks. Moves the world into bdsDir and deletes it.
  * With `player`, a simulated player joins at the world spawn; after the window the probe reports its inventory and
  * right-clicks up to `player.clicks` interactions (#1300), then does `player.actions` in order (#1520). Pass only one of the two.
- * `profile` takes one measurement of tools/tick-profile.ts instead of the stage timing (#1443), and adds the CPU time that
- * other processes used in the window (#1560).
+ * `profile` takes one measurement of tools/tick-profile.ts instead of the stage timing (#1443).
+ * Every run records what the rest of the machine did meanwhile: the CPU time (#1560) and the lowest free memory (#1931).
  */
 export async function observe(world: string, bdsDir: string, ticks: number, player?: {clicks: number; actions?: PlayerAction[]; sections?: ActionSection[]}, profile?: ProfileMode): Promise<Observation & Profiled> {
+  await holdServerLock();
   const marker = installProbe(world, ticks, player && {name: simulatedPlayerName, ...player}, profile);
   // After the other probe, as BedrockServer does. The times of such a run are not the product's.
   const reuse = verifyReuse() ? {mismatch: marker + "reuse_mismatch ", counts: marker + "reuse_counts ", request: "je2be:reuse"} : undefined;
@@ -176,7 +183,8 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
   let phase: Phase = "startup";
   let end: number | undefined, profiled = "", slowSince = 0, stopReason: string | undefined;
   const proc = new ServerProcess("./bedrock_server", [], {cwd: bdsDir, env: {LD_LIBRARY_PATH: "."}, keepLine: line => line.includes(marker) && !line.includes(marker + "line ") && !line.includes(marker + "reason ")});
-  let cpuStart: CpuSample | undefined;
+  const memory = watchMemory();
+  let cpuStart: CpuSample | undefined, cpuDone: CpuSample | undefined;
   const cpuNow = () => sampleCpu([proc.pid, process.pid]);
   const cpuEnd = () => { const other = otherCpu(cpuStart, cpuNow()); if (other) result.otherCpu = other; };
   // The sections of the operations: the CPU time from the last border to this one.
@@ -210,7 +218,8 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
       if (event === "click_error") seen.error = json;
       if (event === "click_done") seen.clicksCompleted = true;
       // A slow tick warns before the probe reports the action it belongs to.
-      if (event === "action") { seen.actions?.push({...JSON.parse(json) as ActionResult, slowTicks: slowSince, ...(stopReason && {stopReason})}); slowSince = 0; sectionCpu(seen.actions?.length ?? 0); }
+      if (event === "action") { seen.actions?.push({...JSON.parse(json) as ActionResult, slowTicks: slowSince, ...(stopReason && {stopReason})}); slowSince = 0; sectionCpu(seen.actions?.length ?? 0);
+        const cpu = otherCpu(cpuDone, cpuNow()); if (cpu) result.actionsCpu = cpu; }
       if (event === "action_error") seen.error = json;
       if (event === "action_done") seen.actionsCompleted = true;
       if (event === "inventory") seen.inventory = JSON.parse(json) as PlayerObservation["inventory"];
@@ -237,8 +246,8 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
     if (event === "startup") result.packStarted = true;
     if (event === "load" || event === "tick") phase = event;
     if (event === "tick") result.loadCompleted = true;
-    if (event === "tick" && profile) cpuStart = cpuNow();
-    if (event === "done" && profile) { cpuEnd(); border = cpuNow(); }
+    if (event === "tick") cpuStart = cpuNow();
+    if (event === "done") { cpuEnd(); border = cpuDone = cpuNow(); }
     if (event === "init_failed") add(result.errors[phase], "INITIALIZATION_FAILED");
     if (event === "tick_stopped") add(result.errors[phase], "TICK_STOPPED");
     recordFailure(result, fields);
@@ -271,6 +280,10 @@ export async function observe(world: string, bdsDir: string, ticks: number, play
       await proc.waitFor(line => line.includes(reuse.counts), 30_000, "reuse counts").catch(() => {});
     }
   } finally {
+    // The window did not end: up to here, if BDS is still alive.
+    if (end === undefined) cpuEnd();
+    const low = memory.stop();
+    if (low) result.memory = low;
     proc.write("stop");
     const kill = setTimeout(() => proc.kill(), 30_000);
     await proc.exited;
@@ -313,8 +326,8 @@ function flatten(value: unknown, parent = "", out = new Map<string, string | boo
 }
 
 export function compare(previous: Report, current: Report) {
-  // Per-operation timing has hundreds of keys that differ in every run; report.json keeps it.
-  const values = (report: Report) => new Map([...flatten(report.works)].filter(([key]) => !/\.stats\.(stages|hostByFunction)\./.test(key)));
+  // Per-operation timing and the load of the machine differ in every run; report.json keeps them.
+  const values = (report: Report) => new Map([...flatten(report.works)].filter(([key]) => !/\.(stats\.(stages|hostByFunction)|otherCpu|actionsCpu|memory)\./.test(key)));
   const before = values(previous);
   const after = values(current);
   const stable: string[] = [];
