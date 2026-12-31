@@ -26,6 +26,7 @@ const tree: CommandTreeNode = { type: "root", children: {
   schedule: lit({ function: lit({ function: arg("minecraft:function", { children: { time: arg("minecraft:time", leaf) } }) }) }),
   tag: lit({ targets: arg("minecraft:entity", { properties: entities, children: { add: lit({ name: arg("brigadier:string", { ...leaf, properties: { type: "word" } }) }) } }) }),
   team: lit({
+    list: lit({ team: arg("minecraft:team", leaf) }),
     add: lit({ team: arg("brigadier:string", { ...leaf, properties: { type: "word" } }) }),
     join: lit({ team: arg("minecraft:team", { ...leaf, children: { members: arg("minecraft:score_holder", { ...leaf, properties: { amount: "multiple" } }) } }) }),
   }),
@@ -90,7 +91,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true }); });
 
 const pack = {
-  "demo/function/join.mcfunction": "# 受付\nteam join red @e[tag=p1]\n\nfunction demo:count\nschedule function demo:later 5t\n",
+  "demo/function/join.mcfunction": "# 受付\nteam join red @e[tag=p1]\nteam list other\nfunction demo:count\nschedule function demo:later 5t\n",
   "demo/function/count.mcfunction": "execute store result score #red t if entity @e[team=red]\nfunction demo:deep\n",
   "demo/function/deep.mcfunction": "say deep\n",
   "demo/function/later.mcfunction": "say later\n",
@@ -109,9 +110,10 @@ it("関数の本文・IR・診断と、呼び出し元・呼び出し先、team 
   expect(result.target).toMatchObject({ kind: "function", id: "demo:join", pack: "gate", path: "data/demo/function/join.mcfunction" });
   expect(result.body).toBe(pack["demo/function/join.mcfunction"]);
   expect(result.lines.map(({ line, command }) => [line, command])).toEqual([
-    [2, "team join red @e[tag=p1]"], [4, "function demo:count"], [5, "schedule function demo:later 5t"]]);
+    [2, "team join red @e[tag=p1]"], [3, "team list other"], [4, "function demo:count"], [5, "schedule function demo:later 5t"]]);
   expect(result.lines[0]!.ir).toMatchObject({ command: { name: "team" } });
-  expect(result.lines[0]!.diagnostics).toEqual([expect.objectContaining({ code: "DP_NATIVE_UNSUPPORTED", severity: "action" })]);
+  expect(result.lines[0]!.diagnostics).toEqual([]);
+  expect(result.lines[1]!.diagnostics).toEqual([expect.objectContaining({ code: "DP_NATIVE_UNSUPPORTED", severity: "action" })]);
 
   expect(result.callers).toEqual(expect.arrayContaining([
     { kind: "function_tag", tag: "#minecraft:tick", runs: "毎 tick" },
@@ -137,16 +139,18 @@ it("関数の本文・IR・診断と、呼び出し元・呼び出し先、team 
 });
 
 it("チェーンの各ブロックと、データパックの側で同じチームを読む行を出す", () => {
-  makeWorld(pack, ["team join red @e[tag=p1]", "function demo:count"]);
+  makeWorld(pack, ["team join red @e[tag=p1]", "function demo:count", "team list other"]);
   const result = context({ kind: "chain", dimension: overworld, head: [0, 0, 0] });
 
-  expect(result.target).toMatchObject({ kind: "chain", chain: { status: "runtime", skipped: [{ at: { pos: [0, 0, 0] } }] } });
+  expect(result.target).toMatchObject({ kind: "chain", chain: { status: "runtime", skipped: [{ at: { pos: [0, 0, 2] } }] } });
   expect(result.body).toBeUndefined();
   expect(result.lines.map(({ pos, block, command }) => [pos, block, command])).toEqual([
     [[0, 0, 0], { kind: "impulse", facing: "south", conditional: false, auto: false }, "team join red @e[tag=p1]"],
     [[0, 0, 1], { kind: "chain", facing: "south", conditional: false, auto: true }, "function demo:count"],
+    [[0, 0, 2], { kind: "chain", facing: "south", conditional: false, auto: true }, "team list other"],
   ]);
-  expect(result.lines[0]!.diagnostics.map(({ severity }) => severity)).toContain("action");
+  expect(result.lines[0]!.diagnostics.map(({ severity }) => severity)).not.toContain("action");
+  expect(result.lines[2]!.diagnostics.map(({ severity }) => severity)).toContain("action");
   expect(result.callees).toEqual([expect.objectContaining({ function: "demo:count", at: "0 0 1" })]);
   expect(result.reachable).toEqual(["demo:deep"]);
   const red = result.states.find(({ state }) => state === "team red")!;

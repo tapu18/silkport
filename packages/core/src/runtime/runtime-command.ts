@@ -14,12 +14,13 @@ import { scheduleRuntime } from "../features/schedule/registration.ts";
 import { scoreRuntime } from "../features/score/registration.ts";
 import { damageRuntime } from "../features/damage/command.ts";
 import { spectateRuntime } from "../features/spectate/command.ts";
+import { teamRuntime } from "../features/team/command.ts";
 import { storageRuntime } from "../features/storage/registration.ts";
 import { nbtTextRuntime } from "../features/text/nbt-text.ts";
 
 /**
  * The family that owns a terminal command whose state lives only in the runtime (scores, storage, schedule,
- * advancements, boss bars, display entities, values shown by nbt text components). Delegating such a command to BE would change BE alone and desync the runtime state
+ * advancements, boss bars, team members, display entities, values shown by nbt text components). Delegating such a command to BE would change BE alone and desync the runtime state
  * (#771). `random`, `spectate` and `attribute` have no BE command at all, `damage` loses fractions and results on BE, and `spreadplayers` places entities elsewhere (#1941), so their families name the form they cannot run (#947, #1137, #961, #962). Commands that the runtime delegates on purpose (other `tellraw`, `kill`, `summon` of other types) have no owner. A `summon` of a type without a Bedrock counterpart names the type (#1213).
  */
 function owner(ir: CommandIR): {assess: (input: {status: "parsed"; ir: CommandIR}) => CapabilityResult} | undefined {
@@ -29,6 +30,7 @@ function owner(ir: CommandIR): {assess: (input: {status: "parsed"; ir: CommandIR
     case "schedule": return scheduleRuntime;
     case "advancement": return advancementRuntime;
     case "bossbar": return bossbarRuntime;
+    case "team": return teamRuntime.owns(ir) ? teamRuntime : undefined;
     case "random": return randomRuntime;
     case "spectate": return spectateRuntime;
     case "attribute": return attributeRuntime;

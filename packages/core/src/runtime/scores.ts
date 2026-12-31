@@ -1,3 +1,4 @@
+import { TeamState } from "../features/team/state.ts";
 import { countedWhenMined } from "./mined-blocks.ts";
 
 export const eventCriteria = {
@@ -58,6 +59,8 @@ export class Scoreboard {
   readonly #displayNames = new Map<string, string>();
   readonly #displaySlots = new Map<string, string>();
   readonly #playerNames = new Map<string, Map<string, string>>();
+  /** Java keeps the teams with the scores. `reset` leaves them as they are. */
+  readonly teams = new TeamState();
   get objectives(): ReadonlyMap<string, ReadonlyMap<string, number>> { return this.#objectives; }
   /** Trigger objectives and the holders currently enabled for each. */
   get triggers(): ReadonlyMap<string, ReadonlySet<string>> { return this.#triggers; }

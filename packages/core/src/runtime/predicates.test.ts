@@ -122,7 +122,7 @@ it("rejects the forms of the conditions added in #914 that it cannot evaluate", 
   const at = (predicate: object, version?: string) => predicateProblems(readPredicate({condition: "minecraft:location_check", predicate}, undefined, version));
   expect(entity({type_specific: {type: "minecraft:sheep"}})).toEqual(["type_specific: unsupported type minecraft:sheep"]);
   expect(entity({type_specific: {type: "player", stats: []}})).toEqual(["type_specific: unsupported player field stats"]);
-  expect(entity({type_specific: {type: "player", looking_at: {team: "a"}}})).toEqual(["type_specific: looking_at: unsupported field team"]);
+  expect(entity({type_specific: {type: "player", looking_at: {team: 1}}})).toEqual(["type_specific: looking_at: expected team name"]);
   expect(entity({type_specific: {type: "player", gamemode: "spectator"}}, "1.21")).toEqual([]);
   for (const range of ["container.54", "hotbar.9", "enderchest.0", "armor.body", "container.x"]) expect(entity({slots: {[range]: {}}})).toEqual([`slots: unsupported slot range ${range}`]);
   expect(at({fluid: {fluids: "#probe:liquid"}})).toEqual(["unsupported fluid tag probe:liquid"]);

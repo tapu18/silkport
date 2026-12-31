@@ -50,7 +50,7 @@ import { LoadBlockRegistry, setLoadBlockRegistry, storedLoadBlocks, sweepLoadBlo
 import { RememberedBlockRegistry, setRememberedBlocks, storedFacings } from "./remembered-blocks.ts";
 import { setRecipeResults } from "./recipe-results.ts";
 import { fillSavedLoot, registerSavedLoot, releaseSavedLoot, setSavedLoot, storedSavedLoot } from "./saved-loot.ts";
-import { setTeamMembers } from "./teams.ts";
+import { initialTeams } from "./teams.ts";
 import { setTemplateContents, setTemplateState, storedTemplateLoads, sweepTemplateContents } from "./template-contents.ts";
 import { BossbarDisplay } from "./bossbars.ts";
 import { tickSpectators } from "./spectators.ts";
@@ -119,13 +119,13 @@ world.afterEvents.worldLoad.subscribe(() => {
   setOldEyeHeights(data.oldEyeHeights);
   setPotionRules(data.potionRules);
   setDispensers(data.dispensers, properties.set);
-  setTeamMembers(data.teamMembers ?? []);
   setWindBurstRules(data.windBurstRules);
   setSavedLoot(data.savedLoot ?? [], storedSavedLoot(), properties.set);
   setRecipeResults(data.recipeResults ?? [], new Map(data.itemIds));
   setLoadBlockRegistry(new LoadBlockRegistry(data.loadBlocks ?? [], data.structureTemplates ?? [], storedLoadBlocks(), properties.set));
   setTemplateContents(data.templateContents ?? [], storedTemplateLoads(), properties.set);
-  initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars).then(state => {
+  initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars, initialTeams(data)).then(state => {
+    state.scores.teams.leaveCountsAll = data.teamLeaveCountsAll === true;
     // Like Java, a tag naming an unloaded function is skipped; the rest of the world still starts (#630).
     const loadStart = Date.now();
     const {skippedTags} = loadDatapacks(state, datapacks);

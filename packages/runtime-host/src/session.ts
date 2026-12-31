@@ -365,16 +365,17 @@ export class RuntimeSession {
   };
   /** What lines wrote to a marker after its kill, which Java keeps for good. But after a restart, another marker can have this ID. */
   private readonly markerDropped = (id: string): void => {
-    const drop = () => { this.state.scores.reset(id); };
+    const drop = () => { this.state.scores.reset(id); this.state.scores.teams.leave(id); };
     if (this.skips) this.skips.aside(drop); else drop();
   };
-  tracksHolder(id: string): boolean { return this.state.scores.tracks(id); }
-  /** Java has removed this entity for good, and its scores with it (#1162). */
+  tracksHolder(id: string): boolean { return this.state.scores.tracks(id) || this.state.scores.teams.of(id) !== undefined; }
+  /** Java has removed this entity for good, and its scores and team with it (#1162, #1976). */
   forgetHolder(id: string): void {
     if (!this.consistent || !this.tracksHolder(id)) return;
     // Inside a command the execution's own watch projects the change.
     if (!this.writing) this.beginRestricted();
     this.state.scores.reset(id);
+    this.state.scores.teams.leave(id);
   }
   keepHolder(id: string): () => void {
     const added: string[] = [];

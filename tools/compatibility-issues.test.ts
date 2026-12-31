@@ -17,8 +17,7 @@ it("reports uninvestigated rows without an issue or with a closed one, and no ot
 
 it("assigns command shapes to the issue that names them, or to the family", () => {
   expect(commandIssue("ban targets<minecraft:game_profile>")).toBe(389);
-  expect(commandIssue("team empty team<minecraft:team>")).toBe(1976);
   expect(commandIssue("team modify team<minecraft:team> color reset")).toBe(familyIssues.command);
   expect(commandIssue("random reset *")).toBe(familyIssues.command);
-  for (const issue of [...Object.values(familyIssues), 389, 1976]) expect(closedIssues.has(issue)).toBe(false);
+  for (const issue of [...Object.values(familyIssues), 389]) expect(closedIssues.has(issue)).toBe(false);
 });

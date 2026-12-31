@@ -86,7 +86,7 @@ function resolveCenter(node: ParsedNode, source: string, context: ExecutionConte
     : coordinate.value + (/^-?\d+$/.test(tokens[i] ?? "") ? 0.5 : 0)) as [number, number];
 }
 
-const TEAMS = "respectTeams true: the runtime does not keep who joined a team";
+const TEAMS = "respectTeams true: spreading by team is not implemented";
 
 export const spreadPlayersRuntime = {
   assess(input: CapabilityInput): CapabilityResult {

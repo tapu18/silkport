@@ -43,6 +43,23 @@ describe("committed runtime state", () => {
     commitState(fake, state);
     expect([...restoreState(fake)!.bossbars.bars]).toEqual([["m2:b", expect.objectContaining({value: 3, max: 100, visible: true})]]);
   });
+  it("saves teams as one unit once there was one, also without any left (#1976)", () => {
+    const fake = new Fake(), state = sample(), {teams} = state.scores;
+    commitState(fake, state);
+    expect(restoreState(fake)!.scores.teams.known).toBe(false);
+    teams.add("red");
+    teams.join("alice", "red");
+    commitState(fake, state);
+    expect(restoreState(fake)!.scores.teams.snapshot()).toEqual([["red", ["alice"]]]);
+    const stored = new Map(fake.values);
+    teams.join("alice", "red");
+    commitState(fake, state);
+    expect(fake.values).toEqual(stored);
+    teams.remove("red");
+    commitState(fake, state);
+    const {teams: restored} = restoreState(fake)!.scores;
+    expect([restored.known, restored.snapshot()]).toEqual([true, []]);
+  });
   it("restores infinite values, and one that cannot be saved does not stop the rest (#1951)", () => {
     const fake = new Fake(), state = sample(), warned: string[] = [];
     const commit = () => commitState(fake, state, undefined, message => warned.push(message));
