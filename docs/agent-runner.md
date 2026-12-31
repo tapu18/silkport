@@ -83,7 +83,11 @@ Claude を worker や PM にするときは、`agentArgs` に `--permission-mode
 - PM は worker と同時に動かさない。PM の起動時刻が来るか、自分のコードの更新を入れ替えられる状態になると、新しい worker の起動と claim を止め、実行中の worker が終わるのを待つ。待ちは最長で `timeoutSeconds` 程度になる。
 - CLI の起動エラーでは、ほかの worker も止めて終了する。Ctrl+C / SIGTERM は全 worker を止める。`--once` は起動した worker の終了を待つ。
 
-実サーバーのテスト（`npm run test:servers` など `vitest.servers.config.ts` を使うもの）は、メモリが足りなくなるおそれがあるため、`maxParallel` に関係なく同じマシンで1組ずつ実行する。後から始めたテストは持ち主を表示して待つ。ロックは `~/.cache/je2be/server-tests.lock`（`JE2BE_SERVER_TEST_LOCK` で変更できる）で、持ち主が強制終了されても OS が解放するため、手動の削除は不要。vitest を通さずにサーバーを起動するスクリプトは対象外。
+実サーバーのテスト（`npm run test:servers` など `vitest.servers.config.ts` を使うもの）は、メモリが足りなくなるおそれがあるため、`maxParallel` に関係なく同じマシンで1組ずつ実行する。後から始めたテストは持ち主を表示して待つ。ロックは `~/.cache/je2be/server-tests.lock`（`JE2BE_SERVER_TEST_LOCK` で変更できる）で、持ち主が強制終了されても OS が解放するため、手動の削除は不要。
+
+vitest を通さずにサーバーを起動するスクリプトも、同じロックを取って待つ（#1931）。`JavaServer.start`・`BedrockServer.start` と、`profile:tick`・`handoff:worlds`・`smoke:corpus` の観測（`tools/smoke-corpus.ts` の `observe`）が、起動の前に `holdServerLock`（`packages/bridge/src/server-test-lock.ts`）を呼ぶ。取ったロックはスクリプトの終了まで持ち、スクリプトが起動した子プロセスは取り直さない。`ServerProcess` を直接使う新しいツールも、起動の前に `holdServerLock` を呼ぶ。サーバーを起動しない重い作業（`npm run check`、変換、Chunker、データ生成）は待たせない。それらとの重なりは、計測と観測の結果に付く印で見分ける（[smoke-corpus.md](smoke-corpus.md#tick-の内訳1443)）。
+
+長い計測も、始めから終わりまでロックを持ち続ける。途中で譲ると、前後を比べる回の間にほかのテストが挟まり、計測する側の終わりも読めなくなるため。代わりに、1 つのコマンドがロックを持つ時間の見積もりを 60 分までにする。`timeoutSeconds` が 7,200 秒なら、待った worker にも半分が残る。今までの最長は、許諾作品 1 本目を通す 43 分の計測（#1886）。60 分を超えるなら `--modes`・`--runs`・`--actions` で別のコマンドに分け、続けて流さずに間を空ける（待っている側は 1 秒ごとに空きを見る）。
 
 待ち時間も worker の `timeoutSeconds` に含む。待っている間に時間切れになると通常の時間切れと同じ扱いになり、push 済みの変更があれば `maxAttempts` の回数を戻して同じ worktree で再開する。並列にするときは `timeoutSeconds` に待ち時間の余裕を持たせる。待ちを増やさないため、worker が手元で流す範囲は [workflow.md の目安](workflow.md#手元で流す実機テストの範囲)に限り、それより広い確認は PR の `ci:full` に任せる（#1553）。
 

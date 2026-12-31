@@ -7,9 +7,9 @@ import { displayPassenger } from "./passenger.ts";
 const prepare = (snbt: string) => displayPassenger(parseSnbt(snbt) as NbtCompound);
 
 it("prepares the one mob that rides a display and names what is left out of it", () => {
-  const {passenger, warnings} = prepare('{Tags:["d"],Passengers:[{id:"villager",NoAI:1b,Tags:["r"],Rotation:[90f,0f],Silent:1b,VillagerData:{profession:"minecraft:nitwit"}}]}');
-  expect(passenger).toEqual({type: "villager", state: {noAi: true}, tags: ["r"], rotation: [90, 0]});
-  expect(warnings).toEqual([expect.stringMatching(/^summon NBT 未対応キー: Passengers\[0\]\.Silent /), expect.stringMatching(/^summon NBT 未対応キー: Passengers\[0\]\.VillagerData /)]);
+  const {passenger, warnings} = prepare('{Tags:["d"],Passengers:[{id:"villager",NoAI:1b,Tags:["r"],Rotation:[90f,0f],Silent:1b,VillagerData:{profession:"minecraft:nitwit",level:2}}]}');
+  expect(passenger).toEqual({type: "villager", state: {noAi: true, villager: {profession: "nitwit", clothes: "plains"}}, tags: ["r"], rotation: [90, 0]});
+  expect(warnings).toEqual([expect.stringMatching(/^summon NBT 未対応キー: Passengers\[0\]\.Silent /), expect.stringMatching(/^summon NBT 未対応キー: Passengers\[0\]\.VillagerData\.level /)]);
 });
 
 it("leaves the other combinations out with a reason", () => {

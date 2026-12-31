@@ -11,7 +11,7 @@ const independent = new Set([
   "gamemode", "weather", "difficulty", "gamerule", "forceload", "tellraw", "title", "recipe",
 ]);
 const blockCommands = new Set(["setblock", "fill"]);
-const mapped = new Set(["setblock", "fill", "clone", "give", "clear", "playsound", "particle"]);
+const mapped = new Set(["setblock", "fill", "clone", "give", "clear", "playsound", "stopsound", "particle"]);
 
 /**
  * Block rows for the block states a macro template names outside its holes (#692). The converter collects them,

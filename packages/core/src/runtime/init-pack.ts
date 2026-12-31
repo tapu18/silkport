@@ -49,7 +49,6 @@ export interface PlacedEntity {
   tags: string[];
   persistent: boolean;
   invisible?: boolean;
-  professionEvent?: string;
   equipment: { slot: string; type: string; count: number; damage?: number }[];
   scores: [string, number][];
   /** The saved team it is a member of (#758). */

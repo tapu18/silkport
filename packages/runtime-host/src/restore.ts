@@ -14,6 +14,7 @@ import { applyArmorStandInvisibility, applyTransform, javaUuidProperty, setEntit
 import { removeRiders, spawnAged } from "./mob-age.ts";
 import { spawnSavedItem } from "./special-summon.ts";
 import { setTeam } from "./teams.ts";
+import { spawnVillager } from "./villagers.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
 import { mountDisplay } from "./passengers.ts";
 import { loadTickingArea, releaseTickingArea } from "./ticking-area.ts";
@@ -222,7 +223,7 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
     }
     const state = entry.initialState ?? {persistent: entry.persistent};
     const {boatWood, pos: {x, y, z}} = entry;
-    const entity = boatWood ? spawnBoat(dimension, [x, y, z], entry.type.replace("minecraft:", ""), boatWood) : spawnAged(entry.type, spawnEvent => dimension.spawnEntity(entry.type, entry.pos, { initialRotation: entry.rot.y, ...initialSpawnOptions(state), ...(spawnEvent && {spawnEvent}) }), startsAsBaby(state));
+    const entity = boatWood ? spawnBoat(dimension, [x, y, z], entry.type.replace("minecraft:", ""), boatWood) : state.villager ? spawnVillager(dimension, [x, y, z], state.villager) : spawnAged(entry.type, spawnEvent => dimension.spawnEntity(entry.type, entry.pos, { initialRotation: entry.rot.y, ...initialSpawnOptions(state), ...(spawnEvent && {spawnEvent}) }), startsAsBaby(state));
     removeRiders(entity);
     withoutLlamas(entity);
     if (entry.uuid) attempt("UUID", () => entity.setDynamicProperty(javaUuidProperty, entry.uuid));
@@ -232,7 +233,6 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
     });
     if (entry.initialState) applyEntityInitialState(entity, entry.initialState, attempt);
     if (entry.invisible) attempt("Invisible", () => applyArmorStandInvisibility(entity, true));
-    if (entry.professionEvent) attempt("VillagerData.profession", () => entity.triggerEvent(entry.professionEvent!));
     const display = entry.name;
     if (display !== undefined) attempt("CustomName", () => setEntityName(entity, display, entry.nameNbt));
     for (const tag of entry.tags) attempt("Tags", () => {

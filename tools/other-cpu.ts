@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 
 /** 観測窓の実時間と、その間に計測以外（この Node プロセスと BDS を除く全プロセス）が使った CPU 時間。 */
 export interface OtherCpu { wallMs: number; cpuMs: number }
+/** 計測以外の CPU 時間が平均でこれを超えたら、ほかの作業と重なったとみなすコア数。根拠は docs/findings/08-性能/1560-overlap-detection.md */
+export const OVERLAP_CORES = 1;
 export interface CpuSample { at: number; busyMs: number; ownMs: number }
 
 // USER_HZ。/proc の CPU 時間の単位で、Linux の x86・arm64 では 100 に固定されている

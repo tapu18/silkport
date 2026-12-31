@@ -15,9 +15,9 @@
 
 <!-- generated:command-overview -->
 
-- **全部の形を受け付ける**：[`advancement`](#advancement)、[`attribute`](#attribute)、[`bossbar`](#bossbar)、[`damage`](#damage)、[`experience`](#experience)（別名 `xp`）、[`gamemode`](#gamemode)、[`kill`](#kill)、[`playsound`](#playsound)、[`return`](#return)、[`rotate`](#rotate)、[`say`](#say)、[`schedule`](#schedule)、[`setworldspawn`](#setworldspawn)、[`spawnpoint`](#spawnpoint)、[`spectate`](#spectate)、[`tag`](#tag)、[`teleport`](#teleport)（別名 `tp`）、[`tellraw`](#tellraw)、[`title`](#title)、[`trigger`](#trigger)、[`weather`](#weather)
+- **全部の形を受け付ける**：[`advancement`](#advancement)、[`attribute`](#attribute)、[`bossbar`](#bossbar)、[`damage`](#damage)、[`experience`](#experience)（別名 `xp`）、[`gamemode`](#gamemode)、[`kill`](#kill)、[`playsound`](#playsound)、[`return`](#return)、[`rotate`](#rotate)、[`say`](#say)、[`schedule`](#schedule)、[`setworldspawn`](#setworldspawn)、[`spawnpoint`](#spawnpoint)、[`spectate`](#spectate)、[`stopsound`](#stopsound)、[`tag`](#tag)、[`teleport`](#teleport)（別名 `tp`）、[`tellraw`](#tellraw)、[`title`](#title)、[`trigger`](#trigger)、[`weather`](#weather)
 - **一部の形・値だけ受け付ける**：[`clear`](#clear)、[`clone`](#clone)、[`data`](#data)、[`difficulty`](#difficulty)、[`effect`](#effect)、[`fill`](#fill)、[`forceload`](#forceload)、[`function`](#function)、[`give`](#give)、[`item`](#item)、[`loot`](#loot)、[`particle`](#particle)、[`place`](#place)、[`random`](#random)、[`recipe`](#recipe)、[`scoreboard`](#scoreboard)、[`setblock`](#setblock)、[`spreadplayers`](#spreadplayers)、[`summon`](#summon)、[`time`](#time)。`execute` は[修飾句と条件](#execute-の修飾句と条件)、`gamerule` は[ゲームルール](#ゲームルール)
-- **どの形も受け付けない**（実行すると失敗する）：`ban`、`ban-ip`、`banlist`、`compute`、`datapack`、`debug`、`defaultgamemode`、`deop`、`dialog`、`enchant`、`fetchprofile`、`fillbiome`、`help`、`jfr`、`kick`、`list`、`locate`、`me`、`msg`・`tell`・`w`、`op`、`pardon`、`pardon-ip`、`perf`、`posteffect`、`publish`、`reload`、`ride`、`save-all`、`save-off`、`save-on`、`seed`、`setidletimeout`、`stop`、`stopsound`、`stopwatch`、`swing`、`team`、`teammsg`・`tm`、`test`、`tick`、`transfer`、`unpublish`、`version`、`waypoint`、`whitelist`、`worldborder`
+- **どの形も受け付けない**（実行すると失敗する）：`ban`、`ban-ip`、`banlist`、`compute`、`datapack`、`debug`、`defaultgamemode`、`deop`、`dialog`、`enchant`、`fetchprofile`、`fillbiome`、`help`、`jfr`、`kick`、`list`、`locate`、`me`、`msg`・`tell`・`w`、`op`、`pardon`、`pardon-ip`、`perf`、`posteffect`、`publish`、`reload`、`ride`、`save-all`、`save-off`、`save-on`、`seed`、`setidletimeout`、`stop`、`stopwatch`、`swing`、`team`、`teammsg`・`tm`、`test`、`tick`、`transfer`、`unpublish`、`version`、`waypoint`、`whitelist`、`worldborder`
 
 <!-- /generated -->
 
@@ -805,6 +805,35 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
 | `spreadplayers <center> <spreadDistance> <maxRange> …` | △ | 受け付ける値の例: `false`。受け付けない理由: `respectTeams` の `true` は、チームの所属を追えないため実行できない |
+
+### stopsound
+
+| 形 | 判定 | 実行先・制限 |
+| --- | --- | --- |
+| `stopsound <targets>` | ○ | BE コマンド |
+| `stopsound <targets> * <sound>` | ○ | BE コマンド |
+| `stopsound <targets> ambient` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ ambient だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> ambient <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> block` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ block だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> block <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> hostile` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ hostile だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> hostile <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> master` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ master だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> master <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> music` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ music だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> music <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> neutral` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ neutral だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> neutral <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> player` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ player だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> player <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> record` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ record だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> record <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> ui` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ ui だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> ui <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> voice` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ voice だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> voice <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
+| `stopsound <targets> weather` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリ weather だけを止められないため、対象のプレイヤーのすべての音を止める |
+| `stopsound <targets> weather <sound>` | ○ | BE コマンド。BE の stopsound では Java のサウンドカテゴリを指定できないため、ほかのカテゴリで鳴らした同じ音も止まる |
 
 ### summon
 
