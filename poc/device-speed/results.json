@@ -1,0 +1,8 @@
+[
+{"players":0,"tickMs":13,"jsMs":2.46,"tps":20,"per100":{"list":5600,"entity":183,"teleport":292,"property":353,"block":495,"score":453,"command":4500,"js":1230},"windows":[13,13,14],"otherCores":1.36},
+{"players":1,"tickMs":13,"jsMs":2.33,"tps":20,"per100":{"list":5333,"entity":199,"teleport":650,"property":335,"block":478,"score":430,"command":4350,"js":1165},"windows":[14,12,13],"otherCores":0.95},
+{"players":0,"tickMs":13,"jsMs":2.35,"tps":20,"per100":{"list":5600,"entity":219,"teleport":367,"property":337,"block":508,"score":480,"command":4675,"js":1175},"windows":[13,14,13],"otherCores":1.09},
+{"players":1,"tickMs":13,"jsMs":2.37,"tps":20,"per100":{"list":5367,"entity":214,"teleport":542,"property":355,"block":483,"score":458,"command":4475,"js":1185},"windows":[13,14,13],"otherCores":1.26},
+{"players":0,"tickMs":12,"jsMs":2.31,"tps":20,"per100":{"list":5667,"entity":201,"teleport":300,"property":323,"block":445,"score":422,"command":3950,"js":1155},"windows":[12,12,11],"otherCores":0.25},
+{"players":1,"tickMs":14,"jsMs":2.33,"tps":20,"per100":{"list":7133,"entity":260,"teleport":608,"property":382,"block":485,"score":463,"command":4350,"js":1165},"windows":[16,14,12],"otherCores":0.18}
+]

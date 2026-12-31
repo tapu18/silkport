@@ -113,7 +113,7 @@
 | `Lock`（容器の鍵、1.21.1 以前） | 読み・書き・条件・`setblock` に対応する。利き手のアイテムの名前の文字を、書式を除いて比べる（[実測](../findings/04-Script-API/1089-container-lock-name.md)）。1.21.2 以降の作品では受け付けない。`execute store … Lock` は不可 |
 | `LootTable`（容器の中身のルートテーブル） | `data modify block … LootTable set value "<表>"` だけ。元の中身を消し、データパックの表の結果をその場で空きスロットへ散らして入れる（[Java との差](#容器の-loottable)）。バニラの表とデータパックにない表は入れられず、行は失敗して元の中身が残る。読み出し・条件・`remove`・`merge`・`set from` は不可 |
 | LOAD ストラクチャーブロック | `name` の読み書きと条件、`mode`・`posX`〜`posZ`・`rotation`・`mirror`・`ignoreEntities`・`powered` の読み出しと条件。ワールドに保存されていたブロックだけ（[詳細](datapacks.md#load-ストラクチャーブロック)） |
-| 飾り壺の `item` | 読み出しと条件だけ。`id`・`count`・`components` の範囲は容器の `Items` と同じ。書き込みと `setblock decorated_pot{item:…}` は不可（[読み方と制限](#飾り壺の-item)） |
+| 飾り壺の `item` | 読み出し・条件と、空にする `data remove block … item`・`data modify block … item set value []`・`{}`。`id`・`count`・`components` の範囲は容器の `Items` と同じ。中身を入れる書き込みと `setblock decorated_pot{item:…}` は不可（[読み方と制限](#飾り壺の-item)） |
 | 動いているピストン | `blockState`・`progress`・`extending`・`facing`・`source` の条件だけ（[範囲と制限](#動いているピストン)）。書き込みは不可 |
 | ほかのキー（`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
 | 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件と読み取りのパスでは[別の範囲](items-and-text.md#条件とパスに書く旧アイテム-tag)を直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
@@ -141,6 +141,9 @@ BE のスクリプトは壺の中身を直接読めない。壺を同じチャ�
 
 - 複製先は、上下と四方も空気のブロックに限る。チャンク内に見つからないときは、`if data block` も `unless data block` も成立せず、コンテンツログに壺の位置と理由を1回出す。
 - 読むたびに、近くのプレイヤーに壺の壊れる粒子が届く。ランタイムは、壺を置き換える命令がない限り、同じ tick の読み取りを壺ごとに1回にまとめる。
+- 空にする行は、向きが同じ空の壺を、複製先と同じ場所から重ねる（[実測](../findings/04-Script-API/1921-empty-decorated-pot.md)、[シナリオ](../../scenarios/datapack/decorated-pot-empty.json)）。アイテムは落ちず、水と、壺に付いた松明は残る。次の2つは Java と違う。
+  - 模様（`sherds`）は消えて無地になる。スクリプトから付け直せない。模様が消えたときは、コンテンツログに壺の位置を出す（`doTileDrops` が無効の間は模様の有無がわからず、出さない）。中身がなかった壺は置き直さないので、模様も残る
+  - `LootTable` を持ち、まだ中身を作っていない壺では、`LootTable` も消える。Java では `LootTable` が残り、`data remove` は失敗する。BE では普通の中身と見分けられないので、ログにも出ない
 - 壺を別のブロックに置き換えると、BE は中身を落とす。ランタイムは、Java で落ちない置き換えのときに、落ちたアイテムをその場で消す（[実測](../findings/04-Script-API/1167-decorated-pot-replace.md)）。次の2つは対象外で、中身が落ちる（[実測](../findings/04-Script-API/1217-pot-replace-without-runtime.md)）。調べた配布マップに、保存された壺の中身がこれで落ちる箇所は見つからなかった。
   - BE のコマンドのまま残るコマンドブロックの `setblock`・`fill`・`clone`・`structure load` での置き換え
   - 読み込まれていないチャンクへの構造物の配置（LOAD ストラクチャーブロックを含む）。中身は、後でチャンクが読み込まれたときに落ちる
