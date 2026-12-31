@@ -21,6 +21,7 @@
 - [実測結果の分類](findings.md)
 - [シナリオ](scenarios.md)
 - [PoC](poc.md)
+- [端末の速さを測るワールドと、実機での手順（#1932）](../poc/device-speed/README.md)
 - [評価](evaluation.md)
 - [出力検証](output-validation.md)
 - [未承認の提案](proposals/)
