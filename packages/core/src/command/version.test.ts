@@ -21,9 +21,9 @@ it("knows the versions with other eye heights (#801)", () => {
 });
 
 it("knows how each version spreads thrown potions (#1790)", () => {
-  // 1.20.4, 1.21.1, 1.21.2, 1.21.4, 1.21.5, 1.21.6 and 26.3.
-  const [old, moved, clouds] = [{impact: "start", distance: "feet", cloudScale: 1}, {impact: "hit", distance: "feet", cloudScale: 1}, {impact: "hit", distance: "feet", cloudScale: 0.25}];
-  expect([3700, 3955, 4080, 4189, 4325, 4435, 5023, undefined].map(potionRules)).toEqual([old, old, moved, moved, clouds, undefined, undefined, undefined]);
+  // 1.20.4, 1.21.1, 1.21.2, 1.21.4, 1.21.5, 1.21.6, 26.2 and 26.3.
+  const moved = {impact: "hit", distance: "feet", cloudScale: 1, cloud: "hit"}, old = {...moved, impact: "start"}, clouds = {...moved, cloudScale: 0.25}, boxes = {...clouds, distance: "box"};
+  expect([3700, 3955, 4080, 4189, 4325, 4435, 4903, 5023, undefined].map(potionRules)).toEqual([old, old, moved, moved, clouds, boxes, boxes, undefined, undefined]);
 });
 
 it("knows how each version pushes dropped items by wind bursts (#1747)", () => {

@@ -23,6 +23,8 @@ function customEffects(stack: ItemStack): PotionEffect[] {
 const lingering = "minecraft:lingering_potion";
 const thrownTypes = new Set(["minecraft:splash_potion", lingering]);
 interface Thrown { effects: PotionEffect[]; lingers: boolean; last: Vector3; missed: number }
+/** The effects of a summoned potion (#1213). */
+const summonedProperty = "je2be:potion";
 /** Potions in the air, by projectile. */
 const thrown = new Map<string, Thrown>();
 /** What appeared in this tick: the last potion of each thrower, and the clouds of broken potions. */
@@ -46,13 +48,15 @@ function splash(dimension: Dimension, at: Vector3, effects: readonly PotionEffec
   }
 }
 
-/** Java's cloud of a lingering potion, on the one that Bedrock made for the potion's type. */
-function linger(at: Vector3, effects: readonly PotionEffect[]): void {
+/** Java's cloud of a lingering potion, on the one that Bedrock made for the potion's type where it hit. */
+function linger(at: Vector3, place: Vector3, effects: readonly PotionEffect[]): void {
   const away = ({location: {x, y, z}}: Entity) => Math.hypot(x - at.x, y - at.y, z - at.z);
   const [cloud] = appeared().clouds.filter(entity => entity.isValid && away(entity) < 2).sort((a, b) => away(a) - away(b));
   if (!cloud) throw Error("Bedrock made no cloud");
+  // Java makes none for a potion without effects.
+  if (!effects.length) return cloud.remove();
   // Bedrock puts it in the middle of a block.
-  cloud.teleport(at);
+  cloud.teleport(place);
   startCloud(cloud, {age: 0, duration: 600, wait: 10, radius: 3, radiusPerTick: -0.005, radiusOnUse: -0.5, durationOnUse: 0, reapply: 20,
     effects: effects.map(effect => ({...effect, duration: effect.duration === -1 ? -1 : Math.floor(effect.duration * rules.cloudScale)}))});
 }
@@ -68,7 +72,7 @@ function land(projectile: Entity, dimension: Dimension, location: Vector3, sourc
   if (!potion) return;
   thrown.delete(projectile.id);
   reported("thrown potion", () => {
-    if (potion.lingers) linger(location, potion.effects);
+    if (potion.lingers) linger(location, rules.cloud === "feet" && hit?.()?.location || location, potion.effects);
     else splash(dimension, rules.impact === "start" ? potion.last : location, potion.effects, hit?.(), source);
   });
 }
@@ -82,7 +86,17 @@ export function tickPotions(): void {
   }
 }
 
+/** Follow a summoned potion, whose effects no stack tells. */
+export function startPotion(entity: Entity, effects: PotionEffect[]): void {
+  entity.setDynamicProperty(summonedProperty, JSON.stringify(effects));
+  thrown.set(entity.id, {effects, lingers: entity.typeId === lingering, last: entity.location, missed: 0});
+}
+
 export function trackPotions(): void {
+  world.afterEvents.entityLoad.subscribe(({entity}) => {
+    const saved = entity.isValid && thrownTypes.has(entity.typeId) ? entity.getDynamicProperty(summonedProperty) : undefined;
+    if (typeof saved === "string") startPotion(entity, JSON.parse(saved) as PotionEffect[]);
+  });
   world.afterEvents.entitySpawn.subscribe(({entity}) => {
     if (!entity.isValid) return;
     if (entity.typeId === "minecraft:area_effect_cloud") appeared().clouds.push(entity);

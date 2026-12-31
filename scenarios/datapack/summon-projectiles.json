@@ -1,0 +1,262 @@
+{
+  "description": "BE の summon が受け付けない投射物（エンダーパール・エンダーアイ・残留ポーション・ラマの唾・小さい火の玉・ドラゴンの火の玉・ウィザーの頭・ブリーズのウィンドチャージ）とスプラッシュポーションの軌道・寿命・着弾・効果・再起動を Java と照合する（#1213）",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "gamerule spawn_mobs false",
+    "fill 0 -60 0 63 -60 31 stone",
+    "fill 0 -60 32 63 -60 63 stone"
+  ],
+  "datapack": {
+    "functions": {
+      "t:start": [
+        "summon ender_pearl 4.5 -40 8.5 {Tags:[\"p\",\"pearl\"]}",
+        "summon ender_pearl 12.5 -40 8.5 {Tags:[\"p\",\"pearl2\"],Motion:[0.2d,0.1d,0d]}",
+        "summon lingering_potion 20.5 -40 8.5 {Tags:[\"p\",\"linger\"]}",
+        "summon lingering_potion 28.5 -40 8.5 {Tags:[\"p\",\"linger2\"],Motion:[0.2d,0.1d,0d]}",
+        "summon llama_spit 36.5 -40 8.5 {Tags:[\"p\",\"spit\"]}",
+        "summon llama_spit 44.5 -40 8.5 {Tags:[\"p\",\"spit2\"],Motion:[0.2d,0.1d,0d]}",
+        "summon splash_potion 52.5 -40 8.5 {Tags:[\"p\",\"splash\"],Motion:[0.05d,0d,0d]}",
+        "summon eye_of_ender 4.5 -50 16.5 {Tags:[\"p\",\"eye\"]}",
+        "summon eye_of_ender 12.503 -50 16.5 {Tags:[\"p\",\"eye2\"],Motion:[0.1d,0.05d,0d]}",
+        "summon ender_pearl 20.5 -50 16.5 {Tags:[\"p\",\"aimed\"],NoGravity:1b}",
+        "summon small_fireball 4.5 -50 24.5 {Tags:[\"p\",\"small\"]}",
+        "summon dragon_fireball 12.5 -50 24.5 {Tags:[\"p\",\"dragon\"]}",
+        "summon wither_skull 20.5 -50 24.5 {Tags:[\"p\",\"skull\"]}",
+        "summon breeze_wind_charge 28.5 -50 24.5 {Tags:[\"p\",\"breeze\"]}",
+        "execute positioned 40.5 -50 24.5 summon small_fireball run tag @s add ran",
+        "execute positioned 48.5 -50 24.5 summon lingering_potion run tag @s add ran2",
+        "summon iron_golem 6.5 -59 34.5 {Tags:[\"golem\",\"g.small\"],NoAI:1b}",
+        "summon small_fireball 3.5 -58 34.5 {Tags:[\"p\",\"shot\"],Motion:[0.5d,0d,0d]}",
+        "summon iron_golem 20.5 -59 34.5 {Tags:[\"golem\",\"g.linger\"],NoAI:1b}",
+        "summon lingering_potion 20.5 -50 34.5 {Tags:[\"p\",\"cloudy\"],Item:{id:\"minecraft:lingering_potion\",count:1,components:{\"minecraft:potion_contents\":{custom_effects:[{id:\"minecraft:regeneration\",amplifier:1,duration:600}]}}}}",
+        "summon iron_golem 34.5 -59 34.5 {Tags:[\"golem\",\"g.splash\"],NoAI:1b}",
+        "summon splash_potion 34.5 -50 34.5 {Tags:[\"p\",\"wet\"],Item:{id:\"minecraft:splash_potion\",count:1,components:{\"minecraft:potion_contents\":{custom_effects:[{id:\"minecraft:strength\",amplifier:1,duration:600}]}}}}",
+        "summon iron_golem 50.5 -59 34.5 {Tags:[\"golem\",\"g.spit\"],NoAI:1b}",
+        "summon llama_spit 50.5 -50 34.5 {Tags:[\"p\",\"spat\"]}",
+        "execute store success score #bobber t run summon fishing_bobber 60.5 -50 4.5 {Tags:[\"p\",\"bobber\"]}",
+        "execute store result score #start t if entity @e[tag=p]",
+        "execute store result score #n.small t if entity @e[type=small_fireball,tag=p]",
+        "execute store result score #n.dragon t if entity @e[type=dragon_fireball,tag=p]",
+        "execute store result score #n.skull t if entity @e[type=wither_skull,tag=p]",
+        "execute store result score #n.breeze t if entity @e[type=breeze_wind_charge,tag=p]",
+        "execute store result score #n.pearl t if entity @e[type=ender_pearl,tag=p]",
+        "execute store result score #n.linger t if entity @e[type=lingering_potion,tag=p]",
+        "execute store result score #n.spit t if entity @e[type=llama_spit,tag=p]",
+        "execute store result score #n.splash t if entity @e[type=splash_potion,tag=p]",
+        "execute store result score #n.eye t if entity @e[type=eye_of_ender,tag=p]",
+        "schedule function t:count 1t",
+        "schedule function t:five 5t",
+        "schedule function t:twenty 20t",
+        "schedule function t:end 100t"
+      ],
+      "t:count": [
+        "execute if entity @e[tag=pearl] run scoreboard players add #life.pearl t 1",
+        "execute if entity @e[tag=pearl2] run scoreboard players add #life.pearl2 t 1",
+        "execute if entity @e[tag=linger] run scoreboard players add #life.linger t 1",
+        "execute if entity @e[tag=linger2] run scoreboard players add #life.linger2 t 1",
+        "execute if entity @e[tag=spit] run scoreboard players add #life.spit t 1",
+        "execute if entity @e[tag=spit2] run scoreboard players add #life.spit2 t 1",
+        "execute if entity @e[tag=splash] run scoreboard players add #life.splash t 1",
+        "execute if entity @e[tag=eye] run scoreboard players add #life.eye t 1",
+        "execute if entity @e[tag=eye2] run scoreboard players add #life.eye2 t 1",
+        "execute if entity @e[tag=aimed] run scoreboard players add #life.aimed t 1",
+        "execute if entity @e[tag=cloudy] run scoreboard players add #life.cloudy t 1",
+        "execute if entity @e[tag=wet] run scoreboard players add #life.wet t 1",
+        "execute if entity @e[tag=spat] run scoreboard players add #life.spat t 1",
+        "scoreboard players add #clock t 1",
+        "execute if score #clock t matches ..98 run schedule function t:count 1t"
+      ],
+      "t:five": [
+        "execute store result score #pearl5.x t run data get entity @e[tag=pearl,limit=1] Pos[0] 100",
+        "execute store result score #pearl5.vx t run data get entity @e[tag=pearl,limit=1] Motion[0] 1000",
+        "execute store result score #pearl5.y t run data get entity @e[tag=pearl,limit=1] Pos[1] 100",
+        "execute store result score #pearl5.vy t run data get entity @e[tag=pearl,limit=1] Motion[1] 1000",
+        "execute store result score #pearl25.x t run data get entity @e[tag=pearl2,limit=1] Pos[0] 100",
+        "execute store result score #pearl25.vx t run data get entity @e[tag=pearl2,limit=1] Motion[0] 1000",
+        "execute store result score #pearl25.y t run data get entity @e[tag=pearl2,limit=1] Pos[1] 100",
+        "execute store result score #pearl25.vy t run data get entity @e[tag=pearl2,limit=1] Motion[1] 1000",
+        "execute store result score #linger5.x t run data get entity @e[tag=linger,limit=1] Pos[0] 100",
+        "execute store result score #linger5.vx t run data get entity @e[tag=linger,limit=1] Motion[0] 1000",
+        "execute store result score #linger5.y t run data get entity @e[tag=linger,limit=1] Pos[1] 100",
+        "execute store result score #linger5.vy t run data get entity @e[tag=linger,limit=1] Motion[1] 1000",
+        "execute store result score #linger25.x t run data get entity @e[tag=linger2,limit=1] Pos[0] 100",
+        "execute store result score #linger25.vx t run data get entity @e[tag=linger2,limit=1] Motion[0] 1000",
+        "execute store result score #linger25.y t run data get entity @e[tag=linger2,limit=1] Pos[1] 100",
+        "execute store result score #linger25.vy t run data get entity @e[tag=linger2,limit=1] Motion[1] 1000",
+        "execute store result score #spit5.x t run data get entity @e[tag=spit,limit=1] Pos[0] 100",
+        "execute store result score #spit5.vx t run data get entity @e[tag=spit,limit=1] Motion[0] 1000",
+        "execute store result score #spit5.y t run data get entity @e[tag=spit,limit=1] Pos[1] 100",
+        "execute store result score #spit5.vy t run data get entity @e[tag=spit,limit=1] Motion[1] 1000",
+        "execute store result score #spit25.x t run data get entity @e[tag=spit2,limit=1] Pos[0] 100",
+        "execute store result score #spit25.vx t run data get entity @e[tag=spit2,limit=1] Motion[0] 1000",
+        "execute store result score #spit25.y t run data get entity @e[tag=spit2,limit=1] Pos[1] 100",
+        "execute store result score #spit25.vy t run data get entity @e[tag=spit2,limit=1] Motion[1] 1000",
+        "execute store result score #splash5.x t run data get entity @e[tag=splash,limit=1] Pos[0] 100",
+        "execute store result score #splash5.vx t run data get entity @e[tag=splash,limit=1] Motion[0] 1000",
+        "execute store result score #splash5.y t run data get entity @e[tag=splash,limit=1] Pos[1] 100",
+        "execute store result score #splash5.vy t run data get entity @e[tag=splash,limit=1] Motion[1] 1000",
+        "execute store result score #eye5.x t run data get entity @e[tag=eye,limit=1] Pos[0] 100",
+        "execute store result score #eye5.vx t run data get entity @e[tag=eye,limit=1] Motion[0] 1000",
+        "execute store result score #eye5.y t run data get entity @e[tag=eye,limit=1] Pos[1] 100",
+        "execute store result score #eye5.vy t run data get entity @e[tag=eye,limit=1] Motion[1] 1000",
+        "execute store result score #eye25.x t run data get entity @e[tag=eye2,limit=1] Pos[0] 100",
+        "execute store result score #eye25.vx t run data get entity @e[tag=eye2,limit=1] Motion[0] 1000",
+        "execute store result score #eye25.y t run data get entity @e[tag=eye2,limit=1] Pos[1] 100",
+        "execute store result score #eye25.vy t run data get entity @e[tag=eye2,limit=1] Motion[1] 1000",
+        "execute store result score #aimed5.x t run data get entity @e[tag=aimed,limit=1] Pos[0] 100",
+        "execute store result score #aimed5.vx t run data get entity @e[tag=aimed,limit=1] Motion[0] 1000",
+        "execute store result score #aimed5.y t run data get entity @e[tag=aimed,limit=1] Pos[1] 100",
+        "execute store result score #aimed5.vy t run data get entity @e[tag=aimed,limit=1] Motion[1] 1000",
+        "data modify entity @e[tag=aimed,limit=1] Motion set value [0.1d,0.2d,0d]",
+        "data modify entity @e[tag=aimed,limit=1] NoGravity set value 0b"
+      ],
+      "t:twenty": [
+        "execute store result score #pearl20.x t run data get entity @e[tag=pearl,limit=1] Pos[0] 100",
+        "execute store result score #pearl20.vx t run data get entity @e[tag=pearl,limit=1] Motion[0] 1000",
+        "execute store result score #pearl20.y t run data get entity @e[tag=pearl,limit=1] Pos[1] 100",
+        "execute store result score #pearl20.vy t run data get entity @e[tag=pearl,limit=1] Motion[1] 1000",
+        "execute store result score #pearl220.x t run data get entity @e[tag=pearl2,limit=1] Pos[0] 100",
+        "execute store result score #pearl220.vx t run data get entity @e[tag=pearl2,limit=1] Motion[0] 1000",
+        "execute store result score #pearl220.y t run data get entity @e[tag=pearl2,limit=1] Pos[1] 100",
+        "execute store result score #pearl220.vy t run data get entity @e[tag=pearl2,limit=1] Motion[1] 1000",
+        "execute store result score #linger20.x t run data get entity @e[tag=linger,limit=1] Pos[0] 100",
+        "execute store result score #linger20.vx t run data get entity @e[tag=linger,limit=1] Motion[0] 1000",
+        "execute store result score #linger20.y t run data get entity @e[tag=linger,limit=1] Pos[1] 100",
+        "execute store result score #linger20.vy t run data get entity @e[tag=linger,limit=1] Motion[1] 1000",
+        "execute store result score #linger220.x t run data get entity @e[tag=linger2,limit=1] Pos[0] 100",
+        "execute store result score #linger220.vx t run data get entity @e[tag=linger2,limit=1] Motion[0] 1000",
+        "execute store result score #linger220.y t run data get entity @e[tag=linger2,limit=1] Pos[1] 100",
+        "execute store result score #linger220.vy t run data get entity @e[tag=linger2,limit=1] Motion[1] 1000",
+        "execute store result score #spit20.x t run data get entity @e[tag=spit,limit=1] Pos[0] 100",
+        "execute store result score #spit20.vx t run data get entity @e[tag=spit,limit=1] Motion[0] 1000",
+        "execute store result score #spit20.y t run data get entity @e[tag=spit,limit=1] Pos[1] 100",
+        "execute store result score #spit20.vy t run data get entity @e[tag=spit,limit=1] Motion[1] 1000",
+        "execute store result score #spit220.x t run data get entity @e[tag=spit2,limit=1] Pos[0] 100",
+        "execute store result score #spit220.vx t run data get entity @e[tag=spit2,limit=1] Motion[0] 1000",
+        "execute store result score #spit220.y t run data get entity @e[tag=spit2,limit=1] Pos[1] 100",
+        "execute store result score #spit220.vy t run data get entity @e[tag=spit2,limit=1] Motion[1] 1000",
+        "execute store result score #splash20.x t run data get entity @e[tag=splash,limit=1] Pos[0] 100",
+        "execute store result score #splash20.vx t run data get entity @e[tag=splash,limit=1] Motion[0] 1000",
+        "execute store result score #splash20.y t run data get entity @e[tag=splash,limit=1] Pos[1] 100",
+        "execute store result score #splash20.vy t run data get entity @e[tag=splash,limit=1] Motion[1] 1000",
+        "execute store result score #eye20.x t run data get entity @e[tag=eye,limit=1] Pos[0] 100",
+        "execute store result score #eye20.vx t run data get entity @e[tag=eye,limit=1] Motion[0] 1000",
+        "execute store result score #eye20.y t run data get entity @e[tag=eye,limit=1] Pos[1] 100",
+        "execute store result score #eye20.vy t run data get entity @e[tag=eye,limit=1] Motion[1] 1000",
+        "execute store result score #eye220.x t run data get entity @e[tag=eye2,limit=1] Pos[0] 100",
+        "execute store result score #eye220.vx t run data get entity @e[tag=eye2,limit=1] Motion[0] 1000",
+        "execute store result score #eye220.y t run data get entity @e[tag=eye2,limit=1] Pos[1] 100",
+        "execute store result score #eye220.vy t run data get entity @e[tag=eye2,limit=1] Motion[1] 1000",
+        "execute store result score #aimed20.x t run data get entity @e[tag=aimed,limit=1] Pos[0] 100",
+        "execute store result score #aimed20.vx t run data get entity @e[tag=aimed,limit=1] Motion[0] 1000",
+        "execute store result score #aimed20.y t run data get entity @e[tag=aimed,limit=1] Pos[1] 100",
+        "execute store result score #aimed20.vy t run data get entity @e[tag=aimed,limit=1] Motion[1] 1000",
+        "kill @e[tag=breeze]"
+      ],
+      "t:end": [
+        "execute store result score #pearl.left t if entity @e[tag=pearl]",
+        "execute store result score #pearl2.left t if entity @e[tag=pearl2]",
+        "execute store result score #linger.left t if entity @e[tag=linger]",
+        "execute store result score #linger2.left t if entity @e[tag=linger2]",
+        "execute store result score #spit.left t if entity @e[tag=spit]",
+        "execute store result score #spit2.left t if entity @e[tag=spit2]",
+        "execute store result score #splash.left t if entity @e[tag=splash]",
+        "execute store result score #eye.left t if entity @e[tag=eye]",
+        "execute store result score #eye2.left t if entity @e[tag=eye2]",
+        "execute store result score #aimed.left t if entity @e[tag=aimed]",
+        "execute store result score #shot.left t if entity @e[tag=shot]",
+        "execute store result score #cloudy.left t if entity @e[tag=cloudy]",
+        "execute store result score #wet.left t if entity @e[tag=wet]",
+        "execute store result score #spat.left t if entity @e[tag=spat]",
+        "execute store result score #small.left t if entity @e[tag=small]",
+        "execute store result score #dragon.left t if entity @e[tag=dragon]",
+        "execute store result score #skull.left t if entity @e[tag=skull]",
+        "execute store result score #breeze.left t if entity @e[tag=breeze]",
+        "execute store result score #ran.left t if entity @e[tag=ran]",
+        "execute store result score #ran2.left t if entity @e[tag=ran2]",
+        "execute store result score #bobber.left t if entity @e[tag=bobber]",
+        "execute store result score #clouds t if entity @e[type=area_effect_cloud]",
+        "execute positioned 20.5 -59 34.5 store result score #clouds.effect t if entity @e[type=area_effect_cloud,distance=..4]",
+        "execute store result score #mites t if entity @e[type=endermite]",
+        "execute store result score #small.x t run data get entity @e[tag=small,limit=1] Pos[0] 100",
+        "execute store result score #small.y t run data get entity @e[tag=small,limit=1] Pos[1] 100",
+        "execute store result score #g.small.hp t run data get entity @e[tag=g.small,limit=1] Health",
+        "execute store success score #linger.regeneration t if entity @e[tag=g.linger,nbt={active_effects:[{id:\"minecraft:regeneration\"}]}]",
+        "execute store success score #splash.strength t if entity @e[tag=g.splash,nbt={active_effects:[{id:\"minecraft:strength\"}]}]",
+        "execute store success score #splash.regeneration t if entity @e[tag=g.splash,nbt={active_effects:[{id:\"minecraft:regeneration\"}]}]"
+      ],
+      "t:again": [
+        "summon ender_pearl 56.5 -50 50.5 {Tags:[\"later\",\"l.pearl\"],NoGravity:1b}",
+        "summon lingering_potion 48.5 -50 50.5 {Tags:[\"later\",\"l.linger\"],NoGravity:1b,Item:{id:\"minecraft:lingering_potion\",count:1,components:{\"minecraft:potion_contents\":{custom_effects:[{id:\"minecraft:speed\",amplifier:1,duration:600}]}}}}",
+        "summon eye_of_ender 40.5 -50 50.5 {Tags:[\"later\",\"l.eye\"]}",
+        "summon small_fireball 32.5 -50 50.5 {Tags:[\"later\",\"l.small\"]}"
+      ],
+      "t:drop": [
+        "execute store result score #later t if entity @e[tag=later,tag=!l.eye]",
+        "data modify entity @e[tag=l.pearl,limit=1] NoGravity set value 0b",
+        "data modify entity @e[tag=l.linger,limit=1] NoGravity set value 0b",
+        "schedule function t:dropped 10t",
+        "schedule function t:landed 40t"
+      ],
+      "t:dropped": [
+        "execute store result score #l.pearl.y t run data get entity @e[tag=l.pearl,limit=1] Pos[1] 100",
+        "execute store result score #l.linger.y t run data get entity @e[tag=l.linger,limit=1] Pos[1] 100",
+        "execute store result score #l.small.y t run data get entity @e[tag=l.small,limit=1] Pos[1] 100"
+      ],
+      "t:landed": [
+        "execute store result score #l.pearl t if entity @e[tag=l.pearl]",
+        "execute store result score #l.linger t if entity @e[tag=l.linger]",
+        "execute positioned 48.5 -59 50.5 store result score #l.cloud t if entity @e[type=area_effect_cloud,distance=..4]"
+      ],
+      "t:eye": [
+        "execute store result score #l.eye t if entity @e[tag=l.eye]"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "schedule function t:start 1t"
+    },
+    {
+      "ticks": 105
+    },
+    {
+      "run": "kill @e[tag=p]"
+    },
+    {
+      "run": "function t:again"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "restart": true
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "schedule function t:drop 1t"
+    },
+    {
+      "ticks": 100
+    },
+    {
+      "run": "function t:eye"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ],
+    "entityTags": [
+      "later",
+      "ran",
+      "ran2"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "knownDiffs": {
+    "scores.t.#life.spat": "撃った個体のいないラマの唾は、Java では個体を素通りして地面で消えるが、BE では個体に当たって消える（#1213）"
+  }
+}

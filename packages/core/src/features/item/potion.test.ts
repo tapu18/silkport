@@ -5,7 +5,7 @@ import type { Position } from "../../runtime/context.ts";
 import { instantHealth, legacyPotionContents, newestPotionRules, potionEffects, sharedDuration, splashShare, type PotionRules } from "./potion.ts";
 
 // The expected numbers are Java's (docs/findings/04-Script-API/1790-custom-potions.md).
-const old: PotionRules = {impact: "start", distance: "feet", cloudScale: 1};
+const old: PotionRules = {impact: "start", distance: "feet", cloudScale: 1, cloud: "hit"};
 const villager = (x: number): {position: Position; boundingBox: {min: Position; max: Position}} => ({position: [x, 0, 0], boundingBox: {min: [x - 0.3, 0, -0.3], max: [x + 0.3, 1.95, 0.3]}});
 
 it("weakens a splash with the distance of the Java version", () => {

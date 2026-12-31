@@ -82,8 +82,10 @@ export interface PotionRules {
   distance: "feet" | "box";
   /** What a cloud leaves of the duration of custom effects. */
   cloudScale: number;
+  /** Where the cloud of a potion that hit an entity appears: at the point of the hit, or at the feet of the entity (#1213). */
+  cloud: "hit" | "feet";
 }
-export const newestPotionRules: PotionRules = {impact: "hit", distance: "box", cloudScale: 0.25};
+export const newestPotionRules: PotionRules = {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "feet"};
 
 const LENGTH = 4, HEIGHT = 2, HALF = 0.125;
 /** The share of the effects of a splash potion at `at` that reaches an entity: 1 for one that it hit, down to 0 at 4 blocks. */
