@@ -14,6 +14,65 @@ export interface Golden {
   state: NormalizedState;
 }
 
+/** シナリオの項目の組み合わせを確かめる。違反は例外にする */
+export function validateScenario(s: Scenario): void {
+  const packs = s.java?.enabledPacks ?? [];
+  if (s.java && (typeof s.java.version !== "string" || !/^\d+\.\d+(?:\.\d+)?$/.test(s.java.version) || !Array.isArray(packs)
+    || new Set(packs).size !== packs.length || packs.some(id => typeof id !== "string" || !/^[a-z0-9_.-]+$/.test(id) || id === "vanilla")
+    || s.bedrockRuntime || (s.players && !legacyCarpetVersions.includes(s.java.version)))) {
+    throw new Error(`${s.id}: java は version と、vanilla 以外の組み込みのパック（enabledPacks）で書く。bedrockRuntime との併用はできない。players は ${legacyCarpetVersions.join("・")} だけで使える`);
+  }
+  if (s.players && (!s.players.length || new Set(s.players).size !== s.players.length || s.players.some(name => !/^[a-z0-9_]{1,16}$/i.test(name)))) {
+    throw new Error(`${s.id}: players は重複しないプレイヤー名の配列で書く`);
+  }
+  if (s.play?.some((a) => "restart" in a) || s.bedrock?.actions?.some((a) => "restart" in a)
+    || (s.actions.some((a) => "restart" in a) && !s.bedrockPending && s.bedrockRuntime !== "actions")) {
+    throw new Error(`${s.id}: restart は bedrockPending か bedrockRuntime "actions" の actions 専用`);
+  }
+  const inputs = [...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "input" in a);
+  if (inputs || s.play?.some((a) => "input" in a && !s.players?.includes(a.input.player)) || (s.observe.inputs && !s.play?.some((a) => "input" in a))) {
+    throw new Error(`${s.id}: input は play 専用で、players に書いたプレイヤーの入力。observe.inputs には input が必要`);
+  }
+  if ([...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "interact" in a)
+    || s.play?.some((a) => "interact" in a && (!s.players?.includes(a.interact.player) || !/^[\w.+-]+$/.test(a.interact.tag)))) {
+    throw new Error(`${s.id}: interact は play 専用で、players に書いたプレイヤーがタグで選ぶエンティティを右クリックする`);
+  }
+  if ([...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "useOn" in a) || s.play?.some((a) => "useOn" in a && !s.players?.includes(a.useOn.player))) {
+    throw new Error(`${s.id}: useOn は play 専用で、players に書いたプレイヤーがブロックの位置を右クリックする`);
+  }
+  if ([...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "drop" in a) || s.play?.some((a) => "drop" in a && !s.players?.includes(a.drop.player))) {
+    throw new Error(`${s.id}: drop は play 専用で、players に書いたプレイヤーが手に持ったアイテムを投げる`);
+  }
+  if (s.bedrockRewrite && (!s.play || typeof s.bedrockRewrite.script !== "string" || !Array.isArray(s.bedrockRewrite.functions))) {
+    throw new Error(`${s.id}: bedrockRewrite は play と一緒に、script と functions を書く`);
+  }
+  if (s.chainRoute !== undefined && (!s.play || !["native", "runtime"].includes(s.chainRoute))) {
+    throw new Error(`${s.id}: chainRoute は play と一緒に native か runtime で書く`);
+  }
+  if (s.loadedDimensions && (s.bedrockRuntime !== "actions" || !s.loadedDimensions.length
+    || new Set(s.loadedDimensions).size !== s.loadedDimensions.length
+    || s.loadedDimensions.some(d => !["nether", "the_end"].includes(d)))) {
+    throw new Error(`${s.id}: loadedDimensions は runtime actions の nether/the_end の観測範囲`);
+  }
+  if (s.bedrockRuntime !== undefined) {
+    if (!["load-tick", "actions", "tick-end"].includes(s.bedrockRuntime) || !s.datapack || (s.bedrockRuntime !== "actions" && !s.observe.storage?.length)
+      || s.bedrockPending !== undefined || s.bedrock || s.play) {
+      throw new Error(`${s.id}: bedrockRuntime には datapack と observe.storage が必要。bedrockPending、bedrock、play との併用はできない`);
+    }
+  } else if (s.bedrockPending !== undefined) {
+    if (typeof s.bedrockPending !== "string" || !s.bedrockPending.trim() || s.bedrock || s.play || s.knownDiffs) {
+      throw new Error(`${s.id}: bedrockPending には理由が必要。bedrock、play、knownDiffs との併用はできない`);
+    }
+    // A reason without an owner outlives the work it names and hides the missing BE comparison (#584).
+    if (!/#\d+/.test(s.bedrockPending)) {
+      throw new Error(`${s.id}: bedrockPending の理由には受け持ちの Issue 番号（#数字）を書く`);
+    }
+  } else if (s.observe.storage || (s.datapack && !s.play)) {
+    // play は変換後の BE をそのまま動かすので、データパックはランタイムで動く。BE の観測はスコアとブロックだけ（#375）
+    throw new Error(`${s.id}: observe.storage には bedrockPending か bedrockRuntime、play のない datapack には bedrockPending が必要`);
+  }
+}
+
 /** scenarios/ 以下のシナリオを読む。id は scenarios/ からの相対パス（拡張子なし） */
 export function loadScenarios(dir = scenariosDir): (Scenario & { id: string })[] {
   if (!existsSync(dir)) return [];
@@ -26,61 +85,7 @@ export function loadScenarios(dir = scenariosDir): (Scenario & { id: string })[]
     .sort()
     .map((p) => {
       const s = { ...(JSON.parse(readFileSync(p, "utf8")) as Scenario), id: relative(dir, p).replace(/\.json$/, "") };
-      const packs = s.java?.enabledPacks ?? [];
-      if (s.java && (typeof s.java.version !== "string" || !/^\d+\.\d+(?:\.\d+)?$/.test(s.java.version) || !Array.isArray(packs)
-        || new Set(packs).size !== packs.length || packs.some(id => typeof id !== "string" || !/^[a-z0-9_.-]+$/.test(id) || id === "vanilla")
-        || s.bedrockRuntime || (s.players && !legacyCarpetVersions.includes(s.java.version)))) {
-        throw new Error(`${s.id}: java は version と、vanilla 以外の組み込みのパック（enabledPacks）で書く。bedrockRuntime との併用はできない。players は ${legacyCarpetVersions.join("・")} だけで使える`);
-      }
-      if (s.players && (!s.players.length || new Set(s.players).size !== s.players.length || s.players.some(name => !/^[a-z0-9_]{1,16}$/i.test(name)))) {
-        throw new Error(`${s.id}: players は重複しないプレイヤー名の配列で書く`);
-      }
-      if (s.play?.some((a) => "restart" in a) || s.bedrock?.actions?.some((a) => "restart" in a)
-        || (s.actions.some((a) => "restart" in a) && !s.bedrockPending && s.bedrockRuntime !== "actions")) {
-        throw new Error(`${s.id}: restart は bedrockPending か bedrockRuntime "actions" の actions 専用`);
-      }
-      const inputs = [...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "input" in a);
-      if (inputs || s.play?.some((a) => "input" in a && !s.players?.includes(a.input.player)) || (s.observe.inputs && !s.play?.some((a) => "input" in a))) {
-        throw new Error(`${s.id}: input は play 専用で、players に書いたプレイヤーの入力。observe.inputs には input が必要`);
-      }
-      if ([...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "interact" in a)
-        || s.play?.some((a) => "interact" in a && (!s.players?.includes(a.interact.player) || !/^[\w.+-]+$/.test(a.interact.tag)))) {
-        throw new Error(`${s.id}: interact は play 専用で、players に書いたプレイヤーがタグで選ぶエンティティを右クリックする`);
-      }
-      if ([...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "useOn" in a) || s.play?.some((a) => "useOn" in a && !s.players?.includes(a.useOn.player))) {
-        throw new Error(`${s.id}: useOn は play 専用で、players に書いたプレイヤーがブロックの位置を右クリックする`);
-      }
-      if ([...s.actions, ...(s.bedrock?.actions ?? [])].some((a) => "drop" in a) || s.play?.some((a) => "drop" in a && !s.players?.includes(a.drop.player))) {
-        throw new Error(`${s.id}: drop は play 専用で、players に書いたプレイヤーが手に持ったアイテムを投げる`);
-      }
-      if (s.bedrockRewrite && (!s.play || typeof s.bedrockRewrite.script !== "string" || !Array.isArray(s.bedrockRewrite.functions))) {
-        throw new Error(`${s.id}: bedrockRewrite は play と一緒に、script と functions を書く`);
-      }
-      if (s.chainRoute !== undefined && (!s.play || !["native", "runtime"].includes(s.chainRoute))) {
-        throw new Error(`${s.id}: chainRoute は play と一緒に native か runtime で書く`);
-      }
-      if (s.loadedDimensions && (s.bedrockRuntime !== "actions" || !s.loadedDimensions.length
-        || new Set(s.loadedDimensions).size !== s.loadedDimensions.length
-        || s.loadedDimensions.some(d => !["nether", "the_end"].includes(d)))) {
-        throw new Error(`${s.id}: loadedDimensions は runtime actions の nether/the_end の観測範囲`);
-      }
-      if (s.bedrockRuntime !== undefined) {
-        if (!["load-tick", "actions", "tick-end"].includes(s.bedrockRuntime) || !s.datapack || (s.bedrockRuntime !== "actions" && !s.observe.storage?.length)
-          || s.bedrockPending !== undefined || s.bedrock || s.play) {
-          throw new Error(`${s.id}: bedrockRuntime には datapack と observe.storage が必要。bedrockPending、bedrock、play との併用はできない`);
-        }
-      } else if (s.bedrockPending !== undefined) {
-        if (typeof s.bedrockPending !== "string" || !s.bedrockPending.trim() || s.bedrock || s.play || s.knownDiffs) {
-          throw new Error(`${s.id}: bedrockPending には理由が必要。bedrock、play、knownDiffs との併用はできない`);
-        }
-        // A reason without an owner outlives the work it names and hides the missing BE comparison (#584).
-        if (!/#\d+/.test(s.bedrockPending)) {
-          throw new Error(`${s.id}: bedrockPending の理由には受け持ちの Issue 番号（#数字）を書く`);
-        }
-      } else if (s.observe.storage || (s.datapack && !s.play)) {
-        // play は変換後の BE をそのまま動かすので、データパックはランタイムで動く。BE の観測はスコアとブロックだけ（#375）
-        throw new Error(`${s.id}: observe.storage には bedrockPending か bedrockRuntime、play のない datapack には bedrockPending が必要`);
-      }
+      validateScenario(s);
       return s;
     });
 }

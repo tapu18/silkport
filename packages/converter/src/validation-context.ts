@@ -2,6 +2,7 @@
 import { lstatSync, realpathSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { child, type NbtTag } from "@je2be/core";
+import { javaGrammarSources } from "./java-grammars.ts";
 import { readGzipNbt } from "./java-world.ts";
 
 export interface JavaValidationContext {
@@ -40,4 +41,14 @@ export function readJavaValidationContext(world: string): JavaValidationContext 
     return { datapack: datapacks.length - 1 };
   });
   return { world: directory, dataVersion: version?.type === "int" ? version.value : undefined, enabled, disabled, datapacks, packOrder };
+}
+
+/** 作品の版と、有効な組み込みのパック。検証シナリオの `java` と同じ形（#1448）。固定した版にないワールドの version は null */
+export function sourceJava(world: string): { version: string | null; enabledPacks: string[] } {
+  const data = child(readGzipNbt(join(world, "level.dat")), "Data");
+  const version = child(data, "DataVersion"), enabled = child(child(data, "DataPacks"), "Enabled");
+  return {
+    version: javaGrammarSources().find(({ dataVersion }) => version?.type === "int" && dataVersion === version.value)?.version ?? null,
+    enabledPacks: (enabled?.type === "list" ? enabled.value : []).flatMap((id) => id.type === "string" && id.value !== "vanilla" && !id.value.startsWith("file/") ? [id.value] : []),
+  };
 }

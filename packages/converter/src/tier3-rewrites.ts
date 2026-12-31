@@ -30,7 +30,7 @@ type BedrockTarget = { kind: "bedrock"; pack?: string; functions: string[]; scri
 export type PartTarget = FunctionTarget | ChainTarget | DefinitionTarget | BedrockTarget;
 /** Parts that are verified together and adopted all or none (#1068). */
 type CompositeTarget = { kind: "composite"; targets: PartTarget[] };
-type Target = Exclude<PartTarget, DefinitionTarget> | CompositeTarget;
+export type Target = Exclude<PartTarget, DefinitionTarget> | CompositeTarget;
 type FileEntry = { path: string; originalSha256: string | null; sha256: string };
 type Verification = { scenario: string; failedBefore: true; java: "passed" | "reference"; bedrock: "passed"; runs: number; converter: string; sha256: string };
 export type Tier3Result = {
@@ -43,9 +43,9 @@ export type Tier3Result = {
   verification: unknown;
 };
 
-const sha256 = (value: string | Buffer): string => createHash("sha256").update(value).digest("hex");
-const jsonHash = (value: unknown): string => sha256(JSON.stringify(value));
-const record = (value: unknown): Record<string, unknown> =>
+export const sha256 = (value: string | Buffer): string => createHash("sha256").update(value).digest("hex");
+export const jsonHash = (value: unknown): string => sha256(JSON.stringify(value));
+export const record = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const string = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === "string");
@@ -54,7 +54,7 @@ const segment = (name: string): boolean => !!name && name !== "." && name !== ".
 const position = (value: unknown): value is Position => Array.isArray(value) && value.length === 3 && value.every(Number.isSafeInteger);
 
 /** Definitions whose action warnings name the file. The plural directories are those of packs before Java 1.21. */
-const definitionPath = /^data\/([a-z0-9_.-]+)\/(recipe|advancement|predicate|loot_table)(s?)\/[a-z0-9_./-]*\.json$/;
+export const definitionPath = /^data\/([a-z0-9_.-]+)\/(recipe|advancement|predicate|loot_table)(s?)\/[a-z0-9_./-]*\.json$/;
 
 const functionIds = (value: unknown): value is string[] => strings(value) && new Set(value).size === value.length && value.every(id => /^[a-z0-9_.-]+:[a-z0-9_./-]*$/.test(id));
 
@@ -75,7 +75,7 @@ function partOf(value: unknown): PartTarget | null {
   return null;
 }
 
-function targetOf(value: unknown): Target | null {
+export function targetOf(value: unknown): Target | null {
   const { kind, targets } = record(value);
   if (kind !== "composite") {
     const part = partOf(value);
@@ -96,7 +96,7 @@ function verified(value: unknown, target: Target): value is Verification {
 }
 
 /** Read regular files under the bundle, with per-file limits and no resolution through links. */
-function readBundleFile(root: string, parts: string[], maxBytes: number): Buffer {
+export function readBundleFile(root: string, parts: string[], maxBytes: number): Buffer {
   let path = root;
   for (const part of parts.slice(0, -1)) {
     path = join(path, part);
@@ -118,7 +118,7 @@ function readBundleFile(root: string, parts: string[], maxBytes: number): Buffer
   } finally { closeSync(fd); }
 }
 
-type Patch = {
+export type Patch = {
   keys: string[];
   digest: string;
   matches: (warning: ReportWarning) => boolean;
@@ -133,7 +133,7 @@ type Patch = {
 const atFile = (where: string, file: string): boolean => where === file || where.startsWith(file + ":") || where.startsWith(file + "（");
 
 /** The files of a pack, and those among them that the world's version uses. */
-function readLayers(path: string, grammars: readonly JavaGrammarInstallation[], dataVersion: number | undefined) {
+export function readLayers(path: string, grammars: readonly JavaGrammarInstallation[], dataVersion: number | undefined) {
   const files = lstatSync(path).isFile() ? readDatapackZip(path) : readDatapackDirectory(path);
   // Laying the overlays keeps the buffers, so each one tells the file it was read from.
   const origins = new Map([...files].map(([key, bytes]) => [bytes, key]));
@@ -322,7 +322,7 @@ function definitionPatch(source: string, opts: ConvertOptions, target: Definitio
 }
 
 /** Hash topology and original command text in execution order, including the enclosing dimension. */
-function originalChainHash(blocks: readonly CommandBlockInfo[]): string {
+export function originalChainHash(blocks: readonly CommandBlockInfo[]): string {
   return jsonHash(blocks.map(b => [b.dimension, b.pos, b.kind, b.facing, b.conditional, b.auto, b.command]));
 }
 
@@ -403,6 +403,10 @@ function compositePatch(source: string, root: string, opts: ConvertOptions, { ta
   };
 }
 
+/** Check an item's bodies and hashes against the source world, without its verification record. */
+export const targetPatch = (source: string, root: string, opts: ConvertOptions, target: Target, entry: Record<string, unknown>): Patch =>
+  target.kind === "composite" ? compositePatch(source, root, opts, target, entry.parts) : partPatch(source, root, opts, target, entry);
+
 const actionWarnings = (source: string, opts: ConvertOptions): ReportWarning[] =>
   collectWarnings(analyzeWorldConversion(source, opts)).filter(w => w.severity === "action");
 
@@ -461,7 +465,7 @@ export function stageTier3Rewrites(input: string, work: string, root: string, op
       }
       if (status !== "adopted") throw new Error("書き直しの status が不正です");
       if (!verified(verification, target)) throw new Error("検証の記録がないか、採用条件を満たしていません");
-      const patch = target.kind === "composite" ? compositePatch(source, root, opts, target, entry.parts) : partPatch(source, root, opts, target, entry);
+      const patch = targetPatch(source, root, opts, target, entry);
       if (patch.digest !== verification.sha256) throw new Error("検証の記録と書き直しのハッシュが一致しません");
       if (patch.keys.some(key => adopted.has(key))) throw new Error("すでに採用した書き直しと対象が重なります");
       const refs = Array.isArray(entry.warnings) ? entry.warnings.map(record) : [];

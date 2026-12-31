@@ -35,6 +35,7 @@
     "smoke:corpus": "node tools/smoke-corpus.ts",
     "profile:tick": "node tools/tick-profile.ts",
     "handoff:worlds": "node tools/handoff-worlds.ts",
+    "verify:rewrite": "npm run build:pack && node tools/verify-rewrite.ts",
     "fuzz:commands": "node tools/command-fuzz.ts",
     "fuzz:functions": "node tools/command-fuzz-functions.ts"
   },
