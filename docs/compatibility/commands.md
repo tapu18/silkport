@@ -15,8 +15,8 @@
 
 <!-- generated:command-overview -->
 
-- **全部の形を受け付ける**：[`advancement`](#advancement)、[`attribute`](#attribute)、[`bossbar`](#bossbar)、[`damage`](#damage)、[`experience`](#experience)（別名 `xp`）、[`gamemode`](#gamemode)、[`kill`](#kill)、[`playsound`](#playsound)、[`return`](#return)、[`rotate`](#rotate)、[`say`](#say)、[`schedule`](#schedule)、[`setworldspawn`](#setworldspawn)、[`spawnpoint`](#spawnpoint)、[`spectate`](#spectate)、[`stopsound`](#stopsound)、[`tag`](#tag)、[`teleport`](#teleport)（別名 `tp`）、[`tellraw`](#tellraw)、[`title`](#title)、[`trigger`](#trigger)、[`weather`](#weather)
-- **一部の形・値だけ受け付ける**：[`clear`](#clear)、[`clone`](#clone)、[`data`](#data)、[`difficulty`](#difficulty)、[`effect`](#effect)、[`fill`](#fill)、[`forceload`](#forceload)、[`function`](#function)、[`give`](#give)、[`item`](#item)、[`loot`](#loot)、[`particle`](#particle)、[`place`](#place)、[`random`](#random)、[`recipe`](#recipe)、[`scoreboard`](#scoreboard)、[`setblock`](#setblock)、[`spreadplayers`](#spreadplayers)、[`summon`](#summon)、[`time`](#time)。`execute` は[修飾句と条件](#execute-の修飾句と条件)、`gamerule` は[ゲームルール](#ゲームルール)
+- **全部の形を受け付ける**：[`advancement`](#advancement)、[`attribute`](#attribute)、[`bossbar`](#bossbar)、[`damage`](#damage)、[`difficulty`](#difficulty)、[`experience`](#experience)（別名 `xp`）、[`gamemode`](#gamemode)、[`kill`](#kill)、[`playsound`](#playsound)、[`return`](#return)、[`rotate`](#rotate)、[`say`](#say)、[`schedule`](#schedule)、[`setworldspawn`](#setworldspawn)、[`spawnpoint`](#spawnpoint)、[`spectate`](#spectate)、[`stopsound`](#stopsound)、[`tag`](#tag)、[`teleport`](#teleport)（別名 `tp`）、[`tellraw`](#tellraw)、[`title`](#title)、[`trigger`](#trigger)、[`weather`](#weather)
+- **一部の形・値だけ受け付ける**：[`clear`](#clear)、[`clone`](#clone)、[`data`](#data)、[`effect`](#effect)、[`fill`](#fill)、[`forceload`](#forceload)、[`function`](#function)、[`give`](#give)、[`item`](#item)、[`loot`](#loot)、[`particle`](#particle)、[`place`](#place)、[`random`](#random)、[`recipe`](#recipe)、[`scoreboard`](#scoreboard)、[`setblock`](#setblock)、[`spreadplayers`](#spreadplayers)、[`summon`](#summon)、[`time`](#time)。`execute` は[修飾句と条件](#execute-の修飾句と条件)、`gamerule` は[ゲームルール](#ゲームルール)
 - **どの形も受け付けない**（実行すると失敗する）：`ban`、`ban-ip`、`banlist`、`compute`、`datapack`、`debug`、`defaultgamemode`、`deop`、`dialog`、`enchant`、`fetchprofile`、`fillbiome`、`help`、`jfr`、`kick`、`list`、`locate`、`me`、`msg`・`tell`・`w`、`op`、`pardon`、`pardon-ip`、`perf`、`posteffect`、`publish`、`reload`、`ride`、`save-all`、`save-off`、`save-on`、`seed`、`setidletimeout`、`stop`、`stopwatch`、`swing`、`team`、`teammsg`・`tm`、`test`、`tick`、`transfer`、`unpublish`、`version`、`waypoint`、`whitelist`、`worldborder`
 
 <!-- /generated -->
@@ -562,7 +562,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
-| `difficulty` | × | BE の difficulty は難易度を指定する必要がある |
+| `difficulty` | ○ | ランタイム |
 | `difficulty (easy\|hard\|normal\|peaceful)` | ○ | BE コマンド |
 
 ### effect
@@ -865,14 +865,15 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
 | `time add <time>` | ○ | BE コマンド |
-| `time of <clock> add <time>` | × | BE に直接対応する時刻の操作がない |
-| `time of <clock> (pause\|resume)` | × | BE に直接対応する時刻の操作がない |
+| `time of <clock> add <time>` | ○ | BE コマンド。時計は `minecraft:overworld` だけ |
+| `time of <clock> (pause\|resume)` | ○ | BE コマンド。時計は `minecraft:overworld` だけ |
 | `time of <clock> query …` | ○ | ランタイム。時計は `minecraft:overworld` だけ。ジ・エンドの時計は BE にない |
-| `time of <clock> rate <rate>` | × | BE に直接対応する時刻の操作がない |
-| `time of <clock> set (<time>\|<timemarker>)` | × | BE に直接対応する時刻の操作がない |
-| `time (pause\|resume)` | × | BE に直接対応する時刻の操作がない |
+| `time of <clock> rate <rate>` | × | BE の時計は進む速さを変えられない |
+| `time of <clock> set <time>` | ○ | BE コマンド。時計は `minecraft:overworld` だけ |
+| `time of <clock> set <timemarker>` | △ | 受け付ける値の例: `minecraft:day`。受け付けない理由: BE に直接対応する時刻の操作がない。時計は `minecraft:overworld` だけ。`day`・`noon`・`night`・`midnight` だけ |
+| `time (pause\|resume)` | ○ | BE コマンド |
 | `time query …` | ○ | ランタイム。timeline はバニラの 4 種だけ。ジ・エンドで実行した `time query time` は、その時計が BE にないため失敗する |
-| `time rate <rate>` | × | BE に直接対応する時刻の操作がない |
+| `time rate <rate>` | × | BE の時計は進む速さを変えられない |
 | `time set <time>` | ○ | BE コマンド |
 | `time set <timemarker>` | △ | 受け付ける値の例: `minecraft:day`。受け付けない理由: BE に直接対応する時刻の操作がない。`day`・`noon`・`night`・`midnight` だけ |
 

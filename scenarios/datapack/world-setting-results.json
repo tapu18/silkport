@@ -1,0 +1,104 @@
+{
+  "description": "難易度の照会・変更なし・変更あり、天候、時計の設定・加算・停止・再開（time of とネザーからの実行を含む）の成否と結果の値（#1942）",
+  "setup": [
+    "gamerule minecraft:advance_time false",
+    "scoreboard objectives add value dummy",
+    "scoreboard objectives add ok dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "t:difficulty": [
+        "difficulty normal",
+        "execute store success score #d_query ok store result score #d_query value run difficulty",
+        "execute store success score #d_same ok store result score #d_same value run difficulty normal",
+        "execute store success score #d_change ok store result score #d_change value run difficulty hard",
+        "execute store success score #d_query_hard ok store result score #d_query_hard value run difficulty",
+        "execute store success score #d_peaceful ok store result score #d_peaceful value run difficulty peaceful",
+        "execute store success score #d_query_peaceful ok store result score #d_query_peaceful value run difficulty",
+        "execute store success score #d_easy ok store result score #d_easy value run difficulty easy",
+        "execute store success score #d_query_easy ok store result score #d_query_easy value run difficulty",
+        "execute store success score #d_easy_again ok store result score #d_easy_again value run difficulty easy",
+        "execute store success score #d_nether ok store result score #d_nether value in minecraft:the_nether run difficulty"
+      ],
+      "t:weather": [
+        "execute store success score #w_rain ok store result score #w_rain value run weather rain",
+        "execute store success score #w_rain_ticks ok store result score #w_rain_ticks value run weather rain 100",
+        "execute store success score #w_thunder ok store result score #w_thunder value run weather thunder",
+        "execute store success score #w_thunder_ticks ok store result score #w_thunder_ticks value run weather thunder 5s",
+        "execute store success score #w_clear_ticks ok store result score #w_clear_ticks value run weather clear 1d",
+        "execute store success score #w_clear ok store result score #w_clear value run weather clear",
+        "execute store success score #w_clear_again ok store result score #w_clear_again value run weather clear",
+        "execute store success score #w_nether ok store result score #w_nether value in minecraft:the_nether run weather clear 70"
+      ],
+      "t:set": [
+        "execute store success score #t_set ok store result score #t_set value run time set 30000",
+        "execute store success score #t_set_again ok store result score #t_set_again value run time set 30000",
+        "execute store success score #t_noon_again ok store result score #t_noon_again value run time set minecraft:noon",
+        "execute store success score #t_day ok store result score #t_day value run time set minecraft:day",
+        "execute store success score #t_midnight ok store result score #t_midnight value run time set minecraft:midnight",
+        "execute store success score #t_read ok store result score #t_read value run time query time",
+        "execute store success score #t_add ok store result score #t_add value run time add 1d",
+        "execute store success score #t_add_zero ok store result score #t_add_zero value run time add 0",
+        "execute store success score #t_read_add ok store result score #t_read_add value run time query time"
+      ],
+      "t:pause": [
+        "execute store success score #p_resume_running ok store result score #p_resume_running value run time resume",
+        "execute store success score #p_pause ok store result score #p_pause value run time pause",
+        "execute store success score #p_pause_again ok store result score #p_pause_again value run time pause",
+        "execute store success score #p_set ok store result score #p_set value run time set 500",
+        "execute store success score #p_add ok store result score #p_add value run time add 20",
+        "execute store success score #p_read ok store result score #p_read value run time query time",
+        "execute store success score #p_resume ok store result score #p_resume value run time resume",
+        "execute store success score #p_resume_again ok store result score #p_resume_again value run time resume"
+      ],
+      "t:of": [
+        "execute store success score #o_set ok store result score #o_set value run time of minecraft:overworld set 40000",
+        "execute store success score #o_marker ok store result score #o_marker value run time of minecraft:overworld set minecraft:night",
+        "execute store success score #o_marker_again ok store result score #o_marker_again value run time of minecraft:overworld set minecraft:night",
+        "execute store success score #o_add ok store result score #o_add value run time of minecraft:overworld add 5",
+        "execute store success score #o_pause ok store result score #o_pause value run time of minecraft:overworld pause",
+        "execute store success score #o_pause_again ok store result score #o_pause_again value run time pause",
+        "execute store success score #o_resume ok store result score #o_resume value run time of minecraft:overworld resume",
+        "execute store success score #o_read ok store result score #o_read value run time of minecraft:overworld query time"
+      ],
+      "t:nether": [
+        "execute store success score #n_set ok store result score #n_set value in minecraft:the_nether run time set 7",
+        "execute store success score #n_add ok store result score #n_add value in minecraft:the_nether run time add 7",
+        "execute store success score #n_marker ok store result score #n_marker value in minecraft:the_nether run time set minecraft:noon",
+        "execute store success score #n_pause ok store result score #n_pause value in minecraft:the_nether run time pause",
+        "execute store success score #n_resume ok store result score #n_resume value in minecraft:the_nether run time resume",
+        "execute store success score #n_of_set ok store result score #n_of_set value in minecraft:the_nether run time of minecraft:overworld set 60000",
+        "execute store success score #n_of_pause ok store result score #n_of_pause value in minecraft:the_nether run time of minecraft:overworld pause",
+        "execute store success score #n_of_resume ok store result score #n_of_resume value in minecraft:the_nether run time of minecraft:overworld resume",
+        "execute store success score #n_read ok store result score #n_read value run time query time"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function t:difficulty"
+    },
+    {
+      "run": "function t:weather"
+    },
+    {
+      "run": "function t:set"
+    },
+    {
+      "run": "function t:pause"
+    },
+    {
+      "run": "function t:of"
+    },
+    {
+      "run": "function t:nether"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "value",
+      "ok"
+    ]
+  },
+  "bedrockRuntime": "actions"
+}
