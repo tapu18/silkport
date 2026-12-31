@@ -14,7 +14,7 @@ describe("initial storage", () => {
     try {
       writeFileSync(join(dir, "level.dat"), "");
       mkdirSync(join(dir, "data"));
-      const value = nbt.compound(new Map([["text", nbt.string("😀".repeat(9000))], ["long", nbt.long(9223372036854775807n)], ["array", { type: "longArray", value: new BigInt64Array([-9223372036854775808n, 9007199254740993n]) }]]));
+      const value = nbt.compound(new Map([["text", nbt.string("😀".repeat(9000))], ["long", nbt.long(9223372036854775807n)], ["infinite", nbt.list("float", [nbt.float(Infinity), nbt.float(-Infinity), nbt.float(NaN)])], ["array", { type: "longArray", value: new BigInt64Array([-9223372036854775808n, 9007199254740993n]) }]]));
       const root = nbt.compound(new Map([["data", nbt.compound(new Map([["contents", nbt.compound(new Map([["large", value]]))]]))]]));
       writeFileSync(join(dir, "data", "command_storage_test.dat"), gzipSync(writeNbt({name: "", tag: root}, "java")));
       writeFileSync(join(dir, "data", "command_storage_bad.dat"), "bad");

@@ -2,8 +2,9 @@ import { expect, it } from "vitest";
 import { readNbtPath } from "../command/arguments.ts";
 import { StringReader } from "../command/reader.ts";
 import { parseSnbt } from "../command/snbt.ts";
+import { nbt } from "../nbt/nbt.ts";
 import { getNbtPath } from "./nbt-path.ts";
-import { copyPlainNbt, ensureNbtPath, insertNbtPath, nbtOrigin, numberListsToArrays, removeNbtPath, setNbtOrigin, setNbtPath } from "./nbt-mutation.ts";
+import { copyPlainNbt, ensureNbtPath, equalNbt, insertNbtPath, nbtOrigin, numberListsToArrays, removeNbtPath, setNbtOrigin, setNbtPath } from "./nbt-mutation.ts";
 
 const path = (s: string) => readNbtPath(new StringReader(s));
 it("turns lists of bytes, ints and longs into arrays at any depth, as Java 1.20.5 to 1.21.4 load custom_data", () => {
@@ -119,4 +120,11 @@ it("fills a numeric array as Java does, comparing before it converts and clearin
   expect(fill("{a:[I;1,1]}", "1b")).toEqual([2, parseSnbt("{a:[I;1,1]}")]);
   expect(fill("{a:[I;1,2]}", '"x"')).toEqual([0, parseSnbt("{a:[I;]}")]);
   expect(fill("{a:[I;]}", '"x"')).toEqual([1, parseSnbt("{a:[I;]}")]);
+});
+// Java 26.3: setting a NaN again says "Nothing changed" (packages/bridge/src/initial-storage.servers.test.ts, #1951).
+it("compares NaN as equal to itself, within the same type", () => {
+  const list = () => nbt.list("float", [nbt.float(NaN), nbt.float(Infinity)]);
+  expect(equalNbt(list(), list())).toBe(true);
+  expect(equalNbt(nbt.float(NaN), nbt.double(NaN))).toBe(false);
+  expect(equalNbt(nbt.float(NaN), nbt.float(0))).toBe(false);
 });
