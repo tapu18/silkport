@@ -105,7 +105,7 @@ export function shapeEvidence(evidence: readonly RuntimeEvidence[], versions: { 
   const more = sources.length - shownSources;
   return {
     confidence: "measured",
-    source: [...sources.slice(0, shownSources), ...(more > 0 ? [`${more} more`] : []), ...tests].join(" / "),
+    source: [...new Set([...sources.slice(0, shownSources), ...(more > 0 ? [`${more} more`] : []), ...tests])].join(" / "),
     scope: `Java ${versions.java} / BDS ${versions.bedrock}: compared with Java on BDS (BDS での照合): concrete inputs executed by the runtime and compared with Java's recorded state, except the scenarios' knownDiffs. Other values and contexts unverified`,
   };
 }

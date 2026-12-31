@@ -6,6 +6,7 @@ import { writeItemStack } from "./dropped-item.ts";
 import { fillFrame, frameItem, isFrame } from "./frames.ts";
 import { settleItemLists } from "./item-lists.ts";
 import { stackEditor } from "./stack-edit.ts";
+import { versionRules } from "./version-rules.ts";
 
 /** Java components that Bedrock has no place for: in a dynamic property, or in the lore of a stackable item (#981). */
 export function storedItemComponents(stack: ItemStack): NbtCompound {
@@ -136,10 +137,6 @@ function stackComponents(stack: ItemStack): NbtCompound {
   return components;
 }
 
-let listsOne = false;
-/** Whether the converted world comes from a version whose bundles list the count of a single item. */
-export const setBundlesListOne = (on: boolean): void => { listsOne = on; };
-
 const bundleContainer = (stack: ItemStack): Container | undefined =>
   isBundle(stack.typeId) ? stack.getComponent("minecraft:inventory")?.container : undefined;
 
@@ -165,7 +162,7 @@ export function stackCodec(toBedrock: ReadonlyMap<string, string>) {
     // Java leaves out the component of an empty bundle. An item without a Java row must not hide the others.
     const contents = inside ? entries(inside).map(({stack}) => {
       const entry = stackNbt(stack, undefined, knownId(stack) ?? stack.typeId);
-      if (stack.amount === 1 && !listsOne) entry.value.delete("count");
+      if (stack.amount === 1 && !versionRules.bundlesListOne) entry.value.delete("count");
       return entry;
     }) : [];
     if (contents.length) components.value.set(bundleContents, nbt.list("compound", contents));

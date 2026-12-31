@@ -9,7 +9,8 @@ vi.mock("@minecraft/server", () => {
 const still = vi.hoisted(() => new Set<string>());
 vi.mock("./no-ai.ts", () => ({isStopped: ({id}: {id: string}) => still.has(id)}));
 vi.mock("./eye-height.ts", () => ({javaEyeHeight: () => 0.765}));
-const {setWindBurstRules, tickWindBursts, trackWindBursts} = await import("./wind-bursts.ts");
+const {setVersionRules} = await import("./version-rules.ts");
+const {tickWindBursts, trackWindBursts} = await import("./wind-bursts.ts");
 trackWindBursts();
 
 const entityOf = (id: string, typeId: string) => ({
@@ -30,7 +31,7 @@ const hurt = (id: string, victim: unknown, cancel = false) => fake.on.entityHurt
 beforeEach(() => { fake.tick += 100; still.clear(); for (const entity of all) entity.velocity = {x: 0.1, y: 0, z: 0}; });
 
 it("gives an item its own velocity back in worlds whose bursts leave items", () => {
-  setWindBurstRules(undefined);
+  setVersionRules({});
   burst("a", 1);
   burst("b", -1);
   fake.tick += 2;
@@ -39,7 +40,7 @@ it("gives an item its own velocity back in worlds whose bursts leave items", () 
 });
 
 it("adds up the pushes of the bursts of one tick, without those of Bedrock", () => {
-  setWindBurstRules({origin: "start", power: [1.2, 1.2], scale: 1, breeze: [3, 3]});
+  setVersionRules({windBurstRules: {origin: "start", power: [1.2, 1.2], scale: 1, breeze: [3, 3]}});
   burst("a", 1);
   burst("b", 1);
   fake.tick++;
@@ -50,7 +51,7 @@ it("adds up the pushes of the bursts of one tick, without those of Bedrock", () 
 });
 
 it("waits for the hit where the burst is just off the block", () => {
-  setWindBurstRules({origin: "hit", power: [1.2, 1.2], scale: 1, breeze: [3, 3]});
+  setVersionRules({windBurstRules: {origin: "hit", power: [1.2, 1.2], scale: 1, breeze: [3, 3]}});
   burst("a", 1);
   fake.tick++;
   tickWindBursts();
@@ -64,7 +65,7 @@ const near: WindBurstRules = {origin: "start", power: [1.2, 1.2], scale: 1, bree
 const settled = () => { fake.tick += 2; tickWindBursts(); };
 
 it("gives mobs the push of Java, and leaves stand-ins to Bedrock", () => {
-  setWindBurstRules(near);
+  setVersionRules({windBurstRules: near});
   burst("a", 1);
   settled();
   const push = (1 - Math.hypot(1, 0.2125) / 2.4) / Math.hypot(1, 0.765 - 0.2125);
@@ -75,7 +76,7 @@ it("gives mobs the push of Java, and leaves stand-ins to Bedrock", () => {
 });
 
 it("takes the gravity on the ground off the push of a mob", () => {
-  setWindBurstRules(near);
+  setVersionRules({windBurstRules: near});
   Object.assign(pig, {isOnGround: true});
   try { burst("a", 1); } finally { Object.assign(pig, {isOnGround: false}); }
   settled();
@@ -85,7 +86,7 @@ it("takes the gravity on the ground off the push of a mob", () => {
 it("leaves players to Bedrock since 1.21", () => {
   for (const rules of [undefined, {...near, origin: "hit" as const}]) {
     player.velocity = {x: 0.1, y: 0, z: 0};
-    setWindBurstRules(rules);
+    setVersionRules({windBurstRules: rules});
     burst("a", 1);
     settled();
     expect(player.velocity).toEqual(bedrock);
@@ -93,7 +94,7 @@ it("leaves players to Bedrock since 1.21", () => {
 });
 
 it("leaves the mob that the charge hit to Bedrock, unless the hit was cancelled", () => {
-  setWindBurstRules(near);
+  setVersionRules({windBurstRules: near});
   hurt("a", pig);
   burst("a", 1);
   settled();
@@ -106,7 +107,7 @@ it("leaves the mob that the charge hit to Bedrock, unless the hit was cancelled"
 });
 
 it("does not move a mob with NoAI, hit or not", () => {
-  setWindBurstRules(near);
+  setVersionRules({windBurstRules: near});
   still.add("pig");
   hurt("a", pig);
   burst("a", 1);
