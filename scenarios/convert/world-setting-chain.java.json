@@ -1,0 +1,20 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "value": {
+        "#still_paused_at": 54000,
+        "#add": 54000,
+        "#difficulty": 1,
+        "#after_resume": 1,
+        "#after_weather": 1,
+        "#after_pause": 1,
+        "#moved": 1,
+        "#weather_default": -1,
+        "#weather": 100,
+        "#after_change": 1,
+        "#paused_at": 30000
+      }
+    }
+  }
+}

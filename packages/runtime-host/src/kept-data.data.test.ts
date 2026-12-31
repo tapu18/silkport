@@ -9,6 +9,7 @@ vi.mock("@minecraft/server", () => ({
     getDefaultSpawnLocation: () => ({x: 0, y: 0, z: 0}), getPlayers: () => [], getAllPlayers: () => [],
     scoreboard: {getObjectiveAtDisplaySlot: () => undefined, getObjective: () => undefined},
     getEntity: (id: string) => fake.entities.get(id),
+    getTimeOfDay: () => 0, getDay: () => 0,
     getDimension: (id: string) => ({id: `minecraft:${id}`, isChunkLoaded: () => true, getEntities: ({tags = []}: {tags?: string[]} = {}) =>
       id === "overworld" ? ([...fake.entities.values()] as Fake[]).filter(e => tags.every(tag => e.tags.has(tag))) : []}),
   },

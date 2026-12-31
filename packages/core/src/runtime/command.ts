@@ -46,14 +46,15 @@ import { forceloadRuntime } from "../features/forceload/command.ts";
 import { timeQueryRuntime } from "../features/time/query.ts";
 import { bossbarRuntime } from "../features/bossbar/command.ts";
 import { BossbarState } from "../features/bossbar/state.ts";
-import { gameRuleRuntime, gameRuleSetting } from "../features/game_rule/command.ts";
+import { gameRuleRuntime } from "../features/game_rule/command.ts";
+import { difficultyRuntime, worldSetting } from "../features/world_setting/command.ts";
 import { randomRuntime } from "../features/random/command.ts";
 import { spectateRuntime } from "../features/spectate/command.ts";
 import { attributeRuntime } from "../features/attribute/command.ts";
 import { damageRuntime } from "../features/damage/command.ts";
 import { experienceRuntime } from "../features/player/experience.ts";
 
-const synchronousFamilies = [displayRuntime, markerRuntime, interactionRuntime, summonRuntime, scoreRuntime, storageRuntime, blockNbtRuntime, scheduleRuntime, entityNbtRuntime, itemRuntime, lootRuntime, killRuntime, rotateRuntime, timeQueryRuntime, gameRuleRuntime, randomRuntime, bossbarRuntime, spectateRuntime, attributeRuntime, damageRuntime, experienceRuntime] as const;
+const synchronousFamilies = [displayRuntime, markerRuntime, interactionRuntime, summonRuntime, scoreRuntime, storageRuntime, blockNbtRuntime, scheduleRuntime, entityNbtRuntime, itemRuntime, lootRuntime, killRuntime, rotateRuntime, timeQueryRuntime, gameRuleRuntime, difficultyRuntime, randomRuntime, bossbarRuntime, spectateRuntime, attributeRuntime, damageRuntime, experienceRuntime] as const;
 export const runtimeFamilies = [...synchronousFamilies, nativeTargetsRuntime, forceloadRuntime, advancementRuntime, clickRuntime, nbtTextRuntime] as const;
 
 /**
@@ -595,11 +596,12 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
     if (route.kind === "targets") return yield* nativeTargetsRuntime.execute(state, ir, context);
     if (route.kind === "forceload") return yield* forceloadRuntime.execute(state, ir, context);
     if (route.kind === "advancement") return yield* advancementRuntime.execute(state, route.command, context);
-    const setting = route.kind === "world" ? gameRuleSetting(state, ir) : undefined;
+    const setting = route.kind === "world" ? worldSetting(state, ir, context) : undefined;
+    if (setting && "failure" in setting) return setting.failure;
     outcome = route.kind === "family" ? route.family.execute(state, ir, context)
       : route.kind === "rejected" ? fail(route.error)
       : (yield* executeWorldCommand(state, command, context, ir.source, irGrammarVersion(ir), irTextFormat(ir))) ?? fail("unsupported command");
-    if (setting && outcome.success) outcome = setting;
+    if (setting && outcome.success) outcome = setting.after();
   }
   return outcome;
 }

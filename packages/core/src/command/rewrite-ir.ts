@@ -468,9 +468,18 @@ const COMMANDS: Record<string, CommandHandler> = {
   setworldspawn: (nodes, head, _ctx, ed) => rewriteSpawn(nodes, head, ed),
   effect: (nodes, head, _ctx, ed) => rewriteEffect(nodes, head, ed),
   gamemode: ok,
-  time: (nodes, _head, ctx, ed) => {
+  time: (all, _head, ctx, ed) => {
+    let nodes = all;
+    if (all[0]?.name === "of") {
+      const clock = all[1]?.value;
+      if (clock?.kind !== "resource" || clock.id !== "minecraft:overworld") return ed.unsupported("BE の時計はオーバーワールドの 1 つだけで、ほかの時計は操作できない");
+      // Without the clock, the same command acts on BE's only one.
+      nodes = all.slice(2);
+      ed.replace(all[0].start, nodes[0]!.start, "");
+    }
     const [sub, option] = literals(nodes);
-    if (sub === "add" || (sub === "query" && ["time", "gametime", "day", "daytime"].includes(option ?? ""))) return;
+    if (sub === "rate") return ed.unsupported("BE の時計は進む速さを変えられない");
+    if (sub === "add" || sub === "pause" || sub === "resume" || (sub === "query" && ["time", "gametime", "day", "daytime"].includes(option ?? ""))) return;
     if (sub === "set") {
       if (arg(nodes, "time")) return;
       const timemarker = arg(nodes, "timemarker");
@@ -500,7 +509,7 @@ const COMMANDS: Record<string, CommandHandler> = {
     ed.replace(duration.start, duration.end, String(duration.value.ticks));
   },
   difficulty: (nodes, _head, _ctx, ed) => {
-    if (!nodes.length) ed.unsupported("BE の difficulty は難易度を指定する必要がある");
+    if (!nodes.length) ed.unsupported("difficulty の照会にはランタイムが必要");
   },
   bossbar: (nodes, _head, _ctx, ed) => ed.unsupported(nodes[0]?.name === "add" ? bossbarDisplayLoss : "bossbar の実行にはランタイムが必要"),
   spectate: (nodes, _head, _ctx, ed) => ed.unsupported(nodes.length ? spectateViewLoss : "spectate の実行にはランタイムが必要"),

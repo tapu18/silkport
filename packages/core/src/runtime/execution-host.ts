@@ -4,6 +4,7 @@ import type { CommandIR } from "../command/parser.ts";
 import type { AttributeId, AttributeModifiers, AttributeRecord, EntityAttributes } from "../features/attribute/value.ts";
 import type { ContainerPlacement } from "../features/block_nbt/placement.ts";
 import type { DamageRequest } from "../features/damage/command.ts";
+import type { Difficulty } from "../features/damage/types.ts";
 import type { EntityInitialState } from "../features/entity/initial-state.ts";
 import type { FallingJavaBlock } from "../features/entity/special-summon.ts";
 import type { SummonInitial } from "../features/entity/summon.ts";
@@ -118,6 +119,9 @@ export interface ExecutionHost {
   killEntity?(id: string): ExecutionResult;
   /** BE's world time: the time of day in [0, 24000) and the day count (#737). */
   worldTime?(): {timeOfDay: number; day: number};
+  /** Whether BE's world clock, Java's clock of the Overworld, is paused (#1942). */
+  clockPaused?(): boolean;
+  difficulty?(): Difficulty;
   /** The current value of a BE game rule, by its command name (#898), or of a rule the runtime keeps, by its Java ID. */
   gameRule?(name: string): boolean | number | undefined;
   /** Set a Java game rule that BE lacks and the runtime applies itself (#1016). */

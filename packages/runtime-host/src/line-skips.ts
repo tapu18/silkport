@@ -223,7 +223,7 @@ const passing = /^(?:particle|playsound|stopsound|say|tellraw|titleraw|title|me|
 /** Reads whose answer is compared by reading again, by what may change it. */
 const entityReads = new Set(["entityPredicateFlag", "readEntityEffect", "readEntityEquipment", "readEntitySlot", "lookedAtEntity", "relatedEntities", "entityMotion", "entityUuid", "readEntityField", "readFallingBlock", "readDisplayNbt", "readEntityItemNbt", "readExperience"]);
 const blockReads = new Set(["readFluid", "isBlockLoaded", "readBlock", "readBlockCandidates", "readBlockNbt", "countBlockItems", "matchBlock", "heightmapY"]);
-const otherReads = new Set(["worldSpawn", "isLoaded", "readBiome", "gameRule"]);
+const otherReads = new Set(["worldSpawn", "isLoaded", "readBiome", "gameRule", "clockPaused", "difficulty"]);
 /** Called by the session itself, or only to report. */
 const ignored = new Set(["blockWriteRun", "diagnostic", "unsupportedLine", "functionFailure", "functionStarted", "executionCharged", "hasNativeBlockCondition", "takeRewards"]);
 /** Entities without drops, riders or a body: nothing else changes with them. */

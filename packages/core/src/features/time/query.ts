@@ -3,13 +3,13 @@ import type { CapabilityInput, CapabilityResult } from "../capability.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
 import { dimensionId, type ExecutionContext } from "../../runtime/context.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
+import { END_CLOCK as END, OVERWORLD_CLOCK as OVERWORLD } from "./change.ts";
 
 type Command = NonNullable<CommandIR["command"]>;
 /** `clock` is the one `time of` names; without it Java reads the default clock of the dimension. */
 type TimeQuery = {kind: "gametime" | "daytime" | "day"} | {kind: "time"; clock?: string}
   | {kind: "timeline"; clock?: string; period: number | undefined; repetition: boolean};
 
-const OVERWORLD = "minecraft:overworld", END = "minecraft:the_end";
 const clocks = new Set([OVERWORLD, END]);
 /** The period of Java 26.3's timelines (`data/minecraft/timeline`), all of the overworld clock. `early_game` does not repeat. */
 const timelines: ReadonlyMap<string, number | undefined> = new Map([

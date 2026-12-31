@@ -2,7 +2,7 @@ import type { BlockTags } from "./block-tags.ts";
 import { frameMapWarnings } from "./frame-maps.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import {
-  achievableAdvancements, boatSelectorWarnings, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsBlocks, damageTypeRejection, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, gameRuleSettingResult, irGrammarVersion, irTextFormat, isBlockDataStep, isGameRuleQuery, isWorldTimeQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
+  achievableAdvancements, boatSelectorWarnings, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsBlocks, damageTypeRejection, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, isWorldSetting, irGrammarVersion, irTextFormat, isBlockDataStep, isWorldSettingQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
   volumeIssue,
   type CommandIR, type ExecutorKinds, type RewriteContext, type RuntimeState,
 } from "@je2be/core";
@@ -397,8 +397,8 @@ export class ChainAssessment {
 
   /** A command a runtime family runs. */
   private assessRuntimeCommand(ir: CommandIR, command: NonNullable<CommandIR["command"]>): string | undefined {
-    // A game rule or time set earlier in the chain takes effect at the delegation, so read it in the writable phase (#898, #829).
-    if (isGameRuleQuery(command) || isWorldTimeQuery(command)) this.deferred = true;
+    // A game rule, time or difficulty set earlier in the chain takes effect at the delegation, so read it in the writable phase (#898, #829).
+    if (isWorldSettingQuery(command)) this.deferred = true;
     // Script API spawns and kills, and commands delegated per selected entity (#608), need the writable phase.
     if (["summon", "kill", "tag", "effect", "tp", "teleport", "rotate", "spectate", "attribute", "damage", "experience", "xp", "tellraw", "forceload"].includes(command.name)) this.deferForNbt();
     // The name of a boss bar is resolved when it is set, like the text of a tellraw with nbt components (#949).
@@ -417,8 +417,8 @@ export class ChainAssessment {
     const volume = volumeIssue(command, true);
     if (volume?.severity === "unsupported") return this.skip(volume.message, frame);
     if (native === undefined) return this.skip(`ランタイム実行・BE への委譲ともに未対応: ${command.name}`, frame);
-    // The runtime knows the result of a game rule setting once BE accepts it (#898), and counts the blocks of fills and clones (#1085, #1102) and cleared items (#1316).
-    if (frame.consumes === "result" && gameRuleSettingResult(command) === undefined && !countsBlocks(command) && command.name !== "clear") return delegatedResult;
+    // The runtime knows the result of a world setting once BE accepts it (#898, #1942), and counts the blocks of fills and clones (#1085, #1102) and cleared items (#1316).
+    if (frame.consumes === "result" && !isWorldSetting(command) && !countsBlocks(command) && command.name !== "clear") return delegatedResult;
     // A reward can delegate without making the grant's own result unknown.
     if (this.rewardDepth) this.deferred = this.rewardDeferred = true;
     // The command achieves an advancement at once, and Java runs the reward before the next line (#1239).
