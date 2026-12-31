@@ -23,7 +23,7 @@ import { applyStores, compileModifier, type ExecuteBranch, type Store } from "./
 import { staticExecuteRejection } from "./line-capability.ts";
 import { runtimeCommandRejection } from "./runtime-command.ts";
 import { executeWorldCommand, isRuntimeSetblock } from "./world.ts";
-import { irGrammarVersion, irTextFormat } from "../command/ir-codec.ts";
+import { forgetLineText, irGrammarVersion, irTextFormat } from "../command/ir-codec.ts";
 import type { TextFormat } from "../command/arguments.ts";
 import type { VersionRules } from "../command/version.ts";
 import { readFunctionArguments } from "./function-arguments.ts";
@@ -42,7 +42,7 @@ import { summonRuntime } from "../features/entity/summon.ts";
 import { markerRuntime } from "../features/entity/marker.ts";
 import { killRuntime } from "../features/entity/kill.ts";
 import { rotateRuntime } from "../features/entity/rotate.ts";
-import { nativeTargetsRuntime } from "../features/entity/native-targets.ts";
+import { forgetNativeTargets, nativeTargetsRuntime } from "../features/entity/native-targets.ts";
 import { spreadPlayersRuntime } from "../features/entity/spread-players.ts";
 import { forceloadRuntime } from "../features/forceload/command.ts";
 import { timeQueryRuntime } from "../features/time/query.ts";
@@ -138,6 +138,8 @@ export interface FunctionClosures {
    * Throws `ExecutionStop`.
    */
   run(id: string, execution: Execution, context: ExecutionContext, depth: number, expansion?: Expansion): Outcome | undefined;
+  /** Let go of what was made of the lines of a function, which are made again when it is called (#1987). */
+  drop(id: string): void;
 }
 
 /** Advance one tick and yield its callbacks in registration order. */
@@ -442,6 +444,19 @@ export function prepareExecute(state: RuntimeState, ir: CommandIR): Prepared {
   const prepared = compileExecute(host, ir);
   state.preparedLines.set(ir, {host, nativeBlocks, format, prepared});
   return prepared;
+}
+
+/**
+ * Forget what was made of lines that no call uses any more (#1987). Bedrock's engine would keep the value of a `WeakMap` whose
+ * key is gone until it collects cycles (#1927), and these values hold most of the line.
+ */
+export function forgetLines(state: RuntimeState, lines: readonly CommandIR[]): void {
+  for (const line of lines) for (let ir: CommandIR | undefined = line; ir; ir = ir.command?.run) {
+    state.preparedLines.delete(ir);
+    routes.delete(ir);
+    if (ir.command) forgetNativeTargets(ir.command);
+    forgetLineText(ir);
+  }
 }
 
 export function compileExecute(host: ExecutionHost | undefined, ir: CommandIR): Prepared {

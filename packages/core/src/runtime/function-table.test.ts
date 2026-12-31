@@ -3,7 +3,7 @@ import type { CommandIR } from "../command/parser.ts";
 import { serializeCommandIR } from "../command/ir-codec.ts";
 import { RuntimeState, executeCommand } from "./command.ts";
 import { loadDatapacks } from "./datapacks.ts";
-import { lineJumps } from "./function-table.ts";
+import { FunctionTable, lineJumps } from "./function-table.ts";
 
 const call = (id: string): CommandIR => {
   const source = `function ${id}`;
@@ -74,4 +74,28 @@ it("tells the host each function that starts, including callees and functions th
   loadDatapacks(state, {schemaVersion: 1, packs: [{functions: {"x:a": [line(call("x:b")), line(call("x:bad"))], "x:b": [], "x:bad": ["{"]}, tags: {}}]});
   executeCommand(state, call("x:a"));
   expect(started).toEqual(["x:a", "x:b", "x:bad"]);
+});
+
+it("takes back the lines of the functions that were not used for the longest time (#1987)", () => {
+  const table = new FunctionTable(), text = line(call("x:b"));
+  for (const id of ["x:a", "x:b", "x:c", "x:d"]) table.setEncoded(id, [text], [[0, 5]]);
+  table.limit = text.length * 3;
+  const kept = table.set("x:made", [call("x:a")]).get("x:made"), {version} = table;
+  // Between ticks, so more than the limit is there until the next one.
+  const first = table.get("x:a");
+  for (const id of ["x:b", "x:c"]) { table.get(id); expect(table.trim()).toEqual([]); }
+  // One that is only run from what was made of its lines counts as used, too.
+  table.use("x:b").used = table.clock;
+  table.get("x:d");
+  expect(table.trim()).toEqual([["x:a", first], ["x:c", [expect.objectContaining({source: "function x:b"})]]]);
+  expect(table.trim()).toEqual([]);
+  // Decoded again with its line numbers, while what never was serialized stays.
+  expect(table.read("x:a")).toEqual({ok: true, lines: first, numbers: [5]});
+  expect(table.get("x:a")).not.toBe(first);
+  expect(table.get("x:made")).toBe(kept);
+  expect(table.version).toBe(version);
+  // Replaced functions do not count any more.
+  for (const id of ["x:a", "x:b", "x:d"]) table.set(id, []);
+  table.limit = 1;
+  expect(table.trim()).toEqual([]);
 });

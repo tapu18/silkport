@@ -1,10 +1,10 @@
 import { legacyTagComponents } from "../../command/legacy-item-tag.ts";
 import { currentId } from "../../command/renamed-ids.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
-import { componentChildren, decodeComponent, normalizeComponent, parseComponent, unwrapElement } from "../text/component.ts";
 import { settleLegacyCount } from "./legacy-count.ts";
 import { bundleContents, isBundle } from "./legacy-stack.ts";
 import { isPotion } from "./potion.ts";
+import { additionalTooltips, hiddenComponents, singleStack, Unconverted, upgradeComponent } from "./saved-components.ts";
 
 // A stack that a world of Java 1.20.4 and earlier saved, as Java 26.3 reads it after its upgrade (#824). The `tag` gets the
 // components of 1.20.5 by the rules that commands use, and those the form of 26.3. Compared with both versions in
@@ -29,102 +29,6 @@ const foreignKey = (id: string, name: string) => bookKeys.has(name) ? !/^minecra
 const displayKeys = new Set(["Name", "Lore", "color"]);
 
 const DEFAULT_LEATHER = 10511680;
-/** Components that bit 32 of `HideFlags` hides, in the order of `hidden_components`. */
-const additional = ["banner_patterns", "block_state", "bundle_contents", "map_id", "potion_contents", "written_book_content"].map(key);
-
-/** Thrown for a value whose upgraded form is not known. The key then stays in `tag`. */
-class Unconverted extends Error {}
-
-function upgradeEvents(tag: NbtTag): NbtTag {
-  if (tag.type !== "compound") return tag;
-  const value = new Map(tag.value), click = value.get("clickEvent"), hover = value.get("hoverEvent");
-  if (click) {
-    const action = field(click, "action")?.value, target = field(click, "value");
-    if (action !== "run_command" || target?.type !== "string") throw new Unconverted();
-    value.delete("clickEvent");
-    value.set("click_event", nbt.compound({ action: nbt.string(action), command: target }));
-  }
-  if (hover) {
-    const shown = field(hover, "contents");
-    if (field(hover, "action")?.value !== "show_text" || !shown) throw new Unconverted();
-    value.delete("hoverEvent");
-    value.set("hover_event", nbt.compound({ action: nbt.string("show_text"), value: upgradeText(shown) }));
-  }
-  const color = value.get("color"), args = value.get("with"), children = componentChildren(tag);
-  if (color?.type === "string" && color.value.startsWith("#")) value.set("color", nbt.string(color.value.toUpperCase()));
-  if (args?.type === "list") value.set("with", upgradeText(args, true));
-  if (children.length) value.set("extra", upgradeText(value.get("extra")!, true));
-  return nbt.compound(value);
-}
-/** A component as 26.3 saves it. With `each`, a list of separate components. */
-function upgradeText(tag: NbtTag, each = false): NbtTag {
-  if (each && tag.type === "list") {
-    const value = tag.value.map(part => upgradeText(unwrapElement(part)));
-    if (value.some(part => part.type !== value[0]!.type)) return nbt.list("compound", value.map(part => part.type === "compound" ? part : nbt.compound({ "": part })));
-    return nbt.list(value[0]?.type ?? "end", value);
-  }
-  return normalizeComponent(upgradeEvents(normalizeComponent(tag)));
-}
-/** JSON text as a component. Undefined for a string that is not strict JSON, which the upgrade does not read as text. */
-function jsonText(tag: NbtTag): NbtTag | undefined {
-  if (tag.type !== "string") throw new Unconverted();
-  try { JSON.parse(tag.value); } catch { return; }
-  const parsed = parseComponent(tag, "json"), text = parsed && decodeComponent(parsed);
-  if (!text) throw new Unconverted();
-  return upgradeText(text);
-}
-
-const levels = (value: NbtTag): NbtTag | undefined => {
-  const held = field(value, "levels");
-  const known = held?.type === "compound" ? [...held.value].filter(([, level]) => level.value) : [];
-  return known.length ? nbt.compound(new Map(known.map(([id, level]) => [id === key("sweeping") ? key("sweeping_edge") : id, level]))) : undefined;
-};
-
-function blockPredicates(value: NbtTag): NbtTag {
-  const list = field(value, "predicates");
-  if (list?.type !== "list") throw new Unconverted();
-  return list.value.length === 1 ? list.value[0]! : list;
-}
-
-function potion(value: NbtTag): NbtTag {
-  const effects = field(value, "custom_effects");
-  if (value.type !== "compound" || effects?.type !== "list") return value;
-  return nbt.compound(new Map(value.value).set("custom_effects", nbt.list("compound", effects.value.map(effect => {
-    if (effect.type !== "compound") throw new Unconverted();
-    const fields = new Map(effect.value);
-    if (!fields.has("show_icon")) fields.set("show_icon", nbt.byte(numeric(fields.get("show_particles")) === 0 ? 0 : 1));
-    for (const [name, usual] of [["amplifier", 0], ["duration", 0], ["ambient", 0], ["show_particles", 1]] as const) if (numeric(fields.get(name)) === usual) fields.delete(name);
-    return nbt.compound(fields);
-  }))));
-}
-
-function book(value: NbtTag): NbtTag {
-  const pages = field(value, "pages");
-  if (value.type !== "compound" || pages?.type !== "list") return value;
-  return nbt.compound(new Map(value.value).set("pages", nbt.list("compound", pages.value.map(page => {
-    const raw = field(page, "raw")!;
-    return nbt.compound({ raw: jsonText(raw) ?? raw });
-  }))));
-}
-
-/** One component of 1.20.5 in the form of 26.3, or undefined where that has none. */
-function upgradeComponent(name: string, value: NbtTag): NbtTag | undefined {
-  switch (name) {
-    case key("custom_name"): return jsonText(value);
-    case key("lore"): {
-      const lines = value.type === "list" ? value.value.flatMap(line => jsonText(line) ?? []) : [];
-      return lines.length ? upgradeText(nbt.list("compound", lines), true) : undefined;
-    }
-    case key("custom_model_data"): return nbt.compound({ floats: nbt.list("float", [nbt.float(Math.fround(Number(value.value)))]) });
-    case key("unbreakable"): return nbt.compound({});
-    case key("dyed_color"): return field(value, "rgb");
-    case key("enchantments"): case key("stored_enchantments"): return levels(value);
-    case key("can_break"): case key("can_place_on"): return blockPredicates(value);
-    case key("potion_contents"): return potion(value);
-    case key("written_book_content"): return book(value);
-    default: return value;
-  }
-}
 
 /** Keys that the rules of commands do not convert. Undefined for a value that this does not either. */
 function savedKey(id: string, name: string, value: NbtTag): [name: string, value: NbtTag | undefined] | undefined {
@@ -185,7 +89,7 @@ export function upgradeSavedStack(stack: NbtCompound): SavedStack {
     const inner = contents.value.map(entry => entry.type === "compound" ? upgradeSavedStack(entry) : { stack: undefined, kept: ["Items"] });
     if (inner.some(({ kept }) => kept.length)) rest.set("Items", contents);
     else {
-      const stacks = inner.flatMap(({ stack: held }) => held ?? []);
+      const stacks = inner.flatMap(({ stack: held }) => held ? singleStack(held) : []);
       if (stacks.length) components.set(bundleContents, nbt.list("compound", stacks));
     }
     tag.delete("Items");
@@ -234,9 +138,9 @@ export function upgradeSavedStack(stack: NbtCompound): SavedStack {
   const hides = (bit: number, name: string, always = false) => flags & bit && (always || components.has(key(name))) ? [key(name)] : [];
   const hidden = [
     ...hides(1, "enchantments", true), ...hides(32, "stored_enchantments"), ...hides(4, "unbreakable"), ...hides(16, "can_place_on"), ...hides(8, "can_break"),
-    ...hides(64, "dyed_color"), ...hides(128, "trim"), ...(flags & 32 ? additional.filter(name => components.has(name)) : []),
+    ...hides(64, "dyed_color"), ...hides(128, "trim"), ...(flags & 32 ? additionalTooltips.filter(name => components.has(name)) : []),
   ];
-  if (hidden.length) components.set(key("tooltip_display"), nbt.compound({ hidden_components: nbt.list("string", hidden.map(nbt.string)) }));
+  if (hidden.length) components.set(key("tooltip_display"), nbt.compound({ hidden_components: hiddenComponents(hidden) }));
   if (data.size) components.set(key("custom_data"), nbt.compound(data));
   if (components.size) value.set("components", nbt.compound(components));
   if (rest.size) value.set("tag", nbt.compound(rest));

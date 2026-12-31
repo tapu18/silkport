@@ -95,7 +95,7 @@ export { bundledHostMembers } from "./runtime/host-profile.ts";
 export type { NbtCompound, NbtTag } from "./nbt/nbt.ts";
 export { chainLaunchPrefix } from "./runtime/command-chain.ts";
 export type { ChainOrder, RuntimeChain, RuntimeChainBlock } from "./runtime/command-chain.ts";
-export { RuntimeState, SKIPPED, defaultExecutionBudget, describeBudget, executeCommand, functionCall, isNoResult, noResult, scheduledFunctionCalls } from "./runtime/command.ts";
+export { RuntimeState, SKIPPED, defaultExecutionBudget, describeBudget, executeCommand, forgetLines, functionCall, isNoResult, noResult, scheduledFunctionCalls } from "./runtime/command.ts";
 export type { BudgetDiagnostic, BudgetExceeded, ExecutionBudget, LineObserver, Outcome } from "./runtime/command.ts";
 export { CLOSURE_DEPTH, LineClosures } from "./runtime/closures.ts";
 export { MacroExpansions, type Expansion } from "./runtime/macro-expansions.ts";

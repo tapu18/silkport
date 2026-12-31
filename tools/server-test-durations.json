@@ -636,6 +636,9 @@
     "poc/function-bundle/function-bundle.servers.test.ts": {
       "seconds": 27
     },
+    "poc/function-memory/memory.servers.test.ts": {
+      "seconds": 105
+    },
     "poc/function-tick-cost/entity-cost.servers.test.ts": {
       "seconds": 19
     },
