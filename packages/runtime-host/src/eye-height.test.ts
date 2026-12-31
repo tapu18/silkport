@@ -10,9 +10,10 @@ vi.mock("@minecraft/server", () => ({
   },
 }));
 import type { Entity } from "@minecraft/server";
-import { oldEyeHeights } from "@je2be/core";
+import { versionRulesFor } from "@je2be/core";
 import { bedrockBodyType, bedrockEntityType, isWoodenBoat } from "@je2be/core/host";
-import { javaEyeHeight, setOldEyeHeights } from "./eye-height.ts";
+import { javaEyeHeight } from "./eye-height.ts";
+import { setVersionRules } from "./version-rules.ts";
 
 const poc = (file: string) => JSON.parse(readFileSync(new URL(`../../../poc/eye-height/${file}`, import.meta.url), "utf8"));
 let next = 0;
@@ -23,11 +24,11 @@ function entity(typeId: string, {baby = false, head, variant, ...rest}: {baby?: 
     getComponent: (id: string) => id === "minecraft:is_baby" && baby ? {} : id === "minecraft:variant" && variant !== undefined ? {value: variant} : undefined, ...rest,
   } as unknown as Entity;
 }
-beforeEach(() => setOldEyeHeights(undefined));
+beforeEach(() => setVersionRules({}));
 
 const dataVersions = {"1.20.4": 3700, "1.20.6": 3839, "1.21.1": 3955, "1.21.4": 4189, "1.21.11": 4671, "26.1": 4786, "26.2": 4903, "26.3": 5023};
 it.each(Object.entries(dataVersions))("has the eye heights that Java %s recorded (#801)", (version, dataVersion) => {
-  setOldEyeHeights(oldEyeHeights(dataVersion));
+  setVersionRules(versionRulesFor(dataVersion));
   const {heights} = poc(`java-${version}.json`) as {heights: Record<string, Record<string, number>>};
   const sized = ["slime", "magma_cube", "sulfur_cube", "pufferfish", "interaction"].map(id => `minecraft:${id}`);
   let compared = 0;

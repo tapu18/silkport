@@ -7,6 +7,7 @@ import { followWrite } from "./block-writes.ts";
 import { attempt } from "./host-result.ts";
 import { predicateComponents, storedItemComponents } from "./item-nbt.ts";
 import { bedrockDimension } from "./native.ts";
+import { versionRules } from "./version-rules.ts";
 
 // The `lock` of containers (#1031), or their `Lock` before Java 1.21.2 (#1089). Bedrock containers have none, so the pack holds the values and cancels the click.
 
@@ -21,10 +22,8 @@ function parse(lock: ContainerLock): Entry {
   return {...lock, condition: {nbt: value, test: lockTest(value, lock.json === true)}};
 }
 
-let byName = false;
-/** Set for a world from before Java 1.21.2, whose commands write and read `Lock`, the name of an item (#1089). */
-export function setLocksByName(value: boolean): void { byName = value; }
-export const locksByName = (): boolean => byName;
+/** Whether the world is from before Java 1.21.2, whose commands write and read `Lock`, the name of an item (#1089). */
+export const locksByName = (): boolean => versionRules.locksByName === true;
 
 /**
  * Locks from the converter plus the changes of this world. A change is stored in a dynamic property per position
@@ -110,7 +109,7 @@ export function isComparableLock(tag: NbtTag, json: boolean, itemIds: ReadonlyMa
 /** Check the lock in written block NBT and return the change. An unsupported condition throws, so that the command fails as a whole. */
 export function setContainerLock(block: Block, root: NbtCompound, json: boolean, itemIds: ReadonlyMap<string, string>): () => void {
   const key = keyOf(block), before = registry?.get(key), partner = before?.partner && {partner: before.partner};
-  if (byName) {
+  if (locksByName()) {
     const name = lockName(child(root, "Lock"));
     return name === before?.name ? () => {} : () => registry?.set(key, name === undefined ? undefined : {id: lockFamily(block.typeId), name, ...partner});
   }

@@ -171,6 +171,17 @@ BDS の `successCount` は、対象の数や、効果が変わったかを表さ
 
 通常の関数は変換時に解析し版付き IR で渡す。IR 版と入力文法版を記録し、未知版と非対応命令を黙って実行しない。全本文をゲーム内でパースする案は反復解析と文法依存が増えるため採らない。IR の直列化形式は下記の版 1 とする。マクロも変換時に元版の文法で解析し、IR に型付きの穴を記録する（#316）。生成パックへの Java 文法の同梱は #107 の所有者判断に従う。
 
+### 変換元の Java の版の規則（#2004）
+
+変換元の版で変わるランタイムの動きは、初期化パックの `versionRules` 1 つで渡す。変換器が `versionRulesFor(DataVersion)` で作り、最新版と違う規則だけを入れる。間の `convert.ts`・`init-pack-writer.ts`・`data.d.ts`・`main.ts` は中身を見ずに渡すので、規則を足しても編集しない。
+
+規則の足し方：
+
+1. `packages/core/src/command/version.ts` に、DataVersion から値を決める関数を書き、`versionRuleTable` に 1 行足す。最新版と同じときは `false` か `undefined` を返す。値は JSON にできる形にする
+2. 使う処理で読む。ホストは `packages/runtime-host/src/version-rules.ts` の `versionRules.<名前>`、中核は `state.versionRules.<名前>`。値はワールドの読み込み時に入るので、モジュールの読み込み時に写し取らない
+
+4 ファイルに規則の名前がないことと、表に足した規則がランタイムの読み取りまで届くことは `packages/runtime-host/src/version-rules.test.ts` が確かめる。
+
 ### CommandIR の直列化（スキーマ版 1）
 
 `serializeCommandIR` は JSON オブジェクト `{ "schemaVersion": 1, "document": ... }` を返す。document は `grammarVersion`（入力文法の版を表す空でない文字列）、`textFormat`（`json` または `snbt`）、`ir`（`CommandIR`）を持つ。文法版を記録するだけで、版間の正規化や文法の互換性判定は行わない。マクロ行の IR は追加で `macro` を持つ。元版・テキスト形式と、穴のある引数の位置、型・読み取り条件、固定文字列と変数キーを保持する。
@@ -452,7 +463,7 @@ BE のスクリプトのエンジンは、参照がなくなった値をその�
 
 BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・`item_name`・`enchantment_glint_override`、旗の `banner_patterns`・`tooltip_display`）は、アイテムごとに `serializeStorage` の JSON 1 つで持つ。積み重ならないアイテムは動的プロパティ `je2be:item_components` に入れる。BE は積み重なるアイテムに動的プロパティを許さないので、説明の `{"translate":"§r","with":["<JSON>"]}` に入れる（#980 で承認、[実測](findings/04-Script-API/966-stackable-item-data.md)）。読み書きは `packages/core/src/features/item/lore-data.ts`。
 
-- 変換元が Java 1.20.5〜1.21.4 のとき（初期化パックの `itemListArrays`）は、`custom_data` の数だけのリストを配列に変えて持つ（#1619、`packages/runtime-host/src/item-lists.ts`、[実測](findings/05-コマンドの意味の違い/1619-item-number-lists.md)）。
+- 変換元が Java 1.20.5〜1.21.4 のとき（[版の規則](#変換元の-java-の版の規則2004)の `itemListArrays`）は、`custom_data` の数だけのリストを配列に変えて持つ（#1619、`packages/runtime-host/src/item-lists.ts`、[実測](findings/05-コマンドの意味の違い/1619-item-number-lists.md)）。
 - 変換前から容器などに入っているアイテムには、変換器が同じ形で書き込む（#906、`packages/converter/src/item-restore.ts`）。形を変えるときは両方を変える。
 - 説明があれば最後の行の末尾につなぎ、なければ 1 行足す。データを消すと元の説明に戻る。
 - BE の上限は 1 行が JSON で 1,000 文字、全体で 100 行。BE は渡した行をもう一度 `rawtext` で包んでから数えるので、包んだ形で 1,000 文字に収める（[実測](findings/04-Script-API/1468-frame-banners.md)）。1 行に入らない分は次の行に続け、100 行を超えたら理由を付けて失敗する。読むときは、見つけた順につなぐ。
@@ -506,7 +517,7 @@ BE にチームはなく、ランタイムの状態（`Scoreboard.teams`、中�
 - **保存**：全チームを確定の1単位（種類 `team`、`[チーム, 保持者の配列][]` の JSON）として持つ。チームが一度もなければ単位を書かない
 - **初期値**：初期化パックの `teams`（名前）、`teamMembers`、`entities[].team`。エンティティは置いたときに加え、待つ前に確定するので、途中で閉じても失わない
 - **以前のワールド**：単位がなく初期化パックにチームがあれば、初期化パックから始め、エンティティの動的プロパティ `je2be:team`（#758）を読み込まれたときに引き継いで消す。引き継ぐまでは `team empty` の人数に入らない
-- **版差**：`team leave` の結果値は、26.2 以前のワールドでは対象の数、26.3 では外れた数。初期化パックの `teamLeaveCountsAll`（`core/command/version.ts`）で渡す
+- **版差**：`team leave` の結果値は、26.2 以前のワールドでは対象の数、26.3 では外れた数。[版の規則](#変換元の-java-の版の規則2004)の `teamLeaveCountsAll` で渡す
 - **行を飛ばす仕組み**：所属全体を1つの読み取りとして数え、変わったときだけ、読んだ行を動かし直す
 
 ### 具体化した末尾命令の委譲（#452）

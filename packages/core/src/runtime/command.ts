@@ -25,6 +25,7 @@ import { runtimeCommandRejection } from "./runtime-command.ts";
 import { executeWorldCommand, isRuntimeSetblock } from "./world.ts";
 import { irGrammarVersion, irTextFormat } from "../command/ir-codec.ts";
 import type { TextFormat } from "../command/arguments.ts";
+import type { VersionRules } from "../command/version.ts";
 import { readFunctionArguments } from "./function-arguments.ts";
 import type { EntityTypeTags } from "./datapacks.ts";
 
@@ -95,6 +96,8 @@ export class RuntimeState {
   /** Functions the host runs with a Bedrock implementation (#1152). `functions` also has them, without lines. */
   readonly bedrockFunctions = new Set<string>();
   entityTypeTags: EntityTypeTags | undefined;
+  /** How the Java version of the world differs from the newest (#2004). Not saved: the converted pack brings it. */
+  versionRules: VersionRules = {};
   /** The Java blocks of each block tag that a condition names (#1275). */
   readonly blockTags = new Map<string, readonly string[]>();
   /** The damage types that data packs define or change (#1207). */
