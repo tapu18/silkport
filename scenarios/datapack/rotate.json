@@ -450,8 +450,5 @@
   "requiredObservations": [
     "scores.r",
     "scores.ok"
-  ],
-  "knownDiffs": {
-    "scores.r.#cow_kept_pitch": "BE の mob は書かれたピッチを数 tick で 0 に戻す（#604）"
-  }
+  ]
 }

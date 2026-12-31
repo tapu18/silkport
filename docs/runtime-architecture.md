@@ -510,6 +510,8 @@ BE に書けないセレクタ（`nbt=`・`predicate=`・`advancements=`・種�
 
 `NoAI` で止めた mob のうち、速さを 0 にするだけでは止まらない種類（core の `isHeldType`）は、`no-ai.ts` が毎 tick、コマンドの前に覚えた位置へ戻す（#1306、[実測](findings/04-Script-API/1306-noai-held-mobs.md)）。エンティティを動かす経路を足すときは、直後に `notePlace(entity)` を呼ぶか、`watchPlaces()` で囲む。呼ばないと、1 ブロック以内の移動は次の tick に戻される。Tier3 の実装の関数呼び出しは囲んであるが、`Rewrite.start` のイベントや interval から直接動かす分は囲んでいない。
 
+止めた mob の向き（ヨー・ピッチ）は、種類を問わず `no-ai.ts` が論理値で持つ（#1954、[実測](findings/05-コマンドの意味の違い/1954-noai-rotation.md)）。BE はピッチを毎 tick 10 度ずつ 0 に戻し、個体が自分でヨーも変えるため、毎 tick コマンドの前に書き直し、`entityRotation` は論理値を返す。向きを変える経路を足すときは、直後に `noteFacing(entity)` を呼ぶか、`watchFacings()` で囲む。囲んでいる範囲は位置と同じ。防具立てと違い、ほかの書き手による向きと個体の動きを区別できないので、向きを変え得る `tp` のコマンドブロックは変換器がランタイムへ移す（`converter/src/held-moves.ts`）。`NoAI` を外すと、論理値を消して書き直しをやめる。
+
 BE にない `rotate` は `features/entity/rotate.ts` が向きを計算し、同じホストの操作で書く。向きを変えるホストの操作は書き込み可能な時点が必要なので、チェーンでは後の時点に回す。
 
 ### forceload（#684）

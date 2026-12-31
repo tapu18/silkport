@@ -4,7 +4,7 @@ import { readDisplay, writeDisplay } from "./display.ts";
 import { mannequinPoseProperty, mannequinType, legacyFallDistance, isDisplayField, isDisplayType, noAiRejection, deserializeStorage, serializeStorage, storablePart, nbt, type EntityField, type EntityFieldUpdate, type NbtTag, type NbtCompound, type EntityTransform, type Position, type RuntimeState } from "@je2be/core/host";
 import { applyStateFields, isStateField, readStateField, type FieldRead } from "./entity-state.ts";
 import { golemWeather, isCopperGolem, writeGolemWeather } from "./copper-golem.ts";
-import { canStop, isStopped, notePlace, readNoAi, writeNoAi } from "./no-ai.ts";
+import { canStop, isStopped, noteFacing, notePlace, readNoAi, stoppedRotation, writeNoAi } from "./no-ai.ts";
 import { readInteraction, writeInteractionFields } from "./interaction.ts";
 import { canFloat, floats, liftedImpulse, javaMotion, setFloating } from "./lift.ts";
 import { heldRotation, holdRotation } from "./exact-rotation.ts";
@@ -58,7 +58,7 @@ export function entityRotation(entity: Entity) {
     const pitch = entity.getDynamicProperty(entity.typeId === mannequinType ? mannequinPitchProperty : displayPitchProperty);
     return {x: typeof pitch === "number" ? pitch : 0, y: heldRotation(entity).y};
   }
-  const {x, y} = entity.getRotation();
+  const {x, y} = stoppedRotation(entity) ?? entity.getRotation();
   return heldRotation(entity, {x: entity.typeId === "minecraft:armor_stand" ? standPitch(entity, x) : x, y});
 }
 
@@ -87,6 +87,7 @@ export function applyTransform(entity: Entity, transform: EntityTransform): void
       entity.setProperty("je2be:head_pitch", Math.max(-90, Math.min(90, angles.x)));
     }
     holdStandPitch(entity, angles.x);
+    noteFacing(entity);
   }
   if (position) { settlePainting(entity); settleFrame(entity); settleAbovePlates(entity); notePlace(entity); }
   if (motion) {
