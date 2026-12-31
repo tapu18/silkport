@@ -1,6 +1,6 @@
 # 許諾作品の一式に Tier3 の書き直しを入れる（#1863）
 
-作品は[許諾台帳](../../world-permissions.md)に登録済み。書き直しの本体とシナリオは作品の文を含むため、リポジトリに入れない。手順は [skill `tier3-rewrite`](../../../.claude/skills/tier3-rewrite/SKILL.md)。
+作品は[許諾台帳](../../world-permissions.md)に登録済み。書き直しの本体とシナリオは作品の文を含むため、リポジトリに入れない。手順は [skill `tier3-rewrite`](../../../.claude/skills/tier3-rewrite/SKILL.md)。キーパッドの数字の書き直しは、汎用の修正で要らなくなり、後で外した（[#2007](2007-permitted-works-rewrites-refresh.md)）。
 
 | 作品 | 要対応（書き直しの前 → 後） | 書き直し | 状態 |
 | --- | ---: | ---: | --- |
