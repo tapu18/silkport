@@ -1,0 +1,429 @@
+{
+  "description": "動く速さを 0 にするだけでは止まらない種類（浮く・跳ねる・撃つ・呪文を使う・瞬間移動する）の NoAI を、保存済みの個体と召喚で立て、200 tick 止まること、宙に置いた個体が落ちないこと、隣の村人を攻撃しないこと、関数の tp で 1 ブロック未満動かすとその先で止まること（Java ではブロックの中心に付くシュルカーは除く）、Motion では動かないこと、再起動の後も止まることを確かめる（#1306）",
+  "setup": [
+    "scoreboard objectives add nbt dummy",
+    "gamerule spawn_mobs false",
+    "difficulty normal",
+    "time set midnight",
+    "fill 0 87 0 63 93 15 stone",
+    "fill 1 88 1 6 92 6 air",
+    "fill 1 88 9 6 92 14 air",
+    "fill 9 88 1 14 92 6 air",
+    "fill 9 88 9 14 92 14 air",
+    "fill 17 88 1 22 92 6 air",
+    "fill 17 88 9 22 92 14 air",
+    "fill 25 88 1 30 92 6 air",
+    "fill 25 88 9 30 92 14 air",
+    "fill 33 88 1 38 92 6 air",
+    "fill 33 88 9 38 92 14 air",
+    "fill 41 88 1 46 92 6 air",
+    "fill 41 88 9 46 92 14 air",
+    "fill 49 88 1 54 92 6 air",
+    "fill 49 88 9 54 92 14 air",
+    "summon guardian 3.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"saved\",\"s_guardian\"]}",
+    "summon slime 11.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"saved\",\"s_slime\"]}",
+    "summon bat 19.5 90 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"saved\",\"s_bat\"]}",
+    "summon evoker 27.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"saved\",\"s_evoker\"]}",
+    "summon shulker 35.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"saved\",\"s_shulker\"]}",
+    "summon wandering_trader 43.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"saved\",\"s_wandering_trader\"]}",
+    "summon zombie 51.5 90 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"saved\",\"s_zombie\"]}",
+    "summon villager 29.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"prey\",\"prey_evoker\"]}",
+    "summon villager 53.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"prey\",\"prey_zombie\"]}"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:nudge": [
+        "execute as @e[tag=mob,type=!shulker] at @s run tp @s ~0.25 ~0.25 ~"
+      ],
+      "m2:release": [
+        "execute as @e[tag=saved] run data merge entity @s {NoAI:0b}",
+        "execute as @e[tag=summoned] run data remove entity @s NoAI"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "summon guardian 3.5 88 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"summoned\",\"m_guardian\"]}"
+    },
+    {
+      "run": "summon slime 11.5 88 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"summoned\",\"m_slime\"]}"
+    },
+    {
+      "run": "summon bat 19.5 90 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"summoned\",\"m_bat\"]}"
+    },
+    {
+      "run": "summon evoker 27.5 88 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"summoned\",\"m_evoker\"]}"
+    },
+    {
+      "run": "summon shulker 35.5 88 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"summoned\",\"m_shulker\"]}"
+    },
+    {
+      "run": "summon wandering_trader 43.5 88 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"summoned\",\"m_wandering_trader\"]}"
+    },
+    {
+      "run": "summon zombie 51.5 90 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"mob\",\"summoned\",\"m_zombie\"]}"
+    },
+    {
+      "run": "execute store success score #flag_s_guardian nbt run execute if data entity @e[type=guardian,tag=saved,limit=1] {NoAI:1b}"
+    },
+    {
+      "run": "execute store result score #flag_m_guardian nbt run data get entity @e[type=guardian,tag=summoned,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #flag_s_slime nbt run execute if data entity @e[type=slime,tag=saved,limit=1] {NoAI:1b}"
+    },
+    {
+      "run": "execute store result score #flag_m_slime nbt run data get entity @e[type=slime,tag=summoned,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #flag_s_bat nbt run execute if data entity @e[type=bat,tag=saved,limit=1] {NoAI:1b}"
+    },
+    {
+      "run": "execute store result score #flag_m_bat nbt run data get entity @e[type=bat,tag=summoned,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #flag_s_evoker nbt run execute if data entity @e[type=evoker,tag=saved,limit=1] {NoAI:1b}"
+    },
+    {
+      "run": "execute store result score #flag_m_evoker nbt run data get entity @e[type=evoker,tag=summoned,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #flag_s_shulker nbt run execute if data entity @e[type=shulker,tag=saved,limit=1] {NoAI:1b}"
+    },
+    {
+      "run": "execute store result score #flag_m_shulker nbt run data get entity @e[type=shulker,tag=summoned,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #flag_s_wandering_trader nbt run execute if data entity @e[type=wandering_trader,tag=saved,limit=1] {NoAI:1b}"
+    },
+    {
+      "run": "execute store result score #flag_m_wandering_trader nbt run data get entity @e[type=wandering_trader,tag=summoned,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #flag_s_zombie nbt run execute if data entity @e[type=zombie,tag=saved,limit=1] {NoAI:1b}"
+    },
+    {
+      "run": "execute store result score #flag_m_zombie nbt run data get entity @e[type=zombie,tag=summoned,limit=1] NoAI"
+    },
+    {
+      "ticks": 200
+    },
+    {
+      "run": "execute store success score #still_s_guardian nbt run execute positioned 3.50 88.00 4.50 if entity @e[tag=s_guardian,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_s_slime nbt run execute positioned 11.50 88.00 4.50 if entity @e[tag=s_slime,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_s_bat nbt run execute positioned 19.50 90.00 4.50 if entity @e[tag=s_bat,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_s_evoker nbt run execute positioned 27.50 88.00 4.50 if entity @e[tag=s_evoker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_s_shulker nbt run execute positioned 35.50 88.00 4.50 if entity @e[tag=s_shulker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_s_wandering_trader nbt run execute positioned 43.50 88.00 4.50 if entity @e[tag=s_wandering_trader,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_s_zombie nbt run execute positioned 51.50 90.00 4.50 if entity @e[tag=s_zombie,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_m_guardian nbt run execute positioned 3.50 88.00 12.50 if entity @e[tag=m_guardian,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_m_slime nbt run execute positioned 11.50 88.00 12.50 if entity @e[tag=m_slime,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_m_bat nbt run execute positioned 19.50 90.00 12.50 if entity @e[tag=m_bat,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_m_evoker nbt run execute positioned 27.50 88.00 12.50 if entity @e[tag=m_evoker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_m_shulker nbt run execute positioned 35.50 88.00 12.50 if entity @e[tag=m_shulker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_m_wandering_trader nbt run execute positioned 43.50 88.00 12.50 if entity @e[tag=m_wandering_trader,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #still_m_zombie nbt run execute positioned 51.50 90.00 12.50 if entity @e[tag=m_zombie,distance=..0.05]"
+    },
+    {
+      "run": "execute store result score #prey_evoker nbt run data get entity @e[type=villager,tag=prey_evoker,limit=1] Health"
+    },
+    {
+      "run": "execute store result score #prey_zombie nbt run data get entity @e[type=villager,tag=prey_zombie,limit=1] Health"
+    },
+    {
+      "run": "execute store result score #vexes nbt run execute if entity @e[type=vex]"
+    },
+    {
+      "run": "function m2:nudge"
+    },
+    {
+      "run": "function m2:nudge"
+    },
+    {
+      "ticks": 40
+    },
+    {
+      "run": "execute store success score #nudged_s_guardian nbt run execute positioned 4.00 88.50 4.50 if entity @e[tag=s_guardian,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_s_slime nbt run execute positioned 12.00 88.50 4.50 if entity @e[tag=s_slime,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_s_bat nbt run execute positioned 20.00 90.50 4.50 if entity @e[tag=s_bat,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_s_evoker nbt run execute positioned 28.00 88.50 4.50 if entity @e[tag=s_evoker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_s_shulker nbt run execute positioned 35.50 88.00 4.50 if entity @e[tag=s_shulker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_s_wandering_trader nbt run execute positioned 44.00 88.50 4.50 if entity @e[tag=s_wandering_trader,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_s_zombie nbt run execute positioned 52.00 90.50 4.50 if entity @e[tag=s_zombie,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_m_guardian nbt run execute positioned 4.00 88.50 12.50 if entity @e[tag=m_guardian,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_m_slime nbt run execute positioned 12.00 88.50 12.50 if entity @e[tag=m_slime,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_m_bat nbt run execute positioned 20.00 90.50 12.50 if entity @e[tag=m_bat,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_m_evoker nbt run execute positioned 28.00 88.50 12.50 if entity @e[tag=m_evoker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_m_shulker nbt run execute positioned 35.50 88.00 12.50 if entity @e[tag=m_shulker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_m_wandering_trader nbt run execute positioned 44.00 88.50 12.50 if entity @e[tag=m_wandering_trader,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #nudged_m_zombie nbt run execute positioned 52.00 90.50 12.50 if entity @e[tag=m_zombie,distance=..0.05]"
+    },
+    {
+      "run": "execute as @e[tag=mob] run data merge entity @s {Motion:[0.4d,0.4d,0.0d]}"
+    },
+    {
+      "ticks": 40
+    },
+    {
+      "run": "execute store success score #pushed_s_guardian nbt run execute positioned 4.00 88.50 4.50 if entity @e[tag=s_guardian,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_s_slime nbt run execute positioned 12.00 88.50 4.50 if entity @e[tag=s_slime,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_s_bat nbt run execute positioned 20.00 90.50 4.50 if entity @e[tag=s_bat,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_s_evoker nbt run execute positioned 28.00 88.50 4.50 if entity @e[tag=s_evoker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_s_shulker nbt run execute positioned 35.50 88.00 4.50 if entity @e[tag=s_shulker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_s_wandering_trader nbt run execute positioned 44.00 88.50 4.50 if entity @e[tag=s_wandering_trader,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_s_zombie nbt run execute positioned 52.00 90.50 4.50 if entity @e[tag=s_zombie,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_m_guardian nbt run execute positioned 4.00 88.50 12.50 if entity @e[tag=m_guardian,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_m_slime nbt run execute positioned 12.00 88.50 12.50 if entity @e[tag=m_slime,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_m_bat nbt run execute positioned 20.00 90.50 12.50 if entity @e[tag=m_bat,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_m_evoker nbt run execute positioned 28.00 88.50 12.50 if entity @e[tag=m_evoker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_m_shulker nbt run execute positioned 35.50 88.00 12.50 if entity @e[tag=m_shulker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_m_wandering_trader nbt run execute positioned 44.00 88.50 12.50 if entity @e[tag=m_wandering_trader,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #pushed_m_zombie nbt run execute positioned 52.00 90.50 12.50 if entity @e[tag=m_zombie,distance=..0.05]"
+    },
+    {
+      "restart": true
+    },
+    {
+      "ticks": 100
+    },
+    {
+      "run": "execute store success score #restarted_s_guardian nbt run execute positioned 4.00 88.50 4.50 if entity @e[tag=s_guardian,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_s_slime nbt run execute positioned 12.00 88.50 4.50 if entity @e[tag=s_slime,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_s_bat nbt run execute positioned 20.00 90.50 4.50 if entity @e[tag=s_bat,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_s_evoker nbt run execute positioned 28.00 88.50 4.50 if entity @e[tag=s_evoker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_s_shulker nbt run execute positioned 35.50 88.00 4.50 if entity @e[tag=s_shulker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_s_wandering_trader nbt run execute positioned 44.00 88.50 4.50 if entity @e[tag=s_wandering_trader,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_s_zombie nbt run execute positioned 52.00 90.50 4.50 if entity @e[tag=s_zombie,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_m_guardian nbt run execute positioned 4.00 88.50 12.50 if entity @e[tag=m_guardian,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_m_slime nbt run execute positioned 12.00 88.50 12.50 if entity @e[tag=m_slime,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_m_bat nbt run execute positioned 20.00 90.50 12.50 if entity @e[tag=m_bat,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_m_evoker nbt run execute positioned 28.00 88.50 12.50 if entity @e[tag=m_evoker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_m_shulker nbt run execute positioned 35.50 88.00 12.50 if entity @e[tag=m_shulker,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_m_wandering_trader nbt run execute positioned 44.00 88.50 12.50 if entity @e[tag=m_wandering_trader,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #restarted_m_zombie nbt run execute positioned 52.00 90.50 12.50 if entity @e[tag=m_zombie,distance=..0.05]"
+    },
+    {
+      "run": "function m2:release"
+    },
+    {
+      "run": "execute store success score #released_guardian nbt run execute if data entity @e[type=guardian,tag=saved,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #released_slime nbt run execute if data entity @e[type=slime,tag=saved,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #released_bat nbt run execute if data entity @e[type=bat,tag=saved,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #released_evoker nbt run execute if data entity @e[type=evoker,tag=saved,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #released_shulker nbt run execute if data entity @e[type=shulker,tag=saved,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #released_wandering_trader nbt run execute if data entity @e[type=wandering_trader,tag=saved,limit=1] NoAI"
+    },
+    {
+      "run": "execute store success score #released_zombie nbt run execute if data entity @e[type=zombie,tag=saved,limit=1] NoAI"
+    },
+    {
+      "ticks": 100
+    },
+    {
+      "run": "execute store success score #fell_zombie nbt run execute positioned 0 88 0 if entity @e[tag=s_zombie,dx=63,dy=0.5,dz=15]"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "nbt"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.nbt.#fell_zombie",
+    "scores.nbt.#flag_m_bat",
+    "scores.nbt.#flag_m_evoker",
+    "scores.nbt.#flag_m_guardian",
+    "scores.nbt.#flag_m_shulker",
+    "scores.nbt.#flag_m_slime",
+    "scores.nbt.#flag_m_wandering_trader",
+    "scores.nbt.#flag_m_zombie",
+    "scores.nbt.#flag_s_bat",
+    "scores.nbt.#flag_s_evoker",
+    "scores.nbt.#flag_s_guardian",
+    "scores.nbt.#flag_s_shulker",
+    "scores.nbt.#flag_s_slime",
+    "scores.nbt.#flag_s_wandering_trader",
+    "scores.nbt.#flag_s_zombie",
+    "scores.nbt.#nudged_m_bat",
+    "scores.nbt.#nudged_m_evoker",
+    "scores.nbt.#nudged_m_guardian",
+    "scores.nbt.#nudged_m_shulker",
+    "scores.nbt.#nudged_m_slime",
+    "scores.nbt.#nudged_m_wandering_trader",
+    "scores.nbt.#nudged_m_zombie",
+    "scores.nbt.#nudged_s_bat",
+    "scores.nbt.#nudged_s_evoker",
+    "scores.nbt.#nudged_s_guardian",
+    "scores.nbt.#nudged_s_shulker",
+    "scores.nbt.#nudged_s_slime",
+    "scores.nbt.#nudged_s_wandering_trader",
+    "scores.nbt.#nudged_s_zombie",
+    "scores.nbt.#prey_evoker",
+    "scores.nbt.#prey_zombie",
+    "scores.nbt.#pushed_m_bat",
+    "scores.nbt.#pushed_m_evoker",
+    "scores.nbt.#pushed_m_guardian",
+    "scores.nbt.#pushed_m_shulker",
+    "scores.nbt.#pushed_m_slime",
+    "scores.nbt.#pushed_m_wandering_trader",
+    "scores.nbt.#pushed_m_zombie",
+    "scores.nbt.#pushed_s_bat",
+    "scores.nbt.#pushed_s_evoker",
+    "scores.nbt.#pushed_s_guardian",
+    "scores.nbt.#pushed_s_shulker",
+    "scores.nbt.#pushed_s_slime",
+    "scores.nbt.#pushed_s_wandering_trader",
+    "scores.nbt.#pushed_s_zombie",
+    "scores.nbt.#released_bat",
+    "scores.nbt.#released_evoker",
+    "scores.nbt.#released_guardian",
+    "scores.nbt.#released_shulker",
+    "scores.nbt.#released_slime",
+    "scores.nbt.#released_wandering_trader",
+    "scores.nbt.#released_zombie",
+    "scores.nbt.#restarted_m_bat",
+    "scores.nbt.#restarted_m_evoker",
+    "scores.nbt.#restarted_m_guardian",
+    "scores.nbt.#restarted_m_shulker",
+    "scores.nbt.#restarted_m_slime",
+    "scores.nbt.#restarted_m_wandering_trader",
+    "scores.nbt.#restarted_m_zombie",
+    "scores.nbt.#restarted_s_bat",
+    "scores.nbt.#restarted_s_evoker",
+    "scores.nbt.#restarted_s_guardian",
+    "scores.nbt.#restarted_s_shulker",
+    "scores.nbt.#restarted_s_slime",
+    "scores.nbt.#restarted_s_wandering_trader",
+    "scores.nbt.#restarted_s_zombie",
+    "scores.nbt.#still_m_bat",
+    "scores.nbt.#still_m_evoker",
+    "scores.nbt.#still_m_guardian",
+    "scores.nbt.#still_m_shulker",
+    "scores.nbt.#still_m_slime",
+    "scores.nbt.#still_m_wandering_trader",
+    "scores.nbt.#still_m_zombie",
+    "scores.nbt.#still_s_bat",
+    "scores.nbt.#still_s_evoker",
+    "scores.nbt.#still_s_guardian",
+    "scores.nbt.#still_s_shulker",
+    "scores.nbt.#still_s_slime",
+    "scores.nbt.#still_s_wandering_trader",
+    "scores.nbt.#still_s_zombie",
+    "scores.nbt.#vexes"
+  ]
+}
