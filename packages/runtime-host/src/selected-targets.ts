@@ -38,6 +38,12 @@ function compile({name, nodes}: Command): Plan | null {
   return {target: changedBy(target, changed, add), tag: {name: changed, add}};
 }
 
+/** For a command that is not used any more (#1987). */
+export function forgetSelectedTargets(command: Command): void {
+  plans.delete(command);
+  reaches.delete(command);
+}
+
 /** Commands that Bedrock runs, for an observer only: every entity that one may change besides the executor. */
 const reaches = new WeakMap<Command, Target | null>();
 function reachOf(command: Command): Target | null {

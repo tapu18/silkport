@@ -22,6 +22,12 @@ export function setIrTextFormat(ir: CommandIR, format: TextFormat): void {
   if (ir.command?.run) setIrTextFormat(ir.command.run, format);
 }
 
+/** For a line that is not used any more. */
+export function forgetLineText(ir: CommandIR): void {
+  grammarVersions.delete(ir);
+  textFormats.delete(ir);
+}
+
 /** The command of a line without its `execute` steps, still from the same grammar and with the line's source. */
 export function terminalIR(ir: CommandIR): CommandIR {
   if (!ir.context.length) return ir;
