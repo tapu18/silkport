@@ -56,7 +56,7 @@
 
 ### 種類ごと（`no-ai-held.servers.test.ts`）
 
-次の 39 種類を反映した。保存個体は攻撃の対象の隣、召喚は宙に置いた。3 回続けて通過した。
+次の 39 種類を反映した。保存個体は攻撃の対象の隣、召喚は宙に置いた。#2041 の変更を取り込んだ後の内容（既存の 34 種類と合わせて 73 種類、3 つのワールド）で、3 回続けて通過した。
 
 `bogged`・`breeze`・`camel_husk`・`cave_spider`・`creaking`・`creeper`・`donkey`・`drowned`・`elder_guardian`・`enderman`・`endermite`・`happy_ghast`・`hoglin`・`husk`・`mooshroom`・`mule`・`ocelot`・`parched`・`parrot`・`phantom`・`piglin`・`piglin_brute`・`pillager`・`ravager`・`silverfish`・`skeleton_horse`・`sniffer`・`snow_golem`・`spider`・`stray`・`strider`・`trader_llama`・`turtle`・`vex`・`wither_skeleton`・`zoglin`・`zombie_horse`・`zombie_villager`・`zombified_piglin`
 
@@ -68,7 +68,7 @@
 | 再起動の後の 200 tick | 0.05 ブロック以内 |
 | `NoAI` のない同じ種類 | 大半が 0.05 ブロックを超えて動くか攻撃した。ゾンビピグリンは、攻撃されるまで動かない回があった |
 
-速さを 0 にするだけで止まる種類（`donkey` など）が混じっているかは分けていない。毎 tick 戻す扱いにそろえた。
+速さを 0 にするだけで止まる種類（`donkey` など）が混じっているかは分けていない。どの種類も毎 tick 戻す（[#2041 の実測](2041-noai-prey.md)）。
 
 ## `IsImmuneToZombification`
 
