@@ -249,11 +249,11 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
   const templates = mappings && new TemplateStructures(mappings, tables?.items, resources.models?.items, source.dataVersion());
   templates?.addGenerated(javaDir, generatedStructures);
   const lecterns = new LecternStructures(templates?.reservesAssetId);
-  const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, ...(templates && {templates})} : undefined);
-  const datapackData: Datapacks = { schemaVersion: 1, packs: datapacks.packs, ...(datapacks.registryTags && {registryTags: datapacks.registryTags}), ...(datapacks.damageTypes && {damageTypes: datapacks.damageTypes}) };
   const rewrites = opts.bedrockRewrites ?? [];
+  const bedrock = [...new Set(rewrites.flatMap(({functions}) => functions))];
+  const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, ...(templates && {templates})} : undefined, bedrock);
+  const datapackData: Datapacks = { schemaVersion: 1, packs: datapacks.packs, ...(datapacks.registryTags && {registryTags: datapacks.registryTags}), ...(datapacks.damageTypes && {damageTypes: datapacks.damageTypes}) };
   if (rewrites.length) {
-    const bedrock = [...new Set(rewrites.flatMap(({functions}) => functions))];
     datapackData.bedrock = bedrock;
     // Functions that only the implementations add have no file in any pack.
     const added = bedrock.filter(id => !datapacks.packs.some(pack => Object.hasOwn(pack.functions, id)));
@@ -386,7 +386,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(runtimeChains && {chains: runtimeChains}), ...(packFunctions && {functions: packFunctions}), items, lecterns, ...(blockStates && {blockStates}), ...(datapacks.macroBlocks && {macroBlocks: datapacks.macroBlocks}), ...(remembered && {rememberedBlocks: remembered}), movingBlocks, minedBlocks,
         signClicks, signTexts, savedForceload: forceload.areas, bossbars, teamMembers, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks, dispensers, savedPotions: restoresPotion(itemRestores.map(({item}) => item)),
         ...(loadBlocks.length && {loads: {loadBlocks, structureTemplates, ...(templateContents.length && {templateContents})}}),
-        ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), singleBoatType: singleBoatType(version), locksByName: locksByName(version), oldEyeHeights: oldEyeHeights(version), potionRules: potionRules(version), windBurstRules: windBurstRules(version), signRules: signRules(version), ...(savedLoot && {loot: savedLoot}),
+        ...(datapacks.recipes && {recipes: datapacks.recipes}), ...(datapacks.blockedRecipes && {blockedRecipes: datapacks.blockedRecipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), singleBoatType: singleBoatType(version), locksByName: locksByName(version), oldEyeHeights: oldEyeHeights(version), potionRules: potionRules(version), windBurstRules: windBurstRules(version), signRules: signRules(version), ...(savedLoot && {loot: savedLoot}),
       });
       displayCommands = displayWarnings.commands;
       resourceIssues = displayWarnings.resources;

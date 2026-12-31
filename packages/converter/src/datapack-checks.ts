@@ -126,12 +126,13 @@ export function omittedFunctions({ packs, functionStatus, unreadFunctions }: Dat
 /**
  * Report calls whose line fails because the function is missing (#1379): one the packs never had, which fails the same
  * way in Java, or one the converter left out. Runs after `settleFunctionTags` removes the hidden definitions.
+ * `implemented` are the functions of the adopted Bedrock implementations, which may be in no pack (#1868).
  */
-export function checkFunctionCalls(collection: DatapackCollection): void {
+export function checkFunctionCalls(collection: DatapackCollection, implemented: readonly string[] = []): void {
   const { packs, functionCalls, functionSites, diagnostics } = collection;
-  const defined = new Set(packs.flatMap(pack => Object.keys(pack.functions))), omitted = omittedFunctions(collection);
+  const defined = new Set(packs.flatMap(pack => Object.keys(pack.functions))), omitted = omittedFunctions(collection), provided = new Set(implemented);
   for (const { caller, id, ...site } of functionCalls) {
-    if (defined.has(id) || !defined.has(caller) || functionSites.get(caller)?.pack !== site.pack) continue;
+    if (defined.has(id) || provided.has(id) || !defined.has(caller) || functionSites.get(caller)?.pack !== site.pack) continue;
     diagnostics.push({ ...site, reason: omitted.has(id) ? "called function omitted" : "called function missing", error: id });
   }
 }

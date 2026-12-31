@@ -6,11 +6,12 @@ import { BlockTags, readBlockTags } from "./block-tags.ts";
 import { checkBlockTags, checkDamageTypes, checkFunctionCalls, checkReferences, namedDamageTags, omittedFunctions, reportNativeDelegation, resolveNativeDelegation, settleFunctionTags } from "./datapack-checks.ts";
 import { newCollection, type CollectedPack, type DatapackCollection, type DatapackRewrite, type PackReader } from "./datapack-collection.ts";
 import { resolveDamageTypes } from "./damage-types.ts";
-import { applyOverlays, applyPackFilter, readPackMetadata, type PackEntries } from "./datapack-metadata.ts";
+import { applyOverlays, readPackMetadata, type PackEntries } from "./datapack-metadata.ts";
 import { readPackFile, unreadResourceDirectory } from "./datapack-resources.ts";
 import { collectEntityTypeTags } from "./entity-type-tags.ts";
 import { missingGrammarGuidance } from "./grammar-guidance.ts";
 import { loadGrammarTree, loadJavaGrammars, parseCommandTree } from "./java-grammars.ts";
+import { applyPackFilter } from "./pack-filter.ts";
 import { convertRecipes, craftingRecipe, type ConvertedRecipes } from "./recipes.ts";
 import { TemplateStructures, templatePath } from "./template-structures.ts";
 import { readJavaValidationContext } from "./validation-context.ts";
@@ -20,8 +21,11 @@ import { readDatapackDirectory, readDatapackZip } from "./zip.ts";
 
 export { lineRejectionReasons, macroRejectionReasons, type Diagnostic } from "./datapack-diagnostics.ts";
 
-/** Preserve pack order and tag definitions, including replace and optional references. */
-export function collectDatapacks(world: string, rewrite?: DatapackRewrite) {
+/**
+ * Preserve pack order and tag definitions, including replace and optional references.
+ * `implemented` are the functions that the adopted Bedrock implementations provide.
+ */
+export function collectDatapacks(world: string, rewrite?: DatapackRewrite, implemented?: readonly string[]) {
   const collection = newCollection();
   const { packs, diagnostics } = collection;
   const inputs = loadInputs(world, rewrite);
@@ -30,7 +34,7 @@ export function collectDatapacks(world: string, rewrite?: DatapackRewrite) {
   for (const path of context.datapacks) readPack(path, inputs, collection);
   templates?.reportPackCollisions();
 
-  const converted = rewrite && collection.recipeSources.size ? convertRecipes(collection.recipeSources, collection.itemTags, rewrite.mappings, loadVanillaRecipes()) : undefined;
+  const converted = rewrite && collection.recipeSources.size ? convertRecipes(collection.recipeSources, collection.itemTags, rewrite.mappings, loadVanillaRecipes(), collection.blockedRecipes) : undefined;
   for (const problem of converted?.problems ?? []) diagnostics.push(problem);
   if (rewrite) resolveCrafts(collection, converted?.recipes.known ?? {}, rewrite);
   resolveUnlocks(collection, rewrite && (converted?.recipes.known ?? {}));
@@ -43,12 +47,12 @@ export function collectDatapacks(world: string, rewrite?: DatapackRewrite) {
   const damage = resolveDamageTypes(context, inputs.worldGrammar, collection.tagPacks, namedDamageTags(collection), diagnostics);
   checkDamageTypes(damage, collection);
   checkReferences(collection);
-  checkFunctionCalls(collection);
+  checkFunctionCalls(collection, implemented);
   const nativeLines = reportNativeDelegation(native, collection);
 
   const { macroBlocks } = collection;
   return {
-    packs, templates, blockTags, functionSites: collection.functionSites, omittedFunctions: omittedFunctions(collection), lootProblems: collection.lootProblems, ...(converted && {recipes: converted.recipes}),
+    packs, templates, blockTags, functionSites: collection.functionSites, omittedFunctions: omittedFunctions(collection), lootProblems: collection.lootProblems, ...(converted && {recipes: converted.recipes}), ...(collection.blockedRecipes.size && {blockedRecipes: [...collection.blockedRecipes]}),
     ...((entityTypeTags || Object.keys(damage.tags).length) && {registryTags: {...(entityTypeTags && {entity_type: entityTypeTags}), ...(Object.keys(damage.tags).length && {damage_type: {tags: damage.tags}})}}),
     ...(Object.keys(damage.types).length && {damageTypes: damage.types}),
     nativeCommands: [...native.commands].filter((entry): entry is [string, string] => entry[1] !== null),
@@ -110,8 +114,12 @@ function readPack(path: string, inputs: Inputs, collection: DatapackCollection):
   const name = basename(path);
   const entries: PackEntries = lstatSync(path).isDirectory() ? readDatapackDirectory(path) : readDatapackZip(path);
   const metadata = readPackMetadata(entries);
-  applyPackFilter(name, metadata, collection);
+  applyPackFilter(name, metadata, inputs.context.dataVersion, loadVanillaRecipes, collection);
   applyOverlays(name, metadata, entries, inputs.grammars, inputs.context.dataVersion, collection);
+  for (const key of entries.keys()) {
+    const [, namespace, path] = /^data\/([^/]+)\/(.*[^/])$/.exec(key) ?? [];
+    if (namespace && path) collection.lowerFiles.push({ namespace, path });
+  }
   const reader = openPack(name, metadata, inputs, collection);
   if (!reader) { skipPack(name, entries, inputs, collection); return; }
   collection.tagPacks.push({name, entityTypeTags: reader.entityTypeTags, blockTags: reader.blockTags, damageTypes: reader.damageTypes, damageTypeTags: reader.damageTypeTags});

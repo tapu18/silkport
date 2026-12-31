@@ -145,8 +145,8 @@ function blockAt(player: Player, at: Position) {
 /** Ask the simulated player's pack for an input. */
 async function simulate(request: object, ticks = 20): Promise<void> { await ask(request, ticks); }
 /** The same, for what the pack answers. */
-async function ask(request: object, ticks = 20): Promise<{ray?: boolean}> {
-  let answer: {ok: boolean; error?: string; ray?: boolean} | undefined;
+async function ask(request: object, ticks = 20): Promise<ActionInput> {
+  let answer: {ok: boolean; error?: string} & ActionInput | undefined;
   const handler = system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
     if (id === "je2be:smoke_sim_done") answer = JSON.parse(message) as typeof answer;
   });
@@ -181,6 +181,14 @@ function inTheWay(player: Player, aim: Vector3, target: Block | Entity): string 
   // What is only told must not fail the operation, such as at the edge of the loaded chunks.
   try { return firstOnSight(player, aim, target); } catch { return undefined; }
 }
+/** For the operations that no ray does: what is in the way, and whether the target is farther than a ray goes (#1866). */
+function sight(player: Player, aim: Vector3, target: Block | Entity): ActionInput {
+  let blocked: string | undefined;
+  try { blocked = firstOnSight(player, aim, target); } catch { blocked = "unknown"; }
+  return {...(blocked !== undefined && {blocked}), ...(headDistance(player, aim) > rayReach && {far: true})};
+}
+/** `SimulatedPlayer.interact` goes no farther. */
+const rayReach = 6;
 function firstOnSight(player: Player, aim: Vector3, target: Block | Entity): string | undefined {
   const from = player.getHeadLocation(), to = {x: aim.x - from.x, y: aim.y - from.y, z: aim.z - from.z}, length = Math.hypot(to.x, to.y, to.z);
   if (!length) return undefined;
@@ -234,18 +242,19 @@ function findBlock(player: Player, {block, from, to}: Extract<BlockSpot, {block:
   return free.reduce((best, at) => away(at) < away(best) ? at : best);
 }
 
-/** The middle of the nearest entity that a Bedrock selector finds from the player. */
-async function findEntity(player: Player, selector: string): Promise<Position> {
+/** The nearest entity that a Bedrock selector finds from the player. */
+async function findEntity(player: Player, selector: string): Promise<Entity> {
   const id = "je2be:smoke_selected", found: Entity[] = [];
   const handler = system.afterEvents.scriptEventReceive.subscribe(event => { if (event.id === id && event.sourceEntity) found.push(event.sourceEntity); });
   try {
     player.runCommand(`execute as ${selector} run scriptevent ${id}`);
     await system.waitTicks(1);
   } finally { system.afterEvents.scriptEventReceive.unsubscribe(handler); }
-  const middles = found.filter(entity => entity.isValid && entity.id !== player.id && entity.dimension.id === player.dimension.id)
-    .map(entity => entityBox(entity).center).sort((a, b) => headDistance(player, a) - headDistance(player, b));
-  if (!middles[0]) throw Error("no entity matches the selector");
-  return [middles[0].x, middles[0].y, middles[0].z];
+  const away = (entity: Entity) => headDistance(player, entityBox(entity).center);
+  const nearest = found.filter(entity => entity.isValid && entity.id !== player.id && entity.dimension.id === player.dimension.id)
+    .sort((a, b) => away(a) - away(b))[0];
+  if (!nearest) throw Error("no entity matches the selector");
+  return nearest;
 }
 
 async function look(player: Player, at: Position): Promise<void> {
@@ -294,13 +303,15 @@ const faces: Record<BlockFace, [direction: string, spot: Position]> = {
   south: ["South", [0.5, 0.5, 1]], west: ["West", [0, 0.5, 0.5]], east: ["East", [1, 0.5, 0.5]],
 };
 /** GameTest accepts a use that changes nothing, so the block's own event decides. */
-async function useOnBlock(player: Player, at: Position, face: BlockFace): Promise<void> {
+async function useOnBlock(player: Player, at: Position, face: BlockFace): Promise<ActionInput> {
   const held = inventoryOf(player).getItem(player.selectedSlotIndex);
   // GameTest has no use of an empty hand on a block.
   if (!held) throw Error("the hand is empty");
-  if (!blockAt(player, at)) throw Error("the block is not loaded");
+  const clicked = blockAt(player, at);
+  if (!clicked) throw Error("the block is not loaded");
   const [direction, spot] = faces[face];
   checkReach(player, [at[0] + spot[0], at[1] + spot[1], at[2] + spot[2]]);
+  const input = faceSight(player, clicked, spot);
   const here = (event: {player: Player; block: {x: number; y: number; z: number}}) =>
     event.player.id === player.id && event.block.x === at[0] && event.block.y === at[1] && event.block.z === at[2];
   let acted = false, taken = false;
@@ -322,6 +333,17 @@ async function useOnBlock(player: Player, at: Position, face: BlockFace): Promis
   const block = blockAt(player, at);
   if (taken && block && isLockedFor(block, held)) throw Error("the container is locked");
   if (!acted && !taken && !halted()) throw Error(`${held.typeId} does nothing there`);
+  return input;
+}
+/** What is before the middle of the block's face. A face that is turned away has the block itself before it. */
+function faceSight(player: Player, block: Block, spot: Position): ActionInput {
+  const head = player.getHeadLocation(), middle = vector(center([block.x, block.y, block.z]));
+  const aim = {x: block.x + spot[0], y: block.y + spot[1], z: block.z + spot[2]};
+  const toFace = sight(player, aim, block);
+  const outside = (["x", "y", "z"] as const).reduce((sum, axis) => sum + (head[axis] - aim[axis]) * (aim[axis] - middle[axis]), 0) > 0;
+  if (!outside) return {...toFace, blocked: block.typeId};
+  // The face of a block that is not full, such as a carpet, is not where the ray meets it.
+  return toFace.blocked === undefined || sight(player, middle, block).blocked !== undefined ? toFace : {...(toFace.far && {far: true})};
 }
 
 /** Move `count` of one item type, all or nothing. `fromSlot` and `toSlot` narrow the slots. */
@@ -497,7 +519,14 @@ async function perform(player: Player, action: PlayerAction): Promise<ActionInpu
     }
     return simulate(action.do === "throw" ? {op: "throw", count: action.count} : {op: "use_item"});
   }
-  if (action.do === "look") return look(player, "entity" in action ? await findEntity(player, action.entity) : action.at);
+  if (action.do === "look") {
+    if (!("entity" in action)) return look(player, action.at);
+    const target = await findEntity(player, action.entity), aim = entityBox(target).center;
+    await look(player, [aim.x, aim.y, aim.z]);
+    // Any distance is right for a look.
+    const {blocked} = sight(player, aim, target);
+    return blocked === undefined ? {} : {blocked};
+  }
   if (action.do === "respawn") {
     for (let tick = 0; !isDead(player); tick++) {
       if (tick >= action.ticks) throw Error("the player did not die");
@@ -508,7 +537,8 @@ async function perform(player: Player, action: PlayerAction): Promise<ActionInpu
     return simulate({op: "respawn"}, 200);
   }
   if (action.do === "hit") {
-    return simulate({op: "hit", type: action.type, near: action.at && vector(action.at), toward: action.toward && vector(action.toward), reach, ticks: action.ticks}, action.ticks + 20);
+    const {blocked, far} = await ask({op: "hit", type: action.type, near: action.at && vector(action.at), toward: action.toward && vector(action.toward), reach, ticks: action.ticks}, action.ticks + 20);
+    return {...(blocked !== undefined && {blocked}), ...(far && {far})};
   }
   if ("tag" in action) {
     const marked = player.dimension.getEntities({tags: [action.tag], location: player.location, closest: 100});
@@ -523,7 +553,13 @@ async function perform(player: Player, action: PlayerAction): Promise<ActionInpu
   }
   const at = "from" in action ? findBlock(player, action) : action.at;
   if (action.do === "use") return useOnBlock(player, at, action.face);
-  if (action.do === "craft") return craft(player, at, action);
+  // An operation can change what is before it, so this comes first.
+  const seen = () => { const block = blockAt(player, at); return block ? sight(player, vector(center(at)), block) : {}; };
+  if (action.do === "craft") {
+    const input = seen();
+    await craft(player, at, action);
+    return input;
+  }
   if (action.do === "put" || action.do === "take") {
     const block = blockAt(player, at), container = block?.getComponent("minecraft:inventory")?.container;
     if (!block || !container) throw Error(`not a container: ${block?.typeId ?? "unloaded"}`);
@@ -531,11 +567,12 @@ async function perform(player: Player, action: PlayerAction): Promise<ActionInpu
     const own = inventoryOf(player);
     if (isLockedFor(block, own.getItem(player.selectedSlotIndex))) throw Error("the container is locked");
     if (action.slot !== undefined && action.slot >= container.size) throw Error(`the container has ${container.size} slots`);
+    const input = seen();
     // The simulated player cannot close a container, so it is not opened.
     if (action.do === "put" && action.swap && action.slot !== undefined) swap(own, container, action.item, action.count, action.slot);
     else if (action.do === "put") transfer(own, container, action.item, action.count, undefined, action.slot);
     else transfer(container, own, action.item, action.count, action.slot);
-    return;
+    return input;
   }
   if (action.do === "press") {
     const block = blockAt(player, at);
@@ -551,12 +588,13 @@ async function perform(player: Player, action: PlayerAction): Promise<ActionInpu
     if (player.getGameMode() === GameMode.Adventure && !held?.getCanDestroy().some(id => bare(id) === bare(type))) {
       throw Error(`${held?.typeId ?? "an empty hand"} cannot break ${type} in Adventure`);
     }
+    const input = seen();
     await simulate({op: "break", block: vector(at)});
     for (let tick = 0; tick < 100 && !halted(); tick++) {
-      if (blockAt(player, at)?.typeId !== type) return;
+      if (blockAt(player, at)?.typeId !== type) return input;
       await system.waitTicks(1);
     }
-    if (halted()) return;
+    if (halted()) return input;
     await simulate({op: "stop_breaking"});
     throw Error(`the block did not break: ${type}`);
   }
@@ -583,12 +621,19 @@ async function perform(player: Player, action: PlayerAction): Promise<ActionInpu
   return click(player, target, action.do === "left_click");
 }
 
-/** GameTest clicks an entity through anything, so what is in the way is only told. */
+/**
+ * GameTest right-clicks an entity through anything, so what is in the way is only told. A left click goes by the line of
+ * sight when nothing is in the way, as a client's does, and otherwise through anything too (#1866).
+ */
 async function click(player: Player, target: Entity, left = false): Promise<ActionInput> {
-  const blocked = inTheWay(player, entityBox(target).center, target), input = blocked === undefined ? {} : {blocked};
-  if (!left) return {...input, injected: (await rightClick(player, target)).injected};
+  const aim = entityBox(target).center;
+  if (!left) return {...sight(player, aim, target), injected: (await rightClick(player, target)).injected};
+  // The tick that the answer takes also turns the head.
+  await simulate({op: "look", to: aim});
+  const input = sight(player, aim, target);
+  if (input.blocked === undefined && (await ask({op: "attack_ray", id: target.id})).ray) return {ray: true, ...input};
   await simulate({op: "attack", id: target.id});
-  return input;
+  return {ray: false, ...input};
 }
 
 const isDead = (player: Player) => player.getComponent("minecraft:health")?.currentValue === 0;
@@ -620,14 +665,16 @@ function runChunksAround(player: Player): () => void {
 const routes = new Map<number, MoveRoute>();
 /** The search goes no farther (poc/navigation-path). */
 const routeReach = 16;
-const isMove = (action: PlayerAction | undefined): action is Extract<PlayerAction, {do: "move"}> => action?.do === "move";
+/** Where a step that teleports puts the player. */
+const destination = (action: PlayerAction | undefined): Position | undefined => action?.do === "move" ? action.to
+  : action?.do === "stand" ? [action.at[0] + 0.5, action.at[1], action.at[2] + 0.5] : undefined;
 function watchRoutes(): void {
   system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
     if (id !== "je2be:smoke_route_done") return;
     for (const {index, from, ground, full, end} of JSON.parse(message) as {index: number; from: Vector3; ground: boolean; full?: boolean; end?: Vector3}[]) {
-      const action = actions[index];
-      if (!isMove(action)) continue;
-      const [x, y, z] = action.to;
+      const to = destination(actions[index]);
+      if (!to) continue;
+      const [x, y, z] = to;
       const way = !ground ? "air" : Math.hypot(x - from.x, y - from.y, z - from.z) > routeReach ? "far"
         // A destination in the air counts as the floor under it.
         : full && end && Math.abs(y - end.y) < 1 ? "found" : "none";
@@ -636,16 +683,16 @@ function watchRoutes(): void {
   });
 }
 /**
- * Search the ways to the moves that can come next after step `index`: those up to the first step without a condition.
+ * Search the ways to the moves and pressure plates that can come next after step `index`: those up to the first step without a condition.
  * Asked before the last tick of the step, so that the answer costs the operations no tick: a work's timing can depend on it.
  */
 function askRoutes(player: Player, index: number): void {
   const asked: {index: number; to: Vector3}[] = [];
   for (let next = index + 1; next < actions.length; next++) {
-    const action = actions[next]!;
-    if (isMove(action) && action.route !== false) {
-      if (action.dimension && bare(action.dimension) !== bare(player.dimension.id)) routes.set(next, {from: rounded(player.location), way: "dimension"});
-      else asked.push({index: next, to: vector(action.to)});
+    const action = actions[next]!, to = destination(action);
+    if (to && !(action.do === "move" && action.route === false)) {
+      if (action.do === "move" && action.dimension && bare(action.dimension) !== bare(player.dimension.id)) routes.set(next, {from: rounded(player.location), way: "dimension"});
+      else asked.push({index: next, to: vector(to)});
     }
     if (!action.when) break;
   }

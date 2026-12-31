@@ -23,7 +23,7 @@ export function summarizeInputs(actions: readonly PlayerAction[], results: reado
     if (action.do === "press") {
       summary.presses++;
       if (!input.ray) { summary.missed++; add(summary.missedBy, input.blocked); }
-    } else {
+    } else if (action.do === "right_click" || action.do === "left_click") {
       summary.clicks++;
       if (input.blocked) { summary.blocked++; add(summary.blockedBy, input.blocked); }
       if (input.injected) summary.injected++;
@@ -41,7 +41,7 @@ export function inputMarkdown(worlds: readonly { file: string; actions: readonly
     return n + (types.length ? `（${types.join("、")}）` : "");
   };
   return ["", "### 光線を通らない入力", "",
-    "`press` とクリックのうち、擬似プレイヤーの目からの光線では相手に届かず、GameTest の入力やランタイムへの受け渡しで通した件数。行えた操作だけを数え、判定（通過／要確認）には使わない。括弧は、相手より先に当たったものの種類。実クライアントでの結果ではない。", "",
+    "`press` とクリックのうち、擬似プレイヤーの目からの光線では相手に届かず、GameTest の入力やランタイムへの受け渡しで通した件数。行えた操作だけを数える。判定に使うのは上の「人の条件」。括弧は、相手より先に当たったものの種類。実クライアントでの結果ではない。", "",
     "| ワールド | `press` | 光線では届かなかった `press` | クリック | 視線がさえぎられたクリック | ランタイムへ直接渡したクリック |", "| --- | ---: | --- | ---: | --- | ---: |",
     ...all.map((w) => `| ${w.file} | ${w.presses} | ${by(w.missed, w.missedBy)} | ${w.clicks} | ${by(w.blocked, w.blockedBy)} | ${w.injected} |`)];
 }

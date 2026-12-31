@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { expect, it, onTestFinished } from "vitest";
 import type { PlayerAction } from "../packages/bridge/src/probe-contract.ts";
 import { describeAction, parseActions, readActions } from "./handoff-actions.ts";
-import { markdown, passes, resolveRewrites } from "./handoff-worlds.ts";
+import { markdown, passes, resolveRewrites, verdict } from "./handoff-worlds.ts";
 
 type Measured = Parameters<typeof passes>[0];
 const run: Measured["bedrock"] = {
@@ -73,7 +73,7 @@ it("書き直しの場所と件数を出し、要対応があるのに書き直�
 
 it("手順があれば、どの操作の後にも止まらないことを条件に足す (#1520)", () => {
   const actions = parseActions(JSON.stringify({ actions: [{ do: "press", at: [1, 2, 3], label: "a|b" }, { do: "wait", ticks: 5 }] }));
-  const one = (index: number, more = {}) => ({ index, done: true, stopped: false, runTick: { ticks: 20, max: 7, over50: 0 }, started: 2, failedLines: {}, slowTicks: 0, ...more });
+  const one = (index: number, more = {}) => ({ index, input: { ray: true }, done: true, stopped: false, runTick: { ticks: 20, max: 7, over50: 0 }, started: 2, failedLines: {}, slowTicks: 0, ...more });
   const operated = (results: ReturnType<typeof one>[], actionsCompleted = true): Measured => ({ ...world({}), actions,
     bedrockActions: { ...run, player: { spawned: true, inventory: null, candidates: null, clicks: [], clicksCompleted: false, actions: results, actionsCompleted } } });
   const cells = (w: Measured) => row(w)!.split(" | ").slice(-2).join(" ");
@@ -86,8 +86,22 @@ it("手順があれば、どの操作の後にも止まらないことを条件�
   expect(cells(operated([one(0)], false))).toBe("1 / 2 件で中断 要確認 |");
   expect(passes({ ...world({}), actions })).toBe(false);
   const text = markdown({ commit: "0000000", dirty: false, createdAt: "", ticks: 600, clicks: 10, worlds: [{ ...operated([one(0, { stopped: true, failedLines: { "COMMAND_FAILED no_entity": 3 } })]), ok: false }] });
-  expect(text).toContain("| demo.mcworld | 1 | ボタン・レバー 1 2 3：a\\|b | ○ | 止まった | 7 / 20 | 0 | 0 | 2 | COMMAND_FAILED no_entity 3 |");
+  expect(text).toContain("| demo.mcworld | 1 | ボタン・レバー 1 2 3：a\\|b | ○ | 止まった | 7 / 20 | 0 | 0 | 2 | COMMAND_FAILED no_entity 3 | ○ |");
   expect(text).toContain("| demo.mcworld | 2 | 待つ 5 tick | 未実行 |");
+});
+
+it("人の条件を通らない操作に頼った場面があれば「通過」と書かない (#1866)", () => {
+  const actions = parseActions(JSON.stringify({ actions: ["門", "庭", "塔"].map((scene) => ({ do: "press", at: [1, 2, 3], scene })) }));
+  const judged = (rays: boolean[], more: Partial<Measured> = {}) => {
+    const results = rays.map((ray, index) => ({ index, input: { ray }, done: true, stopped: false, runTick: { ticks: 20, max: 7, over50: 0 }, started: 0, failedLines: {}, slowTicks: 0 }));
+    const w: Measured = { ...world({}), actions, bedrockActions: { ...run, player: { spawned: true, inventory: null, candidates: null, clicks: [], clicksCompleted: false, actions: results, actionsCompleted: true } }, ...more };
+    return [passes(w), verdict({ ...w, ok: passes(w) }), row(w)!.split(" | ").at(-1)];
+  };
+  expect(judged([true, true, true])).toEqual([true, "通過", "通過 |"]);
+  expect(judged([true, false, false])).toEqual([true, "機械では進む（人の条件は未確認 2 場面）", "機械では進む（人の条件は未確認 2 場面） |"]);
+  // The machine's own failure comes first, and a missing rewrite is still told.
+  expect(judged([true, false], {})).toEqual([false, "要確認", "要確認 |"]);
+  expect(judged([true, false, true], { warnings: { bySeverity: { action: 1 }, byCode: {} } })[2]).toBe("機械では進む（人の条件は未確認 1 場面）（書き直しなし） |");
 });
 
 it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)", () => {
@@ -156,6 +170,9 @@ it("操作の手順の誤りを、何件目かと一緒に知らせる (#1520)",
   expect(crawl.map((step) => describeAction(step as PlayerAction))).toEqual(["伏せる", "伏せる （やめて立つ）"]);
   expect(parse({ do: "crawl", on: 1 })).toThrow("on は");
   expect(parse({ do: "move", to: [0, 1, 2], land: 1 })).toThrow("land は");
+  // 場面 (#1866)
+  expect(parse({ do: "jump", scene: "謎1" })()).toEqual([{ do: "jump", scene: "謎1", ticks: 20 }]);
+  expect(parse({ do: "jump", scene: " " })).toThrow("scene は");
   // 仕掛けで移る所の印 (#1787)
   expect(parse({ do: "move", to: [0, 1, 2], route: false }, { do: "move", to: [0, 1, 2], route: true })()).toEqual([
     { do: "move", to: [0, 1, 2], route: false, ticks: 20 }, { do: "move", to: [0, 1, 2], ticks: 20 },

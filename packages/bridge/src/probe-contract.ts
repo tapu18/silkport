@@ -233,6 +233,7 @@ export interface SmokeClick {
  * `use_item` right-clicks the air with the held item, and `pack` puts items of the inventory into a bundle there (#1608).
  * A `move` also tells whether the player could have walked there (`MoveRoute`), unless `route` is false: for a place where the
  * work itself takes the player (#1787).
+ * With `scene`, the step and those after it belong to that riddle or stage of the work, for the counts of `handoff.md` (#1866).
  * `crawl` lies down, and stands up again with `on: false`: a simulated player does not lie down by itself under a low ceiling (#1609).
  */
 export type BlockFace = "up" | "down" | "north" | "south" | "west" | "east";
@@ -249,7 +250,7 @@ export type WorkState =
   | { at: [x: number, y: number, z: number]; block: string };
 
 /** With `when`, the step is passed over, without a tick, unless all of it is so at that moment: for a work that draws its answers at random (#1717). */
-export type PlayerAction = { label?: string; ticks: number; when?: WorkState[] } & (
+export type PlayerAction = { label?: string; scene?: string; ticks: number; when?: WorkState[] } & (
   | { do: "move"; to: [x: number, y: number, z: number]; dimension?: "overworld" | "nether" | "the_end"; land?: boolean; route?: false }
   | { do: "press" } & BlockSpot
   | { do: "break"; at: [x: number, y: number, z: number] }
@@ -297,17 +298,23 @@ export interface MoveRoute {
 }
 
 /**
- * How a `press` or a click got to its target, which GameTest's own inputs reach through anything (#1837). It is what a
+ * How an operation got to its target, which GameTest's own inputs reach through anything (#1837, #1866). It is what a
  * simulated player's line of sight does, not what a real client can do.
  */
 export interface ActionInput {
-  /** Of a `press`: the ray from the head (`SimulatedPlayer.interact`) pressed it. Otherwise `interactWithBlock` did. */
+  /**
+   * Of a `press` and a `left_click`: the ray from the head (`SimulatedPlayer.interact`, `attack`) reached it. Otherwise
+   * `interactWithBlock` or `attackEntity` did.
+   */
   ray?: boolean;
   /**
    * The Bedrock type of the entity or block that the line of sight to the target meets first. A `press` can miss without
-   * one: the ray ends after 6 blocks.
+   * one: the ray ends after 6 blocks, and that of a `left_click` after 3. Of a `use`, the block's own type when the player is not on the side of the face.
+   * "unknown" when it could not be looked for.
    */
   blocked?: string;
+  /** The target was farther from the head than the ray of `SimulatedPlayer.interact` goes, 6 blocks, or for a `hit` than that of `attack`, 3 blocks. */
+  far?: true;
   /** Of a `right_click`: GameTest's click changed no advancement, so the click was handed to the runtime. */
   injected?: boolean;
 }
@@ -330,9 +337,9 @@ export interface ActionResult {
   failedLines: Record<string, number>;
   /** The player's position afterwards. */
   position?: [x: number, y: number, z: number];
-  /** Of a `move`. */
+  /** Of a `move` and a `stand`, which teleport. */
   route?: MoveRoute;
-  /** Of a `press`, a `right_click` and a `left_click` that was done. */
+  /** Of an operation on a block or an entity, and a `look` at an entity, that was done. */
   input?: ActionInput;
 }
 

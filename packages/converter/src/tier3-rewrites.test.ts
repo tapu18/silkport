@@ -17,7 +17,7 @@ import { stageTier3Rewrites } from "./tier3-rewrites.ts";
 
 const installed = vi.hoisted(() => ({ grammars: [] as unknown[] }));
 vi.mock("./java-grammars.ts", async (original) => ({ ...await original<typeof import("./java-grammars.ts")>(), loadJavaGrammars: () => installed.grammars }));
-vi.mock("./vanilla-recipes.ts", () => ({ loadVanillaRecipes: () => ({ recipes: new Map(), itemTags: new Map() }) }));
+vi.mock("./vanilla-recipes.ts", () => ({ loadVanillaRecipes: () => ({ recipes: new Map(), itemTags: new Map(), files: ["advancement/story/root.json"] }) }));
 vi.mock("./entity-type-tags.ts", async (original) => ({ ...await original<typeof import("./entity-type-tags.ts")>(), collectEntityTypeTags: () => undefined }));
 
 const word = (next: Partial<CommandTreeNode>): CommandTreeNode => ({ type: "argument", parser: "minecraft:objective", ...next });
@@ -358,6 +358,18 @@ it("runs a chain that reaches an added Bedrock function after the tick's command
   const warnings = collectWarnings({ ...report, rewrites: [result!] });
   expect(warnings.filter(w => w.severity === "action")).toEqual([]);
   expect(warnings.map(w => w.code)).toContain("TIER3_BEDROCK_IMPLEMENTATION");
+});
+
+it("reports calls of functions in no pack, but not of those an adopted Bedrock implementation adds (#1868)", () => {
+  makeWorld({ pack: { [functionPath("main")]: unsupported } });
+  const main = functions("pack", { main: [unsupported, "function demo:added\nfunction demo:nowhere"] });
+  const added = bedrock(undefined, {}, script.replace("demo:main", "demo:added"), ["demo:added"]);
+  const { source, rewrites: [result], bedrock: compiled } = stage(inBedrock(composite(main, added)));
+  expect(result).toMatchObject({ status: "adopted" });
+  const missing = (bedrockRewrites: typeof compiled) => analyzeWorldConversion(source, { ...options, bedrockRewrites }).datapacks.diagnostics
+    .filter(({ reason }) => reason === "called function missing").map(({ error }) => error);
+  expect(missing(compiled)).toEqual(["demo:nowhere"]);
+  expect(missing([])).toEqual(["demo:added", "demo:nowhere"]);
 });
 
 it.each([

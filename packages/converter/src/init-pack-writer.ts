@@ -11,6 +11,7 @@ import { interactionDefinition } from "./interaction-pack.ts";
 import { writeMannequinPack } from "./mannequin-pack.ts";
 import type { ResourcePackModels } from "./resource-pack.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
+import { blockedRecipeFiles, type RecipeGroup } from "./blocked-recipes.ts";
 import { recipeLockItem, type ConvertedRecipes } from "./recipes.ts";
 import type { SavedLoot } from "./saved-loot.ts";
 import { frameStructures } from "./frame-structures.ts";
@@ -62,6 +63,8 @@ export interface WriteInitPackOptions {
   containerLocks?: ContainerLockTable;
   loads?: Pick<InitPackData, "loadBlocks" | "structureTemplates" | "templateContents">;
   recipes?: ConvertedRecipes;
+  /** Vanilla recipes that a pack filter blocks (#1719). */
+  blockedRecipes?: readonly RecipeGroup[];
   /** Tier3 の BE 側の実装（#1152） */
   rewrites?: readonly BedrockRewrite[];
   maxBlockModifications?: number;
@@ -102,7 +105,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, dispensers = [], savedPotions = false, windBurstRules, signRules, loot, resources,
+    signClicks = [], signTexts = [], savedForceload = [], bossbars = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, itemListArrays, bundlesListOne, lowInteractionEyes, singleBoatType, locksByName, oldEyeHeights, potionRules, dispensers = [], savedPotions = false, windBurstRules, signRules, loot, resources,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
@@ -140,7 +143,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   mkdirSync(join(dir, "scripts"), { recursive: true });
   mkdirSync(join(dir, "entities"), {recursive: true});
   const mannequin = writeMannequinPack(worldDir, dir);
-  const uuid = stableUuid("pack:", script, ":", datapackData, ":", storageData, `:${mannequin.uuid}`, dependency ? `:${dependency.uuid}` : "", templateIds, recipes?.files.length ? JSON.stringify(recipes.files) : "", loot?.files.length ? JSON.stringify(loot.files) : "", rewrites.length ? JSON.stringify(rewrites) : "", functions.size ? JSON.stringify([...functions]) : "");
+  const uuid = stableUuid("pack:", script, ":", datapackData, ":", storageData, `:${mannequin.uuid}`, dependency ? `:${dependency.uuid}` : "", templateIds, recipes?.files.length ? JSON.stringify(recipes.files) : "", blockedRecipes.length ? `blocked:${[...blockedRecipes].sort()}` : "", loot?.files.length ? JSON.stringify(loot.files) : "", rewrites.length ? JSON.stringify(rewrites) : "", functions.size ? JSON.stringify([...functions]) : "");
   cpSync(new URL("../../runtime-host/pack/entities/marker.json", import.meta.url), join(dir, "entities", "marker.json"));
   cpSync(new URL("../../runtime-host/pack/entities/armor_stand.json", import.meta.url), join(dir, "entities", "armor_stand.json"));
   writeFileSync(join(dir, "entities", "interaction.json"), JSON.stringify(interactionDefinition({placed: [...entities, ...templateEntities].map(e => e.interactionNbt), commands: [chains, datapacks]})));
@@ -187,9 +190,10 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
       2,
     ),
   );
-  if (recipes?.files.length) {
+  const recipeFiles = [...(recipes?.files ?? []).map(([, definition]) => definition), ...blockedRecipeFiles(blockedRecipes)];
+  if (recipeFiles.length) {
     mkdirSync(join(dir, "recipes"));
-    for (const [index, [, definition]] of recipes.files.entries()) writeFileSync(join(dir, "recipes", `${index}.json`), JSON.stringify(definition));
+    for (const [index, definition] of recipeFiles.entries()) writeFileSync(join(dir, "recipes", `${index}.json`), JSON.stringify(definition));
     mkdirSync(join(dir, "items"));
     // Without any component, BE ignores the category and lists the item in the creative inventory (#1601). The icon is a built-in texture.
     writeFileSync(join(dir, "items", "recipe_lock.json"), JSON.stringify({format_version: "1.21.0", "minecraft:item": {

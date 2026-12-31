@@ -4,6 +4,7 @@
     "Probe"
   ],
   "setup": [
+    "gamerule spawn_mobs false",
     "scoreboard objectives add r dummy",
     "setblock 8 -60 8 stone",
     "setblock 8 -60 12 stone",
