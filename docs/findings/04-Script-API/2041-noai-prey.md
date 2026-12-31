@@ -4,7 +4,7 @@
 
 根拠：
 
-- **直した後**：[`no-ai-held.servers.test.ts`](../../../packages/runtime-host/src/no-ai-held.servers.test.ts)（製品のランタイムで 34 種類、保存個体と召喚。最終形で 1 回通過、残り 2 回は実行待ち）
+- **直した後**：[`no-ai-held.servers.test.ts`](../../../packages/runtime-host/src/no-ai-held.servers.test.ts)（製品のランタイムで 34 種類、保存個体と召喚。3 回続けて通過）
 - **直す前と、手段の比較**：一時プローブ（各 1 回、600 tick。コミットしていない）。種類ごとに石で仕切った部屋に、相手を 1.5 か 2.5 ブロック離して置き、相手の位置と体力を毎 tick 戻した
 
 ## 速さを 0 にしただけの個体
