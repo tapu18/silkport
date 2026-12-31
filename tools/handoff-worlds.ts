@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { paths, repoRoot } from "../packages/bridge/src/paths.ts";
 import { DirLock } from "../packages/bridge/src/resources.ts";
@@ -245,6 +245,8 @@ async function main(): Promise<number> {
     writeFileSync(join(out, "handoff.md"), markdown(result));
     console.log(`一覧: ${join(out, "handoff.md")}`);
     console.log(`内容: ${readdirSync(out).sort().join(", ")}`);
+    const status = statusLines(basename(out), result);
+    if (status.length) console.log(["", "#48 の表の、自分の作品の行の「一式」に貼る 1 行（docs/output-validation.md「渡すときの手順」）:", ...status].join("\n"));
     return worlds.every((w) => w.ok) ? 0 : 1;
   } finally {
     rmSync(temp, { recursive: true, force: true });
@@ -275,6 +277,15 @@ function rewriteSummary(w: Pick<WorldSummary, "rewrites" | "rewritesDir">): stri
 const lacksRewrites = (w: Pick<WorldSummary, "name" | "warnings" | "rewrites">) =>
   !ownWorlds.includes(w.name) && (w.warnings.bySeverity.action ?? 0) > 0 && !w.rewrites.length;
 
+/** 判定の文と、横に並べる注記。`handoff.md` の表と #48 に貼る 1 行で同じものを使う。 */
+const judgment = (w: WorldSummary) => `${verdict(w)}${lacksRewrites(w) ? "（書き直しなし）" : ""}${invisibleNote(w.invisible)}`;
+
+/** #48 の「作品ごとの状況」の表に貼る、作品ごとの 1 行（#1911）。自作のワールドは表にないので出さない。 */
+export function statusLines(set: string, result: { commit: string; dirty: boolean; worlds: WorldSummary[] }): string[] {
+  return result.worlds.filter((w) => !ownWorlds.includes(w.name)).map((w) =>
+    `${w.name}: \`${set}\`（コミット \`${result.commit}\`${result.dirty ? "、未コミットの変更あり" : ""}）。判定：${judgment(w)}`);
+}
+
 const percent = (n: number, total: number) => total ? `${Math.round(n / total * 1000) / 10}%` : "—";
 function started(b: Run): string {
   return b.stats ? `${b.stats.started.tick} / ${b.stats.functions}（${percent(b.stats.started.tick, b.stats.functions)}）` : "—";
@@ -303,7 +314,7 @@ export function markdown(result: { commit: string; dirty: boolean; createdAt: st
     "| --- | ---: | ---: | ---: | ---: | --- | --- | --- |",
   ];
   for (const w of result.worlds) {
-    rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${rewriteSummary(w)} | ${actionSummary(w)} | ${verdict(w)}${lacksRewrites(w) ? "（書き直しなし）" : ""}${invisibleNote(w.invisible)} |`);
+    rows.push(`| ${w.file} | ${(w.bytes / 1024 / 1024).toFixed(1)} MB | ${w.warnings.bySeverity.action ?? 0} | ${w.warnings.bySeverity.caution ?? 0} | ${w.warnings.byCode[UNCLASSIFIED] ?? 0} | ${rewriteSummary(w)} | ${actionSummary(w)} | ${judgment(w)} |`);
   }
   rows.push(...invisibleMarkdown(result.worlds));
   rows.push("", "## BDS の観測", "",
