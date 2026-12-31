@@ -1,0 +1,22 @@
+{
+  "java": "1.21.4",
+  "state": {
+    "scores": {
+      "t": {
+        "#default.strength": 0,
+        "#b": 1,
+        "#chain.speed": 1,
+        "#linger.regeneration": 1,
+        "#d.left": 0,
+        "#d": 1,
+        "#c": 1,
+        "#clouds": 1,
+        "#splash.strength": 1,
+        "#a.left": 0,
+        "#a": 1,
+        "#b.left": 0,
+        "#c.left": 0
+      }
+    }
+  }
+}

@@ -228,9 +228,9 @@ describe("command rewrite against the real grammar and mappings", () => {
       // 構文は検査するが、ドラゴンなどを実際に生成して他のテストへ干渉させない。
       const command = `execute if entity @e[tag=je2be_missing_summon_probe] run summon ${type} 20 -60 20`;
       const result = await bds.exec(command);
-      // BE の構文では書けるが、幼体が混ざる種類（#1029）とラマが付く行商人（#1305）はランタイムに回す。
-      const byRuntime = output.status === "unsupported" && output.issues.some(({ message }) => /幼体|ラマ/.test(message));
-      expect(byRuntime, id).toBe(summonedBabyChance.has(id) || id === "minecraft:wandering_trader");
+      // BE の構文では書けるが、幼体が混ざる種類（#1029）とラマが付く行商人（#1305）、軌道と効果を Java に合わせるスプラッシュポーション（#1213）はランタイムに回す。
+      const byRuntime = output.status === "unsupported" && output.issues.some(({ message }) => /幼体|ラマ|^minecraft:splash_potion の召喚はランタイム/.test(message));
+      expect(byRuntime, id).toBe(summonedBabyChance.has(id) || ["minecraft:wandering_trader", "minecraft:splash_potion"].includes(id));
       if ("command" in output || byRuntime) expect(result, command).toMatchObject({ ok: true });
       else {
         expect(output.status, id).toBe("unsupported");

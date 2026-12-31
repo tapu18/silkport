@@ -28,6 +28,7 @@ import {
   nbt,
   normalizeCommandIR,
   prepareClickText,
+  storedClickProblems,
   rewriteCommand,
   rewriteRegion,
   selectCommandGrammar,
@@ -527,7 +528,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       if (ir && movesHeldMob(ir)) heldMoves.add(source);
       const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
       if (normalized?.ok) {
-        for (const message of prepareClickText(normalized.ir, ctx)) entry.issues.push({severity: "warning", message});
+        for (const message of [...prepareClickText(normalized.ir, ctx), ...storedClickProblems(normalized.ir)]) entry.issues.push({severity: "warning", message});
         for (const message of assessEntityNbt({status: "parsed", ir: normalized.ir}).warnings) entry.issues.push({severity: "warning", message});
       }
     }

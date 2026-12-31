@@ -9,13 +9,19 @@
 | 扱い | 種類 |
 | --- | --- |
 | 専用の代替エンティティで召喚・再配置する | `block_display`、`interaction`、`item_display`、`mannequin`、`marker`、`text_display` |
-| BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない | `area_effect_cloud`、`falling_block`、`fireball`、`glow_item_frame`、`item`、`item_frame`、`painting`、`shulker_bullet`、`trident` |
+| BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない | `area_effect_cloud`、`breeze_wind_charge`、`dragon_fireball`、`ender_pearl`、`eye_of_ender`、`falling_block`、`fireball`、`glow_item_frame`、`item`、`item_frame`、`lingering_potion`、`llama_spit`、`painting`、`shulker_bullet`、`small_fireball`、`trident`、`wither_skull` |
 | 同じ木の BE のボートになる。セレクタの `type=` は木の種類まで見分ける。プレイヤーやディスペンサーが置いたボートはオークとして扱う（警告 `CHAIN_BOAT_SELECTOR`・`DP_BOAT_SELECTOR`） | `acacia_boat`、`acacia_chest_boat`、`bamboo_chest_raft`、`bamboo_raft`、`birch_boat`、`birch_chest_boat`、`cherry_boat`、`cherry_chest_boat`、`dark_oak_boat`、`dark_oak_chest_boat`、`jungle_boat`、`jungle_chest_boat`、`mangrove_boat`、`mangrove_chest_boat`、`oak_boat`、`oak_chest_boat`、`pale_oak_boat`、`pale_oak_chest_boat`、`poplar_boat`、`poplar_chest_boat`、`spruce_boat`、`spruce_chest_boat` |
-| BE に種類はあるが、`summon` で召喚できない | `breeze_wind_charge`、`dragon_fireball`、`ender_pearl`、`eye_of_ender`、`fishing_bobber`、`lingering_potion`、`llama_spit`、`ominous_item_spawner`、`player`、`small_fireball`、`wither_skull` |
+| BE に種類はあるが、`summon` で召喚できない | `fishing_bobber`、`ominous_item_spawner`、`player` |
 | BE に対応する種類がない（セレクタの `type=` にも使えない） | `furnace_minecart`、`giant`、`illusioner`、`spawner_minecart`、`spectral_arrow` |
 | 召喚できる | 上記以外 |
 
 <!-- /generated -->
+
+召喚できない種類の `summon` は失敗し、変換レポートに理由が出る（[実測](../findings/05-コマンドの意味の違い/1213-summon-projectiles.md)）。
+
+- `fishing_bobber`・`player` は Java の `summon` も拒むので、結果は同じになる。
+- `ominous_item_spawner` は、BE では出しても次の tick に消え、`item` を落とさない。
+- `illusioner` は BE にない mob で、近い動きをする代わりもないため、置き換えない。
 
 保存済みの額縁と絵画は、地形変換器がブロックなどに変える（[額縁と絵画](../findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/637-額縁と絵画.md)）。
 
@@ -28,7 +34,7 @@
 
 ## ランタイムが別の方法で召喚する種類
 
-`summon` のときだけの扱い。根拠は実測（[落下アイテムなど](../findings/05-コマンドの意味の違い/964-summon-types.md)、[落下ブロックと火の玉](../findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[額縁](../findings/04-Script-API/1222-summoned-frames.md)）。
+`summon` のときだけの扱い。根拠は実測（[落下アイテムなど](../findings/05-コマンドの意味の違い/964-summon-types.md)、[落下ブロックと火の玉](../findings/05-コマンドの意味の違い/1212-falling-block-fireball.md)、[投射物とポーション](../findings/05-コマンドの意味の違い/1213-summon-projectiles.md)、[額縁](../findings/04-Script-API/1222-summoned-frames.md)）。
 
 | 種類 | 反映するもの | 再現しないもの・差 |
 | --- | --- | --- |
@@ -37,7 +43,9 @@
 | `area_effect_cloud` | `Duration`・`WaitTime`・`Age`・`Radius`・`custom_effects` など。1.20.4 以前の `effects`（1.20.1 以前は `Effects`）も読む | 雲の見た目の大きさと色は変わらない。`potion_contents.potion` の効果は付かない |
 | `trident`・`shulker_bullet` | `Motion`・`NoGravity` | 三叉槍の `item` と、シュルカーの弾の `Target` は反映しない |
 | `falling_block` | `BlockState`・`Motion`・`NoGravity`・`HurtEntities`・`FallHurtAmount`・`FallHurtMax` | `DropItem`・`CancelDrop`・`TileEntityData` は反映しない。金床は着地で欠けない。マクロ行は、`BlockState` が固定なら座標やほかのキーを値で埋めても使える（[実測](../findings/33-マクロを使う仕掛けのランタイム照合-374/1584-macro-falling-block.md)）。`BlockState` を値で埋める行（NBT 全体やキー名を埋める行を含む）は砂以外のブロックで失敗し、`DP_MACRO_ARGUMENT_TYPE` で警告する。BE に対応するブロックがない行は失敗する |
-| `fireball` | 位置・タグ・`Motion` | 動く火の玉は加速しない（警告あり）。BE の定義を召喚できる写しに置き換える |
+| `fireball`・`small_fireball`・`dragon_fireball`・`wither_skull`・`breeze_wind_charge` | 位置・タグ・`Motion` | 飛ぶ間に加速しない（警告あり）。`breeze_wind_charge` 以外は、BE の定義を召喚できる写しに置き換える。`wither_skull` の `dangerous` は反映しない（警告あり）。爆発のダメージは BE の値になる |
+| `ender_pearl`・`eye_of_ender`・`llama_spit` | 位置・タグ・`Motion`。`ender_pearl`・`llama_spit` は `NoGravity` も。軌道と、エンダーアイが 81 tick 目に消えることは Java と同じ | `Item` の見た目は反映しない（警告あり）。ラマの唾は、Java では個体を素通りするが、BE では当たって消える。水の中の動きは BE に任せる |
+| `lingering_potion`・`splash_potion` | 位置・タグ・`Motion`・`NoGravity`・`Item` の `custom_effects`。軌道は Java と同じ。1.21.4 以前の `potion` は、`Item` に応じてどちらかとして召喚する | `potion_contents.potion` の効果は付かない（警告あり）。見た目は水のポーションになる。旧版の `type=potion` のセレクタは使えない |
 | `item_frame`・`glow_item_frame` | `Facing`・`Item`・`ItemRotation`・タグ。`type=`・`nbt={Item:{…}}` での選択、`if items entity … contents`、`data` での `Item` の読み取りと[書き換え](#額縁の中身) | [`Fixed`](#固定の額縁) は反映する。`Invulnerable`・`Invisible`・`ItemDropChance` は反映しない（警告あり。`Invulnerable` は `Fixed` と一緒なら足りるので出さない）。プレイヤーが置いた額縁は選べない（`tag=` のない `type=` のセレクタに警告 `CHAIN_FRAME_SELECTOR`・`DP_FRAME_SELECTOR`） |
 
 ### 召喚するアイテムの旧形式の `tag`
@@ -107,7 +115,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 | `Fire` | ○ | ○ | ○ | × |  |
 | `OnGround` | ○ | × | × | ○ | 物理的に接地しているかを返す。`marker`・`interaction`・表示エンティティは Java と同じく接地を見ず、保存・召喚の値のまま、`tp` の後だけ `1b` になる |
 | `Invisible` | ○ | ○ | ○ | × | 防具立てだけ |
-| `NoGravity` | ○ | ○ | ○ | ○ | 防具立て・落下アイテム・落下ブロック・三叉槍・シュルカーの弾だけ |
+| `NoGravity` | ○ | ○ | ○ | ○ | 防具立てと、落下アイテム・落下ブロック・三叉槍・シュルカーの弾・召喚したエンダーパール・ポーション・ラマの唾だけ |
 | `data` | ○ | ○ | ○ | ○ | プレイヤー以外の全種類（プレイヤーは Java と同じく書けない）。保存個体・召喚・マクロ引数で使え、空のときはキーが消える。1.21.4 以前のワールド・パックでは、Java と同じく `marker` だけが持ち、空でも読める。ほかの種類への書き込みは成功するが残らない。`nbt=` は空の `data` を、Java 26.3 と同じくないものとして比べる |
 | `interaction` | ○ | ○ | ○ | ○ | `interaction` だけ |
 | `attack` | ○ | ○ | ○ | ○ | `interaction` だけ |

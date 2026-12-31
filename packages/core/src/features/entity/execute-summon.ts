@@ -6,9 +6,9 @@ import type { ExecutionContext, ExecutionHost, SummonResult } from "../../runtim
 import { isDisplayType } from "./display-schema.ts";
 import { displayWarnings } from "./display.ts";
 import { interactionLimitations } from "./interaction.ts";
-import { UNSUMMONABLE } from "./rewrite.ts";
 import { isSpecialSummon, prepareBoat, prepareSpecialSummon } from "./special-summon.ts";
 import { bedrockBodyType } from "./boat.ts";
+import { canSummon, noBedrockSummon } from "./summon.ts";
 
 /** A macro value cannot fill this argument: templates reject its parser. */
 function summonedType(step: ExecuteStep): string | undefined {
@@ -24,8 +24,7 @@ export function executeSummonRejection(step: ExecuteStep): string | undefined {
     const prepared = prepareSpecialSummon(undefined, type, nbt.compound({}));
     return "error" in prepared ? `unsupported execute step: execute summon ${type} (${prepared.error})` : undefined;
   }
-  const reason = !bedrockBodyType(type) ? "BE に対応のない召喚エンティティ" : UNSUMMONABLE.has(type) ? "BE で召喚できない種類" : undefined;
-  return reason && `unsupported execute step: execute summon ${type} (${reason})`;
+  return canSummon(type) ? undefined : `unsupported execute step: execute summon ${type}: ${noBedrockSummon(type)}`;
 }
 
 /** What the substitutes that a line's `execute summon` steps create do not reproduce, through `return run`. */

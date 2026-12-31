@@ -151,7 +151,7 @@ function entityTypeTable(registries: Registries): string {
   const ids = (pick: (id: string) => boolean) => list(types.filter(pick));
   return table(["扱い", "種類"], [
     ["専用の代替エンティティで召喚・再配置する", ids(id => replaced.has(id))],
-    ["BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない", ids(isSpecialSummon)],
+    ["BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない", ids(id => isSpecialSummon(id) && id !== "minecraft:splash_potion")],
     ["同じ木の BE のボートになる。セレクタの `type=` は木の種類まで見分ける。プレイヤーやディスペンサーが置いたボートはオークとして扱う（警告 `CHAIN_BOAT_SELECTOR`・`DP_BOAT_SELECTOR`）", ids(id => !!boatOf(id))],
     ["BE に種類はあるが、`summon` で召喚できない", ids(id => !replaced.has(id) && !isSpecialSummon(id) && UNSUMMONABLE.has(id) && !!bedrockEntityType(id))],
     ["BE に対応する種類がない（セレクタの `type=` にも使えない）", ids(id => !replaced.has(id) && !boatOf(id) && !bedrockEntityType(id))],
@@ -164,7 +164,7 @@ const nbtKeys: Record<string, [value: string, note?: string]> = {
   Pos: ["[0d,0d,0d]"], Rotation: ["[0f,0f]"], Motion: ["[0d,0d,0d]", "絶対値が 10 を超える成分は 0 にする"], UUID: ["[I;0,0,0,0]", "変換前の個体は Java の UUID。それ以外は最初に読んだときにランタイムが割り当てる"],
   Dimension: ['"minecraft:overworld"', "プレイヤーだけ（Java と同じ）"],
   CustomName: ['"a"', "書けるのは固定の文字だけ。翻訳・スコア・セレクタを含む名前は書けない"], Tags: ['["a"]', "読み返す順序は Java でも一定しない"],
-  Fire: ["20s"], OnGround: ["1b", "物理的に接地しているかを返す。`marker`・`interaction`・表示エンティティは Java と同じく接地を見ず、保存・召喚の値のまま、`tp` の後だけ `1b` になる"], Invisible: ["1b", "防具立てだけ"], NoGravity: ["1b", "防具立て・落下アイテム・落下ブロック・三叉槍・シュルカーの弾だけ"],
+  Fire: ["20s"], OnGround: ["1b", "物理的に接地しているかを返す。`marker`・`interaction`・表示エンティティは Java と同じく接地を見ず、保存・召喚の値のまま、`tp` の後だけ `1b` になる"], Invisible: ["1b", "防具立てだけ"], NoGravity: ["1b", "防具立てと、落下アイテム・落下ブロック・三叉槍・シュルカーの弾・召喚したエンダーパール・ポーション・ラマの唾だけ"],
   data: ["{}", "プレイヤー以外の全種類（プレイヤーは Java と同じく書けない）。保存個体・召喚・マクロ引数で使え、空のときはキーが消える。1.21.4 以前のワールド・パックでは、Java と同じく `marker` だけが持ち、空でも読める。ほかの種類への書き込みは成功するが残らない。`nbt=` は空の `data` を、Java 26.3 と同じくないものとして比べる"], interaction: ["{}", "`interaction` だけ"], attack: ["{}", "`interaction` だけ"], width: ["1f", "`interaction` だけ。変換時にわかる大きさに限る"],
   height: ["1f", "`interaction` だけ。変換時にわかる大きさに限る"], response: ["1b", "`interaction` だけ。反応音は未確認"],
   equipment: ["{}", "装備枠を Script API で扱える種類（プレイヤー）と、防具立て・ゾンビ・スケルトン・ピグリン・村人・銅ゴーレムだけ。後者は1つのスロットを `{id:…}` で絞ってから `id`・`count` を読む形と、成分のない値の書き込みだけで、ほかの形は種類がわかれば変換時に要対応、わからなければ警告になる。読めるコンポーネントは `damage`・`enchantment_glint_override`・`item_name`・`custom_data`・`custom_model_data` で、書けるのは `damage`・`custom_data`・`custom_model_data` だけ。ほかのコンポーネントを指すパスや条件は、`Inventory`・`SelectedItem`・`Item` でも変換時に要対応になる。`mannequin` は `data merge entity` で主手のみ変更できる"], HandItems: ["[{},{}]", "旧版（1.21.4 以前）の名前。旧版のワールド・パックでは読める"],
