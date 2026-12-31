@@ -1,0 +1,54 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "r": {
+        "returned": 2,
+        "s_voice": 2,
+        "c_master": 2,
+        "music": 2,
+        "c_ambient": 2,
+        "c_music": 2,
+        "s_ambient": 2,
+        "c_ui": 2,
+        "s_music": 2,
+        "c_record": 2,
+        "s_ui": 2,
+        "one": 1,
+        "c_neutral": 2,
+        "master_sound": 2,
+        "c_voice": 2,
+        "s_hostile": 2,
+        "any_sound": 2,
+        "c_weather": 2,
+        "s_weather": 2,
+        "near": 2,
+        "s_record": 2,
+        "limited": 1,
+        "unmapped": 2,
+        "self": 1,
+        "c_hostile": 2,
+        "s_block": 2,
+        "nobody": 0,
+        "c_block": 2,
+        "c_player": 2,
+        "record_sound": 1,
+        "s_master": 2,
+        "s_neutral": 2,
+        "s_player": 2,
+        "all": 2
+      },
+      "ok": {
+        "nobody_sound": 0,
+        "done": 1,
+        "nobody_unmapped": 0,
+        "master": 1,
+        "unmapped": 1,
+        "nobody_category": 0,
+        "absent": 0,
+        "nobody": 0,
+        "all": 1
+      }
+    }
+  }
+}
