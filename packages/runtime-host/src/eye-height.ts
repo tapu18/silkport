@@ -2,6 +2,7 @@ import { bedrockBodyType, isWoodenBoat, javaEntityType, mannequinPoseProperty, t
 import type { Entity } from "@minecraft/server";
 import { interactionEyeHeight } from "./interaction.ts";
 import { isBaby } from "./mob-age.ts";
+import { versionRules } from "./version-rules.ts";
 
 // How far above its feet Java has the eyes of an entity (#801). Bedrock's head locations differ for most types.
 
@@ -45,11 +46,9 @@ const heights12111: Heights = {
   skeleton_horse: [1.52, 0.76], squid: [0.4, 0.2], villager: [1.62, 0.81], zombie: [1.74, 0.93], zombie_horse: [1.52, 0.76],
   zombie_villager: [1.74, 0.93], zombified_piglin: [1.79, 0.97],
 };
-let current = heights;
-/** Selects the heights of the Java version that the converted world comes from. */
-export function setOldEyeHeights(version: OldEyeHeights | undefined): void {
-  current = !version ? heights : {...heights, ...heights261, ...(version === "1.21.11" && heights12111)};
-}
+const oldHeights: Record<OldEyeHeights, Heights> = {"26.1": {...heights, ...heights261}, "1.21.11": {...heights, ...heights261, ...heights12111}};
+/** The heights of the Java version that the converted world comes from. */
+const worldHeights = (): Heights => versionRules.oldEyeHeights ? oldHeights[versionRules.oldEyeHeights] : heights;
 
 const headHeight = (entity: Entity): number => entity.getHeadLocation().y - entity.location.y;
 const variant = (entity: Entity): number | undefined => entity.getComponent("minecraft:variant")?.value;
@@ -87,7 +86,7 @@ export function javaEyeHeight(entity: Entity, type: string = javaEntityType(enti
   // Boats of every wood have the same height (#879).
   const name = isWoodenBoat(type) ? bedrockBodyType(type)! : type.replace("minecraft:", ""), size = sized[name];
   if (size) return Math.fround(size(entity));
-  const known = current[name];
+  const known = worldHeights()[name];
   if (!known) return otherEyeHeight(entity);
   const [adult, baby] = known;
   return Math.fround(baby !== undefined && isBaby(entity) ? baby : adult);
