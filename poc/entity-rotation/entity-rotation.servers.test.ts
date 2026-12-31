@@ -26,7 +26,7 @@ const ways = {
   tp: (e, y, x) => e.runCommand("tp @s ~ ~ ~ " + text(y) + " " + text(x)),
   rotated: (e, y, x) => e.runCommand("execute rotated " + text(y) + " " + text(x) + " run tp @s ~ ~ ~ ~ ~"),
 };
-const types = ["je2be:marker", "je2be:item_display", "je2be:interaction", "minecraft:armor_stand", "minecraft:cow", "minecraft:minecart"];
+const types = ["je2be:marker", "je2be:item_display", "je2be:text_display", "je2be:block_display", "je2be:interaction", "minecraft:armor_stand", "minecraft:cow", "minecraft:minecart"];
 system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   if (id !== "probe:rotation") return;
   try {
@@ -73,7 +73,7 @@ it("reads the rotation that was written, wrapped in 32-bit arithmetic", async ()
       const result = {written: jsonLines(bds.log, "ROTATION"), kept: jsonLines(bds.log, "ROTATION_KEPT")}, file = new URL("results.json", import.meta.url);
       if (process.env.JE2BE_ROTATION_RECORD === "1") writeFileSync(file, `{\n${Object.entries(result).map(([key, rows]) => `  "${key}": [\n${rows.map(row => `    ${JSON.stringify(row)}`).join(",\n")}\n  ]`).join(",\n")}\n}\n`);
       expect(result).toEqual(JSON.parse(readFileSync(file, "utf8")));
-      expect(result.written).toHaveLength(30);
+      expect(result.written).toHaveLength(40);
       for (const row of result.written) expect(row).toMatchObject({yaw: 0, pitch: 0});
     } finally { await bds.stop(); }
   } finally { rmSync(root, {recursive: true, force: true}); }

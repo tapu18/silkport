@@ -17,9 +17,9 @@ turned = float(float(angle) + 180) mod 360   （負なら 360 を足して float
 | 12.7（float で 12.699999809265137） | 12.699996948242188 |
 | 45.5、-30.25、90 など | 同じ値 |
 
-- `je2be:marker`・`je2be:item_display`・`je2be:interaction`・防具立て・牛・トロッコの 6 種類で、`setRotation`・`teleport`・`tryTeleport`・`tp @s ~ ~ ~ <ヨー> <ピッチ>`・`execute rotated … run tp @s ~ ~ ~ ~ ~` のどれで書いても、311 組の角度のヨーとピッチが、この式とビット単位で一致した
+- `je2be:marker`・表示エンティティ 3 種類・`je2be:interaction`・防具立て・牛・トロッコの 8 種類で、`setRotation`・`teleport`・`tryTeleport`・`tp @s ~ ~ ~ <ヨー> <ピッチ>`・`execute rotated … run tp @s ~ ~ ~ ~ ~` のどれで書いても、311 組の角度のヨーとピッチが、この式とビット単位で一致した
 - 311 組のうち 165 組で、ヨーが書いた float と違う値になった（範囲外から直した分を含む）
-- `setRotation` で書いた向きは、牛を除く 5 種類で 20 tick 後もヨーが変わらなかった。ピッチはトロッコだけ 0 になり、ほかの 4 種類は変わらなかった。牛は AI が自分で向きを変えることがあるので、20 tick 後の比較に入れない（#2039）
+- `setRotation` で書いた向きは、牛を除く 7 種類で 20 tick 後もヨーが変わらなかった。ピッチはトロッコだけ 0 になり、ほかの 6 種類は変わらなかった。牛は AI が自分で向きを変えることがあるので、20 tick 後の比較に入れない（#2039）
 - 根拠: [`poc/entity-rotation`](../../../poc/entity-rotation/)（`results.json`。`JE2BE_ROTATION_RECORD=1` で取り直す）
 
 ## ランタイムでの扱い
@@ -32,7 +32,7 @@ turned = float(float(angle) + 180) mod 360   （負なら 360 を足して float
 
 ## 根拠
 
-- `scenarios/datapack/rotation-float`: marker・防具立て・`item_display`・`interaction` の向きを、保存、`tp`、`rotate`、NBT の書き込み、5 tick 後、再起動の後のそれぞれで storage へ写し、Java と float の全桁で比べた。差分は、`tp` の後の表示エンティティのピッチ（#1991）だけ
+- `scenarios/datapack/rotation-float`: marker・防具立て・`item_display`・`interaction` の向きを、保存、`tp`、`rotate`、NBT の書き込み、5 tick 後、再起動の後のそれぞれで storage へ写し、Java と float の全桁で比べた。`tp` の後の表示エンティティのピッチの差は #1991 で直した（[実測](1991-display-pitch.md)）
 - `scenarios/datapack/entity-nbt-read`: 向きの既知差分なしで通った
 - `scenarios/datapack/execute-extra`: `facing entity` の向きの既知差分なしで通った（#2015）
 

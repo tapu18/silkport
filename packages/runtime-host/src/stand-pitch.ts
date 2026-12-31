@@ -9,6 +9,10 @@ import { markerType } from "./pending-markers.ts";
 
 const property = "je2be:armor_stand_pitch";
 const standType = "minecraft:armor_stand";
+/** They keep any pitch in Bedrock, but a `tp` limits it (#1991, poc/entity-rotation). */
+const keepers = [markerType, "je2be:text_display", "je2be:item_display", "je2be:block_display"];
+/** The type that a `tp` names for its targets. */
+const targetType = (command: string): string | undefined => /(?:^|\brun )(?:tp|teleport) @[a-z]\[(?:[^\]"]*,)?type=([\w:]+)/.exec(command)?.[1];
 /** `shown` is the pitch that Bedrock had in the tick `at`. Undefined for a loaded stand, which may have decayed. */
 type Stand = {readonly entity: Entity; pitch: number; shown: number | undefined; at: number};
 const dimensions = ["overworld", "nether", "the_end"];
@@ -78,12 +82,16 @@ export function watchTurns(command: string, executor: () => Entity | undefined):
   return () => {
     settleStopped?.();
     const self = turning.self ? executor() : undefined;
-    if (turning.steep) for (const marker of self ? [self] : dimensions.flatMap(id => world.getDimension(id).getEntities({type: markerType}))) if (marker.isValid && marker.typeId === markerType) steepen(marker);
+    if (turning.steep) {
+      const named = targetType(command), types = named === undefined ? keepers : keepers.filter(type => type === named);
+      const turned = turning.self ? self ? [self] : [] : types.flatMap(type => dimensions.flatMap(id => world.getDimension(id).getEntities({type})));
+      for (const entity of turned) if (entity.isValid && keepers.includes(entity.typeId)) steepen(entity);
+    }
     if (turning.self) { const stand = self && stands.get(self.id); if (stand?.entity.isValid) takeOver(stand, stand.entity.getRotation().x, false); return; }
     for (const stand of stands.values()) if (stand.entity.isValid) takeOver(stand, stand.entity.getRotation().x, false);
   };
 }
-/** A marker keeps its pitch, but a `tp` limits it (`foreignPitch`). */
+/** For one of the `keepers`: the pitch that `foreignPitch` finds for a stand. */
 function steepen(entity: Entity): void {
   const {x, y} = entity.getRotation();
   if (Math.abs(x) === 89) entity.setRotation({x: Math.sign(x) * 90, y});
