@@ -4,7 +4,7 @@ import { advancementGrants, isConsumableItem, isUsableBlock, type AdvancementEve
 import type { RuntimeSession } from "./host.ts";
 import type { StartupQueue } from "./startup-queue.ts";
 import { throwOnBudget, launchDeadline } from "./tick-budget.ts";
-import { attackerOf, carried, creditedPlayer, creditHit, damage, entity, hits, inventoryOf, item, sameStack } from "./advancement-events.ts";
+import { attackerOf, carried, creditHit, damage, entity, hits, inventoryOf, item, onDeath, sameStack, settleDeath } from "./advancement-events.ts";
 import { carriedChange, craftsOf, endCraftingTick, registerCrafting } from "./crafting.ts";
 import { completeCrafts, craftable, forgetCrafts } from "./recipe-results.ts";
 import { achievedChange, achievedDeath, achievedHit } from "./command-events.ts";
@@ -89,12 +89,12 @@ export function registerAdvancementTriggers(session: () => RuntimeSession | unde
     fatal.delete(id);
     hit?.grant();
   };
-  world.afterEvents.entityDie.subscribe(e => {
+  onDeath(e => {
     using.delete(e.deadEntity.id);
     // Another cause, such as `kill`, ended an entity that this hit had left alive.
     const hit = fatal.get(e.deadEntity.id)?.source;
     if (hit && (hit.cause !== e.damageSource.cause || hit.damagingEntity?.id !== e.damageSource.damagingEntity?.id)) releaseHit(e.deadEntity.id);
-    const player = achievedDeath(e.deadEntity.id) ? undefined : creditedPlayer(e.deadEntity, attackerOf(e.damageSource));
+    const player = achievedDeath(e.deadEntity.id) ? undefined : settleDeath(e.deadEntity, e.damageSource).credit?.player;
     // Projectiles also die, and are gone by now.
     if (player && e.deadEntity.isValid && player.id !== e.deadEntity.id) emit(player, () => ({trigger: "player_killed_entity", player: entity(player), entity: entity(e.deadEntity), ...damage(e.damageSource)}));
     releaseHit(e.deadEntity.id);
@@ -153,8 +153,8 @@ export function registerAdvancementTriggers(session: () => RuntimeSession | unde
     // An earlier hit of the same tick was not the fatal one.
     releaseHit(victim.id);
     const grants: [Player, AdvancementEvent][] = [];
+    creditHit(victim, damageSource);
     if (source?.typeId === "minecraft:player") {
-      creditHit(victim, source as Player);
       grants.push([source as Player, {trigger: "player_hurt_entity", player: entity(source), entity: entity(victim), ...damage(damageSource)}]);
     }
     if (victim.typeId === "minecraft:player") grants.push([victim as Player, {trigger: "entity_hurt_player", player: entity(victim), ...damage(damageSource)}]);
