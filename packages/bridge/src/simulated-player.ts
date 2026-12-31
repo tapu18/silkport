@@ -44,10 +44,10 @@ function simulatedPlayerManifest(pack: string): { header: { uuid: string; versio
 /**
  * A pack that puts one simulated player at `spawn` in `gameMode` when a converted world loads (#1300), like a player
  * who joins at the world spawn. If a solid block is there, the player stands on top of it. `scriptevent je2be:smoke_sim {"name","id"}` makes it right-click the entity `id`. With
- * `op` "press", "press_ray" (by the line of sight, answers with "ray"), "break" (`block`), "attack" (`id`), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
+ * `op` "press", "press_ray" (by the line of sight, answers with "ray"), "break" (`block`), "attack" (`id`), "attack_ray" (the same by the line of sight, answers with "ray"), "jump" or "stop_breaking", it answers with `je2be:smoke_sim_done {"ok","error"}` (#1520).
  * So do "look" (`to`), "walk" (`to`), "stop_walking", "crawl" (`on`), "throw" (`count`), "use_item", "use" (`block`, `face`, `at` on the block) and "hit"
  * (`type`, `near`, `reach`, `ticks`), which answers when it has hit or the ticks are over (#1732). With `toward`, it looks
- * there and waits until the target crosses the line of sight (#1607). "respawn" puts a dead player where a real one would return (#1745).
+ * there and waits until the target crosses the line of sight (#1607). Its answer tells what was in the way ("blocked") and whether the target was "far" (#1866). "respawn" puts a dead player where a real one would return (#1745).
  * `scriptevent je2be:smoke_route [{"index","to"}]` searches the ways to `to` without a step, and answers with
  * `je2be:smoke_route_done [{"index","from","ground","full","end"}]` (#1787).
  * The world needs the Beta APIs experiment.
@@ -93,6 +93,17 @@ function pressByRay(at) {
   const states = () => player.dimension.getBlock(at)?.permutation.getAllStates(), before = states();
   return player.interact() && (before?.button_pressed_bit === true || JSON.stringify(states()) !== JSON.stringify(before));
 }
+// attack() goes about 3 blocks, and does not tell what it hit. The event comes later in the tick or in the next one.
+async function attackByRay(id) {
+  let reached = false;
+  const handler = world.afterEvents.entityHitEntity.subscribe(({damagingEntity, hitEntity}) => { reached ||= damagingEntity.id === player.id && hitEntity.id === id; });
+  try {
+    if (player.attack()) for (let tick = 0; tick < 2 && !reached; tick++) await system.waitTicks(1);
+    // An attack that misses refuses the next one for 10 ticks.
+    if (!reached) await system.waitTicks(10);
+  } finally { world.afterEvents.entityHitEntity.unsubscribe(handler); }
+  return reached;
+}
 // The whole selected stack leaves the hand, so the rest waits outside it.
 function throwItems(count) {
   const container = player.getComponent("minecraft:inventory").container, slot = player.selectedSlotIndex, stack = container.getItem(slot);
@@ -109,6 +120,27 @@ function offLine({x, y, z}, toward) {
   const length = Math.hypot(...line), along = Math.max(0, line.reduce((sum, v, i) => sum + v * to[i], 0) / length);
   return Math.hypot(...to.map((v, i) => v - line[i] / length * along));
 }
+// What a hit goes through, as the probe tells for the other operations (#1866). An arrow lets a click through (#1837).
+function hitSight(target) {
+  const from = player.getHeadLocation(), low = target.location, high = target.getHeadLocation();
+  const to = {x: low.x - from.x, y: (low.y + high.y) / 2 - from.y, z: low.z - from.z}, length = Math.hypot(to.x, to.y, to.z);
+  let far = {};
+  try {
+    const entities = player.dimension.getEntitiesFromRay(from, to, {maxDistance: length + 1, ignoreBlockCollision: true, excludeTypes: ["minecraft:arrow"]})
+      .filter(({entity}) => entity.id !== player.id).sort((a, b) => a.distance - b.distance);
+    const reached = entities.find(({entity}) => entity.id === target.id)?.distance ?? length;
+    // As far as attack() goes: 3.0 reached, 3.2 did not (#1866).
+    if (reached > 3.1) far = {far: true};
+    const hit = player.dimension.getBlockFromRay(from, to, {maxDistance: length, includePassableBlocks: true, includeLiquidBlocks: false});
+    const before = entities.filter(({entity, distance}) => entity.id !== target.id && distance < reached).map(({entity, distance}) => ({type: entity.typeId, distance}));
+    if (hit) {
+      const {block, faceLocation: on} = hit, distance = Math.hypot(block.x + on.x - from.x, block.y + on.y - from.y, block.z + on.z - from.z);
+      if (distance < reached) before.push({type: block.typeId, distance});
+    }
+    const first = before.sort((a, b) => a.distance - b.distance)[0];
+    return {...(first && {blocked: first.type}), ...far};
+  } catch { return {blocked: "unknown", ...far}; }
+}
 // Look at the target before the hit: a fireball flies back where the player looks.
 async function hit({type, near, reach, ticks, toward}) {
   const away = ({x, y, z}) => { const head = player.getHeadLocation(); return Math.hypot(x - head.x, y - head.y, z - head.z); };
@@ -122,7 +154,8 @@ async function hit({type, near, reach, ticks, toward}) {
     if (toward) {
       const missed = offLine(target.location, toward);
       if (aimed && distance <= reach && missed <= 0.3) {
-        if (player.attackEntity(target)) return true;
+        const seen = hitSight(target);
+        if (player.attackEntity(target)) return seen;
         last = "the game refused the hit";
       } else last = distance > reach ? "too far: " + distance.toFixed(1) + " blocks" : "not in the line of sight: " + missed.toFixed(1) + " blocks";
       player.lookAtLocation(toward);
@@ -130,7 +163,8 @@ async function hit({type, near, reach, ticks, toward}) {
       continue;
     }
     if (aimed === target.id && distance <= reach) {
-      if (player.attackEntity(target)) return true;
+      const seen = hitSight(target);
+      if (player.attackEntity(target)) return seen;
       last = "the game refused the hit";
     } else if (distance > reach) last = "too far: " + distance.toFixed(1) + " blocks";
     player.lookAtEntity(target);
@@ -167,10 +201,11 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
     if (player?.isValid && target) player.interactWithEntity(target);
     return;
   }
-  let ok = false, error, ray;
+  let ok = false, error, ray, seen;
   try {
     if (request.op === "press_ray") { ok = true; ray = false; ray = pressByRay(request.block); }
     else if (request.op === "press") { player.lookAtBlock(request.block); ok = player.interactWithBlock(request.block); }
+    else if (request.op === "attack_ray") { ok = true; ray = false; ray = await attackByRay(request.id); }
     else if (request.op === "attack") ok = player.attackEntity(world.getEntity(request.id));
     else if (request.op === "break") { player.lookAtBlock(request.block); ok = player.breakBlock(request.block); }
     else if (request.op === "stop_breaking") { player.stopBreakingBlock(); ok = true; }
@@ -182,11 +217,11 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
     else if (request.op === "throw") ok = throwItems(request.count);
     else if (request.op === "use_item") ok = player.useItemInSlot(player.selectedSlotIndex);
     else if (request.op === "use") ok = player.useItemInSlotOnBlock(player.selectedSlotIndex, request.block, request.face, request.at);
-    else if (request.op === "hit") ok = await hit(request);
+    else if (request.op === "hit") { seen = await hit(request); ok = true; }
     else if (request.op === "respawn") ok = await respawn();
     else error = "unknown op " + request.op;
   } catch (e) { error = String(e).replace(/^Error: /, ""); }
-  system.sendScriptEvent("je2be:smoke_sim_done", JSON.stringify({ok, error, ray}));
+  system.sendScriptEvent("je2be:smoke_sim_done", JSON.stringify({ok, error, ray, ...seen}));
 });
 `);
   return { pack_id: manifest.header.uuid, version: manifest.header.version };
