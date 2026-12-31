@@ -10,7 +10,7 @@ Java版（JE）の配布ワールドを統合版（BE）で遊べる形に変換
 | パス | 内容 |
 | --- | --- |
 | `packages/core` | Minecraft非依存の中核（NBT、コマンドのパーサと中間表現 `command/`、今後ランタイム中核）。ゲーム内でも動かすため Node / DOM のAPIを使わない |
-| `packages/converter` | 変換器（Node）。Java ワールドの読み込みと抽出（`extract`）。CLI は `node packages/converter/src/cli.ts extract <ワールド> --summary` |
+| `packages/converter` | 変換器（Node）。Java ワールドの読み込みと抽出（`extract`）。CLI は `node packages/converter/src/cli.ts extract <ワールド> --summary`。Tier3 で書き直す1件の文脈は `context <ワールド> --function <ID>` |
 | `packages/bridge` | 検証ブリッジ（Node専用）。Java版サーバー（RCON）とBDS（検証パック経由）を起動・操作する。`JavaServer.dump()` で保存データからブロック・スコア・storage・エンティティを取り出す |
 | `packages/core/src/runtime` | Minecraft 非依存のランタイム中核。契約と未実装の範囲は `docs/runtime-architecture.md` |
 | `packages/bridge-pack` | BDSに入れる検証用ビヘイビアーパック。`scriptevent je2be:req <JSON>` を受け、`JE2BE_RES <JSON>` をコンソールに出す |

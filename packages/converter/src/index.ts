@@ -19,6 +19,7 @@ export { commandBlockWrite, comparatorsInChunk, detectChainHazards, stateAccesse
 export * from "./evaluation.ts";
 export * from "./static-coverage.ts";
 export { MIN_ENGINE_VERSION, SCRIPT_UI_VERSION } from "./bedrock-target.ts";
+export { collectRewriteContext, type ContextTarget, type RewriteContextReport } from "./rewrite-context.ts";
 export { convertOutput } from "./convert-output.ts";
 export { classifyReason, collectWarnings, describeDetail, MARKDOWN_ROWS_PER_CODE, renderMarkdownReport, reportCodes, statesReason, WARNING_AREAS, type ReportCode, type ReportWarning, type WarningArea } from "./convert-report.ts";
 

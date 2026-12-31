@@ -104,7 +104,8 @@ function rewriteContext(tree: CommandTreeNode, options: ParseOptions, mappings: 
   return { parser: new CommandParser(tree, options), ...(options.version && { sourceVersion: options.version }), mappings, blockDefaults: loadBlockDefaults(blocksJson) };
 }
 
-function worldRewriteContext(res: RewriteResources, dataVersion: number | undefined, mappings?: MappingLookup): { ctx: RewriteContext; version: string; textFormat: TextFormat } | undefined {
+/** ワールドの版の文法で命令を読む文脈。その版の文法がなければ undefined */
+export function worldRewriteContext(res: RewriteResources, dataVersion: number | undefined, mappings?: MappingLookup): { ctx: RewriteContext; version: string; textFormat: TextFormat } | undefined {
   const { overrides } = res;
   if (overrides?.commandsJson) {
     const grammar = overriddenGrammarVersion(loadJavaGrammars(), dataVersion, overrides.commandsJson);

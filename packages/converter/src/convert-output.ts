@@ -5,6 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { selectCommandGrammar, type MappingTables } from "@je2be/core";
 import { writeWorldZip } from "./zip.ts";
+import type { RewriteResources } from "./command-rewrite.ts";
 import { convertWorld, type ConvertReport } from "./convert.ts";
 import { runtimeHostBundleProblem } from "./runtime-host-bundle.ts";
 import { GEYSER_SOURCE } from "./geyser-source.ts";
@@ -89,6 +90,42 @@ export function defaultOutputPath(input: string): string {
   return join(dirname(path), `${statSync(path).isFile() ? basename(path).replace(/\.zip$/i, "") : basename(path)}.mcworld`);
 }
 
+const serverConfig = () => JSON.parse(readFileSync(join(root, "tools", "servers.json"), "utf8")) as { java: { version: string }; chunker: { version: string } };
+
+/** 変換に使う commands.json。明示がなければワールドの版の生成済みの文法を選ぶ。 */
+function commandsFor(dataVersion: number | undefined, flags: Record<string, string>): string {
+  if (flags.commands) return flags.commands;
+  const selected = selectCommandGrammar(loadJavaGrammars(), { ...(dataVersion === undefined ? {} : { dataVersion }) });
+  if (!selected.ok) throw new Error(missingGrammarGuidance({ dataVersion }));
+  return selected.grammar.commandsPath;
+}
+
+/** 変換と解析（`context`）に要る資材の場所を決め、揃っているかと固定版との一致を確かめる。Java の実行ファイルは含まない。 */
+export function conversionResources(dataVersion: number | undefined, flags: Record<string, string> = {}, commands = commandsFor(dataVersion, flags)): { chunkerJar: string; rewrite: RewriteResources } {
+  const config = serverConfig();
+  const chunkerJar = flags.chunker ?? join(root, "servers", "tools", `chunker-cli-${config.chunker.version}.jar`);
+  const blocks = flags.blocks ?? join(root, "servers", `reports-${config.java.version}`, "reports", "blocks.json");
+  const mappings = flags.mappings ?? join(root, "servers", "mappings", "mappings.json");
+  const licenses = mappingNoticeFiles(mappings).map(file => file.source);
+  for (const file of [chunkerJar, commands, blocks, mappings, ...licenses]) if (!existsSync(file)) throw new Error(`必要な資材がありません: ${file}。npm run setup:converter -- --accept-mojang-eula で用意してください（Minecraft EULA への同意が必要。docs/setup.md）`);
+  if (flags.commands && !overriddenGrammarVersion(loadJavaGrammars(), dataVersion, flags.commands)) {
+    throw new Error(`--commands の文法を DataVersion ${dataVersion} のワールドに使えません。${missingGrammarGuidance({ dataVersion })}`);
+  }
+  const overrides = { ...(flags.commands && { commandsJson: flags.commands }), ...(flags.blocks && { blocksJson: flags.blocks }) };
+  const mappingData = JSON.parse(readFileSync(mappings, "utf8")) as MappingTables;
+  if (mappingData.source?.repository !== GEYSER_SOURCE.repository || mappingData.source?.revision !== GEYSER_SOURCE.revision) {
+    const actual = `${mappingData.source?.repository ?? "不明"}@${mappingData.source?.revision ?? "不明"}`;
+    throw new Error(`Geyser の対応表（${mappings}）が変換器の固定版と一致しません（期待 ${GEYSER_SOURCE.repository}@${GEYSER_SOURCE.revision}、実際 ${actual}）。` +
+      "変換器の更新で固定版が変わった可能性があります。npm run setup:converter -- --accept-mojang-eula（開発環境では npm run setup:mappings）を再実行して作り直してください");
+  }
+  // 固定版が同じでも、音の補正を読む前（#993）に作った表には補正がなく、音が黙って元の音量・高さになる。
+  if (!mappingData.soundAdjustments) {
+    throw new Error(`Geyser の対応表（${mappings}）に音の補正がありません。変換器の更新前に作った表です。` +
+      "npm run setup:converter -- --accept-mojang-eula（開発環境では npm run setup:mappings）を再実行して作り直してください");
+  }
+  return { chunkerJar, rewrite: { commandsJson: commands, blocksJson: blocks, mappingsJson: mappings, overrides } };
+}
+
 /** CLI用。ワールドのディレクトリか配布 ZIP を受け取り、原本をコピーして変換し、レポートと新規の出力だけを作る。 */
 export function convertOutput(input: string, output: string = defaultOutputPath(input), flags: Record<string, string> = {}) {
   const { source, target, reportPath, markdownPath } = checkedOutputPaths(input, output, flags.report);
@@ -98,7 +135,7 @@ export function convertOutput(input: string, output: string = defaultOutputPath(
   if (!isZip) assertPlainWorldTree(source);
   const runtimeProblem = runtimeHostBundleProblem();
   if (runtimeProblem) throw new Error(runtimeProblem);
-  const config = JSON.parse(readFileSync(join(root, "tools", "servers.json"), "utf8")) as { java: { version: string }; chunker: { version: string } };
+  const config = serverConfig();
   const work = mkdtempSync(join(dirname(target), ".je2be-output-"));
   let ownsTarget = false;
   let ownsReport = false;
@@ -107,37 +144,14 @@ export function convertOutput(input: string, output: string = defaultOutputPath(
     const stagedInput = join(work, "java");
     if (isZip) extractWorldZip(source, stagedInput);
     const dataVersion = new JavaWorld(isZip ? stagedInput : source).dataVersion();
-    let commands = flags.commands;
-    if (!commands) {
-      const selected = selectCommandGrammar(loadJavaGrammars(), { ...(dataVersion === undefined ? {} : { dataVersion }) });
-      if (!selected.ok) throw new Error(missingGrammarGuidance({ dataVersion }));
-      commands = selected.grammar.commandsPath;
-    }
+    const commands = commandsFor(dataVersion, flags);
     const java = resolveJava({ explicit: flags.java });
-    const chunkerJar = flags.chunker ?? join(root, "servers", "tools", `chunker-cli-${config.chunker.version}.jar`);
-    const blocks = flags.blocks ?? join(root, "servers", `reports-${config.java.version}`, "reports", "blocks.json");
-    const mappings = flags.mappings ?? join(root, "servers", "mappings", "mappings.json");
-    const licenses = mappingNoticeFiles(mappings).map(file => file.source);
-    for (const file of [chunkerJar, commands, blocks, mappings, ...licenses]) if (!existsSync(file)) throw new Error(`必要な資材がありません: ${file}。npm run setup:converter -- --accept-mojang-eula で用意してください（Minecraft EULA への同意が必要。docs/setup.md）`);
-    if (flags.commands && !overriddenGrammarVersion(loadJavaGrammars(), dataVersion, flags.commands)) {
-      throw new Error(`--commands の文法を DataVersion ${dataVersion} のワールドに使えません。${missingGrammarGuidance({ dataVersion })}`);
-    }
-    const overrides = { ...(flags.commands && { commandsJson: flags.commands }), ...(flags.blocks && { blocksJson: flags.blocks }) };
-    const mappingData = JSON.parse(readFileSync(mappings, "utf8")) as MappingTables;
-    if (mappingData.source?.repository !== GEYSER_SOURCE.repository || mappingData.source?.revision !== GEYSER_SOURCE.revision) {
-      const actual = `${mappingData.source?.repository ?? "不明"}@${mappingData.source?.revision ?? "不明"}`;
-      throw new Error(`Geyser の対応表（${mappings}）が変換器の固定版と一致しません（期待 ${GEYSER_SOURCE.repository}@${GEYSER_SOURCE.revision}、実際 ${actual}）。` +
-        "変換器の更新で固定版が変わった可能性があります。npm run setup:converter -- --accept-mojang-eula（開発環境では npm run setup:mappings）を再実行して作り直してください");
-    }
-    // 固定版が同じでも、音の補正を読む前（#993）に作った表には補正がなく、音が黙って元の音量・高さになる。
-    if (!mappingData.soundAdjustments) {
-      throw new Error(`Geyser の対応表（${mappings}）に音の補正がありません。変換器の更新前に作った表です。` +
-        "npm run setup:converter -- --accept-mojang-eula（開発環境では npm run setup:mappings）を再実行して作り直してください");
-    }
+    const { chunkerJar, rewrite } = conversionResources(dataVersion, flags, commands);
+    const { blocksJson: blocks, mappingsJson: mappings } = rewrite;
     if (!isZip) copyWorldTree(source, stagedInput);
     const world = join(work, "bedrock");
     // 作業コピーは使い捨てなので、convertWorld に2回目の全体コピーをさせない。
-    const options = { java, chunkerJar, ownedInput: true, rewrite: { commandsJson: commands, blocksJson: blocks, mappingsJson: mappings, overrides } };
+    const options = { java, chunkerJar, ownedInput: true, rewrite };
     const staged = flags.rewrites ? stageTier3Rewrites(stagedInput, work, realpathSync(flags.rewrites), options) : undefined;
     const converted = convertWorld(staged?.source ?? stagedInput, world, staged ? { ...options, bedrockRewrites: staged.bedrock } : options);
     if (staged) converted.rewrites = staged.rewrites;
