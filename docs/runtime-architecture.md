@@ -22,7 +22,7 @@
 | [失敗の診断（#905）](runtime/failures.md) | 診断のコードと出す条件、診断モード |
 | [BE 側の実装の呼び出し（#1152）](runtime/bedrock-rewrites.md) | 実装の登録、動く段階、失敗の扱い |
 | [ホストが読み書きするワールドの状態](runtime/world-state.md) | ブロック・チャンク・バイオームの読み取り、スコア保持者の投影、スコアボードの表示、`forceload`、テキストの `nbt` 成分、命令が達成した進捗の報酬 |
-| [受け渡しとビルド](runtime/command-ir.md) | CommandIR の直列化、バンドル、プローブ |
+| [受け渡しとビルド](runtime/command-ir.md) | 変換元の版の規則、CommandIR の直列化、バンドル、プローブ |
 | [解釈と検証](runtime/execution.md) | 実行の予算、`schedule`、エンティティの一覧と索引、`data` の書き込み、状態の確定 |
 | [使い回しと実行の高速化](runtime/reuse.md) | 書き込みの行の追跡、使い回しの検証モード、何も変えない行を飛ばす、関数の行のクロージャ、参照の切れた値を残す形 |
 | [アイテムの独自データと predicate](runtime/items-and-predicates.md) | 積み重なるアイテムの独自データ、`predicate`、座標ごとに覚える向き |

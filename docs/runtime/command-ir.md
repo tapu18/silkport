@@ -4,6 +4,17 @@
 
 通常の関数は変換時に解析し版付き IR で渡す。IR 版と入力文法版を記録し、未知版と非対応命令を黙って実行しない。全本文をゲーム内でパースする案は反復解析と文法依存が増えるため採らない。IR の直列化形式は下記の版 1 とする。マクロも変換時に元版の文法で解析し、IR に型付きの穴を記録する（#316）。生成パックへの Java 文法の同梱は #107 の所有者判断に従う。
 
+## 変換元の Java の版の規則（#2004）
+
+変換元の版で変わるランタイムの動きは、初期化パックの `versionRules` 1 つで渡す。変換器が `versionRulesFor(DataVersion)` で作り、最新版と違う規則だけを入れる。間の `convert.ts`・`init-pack-writer.ts`・`data.d.ts`・`main.ts` は中身を見ずに渡すので、規則を足しても編集しない。
+
+規則の足し方：
+
+1. `packages/core/src/command/version.ts` に、DataVersion から値を決める関数を書き、`versionRuleTable` に 1 行足す。最新版と同じときは `false` か `undefined` を返す。値は JSON にできる形にする
+2. 使う処理で読む。ホストは `packages/runtime-host/src/version-rules.ts` の `versionRules.<名前>`、中核は `state.versionRules.<名前>`。値はワールドの読み込み時に入るので、モジュールの読み込み時に写し取らない
+
+4 ファイルに規則の名前がないことと、表に足した規則がランタイムの読み取りまで届くことは `packages/runtime-host/src/version-rules.test.ts` が確かめる。
+
 ## CommandIR の直列化（スキーマ版 1）
 
 `serializeCommandIR` は JSON オブジェクト `{ "schemaVersion": 1, "document": ... }` を返す。document は `grammarVersion`（入力文法の版を表す空でない文字列）、`textFormat`（`json` または `snbt`）、`ir`（`CommandIR`）を持つ。文法版を記録するだけで、版間の正規化や文法の互換性判定は行わない。マクロ行の IR は追加で `macro` を持つ。元版・テキスト形式と、穴のある引数の位置、型・読み取り条件、固定文字列と変数キーを保持する。

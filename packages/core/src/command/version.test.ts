@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bundlesListOne, itemListsBecomeArrays, lowInteractionEyes, oldEyeHeights, potionRules, teamLeaveCountsAll, windBurstRules } from "./version.ts";
+import { bundlesListOne, itemListsBecomeArrays, lowInteractionEyes, oldEyeHeights, potionRules, teamLeaveCountsAll, versionRulesFor, windBurstRules } from "./version.ts";
 
 it("knows the versions whose items turn number lists into arrays", () => {
   // 1.20.4, 1.20.5, 1.21.4 and 1.21.5 (scenarios/convert/item-number-lists-*, datapack/nbt-mixed-lists).
@@ -35,4 +35,15 @@ it("knows how each version pushes dropped items by wind bursts (#1747)", () => {
   // 1.20.4, 1.20.5, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.4 and 26.3.
   const far = {origin: "start", power: [3, 4], scale: 1, breeze: [3, 4]}, near = {origin: "start", power: [1.2, 1.2], scale: 1.1, breeze: [3, 3]}, off = {origin: "hit", power: [1.2, 1.2], scale: 1.22, breeze: [3, 3]};
   expect([3700, 3837, 3839, 3953, 3955, 4080, 4189, 5023, undefined].map(windBurstRules)).toEqual([far, near, near, off, off, undefined, undefined, undefined, undefined]);
+});
+
+it("gathers only the rules that differ from the newest version (#2004)", () => {
+  expect(versionRulesFor(undefined)).toEqual({});
+  expect(versionRulesFor(5023)).toEqual({});
+  expect(versionRulesFor(4903)).toEqual({
+    teamLeaveCountsAll: true, potionRules: {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "hit"}, signRules: {json: false, gated: false, compact: false},
+  });
+  expect(Object.keys(versionRulesFor(3839))).toEqual([
+    "itemListArrays", "bundlesListOne", "teamLeaveCountsAll", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules",
+  ]);
 });

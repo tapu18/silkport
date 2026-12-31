@@ -48,7 +48,7 @@ export const teamRuntime = {
       if (!Array.isArray(leaving)) return leaving;
       // Since 26.3 it counts those who were in a team, unlike `join`, which counts everyone named.
       const left = leaving.filter(holder => teams.leave(holder)).length;
-      return ok(teams.leaveCountsAll ? leaving.length : left);
+      return ok(state.versionRules.teamLeaveCountsAll ? leaving.length : left);
     }
     const argument = command.nodes.find(({kind, name}) => kind === "argument" && name === "team")?.value;
     // `add` takes any word, the others the name of a team.

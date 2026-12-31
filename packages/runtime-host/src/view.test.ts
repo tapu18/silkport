@@ -11,8 +11,9 @@ vi.mock("@minecraft/server", () => ({
 vi.mock("./above-plates.ts", async original => ({...await original<typeof import("./above-plates.ts")>(), settleAbovePlates: () => {}}));
 import type { Entity, Player, Vector3 } from "@minecraft/server";
 import { nbt, serializeStorage } from "@je2be/core/host";
-import { interactionEyeHeight, registerInteractions, setLowInteractionEyes, writeInteractionFields } from "./interaction.ts";
+import { interactionEyeHeight, registerInteractions, writeInteractionFields } from "./interaction.ts";
 import { lookedAtEntity } from "./view.ts";
+import { setVersionRules } from "./version-rules.ts";
 
 let next = 0;
 function interaction(width: number, height: number, location: Vector3 = {x: 0.5, y: 0, z: 4.5}): Entity {
@@ -23,7 +24,7 @@ function interaction(width: number, height: number, location: Vector3 = {x: 0.5,
   } as unknown as Entity;
 }
 
-beforeEach(() => { setLowInteractionEyes(false); registerInteractions(); });
+beforeEach(() => { setVersionRules({}); registerInteractions(); });
 
 it("puts the eyes of an interaction at its feet only while it keeps the default size (#1738)", () => {
   expect([interaction(1, 1), interaction(1, 3), interaction(Math.fround(0.1), 1)].map(interactionEyeHeight)).toEqual([0, 2.5500001907348633, Math.fround(0.85)]);
@@ -36,7 +37,7 @@ it("puts the eyes of an interaction at its feet only while it keeps the default 
 });
 
 it("keeps the eyes at the feet for worlds before Java 1.21.2 (#1738)", () => {
-  setLowInteractionEyes(true);
+  setVersionRules({lowInteractionEyes: true});
   expect(interactionEyeHeight(interaction(1, 3))).toBe(0);
 });
 

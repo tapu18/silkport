@@ -85,6 +85,30 @@ export function signRules(dataVersion: number | undefined): SignRules | undefine
   return {json: dataVersion < SNBT_TEXT_DATA_VERSION, gated: false, compact: dataVersion < 4786};
 }
 
+/**
+ * The rules that the runtime needs to know, by the DataVersion of the world. To add one, add a line here and read it where it
+ * matters: everything between passes `VersionRules` on as it is (#2004, docs/runtime/command-ir.md).
+ */
+export const versionRuleTable = {
+  /** Items turn number lists of `custom_data` into arrays (#1619). */
+  itemListArrays: itemListsBecomeArrays,
+  bundlesListOne,
+  teamLeaveCountsAll,
+  lowInteractionEyes,
+  singleBoatType,
+  locksByName,
+  oldEyeHeights,
+  potionRules,
+  windBurstRules,
+  signRules,
+} satisfies Record<string, (dataVersion: number | undefined) => unknown>;
+
+type VersionRuleTable = typeof versionRuleTable;
+/** What differs from the newest Java version. A rule that is as in the newest is left out. The values have to survive JSON. */
+export type VersionRules = {readonly [K in keyof VersionRuleTable]?: Exclude<ReturnType<VersionRuleTable[K]>, false | undefined>};
+export const versionRulesFor = (dataVersion: number | undefined): VersionRules => Object.fromEntries(
+  Object.entries(versionRuleTable).map(([name, rule]) => [name, rule(dataVersion)]).filter(([, value]) => value !== undefined && value !== false));
+
 /** DataVersion、なければ単体パックの形式から選ぶ。両方不明な手動指定時は最新（SNBT）。 */
 export function textFormatFor(dataVersion: number | undefined, packFormat?: number): TextFormat {
   if (dataVersion !== undefined) return dataVersion < SNBT_TEXT_DATA_VERSION ? "json" : "snbt";
