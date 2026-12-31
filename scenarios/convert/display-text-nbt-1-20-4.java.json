@@ -1,0 +1,50 @@
+{
+  "java": "1.20.4",
+  "state": {
+    "scores": {
+      "t": {
+        "#changed_empty_id": 0,
+        "#changed_summon_interpret": 0,
+        "#changed_styled": 0,
+        "#changed_interpret_word": 0,
+        "#empty_id": 1,
+        "#changed_nowhere": 0,
+        "#changed_string": 0,
+        "#changed_missing": 0,
+        "#interpret": 1,
+        "#changed_summon_after": 0,
+        "#many": 1,
+        "#changed_many": 0,
+        "#changed_int": 0,
+        "#changed_element": 0,
+        "#styled": 1,
+        "#changed_interpret": 0,
+        "#byte": 1,
+        "#end": 1,
+        "#changed_in_list": 0,
+        "#missing": 1,
+        "#changed_entity": 0,
+        "#int": 1,
+        "#entity": 1,
+        "#changed_separator": 0,
+        "#changed_summon_in_list": 0,
+        "#nowhere": 1,
+        "#changed_fixed_other": 0,
+        "#changed_summon_missing": 0,
+        "#separator": 1,
+        "#changed_summon_element": 0,
+        "#changed_fixed_after": 0,
+        "#string": 1,
+        "#compound": 1,
+        "#changed_fixed_before": 0,
+        "#changed_summon_many": 0,
+        "#interpret_word": 1,
+        "#changed_compound": 0,
+        "#element": 1,
+        "#in_list": 1,
+        "#changed_byte": 0,
+        "#changed_merged": 0
+      }
+    }
+  }
+}

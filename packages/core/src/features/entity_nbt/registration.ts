@@ -6,7 +6,7 @@ import type { ExecutionResult } from "../../runtime/index.ts";
 import { dataGetResult, editNbt, executeStorageCommand, modificationValues, type SourceReader } from "../storage/runtime.ts";
 import { readBlockPath } from "../item/legacy-count.ts";
 import { isDisplayField } from "../entity/display-schema.ts";
-import { displayTextSource } from "../text/resolve.ts";
+import { displayTextSource } from "../text/nbt-text.ts";
 import { mergeNbt } from "../../runtime/nbt-mutation.ts";
 import { getNbtPath, isNbtArray } from "../../runtime/nbt-path.ts";
 import { blockPosition } from "../../runtime/world.ts";
@@ -57,7 +57,7 @@ function executeWrite(state: RuntimeState, ir: CommandIR, context: ExecutionCont
   const nodes = ir.command!.nodes;
   const textFormat = irTextFormat(ir);
   const target = nodes[3]!.value!;
-  const apply = (writes: readonly EntityWrite[], merge = false) => writeVirtualEntity(state.host, entity, writes, merge, textFormat, () => displayTextSource(state, entity.id));
+  const apply = (writes: readonly EntityWrite[], merge = false) => writeVirtualEntity(state.host, entity, writes, merge, textFormat, () => displayTextSource(state, ir, entity.id));
   const literal = nodes.find(node => node.value?.kind === "nbt")?.value, blocks = literal?.kind === "nbt" ? literal.bedrockBlocks : undefined;
   const mergeRoot = (value: NbtCompound) => apply([...value.value].map(([key, value]) => ({path: [{kind: "key", key}], value, blocks})), true);
   if (write === "merge" && target.kind === "nbt" && target.value.type === "compound") return mergeRoot(target.value);

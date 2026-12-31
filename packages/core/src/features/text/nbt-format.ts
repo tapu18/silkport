@@ -105,15 +105,17 @@ function hashOrder<T>(map: ReadonlyMap<string, T>): [string, T][] {
 
 const MAX_DEPTH = 64, MAX_ARRAY = 128, OMITTED = "<...>";
 
-/** The text of a value since Java 26.1: spaced, quoted and colored SNBT. `plain` leaves the colors out. */
+/** The text of a value since Java 26.1: spaced, quoted and colored SNBT, in the pieces that Java stores (#1963). `plain` leaves the colors out. */
 export function prettyRuns(tag: NbtTag, plain: boolean): Run[] {
   const runs: Run[] = [];
-  const put = (text: string, color?: Run["color"]) => { if (text) runs.push({text, ...(color && !plain && {color})}); };
+  const put = (text: string, color?: Run["color"]) => { runs.push({text, ...(color && !plain && {color})}); };
   const string = (value: string, color: Run["color"]) => {
     const [quote, body] = quoted(value, true);
     put(quote); put(body, color); put(quote);
   };
-  const number = ([value, suffix]: [string, string]) => { put(value, "gold"); put(suffix, "red"); };
+  const number = ([value, suffix]: [string, string]) => { put(value, "gold"); if (suffix) put(suffix, "red"); };
+  /** Before each element. The empty piece is the indentation, which a text on one line does not have. */
+  const separate = (index: number) => { if (index) { put(","); put(" "); } put(""); };
   const write = (value: NbtTag, depth: number): void => {
     switch (value.type) {
       case "string": return string(value.value, "green");
@@ -122,12 +124,12 @@ export function prettyRuns(tag: NbtTag, plain: boolean): Run[] {
         const size = value.type === "list" ? value.value.length : value.value.size;
         put(open!);
         if (size && depth >= MAX_DEPTH) put(OMITTED, "gray");
-        else if (value.type === "list") value.value.forEach((child, index) => { if (index) put(", "); write(unwrapElement(child), depth + 1); });
+        else if (value.type === "list") value.value.forEach((child, index) => { separate(index); write(unwrapElement(child), depth + 1); });
         else hashOrder(value.value).forEach(([key, child], index) => {
-          if (index) put(", ");
+          separate(index);
           if (wordKey.test(key)) put(key, "aqua");
           else string(key, "aqua");
-          put(": ");
+          put(":"); put(" ");
           write(child, depth + 1);
         });
         return put(close!);

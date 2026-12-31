@@ -41,7 +41,7 @@ export { minedTools, unminedBlocks } from "./runtime/mined-tools.ts";
 export { JAVA_ATTRIBUTES, JAVA_SPAWN_BASES, javaDefaultAttribute, javaDefaultAttributes, type JavaAttributeRange, type JavaSpawnBase } from "./features/attribute/java-attributes.ts";
 export { bedrockEffect } from "./features/effect/ids.ts";
 export { nbtTextRuntimeReason } from "./features/text/components.ts";
-export { nbtTextRuntime } from "./features/text/nbt-text.ts";
+export { displayTextStorages, nbtTextRuntime } from "./features/text/nbt-text.ts";
 export { assessText, textCommandPlan, type TextCommandPlan } from "./features/text/capability.ts";
 export { profileText, textKind, textKinds, textStyles, type TextKind, type TextProfile, type TextStyle } from "./features/text/components.ts";
 export { bedrockGameRule, gameRuleByJavaName, gameRules, unsupportedGameRuleEffect, type GameRuleImpact } from "./features/game_rule/rules.ts";

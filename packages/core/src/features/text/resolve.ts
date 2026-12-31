@@ -3,7 +3,7 @@ import { readSelector } from "../../command/arguments.ts";
 import { CommandSyntaxError, StringReader } from "../../command/reader.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
-import { entityTarget, findEntity, scoreHolder, selectRuntimeEntities, type ExecutionContext, type RuntimeEntity } from "../../runtime/context.ts";
+import { entityTarget, scoreHolder, selectRuntimeEntities, type ExecutionContext, type RuntimeEntity } from "../../runtime/context.ts";
 import { componentChildren, componentList, componentStyle, normalizeComponent, unwrapElement, withChildren } from "./component.ts";
 
 /** Java logs the failure and keeps the previous text. */
@@ -13,6 +13,8 @@ type Target = NonNullable<ReturnType<typeof entityTarget>>;
 export interface TextSource {
   /** The display does not exist yet: its own scores are unset, and its name cannot be read. */
   summoning?: boolean;
+  /** Replaces the nbt components (`storedTextSource`). Without it they cannot be resolved. */
+  nbt?(text: NbtTag): NbtTag;
   /** Who reads the text, for the score holder `*`. Without one it is the executor. */
   viewer?: RuntimeEntity;
   select(target: Target): readonly RuntimeEntity[];
@@ -101,7 +103,7 @@ function resolvedContent(tag: NbtCompound, source: TextSource, resolve: (part: N
 }
 
 /** Read scores and entities from the runtime. `executor` is the display itself, absent while it is being summoned. */
-export function runtimeTextSource(state: RuntimeState, context: Pick<ExecutionContext, "position" | "dimension" | "executor">): TextSource {
+export function runtimeTextSource(state: RuntimeState, context: Pick<ExecutionContext, "position" | "dimension" | "executor"> & Partial<ExecutionContext>): TextSource {
   const {host} = state;
   const full: ExecutionContext = {rotation: [0, 0], anchor: "feet", ...context};
   return {
@@ -126,7 +128,3 @@ export function runtimeTextSource(state: RuntimeState, context: Pick<ExecutionCo
 /** For lines judged before they run: every supported score and selector resolves to some text. */
 export const anyTextSource: TextSource = {select: () => [], score: () => 0, name: () => ({name: nbt.string("")})};
 
-export const displayTextSource = (state: RuntimeState, id: string): TextSource | undefined => {
-  const entity = findEntity(state.host, id);
-  return entity && runtimeTextSource(state, {position: entity.position, dimension: entity.dimension, executor: id});
-};

@@ -2,7 +2,7 @@
 // 振り分け（command-chains.ts）の後に、チェーンどうし・比較器との関係から、BE で動きが変わり得る箇所を探す。
 // 直し方は Java 側の修正として書く（#117）。検出は保守的で、実行時に同じ tick に動くかまでは確かめない。
 import {
-  achievableAdvancements, blockAt, blockEntities, child, lootCommandTable, lootConditions, lootTexts, predicateReferences, commandBlockBehind, readAdvancementCommand, selectorNbtReadsItems, toCommandIR,
+  achievableAdvancements, blockAt, blockEntities, child, displayTextStorages, lootCommandTable, lootConditions, lootTexts, predicateReferences, commandBlockBehind, readAdvancementCommand, selectorNbtReadsItems, toCommandIR,
   type BlockDefaults, type CommandBlockInfo, type CommandIR, type ChainOrder, type CommandParser, type EntitySelector, type JavaFacing, type NbtCompound, type NbtTag, type RuntimeState,
 } from "@je2be/core";
 import type { ChainDecision } from "./command-chains.ts";
@@ -244,6 +244,7 @@ export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean
   const command = ir.command;
   if (!command) return;
   const nodes = command.nodes;
+  for (const id of displayTextStorages(ir)) add(`storage ${id}`, false);
   if (command.name === "give" || command.name === "item" || command.name === "clear") {
     const max = named(nodes, "maxCount")?.value;
     add("items", command.name !== "clear" || max?.kind !== "number" || max.value !== 0);
