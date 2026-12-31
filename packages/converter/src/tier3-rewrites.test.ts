@@ -12,6 +12,7 @@ import { collectWarnings, renderMarkdownReport } from "./convert-report.ts";
 import { compileBedrockRewrite } from "./bedrock-rewrites.ts";
 import { analyzeWorldConversion, type ConvertOptions } from "./convert.ts";
 import { fixedJavaDataVersion, fixedJavaVersion } from "./java-grammars.ts";
+import { readTier3Item, readTier3Original, readTier3Rewrite, writeTier3Item } from "./tier3-bodies.ts";
 import { stageTier3Rewrites } from "./tier3-rewrites.ts";
 
 const installed = vi.hoisted(() => ({ grammars: [] as unknown[] }));
@@ -384,4 +385,36 @@ it("rejects Bedrock implementations whose record, hash or target does not match 
 it("compiles the example the skill refers to (#1152)", () => {
   const example = readFileSync(new URL("../../../scenarios/tier3/bedrock-rewrite.ts", import.meta.url), "utf8");
   expect(compileBedrockRewrite(example, ["t3:inspect"])).toContain("@minecraft/server");
+});
+
+it("reads the bodies to verify and records hashes that adoption accepts until a body changes (#978)", () => {
+  makeWorld({ low: { [functionPath("main")]: set("low") }, a: { [functionPath("main")]: `${unsupported}\r\nfunction demo:other\n`, [functionPath("other")]: set("o"), [recipePath]: recipe } }, ["function demo:main", set("b")]);
+  const parts = [functions("a", { main: [null, "function demo:helper\n"], helper: [null, set("a")] }), removal("a", { [recipePath]: "" }), chain(["", ""], ["function demo:main", set("c")])];
+  const entry = { ...composite(...parts), parts: [{}, {}, { commands: ["function demo:main", set("c")] }], verification: undefined };
+  write(join(rewrites, "rewrites.json"), JSON.stringify({ schemaVersion: 1, rewrites: [{ id: "other" }, entry] }));
+  const read = readTier3Item(rewrites, "item");
+  expect(() => readTier3Item(rewrites, "missing")).toThrow("0 件");
+  const original = readTier3Original(world, read, {}, options);
+  expect(original).toMatchObject({ functions: { "demo:main": [unsupported, "function demo:other"] }, definitions: { [recipePath]: recipe }, omittedFunctions: ["demo:other"] });
+  expect(original.functions).not.toHaveProperty("demo:helper");
+  expect(original.chains.map(({ blocks }) => blocks.map(({ command }) => command))).toEqual([["function demo:main", set("b")]]);
+  expect(readTier3Original(world, read, { functions: ["demo:other"] }, options)).toMatchObject({ functions: { "demo:other": [set("o")] }, omittedFunctions: [] });
+  expect(() => readTier3Original(world, read, { functions: ["demo:none"] }, options)).toThrow("demo:none");
+
+  const rewrite = readTier3Rewrite(world, rewrites, read, options);
+  expect(rewrite).toMatchObject({ functions: { "demo:main": ["function demo:helper"], "demo:helper": [set("a")] }, removed: [recipePath], implementations: [] });
+  const { sha256: _, ...passed } = entry.verification ?? composite(...parts).verification;
+  const record = (verification: object) => {
+    writeTier3Item(rewrites, "item", rewrite.generated, { ...verification, sha256: rewrite.sha256 });
+    return readTier3Item(rewrites, "item");
+  };
+  expect(stage(record(passed)).rewrites[0]!.reason).toContain("検証記録とハッシュが一致し");
+  write(join(rewrites, "rewrites.json"), JSON.stringify({ schemaVersion: 1, rewrites: [entry] }));
+  expectRejected(record({ ...passed, bedrock: "failed", runs: 0 }), "採用条件");
+  const verified = readTier3Item(rewrites, "item") as { parts: object[] };
+  write(join(rewrites, "rewrites.json"), JSON.stringify({ schemaVersion: 1, rewrites: [entry] }));
+  const adopted = record(passed) as { parts: object[] };
+  expectRejected({ ...adopted, parts: [...verified.parts.slice(0, 2), { ...verified.parts[2], commands: ["function demo:main", set("d")] }] }, "ハッシュが一致しません");
+  write(join(rewrites, `packs/a/${functionPath("helper")}`), set("z"));
+  expectRejected(adopted, "書き直しのハッシュが一致しません");
 });

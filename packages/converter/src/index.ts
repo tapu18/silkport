@@ -43,4 +43,5 @@ export { executorDiagnostics, type FunctionSites } from "./executor-lines.ts";
 export { compileRuntimeChain } from "./command-chains.ts";
 export { compileBedrockRewrite, type BedrockRewrite } from "./bedrock-rewrites.ts";
 export { writeBlockCommands } from "./tier3-rewrites.ts";
+export { readTier3Item, readTier3Original, readTier3Rewrite, readTier3Target, writeTier3Item, type Tier3Chain, type Tier3Original, type Tier3Rewrite, type Tier3WorldRefs } from "./tier3-bodies.ts";
 export { commandMappings } from "./chunker-block-mappings.ts";

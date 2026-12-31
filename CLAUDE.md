@@ -34,6 +34,7 @@ npm run setup:grammars  # 対象の安定版 JE の commands.json を別枠で�
 npm run validate:commands -- <commands.jsonl> --datapack <ディレクトリまたはZIP> # --world <Javaワールド> で保存された有効パック構成も指定できる。検証の版はワールドの DataVersion か --version、Java は --java か JAVA_HOME/PATH
 npm run build:runtime-host # convert:world の前に、変換で使うランタイムを生成する
 npm run convert:world -- <配布ZIP|Javaワールド> [--out <出力.mcworld|ディレクトリ>] # 変換してBEワールドとレポートを出す。原本・既存出力は変更しない
+npm run verify:rewrite -- <書き直しのディレクトリ> --id <ID> --world <Javaワールド> --scenario <シナリオ.json> # Tier3 の書き直しを Java の記録と BDS で検証し、結果を記録する
 npm run docs:compatibility # docs/compatibility/ の生成部分を作り直す。対応する形・値・警告コードを変えたら実行する
 npm run fuzz:commands   # スコア・storage・NBT の命令を seed から作り、Java と中核ランタイムの差を探す（docs/command-fuzz.md）
 npm run fuzz:functions  # 関数の制御フロー・マクロ・schedule の小さなパックを seed から作り、同じように差を探す
