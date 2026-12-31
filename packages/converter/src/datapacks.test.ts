@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import AdmZip from "adm-zip";
 import { zipSync } from "fflate";
-import { CommandParser, damageTypeUnsupported, defaultExecutionContext, loadDatapacks, deserializeCommandIR, executeCommand, frameStructureId, MappingLookup, nbt, nbtToPlain, readNbt, readSnbtCompound, plainFrameItem, StringReader, RuntimeState, toCommandIR, type CommandIR, rewriteNativeCommand, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
+import { CommandParser, damageTypeUnsupported, defaultExecutionContext, loadDatapacks, deserializeCommandIR, executeCommand, frameStructureId, mapLook, MappingLookup, nbt, nbtToPlain, readNbt, readSnbtCompound, plainFrameItem, StringReader, RuntimeState, toCommandIR, type CommandIR, rewriteNativeCommand, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
 import { clickText } from "@je2be/core/host";
 import { describe, expect, it, vi } from "vitest";
 import { collectDatapacks } from "./datapacks.ts";
@@ -1629,6 +1629,33 @@ it("makes one structure per item that summoned frames show (#1222)", () => {
     for (const [id] of made) expect(id).toMatch(/^je2be:frame\.0\.[0-9a-f]{16}$/);
     expect(frameStructures(result, new Map(), new Map())).toEqual([]);
   } finally { rmSync(world, { recursive: true, force: true }); }
+});
+
+it("numbers the maps of frames that the world has data for, and reports the others (#1849)", () => {
+  const ids = new Map([["minecraft:filled_map", "minecraft:filled_map"]]), savedMaps = new Set([0, 5]);
+  const mappings = new MappingLookup({schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [], items: [...ids].map(([javaId, bedrockId]) => ({javaId, bedrockId}))});
+  const map = (id: number) => `{id:"minecraft:filled_map",count:1,components:{"minecraft:map_id":${id}}}`, target = "@e[type=item_frame,limit=1]";
+  const read = (...lines: string[]) => {
+    const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}]]);
+    try {
+      const result = collectDatapacks(world, {mappings, blocksJson: "", savedMaps});
+      const structures = frameStructures(result, ids, new Map(), [], savedMaps).map(([id, bytes]): [string, any] => {
+        const {palette: {default: {block_palette: [block], block_position_data: {0: {block_entity_data: entity}}}}} = (nbtToPlain(readNbt(bytes, "bedrock").tag) as any).structure;
+        expect(block.states.item_frame_map_bit).toBe(1);
+        return [id, entity.Item.tag?.map_uuid];
+      });
+      return {numbers: Object.fromEntries(structures), errors: result.report.diagnostics.flatMap(({path, error}) => error?.includes("map_id") ? [`${path.split(":").at(-1)} ${error}`] : [])};
+    } finally { rmSync(world, {recursive: true, force: true}); }
+  };
+  const id = (item: NbtTag) => frameStructureId(false, 0, item), lost = (line: number, number: number) =>
+    `${line} アイテムの見た目: minecraft:map_id の番号 ${number} の地図データがワールドになく、額縁の地図は番号も絵もない地図に変わる`;
+  const summoned = read(`summon item_frame ~ ~ ~ {Item:${map(5)}}`, `execute as @a run summon item_frame ~ ~ ~ {Item:${map(9)}}`);
+  expect(Object.values(summoned.numbers)).toEqual(["5", undefined]);
+  expect(summoned.errors).toEqual([lost(2, 9)]);
+  // A path or a copy names no whole stack, so the runtime looks the structure up by the number.
+  const written = read("summon item_frame ~ ~ ~ {Facing:0b}", `data modify entity ${target} Item.components."minecraft:map_id" set value 0`, `data modify entity ${target} Item.components."minecraft:map_id" set value 9`);
+  expect(written.numbers).toEqual({[id(mapLook(0))]: "0", [id(plainFrameItem("minecraft:filled_map"))]: undefined});
+  expect(written.errors).toEqual([lost(3, 9)]);
 });
 
 it("makes structures for the items that lines write into frames (#1417)", () => {

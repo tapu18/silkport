@@ -248,8 +248,9 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
   const resources = readWorldResources(source, resourcePacks);
   const templates = mappings && new TemplateStructures(mappings, tables?.items, resources.models?.items, source.dataVersion());
   templates?.addGenerated(javaDir, generatedStructures);
+  const savedMaps = source.savedMaps();
   const lecterns = new LecternStructures(templates?.reservesAssetId);
-  const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, ...(templates && {templates})} : undefined);
+  const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, savedMaps, ...(templates && {templates})} : undefined);
   const datapackData: Datapacks = { schemaVersion: 1, packs: datapacks.packs, ...(datapacks.registryTags && {registryTags: datapacks.registryTags}), ...(datapacks.damageTypes && {damageTypes: datapacks.damageTypes}) };
   const rewrites = opts.bedrockRewrites ?? [];
   if (rewrites.length) {
@@ -305,7 +306,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (hasEntitiesToRemove) new JavaWorld(input).removeEntitiesFromChunkerCopy(legacy);
       if (stopSpawners) new JavaWorld(input).stopSpawnersInChunkerCopy();
       if (opts.rewrite) {
-        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
+        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
         commands = prepared.report;
         datapacks.report.diagnostics.push(...prepared.executorLines);
         runtimeChains = prepared.runtimeChains;
@@ -382,7 +383,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(resources.models && {resources: resources.models}),
         objectives, entities, datapacks: datapackData, storageData: JSON.stringify(storageEntries), nativeCommands: datapacks.nativeCommands,
         ...(runtimeChains && {chains: runtimeChains}), ...(packFunctions && {functions: packFunctions}), items, lecterns, ...(blockStates && {blockStates}), ...(datapacks.macroBlocks && {macroBlocks: datapacks.macroBlocks}), ...(remembered && {rememberedBlocks: remembered}), movingBlocks, minedBlocks,
-        signClicks, signTexts, savedForceload: forceload.areas, bossbars, teamMembers, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
+        signClicks, signTexts, savedMaps, savedForceload: forceload.areas, bossbars, teamMembers, ...(datapacks.templates && {templates: datapacks.templates.assets}), containerLocks,
         ...(loadBlocks.length && {loads: {loadBlocks, structureTemplates, ...(templateContents.length && {templateContents})}}),
         ...(datapacks.recipes && {recipes: datapacks.recipes}), rewrites, ...(maxBlockModifications !== undefined && {maxBlockModifications}), itemListArrays: itemListsBecomeArrays(version), bundlesListOne: bundlesListOne(version), lowInteractionEyes: lowInteractionEyes(version), singleBoatType: singleBoatType(version), locksByName: locksByName(version), oldEyeHeights: oldEyeHeights(version), potionRules: potionRules(version), windBurstRules: windBurstRules(version), signRules: signRules(version), ...(savedLoot && {loot: savedLoot}),
       });

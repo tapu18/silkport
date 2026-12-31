@@ -47,6 +47,7 @@
 <!-- /generated -->
 
 - △ のコンポーネントは、付けてもアイテムは渡る。見た目の差は警告 `DP_ITEM_APPEARANCE`・`CMD_ITEM_APPEARANCE`（注意）、働きの差は `DP_ITEM_EFFECT`・`CMD_ITEM_EFFECT`（要対応）で出す。
+- `filled_map` の `map_id`（1.20.4 以前は `map`）は、額縁に入れた地図だけに効く。持ち物・容器・落下アイテムでは、番号も絵もない地図になる（警告あり。[額縁](entities.md#額縁の中身)）。
 - `banner_patterns` は、`data` で書く落下アイテム・容器・額縁の旗と、`summon` の旗に限って使える。柄が見えるのは額縁の中だけ（[額縁](entities.md#額縁の中身)）。
 - アイテムのタグ（`#…`）、コンポーネントを除く指定（`!…`）、`item modify`、旧形式の述語は使えない。
 - `execute if items`・`item replace` のスロットは、`container`・`hotbar`・`inventory`・`weapon`・`armor` と、落下アイテムと額縁（召喚したものと保存済みのもの）の `contents` だけ。どちらも読み書きできる（[落下アイテム](entities.md#落下アイテムの中身)、[額縁](entities.md#額縁の中身)）。額縁は `container.0` でも同じ中身を指す。ブロックは `container` だけ。

@@ -1,16 +1,18 @@
 import {
-  bannerData, bannerLook, bedrockBanner, bedrockPatterns, patternsKey, buildMcstructure, frameStructureId, irTextFormat, isFrameType, itemStack, itemWrites, lootCommandTable, lootItems, nbt, plainFrameItem, prepareSummon,
+  bannerData, bannerLook, bedrockBanner, bedrockPatterns, patternsKey, buildMcstructure, filledMap, frameStructureId, irTextFormat, isFrameType, itemStack, itemWrites, lootCommandTable, lootItems, mapIdKey, mapLook, mapNumber, nbt, plainFrameItem, prepareSummon,
   type CommandIR, type LootTable, type NbtTag, type PlacedEntity, type StackSpec,
 } from "@je2be/core";
 import { isSingleStack, restoreItem } from "./item-restore.ts";
+import { namedMaps } from "./frame-maps.ts";
 import { visitSerializedCommands } from "./serialized-commands.ts";
 import { frameBlock } from "./template-contents.ts";
 
 /** The stack of a frame block as Bedrock saves it, with what the structure can hold of its components. */
-function savedItem({id, damage, name, lore, unbreakable, canBreak, canPlaceOn, customData, compared}: StackSpec, bedrock: string) {
-  const patterns = compared?.value.get(patternsKey);
+function savedItem({id, damage, name, lore, unbreakable, canBreak, canPlaceOn, customData, compared}: StackSpec, bedrock: string, maps: ReadonlySet<number>) {
+  const patterns = compared?.value.get(patternsKey), map = mapNumber(id, compared, customData);
   const item = nbt.compound({Name: nbt.string(bedrock), Count: nbt.byte(1), Damage: nbt.short(bannerData(id) ?? 0), WasPickedUp: nbt.byte(0),
-    ...(damage ? {tag: nbt.compound({Damage: nbt.int(damage)})} : patterns && {tag: nbt.compound({Patterns: bedrockPatterns(patterns)})})});
+    ...(damage ? {tag: nbt.compound({Damage: nbt.int(damage)})} : patterns ? {tag: nbt.compound({Patterns: bedrockPatterns(patterns)})}
+      : map !== undefined && maps.has(map) && {tag: nbt.compound({map_uuid: nbt.long(BigInt(map))})})});
   const components = nbt.compound(new Map([...compared?.value ?? [], ...(customData ? [["minecraft:custom_data", customData] as const] : [])]));
   restoreItem(item, {
     ...(name !== undefined && {name}), ...(lore && {lore}), ...(unbreakable && {unbreakable}), ...(canBreak && {canBreak}), ...(canPlaceOn && {canPlaceOn}),
@@ -26,14 +28,14 @@ const namedIds = (text: string): string[] => [...new Set(text.match(/[a-z0-9_]+/
 /**
  * One structure per item that the packs can show in the frames they summon (#1222) or write into them and the saved frames (#1417), because no
  * script can put an item into a frame. The item as a command names it also has its name and data in the block, which players
- * take out; the plain ones only show the type.
+ * take out; the plain ones only show the type. `maps` are the numbers of the maps that the world has data for (#1849).
  */
-export function frameStructures(commands: unknown, itemIds: ReadonlyMap<string, string>, tables: ReadonlyMap<string, LootTable>, saved: readonly PlacedEntity[] = []): [string, Uint8Array][] {
+export function frameStructures(commands: unknown, itemIds: ReadonlyMap<string, string>, tables: ReadonlyMap<string, LootTable>, saved: readonly PlacedEntity[] = [], maps: ReadonlySet<number> = new Set()): [string, Uint8Array][] {
   /** What the frames look like without their item. */
   const looks = new Map<string, {glow: boolean; turned: number}>(), items = new Map<string, [item: NbtTag, stack: StackSpec, bedrock: string]>(), made = new Map<string, Uint8Array>();
   const add = ({glow, turned}: {glow: boolean; turned: number}, item: NbtTag, stack: StackSpec, bedrock: string) => {
     made.set(frameStructureId(glow, turned, item), buildMcstructure({size: [1, 1, 1], fillAir: false,
-      blocks: [frameBlock({pos: [0, 0, 0], glow, facing: 1, rotation: turned, dropChance: 1, item: savedItem(stack, bedrock)}, false)]}));
+      blocks: [frameBlock({pos: [0, 0, 0], glow, facing: 1, rotation: turned, dropChance: 1, item: savedItem(stack, bedrock, maps)}, false)]}));
   };
   const look = (glow: boolean, turned: number) => looks.set(`${glow} ${turned}`, {glow, turned});
   const bedrockId = (stack: StackSpec) => stack.book ? "minecraft:written_book" : bannerData(stack.id) === undefined ? itemIds.get(stack.id) : bedrockBanner;
@@ -55,10 +57,11 @@ export function frameStructures(commands: unknown, itemIds: ReadonlyMap<string, 
   for (const {type, savedFrame} of saved) if (savedFrame) look(type === "je2be:glow_item_frame", savedFrame.turned ?? 0);
   if (!looks.size) return [];
   const plain = new Set<string>();
-  let copied = false;
+  let copied = false, written = false;
   visitSerializedCommands(commands, serialized => /\bItem\b|\breplace\b/.test(serialized), (_command, _macro, ir) => {
     const sources = new Set(itemWrites(ir).flatMap(({type, source}) => type === undefined || isFrameType(type) ? [source] : []));
     copied ||= sources.has("copied");
+    written ||= sources.has("named") || sources.has("copied") || sources.has("kept");
     if (!sources.has("named")) return;
     const terminal = terminalOf(ir), table = lootCommandTable(terminal);
     const stack = writtenStack(terminal), bedrock = stack && bedrockId(stack[1]);
@@ -69,6 +72,13 @@ export function frameStructures(commands: unknown, itemIds: ReadonlyMap<string, 
     for (const id of table === undefined ? namedIds(ir.source) : lootItems(table, tables)) plain.add(id);
   });
   if (copied) for (const id of namedIds(JSON.stringify(commands))) plain.add(id);
+  // A stack that a line edits or copies names no structure, so its map needs one under its look alone.
+  const named = written ? JSON.stringify([commands, saved.map(({savedFrame}) => savedFrame)]) : "", mapItem = itemIds.get(filledMap);
+  const numbers = [...namedMaps(named)].filter(number => maps.has(number));
+  if (mapItem && (numbers.length || named.includes("filled_map"))) {
+    plain.add(filledMap);
+    for (const number of numbers) items.set(`map ${number}`, [mapLook(number), {id: filledMap, amount: 1, compared: nbt.compound({[mapIdKey]: nbt.int(number)})}, mapItem]);
+  }
   for (const id of plain) {
     const bedrock = id === "minecraft:written_book" ? id : itemIds.get(id);
     if (bannerData(id) !== undefined) items.set(id, [bannerLook(id, undefined), {id, amount: 1}, bedrockBanner]);

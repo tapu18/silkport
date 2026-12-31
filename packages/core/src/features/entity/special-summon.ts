@@ -13,6 +13,7 @@ import type { Position } from "../../runtime/context.ts";
 import { potionEffects, type PotionEffect } from "../item/potion.ts";
 import { updateEntityField, type EntityField, type EntityFieldUpdate } from "../entity_nbt/fields.ts";
 import { bannerData } from "../item/banner.ts";
+import { filledMap, mapIdKey } from "../item/map.ts";
 import { componentStackSpec, lossWarnings, type Losses, type StackSpec } from "../item/components.ts";
 import { boatOf, boatWoods, isWoodenBoat, javaBoatType, type Boat, type BoatWood } from "./boat.ts";
 import { frameLooks, isFrameType, type FrameSpec } from "./frame.ts";
@@ -239,7 +240,9 @@ export function prepareSpecialSummon(ir: CommandIR | undefined, type: string, so
     const stack = itemStack(tag, ir !== undefined && irTextFormat(ir) === "json", id => blocks?.[id], warnings, true);
     if (typeof stack === "string") return {error: stack};
     // Conditions read the entity's stack. The block's own item, which players take out, holds only what the structure can.
-    if (stack && (stack.enchantments || stack.book || stack.customData || stack.compared)) {
+    // The structure also has the number of a map (#1849).
+    const other = (tag: NbtTag | undefined, map: string) => tag?.type === "compound" ? [...tag.value.keys()].some(key => key !== map || stack?.id !== filledMap) : tag !== undefined;
+    if (stack && (stack.enchantments || stack.book || other(stack.customData, "map") || other(stack.compared, mapIdKey))) {
       warnings.push(approximated("Item", "条件とデータの読み取りには使えるが、プレイヤーが額縁から取り出したアイテムには、エンチャント・本の中身と、1 個しか重ねられないアイテムの custom_data などが残らない"));
     }
     return done({kind: "frame", frame: {facing, glow, turned, ...(fixed && {fixed}), ...(stack && {shown: {stack: {...stack, amount: 1}, item: tag!}})}}, false);
