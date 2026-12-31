@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
-  advanceScheduledTick, CommandParser, executeCommand, isNoResult, nbtToPlain, RuntimeState, toCommandIR,
+  advanceScheduledTick, CommandParser, deserializeCommandIR, executeCommand, isNoResult, nbtToPlain, RuntimeState, serializeCommandIR, toCommandIR,
   type CommandTreeNode, type ExecutionHost,
 } from "@je2be/core";
 import { paths } from "../../bridge/src/paths.ts";
@@ -131,4 +131,43 @@ it("answers the clock and timelines of Java 26.x from the host's world time (#82
   // Java takes the clock modulo the largest int, but the position and count from the whole value.
   const late = new RuntimeState({entities: () => [], readBlock: () => undefined, worldTime: () => ({timeOfDay: 11648, day: 89478})});
   expect(["time", "early_game", "day", "day repetition"].map(query => executeCommand(late, parse(`time query ${query}`)))).toEqual([1, 1, 11648, 89478].map(result => ({success: true, result})));
+});
+
+it("gives Java's results of delegated changes of the clock, the weather and the difficulty (#1942)", () => {
+  let time = 30000, paused = false, difficulty: "easy" | "hard" = "easy";
+  const native: string[] = [];
+  const state = new RuntimeState({
+    entities: () => [], readBlock: () => undefined, worldTime: () => ({timeOfDay: time % 24000, day: Math.floor(time / 24000)}),
+    clockPaused: () => paused, difficulty: () => difficulty,
+    runNative: (_command, _context, source) => {
+      native.push(source);
+      const line = source.replace(/^execute in \S+ run /, "").replace("time of overworld", "time");
+      if (/^time set/.test(line)) time = Number(line.slice(9));
+      else if (/^time add/.test(line)) time += Number(line.slice(9));
+      else if (/^time (?:pause|resume)/.test(line)) paused = line === "time pause";
+      else if (/^difficulty/.test(line)) difficulty = line.slice(11) as typeof difficulty;
+      return {success: true, result: 1};
+    },
+  });
+  const run = (line: string) => executeCommand(state, parse(line));
+  const failed = {success: false};
+  for (const [line, result] of [["time set 30000"], ["time set 31000", 31000], ["time add 0", 31000], ["time of overworld add 24000", 55000], ["time resume"], ["time pause", 1], ["time pause"],
+    ["execute in the_nether run time of overworld resume", 1], ["weather rain", -1], ["weather clear 5s", 100], ["difficulty", 1], ["difficulty easy"], ["difficulty hard", 0], ["difficulty", 3]] as const) {
+    if (result === undefined) expect(run(line), line).toMatchObject(failed);
+    else expect(run(line), line).toEqual({success: true, result});
+  }
+  // BE has one clock, and would change it from any dimension.
+  native.length = 0;
+  for (const line of ["execute in the_nether run time set 5", "execute in the_end run time pause", "time of the_end add 5"]) expect(run(line), line).toMatchObject(failed);
+  expect(native).toEqual([]);
+  // Before Java 26.3 a change to the same value succeeds, and before 26.1 the result is the time of day.
+  const older = (version: string, line: string) => {
+    const read = deserializeCommandIR(serializeCommandIR({grammarVersion: version, textFormat: "snbt", ir: parse(line)}));
+    if (!read.ok) throw Error(read.diagnostic);
+    return executeCommand(state, read.document.ir);
+  };
+  time = 31000; paused = true;
+  expect(older("26.2", "time set 31000")).toEqual({success: true, result: 31000});
+  expect(older("26.2", "time pause")).toEqual({success: true, result: 1});
+  expect(older("1.21.11", "execute in the_nether run time set 31000")).toEqual({success: true, result: 7000});
 });

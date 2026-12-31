@@ -1,4 +1,4 @@
-import { BLOCK_LIMIT_RULE, bedrockEffect, blockReadLookup, OTHER_JAVA_BLOCK, javaEntityType, mannequinPoseProperty, mannequinType, naturalBabyState, pistonCandidates, startsAsBaby, vineCandidates, vineGrowth, type Block, type ExecutionHost, type NbtCompound, type Position, type RuntimeState, type SummonInitial } from "@je2be/core/host";
+import { BLOCK_LIMIT_RULE, bedrockEffect, blockReadLookup, OTHER_JAVA_BLOCK, javaEntityType, mannequinPoseProperty, mannequinType, naturalBabyState, pistonCandidates, startsAsBaby, vineCandidates, vineGrowth, type Block, type Difficulty, type ExecutionHost, type NbtCompound, type Position, type RuntimeState, type SummonInitial } from "@je2be/core/host";
 import { blockLimit, changeBlockLimit } from "./block-limit.ts";
 import { world, type Entity, type Player } from "@minecraft/server";
 import { ownBoost, readAttributes, writeAttribute } from "./attributes.ts";
@@ -325,6 +325,8 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       return result.value ? {success: true, result: 1} : {success: false, error: "Bedrock did not kill the entity"};
     },
     worldTime: () => ({timeOfDay: world.getTimeOfDay(), day: world.getDay()}),
+    clockPaused: () => world.getClock("minecraft:overworld").isPaused,
+    difficulty: () => world.getDifficulty().toLowerCase() as Difficulty,
     gameRule: name => {
       if (name === BLOCK_LIMIT_RULE) return blockLimit();
       // The Script API spells this one rule differently from the command.
