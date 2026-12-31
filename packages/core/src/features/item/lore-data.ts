@@ -8,6 +8,9 @@ import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 /** The dynamic property with the Java components of an item that does not stack. */
 export const itemComponentsProperty = "je2be:item_components";
 
+/** Beside the components in the lore of a dropped item that must not merge with an equal one (#2022). No Java component. */
+export const apartKey = "je2be:apart";
+
 /** The parts of a Script API `RawMessage` that lore can have. */
 export interface RawLore { rawtext?: RawLore[]; text?: string; translate?: string; with?: string[] | RawLore }
 
@@ -36,8 +39,8 @@ function sorted(tag: NbtTag): NbtTag {
   return tag.type === "list" ? {...tag, value: tag.value.map(sorted)} as NbtTag : tag;
 }
 
-/** Splits the lore into the lines the map wrote and the stored components. */
-export function splitLore(lore: readonly RawLore[]): {lines: (RawLore | string)[]; components: NbtCompound} {
+/** Splits the lore into the lines the map wrote and the stored components. `apart` tells whether it had a mark (`apartKey`). */
+export function splitLore(lore: readonly RawLore[]): {lines: (RawLore | string)[]; components: NbtCompound; apart: boolean} {
   const lines: (RawLore | string)[] = [];
   let data = "";
   for (const line of lore) {
@@ -48,7 +51,8 @@ export function splitLore(lore: readonly RawLore[]): {lines: (RawLore | string)[
     const [only] = visible;
     lines.push(visible.length === 1 && only?.text !== undefined ? only.text : visible.length === all.length ? line : {rawtext: visible});
   }
-  return {lines, components: data ? deserializeStorage(data) : nbt.compound({})};
+  const components = data ? deserializeStorage(data) as NbtCompound : nbt.compound({});
+  return {lines, components, apart: components.value.delete(apartKey)};
 }
 
 /** The lore with the components behind its last line. What does not fit there goes to further lines. */
