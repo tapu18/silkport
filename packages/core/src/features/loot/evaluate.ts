@@ -178,10 +178,9 @@ export function rollLoot(state: RuntimeState, source: string | LootTable, contex
     switch (entry.kind) {
       case "alternatives": return entry.children.some(child => expand(child, choices));
       case "sequence": return entry.children.every(child => expand(child, choices));
-      case "group": {
-        const results = entry.children.map(child => expand(child, choices));
-        return results.length === 1 ? results[0]! : true;
-      }
+      case "group":
+        for (const child of entry.children) expand(child, choices);
+        return true;
     }
     choices.push(entry);
     return true;

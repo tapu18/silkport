@@ -13,7 +13,7 @@ const file = join(import.meta.dirname, "text-values/java.json");
 const all = javaGrammarSources().filter(({ version }) => !isEarlier(version, "1.20.3"));
 const recorded = (): TextRecord => { try { return JSON.parse(readFileSync(file, "utf8")); } catch { return {}; } };
 
-it.each(process.env.JE2BE_RECORD ? all.map(({ version }) => version) : ["1.20.4", "1.21.4", "1.21.5", "26.3"])("records which texts Java %s takes", async version => {
+it.each(process.env.JE2BE_RECORD ? all.map(({ version }) => version) : ["1.20.4", "1.21.4", "1.21.5", all.at(-1)!.version])("records which texts Java %s takes", async version => {
   const grammar = await setupJavaGrammar(all.find(source => source.version === version)!);
   const commands = textCommands(version);
   const results = await checkJavaSyntax(commands, { runtime: { ...grammar, functionDirectory: grammar.source.functionDirectory } });

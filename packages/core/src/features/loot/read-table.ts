@@ -1,6 +1,6 @@
 import { isPotion } from "../item/potion.ts";
 import { serializeStorage } from "../../command/ir-codec.ts";
-import { isEarlierJavaRelease } from "../../command/java-release.ts";
+import { isEarlierJavaRelease, newestJava } from "../../command/java-release.ts";
 import { normalizeModelData } from "../../command/normalize-1-21-4.ts";
 import { lenientText, readsLenientText } from "../../command/lenient-text.ts";
 import { upgrade1_20_2ItemTag } from "../../command/normalize-1-20-2.ts";
@@ -414,7 +414,9 @@ class Reader {
     const o = object(raw), type = resourceId(o.type), common = this.when(o);
     if (type === "minecraft:alternatives" || type === "minecraft:group" || type === "minecraft:sequence") {
       const children = this.list(o.children).map(child => this.entry(child));
-      return {...common, kind: type === "minecraft:alternatives" ? "alternatives" : type === "minecraft:group" ? "group" : "sequence", children};
+      // Up to 26.3 a group of one child succeeds only when the child does, as alternatives do (#994, scenarios/datapack/loot).
+      const single = type === "minecraft:group" && children.length === 1 && isEarlierJavaRelease(this.version, "26.4");
+      return {...common, kind: type === "minecraft:alternatives" || single ? "alternatives" : type === "minecraft:group" ? "group" : "sequence", children};
     }
     const weight = o.weight === undefined ? 1 : number(o.weight), weighted = {...common, ...(weight !== 1 && {weight})};
     switch (type) {
@@ -457,7 +459,7 @@ export function readItemComponents(id: string, components: unknown, mappings: Ma
 }
 
 /** Conversion only: compile a loot table file of the given Java version. */
-export function readLootTable(raw: unknown, mappings?: MappingLookup, version = "26.3"): LootTableReading {
+export function readLootTable(raw: unknown, mappings?: MappingLookup, version = newestJava): LootTableReading {
   const reader = new Reader(version, mappings);
   let table: LootTable | undefined;
   try { table = reader.table(raw); } catch (e) { reader.problems.clear(); reader.warnings.clear(); reader.problems.add(`定義を読めない: ${error(e)}`); }

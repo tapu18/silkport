@@ -8,7 +8,7 @@ import { readDatapackZip, type ZipLimits } from "./zip.ts";
 /** Resource pack format by the DataVersion that introduced it, from `version.json` of each server (#1639). */
 const RESOURCE_FORMATS: readonly [dataVersion: number, major: number, minor: number][] = [
   [3463, 15, 0], [3578, 18, 0], [3698, 22, 0], [3837, 32, 0], [3953, 34, 0], [4080, 42, 0], [4189, 46, 0], [4325, 55, 0],
-  [4435, 63, 0], [4438, 64, 0], [4554, 69, 0], [4671, 75, 0], [4786, 84, 0], [4903, 88, 0], [5023, 97, 1],
+  [4435, 63, 0], [4438, 64, 0], [4554, 69, 0], [4671, 75, 0], [4786, 84, 0], [4903, 88, 0], [5023, 97, 1], [5136, 104, 0],
 ];
 /** Java 1.21.4 moved the choice of an item's model from `overrides` in its model to `items/`. */
 const ITEM_DEFINITIONS = 46;

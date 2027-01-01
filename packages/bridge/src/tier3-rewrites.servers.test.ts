@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
-import { INIT_LOG_MARK, JavaWorld, javaGrammarSources, setupJavaGrammar, type ConvertReport, type ReportWarning } from "@je2be/converter";
+import { fixedJavaVersion, INIT_LOG_MARK, JavaWorld, javaGrammarSources, setupJavaGrammar, type ConvertReport, type ReportWarning } from "@je2be/converter";
 import { BedrockServer } from "./bedrock.ts";
 import { paths, repoRoot } from "./paths.ts";
 import { waitBedrockTicks } from "./poc-kit.ts";
@@ -25,7 +25,7 @@ function convertCli(source: string, out: string, bundle?: string) {
 }
 
 it("adopts a verified function, chain and Bedrock implementation through the CLI and plays them in BDS", async () => {
-  await setupJavaGrammar(javaGrammarSources().find(source => source.version === "26.3")!);
+  await setupJavaGrammar(javaGrammarSources().find(source => source.version === fixedJavaVersion)!);
   const work = mkdtempSync(join(paths.servers, "tier3-rewrites-"));
   const source = join(work, "source");
   const rewrites = join(work, "rewrites");
@@ -165,7 +165,7 @@ export default { functions: { "demo:bedrock"(call) { call.scores.set("fixture_be
 });
 
 it("adopts one item that removes a recipe and changes a chain with its reader, and plays it in BDS (#1068)", async () => {
-  await setupJavaGrammar(javaGrammarSources().find(source => source.version === "26.3")!);
+  await setupJavaGrammar(javaGrammarSources().find(source => source.version === fixedJavaVersion)!);
   const work = mkdtempSync(join(paths.servers, "tier3-composite-"));
   const source = join(work, "source"), rewrites = join(work, "rewrites");
   const packName = "je2be-scenario", recipePath = "data/demo/recipe/key.json";

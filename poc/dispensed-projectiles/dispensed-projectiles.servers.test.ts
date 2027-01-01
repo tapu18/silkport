@@ -1,4 +1,5 @@
 // #2079: how fast and how far dispensers shoot in Java and in Bedrock. JE2BE_RECORD=1 writes results.json.
+import { fixedJavaVersion } from "@je2be/converter";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -31,7 +32,7 @@ function check(edition: string, flights: Flight[]): void {
   }
 }
 
-it.each(["1.20.4", "26.3"])("measures the shots of Java %s", async version => {
+it.each(["1.20.4", fixedJavaVersion])("measures the shots of Java %s", async version => {
   const old = version === "1.20.4", runtime = old ? await scenarioJavaVersion({version}) : undefined;
   const shooting = sites.filter(({item}) => !(old && item === "wind_charge"));
   const power = (block: string) => shooting.map(({at: [x, y, z]}) => `setblock ${x - 1} ${y} ${z} ${block}`);

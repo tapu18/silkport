@@ -139,5 +139,5 @@ export { legacyDisplayItem } from "./command/normalize-1-20-5.ts";
 export { legacyDisplayModelData } from "./command/normalize-1-21-4.ts";
 export { prepareDisplay, displayWarnings, displaySummonInput } from "./features/entity/display.ts";
 export { macroRecipes, type RecipeTable } from "./features/recipe/rewrite.ts";
-export { isEarlierJavaRelease } from "./command/java-release.ts";
+export { isEarlierJavaRelease, newestJava } from "./command/java-release.ts";
 export { matchesNbt } from "./runtime/nbt-path.ts";

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, paths } from "@je2be/bridge";
-import { collectWarnings, convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
+import { fixedJavaVersion, collectWarnings, convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { MappingLookup, type MappingTables } from "@je2be/core";
 import { SCRIPT_API_VERSION } from "../../packages/converter/src/bedrock-target.ts";
 import { equalItemTags } from "../../packages/converter/src/recipes.ts";
@@ -193,7 +193,7 @@ system.afterEvents.scriptEventReceive.subscribe(({ id, message }) => {
 }
 
 it("crafts and unlocks converted recipes as Java does, and drops the others with a warning", async () => {
-  await setupJavaGrammar(javaGrammarSources().find(source => source.version === "26.3")!);
+  await setupJavaGrammar(javaGrammarSources().find(source => source.version === fixedJavaVersion)!);
   const work = mkdtempSync(join(tmpdir(), "je2be-recipes-"));
   const pack = join(work, "recipes"), simulated = createSimulatedPlayerPack(players, true), inspector = createInspector();
   let java: JavaServer | undefined, bds: BedrockServer | undefined;
