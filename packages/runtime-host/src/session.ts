@@ -1,5 +1,5 @@
-import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, forgetLines, functionCall, LineClosures, readsResult, resolvePosition, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch } from "@je2be/core/host";
-import { world, type Entity, type Player } from "@minecraft/server";
+import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, forgetLines, functionCall, isTickCriterion, LineClosures, readsResult, resolvePosition, restartedCriteria, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch, type TickCriterion } from "@je2be/core/host";
+import { world, type Entity } from "@minecraft/server";
 import { shownActionBar } from "./bossbars.ts";
 import { BlockReads } from "./block-reads.ts";
 import { Diagnostics, failureCode, UNDELEGATED } from "./diagnostics.ts";
@@ -28,6 +28,7 @@ import { amongCommandBlocks } from "./stand-pitch.ts";
 import { watchFacings, watchPlaces } from "./no-ai.ts";
 import { beginPending, endPending } from "./pending-markers.ts";
 import { project, snapshot, type Projection, type Scores } from "./score-projection.ts";
+import { TickStatistics } from "./tick-statistics.ts";
 import { budgetFailure, throwOnBudget, launchDeadline } from "./tick-budget.ts";
 import { forgetCopies } from "./written-blocks.ts";
 
@@ -184,6 +185,7 @@ export class RuntimeSession {
   private readonly blockReads = new BlockReads();
   private readonly queuedScoreEvents: [holder: string, criteria: readonly EventCriterion[]][] = [];
   private readonly players = new PlayerStates();
+  private readonly statistics = new TickStatistics();
   private consistent = true;
   private unknownNative = false;
   private restricted = false;
@@ -593,7 +595,8 @@ export class RuntimeSession {
     for (const [objective, criterion] of this.state.scores.eventCriteria) {
       if (!criteria.includes(criterion)) continue;
       before?.();
-      this.state.scores.change(holder, objective, 1);
+      if (restartedCriteria.has(criterion)) this.state.scores.set(holder, objective, 0);
+      else this.state.scores.change(holder, objective, 1);
     }
   }
 
@@ -606,7 +609,9 @@ export class RuntimeSession {
   /** Apply the queued events. Call after the chains of the tick's command blocks and before the tick tag. */
   recordQueuedScoreEvents(): void {
     if (!this.queuedScoreEvents.length) return;
-    for (const [holder, criteria] of this.queuedScoreEvents.splice(0)) this.recordScoreEvent(holder, criteria);
+    for (const [holder, criteria] of this.queuedScoreEvents.splice(0)) {
+      this.recordScoreEvent(holder, this.statistics.countedDeath(holder) ? criteria.filter(criterion => !restartedCriteria.has(criterion)) : criteria);
+    }
     this.syncScores();
   }
 
@@ -626,19 +631,27 @@ export class RuntimeSession {
     if (wrote) this.syncScores();
   }
 
-  /** Count one tick of play and sneaking while the player is present. */
+  /**
+   * Count the tick that the players online have just had. Java does so after the command blocks, and the next tick tag is
+   * the first to see it, so call after the chains and the queued events (#2183).
+   */
   recordScoreTick(): void {
     if (!this.consistent) return;
-    let players: Player[] | undefined;
-    for (const [objective, criterion] of this.state.scores.eventCriteria) {
-      if (criterion !== "minecraft.custom:minecraft.play_time" && criterion !== "minecraft.custom:minecraft.sneak_time") continue;
-      players ??= world.getPlayers();
-      for (const player of players) {
-        if (criterion === "minecraft.custom:minecraft.sneak_time" && !player.isSneaking) continue;
+    const {scores} = this.state, objectives: [string, TickCriterion][] = [];
+    for (const [objective, criterion] of scores.eventCriteria) if (isTickCriterion(criterion)) objectives.push([objective, criterion]);
+    if (!objectives.length) return;
+    let wrote = false;
+    for (const [holder, changes] of this.statistics.read(new Set(objectives.map(([, criterion]) => criterion)))) {
+      for (const [objective, criterion] of objectives) {
+        const change = changes.get(criterion);
+        if (!change) continue;
         this.beginRestricted();
-        this.state.scores.change(player.name, objective, 1);
+        if (change === "add") scores.change(holder, objective, 1);
+        else scores.set(holder, objective, change.set);
+        wrote = true;
       }
     }
+    if (wrote) this.syncScores();
   }
 
   /** Evaluate during a custom command, leaving score projection for the next writable tick. */

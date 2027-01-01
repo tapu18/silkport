@@ -1,5 +1,5 @@
 import { system, world, type Entity, type EntityDamageSource, type ItemStack, type Player, type PlayerInventoryItemChangeAfterEvent } from "@minecraft/server";
-import { achieveAdvancements, itemComponentsProperty, type AdvancementEvent, type EventCriterion, type ExecutionResult, type ItemOperation, type RewardCall, type RuntimeState } from "@je2be/core/host";
+import { achieveAdvancements, itemComponentsProperty, restartedCriteria, type AdvancementEvent, type EventCriterion, type ExecutionResult, type ItemOperation, type RewardCall, type RuntimeState } from "@je2be/core/host";
 import { attackerOf, carried, credited, creditHit, damage, entity, inventoryOf, item, killScores, sameStack, settledByCommand, settleDeath } from "./advancement-events.ts";
 import { craftingOpen } from "./crafting.ts";
 import { takeCommandHit } from "./damage.ts";
@@ -32,7 +32,7 @@ export function achievedHit(id: string, source: EntityDamageSource): boolean {
   return at >= 0;
 }
 export const achievedDeath = (id: string): boolean => current().deaths.delete(id);
-export const DEATH_CRITERIA: readonly EventCriterion[] = ["deathCount", "minecraft.custom:minecraft.deaths"];
+export const DEATH_CRITERIA: readonly EventCriterion[] = ["deathCount", "minecraft.custom:minecraft.deaths", ...restartedCriteria];
 /** Whether a command has counted this player's death for the score criteria. */
 export const countedDeath = (id: string): boolean => current().counted.delete(id);
 const isKillCriterion = (criterion: EventCriterion): boolean => /kill/i.test(criterion);

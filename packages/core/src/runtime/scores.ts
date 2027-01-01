@@ -8,12 +8,31 @@ export const eventCriteria = {
   "playerKillCount": "playerKillCount",
   "totalKillCount": "totalKillCount",
   "custom:deaths": "minecraft.custom:minecraft.deaths",
+  "custom:jump": "minecraft.custom:minecraft.jump",
   "custom:leave_game": "minecraft.custom:minecraft.leave_game",
   "custom:mob_kills": "minecraft.custom:minecraft.mob_kills",
   "custom:play_time": "minecraft.custom:minecraft.play_time",
   "custom:player_kills": "minecraft.custom:minecraft.player_kills",
+  "custom:sleep_in_bed": "minecraft.custom:minecraft.sleep_in_bed",
+  "custom:sleep_in_straw_bed": "minecraft.custom:minecraft.sleep_in_straw_bed",
   "custom:sneak_time": "minecraft.custom:minecraft.sneak_time",
+  "custom:time_since_death": "minecraft.custom:minecraft.time_since_death",
+  "custom:time_since_rest": "minecraft.custom:minecraft.time_since_rest",
+  "custom:total_world_time": "minecraft.custom:minecraft.total_world_time",
 } as const;
+
+/** The criteria that a host counts from what it reads of each player in every tick (#2183). */
+export const tickCriteria = [
+  "minecraft.custom:minecraft.jump", "minecraft.custom:minecraft.play_time", "minecraft.custom:minecraft.sleep_in_bed",
+  "minecraft.custom:minecraft.sleep_in_straw_bed", "minecraft.custom:minecraft.sneak_time", "minecraft.custom:minecraft.time_since_death",
+  "minecraft.custom:minecraft.time_since_rest", "minecraft.custom:minecraft.total_world_time",
+] as const;
+export type TickCriterion = typeof tickCriteria[number];
+const tickCriterionSet: ReadonlySet<string> = new Set(tickCriteria);
+export const isTickCriterion = (criterion: string): criterion is TickCriterion => tickCriterionSet.has(criterion);
+
+/** The criteria that an event, a death, sets back to 0. They count up with the ticks. */
+export const restartedCriteria: ReadonlySet<EventCriterion> = new Set<EventCriterion>(["minecraft.custom:minecraft.time_since_death", "minecraft.custom:minecraft.time_since_rest"]);
 
 /**
  * The criteria that show a player's own state, which a host can read (#2052). Commands cannot write their scores.

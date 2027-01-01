@@ -8,7 +8,7 @@ Java 26.3 と BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。`minecraft.
 | 毎 tick | 毎 tick 読んだ値から足す。通知と組み合わせるものを含む | 27 | 2 |
 | なし | 表す通知も、読み取れる値もない | 2 | 0 |
 
-`custom` のうち 4 個（`deaths`・`leave_game`・`play_time`・`sneak_time`）は以前から、`mob_kills`・`player_kills` は #2053 で対応済み。
+`custom` のうち 4 個（`deaths`・`leave_game`・`play_time`・`sneak_time`）は以前から、`mob_kills`・`player_kills` は #2053 で対応済み。`jump` と時間・就寝の 5 個は #2183 で対応した。
 
 試したのは `damage_taken`（`damage_absorbed` を含む）・`jump`・`crafted` だけで、どれも通常の操作では Java と同じ値を出せた。**そのほかの行の区分は型定義からの見込みで、Java での増え方も含めて未確認。**
 
@@ -127,7 +127,7 @@ Carpet の偽プレイヤーと GameTest の擬似プレイヤーは、クラフ
 | `interact_with_smithing_table` | イベント | 鍛冶台への操作が成功した通知 | `block` 18512、`player` 18546 | 未確認 |
 | `interact_with_smoker` | イベント | 燻製器への操作が成功した通知 | `block` 18512、`player` 18546 | 未確認 |
 | `interact_with_stonecutter` | イベント | 石切台への操作が成功した通知 | `block` 18512、`player` 18546 | 未確認 |
-| `jump` | 毎 tick | 跳ぶ入力があり、水の外で、接地から上へ離れた tick に 1 | `isJumping` 17234、`isOnGround` 8885、`isInWater` 8873、`location` 8951 | **実測**（下記） |
+| `jump` | 毎 tick | **対応済み** | `isJumping` 17234、`isOnGround` 8885、`isInWater` 8873、`location` 8951 | 実測（[#2183](../05-コマンドの意味の違い/2183-tick-statistics.md)） |
 | `leave_game` | イベント | **対応済み** | `playerName` 18955 | 実測（#385） |
 | `minecart_one_cm` | 毎 tick | トロッコに乗る間の位置の差を足す | `entityRidingOn` 12749、`typeId` 8992、`location` 8951 | 未確認 |
 | `mob_kills` | イベント | **対応済み** | `damageSource` 10530、`damagingEntity` 25089 | 実測（[#2053](../05-コマンドの意味の違い/2053-kill-criteria.md)） |
@@ -144,17 +144,17 @@ Carpet の偽プレイヤーと GameTest の擬似プレイヤーは、クラフ
 | `pot_flower` | イベント | 植木鉢への操作の、前後の手持ちの違い | `beforeItemStack` 18506、`block` 18512 | 未確認 |
 | `raid_trigger` | なし | 襲撃の開始も、起こした人も、通知と読み取りにない | 該当なし | 未確認 |
 | `raid_win` | イベント | 村の英雄の効果が付いた通知。コマンドで付けた効果と区別できない | `effect` 8544 | 未確認 |
-| `sleep_in_bed` | 毎 tick | 寝始めた tick に 1 | `isSleeping` 8894 | 未確認 |
-| `sleep_in_straw_bed` | 毎 tick | 寝始めた tick に、寝床のブロックが `straw_bed` なら 1 | `isSleeping` 8894、`getBlock` 7802 | 未確認 |
+| `sleep_in_bed` | 毎 tick | **対応済み** | `isSleeping` 8894 | 実測（[#2183](../05-コマンドの意味の違い/2183-tick-statistics.md)） |
+| `sleep_in_straw_bed` | 毎 tick | **対応済み** | `isSleeping` 8894、`getBlock` 7802 | 実測（[#2183](../05-コマンドの意味の違い/2183-tick-statistics.md)） |
 | `sneak_time` | 毎 tick | **対応済み** | `isSneaking` 8903 | 実測（#385） |
 | `sprint_one_cm` | 毎 tick | 接地して走る間の位置の差を足す | `isSprinting` 8914、`isOnGround` 8885、`location` 8951 | 未確認 |
 | `strider_one_cm` | 毎 tick | ストライダーに乗る間の位置の差を足す | `entityRidingOn` 12749、`typeId` 8992、`location` 8951 | 未確認 |
 | `swim_one_cm` | 毎 tick | 泳ぐ間の位置の差を足す | `isSwimming` 8924、`location` 8951 | 未確認 |
 | `talked_to_villager` | イベント | 村人への操作の通知 | `target` 18704 | 未確認 |
 | `target_hit` | イベント | 的に当たった通知 | `source` 21910 | 未確認 |
-| `time_since_death` | 毎 tick | 毎 tick 1 を足し、死んだら 0 に戻す | `deadEntity` 10536 | 未確認 |
-| `time_since_rest` | 毎 tick | 毎 tick 1 を足し、寝たら 0 に戻す | `isSleeping` 8894 | 未確認 |
-| `total_world_time` | 毎 tick | 参加している間、毎 tick 1 を足す | `currentTick` 21627 | 未確認 |
+| `time_since_death` | 毎 tick | **対応済み** | `deadEntity` 10536 | 実測（[#2183](../05-コマンドの意味の違い/2183-tick-statistics.md)） |
+| `time_since_rest` | 毎 tick | **対応済み** | `isSleeping` 8894 | 実測（[#2183](../05-コマンドの意味の違い/2183-tick-statistics.md)） |
+| `total_world_time` | 毎 tick | **対応済み** | `currentTick` 21627 | 実測（[#2183](../05-コマンドの意味の違い/2183-tick-statistics.md)） |
 | `traded_with_villager` | 毎 tick | 村人の画面を開いた後の、持ち物とカーソルの変化。クラフトの検知と同じ見分け方 | `target` 18704、`itemStack` 18833、`item` 18049 | 未確認 |
 | `trigger_trapped_chest` | イベント | トラップチェストが開いた通知 | `openSource` 4828 | 未確認 |
 | `tune_noteblock` | イベント | 音符ブロックへの操作が成功した通知 | `block` 18512 | 未確認 |

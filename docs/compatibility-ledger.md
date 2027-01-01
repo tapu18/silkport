@@ -147,7 +147,7 @@ JSONL の `command` 行は文法の形ごとに集計する。次の表は `scor
 | `health` | 1 | runtime | tick 関数の直前に体力を読み、変わった値だけを書く。吸収量を返す API は固定版にないため、効果の強さと受けたダメージから数える（#2052）。 |
 | `custom:damage_taken` | 1 | runtime（未実装） | `entityHealthChanged` の減りの 10 倍を四捨五入すると、`kill` を除いて Java と一致した（#2055、[実測](findings/04-Script-API/2055-statistic-criteria.md)）。 |
 | `minecraft.used:zombie_spawn_egg` | 1 | runtime | ブロックへの使用に成功したときの `playerInteractWithBlock`。エンティティへの使用は、Java も数えない（#2054）。 |
-| `minecraft.custom:minecraft.jump` | 1 | runtime（未実装） | 通知はない。`isJumping`・接地・水の有無を tick ごとに読むと、擬似プレイヤーでは Java と一致した（#2055、[実測](findings/04-Script-API/2055-statistic-criteria.md)）。 |
+| `minecraft.custom:minecraft.jump` | 1 | runtime | 通知はないので、`isJumping`・接地・水の有無を tick ごとに読む。Carpet の偽プレイヤーの 12 通りと一致した。Java のサーバーは、跳ぶ入力がなくても上へ離れた移動を数える（警告 `SCORE_JUMP_INPUT`、#2183、[実測](findings/05-コマンドの意味の違い/2183-tick-statistics.md)）。 |
 | `minecraft.custom:minecraft.sprint_one_cm`、`minecraft.custom:minecraft.walk_one_cm` | 各2 | impossible | 位置差と姿勢は観測できるが、Java の移動区分、タイミング、丸めで集計した距離は得られない。 |
 | `minecraft.custom:minecraft.crouch_one_cm`、`minecraft.custom:minecraft.walk_on_water_one_cm`、`minecraft.custom:minecraft.walk_under_water_one_cm`、`minecraft.custom:minecraft.swim_one_cm` | 各1 | impossible | Java の接地・水面・水中の排他的な判定と、その移動区分ごとの距離をイベントから復元できない。 |
 | `minecraft.custom:minecraft.fly_one_cm`、`minecraft.custom:minecraft.fall_one_cm` | 各1 | impossible | 位置差から Java の空中移動の統計区分や着地時点の落下距離を復元できない。 |

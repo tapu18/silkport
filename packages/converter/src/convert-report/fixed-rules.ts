@@ -118,6 +118,11 @@ export const SCORE_TRIGGER_INPUT: FixedRule = {
   code: "SCORE_TRIGGER_INPUT", message: TRIGGER_GUIDE,
   remedy: "マップ内の案内（看板・本・tellraw など）が /trigger を示す場合は、配布ページなどで BE では /je2be:trigger と入力するよう案内する",
 };
+export const SCORE_JUMP_INPUT: FixedRule = {
+  code: "SCORE_JUMP_INPUT",
+  message: "跳んだ回数（minecraft.jump）は、プレイヤーが跳ぶ操作をして、水の外で地面から離れたときに増える。Java のサーバーは、水中や浮遊の効果などで地面から上へ離れたときも数えることがあり、その分は増えない",
+  remedy: "水中や浮遊中の動きを jump で検知している場合は、座標や効果を調べるコマンドに置き換えられるか確かめる",
+};
 /** 保存済みの目的変数の、再現しない設定（#855）。コマンドで追加する目的変数は RUNTIME_COMMAND_FORMS の SCORE_CRITERION・SCORE_DISPLAY */
 export const SCORE_OBJECTIVE_RULES: Record<UnsupportedObjective["kind"], FixedRule & { severity: WarningSeverity }> = {
   criterion: {
