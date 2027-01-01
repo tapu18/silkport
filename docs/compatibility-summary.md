@@ -7,15 +7,15 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | advancement_trigger | 58 | runtime 16 / uninvestigated 42 | — 行・714 定義 | 99.58% | — | 8 |
 | attribute | 40 | runtime 31 / approximation 9 | 22 行・— 定義 | 100.00% | 0.00% | 4 |
 | click | 8 | runtime 1 / uninvestigated 7 | 331 行・— 定義 | 99.09% | 0.00% | 4 |
-| command | 1489 | native 59 / rewrite 174 / runtime 391 / approximation 173 / impossible 22 / uninvestigated 670 | 198027 行・— 定義 | 98.94% | — | 18 |
+| command | 1489 | native 59 / rewrite 174 / runtime 392 / approximation 173 / impossible 22 / uninvestigated 669 | 198027 行・— 定義 | 98.94% | — | 18 |
 | component | 122 | runtime 12 / approximation 14 / uninvestigated 96 | 1702 行・— 定義 | 77.26% | 0.00% | 12 |
-| effect | 40 | rewrite 36 / impossible 4 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
+| effect | 40 | rewrite 36 / approximation 2 / impossible 2 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
 | entity | 161 | rewrite 126 / runtime 22 / asset 8 / uninvestigated 5 | 8987 行・— 定義 | 99.94% | 18.64% | 17 |
-| game_rule | 59 | native 1 / rewrite 30 / runtime 1 / impossible 27 | 181 行・— 定義 | 72.93% | 66.30% | 9 |
+| game_rule | 59 | native 1 / rewrite 30 / runtime 2 / approximation 17 / impossible 9 | 181 行・— 定義 | 74.03% | 66.30% | 9 |
 | hover | 3 | approximation 3 | 238 行・— 定義 | 0.00% | 0.00% | 3 |
 | loot_condition | 20 | runtime 9 / uninvestigated 11 | — 行・271 定義 | 92.99% | — | 6 |
 | loot_entry | 9 | runtime 6 / uninvestigated 3 | — 行・618 定義 | 99.84% | — | 7 |
-| loot_function | 42 | runtime 14 / uninvestigated 28 | — 行・1170 定義 | 98.03% | — | 5 |
+| loot_function | 42 | runtime 15 / uninvestigated 27 | — 行・1170 定義 | 98.21% | — | 5 |
 | particle | 128 | approximation 92 / uninvestigated 36 | 1985 行・— 定義 | 77.93% | 3.83% | 14 |
 | sound | 1991 | approximation 1970 / uninvestigated 21 | 1924 行・— 定義 | 97.61% | 91.63% | 15 |
 
@@ -23,11 +23,11 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | --- | ---: |
 | native | 60 |
 | rewrite | 366 |
-| runtime | 503 |
+| runtime | 506 |
 | asset | 8 |
-| approximation | 2261 |
-| impossible | 53 |
-| uninvestigated | 919 |
+| approximation | 2280 |
+| impossible | 33 |
+| uninvestigated | 917 |
 | 合計 | 4170 |
 
 入力があったアーカイブ 19 本、進捗・predicate・ルートテーブル定義 1325 ファイル。
@@ -70,7 +70,6 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | loot_function | `minecraft:set_stew_effect` | 4 | 1 |
 | loot_condition | `minecraft:survives_explosion` | 3 | 1 |
 | loot_function | `minecraft:exploration_map` | 3 | 1 |
-| loot_function | `minecraft:fill_player_head` | 2 | 2 |
 | advancement_trigger | `minecraft:villager_trade` | 2 | 1 |
 | advancement_trigger | `minecraft:summoned_entity` | 1 | 1 |
 | loot_entry | `minecraft:dynamic` | 1 | 1 |

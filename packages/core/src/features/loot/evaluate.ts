@@ -8,6 +8,7 @@ import { copyNbt, mergeNbt } from "../../runtime/nbt-mutation.ts";
 import type { Predicate } from "../../runtime/predicates.ts";
 import { stackSpec, type StackSpec } from "../item/components.ts";
 import { styledText } from "../item/name.ts";
+import { ownerProfile, playerHead, profileKey } from "../item/profile.ts";
 import { commandText } from "../text/nbt-text.ts";
 import { drawEnchantments, type LootDice } from "./enchant.ts";
 import type { LootEntry, LootFraction, LootFunction, LootNumber, LootPool, LootTable, LootText } from "./table.ts";
@@ -158,6 +159,14 @@ export function rollLoot(state: RuntimeState, source: string | LootTable, contex
         case "list": case "lore": {
           const shown = fn.kind === "list" && fn.texts ? resolved(fn.texts, entries(value(fn, fn.lines).value.get("lines"))) : [];
           if (shown) editList(fn, drop, fn.kind === "list" && fn.texts ? shown : undefined);
+          break;
+        }
+        case "owner": {
+          const player = drop.id !== playerHead || context.executor === undefined ? undefined : findEntity(state.host, context.executor);
+          if (player?.type !== "minecraft:player") break;
+          const uuid = state.host?.entityUuid?.(player.id);
+          if (player.name === undefined || !uuid) throw new Unsupported("頭の持ち主にするプレイヤーの名前か UUID を読めない");
+          drop.components.set(profileKey, {key: profileKey, removed: false, value: ownerProfile(player.name, uuid)});
           break;
         }
         case "enchant": enchant(fn, drop, number); break;

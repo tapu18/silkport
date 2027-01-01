@@ -1,5 +1,6 @@
 import { legacyBannerTag, patternsKey } from "../features/item/banner.ts";
 import { legacyEnchantments } from "../features/loot/legacy-tag.ts";
+import { fromSkullOwner, playerHead, profileKey } from "../features/item/profile.ts";
 import { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey } from "../features/item/potion.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../nbt/nbt.ts";
 import { VANILLA_ITEM_KEYS } from "./legacy-item-keys.ts";
@@ -51,6 +52,11 @@ function keyComponents(id: string | undefined, tag: NbtCompound, key: string, va
       const name = key === "Enchantments" ? "minecraft:enchantments" : "minecraft:stored_enchantments";
       return legacyEnchantments(value).map(([component, levels]): Component => levels.type === "compound"
         ? [name, nbt.compound({levels, ...shown(key === "Enchantments" ? hides.enchantments : hides.additional)})] : [component, levels]);
+    }
+    case "SkullOwner": {
+      // The skin in `Properties` and an owner with a name only, which Java looks up, have no conversion.
+      const owner = id === undefined || id === playerHead ? fromSkullOwner(value) : undefined;
+      return owner && [[profileKey, owner]];
     }
     case "display": {
       if (value.type !== "compound") return;
