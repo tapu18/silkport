@@ -1,0 +1,19 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "nbt": {
+        "#m_skeleton": 1,
+        "#m_creeper": 1,
+        "#free_skeleton": 0,
+        "#m_hoglin": 1,
+        "#m_piglin": 1,
+        "#m_enderman": 1,
+        "#free_piglin": 0,
+        "#free_husk": 0,
+        "#m_husk": 1,
+        "#m_piglin_brute": 1
+      }
+    }
+  }
+}

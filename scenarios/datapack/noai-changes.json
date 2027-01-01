@@ -1,0 +1,137 @@
+{
+  "description": "BE が自分から始める変化（ピグリン・ホグリンのゾンビ化、水中のハスクと粉雪の中のスケルトンの変身、プレイヤーの隣のクリーパーの爆発、エンダーマンの瞬間移動）が、NoAI の個体では 1000 tick の間起きず、位置も変わらないことを確かめる。NoAI のない個体は同じ間に別の種類に変わる（#2042）",
+  "setup": [
+    "scoreboard objectives add nbt dummy",
+    "gamerule spawn_mobs false",
+    "difficulty normal",
+    "time set midnight",
+    "fill 0 87 0 7 92 7 stone",
+    "fill 1 88 1 6 91 6 air",
+    "fill 8 87 0 15 92 7 stone",
+    "fill 9 88 1 14 91 6 air",
+    "fill 16 87 0 23 92 7 stone",
+    "fill 17 88 1 22 91 6 air",
+    "fill 24 87 0 31 92 7 stone",
+    "fill 25 88 1 30 91 6 air",
+    "fill 25 88 1 30 90 6 water",
+    "fill 32 87 0 39 92 7 stone",
+    "fill 33 88 1 38 91 6 air",
+    "fill 33 88 1 38 90 6 powder_snow",
+    "fill 0 87 8 7 92 15 stone",
+    "fill 1 88 9 6 91 14 air",
+    "fill 8 87 8 15 92 15 stone",
+    "fill 9 88 9 14 91 14 air",
+    "fill 16 87 8 23 92 15 stone",
+    "fill 17 88 9 22 91 14 air",
+    "fill 24 87 8 31 92 15 stone",
+    "fill 25 88 9 30 91 14 air",
+    "fill 25 88 9 30 90 14 water",
+    "fill 32 87 8 39 92 15 stone",
+    "fill 33 88 9 38 91 14 air",
+    "fill 33 88 9 38 90 14 powder_snow"
+  ],
+  "datapack": {
+    "functions": {}
+  },
+  "players": [
+    "Probe"
+  ],
+  "actions": [
+    {
+      "run": "summon piglin 3.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"m_piglin\"]}"
+    },
+    {
+      "run": "summon piglin_brute 11.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"m_piglin_brute\"]}"
+    },
+    {
+      "run": "summon hoglin 19.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"m_hoglin\"]}"
+    },
+    {
+      "run": "summon husk 27.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"m_husk\"]}"
+    },
+    {
+      "run": "effect give @e[tag=m_husk] resistance 120 4 true"
+    },
+    {
+      "run": "summon skeleton 35.5 88 4.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"m_skeleton\"]}"
+    },
+    {
+      "run": "effect give @e[tag=m_skeleton] resistance 120 4 true"
+    },
+    {
+      "run": "summon creeper 3.5 88 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"m_creeper\"]}"
+    },
+    {
+      "run": "tp @a[name=Probe] 5.5 88 12.5 90 0"
+    },
+    {
+      "run": "summon enderman 11.5 88 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"m_enderman\"]}"
+    },
+    {
+      "run": "summon piglin 19.5 88 12.5 {PersistenceRequired:1b,Tags:[\"free_piglin\"]}"
+    },
+    {
+      "run": "summon husk 27.5 88 12.5 {PersistenceRequired:1b,Tags:[\"free_husk\"]}"
+    },
+    {
+      "run": "effect give @e[tag=free_husk] resistance 120 4 true"
+    },
+    {
+      "run": "summon skeleton 35.5 88 12.5 {PersistenceRequired:1b,Tags:[\"free_skeleton\"]}"
+    },
+    {
+      "run": "effect give @e[tag=free_skeleton] resistance 120 4 true"
+    },
+    {
+      "ticks": 1000
+    },
+    {
+      "run": "execute store success score #m_piglin nbt run execute positioned 3.5 88 4.5 if entity @e[type=piglin,tag=m_piglin,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #m_piglin_brute nbt run execute positioned 11.5 88 4.5 if entity @e[type=piglin_brute,tag=m_piglin_brute,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #m_hoglin nbt run execute positioned 19.5 88 4.5 if entity @e[type=hoglin,tag=m_hoglin,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #m_husk nbt run execute positioned 27.5 88 4.5 if entity @e[type=husk,tag=m_husk,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #m_skeleton nbt run execute positioned 35.5 88 4.5 if entity @e[type=skeleton,tag=m_skeleton,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #m_creeper nbt run execute positioned 3.5 88 12.5 if entity @e[type=creeper,tag=m_creeper,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #m_enderman nbt run execute positioned 11.5 88 12.5 if entity @e[type=enderman,tag=m_enderman,distance=..0.05]"
+    },
+    {
+      "run": "execute store success score #free_piglin nbt run execute if entity @e[type=piglin,tag=free_piglin]"
+    },
+    {
+      "run": "execute store success score #free_husk nbt run execute if entity @e[type=husk,tag=free_husk]"
+    },
+    {
+      "run": "execute store success score #free_skeleton nbt run execute if entity @e[type=skeleton,tag=free_skeleton]"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "nbt"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.nbt.#m_piglin",
+    "scores.nbt.#m_piglin_brute",
+    "scores.nbt.#m_hoglin",
+    "scores.nbt.#m_husk",
+    "scores.nbt.#m_skeleton",
+    "scores.nbt.#m_creeper",
+    "scores.nbt.#m_enderman",
+    "scores.nbt.#free_piglin",
+    "scores.nbt.#free_husk",
+    "scores.nbt.#free_skeleton"
+  ]
+}
