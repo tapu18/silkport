@@ -1,4 +1,4 @@
-// design.md 5.5 の静的な警告（#371）を配布マップで数える。
+// docs/design/entry-point.md の静的な警告（#371）を配布マップで数える。
 // 使い方:
 //   node tools/chain-hazards-corpus.ts <worlds または ZIP ...>
 //

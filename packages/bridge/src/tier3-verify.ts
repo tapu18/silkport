@@ -1,4 +1,4 @@
-// Tier3 の書き直しを Java の記録と BDS で検証し、結果を記録する（#978、docs/design.md 5.12）。CLI は tools/verify-rewrite.ts。
+// Tier3 の書き直しを Java の記録と BDS で検証し、結果を記録する（#978、docs/design/tier3-rewrites.md）。CLI は tools/verify-rewrite.ts。
 //
 // 1. 元の本文を Java で動かし、正解を記録する
 // 2. 元の本文を変換し、BE の照合が差分で失敗することを確かめる。起動の失敗などの例外は再現に数えない

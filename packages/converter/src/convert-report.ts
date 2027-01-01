@@ -1,4 +1,4 @@
-// 作者が読む変換レポート（design.md 5.11、#351）。
+// 作者が読む変換レポート（docs/design/conversion-report.md、#351）。
 // 変換の JSON（ConvertReport）の reason・issues を安定した警告コードと日本語の文に対応づけ、Markdown にする。
 // 作者は Java 側だけを直せる前提で書く（#117）。英語の内部の理由は Markdown にそのまま出さない。
 // 実装は convert-report/ にある。ここは公開する型・定数・関数の入口。

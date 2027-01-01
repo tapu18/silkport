@@ -2,7 +2,7 @@
 
 2026-12-29、開発機（Intel Core i5-11400、WSL2）、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。前は [#1857](1857-entity-data-in-tick.md)（読み直さない）まで入ったランタイム、後はこの Issue の変更。同じ変換結果のランタイム（`main.js`）だけを入れ替えた。[#1855](https://github.com/tapu18/silkport/issues/1855)（位置の索引）と [#1856](https://github.com/tapu18/silkport/issues/1856)（マクロ）は、前後のどちらにも入っていない。
 
-[#1833](1833-permitted-work-2-heavy-ticks.md) で、許諾作品 2 本目の対局の重い tick は、`data` を 70〜78 回書き、24〜27 ms を使っていた。仕組みと、書く時点は[ランタイムの構成](../../runtime-architecture.md)。
+[#1833](1833-permitted-work-2-heavy-ticks.md) で、許諾作品 2 本目の対局の重い tick は、`data` を 70〜78 回書き、24〜27 ms を使っていた。仕組みと、書く時点は[ランタイムの構成](../../runtime/execution.md)。
 
 - **重い tick 1 回で、書き込みの時間は約 23〜27 ms から約 12 ms になった**（11〜15 ms 減）。コマンドの中の書き込み（`writeEntityFields`）は 22.5〜25.7 → 2.5〜3.0 ms、tick の終わりの書き込みを含む `session` は 0.6〜0.9 → 9.1〜9.5 ms
 - 1,000 コマンドあたりの `runTick` は 345〜373 → 330〜348 ms。3 巡の範囲は重なる。同じ巡どうしでは 0〜9% 減り、増えた巡はない
