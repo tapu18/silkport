@@ -32,7 +32,8 @@ export const otherDamage = ["kill", "fall"] as const;
 
 export const jumpTrials = ["idle", "once", "three", "held", "low_ceiling", "jump_boost", "creative", "drop", "slime", "step_up", "levitation", "water"] as const;
 export type JumpTrial = typeof jumpTrials[number];
-export const HELD_TICKS = 60;
+/** A jump takes 12 ticks, so this ends in the middle of the fifth. */
+export const HELD_TICKS = 54;
 
 export const damageNames = [...Object.keys(damageTrials), ...otherDamage];
 export const damageAt = (name: string): [number, number, number] => [2.5 + 3 * damageNames.indexOf(name), -60, 8.5];

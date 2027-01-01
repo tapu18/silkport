@@ -21,7 +21,13 @@ async function scoresOf(java: JavaServer, holder: string): Promise<Record<string
 }
 
 it("records damage and jump statistics of Carpet players (#2055)", async () => {
-  const java = await JavaServer.startCarpet();
+  // RCON commands arrive some ticks apart, so a schedule ends what is held for a fixed time.
+  const J = (name: string) => `jb2055j${(jumpTrials as readonly string[]).indexOf(name)}`;
+  const pack = {functions: {
+    "probe:hold": [...["held", "water"].map(name => `player ${J(name)} jump continuous`), `schedule function probe:release ${HELD_TICKS}t`],
+    "probe:release": ["held", "water"].map(name => `player ${J(name)} stop`),
+  }};
+  const java = await startScenarioJava(pack, undefined, JavaServer.startCarpet);
   try {
     const run = (command: string) => java.exec(command);
     await run("difficulty normal");
@@ -30,12 +36,13 @@ it("records damage and jump statistics of Carpet players (#2055)", async () => {
     for (const id of custom) await run(`scoreboard objectives add ${id} minecraft.custom:minecraft.${id}`);
     for (const block of jumpBlocks()) expect(await run(block.replace("SLIME", "slime_block").replace("SLAB", "oak_slab"))).toMatch(/^(Changed the block|Successfully filled)/);
     // Carpet takes the profile of a real account that has the name, with its capitals.
-    const D = (name: string) => `jb2055d${damageNames.indexOf(name)}`, J = (name: string) => `jb2055j${(jumpTrials as readonly string[]).indexOf(name)}`;
+    const D = (name: string) => `jb2055d${damageNames.indexOf(name)}`;
     for (const name of damageNames) await java.spawnFakePlayer(D(name), damageAt(name));
     for (const name of jumpTrials) await java.spawnFakePlayer(J(name), jumpAt(name));
     await run("gamemode survival @a");
     await run(`gamemode creative ${D("creative")}`);
     await run(`gamemode creative ${J("creative")}`);
+    await loadScenarioDatapack(java, pack, []);
     // Players that have just joined take no damage.
     await java.waitGameTicks(70);
     for (const [name, {armor, effect}] of Object.entries(damageTrials)) {
@@ -58,11 +65,10 @@ it("records damage and jump statistics of Carpet players (#2055)", async () => {
     await run(`player ${J("step_up")} look south`);
     await run(`player ${J("step_up")} move forward`);
     for (const name of ["once", "three", "low_ceiling", "jump_boost", "creative"]) await run(`player ${J(name)} jump once`);
-    await run(`player ${J("water")} jump continuous`);
-    await run(`player ${J("held")} jump continuous`);
+    await run("function probe:hold");
     for (let i = 0; i < 2; i++) { await java.waitGameTicks(20); await run(`player ${J("three")} jump once`); }
     await java.waitGameTicks(HELD_TICKS - 40);
-    for (const name of ["held", "water", "step_up"]) await run(`player ${J(name)} stop`);
+    await run(`player ${J("step_up")} stop`);
     await java.waitGameTicks(60);
     const results: Record<string, Record<string, number>> = {};
     for (const name of damageNames) results[`damage ${name}`] = await scoresOf(java, D(name));
