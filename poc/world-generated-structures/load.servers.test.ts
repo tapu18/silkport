@@ -315,19 +315,29 @@ it("converts world-generated templates under their saved IDs alongside datapack 
     const warnings = report.warnings.filter((warning: {code: string}) => warning.code.startsWith("WORLD_STRUCTURE"));
     const partial = (detail: string) => expect.objectContaining({code: "WORLD_STRUCTURE_PARTIAL", where: generated, what: worldId, detail: expect.stringContaining(detail)});
     expect(warnings).toEqual(expect.arrayContaining([
-      partial("minecraft:armor_stand 1 件"), partial("水没状態"), partial("minecraft:chest 1 件"),
+      partial("minecraft:armor_stand 1 件"), partial("minecraft:chest 1 件"),
       expect.objectContaining({code: "WORLD_STRUCTURE_COLLISION", where: shadowed, what: worldId, detail: expect.stringContaining(generated)}),
       expect.objectContaining({code: "WORLD_STRUCTURE_COLLISION", where: generated, what: worldId, detail: expect.stringContaining("data/probe/structure/rooms/hall.nbt")}),
       expect.objectContaining({code: "WORLD_STRUCTURE_SKIPPED", where: malformed, what: "probe:broken"}),
       expect.objectContaining({code: "WORLD_STRUCTURE_SKIPPED", where: invalidId, what: "probe:Uppercase"}),
       expect.objectContaining({code: "WORLD_STRUCTURE_COLLISION", where: pathConflict, what: "probe:room", detail: expect.stringContaining(pathWinner)}),
     ]));
-    expect(warnings).toHaveLength(8);
+    expect(warnings).toHaveLength(7);
     expect(report.datapacks.diagnostics).toEqual([]);
     expect(readFileSync(output.markdown, "utf8")).toContain("WORLD_STRUCTURE_COLLISION");
     const asset = join(world, "behavior_packs/je2be_init/structures/probe/rooms/hall.mcstructure");
     expect(nbtToPlain(readNbt(readFileSync(asset), "bedrock").tag)).toMatchObject({
-      structure: {block_indices: [[0, 1, -1, 2, 3], [-1, -1, -1, -1, -1]], entities: [], palette: {default: {block_position_data: {}}}},
+      structure: {
+        // 水没した階段の位置だけ、第二層に水が入る（#1171）。
+        block_indices: [[0, 1, -1, 2, 4], [-1, -1, -1, 3, -1]], entities: [],
+        palette: {default: {
+          block_palette: [
+            {name: "minecraft:gold_block"}, {name: "minecraft:air"}, {name: "minecraft:oak_stairs"},
+            {name: "minecraft:water", states: {liquid_depth: 0}}, {name: "minecraft:chest"},
+          ],
+          block_position_data: {},
+        }},
+      },
     });
 
     const bds = await BedrockServer.start({world, tickingArea: [0, 0, 15, 15]});
