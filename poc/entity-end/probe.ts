@@ -9,6 +9,10 @@ const found = (id: string) => { try { return world.getEntity(id) !== undefined; 
 
 type Seen = { tick: number; during: boolean; loadedThen: boolean | string; at: string; health: number | null; died?: number; next?: { tick: number; loaded: boolean; found: boolean | string }; after?: number };
 const seen = new Map<string, Seen>();
+/** Every removal of an entity with the place where it happened. `seen` keeps only the last one. */
+type Removal = { tick: number; at: string; loaded: boolean | string; block: string };
+const removals = new Map<string, Removal[]>();
+const blockAt = (dimension: Dimension, at: { x: number; y: number; z: number }) => { try { return dimension.getBlock(at)?.typeId ?? "none"; } catch (error) { return String(error); } };
 const deaths = new Map<string, number>();
 let commanding = false;
 world.beforeEvents.entityRemove.subscribe(({ removedEntity: entity }) => {
@@ -20,6 +24,8 @@ world.beforeEvents.entityRemove.subscribe(({ removedEntity: entity }) => {
   const row: Seen = { tick: system.currentTick, during: commanding, loadedThen, at: `${dimension.id} ${Math.floor(location.x)} ${Math.floor(location.z)}`, health };
   if (deaths.has(id)) row.died = deaths.get(id)!;
   seen.set(id, row);
+  const removal = { tick: row.tick, at: `${dimension.id} ${location.x.toFixed(2)} ${location.y.toFixed(2)} ${location.z.toFixed(2)}`, loaded: loadedThen, block: blockAt(dimension, location) };
+  removals.set(id, [...removals.get(id) ?? [], removal]);
   system.run(() => { row.next = { tick: system.currentTick, loaded: dimension.isChunkLoaded(at), found: found(id) }; });
 });
 world.afterEvents.entityRemove.subscribe(({ removedEntityId }) => { const row = seen.get(removedEntityId); if (row) row.after = system.currentTick; });
@@ -92,18 +98,29 @@ const back = ids.filter(id => found(id) === true), scores = back.map(id => score
 }
 
 const scoreOf = (id: string) => { try { return objective().getScore(world.getEntity(id)!) ?? null; } catch (error) { return String(error); } };
+/**
+ * An empty stone box around the target. The world has a random seed, and the terrain of the nether is generated from it:
+ * an item that lands in lava is gone within the 20 ticks (#2125).
+ */
+function box({ x, z }: { x: number; z: number }) {
+  const { successCount } = world.getDimension("nether").runCommand(`fill ${x - 3} 98 ${z - 3} ${x + 3} 104 ${z + 3} stone hollow`);
+  if (!successCount) throw new Error(`no box at ${x} ${z}`);
+}
 /** A move to another dimension. */
 async function moved(kind: string, way: string, x: number, to = { x: 8, z: 8 }) {
   const entity = spawn(kind, x, 40.5), { id } = entity;
   objective().setScore(entity, 7);
   await wait(2);
-  const start = system.currentTick;
+  const start = system.currentTick, nether = world.getDimension("nether"), target = { x: to.x, y: 100, z: to.z };
+  const before = removals.get(id)?.length ?? 0, arrival = { loaded: nether.isChunkLoaded(target), block: blockAt(nether, target) };
   if (way === "command") entity.runCommand(`execute in nether run tp @s ${to.x} 100 ${to.z}`);
-  else entity.teleport({ x: to.x, y: 100, z: to.z }, { dimension: world.getDimension("nether") });
+  else entity.teleport(target, { dimension: nether });
   const now = { event: seen.has(id), loadedThen: seen.get(id)?.loadedThen, at: seen.get(id)?.at, valid: entity.isValid, found: found(id) };
   await wait(20);
   const row = seen.get(id);
-  out({ kind: "dimension", type: kind, way, now, score: scoreOf(id), valid: entity.isValid, found: found(id), before: row ? row.tick - start : null, next: row?.next && { ...row.next, tick: row.next.tick - start } });
+  // The first removal is the move itself. One after it tells where and why the entity is gone.
+  const gone = (removals.get(id) ?? []).slice(before + 1).map(removal => ({ ...removal, tick: removal.tick - start }));
+  out({ kind: "dimension", type: kind, way, arrival, gone, now, score: scoreOf(id), valid: entity.isValid, found: found(id), before: row ? row.tick - start : null, next: row?.next && { ...row.next, tick: row.next.tick - start } });
 }
 
 system.afterEvents.scriptEventReceive.subscribe(({ id }) => {
@@ -116,10 +133,12 @@ system.afterEvents.scriptEventReceive.subscribe(({ id }) => {
     const first = participants();
     await Promise.all(Object.keys(ways).flatMap((way, i) => kinds.map((kind, j) => ended(kind, way, 4.5 + j * 4, 6.5 + i * 8))));
     out({ kind: "participants", first, last: participants() });
+    box({ x: 8, z: 8 });
     for (const [i, kind] of ["cow", "armor_stand", "item"].entries()) for (const [j, way] of ["command", "teleport()"].entries()) await moved(kind, way, 6.5 + i * 12 + j * 6);
     // Nothing is loaded at these coordinates in the dimension that it leaves.
     world.getDimension("nether").runCommand("tickingarea add 608 0 608 623 0 623 other_far");
     await until(() => world.getDimension("nether").isChunkLoaded({ x: 616, y: 0, z: 616 }), 400);
+    box({ x: 616, z: 616 });
     for (const [i, kind] of ["cow", "armor_stand", "item"].entries()) await moved(kind, "far", 6.5 + i * 12, { x: 616, z: 616 });
     await Promise.all([unloaded("armor_stand", 0), unloaded("cow", 1), unloaded("item", 2)]);
     console.log("END_DONE");

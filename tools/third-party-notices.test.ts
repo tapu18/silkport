@@ -3,6 +3,7 @@ import { isBuiltin } from "node:module";
 import { fileURLToPath } from "node:url";
 import { build, type BuildOptions } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { summonableCopies } from "@je2be/core";
 import { GEYSER_SOURCE } from "../packages/converter/src/geyser-source.ts";
 
 const path = (name: string): string => fileURLToPath(new URL(`../${name}`, import.meta.url));
@@ -63,6 +64,42 @@ describe("THIRD_PARTY_NOTICES.md (#670)", () => {
     const { chunker } = JSON.parse(read("tools/servers.json")) as { chunker: { version: string } };
     expect(unique(/\[Chunker\]\([^)]*\) (\S+)/g)).toEqual([chunker.version]);
     expect(unique(/HiveGamesOSS\/Chunker\/(?:releases\/tag|blob)\/([^/)]+)/g)).toEqual([chunker.version]);
+  });
+
+  it("names the files behind the data from server.jar and BDS, and they exist (#2131)", () => {
+    const section = (title: string): string => {
+      const [, body] = notices.split(`\n### ${title}\n`);
+      if (!body) throw new Error(`no section ${title}`);
+      return body.split(/^##/m)[0]!;
+    };
+    const files = (text: string): string[] => [...text.matchAll(/^\|.*\| `([^`]+)` \|$/gm)].map(match => match[1]!).sort();
+    const java = files(section("Minecraft: Java Edition `server.jar` (Mojang)")), bedrock = files(section("Bedrock Dedicated Server (Mojang)"));
+    for (const file of [...java, ...bedrock]) expect(existsSync(path(file)), file).toBe(true);
+
+    // server.jar を読むモジュールと、BDS の定義から作ったファイルを足したら、表示にも足す。
+    const readers = readdirSync(path("packages/converter/src"), { recursive: true, encoding: "utf8" })
+      .filter(name => name.endsWith(".ts") && !name.endsWith(".test.ts"))
+      .map(name => `packages/converter/src/${name}`)
+      .filter(name => /\bvanillaDefinitions\(|new AdmZip\(jar\)/.test(read(name)));
+    expect(java).toEqual(expect.arrayContaining(readers));
+    expect(bedrock).toEqual(["packages/converter/src/bedrock-recipe-ids.json",
+      ...["armor_stand", ...summonableCopies].map(type => `packages/runtime-host/pack/entities/${type}.json`)].sort());
+  });
+
+  it("covers every source in the tables of third-party-data.md (#2131)", () => {
+    const tables = read("docs/proposals/third-party-data.md").split("## 表の全体が入るもの")[1]!.split("## 入力のワールドだけから作るもの")[0]!;
+    const sources = [...tables.matchAll(/^\| (?!入るもの|---)[^|]+\| ([^|]+) \|/gm)].map(match => match[1]!);
+    expect(sources.length).toBeGreaterThan(10);
+    const headings: [source: RegExp, heading: string][] = [
+      [/Geyser/, "## GeyserMC mappings"], [/Chunker/, "## Chunker"],
+      [/server\.jar|blocks\.json|commands\.json/, "### Minecraft: Java Edition `server.jar` (Mojang)"], [/BDS/, "### Bedrock Dedicated Server (Mojang)"],
+    ];
+    for (const [source, heading] of headings) {
+      expect(sources.some(text => source.test(text)), heading).toBe(true);
+      expect(notices).toContain(`\n${heading}\n`);
+    }
+    // 「同上」は直前の行の出所を指す。
+    expect(sources.filter(text => text !== "同上" && !headings.some(([source]) => source.test(text)))).toEqual([]);
   });
 
   it("lists every direct runtime dependency of the converter with its copyright notice", () => {

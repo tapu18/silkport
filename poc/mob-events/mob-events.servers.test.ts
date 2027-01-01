@@ -33,7 +33,10 @@ async function probe(bds: BedrockServer, name: string, step: string): Promise<Ro
   return row;
 }
 
-/** Run probe steps, or console commands after "/", in a copy of the base world. */
+/** All villagers of the base world are there. `deaths` tells what killed the others. */
+const village = { villagers: 3, deaths: [] };
+
+/** Run probe steps, or console commands after "/", in a copy of the base world, which starts with doMobSpawning = false. */
 async function measure(name: string, prepare: (db: string) => void, steps: string[]): Promise<Row[]> {
   const world = join(work, name);
   cpSync(base, world, { recursive: true });
@@ -44,7 +47,7 @@ async function measure(name: string, prepare: (db: string) => void, steps: strin
     for (const step of ["join", ...steps]) {
       if (step.startsWith("/")) { expect(await bds.exec(step.slice(1)), step).toMatchObject({ ok: true, result: { successCount: 1 } }); continue; }
       const row = await probe(bds, name, step);
-      if (step !== "join") rows.push(row);
+      if (step === "join") expect(row, "the village of the base world").toMatchObject(village); else rows.push(row);
     }
   } finally { await bds.stop(); }
   return rows;
@@ -63,9 +66,10 @@ beforeAll(async () => {
   // The template has no database before a server has opened it.
   const bds = await BedrockServer.start({ behaviorPacks: [pack], betaApis: true, tickingArea });
   try {
-    for (const step of ["join", "village 300"]) await probe(bds, "base", step);
-    // Animals and pillagers would fill the village before the measurement.
-    for (const command of ["gamerule domobspawning false", "kill @e[type=!player,type=!villager_v2]", "gamerule domobspawning true"]) await bds.exec(command);
+    // The patrols of the pack come every few seconds, and shoot villagers while the village forms (#2129).
+    for (const command of ["gamerule domobspawning false", "kill @e[type=!player]"]) await bds.exec(command);
+    await probe(bds, "base", "join");
+    expect(await probe(bds, "base", "village 300"), "the village of the base world").toMatchObject(village);
     for (const [x, z] of Object.values(spawners)) expect((await bds.exec(`setblock ${x} -60 ${z} trial_spawner`)).result?.successCount).toBe(1);
   } finally { await bds.stop(); }
   cpSync(join(paths.bedrockServer, "worlds/je2be-test"), base, { recursive: true });
@@ -76,8 +80,8 @@ afterAll(() => { rmSync(work, { recursive: true, force: true }); });
 // Bedrock looks for a trader once a day, at `nextWTSpawnCheckTick`, and one look can fail even in a village. Here it is due after the player
 // joined, and the control tries again in a new copy of the world. Bedrock moves the time on when it has looked, whether a trader came or not.
 it.each([
-  { name: "patrols off", events: ["minecraft:pillager_patrols_event"], steps: [], tries: 8 },
-  { name: "traders off", events: ["minecraft:wandering_trader_event"], steps: [], tries: 1 },
+  { name: "patrols off", events: ["minecraft:pillager_patrols_event"], steps: ["/gamerule domobspawning true"], tries: 8 },
+  { name: "traders off", events: ["minecraft:wandering_trader_event"], steps: ["/gamerule domobspawning true"], tries: 1 },
   { name: "doMobSpawning = false", events: [], steps: ["/gamerule domobspawning false"], tries: 1 },
 ])("spawns patrols and traders: $name", async ({ name, events, steps, tries }) => {
   const now = readBedrockLevelDat(readFileSync(join(base, "level.dat"))).root.tag.value.get("currentTick")!.value as bigint, due = now + 80n;
@@ -87,7 +91,6 @@ it.each([
       writeWorldRecord(db, "schedulerWT", nbt.compound({ daysSinceLastWTSpawn: nbt.int(100), isSpawningWT: nbt.byte(0), nextWTSpawnCheckTick: nbt.long(due) }));
       if (events.length) stopMobEvents(db, events);
     }, [...steps, "trader 120", "patrol 240"]);
-    expect(trader!.villagers).toBe(3);
     const looked = readWorldRecord(join(paths.bedrockServer, "worlds/je2be-test/db"), "schedulerWT")!.value.get("nextWTSpawnCheckTick")!.value !== due;
     result = { traderLooked: looked, trader: trader!.spawned, patrol: patrol!.spawned };
   }
@@ -105,7 +108,11 @@ it("runs trial spawners by doMobSpawning and the player range", async () => {
     },
   })))).toEqual([]);
   const near = (name: keyof typeof spawners) => `near ${spawners[name].join(" ")} 160`;
-  const rows = await measure("trial", fill, ["/gamerule domobspawning false", near("plain"), "/gamerule domobspawning true", near("outOfRange"), near("plain")]);
+  // Two worlds: a spawner that has seen the player while doMobSpawning = false spawns as soon as it is true, even if the player then leaves (#2129).
+  const rows = [
+    ...await measure("trial-off", fill, ["/gamerule domobspawning false", near("plain")]),
+    ...await measure("trial-on", fill, ["/gamerule domobspawning true", near("outOfRange"), near("plain")]),
+  ];
   for (const row of rows) expect(row.block).toBe("minecraft:trial_spawner");
   const [off, outOfRange, on] = rows.map(row => (row.spiders as number) > 0);
   check("trial spawner", { "doMobSpawning = false": off, "doMobSpawning = true": on, "required_player_range = 0": outOfRange });

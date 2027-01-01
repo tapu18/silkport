@@ -148,6 +148,11 @@ export const WORLD_SPAWN_RAISED: FixedRule = {
   message: "初期スポーンが固体ブロックの中にあり、BE ではプレイヤーが床を抜けて落ちるおそれがあるため、Java でプレイヤーが立つ高さに上げた",
   remedy: "不要",
 };
+export const WORLD_SPAWN_DIMENSION: FixedRule = {
+  code: "WORLD_SPAWN_DIMENSION",
+  message: "初期スポーンがオーバーワールド以外にある。BE の初期スポーンはディメンションを持たないため、同じ座標のままオーバーワールドの位置として扱う。load・tick・schedule の関数も、Java と違ってオーバーワールドで動く",
+  remedy: "Java 側で、初期スポーンをオーバーワールドに置く。load・tick・schedule の関数のうち、別のディメンションで動かすものは、execute in でディメンションを、positioned で位置を指定する",
+};
 export const WORLD_BORDER_UNSUPPORTED: FixedRule = {
   code: "WORLD_BORDER_UNSUPPORTED",
   message: "Java のワールドボーダーを BE で再現できないため、行動範囲の制限と、境界の外で受けるダメージがなくなる",

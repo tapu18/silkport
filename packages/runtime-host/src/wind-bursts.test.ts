@@ -9,6 +9,7 @@ vi.mock("@minecraft/server", () => {
 const still = vi.hoisted(() => new Set<string>());
 vi.mock("./no-ai.ts", () => ({isStopped: ({id}: {id: string}) => still.has(id)}));
 vi.mock("./eye-height.ts", () => ({javaEyeHeight: () => 0.765}));
+vi.mock("./attributes.ts", () => ({javaAttribute: () => 0}));
 const {setVersionRules} = await import("./version-rules.ts");
 const {tickWindBursts, trackWindBursts} = await import("./wind-bursts.ts");
 trackWindBursts();
@@ -24,10 +25,10 @@ const all = [item, pig, player, stand];
 const dimension = {getEntities: () => all, getBlockFromRay: () => undefined};
 /** Bedrock adds a push of its own right after the event. */
 const burst = (id: string, x: number) => {
-  fake.on.explosion!({dimension, source: {id, typeId: "minecraft:wind_charge_projectile", location: {x, y: 0.2125, z: 0}}});
+  fake.on.explosion!({dimension, source: {id, typeId: "minecraft:wind_charge_projectile", location: {x, y: 0.2125, z: 0}, getVelocity: () => ({x: -Math.sign(x), y: 0, z: 0})}});
   for (const entity of all) entity.applyImpulse({x: 0.5, y: 0.5, z: 0.5});
 };
-const hurt = (id: string, victim: unknown, cancel = false) => fake.on.entityHurt!({cancel, hurtEntity: victim, damageSource: {damagingProjectile: {id, typeId: "minecraft:wind_charge_projectile"}}});
+const hurt = (id: string, victim: unknown, cancel = false, shooter?: unknown) => fake.on.entityHurt!({cancel, hurtEntity: victim, damageSource: {damagingEntity: shooter, damagingProjectile: {id, typeId: "minecraft:wind_charge_projectile"}}});
 beforeEach(() => { fake.tick += 100; still.clear(); for (const entity of all) entity.velocity = {x: 0.1, y: 0, z: 0}; });
 
 it("gives an item its own velocity back in worlds whose bursts leave items", () => {
@@ -40,7 +41,7 @@ it("gives an item its own velocity back in worlds whose bursts leave items", () 
 });
 
 it("adds up the pushes of the bursts of one tick, without those of Bedrock", () => {
-  setVersionRules({windBurstRules: {origin: "start", power: [1.2, 1.2], scale: 1, breeze: [3, 3]}});
+  setVersionRules({windBurstRules: {origin: "start", power: [1.2, 1.2], scale: 1, breeze: [3, 3], struck: "start", fromShooter: true}});
   burst("a", 1);
   burst("b", 1);
   fake.tick++;
@@ -51,7 +52,7 @@ it("adds up the pushes of the bursts of one tick, without those of Bedrock", () 
 });
 
 it("waits for the hit where the burst is just off the block", () => {
-  setVersionRules({windBurstRules: {origin: "hit", power: [1.2, 1.2], scale: 1, breeze: [3, 3]}});
+  setVersionRules({windBurstRules: {origin: "hit", power: [1.2, 1.2], scale: 1, breeze: [3, 3], struck: "start", fromShooter: true}});
   burst("a", 1);
   fake.tick++;
   tickWindBursts();
@@ -61,7 +62,7 @@ it("waits for the hit where the burst is just off the block", () => {
   expect(item.velocity.y).toBe(0);
 });
 
-const near: WindBurstRules = {origin: "start", power: [1.2, 1.2], scale: 1, breeze: [3, 3]}, bedrock = {x: 0.6, y: 0.5, z: 0.5};
+const near: WindBurstRules = {origin: "start", power: [1.2, 1.2], scale: 1, breeze: [3, 3], struck: "start", fromShooter: true}, bedrock = {x: 0.6, y: 0.5, z: 0.5};
 const settled = () => { fake.tick += 2; tickWindBursts(); };
 
 it("gives mobs the push of Java, and leaves stand-ins to Bedrock", () => {
@@ -93,17 +94,33 @@ it("leaves players to Bedrock since 1.21", () => {
   }
 });
 
-it("leaves the mob that the charge hit to Bedrock, unless the hit was cancelled", () => {
+it("throws the mob that the charge hit away from who shot it, unless nobody did or the hit was cancelled", () => {
   setVersionRules({windBurstRules: near});
-  hurt("a", pig);
-  burst("a", 1);
-  settled();
-  expect(pig.velocity).toEqual(bedrock);
-  pig.velocity = {x: 0.1, y: 0, z: 0};
-  hurt("b", pig, true);
-  burst("b", 1);
-  settled();
-  expect(pig.velocity.x).toBeLessThan(0);
+  const after = (cancel: boolean, shooter?: unknown) => {
+    pig.velocity = {x: 0.1, y: 0, z: 0};
+    hurt("a", pig, cancel, shooter);
+    burst("a", 1);
+    settled();
+    return pig.velocity;
+  };
+  const shooter = {id: "shooter", isValid: true, location: {x: 0, y: 0, z: 5}}, burstOnly = after(false);
+  expect(after(true, shooter)).toEqual(burstOnly);
+  const {x, z} = after(false, shooter);
+  expect([x, z]).toEqual([expect.closeTo(burstOnly.x - 0.05, 6), expect.closeTo(burstOnly.z - 0.4, 6)]);
+});
+
+it("throws what the charge hit along its flight since 1.21, a player too", () => {
+  setVersionRules({});
+  for (const hit of [pig, player]) {
+    hit.velocity = {x: 0, y: 0, z: 0};
+    hurt("a", hit);
+    burst("a", 1);
+    fake.on.projectileHitEntity!({projectile: {id: "a"}, getEntityHit: () => ({entity: hit})});
+    // From where it was launched, the box of 0.45 is half a tick away.
+    const from = 0.45, by = (1 - Math.hypot(from, 0.2125) / 2.4) * 1.22 / Math.hypot(from, 0.765 - 0.2125);
+    expect(hit.velocity.x).toBeCloseTo(-0.4 - from * by, 6);
+    expect(hit.velocity.y).toBeCloseTo((0.765 - 0.2125) * by, 6);
+  }
 });
 
 it("does not move a mob with NoAI, hit or not", () => {

@@ -54,8 +54,12 @@ export const closures = (): boolean | undefined => {
   if (value && value !== "0" && value !== "1") throw new Error("JE2BE_CLOSURES は 0 か 1");
   return value ? value === "1" : undefined;
 };
-/** 使い回しか、飛ばす行の検証のために、続けて行う操作を 1 つの tick の中で呼ぶか */
-export const reusesInTick = (): boolean => verifyReuse() || skipLines() === "skip" || skipLines() === "check";
+/** `bedrockRuntime: "actions"` の続けて行う操作を、製品と同じく 1 つの tick の中で呼ぶか（#2081）。JE2BE_ACTIONS_IN_TICK=0 は tick の外で呼び、行を飛ばさず使い回しもしない */
+export const actionsInTick = (): boolean => {
+  const value = process.env.JE2BE_ACTIONS_IN_TICK;
+  if (value && value !== "0" && value !== "1") throw new Error("JE2BE_ACTIONS_IN_TICK は 0 か 1");
+  return value !== "0";
+};
 const SKIPS = { mismatch: "JE2BE_SKIP_MISMATCH ", counts: "JE2BE_SKIP_COUNTS ", request: "je2be:skips" };
 const CLOSURES = { counts: "JE2BE_CLOSURE_COUNTS ", request: "je2be:closures" };
 const REUSE = { mismatch: "JE2BE_REUSE_MISMATCH ", counts: "JE2BE_REUSE_COUNTS ", request: "je2be:reuse" };

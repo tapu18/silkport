@@ -522,6 +522,9 @@
     "packages/runtime-host/src/unsupported-lines.servers.test.ts": {
       "seconds": 2
     },
+    "packages/runtime-host/src/wind-burst-mobs.servers.test.ts": {
+      "seconds": 245
+    },
     "packages/runtime-host/src/wind-bursts.servers.test.ts": {
       "seconds": 200
     },
@@ -611,6 +614,9 @@
     },
     "poc/display-entity/display-entity.servers.test.ts": {
       "seconds": 12
+    },
+    "poc/dispensed-projectiles/dispensed-projectiles.servers.test.ts": {
+      "seconds": 90
     },
     "poc/dynamic-properties/dynamic-properties.servers.test.ts": {
       "seconds": 8
