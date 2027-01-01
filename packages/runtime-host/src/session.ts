@@ -248,7 +248,7 @@ export class RuntimeSession {
       if (native) return this.restricted ? {status: "unknown"} : run(native);
       // Data pack lines reached from a chain fail or delegate like those of data pack execution (#353, #452, #747).
       if (options.rewriteNative) {
-        const rewritten = rewriteRuntimeNative(terminal, source, options.macroBlocks, options.recipes);
+        const rewritten = rewriteRuntimeNative(terminal, source, options.macroBlocks, options.recipes, state.packTexts);
         if (rewritten.status === "rewritten" || rewritten.status === "unchanged") {
           // The chain report names these macro lines (#1638). A static line like this rejects the chain.
           if (this.chainCommands && storesResult(terminal, source) && !delegatedResultKnown(terminal)) return this.undelegated(source, origin, DELEGATED_RESULT);

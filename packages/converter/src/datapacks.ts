@@ -144,7 +144,7 @@ function openPack(name: string, metadata: unknown, { context, rewrite, templates
   const nativeContext = rewrite ? {
     parser, sourceVersion: grammar.version, mappings: rewrite.mappings,
     blockDefaults: loadBlockDefaults(blocksJsonFor(grammar, rewrite.blocksJson, rewrite.overrides)),
-    ...(templates && {placeTemplate: templates.rewrite}), ...(rewrite.savedMaps && {savedMaps: rewrite.savedMaps}),
+    ...(templates && {placeTemplate: templates.rewrite}), ...(rewrite.savedMaps && {savedMaps: rewrite.savedMaps}), ...(rewrite.packTexts && {packTexts: rewrite.packTexts}),
   } : undefined;
   const nativeLines: PackReader["nativeLines"] = [];
   if (nativeContext) collection.pendingNative.push({pack: name, context: nativeContext, sites: nativeLines});

@@ -193,7 +193,7 @@ export function prepareClickText(ir: CommandIR, ctx: RewriteContext, depth = 0):
       issues.push(`クリック本文を rawtext に変換できない（${result.reason}）`);
     }
   } else {
-    const chat = clickChat(value.value, [...hints]);
+    const chat = clickChat(value.value, [...hints], ctx.packTexts);
     if ("chat" in chat) value.clicks = {...chat, choices};
     else issues.push(noChat);
   }
