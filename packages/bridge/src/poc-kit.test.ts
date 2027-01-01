@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createDataPack, jsonLines, relativeOrder, tickOrders, waitForLog } from "./poc-kit.ts";
@@ -33,8 +33,12 @@ describe("poc kit", () => {
 
   it("creates a data-only behavior pack with structures", () => {
     const dir = createDataPack({ s1: new Uint8Array([1, 2, 3]) });
-    const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as { modules: { type: string }[] };
-    expect(manifest.modules[0]!.type).toBe("data");
-    expect(existsSync(join(dir, "structures", "je2be", "s1.mcstructure"))).toBe(true);
+    try {
+      const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as { modules: { type: string }[] };
+      expect(manifest.modules[0]!.type).toBe("data");
+      expect(existsSync(join(dir, "structures", "je2be", "s1.mcstructure"))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

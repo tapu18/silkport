@@ -217,6 +217,20 @@ export class JavaWorld {
     return { source, entries: bars.value };
   }
 
+  /**
+   * 保存済みの schedule の予約（#1830）と、残りの時間の起点になるゲーム時刻。Java 26.1 以降の専用ファイルを優先し、旧版では
+   * level.dat 内の保存値を読む。ゲーム時刻は全版で level.dat の Time。
+   */
+  scheduledEvents(): { source: string; events: readonly NbtTag[]; time: NbtTag | undefined } | undefined {
+    const file = "data/minecraft/scheduled_events.dat";
+    const modern = join(this.dir, file), level = child(readGzipNbt(join(this.dir, "level.dat")), "Data");
+    const [source, events] = existsSync(modern) ? [file, child(child(readGzipNbt(modern), "data"), "events")]
+      : ["level.dat Data.ScheduledEvents", child(level, "ScheduledEvents")];
+    if (!events) return undefined;
+    if (events.type !== "list") throw new Error(`${source} が list ではない`);
+    return { source, events: events.value, time: child(level, "Time") };
+  }
+
   private scoreboardRoot(): NbtCompound | undefined {
     const modern = join(this.dir, "data", "minecraft", "scoreboard.dat");
     const legacy = join(this.dir, "data", "scoreboard.dat");

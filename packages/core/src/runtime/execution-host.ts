@@ -66,8 +66,8 @@ export type Heightmap = "world_surface" | "motion_blocking" | "motion_blocking_n
 export const entityRelations = ["attacker", "controller", "leasher", "origin", "owner", "passengers", "target", "vehicle"] as const;
 export type EntityRelation = typeof entityRelations[number];
 
-/** `entity` is the ID of the new entity, which `execute summon` makes the executor (#963). */
-export type SummonResult = ExecutionResult & {entity?: string};
+/** `entity` is the ID of the new entity, which `execute summon` makes the executor (#963), and `passenger` that of the mob riding it. */
+export type SummonResult = ExecutionResult & {entity?: string; passenger?: string};
 export type BlockNbtRead = NbtCompound | Extract<ExecutionResult, {success: false}> | undefined;
 
 /**

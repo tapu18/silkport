@@ -1,0 +1,19 @@
+{
+  "java": "1.21.11",
+  "state": {
+    "scores": {
+      "t": {
+        "#item": 0,
+        "#blue": 1,
+        "#carrier": 0,
+        "#stand": 1,
+        "#red": 1,
+        "#interaction": 0,
+        "#unknown.ok": 1,
+        "#marker": 0,
+        "#rider": 1,
+        "#unknown": 1
+      }
+    }
+  }
+}

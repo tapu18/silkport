@@ -19,6 +19,7 @@ import { newCollection } from "./datapack-collection.ts";
 import { applyOverlays, readPackMetadata } from "./datapack-metadata.ts";
 import { collectDatapacks } from "./datapacks.ts";
 import { missingGrammarGuidance } from "./grammar-guidance.ts";
+import { collectInitialSchedules } from "./initial-schedules.ts";
 import { loadJavaGrammars } from "./java-grammars.ts";
 import { JavaWorld } from "./java-world.ts";
 import { localPathRemover } from "./local-paths.ts";
@@ -111,17 +112,9 @@ const wordAt = (nodes: readonly ParsedNode[], name: string): string | undefined 
   return value && (value.kind === "word" || value.kind === "string" || value.kind === "name") ? value.value : undefined;
 };
 
-/** 召喚する NBT が付けるチーム。乗っているものを含む */
-function summonedTeams(tag: NbtTag, add: (state: string, write: boolean) => void): void {
-  if (tag.type !== "compound") return;
-  const team = child(tag, "Team"), passengers = child(tag, "Passengers");
-  if (team?.type === "string" && team.value) add(`team ${team.value}`, true);
-  if (passengers?.type === "list") for (const passenger of passengers.value) summonedTeams(passenger, add);
-}
-
 /**
- * 1行の読み書きと呼び出し。`stateAccesses` に、チェーンの振り分けが数えないもの（召喚の `Team`、クリックの命令、
- * `schedule`、目的変数の表示設定）を足す。召喚の `Team` は変換で失われ、チェーンの順では変わらない（#2058）。
+ * 1行の読み書きと呼び出し。`stateAccesses` に、チェーンの振り分けが数えないもの（クリックの命令、`schedule`、
+ * 目的変数の表示設定）を足す。
  */
 function readCommand(ir: CommandIR, state: RuntimeState, parser: RewriteContext["parser"] | undefined): { accesses: Access[]; calls: Call[] } {
   const accesses: Access[] = [], calls: Call[] = [];
@@ -154,10 +147,6 @@ function readCommand(ir: CommandIR, state: RuntimeState, parser: RewriteContext[
     }
     if (!command) continue;
     const { name, nodes } = command;
-    if (name === "summon") {
-      const nbt = nodes.find(node => node.value?.kind === "nbt")?.value;
-      if (nbt?.kind === "nbt") summonedTeams(nbt.value, add);
-    }
     if (name === "schedule") {
       const target = nodes[0]?.name === "function" ? nodes[1]?.value : undefined;
       if (target?.kind === "resource") calls.push({ kind: "schedule", id: target.id, tag: target.tag });
@@ -402,7 +391,7 @@ export function collectRewriteContext(world: string, target: ContextTarget, opts
         ({ code, severity, message, remedy, ...(detail === undefined ? {} : { detail }) })),
     })),
     diagnostics: [...diagnostics, ...unplaced(onLine, own, group)],
-    callers: target.kind === "function" ? callersOf(target.id, rest, own, state, files.json, uncounted) : [],
+    callers: target.kind === "function" ? [...callersOf(target.id, rest, own, state, files.json, uncounted), ...savedCallers(target.id, source, state)] : [],
     ...calleesOf(own, state, files.functions, read.functionLines),
     states, uncounted: uncounted.list(), limits,
   };
@@ -471,6 +460,14 @@ function callersOf(id: string, rest: readonly Line[], own: readonly Line[], stat
   const named = JSON.stringify(id);
   for (const { pack, path, text } of json) if (text.includes(named) && !/^data\/[^/]+\/advancements?\//.test(path)) callers.push({ kind: "definition", via: "mention", pack, path });
   return callers;
+}
+
+/** ワールドに保存された schedule の予約（#1830） */
+function savedCallers(id: string, source: JavaWorld, state: RuntimeState): Record<string, unknown>[] {
+  return collectInitialSchedules(source).schedules.flatMap(([target, ticks]) => {
+    const calls = target.startsWith("#") ? state.functionTags.get(target.slice(1))?.includes(id) : target === id;
+    return calls ? [{ kind: "saved_schedule", ...(target !== id && { tag: target }), ticks }] : [];
+  });
 }
 
 function calleesOf(own: readonly Line[], state: RuntimeState, files: ReadonlyMap<string, PackFile>, functionLines: ReadonlyMap<string, readonly Line[]>): Pick<RewriteContextReport, "callees" | "reachable"> {

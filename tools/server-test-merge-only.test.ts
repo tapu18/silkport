@@ -191,6 +191,16 @@ describe("CI wiring for a run without server tests (#1330)", () => {
     return body.join("\n");
   };
 
+  it("tolerates a failed log upload but not a failed server test (#2137)", () => {
+    const steps = job("servers").split(/^ {6}- /m);
+    const tolerated = steps.filter((step) => /^ {8}continue-on-error: true$/m.test(step));
+    expect(tolerated.map((step) => /^name: (.+)$/m.exec(step)?.[1])).toEqual(["ログと実測結果を保存"]);
+    expect(tolerated[0]).toContain("uses: actions/upload-artifact@");
+    // 後ろのジョブが成果物を読むようになったら、その保存の失敗は見逃せない
+    expect(workflow).not.toContain("actions/download-artifact");
+    expect(workflow.match(/continue-on-error: true/g)).toHaveLength(1);
+  });
+
   it("runs check regardless of the plan and passes servers / result when no server job is selected", () => {
     expect(job("check")).not.toMatch(/^\s+(needs|if):/m);
     const script = stepScript("選択された実機テストの結果");
