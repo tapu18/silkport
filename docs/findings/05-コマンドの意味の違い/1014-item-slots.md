@@ -30,5 +30,7 @@ Java 26.3 と BDS 1.26.70.3 で測った。照合は `scenarios/datapack/item-sl
 
 ## BE に残る差
 
+次の 2 点は #1166 で解消した（[実測](../38-エンティティの装備-インベントリ-アイテムの-NBT-382/1166-worn-item-components.md)）。#1014 の時点の記録として残す。
+
 - `replaceitem` で渡せるのは ID・個数・損傷値だけ。ほかの成分が付いたアイテムをモブに持たせる行は、成分を黙って落とさずに失敗させる。
 - モブの装備のアイテムは読み出せないため、`item replace … from entity <モブ>` と `execute if items entity <モブ>` は失敗する。

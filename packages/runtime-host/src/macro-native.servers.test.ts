@@ -15,4 +15,11 @@ it("executes native macro tag/tp and a macro team add in the product pack", asyn
   expect(state.storage?.["m2:shapes"]).toEqual(golden.storage?.["m2:shapes"]);
   const warnings = log.filter(line => line.includes("[je2be] NO_BE_COMMAND "));
   expect(warnings).toEqual([]);
+  // Values that change the command's shape keep their function from running, and the log names the line and the value (#615).
+  const rejected = log.flatMap(line => /\[je2be\] FUNCTION_PREPARATION function (.*: macro value .*)$/.exec(line.trimEnd())?.[1] ?? []);
+  expect(rejected).toEqual([
+    'm2:shapes/team_add: macro value changes argument boundaries (brigadier:string): shape_b "B" (line 2)',
+    "m2:shapes/storage_path: macro value changes argument boundaries (minecraft:nbt_path): obj.v 2 (line 2)",
+    "m2:shapes/positioned: macro value matches a literal and changes command shape (minecraft:vec3): as @s (line 2)",
+  ]);
 });

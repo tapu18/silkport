@@ -5,7 +5,7 @@ import type { ExecutionHost, RuntimeEntity } from "../../runtime/context.ts";
 import { matchesNbt } from "../../runtime/nbt-path.ts";
 import { bedrockEffect } from "../effect/ids.ts";
 import type { FallingJavaBlock } from "../entity/special-summon.ts";
-import { legacyFallDistance } from "./equipment.ts";
+import { legacyFallDistance, probedEquipmentTypes } from "./equipment.ts";
 import { itemPatternFields, matchesItemPattern, playerItemFields, unsupportedItemPattern } from "./item-pattern.ts";
 import { matchVirtualEntityPath } from "./virtual.ts";
 
@@ -43,6 +43,9 @@ function unsupportedCompared(key: string, tag: NbtTag): string | undefined {
 const selectsPlayers = ({variable, arguments: args}: EntitySelector) => ["a", "p", "r", "s"].includes(variable)
   || args.some(({key, value, negated}) => key === "type" && !negated && value.kind === "resource" && /^(?:minecraft:)?player$/.test(value.id));
 
+const selectsProbed = ({arguments: args}: EntitySelector) => args.some(({key, value, negated}) => key === "type" && !negated
+  && value.kind === "resource" && !value.tag && probedEquipmentTypes.has(value.id.includes(":") ? value.id : "minecraft:" + value.id));
+
 export function unsupportedSelectorNbt(selector: EntitySelector): string | undefined {
   for (const {value} of selector.arguments) {
     if (value.kind !== "nbt" || value.value.type !== "compound") continue;
@@ -54,8 +57,8 @@ export function unsupportedSelectorNbt(selector: EntitySelector): string | undef
         continue;
       }
       if (!itemPatternFields.has(key)) return `unsupported entity NBT: nbt= cannot read ${key}. ${supported}`;
-      if (playerItemFields.has(key) && !selectsPlayers(selector)) {
-        return `unsupported entity NBT: nbt= cannot read ${key === "equipment" ? key : "Inventory"} of entities other than players`;
+      if (playerItemFields.has(key) && !selectsPlayers(selector) && !(key === "equipment" && selectsProbed(selector))) {
+        return `unsupported entity NBT: nbt= cannot read ${key === "equipment" ? key : "Inventory"} of entities other than players${key === "equipment" ? ` and type= ${[...probedEquipmentTypes].map(type => type.slice(10)).join(", ")}` : ""}`;
       }
       const reason = unsupportedItemPattern(key, tag);
       if (reason) return `unsupported entity NBT: nbt= ${reason}`;

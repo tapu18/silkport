@@ -1,3 +1,4 @@
+import { golemSpawnEvent } from "./copper-golem.ts";
 import { applyEntityInitialState, applyEquipment, initialSpawnOptions } from "./entity-initial-state.ts";
 import { spawnBoat } from "./boats.ts";
 import { attachFrame } from "./frames.ts";
@@ -13,6 +14,7 @@ import { holdStandPitch } from "./stand-pitch.ts";
 import { applyArmorStandInvisibility, applyTransform, javaUuidProperty, setEntityName } from "./entity-nbt.ts";
 import { removeRiders, spawnAged } from "./mob-age.ts";
 import { spawnSavedItem } from "./special-summon.ts";
+import { storedStack } from "./worn-items.ts";
 import { spawnVillager } from "./villagers.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
 import { mountDisplay } from "./passengers.ts";
@@ -226,7 +228,7 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
     }
     const state = entry.initialState ?? {persistent: entry.persistent};
     const {boatWood, pos: {x, y, z}} = entry;
-    const entity = boatWood ? spawnBoat(dimension, [x, y, z], entry.type.replace("minecraft:", ""), boatWood) : state.villager ? spawnVillager(dimension, [x, y, z], state.villager) : spawnAged(entry.type, spawnEvent => dimension.spawnEntity(entry.type, entry.pos, { initialRotation: entry.rot.y, ...initialSpawnOptions(state), ...(spawnEvent && {spawnEvent}) }), startsAsBaby(state));
+    const entity = boatWood ? spawnBoat(dimension, [x, y, z], entry.type.replace("minecraft:", ""), boatWood) : state.villager ? spawnVillager(dimension, [x, y, z], state.villager) : spawnAged(entry.type, (spawnEvent = golemSpawnEvent(state.golem)) => dimension.spawnEntity(entry.type, entry.pos, { initialRotation: entry.rot.y, ...initialSpawnOptions(state), ...(spawnEvent && {spawnEvent}) }), startsAsBaby(state));
     removeRiders(entity);
     withoutLlamas(entity);
     if (entry.uuid) attempt("UUID", () => entity.setDynamicProperty(javaUuidProperty, entry.uuid));
@@ -242,6 +244,11 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
       if (!entity.addTag(tag) && !entity.hasTag(tag)) throw Error("tag was rejected: " + tag);
     });
     applyEquipment(entity, entry.equipment, attempt);
+    for (const {slot, stack} of entry.contents ?? []) attempt(`contents.${slot}`, () => {
+      const container = entity.getComponent("minecraft:inventory")?.container;
+      if (!container) throw Error("the entity has no container");
+      container.setItem(slot, storedStack(stack));
+    });
     if (entry.vehicle) attempt("Passengers", () => {
       const vehicle = dimension.getEntities({location: entry.pos, maxDistance: 4}).find(other => isDisplayType(other.typeId) && other.getDynamicProperty(javaUuidProperty) === entry.vehicle);
       if (!vehicle) throw Error("the display that carries the mob is missing");

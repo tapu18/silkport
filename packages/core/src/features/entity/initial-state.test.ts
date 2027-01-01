@@ -31,10 +31,22 @@ it("records equipment by Script API slot with Java item IDs and diagnoses what i
   expect(state.equipment).toEqual([
     {slot: "Head", type: "minecraft:diamond_helmet", count: 1},
     {slot: "Feet", type: "minecraft:golden_boots", count: 1, damage: 3},
-    {slot: "Mainhand", type: "minecraft:stick", count: 2},
+    {slot: "Mainhand", type: "minecraft:stick", count: 2, stack: {id: "minecraft:stick", amount: 2, name: "x"}},
   ]);
-  expect(issues.map(i => i.field)).toEqual(["equipment.Mainhand", "equipment.Body"]);
+  expect(issues.map(i => i.field)).toEqual(["equipment.Body"]);
   expect(prepare('{equipment:"x"}').issues).toEqual([{field: "equipment", reason: "equipment: expected a compound"}]);
+});
+it("keeps the components of equipment and names what the wearer does not show (#1166)", () => {
+  const {state, issues} = prepare('{equipment:{head:{id:"minecraft:iron_helmet",components:{"minecraft:custom_data":{a:1},"minecraft:damage":4,"minecraft:enchantments":{protection:1},"minecraft:lock":{}}},chest:{id:"minecraft:written_book",components:{"minecraft:written_book_content":{title:"t",author:"a",pages:[]}}}}}');
+  const [head, chest] = state.equipment!;
+  expect(head).toMatchObject({slot: "Head", damage: 4, stack: {id: "minecraft:iron_helmet", damage: 4, enchantments: [["minecraft:protection", 1]]}});
+  expect(deserializeStorage(head!.stack!.components!)).toEqual(parseSnbt('{"minecraft:custom_data":{a:1}}'));
+  expect(chest).toEqual({slot: "Chest", type: "minecraft:written_book", count: 1});
+  expect(issues.map(({field, reason}) => [field, reason])).toEqual([
+    ["equipment.Head", "minecraft:iron_helmet の minecraft:lock の追加データを省略"],
+    ["equipment.Head", "装備のアイテムの効果: minecraft:enchantments は BE で再現しない"],
+    ["equipment.Chest", "minecraft:written_book の追加データを省略"],
+  ]);
 });
 it("keeps Invulnerable of mobs and says why other types lose it (#971)", () => {
   for (const type of ["minecraft:cow", "minecraft:villager", "minecraft:zombie"]) expect(prepare("{Invulnerable:1b}", type)).toEqual({state: {invulnerable: true}, issues: []});
@@ -58,4 +70,18 @@ it("keeps the custom data that Java keeps: of every type since 1.21.5, and only 
   }
   // Markers and interactions read it from their own NBT.
   for (const type of ["minecraft:marker", "minecraft:interaction"]) expect(prepare("{data:{a:1}}", type).state).toEqual({});
+});
+it("reads the oxidation and the wax of a copper golem as Java does (#1188)", () => {
+  const golem = (source: string) => prepare(source, "minecraft:copper_golem");
+  for (const weather of ["exposed", "weathered", "oxidized"]) {
+    expect(golem(`{weather_state:"${weather}"}`)).toEqual({state: {golem: {weather}}, issues: []});
+    expect(golem(`{weather_state:"${weather}",next_weather_age:-2L}`)).toEqual({state: {golem: {weather, waxed: true}}, issues: []});
+  }
+  for (const source of ['{weather_state:"unaffected"}', '{weather_state:"rusty"}', '{weather_state:"minecraft:exposed"}', "{weather_state:2,next_weather_age:-1L}", '{next_weather_age:"-2"}']) expect(golem(source)).toEqual({state: {}, issues: []});
+  expect(golem("{next_weather_age:-2}").state).toEqual({golem: {waxed: true}});
+  for (const age of ["1L", "-2.9d"]) expect(golem(`{next_weather_age:${age}}`)).toEqual({state: {}, issues: [{field: "next_weather_age", reason: expect.stringMatching(/^next_weather_age: /), approximation: true}]});
+  const saved = parseSnbt('{weather_state:"exposed",next_weather_age:530000L}');
+  if (saved.type !== "compound") throw Error("expected compound");
+  expect(prepareEntityInitialState("minecraft:copper_golem", saved, "snbt", true)).toEqual({state: {golem: {weather: "exposed"}}, issues: []});
+  expect(prepare('{weather_state:"exposed",next_weather_age:5L}', "minecraft:cow")).toEqual({state: {}, issues: []});
 });

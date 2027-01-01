@@ -18,16 +18,8 @@ export const familyIssues: Record<Family, number> = {
   sound: 189,
 };
 
-/** Server administration and development commands, as listed in #389. */
-const administration = new Set([
-  "ban", "ban-ip", "banlist", "pardon", "pardon-ip", "op", "deop", "whitelist", "kick", "list", "save-all", "save-on", "save-off", "stop",
-  "seed", "help", "publish", "unpublish", "setidletimeout", "transfer", "version", "fetchprofile", "jfr", "perf", "debug", "test", "reload", "datapack",
-]);
-
-/** The open issue that takes on an uninvestigated command shape: a narrower one when it names the command, or the family's. */
-export function commandIssue(shape: string): number {
-  const [name = ""] = shape.split(" ");
-  if (administration.has(name)) return 389;
+/** The open issue that takes on an uninvestigated command shape. No narrower one is open now, so it is the family's. */
+export function commandIssue(_shape: string): number {
   return familyIssues.command;
 }
 

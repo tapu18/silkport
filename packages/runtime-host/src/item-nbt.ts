@@ -7,6 +7,7 @@ import { fillFrame, frameItem, isFrame } from "./frames.ts";
 import { settleItemLists } from "./item-lists.ts";
 import { stackEditor } from "./stack-edit.ts";
 import { versionRules } from "./version-rules.ts";
+import { noteWorn, specOf, wornStack } from "./worn-items.ts";
 
 /** Java components that Bedrock has no place for: in a dynamic property, or in the lore of a stackable item (#981). */
 export function storedItemComponents(stack: ItemStack): NbtCompound {
@@ -102,32 +103,36 @@ function emptySlot(entity: Entity, slot: string): boolean {
   return !!entity.runCommand(`replaceitem entity @s ${slot} 0 keep air`).successCount;
 }
 
-/** Whether a stack is only an ID, a count and damage, which is all that `replaceitem` can write. */
-function commandWritable(stack: ItemStack): boolean {
-  if (stack.isStackable) return stack.isStackableWith(new ItemStack(stack.typeId));
-  const potion = stack.getComponent("minecraft:potion")?.potionEffectType.id;
-  return stack.nameTag === undefined && !stack.getRawLore().length && !stack.getDynamicPropertyIds().length
-    && !stack.getCanDestroy().length && !stack.getCanPlaceOn().length
-    && !stack.getComponent("minecraft:durability")?.unbreakable && !stack.getComponent("minecraft:enchantable")?.getEnchantments().length
-    && !stack.getComponent("minecraft:book") && !stack.getComponent("minecraft:dyeable")?.color
-    && stack.getComponent("minecraft:inventory")?.container.firstItem() === undefined && (potion === undefined || potion === "None");
+interface CommandSlots {
+  /** Undefined for an empty slot. Throws for an item that neither the conversion nor a command put there. */
+  read(slot: string): ItemStack | undefined;
+  write(slot: string, stack: ItemStack | undefined): boolean;
 }
-
-/** `item replace` and `loot replace` on the types without the equippable component (#1014). Undefined for other types. */
-export function commandSlots(entity: Entity): {write(slot: string, stack: ItemStack | undefined): boolean} | undefined {
+/** The equipment of the types without the equippable component (#1014, #1166). Undefined for other types. */
+export function commandSlots(entity: Entity): CommandSlots | undefined {
   if (!commandEquipment.has(entity.typeId)) return;
-  return {write(name, stack) {
-    const slot = "slot." + name;
-    if (!stack) {
-      entity.runCommand(`replaceitem entity @s ${slot} 0 air`);
-      return emptySlot(entity, slot);
-    }
-    if (!commandWritable(stack)) return unsupported("replaceitem cannot write item components to " + entity.typeId);
-    const damage = stack.getComponent("minecraft:durability")?.damage ?? 0;
-    entity.runCommand(`replaceitem entity @s ${slot} 0 ${stack.typeId} ${stack.amount} ${damage}`);
-    // The command also succeeds for an item that the slot refuses, and then keeps the old one, as Java does.
-    return equipmentCount(entity, slot, stack.typeId, String(stack.amount));
-  }};
+  return {
+    read(name) {
+      const slot = "slot." + name, stack = wornStack(entity, slot);
+      return stack || emptySlot(entity, slot) ? stack : unsupported("Bedrock does not tell the item in " + name + " of " + entity.typeId);
+    },
+    write(name, stack) {
+      const slot = "slot." + name;
+      if (!stack) {
+        entity.runCommand(`replaceitem entity @s ${slot} 0 air`);
+        const cleared = emptySlot(entity, slot);
+        if (cleared) noteWorn(entity, slot, undefined);
+        return cleared;
+      }
+      const stored = specOf(stack) ?? unsupported("the components of " + stack.typeId + " cannot be kept on " + entity.typeId);
+      const damage = stack.getComponent("minecraft:durability")?.damage ?? 0;
+      entity.runCommand(`replaceitem entity @s ${slot} 0 ${stack.typeId} ${stack.amount} ${damage}`);
+      // The command also succeeds for an item that the slot refuses, and then keeps the old one, as Java does.
+      const replaced = equipmentCount(entity, slot, stack.typeId, String(stack.amount));
+      if (replaced) noteWorn(entity, slot, stored);
+      return replaced;
+    },
+  };
 }
 
 function stackComponents(stack: ItemStack): NbtCompound {
@@ -278,6 +283,8 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
       const living = !entity.typeId.startsWith("je2be:") && entity.getComponent("minecraft:health");
       return living ? unsupported("equipment of " + entity.typeId + " cannot be read") : {living: false};
     }
+    const worn = wornStack(entity, slot.command);
+    if (worn) return {living: true, item: equippedItem(worn)};
     for (const id of candidates) {
       const item = bedrockId(id);
       if (!equipmentCount(entity, slot.command, item, "1..")) continue;
@@ -321,9 +328,21 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
     }
 
     // The converter warns about the same forms by target type (equipmentReadProblem, #1180).
-    if (!commandEquipment.has(entity.typeId) || !isProbedEquipmentPath(path)) {
-      return unsupported("equipment requires equippable or a slot filter with a known id followed by id/count");
+    const commands = commandSlots(entity) ?? unsupported("equipment requires equippable or one of the types that commands probe");
+    const name = key(path[0]);
+    if (name === undefined) {
+      const gear = nbt.compound({});
+      for (const [name, {command}] of Object.entries(slotNames)) {
+        const stack = commands.read(command.slice(5));
+        if (stack) gear.value.set(name, stackNbt(stack));
+      }
+      return gear.value.size ? getNbtPath(gear, path) : [];
     }
+    const named = equipmentSlot(name);
+    if (!named) return unsupported("this equipment slot is not available");
+    const worn = wornStack(entity, named.command);
+    if (worn) return readStack(worn, path.slice(1));
+    if (!isProbedEquipmentPath(path)) return emptySlot(entity, named.command) ? [] : unsupported("Bedrock tells only the id and the count of this item, to a slot filter with its id");
     const [slotPart, predicate, leaf] = path as [NbtPathNode, Extract<NbtPathNode, {kind: "filter"}>, NbtPathNode];
     const slot = equipmentSlot(key(slotPart)!)!;
     const id = child(predicate.filter, "id") as Extract<NbtTag, {type: "string"}>;
@@ -347,19 +366,19 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
       if (!commandEquipment.has(entity.typeId)) return unsupported("legacy equipment has no verified Bedrock slots on this type");
       const [selection, ...rest] = parts;
       if (selection?.kind === "filter" && child(selection.filter, "id")) {
-        return legacySlots.flatMap(name => readEquipment(entity, [keyPart(name), selection, ...rest]));
+        // Each element of the list is one slot here, so the filter of the list compares the slot itself.
+        return legacySlots.flatMap(name => readEquipment(entity, [keyPart(name), {...selection, compound: true as const}, ...rest]));
       }
-      const empty = (name: string) => {
-        if (!emptySlot(entity, equipmentSlot(name)!.command)) {
-          return unsupported("a filled legacy equipment slot needs an id predicate to be read");
-        }
-        return nbt.compound({});
+      const whole = (name: string) => {
+        const {command} = equipmentSlot(name)!, stack = wornStack(entity, command);
+        if (stack) return stackNbt(stack);
+        return emptySlot(entity, command) ? nbt.compound({}) : unsupported("a filled legacy equipment slot needs an id predicate to be read");
       };
       if (selection?.kind === "index") {
         const name = legacySlots.at(selection.index);
-        return name ? getNbtPath(empty(name), rest) : [];
+        return name ? getNbtPath(whole(name), rest) : [];
       }
-      return getNbtPath(nbt.list("compound", legacySlots.map(empty)), parts);
+      return getNbtPath(nbt.list("compound", legacySlots.map(whole)), parts);
     }
     if (field === "Item" || field === "SelectedItem") {
       if (entity.typeId === "minecraft:player" && field === "SelectedItem") {
@@ -426,26 +445,24 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
       }
       return success(merge ? 1 : changed);
     }
-    if (!commandEquipment.has(entity.typeId) || path.length !== 2 || child(value, "components")) {
-      return unsupported("replaceitem supports assigning a complete component-free slot on tested mobs");
+    const commands = commandSlots(entity) ?? unsupported("this type has no equipment that commands write"), part = slot.command.slice(5);
+    const current = wornStack(entity, slot.command);
+    if (current || emptySlot(entity, slot.command)) {
+      const root = nbt.compound({equipment: nbt.compound(current ? {[name]: stackNbt(current)} : {})});
+      const changed = update(root, path, value, merge, lists);
+      if (!changed) return fail("nothing changed");
+      const next = makeStack(child(child(root, "equipment"), name), path.length > 2 ? current : undefined);
+      if (!current && !next) return fail("nothing changed");
+      return commands.write(part, next) ? success(merge ? 1 : changed) : fail("Bedrock rejected the equipment");
     }
+    // Bedrock does not tell what the slot holds, so only a whole stack can take its place.
+    if (path.length !== 2) return unsupported("the edited slot holds an item that Bedrock does not tell");
+    if (merge) return unsupported("merging into an occupied slot needs an equipment read API");
     const stack = makeStack(value);
-    if (!stack) {
-      if (emptySlot(entity, slot.command)) return fail("nothing changed");
-      if (merge) return unsupported("merging an empty compound does not remove equipment");
-      const cleared = entity.runCommand(`replaceitem entity @s ${slot.command} 0 air`);
-      return cleared.successCount && emptySlot(entity, slot.command) ? success(1) : fail("Bedrock rejected clearing equipment");
-    }
-    if (equipmentCount(entity, slot.command, stack.typeId, String(stack.amount))) {
+    if (stack && equipmentCount(entity, slot.command, stack.typeId, String(stack.amount))) {
       return unsupported("hasitem cannot determine whether equipment with the same id/count already has components");
     }
-    const mode = merge ? " keep" : "";
-    const replaced = entity.runCommand(`replaceitem entity @s ${slot.command} 0${mode} ${stack.typeId} ${stack.amount}`);
-    if (!replaced.successCount && merge) return unsupported("merging into an occupied slot needs an equipment read API");
-    if (!replaced.successCount || !equipmentCount(entity, slot.command, stack.typeId, String(stack.amount))) {
-      return fail("Bedrock rejected the equipment");
-    }
-    return success(1);
+    return commands.write(part, stack) ? success(1) : fail("Bedrock rejected the equipment");
   }
 
   /** Java changes the stack in place. Bedrock needs a new entity for a dropped item (dropped-item.ts, #1353) and a structure for a frame (#1417). */
