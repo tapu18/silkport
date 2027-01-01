@@ -24,6 +24,7 @@ import { shownClicks } from "./click-command.ts";
 import { profileText } from "./components.ts";
 import { interpretNbt } from "./nbt-decode.ts";
 import { compactText, prettyRuns } from "./nbt-format.ts";
+import type { PackTexts } from "./pack-text.ts";
 import { toRawText } from "./rawtext.ts";
 import { anyTextSource, mapComponent, resolveComponent, runtimeTextSource, UnresolvableText, type TextSource } from "./resolve.ts";
 
@@ -145,8 +146,8 @@ const replaceText = (ir: CommandIR, node: ParsedNode, value: TextValue): Command
 });
 
 /** The chat line of a clickable tellraw, or why BE cannot show it. */
-export function clickChat(value: NbtTag, hints: readonly string[]): {chat: string} | {reason: string} {
-  const {rawtext, issues} = toRawText(value, {selector: rewriteSelectorString});
+export function clickChat(value: NbtTag, hints: readonly string[], pack?: PackTexts): {chat: string} | {reason: string} {
+  const {rawtext, issues} = toRawText(value, {selector: rewriteSelectorString, pack});
   const problems = issues.filter(issue => issue.severity === "unsupported").map(issue => issue.message);
   if (problems.length) return {reason: problems.join("; ")};
   return {chat: "tellraw @s " + JSON.stringify({rawtext: [...rawtext.rawtext, ...hints.map(hint => ({text: "\n" + hint}))]})};
@@ -211,18 +212,18 @@ export const nbtTextRuntime = {
 };
 
 /** The chat line and the choices of a text that macro values filled (#1116). Other lines are returned as they are. */
-function showFilledClicks(ir: CommandIR): CommandIR | {error: string} {
+function showFilledClicks(ir: CommandIR, pack: PackTexts | undefined): CommandIR | {error: string} {
   const node = ir.command?.nodes.find((n): n is ParsedNode & {value: TextValue} => n.value?.kind === "text");
   if (!node?.value.clicks?.filled) return ir;
   const {choices, hints} = shownClicks(node.value.value, node.value.format, node.value.clicks.choices);
-  const chat = clickChat(node.value.value, hints);
+  const chat = clickChat(node.value.value, hints, pack);
   return "reason" in chat ? {error: chat.reason} : replaceText(ir, node, {...node.value, clicks: {...chat, choices}});
 }
 
 /** The line with its nbt components replaced by their current values. A line without any is returned as it is. */
 export function resolveNbtText(state: RuntimeState, ir: CommandIR, context: ExecutionContext): CommandIR | {error: string} {
   const node = nbtTextNode(ir);
-  if (!node) return showFilledClicks(ir);
+  if (!node) return showFilledClicks(ir, state.packTexts);
   try {
     let {clicks} = node.value, brought = false;
     const value = resolveText(node.value, component => readReference(state, context, component, node.value.format), text => {
@@ -231,7 +232,7 @@ export function resolveNbtText(state: RuntimeState, ir: CommandIR, context: Exec
     });
     if (brought || clicks?.filled) clicks = shownClicks(brought ? value : node.value.value, node.value.format, clicks?.choices ?? []);
     if (!clicks) return replaceText(ir, node, {...node.value, value});
-    const chat = clickChat(value, clicks.hints ?? []);
+    const chat = clickChat(value, clicks.hints ?? [], state.packTexts);
     return "reason" in chat ? {error: chat.reason} : replaceText(ir, node, {...node.value, value, clicks: {...clicks, ...chat}});
   } catch (error) {
     if (error instanceof Unreadable) return {error: error.message};

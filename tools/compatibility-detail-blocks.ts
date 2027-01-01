@@ -241,11 +241,11 @@ function componentBlocks(context: RewriteContext, registries: Registries): Recor
 function textBlocks(context: RewriteContext): Record<string, string> {
   const outcome = (command: string) => states[textSupport(context, command)];
   const parts: [string, string, string][] = [
-    ["`text`", '{text:"a"}', ""], ["`translate`・`with`", '{translate:"a",with:["b"]}', "翻訳キーが BE で同じ文になるとは限らない。`fallback` は警告なしで落とす"],
+    ["`text`", '{text:"a"}', ""], ["`translate`・`with`", '{translate:"a",with:["b"]}', "翻訳キーが BE で同じ文になるとは限らない。ワールドに同梱されたリソースパックのキーは、`tellraw`・`title` ではそのパックの文になる。`fallback` は警告なしで落とす"],
     ["`score`", '{score:{name:"@s",objective:"a"}}', ""], ["`selector`", '{selector:"@a"}', "`separator` は落とす"], ["`nbt`（storage・entity・block）", '{storage:"a:b",nbt:"c"}', "行ごと失敗する"],
     ["`keybind`", '{keybind:"key.jump"}', "行ごと失敗する"], ["`object`", '{sprite:"block/stone"}', "行ごと失敗する"],
-    ["色の名前・太字などの書式", '{text:"a",color:"red",bold:true}', "見た目の一致は未確認"], ["16 進の色", '{text:"a",color:"#123456"}', "16 色のうち近い色にする"],
-    ["`hover_event`", `{text:"a",hover_event:{${hoverProbes.show_text}}}`, hoverNote], ["`font`・`insertion`・`shadow_color`", '{text:"a",font:"a:b",insertion:"c"}', "落とす"],
+    ["色の名前・太字などの書式", '{text:"a",color:"red",bold:true}', "見た目の一致は未確認"], ["16 進の色", '{text:"a",color:"#123456"}', "16 色のうち近い色にする。同梱パックが文字のシェーダーを置き換えているとき、`tellraw`・`title` の独自フォントの文では落とす"],
+    ["`hover_event`", `{text:"a",hover_event:{${hoverProbes.show_text}}}`, hoverNote], ["`font`・`insertion`・`shadow_color`", '{text:"a",font:"a:b",insertion:"c"}', "落とす。`tellraw`・`title` の同梱パックのフォントでは、位置合わせの文字（`space`）を空白か空の文字に替え、高さが 64 を超える `bitmap` の文字を落とす。ほかの字形は移さず、文字のまま出す"],
   ];
   const sign = (text: string) => outcome(`setblock 0 0 0 minecraft:oak_sign{front_text:{messages:[${text},"","",""]}}`);
   return {

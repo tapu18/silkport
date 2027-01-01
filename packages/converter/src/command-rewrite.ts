@@ -53,7 +53,7 @@ import {
   type SignClickTable, type SignTextTable,
   type NbtCompound,
   type ParseOptions,
-  type RecipeTable, type RememberedBlocks, type RewriteContext,
+  type PackTexts, type RecipeTable, type RememberedBlocks, type RewriteContext,
   type RewriteIssue,
   type RewriteResult,
   type ChainOrder,
@@ -428,6 +428,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   placeTemplate?: RewriteContext["placeTemplate"];
   recipes?: RecipeTable;
   savedMaps?: ReadonlySet<number>;
+  packTexts?: PackTexts;
   functionSites?: FunctionSites;
   omittedFunctions?: ReadonlySet<string>;
   /** The entities of the world and its structures, with their tags. */
@@ -441,6 +442,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   if (ctx && runtime?.placeTemplate) ctx.placeTemplate = runtime.placeTemplate;
   if (ctx && runtime?.recipes) ctx.recipes = runtime.recipes;
   if (ctx && runtime?.savedMaps) ctx.savedMaps = runtime.savedMaps;
+  if (ctx && runtime?.packTexts) ctx.packTexts = runtime.packTexts;
   if (ctx && runtime?.blockTags) ctx.blockTags = runtime.blockTags;
   const unavailable: RewriteResult = {
     status: "unsupported",
