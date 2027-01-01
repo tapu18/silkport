@@ -5,6 +5,8 @@ import type { RecipeResult } from "../features/advancement/crafting.ts";
 import type { VersionRules } from "../command/version.ts";
 import type { RecipeTable } from "../features/recipe/rewrite.ts";
 import type { SavedFrame } from "../features/entity/frame.ts";
+import type { EquipmentItem } from "../features/entity/initial-equipment.ts";
+import type { StoredSpec } from "../features/item/stored-spec.ts";
 import type { SavedItem } from "../features/entity/special-summon.ts";
 import type { ItemModels } from "../features/entity/item-model.ts";
 import type { EntityInitialState } from "../features/entity/initial-state.ts";
@@ -48,7 +50,9 @@ export interface PlacedEntity {
   tags: string[];
   persistent: boolean;
   invisible?: boolean;
-  equipment: { slot: string; type: string; count: number; damage?: number }[];
+  equipment: EquipmentItem[];
+  /** The items in a minecart, a boat or a mob (#1166), with Bedrock IDs. */
+  contents?: { slot: number; stack: StoredSpec }[];
   scores: [string, number][];
   /** The saved team it is a member of (#758). */
   team?: string;

@@ -10,25 +10,26 @@ vi.mock("@minecraft/server", () => ({
     clone() { return this; }
     getComponent(name: string) { return name === "minecraft:durability" ? this.durability : undefined; }
     getRawLore() { return []; }
-    getDynamicPropertyIds() { return []; }
+    getDynamicProperty() { return undefined; }
     getCanDestroy() { return []; }
     getCanPlaceOn() { return []; }
   },
   EnchantmentTypes: {},
-  world: {getEntity: (id: string) => fake.entities.get(id)},
+  world: {getEntity: (id: string) => fake.entities.get(id)}, system: {},
 }));
 import type { StackSpec } from "@je2be/core/host";
 import { itemCommands } from "./item-command.ts";
 
 const execute = itemCommands(new Map([["minecraft:iron_helmet", "minecraft:iron_helmet"]]), () => { throw Error("no dimension"); });
-let commands: string[], accepts: boolean;
+let commands: string[], accepts: boolean, kept: string | undefined;
 beforeEach(() => {
-  commands = []; accepts = true;
+  commands = []; accepts = true; kept = undefined;
   for (const type of ["armor_stand", "villager_v2", "cow"]) fake.entities.set(type, {
     typeId: "minecraft:" + type, isValid: true,
     // Bedrock's villager has an inventory that Java does not address as container slots.
     getComponent: (name: string) => name === "minecraft:inventory" && type === "villager_v2"
       ? {container: {size: 8, setItem: () => { throw Error("wrote the villager inventory"); }}} : undefined,
+    getDynamicProperty: () => kept, setDynamicProperty: (_key: string, value: string | undefined) => { kept = value; },
     runCommand: (command: string) => {
       commands.push(command);
       return {successCount: Number(!command.startsWith("testfor") || accepts)};
@@ -48,9 +49,12 @@ describe("item replace on mob equipment (#1014)", () => {
     accepts = false;
     expect(replace("armor_stand", ["armor.feet"])).toMatchObject({success: false});
   });
-  it("does not drop components silently", () => {
-    expect(() => replace("armor_stand", ["armor.head"], {name: "Crown"} as Partial<StackSpec>)).toThrow("cannot write item components");
-    expect(commands).toEqual([]);
+  it("keeps the components on the entity while the slot holds the plain item (#1166)", () => {
+    replace("armor_stand", ["armor.head"], {name: "Crown"} as Partial<StackSpec>);
+    expect(JSON.parse(kept!)).toEqual({"slot.armor.head": {id: "minecraft:iron_helmet", amount: 1, name: "Crown"}});
+    accepts = false;
+    replace("armor_stand", ["armor.head"], {name: "Hat"} as Partial<StackSpec>);
+    expect(kept).toContain("Crown");
   });
   it("has no container slots on a villager", () => {
     expect(replace("villager_v2", ["container.0"])).toMatchObject({success: false});

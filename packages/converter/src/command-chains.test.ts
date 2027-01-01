@@ -322,7 +322,7 @@ it("runs native equipment probes and Item removal in the writable phase", () => 
   expect(compile("data get entity @s Item.count")).toMatchObject({deferred: false});
 });
 
-it("fails mob equipment reads the runtime cannot make and marks open targets in chains (#1180)", () => {
+it("marks mob equipment reads that the runtime may fail, and open targets, in chains (#1180, #1166)", () => {
   const path: CommandTreeNode = {type: "argument", parser: "minecraft:nbt_path", executable: true, redirect: ["execute"]};
   const parser = new CommandParser({type: "root", children: {
     say: {type: "literal", executable: true},
@@ -345,11 +345,11 @@ it("fails mob equipment reads the runtime cannot make and marks open targets in 
   expect(compile(`execute as @a if data entity @s ${components} run say`)).toMatchObject({unresolved: [], skipped: []});
   expect(compile("say", `execute as @e[tag=golem] if data entity @s ${components} run say`)).toMatchObject({skipped: [], unresolved: [{
     at: {dimension: "minecraft:overworld", pos: [0, 0, 1]},
-    reason: "equipment: the runtime reads this path only when the target is a player; the line fails for other entities",
+    reason: "equipment: the runtime reads this path only when the target is a player or one of armor_stand, zombie, skeleton, piglin, villager, copper_golem; the line fails for other entities",
   }]});
-  expect(compile("say", `execute as @e[type=copper_golem] if data entity @s ${components} run say`)).toMatchObject({unresolved: [], skipped: [{
+  expect(compile("say", `execute as @e[type=copper_golem] if data entity @s ${components} run say`)).toMatchObject({skipped: [], unresolved: [{
     at: {dimension: "minecraft:overworld", pos: [0, 0, 1]},
-    reason: expect.stringMatching(/^unsupported entity NBT: equipment of minecraft:copper_golem is read with hasitem/),
+    reason: expect.stringContaining("the runtime reads more than the id and the count only of items that the conversion or a command equipped"),
   }]});
 });
 

@@ -70,7 +70,7 @@ function entitySlot(entity: Entity, slot: string, scores?: RuntimeState["scores"
   if (commands) {
     // Java gives these types no container, hotbar or inventory slots, not even a villager.
     if (!equipment[slot]) return;
-    return {read: () => unsupported("cannot read equipment of " + entity.typeId), write: stack => commands.write(slot, stack)};
+    return {read: () => commands.read(slot), write: stack => commands.write(slot, stack)};
   }
   if (kind === "container") {
     if (!inventory) return unsupported("entity container is unavailable on " + entity.typeId);

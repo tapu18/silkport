@@ -1,0 +1,256 @@
+{
+  "description": "保存済み・召喚した防具立てとゾンビの装備が持つ custom_data・損傷値を、nbt=・if items・if data・predicate・data get で読み、装備のコピーと書き込みを Java と照合する。チェスト付きトロッコと村人の持ち物の復元も確かめる（#1166）",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add t dummy",
+    "setblock 10 -59 8 chest",
+    "summon armor_stand 8.5 -60 20.5 {Tags:[\"saved\"],NoGravity:1b,equipment:{head:{id:\"minecraft:iron_helmet\",count:1,components:{\"minecraft:custom_data\":{key:7},\"minecraft:custom_name\":\"Crown\",\"minecraft:damage\":5}},chest:{id:\"minecraft:iron_chestplate\",count:1},mainhand:{id:\"minecraft:paper\",count:1,components:{\"minecraft:custom_data\":{stick:2}}}}}",
+    "summon armor_stand 12.5 -60 20.5 {Tags:[\"bare\"],NoGravity:1b}",
+    "summon zombie 30.5 -60 30.5 {Tags:[\"saved_mob\"],NoAI:1b,PersistenceRequired:1b,equipment:{head:{id:\"minecraft:iron_helmet\",count:1},mainhand:{id:\"minecraft:iron_sword\",count:1,components:{\"minecraft:custom_data\":{sword:1b}}}}}",
+    "summon chest_minecart 20.5 -60 8.5 {Tags:[\"cart\"],Items:[{Slot:4b,id:\"minecraft:paper\",count:3,components:{\"minecraft:custom_data\":{cart:5},\"minecraft:custom_name\":\"Map\"}},{Slot:9b,id:\"minecraft:iron_sword\",count:1}]}",
+    "summon villager 40.5 -60 40.5 {Tags:[\"trader\"],NoAI:1b,Inventory:[{id:\"minecraft:bread\",count:3,components:{\"minecraft:custom_data\":{bread:6}}}]}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:read": [
+        "scoreboard players set #saved.nbt7 t 0",
+        "execute store success score #saved.nbt7 t if entity @e[type=armor_stand,tag=saved,nbt={equipment:{head:{id:\"minecraft:iron_helmet\",components:{\"minecraft:custom_data\":{key:7}}}}}]",
+        "scoreboard players set #saved.items7 t 0",
+        "execute store success score #saved.items7 t if items entity @e[type=armor_stand,tag=saved,limit=1] armor.head iron_helmet[custom_data~{key:7}]",
+        "scoreboard players set #saved.any7 t 0",
+        "execute store success score #saved.any7 t if items entity @e[type=armor_stand,tag=saved,limit=1] armor.head *[custom_data={key:7}]",
+        "scoreboard players set #saved.data7 t 0",
+        "execute store success score #saved.data7 t if data entity @e[type=armor_stand,tag=saved,limit=1] equipment.head.components.\"minecraft:custom_data\"{key:7}",
+        "scoreboard players set #saved.root7 t 0",
+        "execute store success score #saved.root7 t if data entity @e[type=armor_stand,tag=saved,limit=1] {equipment:{head:{components:{\"minecraft:custom_data\":{key:7}}}}}",
+        "scoreboard players set #saved.pred7 t 0",
+        "execute store success score #saved.pred7 t if entity @e[type=armor_stand,tag=saved,predicate=t:key7]",
+        "scoreboard players set #saved.nbt8 t 0",
+        "execute store success score #saved.nbt8 t if entity @e[type=armor_stand,tag=saved,nbt={equipment:{head:{id:\"minecraft:iron_helmet\",components:{\"minecraft:custom_data\":{key:8}}}}}]",
+        "scoreboard players set #saved.items8 t 0",
+        "execute store success score #saved.items8 t if items entity @e[type=armor_stand,tag=saved,limit=1] armor.head iron_helmet[custom_data~{key:8}]",
+        "scoreboard players set #saved.any8 t 0",
+        "execute store success score #saved.any8 t if items entity @e[type=armor_stand,tag=saved,limit=1] armor.head *[custom_data={key:8}]",
+        "scoreboard players set #saved.data8 t 0",
+        "execute store success score #saved.data8 t if data entity @e[type=armor_stand,tag=saved,limit=1] equipment.head.components.\"minecraft:custom_data\"{key:8}",
+        "scoreboard players set #saved.root8 t 0",
+        "execute store success score #saved.root8 t if data entity @e[type=armor_stand,tag=saved,limit=1] {equipment:{head:{components:{\"minecraft:custom_data\":{key:8}}}}}",
+        "scoreboard players set #saved.pred8 t 0",
+        "execute store success score #saved.pred8 t if entity @e[type=armor_stand,tag=saved,predicate=t:key8]",
+        "scoreboard players set #saved.key t -1",
+        "execute store result score #saved.key t run data get entity @e[type=armor_stand,tag=saved,limit=1] equipment.head.components.\"minecraft:custom_data\".key",
+        "scoreboard players set #saved.damage t -1",
+        "execute store result score #saved.damage t run data get entity @e[type=armor_stand,tag=saved,limit=1] equipment.head.components.\"minecraft:damage\"",
+        "scoreboard players set #saved.count t -1",
+        "execute store result score #saved.count t run data get entity @e[type=armor_stand,tag=saved,limit=1] equipment.head.count",
+        "scoreboard players set #saved.plain_chest t 0",
+        "execute store success score #saved.plain_chest t if items entity @e[type=armor_stand,tag=saved,limit=1] armor.chest iron_chestplate[custom_data~{key:7}]",
+        "scoreboard players set #saved.chest t 0",
+        "execute store success score #saved.chest t if items entity @e[type=armor_stand,tag=saved,limit=1] armor.chest iron_chestplate",
+        "scoreboard players set #saved.empty_feet t 0",
+        "execute store success score #saved.empty_feet t if items entity @e[type=armor_stand,tag=saved,limit=1] armor.feet *",
+        "scoreboard players set #saved.hand t -1",
+        "execute store result score #saved.hand t run data get entity @e[type=armor_stand,tag=saved,limit=1] equipment.mainhand.components.\"minecraft:custom_data\".stick",
+        "scoreboard players set #summoned.nbt7 t 0",
+        "execute store success score #summoned.nbt7 t if entity @e[type=armor_stand,tag=summoned,nbt={equipment:{head:{id:\"minecraft:iron_helmet\",components:{\"minecraft:custom_data\":{key:7}}}}}]",
+        "scoreboard players set #summoned.items7 t 0",
+        "execute store success score #summoned.items7 t if items entity @e[type=armor_stand,tag=summoned,limit=1] armor.head iron_helmet[custom_data~{key:7}]",
+        "scoreboard players set #summoned.any7 t 0",
+        "execute store success score #summoned.any7 t if items entity @e[type=armor_stand,tag=summoned,limit=1] armor.head *[custom_data={key:7}]",
+        "scoreboard players set #summoned.data7 t 0",
+        "execute store success score #summoned.data7 t if data entity @e[type=armor_stand,tag=summoned,limit=1] equipment.head.components.\"minecraft:custom_data\"{key:7}",
+        "scoreboard players set #summoned.root7 t 0",
+        "execute store success score #summoned.root7 t if data entity @e[type=armor_stand,tag=summoned,limit=1] {equipment:{head:{components:{\"minecraft:custom_data\":{key:7}}}}}",
+        "scoreboard players set #summoned.pred7 t 0",
+        "execute store success score #summoned.pred7 t if entity @e[type=armor_stand,tag=summoned,predicate=t:key7]",
+        "scoreboard players set #summoned.nbt8 t 0",
+        "execute store success score #summoned.nbt8 t if entity @e[type=armor_stand,tag=summoned,nbt={equipment:{head:{id:\"minecraft:iron_helmet\",components:{\"minecraft:custom_data\":{key:8}}}}}]",
+        "scoreboard players set #summoned.items8 t 0",
+        "execute store success score #summoned.items8 t if items entity @e[type=armor_stand,tag=summoned,limit=1] armor.head iron_helmet[custom_data~{key:8}]",
+        "scoreboard players set #summoned.any8 t 0",
+        "execute store success score #summoned.any8 t if items entity @e[type=armor_stand,tag=summoned,limit=1] armor.head *[custom_data={key:8}]",
+        "scoreboard players set #summoned.data8 t 0",
+        "execute store success score #summoned.data8 t if data entity @e[type=armor_stand,tag=summoned,limit=1] equipment.head.components.\"minecraft:custom_data\"{key:8}",
+        "scoreboard players set #summoned.root8 t 0",
+        "execute store success score #summoned.root8 t if data entity @e[type=armor_stand,tag=summoned,limit=1] {equipment:{head:{components:{\"minecraft:custom_data\":{key:8}}}}}",
+        "scoreboard players set #summoned.pred8 t 0",
+        "execute store success score #summoned.pred8 t if entity @e[type=armor_stand,tag=summoned,predicate=t:key8]",
+        "scoreboard players set #summoned.key t -1",
+        "execute store result score #summoned.key t run data get entity @e[type=armor_stand,tag=summoned,limit=1] equipment.head.components.\"minecraft:custom_data\".key",
+        "scoreboard players set #summoned.damage t -1",
+        "execute store result score #summoned.damage t run data get entity @e[type=armor_stand,tag=summoned,limit=1] equipment.head.components.\"minecraft:damage\"",
+        "scoreboard players set #summoned.count t -1",
+        "execute store result score #summoned.count t run data get entity @e[type=armor_stand,tag=summoned,limit=1] equipment.head.count",
+        "scoreboard players set #summoned.plain_chest t 0",
+        "execute store success score #summoned.plain_chest t if items entity @e[type=armor_stand,tag=summoned,limit=1] armor.chest iron_chestplate[custom_data~{key:7}]",
+        "scoreboard players set #summoned.chest t 0",
+        "execute store success score #summoned.chest t if items entity @e[type=armor_stand,tag=summoned,limit=1] armor.chest iron_chestplate",
+        "scoreboard players set #summoned.empty_feet t 0",
+        "execute store success score #summoned.empty_feet t if items entity @e[type=armor_stand,tag=summoned,limit=1] armor.feet *",
+        "scoreboard players set #summoned.hand t -1",
+        "execute store result score #summoned.hand t run data get entity @e[type=armor_stand,tag=summoned,limit=1] equipment.mainhand.components.\"minecraft:custom_data\".stick",
+        "scoreboard players set #zombie.nbt t 0",
+        "execute store success score #zombie.nbt t if entity @e[type=zombie,tag=saved_mob,nbt={equipment:{mainhand:{components:{\"minecraft:custom_data\":{sword:1b}}}}}]",
+        "scoreboard players set #zombie.items t 0",
+        "execute store success score #zombie.items t if items entity @e[type=zombie,tag=saved_mob,limit=1] weapon.mainhand iron_sword[custom_data~{sword:1b}]"
+      ],
+      "t:write": [
+        "scoreboard players set #copy.done t 0",
+        "execute store success score #copy.done t run item replace block 10 -59 8 container.0 from entity @e[type=armor_stand,tag=saved,limit=1] armor.head",
+        "scoreboard players set #copy.chest t 0",
+        "execute store success score #copy.chest t if items block 10 -59 8 container.0 iron_helmet[custom_data~{key:7}]",
+        "scoreboard players set #copy.back t 0",
+        "execute store success score #copy.back t run item replace entity @e[type=armor_stand,tag=bare,limit=1] armor.head from block 10 -59 8 container.0",
+        "scoreboard players set #copy.bare t 0",
+        "execute store success score #copy.bare t if items entity @e[type=armor_stand,tag=bare,limit=1] armor.head iron_helmet[custom_data~{key:7}]",
+        "scoreboard players set #with.done t 0",
+        "execute store success score #with.done t run item replace entity @e[type=armor_stand,tag=bare,limit=1] weapon.offhand with paper[custom_data={page:3},custom_name=\"Page\"] 2",
+        "scoreboard players set #with.page t -1",
+        "execute store result score #with.page t run data get entity @e[type=armor_stand,tag=bare,limit=1] equipment.offhand.components.\"minecraft:custom_data\".page",
+        "scoreboard players set #with.count t -1",
+        "execute store result score #with.count t run data get entity @e[type=armor_stand,tag=bare,limit=1] equipment.offhand.count",
+        "scoreboard players set #set.done t 0",
+        "execute store success score #set.done t run data modify entity @e[type=armor_stand,tag=bare,limit=1] equipment.chest set value {id:\"minecraft:iron_chestplate\",count:1,components:{\"minecraft:custom_data\":{set:4}}}",
+        "scoreboard players set #set.value t -1",
+        "execute store result score #set.value t run data get entity @e[type=armor_stand,tag=bare,limit=1] equipment.chest.components.\"minecraft:custom_data\".set",
+        "scoreboard players set #edit.done t 0",
+        "execute store success score #edit.done t run data modify entity @e[type=armor_stand,tag=bare,limit=1] equipment.chest.components.\"minecraft:custom_data\".set set value 9",
+        "scoreboard players set #edit.value t -1",
+        "execute store result score #edit.value t run data get entity @e[type=armor_stand,tag=bare,limit=1] equipment.chest.components.\"minecraft:custom_data\".set",
+        "scoreboard players set #over.done t 0",
+        "execute store success score #over.done t run item replace entity @e[type=armor_stand,tag=bare,limit=1] armor.head with iron_helmet",
+        "scoreboard players set #over.key t 0",
+        "execute store success score #over.key t if items entity @e[type=armor_stand,tag=bare,limit=1] armor.head iron_helmet[custom_data~{key:7}]",
+        "scoreboard players set #over.item t 0",
+        "execute store success score #over.item t if items entity @e[type=armor_stand,tag=bare,limit=1] armor.head iron_helmet",
+        "scoreboard players set #clear.done t 0",
+        "execute store success score #clear.done t run item replace entity @e[type=armor_stand,tag=bare,limit=1] armor.head with air",
+        "scoreboard players set #clear.item t 0",
+        "execute store success score #clear.item t if items entity @e[type=armor_stand,tag=bare,limit=1] armor.head *",
+        "scoreboard players set #cart.items t 0",
+        "execute store success score #cart.items t if items entity @e[type=chest_minecart,tag=cart,limit=1] container.4 paper[custom_data~{cart:5}]",
+        "scoreboard players set #cart.wrong t 0",
+        "execute store success score #cart.wrong t if items entity @e[type=chest_minecart,tag=cart,limit=1] container.4 paper[custom_data~{cart:6}]",
+        "scoreboard players set #cart.count t -1",
+        "execute store result score #cart.count t run execute if items entity @e[type=chest_minecart,tag=cart,limit=1] container.* *",
+        "scoreboard players set #villager.data t -1",
+        "execute store result score #villager.data t run data get entity @e[type=villager,tag=trader,limit=1] Inventory[0].components.\"minecraft:custom_data\".bread",
+        "scoreboard players set #villager.count t -1",
+        "execute store result score #villager.count t run data get entity @e[type=villager,tag=trader,limit=1] Inventory[0].count"
+      ]
+    },
+    "predicates": {
+      "t:key7": {
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "equipment": {
+            "head": {
+              "items": "minecraft:iron_helmet",
+              "predicates": {
+                "minecraft:custom_data": "{key:7}"
+              }
+            }
+          }
+        }
+      },
+      "t:key8": {
+        "condition": "minecraft:entity_properties",
+        "entity": "this",
+        "predicate": {
+          "equipment": {
+            "head": {
+              "items": "minecraft:iron_helmet",
+              "predicates": {
+                "minecraft:custom_data": "{key:8}"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "actions": [
+    {
+      "run": "summon armor_stand 16.5 -60 20.5 {Tags:[\"summoned\"],NoGravity:1b,equipment:{head:{id:\"minecraft:iron_helmet\",count:1,components:{\"minecraft:custom_data\":{key:7},\"minecraft:custom_name\":\"Crown\",\"minecraft:damage\":5}},chest:{id:\"minecraft:iron_chestplate\",count:1},mainhand:{id:\"minecraft:paper\",count:1,components:{\"minecraft:custom_data\":{stick:2}}}}}"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:read"
+    },
+    {
+      "run": "function t:write"
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#saved.nbt7",
+    "scores.t.#saved.items7",
+    "scores.t.#saved.any7",
+    "scores.t.#saved.data7",
+    "scores.t.#saved.root7",
+    "scores.t.#saved.pred7",
+    "scores.t.#saved.nbt8",
+    "scores.t.#saved.items8",
+    "scores.t.#saved.any8",
+    "scores.t.#saved.data8",
+    "scores.t.#saved.root8",
+    "scores.t.#saved.pred8",
+    "scores.t.#saved.key",
+    "scores.t.#saved.damage",
+    "scores.t.#saved.count",
+    "scores.t.#saved.plain_chest",
+    "scores.t.#saved.chest",
+    "scores.t.#saved.empty_feet",
+    "scores.t.#saved.hand",
+    "scores.t.#summoned.nbt7",
+    "scores.t.#summoned.items7",
+    "scores.t.#summoned.any7",
+    "scores.t.#summoned.data7",
+    "scores.t.#summoned.root7",
+    "scores.t.#summoned.pred7",
+    "scores.t.#summoned.nbt8",
+    "scores.t.#summoned.items8",
+    "scores.t.#summoned.any8",
+    "scores.t.#summoned.data8",
+    "scores.t.#summoned.root8",
+    "scores.t.#summoned.pred8",
+    "scores.t.#summoned.key",
+    "scores.t.#summoned.damage",
+    "scores.t.#summoned.count",
+    "scores.t.#summoned.plain_chest",
+    "scores.t.#summoned.chest",
+    "scores.t.#summoned.empty_feet",
+    "scores.t.#summoned.hand",
+    "scores.t.#zombie.nbt",
+    "scores.t.#zombie.items",
+    "scores.t.#copy.done",
+    "scores.t.#copy.chest",
+    "scores.t.#copy.back",
+    "scores.t.#copy.bare",
+    "scores.t.#with.done",
+    "scores.t.#with.page",
+    "scores.t.#with.count",
+    "scores.t.#set.done",
+    "scores.t.#set.value",
+    "scores.t.#edit.done",
+    "scores.t.#edit.value",
+    "scores.t.#over.done",
+    "scores.t.#over.key",
+    "scores.t.#over.item",
+    "scores.t.#clear.done",
+    "scores.t.#clear.item",
+    "scores.t.#cart.items",
+    "scores.t.#cart.wrong",
+    "scores.t.#cart.count",
+    "scores.t.#villager.data",
+    "scores.t.#villager.count"
+  ]
+}

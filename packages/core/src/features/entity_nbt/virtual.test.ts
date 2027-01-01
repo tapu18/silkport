@@ -61,11 +61,11 @@ describe("counts written as Count (#1524)", () => {
     expect(unsupportedEntityWrite(path("SelectedItem.count"))).toBe("Java player NBT cannot be modified");
     for (const text of ["HandItems[0].count", 'HandItems[{id:"minecraft:stone"}]', "HandItems[]"]) expect(unsupportedEntityWrite(slots(text)), text).toContain("whole stack at an index");
     for (const text of ["HandItems", "HandItems[1]"]) expect(unsupportedEntityWrite(slots(text)), text).toBeUndefined();
-    for (const type of ["minecraft:armor_stand", undefined]) {
-      expect(equipmentReadProblem(slots("HandItems[0].count"), type)).toEqual({warning: expect.stringContaining("only through a filter with the item id")});
+    for (const type of ["minecraft:zombie", undefined]) {
+      expect(equipmentReadProblem(slots("HandItems[0].count"), type)).toEqual({warning: expect.stringContaining("without a filter with the item id")});
     }
     expect(equipmentReadProblem(slots('HandItems[{id:"minecraft:stone"}].count'), "minecraft:armor_stand")).toBeUndefined();
-    expect(equipmentReadProblem(slots("HandItems[0]"), "minecraft:armor_stand")).toBeUndefined();
+    for (const text of ["HandItems[0]", "HandItems[0].count", "HandItems[0].components"]) expect(equipmentReadProblem(slots(text), "minecraft:armor_stand"), text).toBeUndefined();
   });
 
   it("loads the written count as a byte", () => {
@@ -108,12 +108,15 @@ describe("item fields in the root filter of a condition (#1424)", () => {
     expect(match("minecraft:item", '{Item:{id:"minecraft:clock"},Pos:[9d]}.Item.count')).toEqual([]);
     expect(match("minecraft:item", '{Item:{id:"minecraft:clock"}}.Pos[0]')).toEqual([nbt.double(1)]);
     expect(match("minecraft:item", '{SelectedItem:{}}')).toEqual([]);
-    expect(match("minecraft:zombie", "{equipment:{}}")).toContain("cannot read equipment of minecraft:zombie");
+    expect(match("minecraft:cow", "{equipment:{}}")).toContain("cannot read equipment of minecraft:cow");
+    expect(match("minecraft:zombie", "{equipment:{head:{}}}")).toEqual([]);
   });
 
   it("judges carried items by the target's type", () => {
     expect(equipmentReadProblem(path("{equipment:{head:{}}}"), "minecraft:player")).toBeUndefined();
     expect(equipmentReadProblem(path("{equipment:{head:{}}}"), undefined)).toHaveProperty("warning");
+    expect(equipmentReadProblem(path("{equipment:{head:{}}}"), "minecraft:armor_stand")).toBeUndefined();
+    expect(equipmentReadProblem(path("{equipment:{head:{}}}"), "minecraft:cow")).toHaveProperty("rejection");
     expect(equipmentReadProblem(path("{Inventory:[]}"), "minecraft:zombie")).toHaveProperty("rejection");
     expect(equipmentReadProblem(path("{Item:{}}.equipment.head"), "minecraft:cow")).toHaveProperty("rejection");
     expect(equipmentReadProblem(path("{Item:{}}"), "minecraft:cow")).toBeUndefined();

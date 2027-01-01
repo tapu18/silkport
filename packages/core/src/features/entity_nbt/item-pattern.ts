@@ -2,12 +2,12 @@ import { nbt, type NbtTag } from "../../nbt/nbt.ts";
 import type { ExecutionHost, RuntimeEntity } from "../../runtime/context.ts";
 import { isFrameType } from "../entity/frame.ts";
 import { bundleContents } from "../item/legacy-stack.ts";
-import { legacyInventory } from "./equipment.ts";
+import { equipmentSlotNames, legacyInventory, probedEquipmentTypes } from "./equipment.ts";
 import { nameTagComponent } from "./source-stacks.ts";
 
 // Item fields in a pattern for the whole entity: `nbt=` of selectors and the root filter of `data entity` conditions (#1424).
 
-/** Item fields that only players have here. */
+/** Item fields that only players have here, except `equipment` of the types that commands probe. */
 export const playerItemFields: ReadonlySet<string> = new Set(["equipment", "Inventory", legacyInventory]);
 export const itemPatternFields: ReadonlySet<string> = new Set(["Item", "SelectedItem", ...playerItemFields]);
 /** Slots of a player's `equipment`. Java keeps the held stack in Inventory, so `mainhand` is never there (#893). */
@@ -59,7 +59,8 @@ export function matchesItemPattern(host: ExecutionHost | undefined, entity: Runt
     const holds = key === "Item" ? entity.type === "minecraft:item" || isFrameType(entity.type) : entity.type === "minecraft:player";
     return holds && stack([key], pattern);
   }
-  if (entity.type !== "minecraft:player") {
+  const player = entity.type === "minecraft:player";
+  if (!player && !(key === "equipment" && probedEquipmentTypes.has(entity.type))) {
     return `unsupported entity NBT: cannot read ${key === "equipment" ? key : "Inventory"} of ${entity.type}`;
   }
   const every = <T>(values: Iterable<T>, test: (value: T) => boolean | string) => {
@@ -71,9 +72,9 @@ export function matchesItemPattern(host: ExecutionHost | undefined, entity: Runt
   };
   if (key === "equipment") {
     if (pattern.type !== "compound") return false;
-    if (pattern.value.size) return every(pattern.value, ([slot, filter]) => slot !== "mainhand" && stack([key, slot], filter));
+    if (pattern.value.size) return every(pattern.value, ([slot, filter]) => !(player && slot === "mainhand") && stack([key, slot], filter));
     // Java omits the field while every slot is empty.
-    for (const slot of playerSlots) {
+    for (const slot of player ? playerSlots : equipmentSlotNames) {
       const worn = stack([key, slot], pattern);
       if (worn) return worn;
     }

@@ -23,7 +23,9 @@ function entity(typeId: string): Entity {
   return {
     typeId,
     getComponent: (name: string) => name === "minecraft:equippable" && typeId === "minecraft:player" ? equippable : undefined,
-    runCommand: () => ({successCount: 0}),
+    getDynamicProperty: () => undefined,
+    // `keep air` succeeds in an empty slot.
+    runCommand: (command: string) => ({successCount: Number(command.includes(" keep air"))}),
   } as unknown as Entity;
 }
 
@@ -62,7 +64,7 @@ const paths = [
 function hostError(typeId: string, nodes: NbtPathNode[]): string | undefined {
   try { items.read(entity(typeId), nodes); } catch (error) { return String(error); }
 }
-const shapeError = /equipment requires equippable or a slot filter|legacy equipment has no verified Bedrock slots/;
+const shapeError = /equipment requires equippable or one of|legacy equipment has no verified Bedrock slots/;
 
 describe("equipment reads by target type (#1180)", () => {
   for (const [text, version] of paths) it(text, () => {
@@ -74,7 +76,7 @@ describe("equipment reads by target type (#1180)", () => {
       if (error && shapeError.test(error)) {
         failing.push(java);
         expect(problem, `${java} fails in the host: ${error}`).toHaveProperty("rejection");
-      } else expect(problem, `${java} reads in the host`).toBeUndefined();
+      } else expect(problem ?? {}, `${java} reads in the host`).not.toHaveProperty("rejection");
     }
     // An unknown target is warned about whenever one of the types fails.
     const unknown = equipmentReadProblem(nodes, undefined);
@@ -82,16 +84,17 @@ describe("equipment reads by target type (#1180)", () => {
     else expect(unknown).toBeUndefined();
   });
 
-  it("reads the components only on players, and slot probes also on mobs including copper golems", () => {
+  it("reads players and the probed mobs, and warns where a mob can hold an item of its own (#1166)", () => {
     const components = path(paths[0][0]), probe = path(paths[2][0]), legacy = path(paths[9][0], "1.21.4");
-    expect(hostError("minecraft:copper_golem", components)).toMatch(shapeError);
+    expect(hostError("minecraft:copper_golem", components)).toBeUndefined();
     expect(hostError("minecraft:copper_golem", probe)).toBeUndefined();
     expect(hostError("minecraft:cow", probe)).toMatch(shapeError);
     expect(hostError("minecraft:player", legacy)).toMatch(shapeError);
     expect(hostError("minecraft:zombie", legacy)).toBeUndefined();
     expect(equipmentReadProblem(components, "minecraft:player")).toBeUndefined();
-    expect(equipmentReadProblem(components, "minecraft:copper_golem")).toEqual({rejection: expect.stringContaining("hasitem")});
-    expect(equipmentReadProblem(components, undefined)).toEqual({warning: "equipment: the runtime reads this path only when the target is a player; the line fails for other entities"});
+    expect(equipmentReadProblem(components, "minecraft:copper_golem")).toEqual({warning: expect.stringContaining("that the conversion or a command equipped")});
+    expect(equipmentReadProblem(components, "minecraft:armor_stand")).toBeUndefined();
+    expect(equipmentReadProblem(components, undefined)).toEqual({warning: "equipment: the runtime reads this path only when the target is a player or one of armor_stand, zombie, skeleton, piglin, villager, copper_golem; the line fails for other entities"});
     expect(equipmentReadProblem(probe, "minecraft:copper_golem")).toBeUndefined();
     expect(equipmentReadProblem(probe, undefined)).toEqual({warning: expect.stringContaining("a player or one of armor_stand, zombie, skeleton, piglin, villager, copper_golem")});
   });

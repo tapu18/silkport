@@ -134,6 +134,7 @@ export { UNSUMMONABLE } from "./features/entity/rewrite.ts";
 export { selectItemModel, type ItemModelNode, type ItemModels, type ModelPlacement, type PackDisplayModel, type Vector } from "./features/entity/item-model.ts";
 export { displayModel, displayModelProperty, modelDisplayKinds, vanillaTexture, type DisplayModel } from "./features/entity/display-model.ts";
 export { hasOldComponents, PLAIN_FOOD, upgradeComponentStack } from "./features/item/saved-components.ts";
+export { loadSpec, savedStackSpec, storeSpec, type SavedSpec, type StoredSpec } from "./features/item/stored-spec.ts";
 export { isLegacyStack, upgradeSavedStack, type SavedStack } from "./features/item/saved-stack.ts";
 export { legacyDisplayItem } from "./command/normalize-1-20-5.ts";
 export { legacyDisplayModelData } from "./command/normalize-1-21-4.ts";
