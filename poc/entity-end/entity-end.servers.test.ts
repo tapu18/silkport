@@ -41,8 +41,8 @@ it("tells entities that ended from those that were unloaded", async () => {
       expect(tally[`round ${round}: back ${back}, scores ${back}`], `${type} ${JSON.stringify(tally)}`).toBe(1);
     }
     expect(of("dimension")).toHaveLength(9);
-    for (const row of of("dimension")) expect(row, `${row.type} ${row.way}`).toMatchObject(
+    for (const row of of("dimension")) expect(row, `${row.type} ${row.way} ${JSON.stringify({ arrival: row.arrival, gone: row.gone })}`).toMatchObject(
       // The event has the new location in the old dimension.
-      { now: { event: true, loadedThen: row.way !== "far", at: `minecraft:overworld ${row.way === "far" ? "616 616" : "8 8"}`, found: true }, found: true });
+      { arrival: { loaded: true, block: "minecraft:air" }, gone: [], now: { event: true, loadedThen: row.way !== "far", at: `minecraft:overworld ${row.way === "far" ? "616 616" : "8 8"}`, found: true }, found: true });
   } finally { rmSync(pack, { recursive: true, force: true }); }
 }, 300_000);

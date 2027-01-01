@@ -379,7 +379,7 @@ const stores = new Map<string, Compile>([
       if (!Array.isArray(names)) return names;
       if (!names.length) return {success: false, error: "no execution targets"};
       const store: Store = outcome => {
-        for (const name of names) state.scores.set(name, key, storeValue(mode?.name === "success", outcome));
+        for (const name of names) state.scores.store(name, key, storeValue(mode?.name === "success", outcome));
       };
       return [{...branch, stores: [...branch.stores, store]}];
     };

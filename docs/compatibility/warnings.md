@@ -76,7 +76,7 @@
 | `CHAIN_BLOCK_TAG_AMBIGUOUS` | チェーンの execute if\|unless block のブロックタグ（#…）に、BE では判定できない組み合わせがある。タグの中と外の Java ブロックが同じになる BE のブロックと、条件の状態の違いが残らない BE のブロックでは if も unless も失敗し、対応表にない Java のブロックには一致しない | JSON レポートの error で該当するブロックと状態を確認し、仕掛けがそのブロックを調べる場合は Java 側でタグの中身・条件の状態・使うブロックのどれかを変える |
 | `CHAIN_ENTITY_NBT` | エンティティの NBT の読み書きのうち、ランタイムで未対応の形を使う | 対処は未定（変換器の対応を待つ） |
 | `CHAIN_BLOCK_NBT` | ブロック NBT の読み書き・条件・格納（storage への from block を含む）のうち、ランタイムで未対応の形を使う。対応するのは容器の Items と lock、飾り壺の item（読むことと、空にすることだけ）、動いているピストンの値（条件だけ。blockState は種類だけ）、LOAD ストラクチャーブロックの name だけ | 対処は未定（変換器の対応を待つ） |
-| `CHAIN_RUNTIME_COMMAND_SCORE_CRITERION` | scoreboard objectives add の判定基準（health や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。BE に任せるとランタイムの状態とずれるため任せない | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
+| `CHAIN_RUNTIME_COMMAND_SCORE_CRITERION` | scoreboard objectives add の判定基準（air・xp や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
 | `CHAIN_RUNTIME_COMMAND_SCORE_OBJECTIVE_NAME` | scoreboard objectives add の表示名に、動的な値（セレクタ・翻訳キーなど）がある。目的変数が作られないため、これを使う後の命令も失敗する。BE に任せるとランタイムの状態とずれるため任せない | Java 側で表示名を固定の文字にする（色・書式は付けてよい） |
 | `CHAIN_RUNTIME_COMMAND_SCORE_DISPLAY` | スコアボードの表示設定（動的な表示名、数値の書式 numberformat、ハート表示、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する |
 | `CHAIN_RUNTIME_COMMAND_BOSSBAR_NAME` | bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で名前を固定の文字・スコア・storage の値にする |
@@ -178,7 +178,7 @@
 | `DP_FRAME_SELECTOR` | 関数の行のセレクタの type=item_frame・type=glow_item_frame は、ワールドに保存されていた額縁とコマンドで召喚した額縁を選ぶ。BE の額縁はブロックのため、プレイヤーが置いた額縁は選ばれない | 対象が保存された額縁か summon で作った額縁なら不要。プレイヤーに額縁を置かせる仕掛けは、Java 側で summon で作った額縁を使うように直す |
 | `DP_ENTITY_NBT` | 関数の行に、ランタイムが対応していないエンティティ NBT の条件・格納・操作がある。関数は同梱したが、この行は実行時に失敗する | JSON レポートの error で該当する NBT パスを確認する |
 | `DP_BLOCK_NBT` | 関数の行に、ランタイムが対応していないブロック NBT の読み書き・条件・格納がある。対応するのは容器の Items と lock、飾り壺の item（読むことと、空にすることだけ）、動いているピストンの値（条件だけ。blockState は種類だけ）、LOAD ストラクチャーブロックの name、データパックのルートテーブルを LootTable に設定する行だけ。関数は同梱したが、この行は実行時に失敗する | JSON レポートの error で該当する NBT パス・アイテム・コンポーネントを確認する |
-| `DP_RUNTIME_COMMAND_SCORE_CRITERION` | scoreboard objectives add の判定基準（health や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。関数は同梱したが、この行は実行時に失敗する | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
+| `DP_RUNTIME_COMMAND_SCORE_CRITERION` | scoreboard objectives add の判定基準（air・xp や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない。関数は同梱したが、この行は実行時に失敗する | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
 | `DP_RUNTIME_COMMAND_SCORE_OBJECTIVE_NAME` | scoreboard objectives add の表示名に、動的な値（セレクタ・翻訳キーなど）がある。目的変数が作られないため、これを使う後の命令も失敗する。関数は同梱したが、この行は実行時に失敗する | Java 側で表示名を固定の文字にする（色・書式は付けてよい） |
 | `DP_RUNTIME_COMMAND_SCORE_DISPLAY` | スコアボードの表示設定（動的な表示名、数値の書式 numberformat、ハート表示、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない。関数は同梱したが、この行は実行時に失敗する | Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する |
 | `DP_RUNTIME_COMMAND_BOSSBAR_NAME` | bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない。関数は同梱したが、この行は実行時に失敗する | Java 側で名前を固定の文字・スコア・storage の値にする |
@@ -285,7 +285,7 @@
 | `SCORE_DISPLAY` | 保存されたスコア表示の一部を再現しない | 対処は未定（変換器の対応を待つ） |
 | `SCORE_ENTITY_CHUNKER` | 保存された絵画（と、位置・向きを読み取れない額縁）が持つスコアは、地形変換器が変換した BE の絵画・額縁に結び付けられず、移さない | 対処は未定（変換器の対応を待つ） |
 | `SCORE_ENTITY_MISSING` | スコアを持つエンティティを再配置しないため、このスコアは移さない | 対処は未定（変換器の対応を待つ） |
-| `SCORE_CRITERION_UNSUPPORTED` | scoreboard.dat に保存された目的変数の判定基準（health や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
+| `SCORE_CRITERION_UNSUPPORTED` | scoreboard.dat に保存された目的変数の判定基準（air・xp や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
 | `SCORE_RENDER_TYPE_UNSUPPORTED` | scoreboard.dat に保存された目的変数の描画の種類（ハート表示）は BE のスコアボードで再現できず、数値で表示する。スコアの値には影響しない | 数値の表示で困る場合は、Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する |
 | `SCORE_TRIGGER_INPUT` | BE には Java の /trigger がないため、プレイヤーはチャットで /je2be:trigger &lt;目的変数> [add\|set &lt;値>] と入力する。有効化と 1 回の消費は Java と同じ | マップ内の案内（看板・本・tellraw など）が /trigger を示す場合は、配布ページなどで BE では /je2be:trigger と入力するよう案内する |
 | `SCORE_TEAM_UNSUPPORTED` | scoreboard.dat に保存されたチームは、メンバーの所属だけを移し、team= で選べるようにする。味方への攻撃・色・名札・衝突・接頭辞などの設定は失われる | 対処は未定（変換器の対応を待つ） |

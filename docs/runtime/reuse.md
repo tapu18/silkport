@@ -27,7 +27,7 @@
 | `macro lines` | 引数の値ごとに持つ、マクロの関数の展開した行（`MacroExpansions`、#1856） | 同じ引数でもう一度展開した行 |
 
 - 比較は `packages/runtime-host/src/probe/reuse-check.ts`（比べ方は `reuse-compare.ts`）がパックの外から足す。`BedrockServer.start` の `verifyReuse: true` で入り、停止・再起動のときに比べた回数を `JE2BE_REUSE_COUNTS` の行に出す。不一致があれば停止が失敗し、種類・対象・関数と行・直前の書き込みの操作・最初に違った場所と両方の値を示す
-- 環境変数 `JE2BE_VERIFY_REUSE=1` で、シナリオの BE の照合と代表マップの通しがこのモードになる。`bedrockRuntime: "actions"` のシナリオは、ふだんは操作を tick の外で呼ぶので使い回しを通らない。このモードでは、続けて行う操作を 1 つの tick の中（`beginTick`〜`endTick`）で呼ぶ。CI では定期の全件だけで有効にする。製品は何も変えない行を飛ばす（#1881）ので、そのままでは使い回しに届く読み取りが減る。定期の全件では `JE2BE_SKIP_LINES=check` も付けて、飛ばすはずの行も動かし、両方を比べる。取り直しで tick が長くなるため、時間を測るテストでは使わない
+- 環境変数 `JE2BE_VERIFY_REUSE=1` で、シナリオの BE の照合と代表マップの通しがこのモードになる。`bedrockRuntime: "actions"` のシナリオは、このモードかどうかによらず、続けて行う操作を 1 つの tick の中（`beginTick`〜`endTick`）で呼ぶ（#2081）ので、PR の CI でも製品と同じく使い回しと行を飛ばす仕組みを通る。取り直して比べるのはこのモードだけ。CI では定期の全件だけで有効にする。製品は何も変えない行を飛ばす（#1881）ので、そのままでは使い回しに届く読み取りが減る。定期の全件では `JE2BE_SKIP_LINES=check` も付けて、飛ばすはずの行も動かし、両方を比べる。取り直しで tick が長くなるため、時間を測るテストでは使わない
 - `npm run handoff:worlds` と `npm run smoke:corpus` の BDS の観測も、`JE2BE_VERIFY_REUSE=1` を付けるとこのモードになる（#1596）。行は製品のまま飛ばすので、比べるのは動かした行の分だけになる（#1881）。回ごとの `reuse` に、比べた回数（`counts`。読めなければ `null`）と不一致（`mismatches`）が入る。`handoff:worlds` は、不一致があるか回数を読めないと「要確認」にする。取り直しで遅くなるので、速さの記録と所有者に渡す一式には使わない
 - 手元では `JE2BE_VERIFY_REUSE=1 JE2BE_SCENARIO_IDS='["datapack/entity-nbt-write"]' npm run test:servers -- packages/bridge/src/scenario/scenarios.servers.test.ts` のように、変更が触るシナリオだけ流す
 
@@ -94,7 +94,7 @@ tick の始めなどに読んだ物を比べ直すとき、数の多い 2 つは
 
 - 環境変数は、シナリオの BE の照合と代表マップの通しで効く。CI は手動実行の `skip_lines` で `off` か `check` を選ぶ（`gh workflow run ci.yml --ref <ブランチ> -f skip_lines=check`）
 - 指定したときは、停止時に数を `JE2BE_SKIP_COUNTS` として出し、飛ばすかどうかが指定と違えば停止が失敗する
-- `bedrockRuntime: "actions"` のシナリオは、ふだんは操作を tick の外で呼ぶので行を飛ばさない。`check` と `skip` では、使い回しの検証モードと同じく 1 つの tick の中で呼ぶ
+- `bedrockRuntime: "actions"` のシナリオは、指定がなくても操作を 1 つの tick の中で呼ぶので、製品と同じく行を飛ばす（#2081）。環境変数 `JE2BE_ACTIONS_IN_TICK=0` は、操作を tick の外で呼ぶ以前の形に戻す（行を飛ばさず、使い回しもしない）。tick の中の仕組みが差の原因かを切り分けるときに使う
 - 1 tick の費用は `npm run profile:tick` の `skip`（製品）・`plain`（飛ばさない）・`skipTimed`・`skipCheck` で測る（`docs/smoke-corpus.md`）
 - 代役の marker（#1877）が実体になると ID が変わる。その ID を実行者とする行は、その tick の間は記録しない（`LineSkips.replaced`）。ランタイムが倒したスタンドインは、一覧を取り直さずに消えたとみなす（`EntityRoster.killed`）
 - `line-skips.ts` を変えるときは `line-skips.data.test.ts` を流す。乱数の関数を、飛ばす・比べる・飛ばさないで動かし、tick ごとの状態を比べる

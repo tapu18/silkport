@@ -122,7 +122,7 @@ export const SCORE_TRIGGER_INPUT: FixedRule = {
 export const SCORE_OBJECTIVE_RULES: Record<UnsupportedObjective["kind"], FixedRule & { severity: WarningSeverity }> = {
   criterion: {
     code: "SCORE_CRITERION_UNSUPPORTED", severity: "action",
-    message: "scoreboard.dat に保存された目的変数の判定基準（health や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない",
+    message: "scoreboard.dat に保存された目的変数の判定基準（air・xp や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない",
     remedy: "Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる",
   },
   render_type: {

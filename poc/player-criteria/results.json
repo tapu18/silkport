@@ -1,0 +1,238 @@
+{
+ "armor: totalArmor of helmet, chestplate, leggings, boots": {
+  "leather": [
+   1,
+   3,
+   2,
+   1
+  ],
+  "chainmail": [
+   2,
+   5,
+   4,
+   1
+  ],
+  "copper": [
+   2,
+   4,
+   3,
+   1
+  ],
+  "iron": [
+   2,
+   6,
+   5,
+   2
+  ],
+  "golden": [
+   2,
+   5,
+   3,
+   1
+  ],
+  "diamond": [
+   3,
+   8,
+   6,
+   3
+  ],
+  "netherite": [
+   3,
+   8,
+   6,
+   3
+  ],
+  "turtle_helmet": [
+   2
+  ]
+ },
+ "health: applyDamage 3": {
+  "now": 17,
+  "later": 17,
+  "effect": null,
+  "reported": [
+   3
+  ]
+ },
+ "health: applyDamage 0.5": {
+  "now": 16.5,
+  "later": 16.5,
+  "effect": null,
+  "reported": [
+   0.5
+  ]
+ },
+ "absorption 4, 3 taken, once": {
+  "left": 1,
+  "longer": false,
+  "events": 1
+ },
+ "health: applyDamage 0.6": {
+  "now": 15.9,
+  "later": 15.9,
+  "effect": null,
+  "reported": [
+   0.6
+  ]
+ },
+ "xp: 2 levels then 3 orbs": {
+  "total": 19,
+  "level": 2,
+  "points": 3
+ },
+ "health: absorption 0": {
+  "now": 15.9,
+  "later": 15.9,
+  "effect": 0,
+  "reported": []
+ },
+ "food: whole numbers going down": {
+  "start": 20,
+  "whole": true,
+  "fell": true
+ },
+ "death": [
+  {
+   "at": "alive",
+   "state": {
+    "health": 20,
+    "food": 12,
+    "level": 3,
+    "armor": 6
+   }
+  },
+  {
+   "at": "after kill()",
+   "state": {
+    "health": 0,
+    "food": 12,
+    "level": 3,
+    "armor": 0
+   }
+  },
+  {
+   "at": "after respawn()",
+   "state": {
+    "health": 20,
+    "food": 20,
+    "level": 0,
+    "armor": 0
+   }
+  }
+ ],
+ "food: 6 then saturation 2 for a tick": 9,
+ "health: applyDamage 1 with absorption": {
+  "now": 15.9,
+  "later": 15.9,
+  "effect": 0,
+  "reported": [
+   1
+  ]
+ },
+ "absorption 4, 3 taken, removed first": {
+  "left": 4,
+  "longer": true,
+  "events": 2
+ },
+ "absorption 4, 3 taken, longer": {
+  "left": 5,
+  "longer": true,
+  "events": 1
+ },
+ "absorption 4, 3 taken, same": {
+  "left": 5,
+  "longer": true,
+  "events": 1
+ },
+ "absorption 4, 3 taken, shorter": {
+  "left": 5,
+  "longer": false,
+  "events": 1
+ },
+ "absorption 4, 3 taken, command": {
+  "left": 5,
+  "longer": true,
+  "events": 1
+ },
+ "health: applyDamage 2 with absorption": {
+  "now": 15.9,
+  "later": 15.9,
+  "effect": 0,
+  "reported": [
+   2
+  ]
+ },
+ "health: applyDamage 3 with absorption": {
+  "now": 13.9,
+  "later": 13.9,
+  "effect": null,
+  "reported": [
+   3
+  ]
+ },
+ "health: removeEffect absorption": {
+  "now": 13.9,
+  "later": 13.9,
+  "effect": null,
+  "reported": []
+ },
+ "health: setCurrentValue 7.25": {
+  "now": 7.25,
+  "later": 7.25,
+  "effect": null,
+  "reported": []
+ },
+ "absorption 4, 3 taken, stronger": {
+  "left": 9,
+  "longer": true,
+  "events": 1
+ },
+ "absorption 4, 3 taken, longer twice": {
+  "left": 9,
+  "longer": true,
+  "events": 1
+ },
+ "air: breathable component before, after 10 s under water and while drowning": {
+  "before": {
+   "totalSupply": 15,
+   "suffocateTime": -1,
+   "inhaleTime": 3.75
+  },
+  "under": {
+   "totalSupply": 15,
+   "suffocateTime": -1,
+   "inhaleTime": 3.75
+  },
+  "wet": [
+   true,
+   "minecraft:water",
+   "Easy"
+  ],
+  "healthy": true,
+  "drowning": {
+   "totalSupply": 15,
+   "suffocateTime": -1,
+   "inhaleTime": 3.75
+  },
+  "hurt": true
+ },
+ "air: component IDs of a player": [
+  "minecraft:breathable",
+  "minecraft:can_climb",
+  "minecraft:cursor_inventory",
+  "minecraft:ender_inventory",
+  "minecraft:equippable",
+  "minecraft:health",
+  "minecraft:inventory",
+  "minecraft:is_hidden_when_invisible",
+  "minecraft:lava_movement",
+  "minecraft:movement",
+  "minecraft:player.exhaustion",
+  "minecraft:player.hunger",
+  "minecraft:player.saturation",
+  "minecraft:rideable",
+  "minecraft:type_family",
+  "minecraft:underwater_movement"
+ ],
+ "done": true
+}

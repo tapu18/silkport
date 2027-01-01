@@ -57,6 +57,43 @@ Source: [LICENSE](https://github.com/HiveGamesOSS/Chunker/blob/1.22.1/LICENSE).
 As with the GeyserMC mappings, this license does not relicense Minecraft, its data, or other material owned by
 Mojang or Microsoft.
 
+## Data from the Minecraft servers in converted worlds
+
+Besides the GeyserMC mappings and the Chunker corrections above, converted worlds contain data that comes from the
+official Minecraft servers. These sections state where that data comes from; they do not grant any rights to it. The
+last column names the file in this repository that reads the data or holds it. In converted worlds, the data is in
+`behavior_packs/je2be_init/`.
+
+### Minecraft: Java Edition `server.jar` (Mojang)
+
+`npm run setup:servers` and `npm run setup:converter` download `server.jar` from Mojang and run it to generate its
+reports (`registries.json`, `blocks.json`, `commands.json`). The jar and the complete reports are not included in this
+repository or in converted worlds. The converter reads these parts of them:
+
+| Data in a converted world | Taken from | Included when | Read by |
+| --- | --- | --- | --- |
+| All entity type tags and their members | Tags in `server.jar`, `registries.json` | The world has a data pack, even an empty one | `packages/converter/src/entity-type-tags.ts` |
+| Block tags and their members | Tags in `server.jar` | A condition names the tag | `packages/converter/src/block-tags.ts` |
+| Damage type tags and their members | Tags in `server.jar` | A command or an advancement names the tag | `packages/converter/src/damage-types.ts` |
+| Ingredients and results of recipes | Recipes and item tags in `server.jar` | A `recipe_crafted` advancement names the recipe, or a recipe of the world has a result with components and similar ingredients | `packages/converter/src/vanilla-recipes.ts` |
+| Java block states and their defaults, used with the GeyserMC mappings | `blocks.json` | The runtime checks conditions on blocks, or runs macro lines that name blocks | `packages/converter/src/block-defaults.ts` |
+| Names of command arguments and of their types | `commands.json` | The world has commands that the runtime executes | `packages/converter/src/java-grammars.ts` |
+
+### Bedrock Dedicated Server (Mojang)
+
+This repository includes the following data made from the vanilla behavior packs of Bedrock Dedicated Server. The server
+itself is not included in this repository or in converted worlds.
+
+| Data in a converted world | Taken from | Included when | Held in |
+| --- | --- | --- | --- |
+| Recipe IDs, without the vanilla ingredients and results | Vanilla recipes | A data pack `filter` blocks every vanilla recipe of a kind; all IDs of that kind | `packages/converter/src/bedrock-recipe-ids.json` |
+| Fireball definition | Vanilla entity definition, same component values | A command summons the entity | `packages/runtime-host/pack/entities/fireball.json` |
+| Small fireball definition | Same as above | Same as above | `packages/runtime-host/pack/entities/small_fireball.json` |
+| Dragon fireball definition | Same as above | Same as above | `packages/runtime-host/pack/entities/dragon_fireball.json` |
+| Wither skull definition | Same as above | Same as above | `packages/runtime-host/pack/entities/wither_skull.json` |
+| Ender pearl definition | Same as above | Same as above | `packages/runtime-host/pack/entities/ender_pearl.json` |
+| Armor stand definition | Vanilla entity definition, modified | Always | `packages/runtime-host/pack/entities/armor_stand.json` |
+
 ## npm packages used by the converter
 
 These are the direct runtime dependencies of `packages/converter`. They are installed from npm at the versions in

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { NbtTag } from "@je2be/core";
 import { nbtToPlain } from "@je2be/core";
 import { javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
-import { BedrockServer, closures, reusesInTick, skipLines, verifyReuse } from "../bedrock.ts";
+import { actionsInTick, BedrockServer, closures, skipLines, verifyReuse } from "../bedrock.ts";
 import { installPackProbe } from "../pack-probe.ts";
 import type { RuntimeStep } from "../probe-contract.ts";
 import { createSimulatedPlayerPack, spawnSimulatedPlayers } from "../simulated-player.ts";
@@ -82,6 +82,7 @@ export type JoinPlayers = (bds: BedrockServer, names: readonly string[]) => Prom
  * BE has no RCON-equivalent way to run Java commands through the runtime. Each `run` action becomes a
  * function in a scenario-only namespace, so the converter rewrites it like any datapack function.
  * The probe calls those functions from a writable tick at the same schedule tick as Java's frozen gap.
+ * Like the product's tick, it calls them between `beginTick` and `endTick` (#2081).
  */
 export async function runBedrockRuntimeActions(scenario: Scenario, javaVersion: string, joinPlayers?: JoinPlayers): Promise<{ state: NormalizedState; log: string[] }> {
   const log: string[] = [];
@@ -112,7 +113,7 @@ export async function runBedrockRuntimeActions(scenario: Scenario, javaVersion: 
     installPackProbe(join(converted.world, "behavior_packs", "je2be_init"), "runtime-actions", {
       mark: ACTIONS_SNAPSHOT, scores: scenario.observe.scores ?? [], storage: scenario.observe.storage ?? [],
       steps, restartMark: ACTIONS_RESTART, stepProperty: STEP_PROPERTY,
-      waitPlayers: Boolean(scenario.players?.length || scenario.loadedDimensions?.length), waitFirstStart, inTick: reusesInTick(),
+      waitPlayers: Boolean(scenario.players?.length || scenario.loadedDimensions?.length), waitFirstStart, inTick: actionsInTick(),
     });
     let bds = await BedrockServer.start({
       world: converted.world,
