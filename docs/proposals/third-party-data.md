@@ -38,7 +38,7 @@
 
 ## 入力のワールドだけから作るもの
 
-`data.js` の `objectives`、`entities`、`nativeCommands`、`lecternIds`、`signClicks`、`signTexts`、`containerLocks`、`savedLoot`、`loadBlocks`、`structureTemplates`、`templateContents`、`recipes`、`savedForceload`、`bossbars`、`teamMembers`、`maxBlockModifications`、`netherPortalsClosed`、`dispensers`、`fallingBlocks`、`itemModels`、`storage.js`、`structures/`。値の中の ID は対応表で BE のものに直すことがある。`itemModels` は、入力のワールドに同梱されたリソースパックのモデルを使う。
+`data.js` の `objectives`、`entities`、`nativeCommands`、`lecternIds`、`signClicks`、`signTexts`、`containerLocks`、`savedLoot`、`loadBlocks`、`structureTemplates`、`templateContents`、`recipes`、`savedForceload`、`bossbars`、`teamMembers`、`maxBlockModifications`、`netherPortalsClosed`、`dispensers`、`fallingBlocks`、`itemModels`、`packTexts`、`storage.js`、`structures/`。値の中の ID は対応表で BE のものに直すことがある。`itemModels` と `packTexts` は、入力のワールドに同梱されたリソースパックのモデルと、フォント・言語ファイルを使う。
 
 出所は、コードを読んで分けた（未確認）。今回の入力で中身が入ったのは `objectives`、`entities`、`recipes`、`savedForceload` だけ。
 
