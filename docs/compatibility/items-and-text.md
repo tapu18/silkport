@@ -155,16 +155,16 @@
 | 成分・書式 | `tellraw`・`title` | `setblock` で置く看板 | 差・制限 |
 | --- | --- | --- | --- |
 | `text` | ○ | ○ |  |
-| `translate`・`with` | △ | × | 翻訳キーが BE で同じ文になるとは限らない。`fallback` は警告なしで落とす |
+| `translate`・`with` | △ | × | 翻訳キーが BE で同じ文になるとは限らない。ワールドに同梱されたリソースパックのキーは、`tellraw`・`title` ではそのパックの文になる。`fallback` は警告なしで落とす |
 | `score` | ○ | × |  |
 | `selector` | ○ | × | `separator` は落とす |
 | `nbt`（storage・entity・block） | ○ | × | 行ごと失敗する |
 | `keybind` | × | × | 行ごと失敗する |
 | `object` | × | × | 行ごと失敗する |
 | 色の名前・太字などの書式 | ○ | ○ | 見た目の一致は未確認 |
-| 16 進の色 | △ | △ | 16 色のうち近い色にする |
+| 16 進の色 | △ | △ | 16 色のうち近い色にする。同梱パックが文字のシェーダーを置き換えているとき、`tellraw`・`title` の独自フォントの文では落とす |
 | `hover_event` | △ | △ | 文字は出るが、説明は落とす |
-| `font`・`insertion`・`shadow_color` | △ | △ | 落とす |
+| `font`・`insertion`・`shadow_color` | △ | △ | 落とす。`tellraw`・`title` の同梱パックのフォントでは、位置合わせの文字（`space`）を空白か空の文字に替え、高さが 64 を超える `bitmap` の文字を落とす。ほかの字形は移さず、文字のまま出す |
 
 <!-- /generated -->
 

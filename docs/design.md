@@ -341,12 +341,17 @@ Java UUID は個体の `je2be:java_uuid`、タグは BE のタグに保持する
 
 生成対象は stone、cobblestone、dirt、oak_planks、oak_slab、oak_log、gold_block、emerald_block、コンクリート 16 色のブロックとそのアイテム、diamond、diamond_sword、apple、stick、iron_ingot。oak_slab の上下・2段と oak_log の木口の軸、平行移動（各軸 ±64 ブロック）と正の拡大率（各軸 64 まで）をジオメトリへ反映する。アイテムは平面またはブロック形状で近似し、`item_model` は生成対象のモデルを選択できる。見た目に影響しない `custom_data` は型付き NBT に保持する。未対応の ID、状態、成分、変形は変換レポートに出す。動的な姿勢の変更は後続の対象。クライアントでの確認項目は #658 の実測記録に記す。
 
-ワールドに同梱された Java のリソースパックは、`item_display` が見せるアイテムのモデルだけを使う（#1639）。
+ワールドに同梱された Java のリソースパックは、`item_display` が見せるアイテムのモデル（#1639）と、命令の文が使うフォント・言語ファイル（#2069）だけを使う。
 
 - 読み込み：入れ子の `resources.zip` をデータパックと同じ ZIP の検査に通し、`overlays` はワールドの DataVersion に対応するリソースパックの形式番号で選ぶ。形式 46（JE 1.21.4）より前は `models/item/` の `overrides`、以後は `items/` の定義（`custom_model_data` と `display_context` の条件）でモデルを選ぶ。選ぶ規則は中核の `item-model.ts` に置き、変換とランタイムが同じものを使う
 - 生成：`elements`・`item/generated` の絵・`display` の姿勢を、テクスチャごとに分けたジオメトリにする。モデル 1 つにテクスチャは 8 枚まで。テクスチャは PNG を検査し（一辺 4,096 まで）、中身のハッシュを名前にして写す
 - 省くもの：壊れた PNG、パックにない親モデルとテクスチャ、コードで描くモデル、`composite`、ほかの条件は、警告にして飛ばす。アニメーションは先頭のコマで止める
 - 実行中の切り替え：`CustomModelData` を書くと、今の選択番号のプロパティで別のモデルに切り替わる。どの個体に書くかは変換時に決まらないため、アイテムを書く命令があるワールドでは、見せているアイテムが選び得る全モデルを、そのアイテムの全部の位置・大きさで作る（要素の合計 100,000 まで。超えたら警告）
+- 命令の文（`tellraw`・`title`）：フォントと言語ファイルから対応表（`packTexts`）を作り、変換とランタイムが同じ `toRawText` で使う。storage から `interpret` した文とマクロの文にも効く
+  - 全言語で同じ文のキーは文字に展開する。言語で変わるキーはリソースパック `je2be_text` の `texts/<言語>.lang` に書く。BE の 29 言語とパックの言語の全部に書き、ない文は `en_us` で補う。文に位置合わせの文字が入るキーは、フォントごとに `<キー>@<フォント>` の文を別に書く
+  - `space` の文字は空白か空の文字に替え、高さが 64 を超える `bitmap` の文字は落とす。幅の規則は[案の比較](proposals/pack-text.md)にある。`rendertype_text` のシェーダーがあれば、独自フォントの部分の 16 進の色も落とす。落としたものは警告 `WORLD_RESOURCE_PACK_TEXT` と各行の警告に出す
+  - 出力に入れるのは、命令と storage に名前が現れるキーとフォントだけ。名前の途中にマクロの値が入るときは、前の部分が一致するものを全部入れる
+  - 看板・名前・ボスバー・`text_display` の文は対象外。`.lang` の `%s`・改行の見え方と空白の幅は未確認（#2071）
 - 権利：パックの素材は作品の一部として扱い、Silkport の MIT ライセンスの対象にしない。変換した人の手元で使う出力に写すだけで、再配布には作品の条件が要る（[setup.md](setup.md#同梱リソースパックの素材の権利)）
 
 `interaction` は [判断 #528](https://github.com/tapu18/silkport/issues/528) の案1に従い、生成パックの `je2be:interaction` で置き換える。保存個体と `summon interaction` を同じ初期化経路へ渡し、Java の型は `minecraft:interaction`、BE のネイティブセレクタは `je2be:interaction` とする。元の Java UUID と完了印で復元の再試行を照合する。
