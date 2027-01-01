@@ -289,7 +289,7 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 
 <!-- generated:score-criteria -->
 
-対応する評価基準：`dummy`、`trigger`、`deathCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.sneak_time`、`minecraft.used:minecraft.carrot_on_a_stick`、`minecraft.used:minecraft.warped_fungus_on_a_stick`、`minecraft.used:minecraft.iron_pickaxe`、`minecraft.used:minecraft.stone_pickaxe`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）
+対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sneak_time`、`minecraft.used:minecraft.carrot_on_a_stick`、`minecraft.used:minecraft.warped_fungus_on_a_stick`、`minecraft.used:minecraft.iron_pickaxe`、`minecraft.used:minecraft.stone_pickaxe`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
 
 <!-- /generated -->
 
@@ -310,6 +310,19 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 `dragon_egg` も未対応にする。叩くと別の場所へ移り、Java でも数えるかどうかが毎回変わるため。
 
 Java 26.3 にないブロックの名前（改名前の `grass` など）も未対応にする。
+
+倒した数の基準は、Java と同じ場合に増える（[実測](../findings/05-コマンドの意味の違い/2053-kill-criteria.md)）。
+
+- `totalKillCount`・`playerKillCount`・`minecraft.custom` の `mob_kills`・`player_kills` は、とどめを刺したプレイヤーのほか、直近 100 tick に攻撃したプレイヤーの手柄として増える。飼っているオオカミの攻撃は飼い主の手柄になる。
+- `minecraft.killed:minecraft.<種類>` は、プレイヤー本人がとどめを刺したときだけ増える。`player` と、ボートやアイテムなど生き物でない種類は、Java でも増えない。
+- `minecraft.killed_by:minecraft.<種類>` は、死んだプレイヤーを直近 100 tick に攻撃した相手の種類で増える。プレイヤーの攻撃はモブの攻撃より優先する。
+- 飛んでいる TNT や火の玉など、攻撃者を直接に示さない原因は、BE が攻撃者として知らせたものに従う（Java とは比べていない）。
+
+| 未対応の基準 | 理由 |
+| --- | --- |
+| `killed`・`killed_by` の `giant`・`illusioner` | BE に対応するエンティティがない |
+| `killed`・`killed_by` の `mannequin` | 代替エンティティは攻撃せず、通常のダメージも受けない |
+| `teamkill.<色>`・`killedByTeam.<色>` | チームの色で決まるが、ランタイムが持つのは所属だけで、色を持たない。色を変える `team modify` も実行しない（#2156） |
 
 ワールドに保存済みの目的変数も同じ基準で調べる。未対応の基準は `dummy` として値だけを移し、警告 `SCORE_CRITERION_UNSUPPORTED` を出す。ハート表示などの `RenderType` は数値で表示し、警告 `SCORE_RENDER_TYPE_UNSUPPORTED` を出す。
 
