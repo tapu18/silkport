@@ -1,5 +1,6 @@
 import type { BlockTags } from "./block-tags.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
+import type { References } from "./warning-references.ts";
 import { ChainAssessment, unsupportedChainStep, type ChainDeferral, type Consumer } from "./chain-assessment.ts";
 import {
   commandBlockBehind, commandBlockLinks, normalizeCommandIR, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMovingBlocks, rewriteCommand, serializeCommandIR, setIrTextFormat, toCommandIR,
@@ -28,6 +29,8 @@ export type ChainDecision = {
   unresolved?: SkippedBlock[];
   /** Every line that keeps an unsupported chain from running, where `reason` is only the first (#1385). Absent when the chain was rejected before its lines were judged. */
   stops?: ChainStops;
+  /** Lines that use what an unsupported chain would have done, and the functions it calls (#2108). */
+  lineReferences?: References;
 };
 export type SkippedBlock = { at: Site; reason: string };
 /** A line that stops a chain: the block's own command, or a line of a function that it reaches. */
