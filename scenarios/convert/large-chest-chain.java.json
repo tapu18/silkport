@@ -1,0 +1,20 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "ok": {
+        "#first": 1,
+        "#left": 1,
+        "#single_a": 2,
+        "#single_b": 4,
+        "#a": 1,
+        "#merged": 1,
+        "#b_items": 2,
+        "#stick": 9,
+        "#b": 1,
+        "#copied": 7,
+        "#a_items": 1
+      }
+    }
+  }
+}

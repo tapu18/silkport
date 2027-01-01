@@ -98,7 +98,7 @@
 
 | 項目 | 範囲 |
 | --- | --- |
-| ブロック | チェスト、トラップチェスト、銅のチェスト、樽、シュルカーボックス、ホッパー、ディスペンサー、ドロッパー、かまど、燻製器、溶鉱炉、醸造台。**つながった大きいチェストは不可**（[#956](https://github.com/tapu18/silkport/issues/956)） |
+| ブロック | チェスト、トラップチェスト、銅のチェスト、樽、シュルカーボックス、ホッパー、ディスペンサー、ドロッパー、かまど、燻製器、溶鉱炉、醸造台。つながった大きいチェストは、Java と同じく半分（27 枠）ずつ扱う（[範囲と制限](#大きいチェスト)） |
 | 読み書きできるキー | `Slot`、`id`、`count`、`components` の `damage`・`custom_data`・`custom_model_data`・`item_name`、読むだけの `bundle_contents` |
 | `components."minecraft:item_name"` の読み出し | `give`・`item replace`・容器への書き込みで保存した Java の値を読める |
 | 書くだけのコンポーネント | `give` で使えるものはすべて書ける（[一覧](items-and-text.md#アイテムのコンポーネント)）。見た目と働きの差は `give` と同じ警告 `DP_ITEM_APPEARANCE`・`DP_ITEM_EFFECT` で出す（#1059）。storage などから写す値の差は変換時にわからず、警告しない。`can_break`・`can_place_on` は命令に直接書いた値だけで、storage から写すと失敗する |
@@ -114,6 +114,13 @@
 | 動いているピストン | `blockState`・`progress`・`extending`・`facing`・`source` の条件だけ（[範囲と制限](#動いているピストン)）。書き込みは不可 |
 | ほかのキー（`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
 | 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件と読み取りのパスでは[別の範囲](items-and-text.md#条件とパスに書く旧アイテム-tag)を直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
+
+### 大きいチェスト
+
+`data`・`execute`・`setblock …{Items:[…]}`・`item`・`loot` は、つながったチェストの座標ごとに、その半分の 27 枠を読み書きする（[実測](../findings/04-Script-API/956-large-chest-halves.md)、[シナリオ](../../scenarios/datapack/large-chest.json)）。Java では単独のまま並ぶチェストが BE でつながった場合も同じ。
+
+- どちらの半分かを調べるとき、ランタイムは近くの空いた場所 2 か所にチェストの複製を一瞬だけ置き、その tick のうちに消す。置く場所が見つからないときは行が失敗し、コンテンツログに位置と理由を 1 回出す。
+- `Items` を書かない `setblock`（`destroy` を除く）と `fill` で片方を置き換えると、BE ではもう片方の中身も消える。Java では残る（[#2225](https://github.com/tapu18/silkport/issues/2225)）。
 
 ### 動いているピストン
 

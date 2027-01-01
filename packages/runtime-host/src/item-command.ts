@@ -35,7 +35,7 @@ function entity(id: string): Entity {
   return value?.isValid ? value : unsupported("target entity is unavailable");
 }
 
-function containerSlot(container: Container | undefined, index: number): Slot | undefined {
+function containerSlot(container: SlotContainer | undefined, index: number): Slot | undefined {
   if (!container || index >= container.size) return;
   return {
     read: () => container.getItem(index),
@@ -161,12 +161,10 @@ export function itemCommands(ids: ReadonlyMap<string, string>, dimension: (id: s
     });
     const [x, y, z] = target.position;
     const block = dimension(target.dimension).getBlock({x, y, z});
-    const inventory = block?.getComponent("minecraft:inventory")?.container;
-    if (!inventory) return unsupported("block container is unavailable");
+    const whole = block?.getComponent("minecraft:inventory")?.container;
+    if (!whole) return unsupported("block container is unavailable");
     // Java addresses either half of a double chest independently.
-    if (inventory.size > 27) {
-      return unsupported("double chest has no verified Java slot mapping");
-    }
+    const inventory = singleContainer(whole, block!) ?? unsupported("cannot tell the halves of the double chest apart");
     return [target.slots.flatMap(name => {
       const slot = containerSlot(inventory, Number(name.split(".")[1]));
       return slot ? [slot] : [];
@@ -232,9 +230,9 @@ export function itemCommands(ids: ReadonlyMap<string, string>, dimension: (id: s
 
   function blockContainer(target: {dimension: string; position: Position}): SlotContainer | undefined {
     const [x, y, z] = target.position;
-    const container = dimension(target.dimension).getBlock({x, y, z})?.getComponent("minecraft:inventory")?.container;
+    const block = dimension(target.dimension).getBlock({x, y, z}), container = block?.getComponent("minecraft:inventory")?.container;
     // Java addresses either half of a double chest independently.
-    return container && (singleContainer(container) ?? unsupported("double chest has no verified Java slot mapping"));
+    return container && (singleContainer(container, block!) ?? unsupported("cannot tell the halves of the double chest apart"));
   }
 
   /** Measured results and side effects on Java 26.3: docs/findings/05-コマンドの意味の違い/894-loot.md. */
