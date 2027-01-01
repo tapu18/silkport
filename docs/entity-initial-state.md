@@ -22,6 +22,8 @@ Tags・Rotation は #459、Java 専用種類は対象外。Passengers は表示�
 | `VillagerData` | 反映（村人の職業・服装） | 職業（`nitwit`・`none` を含む 15 種）と服装（7 種）を、成分グループを書いた構造物から出して付ける（#1936、[実測](findings/04-Script-API/1936-villager-looks.md)）。取引レベル、幼体の職業、ゾンビ村人は理由付きで省略する。 |
 | `weather_state`・`next_weather_age` | 反映（銅ゴーレム） | 酸化の段階は `data` と同じ関数で、蝋を塗った状態（`next_weather_age:-2`）は BE の召喚イベントを `minecraft:wax_on` にして付ける（#1188、[実測](findings/04-Script-API/1188-copper-golem-initial-weather.md)）。蝋を塗った個体は酸化も像への変化もしない。次に酸化する時刻は BE が決める。`summon` の指定は近似として報告し、保存個体は必ず時刻を持つので報告しない。ほかの種類では Java と同じく無視する。 |
 
+`equipment` は上の 10 キーとは別に、`custom_data`・名前・損傷値などの成分ごと反映する（#1166、[実測](findings/38-エンティティの装備-インベントリ-アイテムの-NBT-382/1166-worn-item-components.md)）。BE の個体が着けるのは成分のない品で、成分は条件・コピー・取り外しのためにランタイムが残す。着けている間のエンチャントやモデルは再現せず、理由を報告する。
+
 追加の `active_effects`、`Small`、`ShowArms`、`NoBasePlate`、`CustomNameVisible`、`Pose` は
 今回の表では未対応と明記し、省略理由を両経路から報告する。定義固有イベントやリソースの生成は行わない。
 保存NBTに含まれる未対応フラグの既定値（0等）は従来どおり省略一覧に数えない。

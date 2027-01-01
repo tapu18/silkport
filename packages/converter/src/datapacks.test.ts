@@ -496,18 +496,19 @@ it("reports the 1.20.4 item counts that the runtime cannot read or write (#1524)
     `data modify entity ${stand} HandItems[0].Count set value 2b`,
     "data modify entity @e[type=item,limit=1] Item.Count set value 2b",
     "data modify entity @a[limit=1] SelectedItem.Count set value 2b",
+    "execute if data entity @e[type=zombie,limit=1] HandItems[0].Count run say",
   ];
   const world = packWorld([["one", 26, "functions", { "a.mcfunction": `${lines.join("\n")}\n` }]], 3700);
   try {
     const {diagnostics} = collectDatapacks(world, {mappings, blocksJson: ""}).report;
     const reported = diagnostics.filter(({reason}) => reason.startsWith("entity NBT") || reason.startsWith("entity equipment"));
     expect(reported.map(({path, error}) => [path.split(":")[1], error])).toEqual([
-      ["2", expect.stringContaining("HandItems: the runtime reads a field of a slot only through a filter with the item id")],
       ["3", expect.stringContaining("entity NBT path Items is not supported")],
       ["4", expect.stringContaining("takes a whole stack at an index")],
       ["6", expect.stringContaining("Java player NBT cannot be modified")],
+      ["7", expect.stringContaining("HandItems: without a filter with the item id")],
     ]);
-    expect(classifyReason("chain", reported[0]!.error!)).toMatchObject({code: "CHAIN_ENTITY_EQUIPMENT_TARGET"});
+    expect(classifyReason("chain", reported[3]!.error!)).toMatchObject({code: "CHAIN_ENTITY_EQUIPMENT_TARGET"});
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
@@ -545,13 +546,10 @@ it("reports the hands and armor of 1.20.4 that the runtime cannot write or show 
     const {diagnostics} = collectDatapacks(world, {mappings, blocksJson: ""}).report;
     expect(diagnostics.map(({path, error}) => [path.split(":")[1], error])).toEqual([
       ["2", expect.stringContaining("HandItems: only one slot can change")],
-      ["3", expect.stringContaining("HandItems: only the id and count")],
       ["4", expect.stringContaining("HandItems: the runtime has no slots to write on minecraft:cow")],
       ["5", expect.stringContaining("mixed-field item merges")],
-      ["6", expect.stringContaining("HandItems: only the id and count")],
-      ["8", expect.stringContaining("HandItems: the runtime reads a field of a slot only through a filter with the item id")],
+      ["6", expect.stringContaining("HandItems: only the id, the count, custom_data")],
       ["9", expect.stringContaining("entity NBT path Items[0].Count is not supported")],
-      ["11", expect.stringContaining("equipment.Mainhand")],
     ]);
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
@@ -573,14 +571,14 @@ it("judges equipment conditions by the target's type and warns when the type is 
     const {diagnostics} = result.report;
     const at = (line: number, reason: string, error: string) => ({pack: "one", path: `data/demo/function/a.mcfunction:${line}`, reason, command: lines[line - 1], error});
     expect(diagnostics).toEqual([
-      at(1, "entity NBT unsupported", "unsupported entity NBT: equipment of minecraft:copper_golem is read with hasitem, which needs a slot filter with a known id (and an int count) followed by id or count"),
-      at(2, "entity NBT unsupported", "unsupported entity NBT: equipment of minecraft:zombie is read with hasitem, which needs a slot filter with a known id (and an int count) followed by id or count"),
-      at(5, "entity equipment target unchecked", "equipment: the runtime reads this path only when the target is a player; the line fails for other entities"),
+      at(1, "entity equipment target unchecked", "equipment: the runtime reads more than the id and the count only of items that the conversion or a command equipped; the line fails when the slot holds another item"),
+      at(2, "entity equipment target unchecked", "equipment: the runtime reads more than the id and the count only of items that the conversion or a command equipped; the line fails when the slot holds another item"),
+      at(5, "entity equipment target unchecked", "equipment: the runtime reads this path only when the target is a player or one of armor_stand, zombie, skeleton, piglin, villager, copper_golem; the line fails for other entities"),
       at(6, "entity equipment target unchecked", "equipment: the runtime reads this path only when the target is a player or one of armor_stand, zombie, skeleton, piglin, villager, copper_golem; the line fails for other entities"),
     ]);
     const warnings = collectWarnings({datapacks: result.report, entities: {skipped: [], fields: []}, scores: {skipped: []}, storage: {errors: []}} as unknown as ConvertReport);
     expect(warnings.map(w => [w.code, w.severity])).toEqual([
-      ["DP_ENTITY_NBT", "action"], ["DP_ENTITY_NBT", "action"], ["DP_ENTITY_EQUIPMENT_TARGET", "action"], ["DP_ENTITY_EQUIPMENT_TARGET", "action"],
+      ["DP_ENTITY_EQUIPMENT_TARGET", "action"], ["DP_ENTITY_EQUIPMENT_TARGET", "action"], ["DP_ENTITY_EQUIPMENT_TARGET", "action"], ["DP_ENTITY_EQUIPMENT_TARGET", "action"],
     ]);
     // Command blocks report the same sentence as the chain's unresolved block.
     expect(classifyReason("chain", diagnostics[2]!.error!)).toMatchObject({code: "CHAIN_ENTITY_EQUIPMENT_TARGET"});

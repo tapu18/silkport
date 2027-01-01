@@ -54,8 +54,8 @@ it("keeps the values of each function apart, and nothing after a function change
 it("reports a missing or misfit argument every time, and passes a function without macro lines", () => {
   const { functions, macros } = setup(20), stored = functions.get("a:m")!;
   for (let i = 0; i < 2; i++) {
-    expect(macros.expand("a:m", stored, undefined, undefined)).toEqual({ error: "missing macro argument 'x'" });
-    expect(macros.expand("a:m", stored, undefined, nbt.compound({ y: nbt.int(1) }))).toEqual({ error: "missing macro argument 'x'" });
+    expect(macros.expand("a:m", stored, undefined, undefined)).toEqual({ error: "missing macro argument 'x' (line 1)" });
+    expect(macros.expand("a:m", stored, undefined, nbt.compound({ y: nbt.int(1) }))).toEqual({ error: "missing macro argument 'x' (line 1)" });
   }
   functions.set("a:plain", []);
   expect(macros.expand("a:plain", functions.get("a:plain")!, undefined, nbt.compound({ x: nbt.int(1) }))).toBeNull();

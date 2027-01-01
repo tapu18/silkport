@@ -152,7 +152,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     const equipment = (initial.state.equipment ?? []).flatMap(item => {
       const type = itemIds.get(item.type) ?? (initial.type === mannequinType && itemIds.size === 0 ? item.type : undefined);
       if (!type) console.warn("[je2be] summon equipment." + item.slot + ": no unambiguous Bedrock item mapping for " + item.type);
-      return type ? [{...item, type}] : [];
+      return type ? [{...item, type, ...(item.stack && {stack: {...item.stack, id: type}})}] : [];
     });
     const target = dimensionOf(bedrockDimension(dimension));
     const [yaw, pitch] = initial.rotation;

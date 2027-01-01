@@ -11,9 +11,10 @@ import { readGolemOxidation, type GolemOxidation } from "./copper-golem.ts";
 import { readVillagerData, type VillagerLook } from "./villager.ts";
 
 import { javaEquipment, type EquipmentItem, type InitialStateIssue } from "./initial-equipment.ts";
+import { savedStackSpec } from "../item/stored-spec.ts";
 import { isMannequinInitialKey, mannequinInitialState, mannequinJavaType, type MannequinPose } from "./mannequin.ts";
 
-export { equipmentReasons, javaEquipment, type EquipmentItem, type InitialStateIssue } from "./initial-equipment.ts";
+export { equipmentReasons, javaEquipment, type EquipmentItem, type EquipmentReader, type InitialStateIssue } from "./initial-equipment.ts";
 
 /** Shared by summon and saved-entity placement. Unsupported flags are never simulated by an inert property. */
 export const initialEntityKeys = {
@@ -89,7 +90,7 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
       })};
     } else if (mode === "equipment") {
       if (value.type !== "compound") { reject(field, "equipment: expected a compound"); continue; }
-      const read = javaEquipment(value, undefined, undefined);
+      const read = javaEquipment(value, undefined, undefined, stack => savedStackSpec(stack, textFormat));
       state.equipment = read.items;
       issues.push(...read.issues);
     } else if (mode === "health") {
