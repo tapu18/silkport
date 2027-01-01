@@ -150,7 +150,7 @@ it("takes away the vanilla recipes and advancements that a filter blocks, as Jav
     const blocked = await runJava(closed);
     expect(blocked.made).toEqual({ ...Object.fromEntries(all.map(([name]) => [name, null])), own: "minecraft:emerald", strength: "minecraft:awkward" });
     expect(blocked.advancements).toEqual([]);
-    expect(blocked.grant).toContain("Unknown advancement");
+    expect(blocked.grant).toContain("Can't find element 'minecraft:story/root' of type 'minecraft:advancement'");
 
     const out = join(work, "bedrock"), input = join(work, "java");
     cpSync(blocked.world, input, { recursive: true });

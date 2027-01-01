@@ -74,11 +74,11 @@ const advancements: Record<string, object> = {
   lost: { ...impossible, rewards: { recipes: ["demo:water", "demo:banner"] } },
 };
 
-/** Each line stores the result of `recipe` in a score, one line per tick: BE applies an unlock only after the tick. */
+/** Java 26.4 loads no function that names an unknown recipe (#2191). Each line stores the result of `recipe` in a score, one line per tick: BE applies an unlock only after the tick. */
 const steps: [score: string, command: string][] = [
   ["give", "recipe give @a demo:mirror"], ["again", "recipe give @a demo:mirror"], ["take_one", "recipe take P1 demo:mirror"],
   ["give_rest", "recipe give @a demo:mirror"], ["take", "recipe take @a demo:mirror"], ["take_again", "recipe take @a demo:mirror"],
-  ["slash", "recipe give @a demo:dir/sla-sh.x"], ["slash_take", "recipe take @a demo:dir/sla-sh.x"], ["digit", "recipe give @a 1a-b.c:3"], ["missing", "recipe give @a demo:missing"],
+  ["slash", "recipe give @a demo:dir/sla-sh.x"], ["slash_take", "recipe take @a demo:dir/sla-sh.x"], ["digit", "recipe give @a 1a-b.c:3"],
   ["grant", "advancement grant P1 only demo:unlock"], ["unlock_other", "recipe take P2 demo:banner"], ["unlock", "recipe take P1 demo:banner"],
   ["unlock_slash", "recipe take @a demo:dir/sla-sh.x"], ["grant_rest", "advancement grant @a only demo:unlock"], ["unlock_rest", "recipe take @a demo:banner"],
   ["carry", "give P1 minecraft:clay_ball"], ["carried_other", "recipe take P2 demo:planks"], ["carried", "recipe take P1 demo:planks"],
@@ -203,7 +203,7 @@ it("crafts and unlocks converted recipes as Java does, and drops the others with
     const expected = await recordJava(java);
     // The result of each case, so a grid that never crafts cannot pass by being empty in both editions.
     expect(Object.entries(expected.crafted).filter(([, item]) => !item).map(([name]) => name)).toEqual(["mirror, upside down", "mirror, incomplete", "loose, one more", "planks, log", "banner, other color"]);
-    expect(expected.results).toEqual({ give: 2, again: 0, take_one: 1, give_rest: 1, take: 2, take_again: 0, slash: 2, slash_take: 2, digit: 2, missing: 0, macro: 2, same: 0, chain: 0,
+    expect(expected.results).toEqual({ give: 2, again: 0, take_one: 1, give_rest: 1, take: 2, take_again: 0, slash: 2, slash_take: 2, digit: 2, macro: 2, same: 0, chain: 0,
       grant: 1, unlock_other: 0, unlock: 1, unlock_slash: 1, grant_rest: 1, unlock_rest: 1, carry: 1, carried_other: 0, carried: 1, block_other: 0, block: 1,
       grant_taken: 1, reward_take: 1, left: 0 });
     await java.dump({});
