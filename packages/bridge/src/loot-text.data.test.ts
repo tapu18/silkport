@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { defaultExecutionContext, nbt, readLootTable, rollLoot, RuntimeState, type ExecutionHost } from "@je2be/core";
+import { defaultExecutionContext, isEarlierJavaRelease, nbt, readLootTable, rollLoot, RuntimeState, type ExecutionHost } from "@je2be/core";
 import { cases, datapack } from "./loot-text/cases.ts";
 import { bedrockRuns, javaRuns, type ShownRun } from "./scenario/runtime-host/text-nbt.ts";
 
@@ -30,7 +30,7 @@ describe.each(Object.keys(java))("names and lore of loot functions on Java %s (#
     const state = new RuntimeState(host);
     state.scores.addObjective("n");
     for (const [holder, value] of [["#fake", 3], ["Me", 7]] as const) state.scores.set(holder, "n", value);
-    const json = version === "26.3" ? nbt.compound({ text: nbt.string("J"), color: nbt.string("red") }) : nbt.string('{"text":"J","color":"red"}');
+    const json = !isEarlierJavaRelease(version, "26.3") ? nbt.compound({ text: nbt.string("J"), color: nbt.string("red") }) : nbt.string('{"text":"J","color":"red"}');
     state.storage.values.set("probe:s", nbt.compound({ code: nbt.list("int", code.map(nbt.int)), word: nbt.string("ab c"), both: nbt.compound({ a: nbt.byte(1), b: nbt.string("x") }), json }));
     state.lootTables.set("probe:t", JSON.parse(JSON.stringify(table)));
     const context = { ...defaultExecutionContext(), position: [40.5, -60, 40.5] as Position, ...(cases[id]!.executor !== "server" && { executor: "Me" }) };
