@@ -1,0 +1,40 @@
+# 一時的な調査用（#2149）。CI のランナーで、どの種類の時間が 0 になるかを集める。PR を ready にする前に消す
+name: tmp 2149 device-speed
+on:
+  push:
+    branches: [2149-agent-5080b8e6]
+    paths: [.github/workflows/tmp-2149-device-speed.yml]
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/je2be
+          key: servers-${{ hashFiles('tools/servers.json') }}
+      - uses: actions/cache/restore@v6
+        with:
+          path: servers/geyser-source
+          key: geyser-source-${{ hashFiles('packages/converter/src/geyser-source.ts') }}
+      - run: npm run setup:servers
+      - run: npm run setup:mappings
+      - run: npm run build:pack
+      - name: 計測を 3 回
+        run: |
+          lscpu | grep 'Model name'
+          failed=0
+          for i in 1 2 3; do npx vitest run --config vitest.servers.config.ts poc/device-speed || failed=1; done
+          exit $failed
