@@ -34,7 +34,7 @@ export { deserializeCommandIR, deserializeStorage, serializeStorage, storablePar
 export type { CommandIR } from "./command/parser.ts";
 export { countsBlocks, readsResult } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT } from "./features/block/volume.ts";
-export { BLOCK_LIMIT_RULE } from "./features/game_rule/rules.ts";
+export { BLOCK_LIMIT_RULE, NETHER_PORTAL_RULE } from "./features/game_rule/rules.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";
 export { plainNumber } from "./command/bedrock-number.ts";
 export { rewriteRuntimeNative } from "./command/runtime-native.ts";

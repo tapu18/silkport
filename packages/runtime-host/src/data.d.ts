@@ -23,6 +23,7 @@ export const bossbars: InitPackData["bossbars"];
 export const teams: InitPackData["teams"];
 export const teamMembers: InitPackData["teamMembers"];
 export const maxBlockModifications: InitPackData["maxBlockModifications"];
+export const netherPortalsClosed: InitPackData["netherPortalsClosed"];
 export const versionRules: InitPackData["versionRules"];
 export const dispensers: InitPackData["dispensers"];
 export const signTexts: InitPackData["signTexts"];
