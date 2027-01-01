@@ -123,14 +123,14 @@ it("rejects missing keys and invalid values before any function line runs", () =
   state.functions.set("demo:macro", [parse("scoreboard objectives add demo dummy"), template.ir]);
   const run = (command: string) => executeCommand(state, parse(command));
   expect(executeCommand(state, template.ir)).toEqual({success: false, error: "macro requires function arguments"});
-  expect(run("function demo:macro")).toEqual({success: false, error: "missing macro argument 'holder'"});
+  expect(run("function demo:macro")).toEqual({success: false, error: "missing macro argument 'holder' (line 2)"});
   expect(run('function demo:macro {holder:"a b",score:3}')).toMatchObject({success: false});
   expect(run('function demo:macro {holder:"a",score:2147483648L}')).toMatchObject({success: false});
   expect(state.scores.objectives.has("demo")).toBe(false);
   expect(run('function demo:macro {holder:"a",score:3}')).toEqual({success: false, error: "no result"});
   expect(state.scores.get("#a", "demo")).toBe(3);
   expect(diagnostics).toEqual([
-    "function demo:macro: missing macro argument 'holder'",
+    "function demo:macro: missing macro argument 'holder' (line 2)",
     expect.stringMatching(/^function demo:macro: /),
     expect.stringMatching(/^function demo:macro: /),
   ]);
@@ -194,9 +194,9 @@ it("runs the #373 hole shapes like the Java golden state, except for the diagnos
   // Java reads these values with a different number of arguments or another branch. The template keeps one
   // shape, so the runtime fails the instantiation and reports it (docs/research/macro-template-coverage.md).
   const diagnosed = {
-    "#team_add": "macro value changes argument boundaries",
-    "#storage_path": "macro value changes argument boundaries",
-    "#positioned": "macro value matches a literal and changes command shape",
+    "#team_add": "macro value changes argument boundaries (brigadier:string): shape_b \"B\" (line 2)",
+    "#storage_path": "macro value changes argument boundaries (minecraft:nbt_path): obj.v 2 (line 2)",
+    "#positioned": "macro value matches a literal and changes command shape (minecraft:vec3): as @s (line 2)",
   };
   const expected = structuredClone(golden.state) as {scores: Record<string, Record<string, number>>; storage: unknown};
   for (const holder of Object.keys(diagnosed)) expected.scores.ran![holder]! -= 1;

@@ -133,6 +133,11 @@ function namesSeveralHolders(argument: MacroArgument, value: ArgumentValue): boo
   return limit?.kind === "number" ? limit.value > 1 : value.selector.variable === "a" || value.selector.variable === "e";
 }
 
+/** The rejected text, for the author of the map. It is the caller's data, so its length is bounded. */
+function shown(text: string): string {
+  return text.length > 80 ? `${text.slice(0, 80)}…` : text;
+}
+
 export type MacroExpansion = { ok: true; ir: CommandIR } | { ok: false; reason: string };
 
 /** The text and value that replace each hole argument, by the argument's start, in source order. */
@@ -203,16 +208,16 @@ export function expandMacro(ir: CommandIR, input: NbtCompound | undefined): Macr
     }
     const space = text.indexOf(" ");
     if (argument.literals?.includes(space < 0 ? text : text.slice(0, space))) {
-      return {ok: false, reason: `macro value matches a literal and changes command shape (${argument.parser})`};
+      return {ok: false, reason: `macro value matches a literal and changes command shape (${argument.parser}): ${shown(text)}`};
     }
     if (argument.alternatives?.some(alternative => readsAlternative(text, alternative, template))) {
-      return {ok: false, reason: `macro value can be read as another argument and changes command shape (${argument.parser})`};
+      return {ok: false, reason: `macro value can be read as another argument and changes command shape (${argument.parser}): ${shown(text)}`};
     }
     try {
       const reader = new StringReader(text);
       const value = ARGUMENT_PARSERS[argument.parser]!(reader, argument.properties, template);
       if (!text.trim() || reader.canRead()) {
-        return {ok: false, reason: `macro value changes argument boundaries (${argument.parser})`};
+        return {ok: false, reason: `macro value changes argument boundaries (${argument.parser}): ${shown(text)}`};
       }
       if (namesSeveralHolders(argument, value)) {
         return {ok: false, reason: `invalid macro argument (${argument.parser}): only one score holder is allowed`};
