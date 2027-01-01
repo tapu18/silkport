@@ -1,0 +1,50 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "sound names probe",
+    "description": "#2082",
+    "uuid": "42bcc7b6-b8ea-49a9-821f-b76c43f54fb6",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      70
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "a6de674e-e23d-4626-8dc7-9407bcad6fe6",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "68e66c2d-e9fa-4427-8259-c316b8b28446",
+      "version": [
+        1,
+        0,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.13.0-beta"
+    },
+    {
+      "module_name": "@minecraft/server-gametest",
+      "version": "1.0.0-beta"
+    }
+  ]
+}
