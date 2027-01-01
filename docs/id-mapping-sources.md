@@ -164,7 +164,7 @@ npm run setup:mappings
 表を配布する変換器には **3ファイルを一緒に含める**。対応表を使って変換したワールドには、
 `convertWorld()` がワールド直下と初期化パックの両方へ `LICENSE.geyser.txt`・`NOTICE.geyser.txt`
 （`NOTICE.txt` の写し）・`THIRD_PARTY_NOTICES.md` を置く（#670）。
-JSON にはブロック35,723状態、アイテム1,658件、サウンド1,917件、パーティクル92件の
+JSON にはブロック37,840状態、アイテム1,686件、サウンド2,028件、パーティクル93件の
 対応を格納する。コンポーネント、形状、ネットワーク runtime ID 等のフィールドは除く。
 サウンドには `sounds.json` の `playsound_mapping`、パーティクルには `particles.json` の
 `bedrock_id` のうち `minecraft:` 名前空間を使う。いずれも #14 で承認済みの固定版

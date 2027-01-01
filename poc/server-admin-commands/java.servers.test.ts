@@ -1,4 +1,4 @@
-// #389: サーバーの管理と開発のための命令が、Java 26.3 の関数とコマンドブロックで使えるか、使えるときに何が起きるかを記録する。
+// #389: サーバーの管理と開発のための命令が、Java（26.3 で記録、26.4.1 で同じ結果）の関数とコマンドブロックで使えるか、使えるときに何が起きるかを記録する。
 // JE2BE_SERVER_ADMIN_RECORD=1 で results.java.json を書き直す（台帳の上書きの根拠）。
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

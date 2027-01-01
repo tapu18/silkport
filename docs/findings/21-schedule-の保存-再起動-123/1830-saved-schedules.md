@@ -14,7 +14,7 @@
 
 ## 変換後の実行
 
-`scenarios/convert/saved-schedules`（Java 26.3）と `saved-schedules-1-21-4`（Java 1.21.4）で、tick を止めて予約し、保存したワールドを変換した。保存から数えた tick（`#minecraft:tick` の関数で数える）が、Java の続きの結果と BDS の結果で一致した。
+`scenarios/convert/saved-schedules`（Java 26.3）と `saved-schedules-1-21-4`（Java 1.21.4）で、tick を止めて予約し、保存したワールドを変換した。保存から数えた tick（`#minecraft:tick` の関数で数える）が、Java の続きの結果と BDS の結果で一致した。固定版を上げた Java 26.4.1 でも、`saved-schedules` の記録は 26.3 と同じ値だった（#994）。
 
 | 保存した予約 | 実行した tick |
 | --- | --- |

@@ -25,7 +25,7 @@ export function usedLoss(item: string): UsedLoss | undefined {
   return item === "straw_bed" ? "bed" : undefined;
 }
 
-const usedInAir = words("egg brown_egg blue_egg snowball ender_pearl experience_bottle splash_potion lingering_potion wind_charge "
+const usedInAir = words("egg brown_egg blue_egg snowball ender_pearl experience_bottle splash_potion lingering_potion wind_charge ice_ball "
   + "carrot_on_a_stick warped_fungus_on_a_stick fishing_rod spyglass goat_horn map writable_book written_book elytra turtle_helmet");
 const armor = /^(?:leather|chainmail|copper|iron|golden|diamond|netherite)_(?:helmet|chestplate|leggings|boots)$/;
 const tool = /_(?:pickaxe|axe|shovel|hoe|sword)$|^(?:mace|trident)$/;
@@ -55,10 +55,12 @@ export interface BlockUse {
   /** Whether the stack is different after it. */
   changed: boolean;
   sneaking: boolean;
+  /** The version rule `uncountedWaterPlants`. */
+  uncountedWaterPlants?: boolean | undefined;
 }
 /** Whether Java counts a successful use on a block. Bedrock reports only those. */
-export function countsOnBlock({item, block, placed, changed, sneaking}: BlockUse): boolean {
-  if (item === "lily_pad" || item === "frogspawn") return false;
+export function countsOnBlock({item, block, placed, changed, sneaking, uncountedWaterPlants}: BlockUse): boolean {
+  if (uncountedWaterPlants && (item === "lily_pad" || item === "frogspawn")) return false;
   if (placed) return true;
   const taker = takers.find(([id]) => id.test(block));
   if (taker) return !!taker[1]?.test(item);

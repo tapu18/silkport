@@ -1,8 +1,9 @@
+import { isEarlierJavaRelease } from "@je2be/core";
 import type { Scenario } from "../scenario/types.ts";
 
 // What `enchant_randomly` and `enchant_with_levels` give from a fixed random sequence (#1040).
 
-export const versions = ["1.20.4", "1.20.6", "1.21.1", "1.21.11", "26.3"] as const;
+export const versions = ["1.20.4", "1.20.6", "1.21.1", "1.21.11", "26.3", "26.4.1"] as const;
 export type Version = typeof versions[number];
 /** Items of one table. They fill a chest. */
 export const ROLLS = 27;
@@ -56,7 +57,7 @@ export const casesOf = (version: Version): [string, Case][] => Object.entries(ca
 
 /** The tables of a version, in its own fields. */
 export function lootTables(version: Version): Record<string, unknown> {
-  const modern = version === "26.3";
+  const modern = !isEarlierJavaRelease(version, "26.3");
   const modifier = ({ function: type, ...rest }: Fields): Fields => {
     const fields: Fields = { ...rest };
     if (hasOptions(version)) { delete fields.enchantments; delete fields.treasure; }

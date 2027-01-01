@@ -10,6 +10,10 @@ on:
         description: Run only the command fuzz job
         type: boolean
         default: false
+      record:
+        description: Re-record the Java goldens with the pinned versions of this branch
+        type: boolean
+        default: false
   pull_request:
     paths:
       - ".github/workflows/version-canary*.yml"
@@ -68,6 +72,75 @@ jobs:
           name: command-fuzz
           path: servers/command-fuzz/
           if-no-files-found: warn
+
+  # 版上げのブランチで、固定版の Java の正解データを並列に記録し直す（#994）。only_fuzz と一緒に指定すると候補の比較を省く。
+  record-plan:
+    if: ${{ inputs.record }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - id: plan
+        run: node tools/record-goldens.ts
+
+  record-goldens:
+    name: record / ${{ matrix.name }}
+    needs: record-plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix: ${{ fromJSON(needs.record-plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: サーバーのダウンロードをキャッシュ
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/je2be
+          key: servers-${{ hashFiles('tools/servers.json') }}
+      - name: 版別 Java のアーカイブを復元
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/je2be-grammars
+          key: java-grammars-${{ hashFiles('tools/java-grammars.json', 'tools/servers.json') }}
+          restore-keys: java-grammars-
+      - run: npm run setup:servers
+      - run: npm run setup:mappings
+      - run: npm run build:pack
+      - name: Record
+        env:
+          JE2BE_RECORD: '1'
+          SERVER_TEST_FILES: ${{ toJSON(matrix.files) }}
+          JE2BE_SCENARIO_IDS: ${{ matrix.scenarios[0] && toJSON(matrix.scenarios) || '' }}
+          # シナリオは Java だけを流す。BE の照合は、取り込んだ後の PR の CI が行う
+          JE2BE_TEST_NAME: ${{ matrix.scenarios[0] && 'java matches' || '' }}
+        run: |
+          set -o pipefail
+          mkdir -p servers/record
+          node tools/run-server-test-job.ts 2>&1 | tee "servers/record/${{ matrix.name }}.log"
+      # 失敗したテストがあっても、書けた記録は残す
+      - if: ${{ !cancelled() }}
+        run: |
+          git add -A -- packages poc scenarios
+          git diff --cached --binary > "servers/record/${{ matrix.name }}.patch"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: record-${{ matrix.name }}
+          path: servers/record/
 
   detect:
     if: ${{ !inputs.only_fuzz }}

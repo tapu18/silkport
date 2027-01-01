@@ -2,7 +2,7 @@
 // dropped items with `spawnItem`, paintings and a few others from a structure file with one entity, and fireballs with a
 // summonable copy of their definition (#1212, poc/summon-falling; #1213, poc/summon-projectiles).
 import { irTextFormat } from "../../command/ir-codec.ts";
-import { isEarlierJavaRelease } from "../../command/java-release.ts";
+import { isEarlierJavaRelease, newestJava } from "../../command/java-release.ts";
 import type { CommandIR } from "../../command/parser.ts";
 import type { RewriteIRContext } from "../../command/rewrite-ir.ts";
 import type { BedrockBlockState } from "../../mappings/mappings.ts";
@@ -150,7 +150,7 @@ function fallingJavaBlock(source: NbtTag | undefined): {id: string; states: Reco
 }
 
 /** Conversion only: attach the Bedrock state of the blocks that `summon falling_block` names, and what Java `version` saves for them. */
-export function prepareFallingBlocks(ir: CommandIR, ctx: Pick<RewriteIRContext, "mappings" | "blockDefaults">, version = "26.3"): void {
+export function prepareFallingBlocks(ir: CommandIR, ctx: Pick<RewriteIRContext, "mappings" | "blockDefaults">, version = newestJava): void {
   const {name, nodes = [], run} = ir.command ?? {}, type = nodes[0]?.value;
   if (name === "summon" && type?.kind === "resource" && namespaced(type.id) === falling) for (const {value} of nodes) {
     if (value?.kind !== "nbt") continue;

@@ -1,5 +1,5 @@
 {
-  "java": "26.3",
+  "java": "26.4.1",
   "state": {
     "scores": {
       "t": {
@@ -224,11 +224,11 @@
         ],
         "append_byte_double": [
           1,
-          -45
+          -128
         ],
         "append_long_float": [
           "1",
-          "-1"
+          "-2"
         ],
         "set_below_empty": [],
         "append_list": [
@@ -306,7 +306,7 @@
         ],
         "append_byte_float": [
           1,
-          44
+          127
         ],
         "nested_all": [
           [],
@@ -365,7 +365,7 @@
         ],
         "append_byte_big": [
           1,
-          -1
+          127
         ],
         "insert_many": [
           1,
