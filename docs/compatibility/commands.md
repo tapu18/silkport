@@ -423,13 +423,14 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 保存済みのワールドでは、値が Java の既定値と違うときだけ警告する（`GAME_RULE_UNSUPPORTED`）。
 `fire_spread_radius_around_player` は、`0` と `128` だけを BE の `doFireTick`（`false`・`true`）に移す。
+`max_block_modifications` と `allow_entering_nether_using_portals` は、変更も照会も Java と同じ結果になり、ランタイムが代わりに働く。`allow_entering_nether_using_portals = false` では、ネザーポータルでネザーに移ったプレイヤーを次の tick に元の位置へ戻す。実際のクライアントで画面が切り替わって見えるかは未確認。BE のコマンドブロックに残る `tp` でも、ポータルの中に長くいる人（クリエイティブでは中にいる人）をネザーへ送ると戻すことがある（推定）。
 次の表にない旧ルール `spawnChunkRadius`（Java 1.20.5〜1.21.8、既定値 `2`）も、常に読み込むスポーンチャンクの範囲の設定が BE にないため受け付けない。
 
 <!-- generated:gamerules-unsupported -->
 
 | Java 26.3 の名前 | 旧名 | Java の既定値 | 理由 |
 | --- | --- | --- | --- |
-| `allow_entering_nether_using_portals` | `allowEnteringNetherUsingPortals` | `true` | BE にポータルでのネザーへの移動だけを止める設定がなく、ネザーポータルに入ると移動する |
+| `allow_entering_nether_using_portals` | `allowEnteringNetherUsingPortals` | `true` | BE にはポータルでのネザーへの移動だけを止める設定がない。ランタイムが、ネザーに移ったプレイヤーを次の tick に元の位置へ戻すため、画面が一度切り替わることがある |
 | `block_explosion_drop_decay` | `blockExplosionDropDecay` | `true` | BE で爆発のドロップの減り方を変えられるのは TNT だけで、ベッドなどブロックの爆発の設定がない |
 | `elytra_movement_check` | `disableElytraMovementCheck` | `true` | エリトラの移動速度の検査（不正対策）に対応する設定が BE にない |
 | `ender_pearls_vanish_on_death` | `enderPearlsVanishOnDeath` | `true` | 投げた人が死んだときにエンダーパールを残すかの設定が BE にない |
