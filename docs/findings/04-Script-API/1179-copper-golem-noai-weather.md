@@ -29,10 +29,9 @@ Java 26.3、BDS 1.26.70.3（Beta APIs 無効）、安定版 `@minecraft/server` 
 | 再起動 | 止めた個体は再起動の後も 600 tick 動かず、`NoAI` は `1b`、`weather_state` は書いた値のまま読めた。止めていない個体は歩いた |
 | `oxidized` から戻す | 8 体を `oxidized` にして 1 tick 後に `weathered` へ戻すと、1,600 tick の間 1 体も像にならなかった。同じ tick に `oxidized` から `exposed` へ戻した 8 体も同じ。戻さなかった 8 体は全部が像になった。後の測定では、1 tick 後に戻した 363 体のうち 1 体が、戻すのと入れ違いに像になった（[#1391](1391-copper-golem-idle-and-early-statue.md)） |
 
-`oxidized` から戻すとき、ランタイムはイベント `minecraft:restart_oxidation_timer` を起こす。このイベントは、像になる行動の成分グループを外し、酸化のタイマーを付け直す。イベントの名前は BDS に同梱のバニラのビヘイビアーパック（`vanilla_1.21.110` の `copper_golem`）で見つけ、効果は上の 16 体で確かめた。蝋を塗った個体には、どちらのイベントも起こさない（Java でも蝋を塗った個体は像にならないため。蝋を塗った個体での実測はない）。
+`oxidized` から戻すとき、ランタイムはイベント `minecraft:restart_oxidation_timer` を起こす。このイベントは、像になる行動の成分グループを外し、酸化のタイマーを付け直す。イベントの名前は BDS に同梱のバニラのビヘイビアーパック（`vanilla_1.21.110` の `copper_golem`）で見つけ、効果は上の 16 体で確かめた。蝋を塗った個体には、どちらのイベントも起こさない（Java でも蝋を塗った個体は像にならないため。蝋を塗った個体での実測は [#1188](1188-copper-golem-initial-weather.md)）。
 
 ## 測っていないこと
 
-- 蝋を塗った個体の `weather_state` の書き込み
 - 止めた個体の押し出し・落下・水流（#1136 と同じ）
 - 実クライアントでの見た目

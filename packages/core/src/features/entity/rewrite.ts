@@ -8,6 +8,7 @@ import { interactionLimitations, interactionSummonFields } from "./interaction.t
 import { quoteIfNeeded } from "../../command/bedrock-string.ts";
 import { bedrockBodyType } from "./boat.ts";
 import { irTextFormat } from "../../command/ir-codec.ts";
+import { teamKey } from "../team/summon.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import { isSpecialSummon, prepareBoat } from "./special-summon.ts";
 import { noBedrockSummon, runtimeSummonReason, summonInitial } from "./summon.ts";
@@ -65,7 +66,7 @@ export function rewriteSummon(nodes: ParsedNode[], ed: EntityEditor, ir: Command
   if (entity?.value?.kind === "resource" && entity.value.id === "minecraft:interaction") {
     ed.unsupported(`summon NBT 未対応キー: ${interactionLimitations}`);
     if (initial?.kind === "nbt" && initial.value.type === "compound") for (const key of initial.value.value.keys()) {
-      if (!interactionSummonFields.includes(key)) ed.unsupported(`summon NBT 未対応キー: ${key}`);
+      if (key !== teamKey && !interactionSummonFields.includes(key)) ed.unsupported(`summon NBT 未対応キー: ${key}`);
     }
     return ed.unsupported("interaction の召喚はランタイムで扱う");
   }
@@ -84,7 +85,7 @@ export function rewriteSummon(nodes: ParsedNode[], ed: EntityEditor, ir: Command
       const type = entity?.value?.kind === "resource" ? entity.value.id : "";
       for (const issue of prepareEntityInitialState(type, initial.value).issues) ed.unsupported(initialStateWarning(issue));
       const handled = prepareBoat(type, initial.value)?.handled;
-      for (const key of initial.value.value.keys()) if (!handled?.has(key) && key !== "Tags" && key !== "Rotation" && !Object.hasOwn(initialEntityKeys, key) && !(type === mannequinJavaType && isMannequinInitialKey(key))) ed.unsupported(`summon NBT 未対応キー: ${key} (no initial-state mapping)`);
+      for (const key of initial.value.value.keys()) if (!handled?.has(key) && key !== "Tags" && key !== "Rotation" && key !== teamKey && !Object.hasOwn(initialEntityKeys, key) && !(type === mannequinJavaType && isMannequinInitialKey(key))) ed.unsupported(`summon NBT 未対応キー: ${key} (no initial-state mapping)`);
     }
     return ed.unsupported("summon の NBT はランタイムで扱う（初期状態の共通表を適用）");
   }

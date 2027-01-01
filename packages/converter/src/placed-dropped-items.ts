@@ -1,7 +1,7 @@
 // Saved dropped items (#1201). The runtime spawns them the way it runs `summon item` (#964), with the saved counters and motion.
 import {
-  bannerData, child, componentStackSpec, isLegacyStack, legacyDisplayModelData, lossWarnings, nbt, serializeStorage, updateEntityField, upgradeSavedStack,
-  type EntityFieldUpdate, type Losses, type MappingLookup, type NbtCompound, type NbtTag, type SavedItem, type StackSpec, type TextFormat,
+  bannerData, child, isLegacyStack, lossWarnings, savedStackSpec, storeSpec, updateEntityField, upgradeSavedStack,
+  type EntityFieldUpdate, type MappingLookup, type NbtCompound, type NbtTag, type SavedItem, type SavedSpec, type StackSpec, type StoredSpec, type TextFormat,
 } from "@je2be/core";
 
 const namespaced = (id: string): string => id.includes(":") ? id : "minecraft:" + id;
@@ -14,34 +14,33 @@ const counters = ["Age", "PickupDelay", "Owner", "Thrower"] as const;
 /** Java's full health of a dropped item. */
 const fullHealth = 5;
 
+/** A stack that an entity holds, of any supported version. `kept` are the keys of an old tag that have no component. */
+export function readSavedStack(saved: NbtTag | undefined, format: TextFormat, blocks: MappingLookup | undefined): (SavedSpec & { kept: string[] }) | string | undefined {
+  const upgraded = isLegacyStack(saved) ? upgradeSavedStack(saved) : undefined;
+  // The upgrade of an old tag also parses its JSON texts.
+  const read = savedStackSpec(upgraded ? upgraded.stack : saved, upgraded ? "snbt" : format, block => blocks?.placementRows(block).map(row => row.bedrock.id));
+  return typeof read === "object" ? { ...read, kept: upgraded?.kept ?? [] } : read;
+}
+
+/** The stack with the ID that the runtime makes it from, or undefined without one. */
+export function bedrockSpec(spec: StackSpec, bedrockId: (id: string) => string | undefined): StoredSpec | undefined {
+  // The runtime makes a banner from its Java ID, as its colors share one Bedrock ID (#1468).
+  const id = bannerData(spec.id) !== undefined ? spec.id : bedrockId(spec.book ? "minecraft:writable_book" : spec.id);
+  return id ? storeSpec({ ...spec, id }) : undefined;
+}
+
 /** The item, with what is left out of it, or why it cannot be placed. */
 export function savedItem(entity: NbtCompound, format: TextFormat, bedrockId: (id: string) => string | undefined,
   blocks: MappingLookup | undefined): { item: SavedItem; issues: [field: string, reason: string][] } | { error: string } {
   const issues: [string, string][] = [], saved = child(entity, "Item");
-  const upgraded = isLegacyStack(saved) ? upgradeSavedStack(saved) : undefined, current = upgraded ? upgraded.stack : saved;
-  // Before 1.21.4 the model data was one number.
-  const stack = current && child(legacyDisplayModelData(nbt.compound({ item: current })), "item");
-  const id = child(stack, "id"), count = Math.trunc(number(child(stack, "count")) ?? 1);
-  if (id?.type !== "string" || namespaced(id.value) === "minecraft:air" || count < 1) return { error: "落下アイテムの中身がなく、Java でも読み込むと消える" };
-  const java = namespaced(id.value);
-  for (const key of upgraded?.kept ?? []) issues.push([`Item.tag.${key}`, `落下アイテムのデータを再現できない: ${key}`]);
-
-  const components = child(stack, "components"), kept = nbt.compound({});
-  // The upgrade of an old tag also parses its JSON texts.
-  const json = !upgraded && format === "json";
-  const read = (part: NbtCompound, losses?: Losses) => componentStackSpec(java, part, json, block => blocks?.placementRows(block).map(row => row.bedrock.id), losses);
-  for (const [name, value] of components?.type === "compound" ? components.value : []) {
-    if (typeof read(nbt.compound({ [name]: value })) !== "string") kept.value.set(name, value);
-    else issues.push([`Item.components.${name}`, `${adventure.has(namespaced(name)) ? adventureLoss : "落下アイテムのデータを再現できない"}: ${name}`]);
-  }
-  const losses: Losses = { looks: [], effects: [] }, spec = read(kept, losses);
-  if (typeof spec === "string") return { error: `落下アイテムを再現できない: ${spec}` };
-  for (const loss of lossWarnings(losses)) issues.push(["Item", `落下アイテムの${loss}`]);
-  const { customData, compared, ...rest }: StackSpec = spec;
-  // The runtime makes a banner from its Java ID, as its colors share one Bedrock ID (#1468).
-  const bedrock = bannerData(java) !== undefined ? java : bedrockId(rest.book ? "minecraft:writable_book" : java);
-  if (!bedrock) return { error: `落下アイテムの ${java} を Script API で一意に扱える BE のアイテム ID がない` };
-  const data = new Map([...compared?.value ?? [], ...(customData ? [["minecraft:custom_data", customData] as const] : [])]);
+  const read = readSavedStack(saved, format, blocks);
+  if (!read) return { error: "落下アイテムの中身がなく、Java でも読み込むと消える" };
+  if (typeof read === "string") return { error: `落下アイテムを再現できない: ${read}` };
+  for (const key of read.kept) issues.push([`Item.tag.${key}`, `落下アイテムのデータを再現できない: ${key}`]);
+  for (const name of read.rejected) issues.push([`Item.components.${name}`, `${adventure.has(namespaced(name)) ? adventureLoss : "落下アイテムのデータを再現できない"}: ${name}`]);
+  for (const loss of lossWarnings(read.losses)) issues.push(["Item", `落下アイテムの${loss}`]);
+  const stack = bedrockSpec(read.spec, bedrockId);
+  if (!stack) return { error: `落下アイテムの ${read.spec.id} を Script API で一意に扱える BE のアイテム ID がない` };
 
   const fields: EntityFieldUpdate = { age: 0, pickupDelay: 0 };
   for (const key of counters) {
@@ -55,8 +54,7 @@ export function savedItem(entity: NbtCompound, format: TextFormat, bedrockId: (i
   if (health !== undefined && health !== fullHealth) issues.push(["Health", "落下アイテムの体力（Health）は BE で設定できない"]);
   return {
     item: {
-      stack: { ...rest, amount: count, id: bedrock, ...(data.size && { components: serializeStorage(nbt.compound(data)) }) },
-      fields, motion: [x, y, z], ...(number(child(entity, "NoGravity")) && { noGravity: true as const }),
+      stack, fields, motion: [x, y, z], ...(number(child(entity, "NoGravity")) && { noGravity: true as const }),
     }, issues,
   };
 }

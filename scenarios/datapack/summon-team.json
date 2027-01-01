@@ -1,0 +1,135 @@
+{
+  "description": "召喚の NBT の Team が所属になることを Java と比べる（#2164）。mob と防具立て、表示エンティティの乗客、マクロ行、ないチーム・空・文字列でない値、Team を読まない種類（marker・表示・interaction・アイテム）、後からの join と empty を確かめる",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add ok dummy",
+    "team add red",
+    "team add blue"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:summon_team/living": [
+        "summon armor_stand 8.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"stand\"],Team:\"red\"}",
+        "execute store result score #same_line r if entity @e[tag=s,team=red]",
+        "summon pig 10.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"pig\"],Team:\"red\"}",
+        "summon villager 12.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"villager\"],Team:\"blue\"}"
+      ],
+      "m2:summon_team/unknown": [
+        "scoreboard players set #unknown r -99",
+        "scoreboard players set #unknown ok -99",
+        "execute store result score #unknown r store success score #unknown ok run summon armor_stand 14.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"unknown\"],Team:\"nowhere\"}",
+        "summon armor_stand 16.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"empty\"],Team:\"\"}",
+        "summon armor_stand 18.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"number\"],Team:1b}",
+        "summon armor_stand 20.5 -60 8.5 {NoGravity:1b,Tags:[\"s\",\"case\"],Team:\"Red\"}"
+      ],
+      "m2:summon_team/others": [
+        "summon marker 22.5 -60 8.5 {Tags:[\"s\",\"marker\"],Team:\"red\"}",
+        "summon block_display 24.5 -60 8.5 {Tags:[\"s\",\"display\"],Team:\"red\"}",
+        "summon interaction 26.5 -60 8.5 {Tags:[\"s\",\"interaction\"],Team:\"red\"}",
+        "summon item 28.5 -60 8.5 {Tags:[\"s\",\"item\"],Team:\"red\",Item:{id:\"minecraft:stone\",count:1}}"
+      ],
+      "m2:summon_team/riders": [
+        "summon block_display 30.5 -58 8.5 {Tags:[\"s\",\"carrier\"],Team:\"blue\",Passengers:[{id:\"minecraft:villager\",NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"rider\"],Team:\"red\"}]}",
+        "summon block_display 34.5 -58 8.5 {Tags:[\"s\",\"carrier2\"],Passengers:[{id:\"minecraft:villager\",NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"rider_unknown\"],Team:\"nowhere\"}]}"
+      ],
+      "m2:summon_team/macro": [
+        "$summon armor_stand 8.5 -60 12.5 {NoGravity:1b,Tags:[\"s\",\"macro\"],Team:\"$(team)\"}"
+      ],
+      "m2:summon_team/check": [
+        "execute store result score #stand.red r if entity @e[tag=stand,team=red]",
+        "execute store result score #stand.blue r if entity @e[tag=stand,team=blue]",
+        "execute store result score #stand.none r if entity @e[tag=stand,team=]",
+        "execute store result score #pig.red r if entity @e[tag=pig,team=red]",
+        "execute store result score #pig.blue r if entity @e[tag=pig,team=blue]",
+        "execute store result score #pig.none r if entity @e[tag=pig,team=]",
+        "execute store result score #villager.red r if entity @e[tag=villager,team=red]",
+        "execute store result score #villager.blue r if entity @e[tag=villager,team=blue]",
+        "execute store result score #villager.none r if entity @e[tag=villager,team=]",
+        "execute store result score #unknown.red r if entity @e[tag=unknown,team=red]",
+        "execute store result score #unknown.blue r if entity @e[tag=unknown,team=blue]",
+        "execute store result score #unknown.none r if entity @e[tag=unknown,team=]",
+        "execute store result score #empty.red r if entity @e[tag=empty,team=red]",
+        "execute store result score #empty.blue r if entity @e[tag=empty,team=blue]",
+        "execute store result score #empty.none r if entity @e[tag=empty,team=]",
+        "execute store result score #number.red r if entity @e[tag=number,team=red]",
+        "execute store result score #number.blue r if entity @e[tag=number,team=blue]",
+        "execute store result score #number.none r if entity @e[tag=number,team=]",
+        "execute store result score #case.red r if entity @e[tag=case,team=red]",
+        "execute store result score #case.blue r if entity @e[tag=case,team=blue]",
+        "execute store result score #case.none r if entity @e[tag=case,team=]",
+        "execute store result score #marker.red r if entity @e[tag=marker,team=red]",
+        "execute store result score #marker.blue r if entity @e[tag=marker,team=blue]",
+        "execute store result score #marker.none r if entity @e[tag=marker,team=]",
+        "execute store result score #display.red r if entity @e[tag=display,team=red]",
+        "execute store result score #display.blue r if entity @e[tag=display,team=blue]",
+        "execute store result score #display.none r if entity @e[tag=display,team=]",
+        "execute store result score #interaction.red r if entity @e[tag=interaction,team=red]",
+        "execute store result score #interaction.blue r if entity @e[tag=interaction,team=blue]",
+        "execute store result score #interaction.none r if entity @e[tag=interaction,team=]",
+        "execute store result score #item.red r if entity @e[tag=item,team=red]",
+        "execute store result score #item.blue r if entity @e[tag=item,team=blue]",
+        "execute store result score #item.none r if entity @e[tag=item,team=]",
+        "execute store result score #carrier.red r if entity @e[tag=carrier,team=red]",
+        "execute store result score #carrier.blue r if entity @e[tag=carrier,team=blue]",
+        "execute store result score #carrier.none r if entity @e[tag=carrier,team=]",
+        "execute store result score #rider.red r if entity @e[tag=rider,team=red]",
+        "execute store result score #rider.blue r if entity @e[tag=rider,team=blue]",
+        "execute store result score #rider.none r if entity @e[tag=rider,team=]",
+        "execute store result score #carrier2.red r if entity @e[tag=carrier2,team=red]",
+        "execute store result score #carrier2.blue r if entity @e[tag=carrier2,team=blue]",
+        "execute store result score #carrier2.none r if entity @e[tag=carrier2,team=]",
+        "execute store result score #rider_unknown.red r if entity @e[tag=rider_unknown,team=red]",
+        "execute store result score #rider_unknown.blue r if entity @e[tag=rider_unknown,team=blue]",
+        "execute store result score #rider_unknown.none r if entity @e[tag=rider_unknown,team=]",
+        "execute store result score #macro.red r if entity @e[tag=macro,team=red]",
+        "execute store result score #macro.blue r if entity @e[tag=macro,team=blue]",
+        "execute store result score #macro.none r if entity @e[tag=macro,team=]",
+        "execute store result score #any r if entity @e[tag=s,team=!]",
+        "execute store result score #nowhere r if entity @e[tag=s,team=nowhere]"
+      ],
+      "m2:summon_team/late": [
+        "team add nowhere",
+        "execute store result score #late r if entity @e[tag=s,team=nowhere]",
+        "team join blue @e[tag=stand]",
+        "execute store result score #moved_red r if entity @e[tag=s,team=red]",
+        "execute store result score #moved_blue r if entity @e[tag=s,team=blue]",
+        "execute store result score #emptied r run team empty red",
+        "execute store result score #after r if entity @e[tag=s,team=red]"
+      ]
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "function m2:summon_team/living"
+    },
+    {
+      "run": "function m2:summon_team/unknown"
+    },
+    {
+      "run": "function m2:summon_team/others"
+    },
+    {
+      "run": "function m2:summon_team/riders"
+    },
+    {
+      "run": "function m2:summon_team/macro {team:\"blue\"}"
+    },
+    {
+      "run": "function m2:summon_team/check"
+    },
+    {
+      "run": "function m2:summon_team/late"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r",
+      "ok"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r",
+    "scores.ok"
+  ]
+}

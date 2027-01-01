@@ -1,16 +1,28 @@
 // #716: Vitest がテストを時間切れで打ち切っても、setupFiles の回収で再試行と後続のテストがロックを取り直せる。
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 const here = import.meta.dirname;
 const root = resolve(here, "../../..");
 
+const tempDirs: string[] = [];
+function tempDir(prefix: string): string {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  tempDirs.push(dir);
+  return dir;
+}
+
+// spawnSync が fixture の終了を待つので、ここで消しても書き込みと競合しない
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
 function runFixture(setup: boolean): { status: number | null; output: string; pids: number[] } {
-  const dir = mkdtempSync(join(tmpdir(), "je2be-cleanup-"));
-  const lockDir = mkdtempSync(join(tmpdir(), "je2be-cleanup-lock-"));
+  const dir = tempDir("je2be-cleanup-");
+  const lockDir = tempDir("je2be-cleanup-lock-");
   const pidFile = join(dir, "pids.txt");
   writeFileSync(join(dir, "vitest.config.ts"), `export default { test: {
     include: ["fixture.test.ts"], retry: 1, testTimeout: 1000,

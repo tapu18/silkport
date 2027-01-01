@@ -90,10 +90,11 @@ function equipmentReaders(path: readonly NbtPathNode[]): {field: string; player:
 const readsUnnamedSlot = ([, selection, field]: readonly NbtPathNode[]): boolean => field !== undefined
   && !(selection?.kind === "filter" && selection.filter.type === "compound" && selection.filter.value.has("id"));
 
-const unnamedSlot = "the runtime reads a field of a slot only through a filter with the item id; without one, the line fails when the slot holds an item";
+const unnamedSlot = "without a filter with the item id, the line fails when the slot holds an item that neither the conversion nor a command equipped";
 
 const probedTypeList = [...probedEquipmentTypes].map(type => type.replace("minecraft:", "")).join(", ");
-const probeShape = "a slot filter with a known id (and an int count) followed by id or count";
+/** The runtime keeps the stacks that it equipped (#1166). Bedrock tells only the ID and the count of the others, which a mob spawned with or picked up. */
+const unknownItem = "the runtime reads more than the id and the count only of items that the conversion or a command equipped; the line fails when the slot holds another item";
 
 /**
  * Whether the runtime reads this equipment path on an entity of `type` (#1180). Players have the equippable component and
@@ -104,21 +105,23 @@ export function equipmentReadProblem(path: readonly NbtPathNode[] | undefined, t
   const [root, ...rest] = path ?? [];
   if (root?.kind === "filter" && root.filter.type === "compound") {
     const field = [...root.filter.value.keys()].find(key => playerItemFields.has(key));
-    if (field && type && type !== "minecraft:player") return {rejection: `${field === "equipment" ? field : "Inventory"} of ${type} cannot be compared in a root filter`};
+    if (field && type && type !== "minecraft:player" && !(field === "equipment" && probedEquipmentTypes.has(type))) return {rejection: `${field === "equipment" ? field : "Inventory"} of ${type} cannot be compared in a root filter`};
     const problem = equipmentReadProblem(rest, type);
     if (problem || field !== "equipment" || type) return problem;
-    return {warning: "equipment: the runtime reads this path only when the target is a player; the line fails for other entities"};
+    return {warning: `equipment: the runtime reads this path only when the target is a player or one of ${probedTypeList}; the line fails for other entities`};
   }
   const readers = path && equipmentReaders(path);
   if (!readers) return;
   const {field, player, probed} = readers;
   if (type === "minecraft:player") return player ? undefined : {rejection: `${field} of a player cannot be read; Java players keep their items in Inventory`};
   if (type && probedEquipmentTypes.has(type)) {
+    // Nothing but the conversion, commands and clicks, which the runtime follows, equips an armor stand.
+    if (type === "minecraft:armor_stand") return;
     if (probed && !player && readsUnnamedSlot(path)) return {warning: `${field}: ${unnamedSlot}`};
-    return probed ? undefined : {rejection: `${field} of ${type} is read with hasitem, which needs ${probeShape}`};
+    return probed ? undefined : {warning: `${field}: ${unknownItem}`};
   }
   if (type) return {rejection: `${field} of ${type} cannot be read: Bedrock gives it no equippable component, and slot probes are verified only on ${probedTypeList}`};
-  const readable = [player && "a player", probed && `one of ${probedTypeList}`].filter(Boolean).join(" or ");
+  const readable = [player && "a player", `one of ${probedTypeList}`].filter(Boolean).join(" or ");
   return {warning: `${field}: the runtime reads this path only when the target is ${readable}; the line fails for other entities${!player && readsUnnamedSlot(path) ? `, and ${unnamedSlot}` : ""}`};
 }
 
