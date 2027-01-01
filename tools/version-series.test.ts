@@ -20,8 +20,8 @@ describe("Geyser mapping version series (#362)", () => {
   });
 
   it("fails when the Java server moves to the next release without new mappings", () => {
-    const drifted = { ...servers, java: { ...servers.java, version: "26.4" } };
-    expect(geyserSeriesMismatches(GEYSER_SOURCE, drifted)).toEqual([expect.stringMatching(/^Java: .*26\.4 \(series 26\.4\)/)]);
+    const drifted = { ...servers, java: { ...servers.java, version: "99.1" } };
+    expect(geyserSeriesMismatches(GEYSER_SOURCE, drifted)).toEqual([expect.stringMatching(/^Java: .*99\.1 \(series 99\.1\)/)]);
   });
 
   it("treats hotfixes as the same series", () => {

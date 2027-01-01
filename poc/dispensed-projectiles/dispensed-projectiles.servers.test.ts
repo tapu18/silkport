@@ -1,5 +1,4 @@
 // #2079: how fast and how far dispensers shoot in Java and in Bedrock. JE2BE_RECORD=1 writes results.json.
-import { fixedJavaVersion } from "@je2be/converter";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -12,6 +11,7 @@ import { loadScenarioDatapack, startScenarioJava } from "../../packages/bridge/s
 import { scenarioJavaVersion } from "../../packages/bridge/src/scenario/java-version.ts";
 import { floor, period, rounds, sites, summarize, wall, type Flight, type Summary, type Vec } from "./shots.ts";
 
+const { java: { version: fixedJavaVersion } } = JSON.parse(readFileSync(new URL("../../tools/servers.json", import.meta.url), "utf8")) as { java: { version: string } };
 const here = dirname(fileURLToPath(import.meta.url)), file = join(here, "results.json");
 type Results = Record<string, Record<string, Summary>>;
 const read = (): Results => existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Results : {};
