@@ -48,7 +48,7 @@ const ITEM_APPEARANCE_NOTE = /^アイテムの見た目: /, ITEM_EFFECT_NOTE = /
 /** ConvertReport の全項目を警告の一覧にする。 */
 export function collectWarnings(report: ConvertReport): ReportWarning[] {
   const warnings: ReportWarning[] = [];
-  const add = (area: WarningArea, severity: WarningSeverity, where: string, reason: string, what?: string, fixed?: FixedRule, { detail = reason, references, ...source }: EffectSource & { detail?: string; references?: References | undefined } = {}) => {
+  const add = (area: WarningArea, severity: WarningSeverity, where: string, reason: string, what?: string, fixed?: FixedRule, { detail = reason, references, lineReferences, ...source }: EffectSource & { detail?: string; references?: References | undefined; /** 行の結果を使う行（#2108）。見た目だけの警告には使わない */ lineReferences?: References | undefined } = {}) => {
     const classified = fixed ? { remedy: UNDECIDED, ...fixed } : classifyReason(area, reason);
     // 情報は処理の記録で、作者が直すものではない。
     if (classified && severity === "info") classified.remedy = "不要";
@@ -59,7 +59,8 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       remedy: classified?.remedy ?? UNDECIDED,
       ...(detail ? { detail } : {}),
     };
-    warnings.push({ ...warning, ...warningEffect(warning, source), ...(references && severity !== "info" && { references }) });
+    const effect = warningEffect(warning, source), used = effect.effect ? references : severity === "action" ? lineReferences ?? references : references ?? lineReferences;
+    warnings.push({ ...warning, ...effect, ...(used && severity !== "info" && { references: used }) });
   };
   const commands = report.commands;
   if (commands) {
@@ -74,13 +75,15 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       }
       const signRuntime = runtime && block.issues.some(entry => entry.message === "看板の文の配置にはランタイムが必要");
       for (const issue of block.issues) {
+        // 召喚の NBT の近似で変わるのは召喚した個体で、行の結果ではない
+        const used = { effectOnly: block.effectOnly, references: block.references, ...(!SUMMON_NBT_KEY.test(issue.message) && { lineReferences: block.lineReferences }) };
         const severity = isAcceptedGameRule(issue.message) || runtime && ([bossbarDisplayLoss, spectateViewLoss, forceloadAreaLoss, forceloadClearLoss].includes(issue.message) || ATTRIBUTE_LOSS.test(issue.message) || issue.message.startsWith(damageCauseLoss) || issue.message.startsWith(damageTypeLoss)) ? "caution" : ITEM_EFFECT_NOTE.test(issue.message) || losesAdventureUse(issue.message) ? "action" : ITEM_APPEARANCE_NOTE.test(issue.message) || SUMMON_NBT_KEY.test(issue.message) || issue.message.startsWith("mannequin ") || DISPLAY_APPEARANCE.test(issue.message) || RECIPE_TAKE.test(issue.message) ? "caution" : runtime && !signRuntime ? "info" : issue.severity === "warning" ? "caution" : runtime ? "info" : "action";
-        if (issue.severity === "warning") add("command_block", severity, where, issue.message, block.java, rewriteWarningRule(issue.message, "command_block") ?? CMD_REWRITE_CHANGED, { effectOnly: block.effectOnly, references: block.references });
-        else add("command_block", severity, where, issue.message, block.java, undefined, { effectOnly: block.effectOnly, references: block.references });
+        if (issue.severity === "warning") add("command_block", severity, where, issue.message, block.java, rewriteWarningRule(issue.message, "command_block") ?? CMD_REWRITE_CHANGED, used);
+        else add("command_block", severity, where, issue.message, block.java, undefined, used);
       }
     }
     const effectAt = new Map(commands.commandBlocks.map(block => [reportSite(block.dimension, block.pos), block.effectOnly]));
-    const referencesAt = new Map(commands.commandBlocks.map(block => [reportSite(block.dimension, block.pos), block.references]));
+    const referencesAt = new Map(commands.commandBlocks.map(({ dimension, pos, references, lineReferences }) => [reportSite(dimension, pos), { references, lineReferences }]));
     /** 動かないチェーンの全ブロックが粒子・音だけなら、その 1 つ（粒子を優先） */
     const chainEffect = ({ head, blocks }: typeof commands.chains[number]) => {
       const shown = blocks.map(pos => effectAt.get(reportSite(head.dimension, pos)));
@@ -93,15 +96,15 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       const at = chain.at ? reportSite(chain.at.dimension, chain.at.pos) : head;
       const where = (chain.blocks.length > 1 ? `${head} から ${chain.blocks.length} 個のチェーン` : head) + (at === head ? "" : `（該当: ${at}）`);
       if (chain.status === "runtime") add("chain", "info", where, chain.deferred ? chain.reason : "", javaAt.get(at), runtimeRule(chain));
-      else add("chain", "action", where, chain.reason, javaAt.get(at), undefined, { effectOnly: chainEffect(chain), references: referencesAt.get(at) });
+      else add("chain", "action", where, chain.reason, javaAt.get(at), undefined, { effectOnly: chainEffect(chain), ...referencesAt.get(at), lineReferences: chain.lineReferences });
       // 実行できないブロックだけを失敗させ、残りのブロックは動かす（#747）
       for (const open of chain.unresolved ?? []) {
         const block = reportSite(open.at.dimension, open.at.pos);
-        add("chain", isItemLoss(open.reason) && !losesItemEffect(open.reason) ? "caution" : "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, open.reason, javaAt.get(block), undefined, { effectOnly: effectAt.get(block), references: referencesAt.get(block) });
+        add("chain", isItemLoss(open.reason) && !losesItemEffect(open.reason) ? "caution" : "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, open.reason, javaAt.get(block), undefined, { effectOnly: effectAt.get(block), ...referencesAt.get(block) });
       }
       for (const skip of chain.skipped ?? []) {
         const block = reportSite(skip.at.dimension, skip.at.pos);
-        add("chain", "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, skip.reason, javaAt.get(block), skippedBlockRule(skip.reason), { effectOnly: effectAt.get(block), references: referencesAt.get(block) });
+        add("chain", "action", `${head} から ${chain.blocks.length} 個のチェーン（該当: ${block}）`, skip.reason, javaAt.get(block), skippedBlockRule(skip.reason), { effectOnly: effectAt.get(block), ...referencesAt.get(block) });
       }
     }
     for (const hazard of commands.hazards ?? []) {
@@ -138,7 +141,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
         : d.reason === "runtime command unsupported" ? runtimeCommandRule(d.error)
         : d.reason === "native rewrite unsupported" ? recipeRule(d.error) : undefined,
       // ディメンションの条件の行は失敗しないが、if なら何も出ない。どちらとも決めない。
-      { references: d.references, ...(d.error ? { detail: d.error } : {}), ...(d.reason === "custom dimension condition never matches" ? {} : { effectOnly: d.effectOnly }) });
+      { references: d.references, ...(d.reason !== "summon NBT approximated" && { lineReferences: d.lineReferences }), ...(d.error ? { detail: d.error } : {}), ...(d.reason === "custom dimension condition never matches" ? {} : { effectOnly: d.effectOnly }) });
   }
   for (const dir of report.datapacks.omitted) {
     add("datapack", "caution", "有効なデータパック全体", "", `data/<名前空間>/${dir}/`, FUNCTION_DIRECTORY.test(dir)

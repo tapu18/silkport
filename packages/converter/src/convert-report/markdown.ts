@@ -180,7 +180,7 @@ export function renderMarkdownReport(report: ConvertReport, warnings: readonly R
   lines.push("", "## 詳細", "");
   if (!warnings.length) lines.push("警告はありません。");
   else lines.push(`同じ分野・重大度・コードの警告が ${MARKDOWN_ROWS_PER_CODE} 件を超える場合は、先頭の ${MARKDOWN_ROWS_PER_CODE} 件だけを示します。全件は JSON レポートの \`warnings\` にあります。`, "",
-    "保存済みのエンティティ・召喚する個体・目的変数の警告には、対象を使うほかの行を「なぜ」に書き、表の先に出します。先に見る場所を示すもので、壊れているという意味ではありません。書いていない警告は、使う行が見つからなかったか、数えていないものです。影響がないという意味ではありません。", "");
+    "保存済みのエンティティ・召喚する個体・目的変数と、関数の行・コマンドブロックの警告には、対象（行なら、書くスコア・タグ・storage・ブロック）を使うほかの行を「なぜ」に書き、表の先に出します。警告の行が呼ぶ関数も 1 行と数えます。先に見る場所を示すもので、壊れているという意味ではありません。書いていない警告は、使う行が見つからなかったか、数えていないものです。影響がないという意味ではありません。", "");
   for (const kind of REMEDY_KINDS) {
     // 直す・確かめる項目を先に、処理の記録を最後に出す。
     if (kind === "none") lines.push(...renderInvisible(usedFirst(invisible)), ...renderCosmetic(cosmetic));
