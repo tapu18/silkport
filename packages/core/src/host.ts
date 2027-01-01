@@ -74,7 +74,7 @@ export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
 export { endsAtLegacyCount, settleLegacyCount, writtenLegacyCount } from "./features/item/legacy-count.ts";
 export { apartKey, itemComponentsProperty, joinLore, splitLore } from "./features/item/lore-data.ts";
 export { scatterStacks } from "./features/loot/scatter.ts";
-export { bedrockTriggerCommand, triggerInputIR } from "./features/score/trigger-input.ts";
+export { bedrockTriggerCommand, triggerFailures, triggerInputIR } from "./features/score/trigger-input.ts";
 export type { TriggerOperation } from "./features/score/trigger-input.ts";
 export { actionBarTexts, type ActionBarText } from "./features/text/action-bar.ts";
 export { clickCaption, clickText } from "./features/text/click.ts";
