@@ -72,8 +72,11 @@ const maxDamages = new Map<string, number>();
 /** 0 for an item that does not wear out. */
 function maxDamage(id: string): number {
   let max = maxDamages.get(id);
-  // Read at once: a component is gone once its stack is.
-  if (max === undefined) maxDamages.set(id, max = new ItemStack(id).getComponent("minecraft:durability")?.maxDurability ?? 0);
+  if (max === undefined) {
+    // The component is gone as soon as nothing holds its stack, even within one expression.
+    const stack = new ItemStack(id);
+    maxDamages.set(id, max = stack.getComponent("minecraft:durability")?.maxDurability ?? 0);
+  }
   return max;
 }
 
