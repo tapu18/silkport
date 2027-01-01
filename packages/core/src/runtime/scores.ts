@@ -1,6 +1,7 @@
 import { TeamState } from "../features/team/state.ts";
 import { countedKillType, type TypedKillCriterion } from "./kill-criteria.ts";
 import { countedWhenMined } from "./mined-blocks.ts";
+import { usedLoss, type UsedCriterion, type UsedLoss } from "./used-items.ts";
 
 export const eventCriteria = {
   "deathCount": "deathCount",
@@ -12,10 +13,6 @@ export const eventCriteria = {
   "custom:play_time": "minecraft.custom:minecraft.play_time",
   "custom:player_kills": "minecraft.custom:minecraft.player_kills",
   "custom:sneak_time": "minecraft.custom:minecraft.sneak_time",
-  "used:carrot_on_a_stick": "minecraft.used:minecraft.carrot_on_a_stick",
-  "used:warped_fungus_on_a_stick": "minecraft.used:minecraft.warped_fungus_on_a_stick",
-  "used:iron_pickaxe": "minecraft.used:minecraft.iron_pickaxe",
-  "used:stone_pickaxe": "minecraft.used:minecraft.stone_pickaxe",
 } as const;
 
 /**
@@ -27,7 +24,7 @@ export type StateCriterion = typeof stateCriteria[number];
 const isStateCriterion = (criterion: string | undefined): criterion is StateCriterion => (stateCriteria as readonly (string | undefined)[]).includes(criterion);
 
 export type MinedCriterion = `minecraft.mined:minecraft.${string}`;
-export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | TypedKillCriterion | StateCriterion;
+export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | UsedCriterion | TypedKillCriterion | StateCriterion;
 
 export function eventCriterion(criterion: string | undefined): EventCriterion | undefined {
   if (criterion === undefined || isStateCriterion(criterion)) return criterion;
@@ -36,9 +33,19 @@ export function eventCriterion(criterion: string | undefined): EventCriterion | 
     const block = key.slice("mined:".length);
     return countedWhenMined(block) ? `minecraft.mined:minecraft.${block}` : undefined;
   }
+  if (key.startsWith("used:")) {
+    const item = key.slice("used:".length);
+    return usedLoss(item) ? undefined : `minecraft.used:minecraft.${item}`;
+  }
   const kill = /^(killed|killed_by):(.+)$/.exec(key);
   if (kill) return countedKillType(kill[2]!) ? `minecraft.${kill[1] as "killed" | "killed_by"}:minecraft.${kill[2]!}` : undefined;
   return Object.hasOwn(eventCriteria, key) ? eventCriteria[key as keyof typeof eventCriteria] : undefined;
+}
+
+/** Why a criterion that counts uses of an item is unsupported. Other unsupported criteria have no particular reason. */
+export function criterionLoss(criterion: string): UsedLoss | undefined {
+  const item = /^(?:minecraft\.)?used:(?:minecraft\.)?(.+)$/.exec(criterion)?.[1];
+  return item === undefined ? undefined : usedLoss(item);
 }
 
 /** Whether the runtime keeps this objective criterion working as Java does. Commands and saved objectives share this check (#855). */

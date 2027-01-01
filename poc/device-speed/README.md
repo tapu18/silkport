@@ -33,5 +33,7 @@ npx vitest run --config vitest.servers.config.ts poc/device-speed   # BDS で値
 
 - 仕事の種類と回数は [src/main.ts](src/main.ts) の `kinds`。**変えると、これまでの値と比べられなくなる**
 - `Date.now()` の実機での分解能は未確認。種類ごとの値は 100 tick の合計から出し、1 回の仕事では測らない
+- 仕事を始める時刻は、tick ごとに 1 ms の中で少しずつずらす（`shiftStart`）。`Date.now()` は 1 ms 刻みなので、1 ms より短い種類がいつも同じ位置で始まると、合計が 0 になる（[CI での実測](../../docs/findings/08-性能/2149-short-kind-sums-to-zero.md)、#2149）。ずらすための空回しは計測に入れない
+- ログの `DEVICE_SPEED` の行の `sums` は、種類ごとの ms の合計。`warmup` はずらさない 60 tick、`windows` はずらした 100 tick を 3 回
 - 調べる対象は、見えないエンティティ 120 体。毎回の計測の前後で数を確かめ、違っていればその回を捨てる
 - プレイヤーが入ると、5 秒後に始まる。プレイヤーのいない BDS では `scriptevent device_speed:start` で始める

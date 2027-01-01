@@ -69,6 +69,23 @@ function prepareTargets(): boolean {
   return false;
 }
 
+/** Turns of `spin` in one ms. */
+let turnsPerMs = 0;
+function spin(turns: number): void {
+  for (let i = 0; i < turns; i++) sink = (sink + Date.now()) | 0;
+}
+function calibrateSpin(): void {
+  let start = Date.now(), turns = 0;
+  for (const first = start; start === first;) start = Date.now();
+  while (Date.now() < start + 20) { spin(10); turns += 10; }
+  turnsPerMs = turns / 20;
+}
+/**
+ * Starts the work of each tick at another point within a ms. Date.now() counts whole ms, so a kind shorter than 1 ms adds 0 in every tick
+ * when its start always falls at the same point (#2149). Over 20 ticks the points cover the ms evenly, and the mean is the real time.
+ */
+const shiftStart = (tick: number) => spin(Math.round(turnsPerMs * (tick * 7 % 20) / 20));
+
 /** One tick of work. Date.now() may be coarse, so only totals over many ticks are used for the kinds. */
 function work(sums: number[]): number {
   round++;
@@ -83,24 +100,24 @@ function work(sums: number[]): number {
   return from - start;
 }
 
-interface Result { tickMs: number; jsMs: number; tps: number; /** µs per 100 operations */ per100: number[] }
+interface Result { tickMs: number; jsMs: number; tps: number; /** µs per 100 operations */ per100: number[]; /** ms of each kind, as summed */ sums: number[] }
 
 async function measure(): Promise<Result> {
   for (;;) {
     while (!prepareTargets()) await wait(20);
     const sums = kinds.map(() => 0), ticks: number[] = [];
     const start = Date.now();
-    for (let i = 0; i < WINDOW; i++) { ticks.push(work(sums)); await wait(1); }
+    for (let i = 0; i < WINDOW; i++) { shiftStart(i); ticks.push(work(sums)); await wait(1); }
     const elapsed = Date.now() - start;
     if (!prepareTargets()) continue;
-    return { tickMs: median(ticks), jsMs: sums.at(-1)! / WINDOW, tps: WINDOW * 1000 / elapsed,
+    return { tickMs: median(ticks), jsMs: sums.at(-1)! / WINDOW, tps: WINDOW * 1000 / elapsed, sums,
       per100: sums.map((sum, k) => sum * 1000 / WINDOW / kinds[k]!.times * 100) };
   }
 }
 
-const lines = ({ tickMs, jsMs, tps }: Result) => `① 1 tick の仕事 ${tickMs} ms\n② うち JS の計算 ${jsMs.toFixed(1)} ms\n③ 速さ ${tps.toFixed(1)} TPS`;
+const lines = ({ tickMs, jsMs, tps }: Omit<Result, "sums">) => `① 1 tick の仕事 ${tickMs} ms\n② うち JS の計算 ${jsMs.toFixed(1)} ms\n③ 速さ ${tps.toFixed(1)} TPS`;
 
-function sidebar({ per100 }: Result): void {
+function sidebar({ per100 }: Omit<Result, "sums">): void {
   const objective = world.scoreboard.getObjective("device_speed") ?? world.scoreboard.addObjective("device_speed", "100 回の時間（µs）");
   kinds.forEach(({ label }, k) => objective.setScore(label, Math.round(per100[k]!)));
   world.scoreboard.setObjectiveAtDisplaySlot(DisplaySlotId.Sidebar, { objective });
@@ -113,18 +130,22 @@ async function run(): Promise<void> {
   // getScore throws for a name that the scoreboard has never seen.
   for (let i = 0; i < 20; i++) scores.setScore(`#${i}`, 0);
   while (!prepareTargets()) await wait(20);
-  for (let i = 0; i < WARMUP; i++) { work(kinds.map(() => 0)); await wait(1); }
+  calibrateSpin();
+  // The warm-up does not shift its start. Its sums are only logged, to compare with the sums of the windows.
+  const warmup = kinds.map(() => 0);
+  for (let i = 0; i < WARMUP; i++) { work(warmup); await wait(1); }
   const results: Result[] = [];
   for (let i = 1; i <= WINDOWS; i++) {
     show(`§e計測中 ${i} / ${WINDOWS}（動かずに待つ）`);
     results.push(await measure());
   }
-  const result: Result = { tickMs: median(results.map(r => r.tickMs)), jsMs: median(results.map(r => r.jsMs)), tps: median(results.map(r => r.tps)),
+  const result: Omit<Result, "sums"> = { tickMs: median(results.map(r => r.tickMs)), jsMs: median(results.map(r => r.jsMs)), tps: median(results.map(r => r.tps)),
     per100: kinds.map((_, k) => median(results.map(r => r.per100[k]!))) };
   sidebar(result);
   show(`§a計測 終わり\n${lines(result)}`);
   log({ done: true, shown: message, players: world.getAllPlayers().length, ...result, windows: results.map(({ tickMs }) => tickMs),
-    per100: Object.fromEntries(kinds.map(({ key }, k) => [key, Math.round(result.per100[k]!)])) });
+    per100: Object.fromEntries(kinds.map(({ key }, k) => [key, Math.round(result.per100[k]!)])),
+    sums: { warmup, windows: results.map(({ sums }) => sums) } });
 }
 
 world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }: { player: Player; initialSpawn: boolean }) => {
