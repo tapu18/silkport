@@ -7,7 +7,19 @@ const start = { x: 32.5, y: -60, z: 32.5 };
 let player: SimulatedPlayer;
 let spawned: Record<string, number> = {};
 let changes: { to: string; fromPortal: boolean; toPortal: boolean }[] = [];
-world.afterEvents.entitySpawn.subscribe(({ entity }) => { if (entity.isValid) spawned[entity.typeId] = (spawned[entity.typeId] ?? 0) + 1; });
+/** Where the cave spiders of this step came, to see which spawner made them. */
+let spiderAt: [x: number, z: number][] = [];
+world.afterEvents.entitySpawn.subscribe(({ entity }) => {
+  if (!entity.isValid) return;
+  spawned[entity.typeId] = (spawned[entity.typeId] ?? 0) + 1;
+  if (entity.typeId === "minecraft:cave_spider") spiderAt.push([Math.floor(entity.location.x), Math.floor(entity.location.z)]);
+});
+// Who killed the villagers: without all of them the village is not the one that the test describes.
+const deaths: string[] = [];
+world.afterEvents.entityDie.subscribe(({ deadEntity, damageSource }) => {
+  if (deadEntity.typeId === "minecraft:villager_v2") deaths.push(`${damageSource.cause} by ${damageSource.damagingEntity?.typeId ?? "nothing"}`);
+});
+const village = () => ({ villagers: dim().getEntities({ type: "minecraft:villager_v2" }).length, deaths });
 const inPortal = (dimension: Dimension, at: Vector3) => dimension.getBlock(at)?.typeId === "minecraft:portal";
 world.afterEvents.playerDimensionChange.subscribe(({ fromDimension, fromLocation, toDimension, toLocation }) => {
   changes.push({ to: toDimension.id, fromPortal: inPortal(fromDimension, fromLocation), toPortal: inPortal(toDimension, toLocation) });
@@ -28,7 +40,7 @@ const ops: Record<string, (...args: string[]) => Promise<unknown>> = {
     await system.waitTicks(20);
     player.addEffect("resistance", 1_000_000, { amplifier: 255 });
     dim().runCommand("difficulty normal");
-    return {};
+    return village();
   },
   // Traders come to a village: a bell, and villagers with beds. It takes a while to form.
   async village(ticks) {
@@ -36,13 +48,13 @@ const ops: Record<string, (...args: string[]) => Promise<unknown>> = {
     for (const z of [30, 34, 38]) lines.push(`setblock 38 -60 ${z} bed`, `summon villager 36.5 -60 ${z}.5`);
     for (const line of lines) dim().runCommand(line);
     await system.waitTicks(Number(ticks));
-    return { villagers: dim().getEntities({ type: "minecraft:villager_v2" }).length };
+    return { ...village(), counts: spawned };
   },
   async trader(ticks) {
     spawned = {};
     let tick = 0;
     for (; tick < Number(ticks) && !spawned["minecraft:wandering_trader"]; tick++) await system.waitTicks(1);
-    return { tick, spawned: "minecraft:wandering_trader" in spawned, villagers: dim().getEntities({ type: "minecraft:villager_v2" }).length, counts: spawned };
+    return { tick, spawned: "minecraft:wandering_trader" in spawned, ...village(), counts: spawned };
   },
   // Still by day, when fewer monsters take the room. Counts the patrols since the last step too.
   async patrol(ticks) {
@@ -55,8 +67,9 @@ const ops: Record<string, (...args: string[]) => Promise<unknown>> = {
     const block = dim().getBlock({ x: Number(x), y: -60, z: Number(z) })?.typeId;
     player.teleport({ x: Number(x) + 2.5, y: -60, z: Number(z) + 0.5 });
     spawned = {};
+    spiderAt = [];
     await system.waitTicks(Number(ticks));
-    return { block, spiders: spawned["minecraft:cave_spider"] ?? 0 };
+    return { block, spiders: spawned["minecraft:cave_spider"] ?? 0, spiderAt };
   },
   async portal(mode) {
     const o = dim(), nether = world.getDimension("nether");
