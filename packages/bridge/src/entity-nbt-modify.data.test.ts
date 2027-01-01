@@ -118,3 +118,19 @@ it("accepts only the block source paths that the host exposes (#967)", () => {
     ["Tags insert 0 from block 0 0 0 Items[0].tag", "item key tag is not exposed"],
   ] as const) expect(rejection(edit), edit).toEqual({ kind: "entityNbt", error: `unsupported entity NBT: block source: ${reason}` });
 });
+
+it("copies a whole storage into an entity (#2133)", () => {
+  const { modify, state, data } = world();
+  expect(executeCommand(state, parse("data merge storage a:b {n:1}")).success).toBe(true);
+  for (const line of ["data set from storage a:b", "data.box set from storage a:b", "data.rows append from storage a:b", "data.none set from storage a:missing"]) {
+    expect(runtimeLineRejection(parse(`data modify entity @e[limit=1] ${line}`), functionHostProfile), line).toBeUndefined();
+    expect(modify(line), line).toEqual(ok(1));
+  }
+  const row = nbt.compound({ n: nbt.int(1) });
+  expect(data()).toEqual(nbt.compound({ n: nbt.int(1), box: row, rows: nbt.list("compound", [row]), none: nbt.compound({}) }));
+  // The copies do not share the stored value.
+  expect(executeCommand(state, parse("data modify storage a:b n set value 2")).success).toBe(true);
+  expect(data()).toMatchObject({ value: new Map([["n", nbt.int(1)], ["box", row], ["rows", nbt.list("compound", [row])], ["none", nbt.compound({})]]) });
+  expect(modify("data.none merge from storage a:missing")).toMatchObject({ success: false });
+  expect(modify("data.text set string storage a:b")).toMatchObject({ success: false });
+});

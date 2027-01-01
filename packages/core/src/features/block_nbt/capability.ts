@@ -10,9 +10,9 @@ import type { MappingLookup } from "../../mappings/mappings.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { entityTarget } from "../../runtime/context.ts";
 import { invalidCapability, type CapabilityInput, type CapabilityResult } from "../capability.ts";
-import { entityNbtForm } from "../entity_nbt/capability.ts";
+import { entityNbtForm, typeOf } from "../entity_nbt/capability.ts";
 import { isFrameType } from "../entity/frame.ts";
-import { equipmentTargetRejection, targetEntityType, unsupportedEntityPath } from "../entity_nbt/virtual.ts";
+import { equipmentTargetRejection, itemType, targetEntityType, unsupportedEntityPath } from "../entity_nbt/virtual.ts";
 import { bannerData } from "../item/banner.ts";
 import { bundleContents, isBundle } from "../item/legacy-stack.ts";
 import { componentStackSpec, lossWarnings, type Losses } from "../item/components.ts";
@@ -205,7 +205,9 @@ export function blockNbtForm(ir: CommandIR): BlockNbtForm | undefined {
     } else if (source.kind === "entity") {
       if (!entityTarget(source.from?.value)) return unsupported("the source entity selector is not supported");
       const path = pathOf(source.path);
-      const reason = unsupportedEntityPath(path) ?? equipmentTargetRejection(path, source.from!.value);
+      // The whole NBT of a dropped item can be read (#1497).
+      const reason = !source.path && typeOf(ir, source.from!) === itemType ? undefined
+        : unsupportedEntityPath(path) ?? equipmentTargetRejection(path, source.from!.value);
       if (reason) return unsupported(reason);
     }
   }

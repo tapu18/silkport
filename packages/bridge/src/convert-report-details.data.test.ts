@@ -120,7 +120,7 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     ["data modify entity @s {} set value {}", "NBT 全体は書き換えられない"],
     ["data modify entity @s Health append value 1", "操作・取得元の組み合わせ"],
     ["data modify entity @s CustomName set from block 0 0 0 CustomName", "取得元のブロック: ブロックの CustomName は読み取れない"],
-    ["data modify entity @s CustomName set from storage a:b", "写す値を選ぶパス"],
+    ["data modify entity @s CustomName set from block 0 0 0", "取得元のブロック: ブロックの NBT 全体"],
     ["data modify entity @s transformation set value [1f,0f,0f,0f,0f,2f,0f,0f,0f,0f,1f,0f,0f,0f,0f,1f]", "行列"],
     ["execute store result entity @s Tags int 1 run time query gametime", "数を 1 つ入れられるキー"],
     ["execute if data entity @s {Item:{components:{\"minecraft:lore\":[]}}} run say a", "Item.components は条件で調べられない"],
