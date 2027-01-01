@@ -52,6 +52,8 @@ describe("unsupportedObjectives (#855)", () => {
       { objective: "powder", criterion: "minecraft.mined:minecraft.red_concrete_powder", scores: [] },
       { objective: "bed", criterion: "minecraft.mined:minecraft.red_bed", scores: [] },
       { objective: "old", criterion: "minecraft.mined:minecraft.grass", scores: [] },
+      { objective: "horn", criterion: "minecraft.used:minecraft.goat_horn", scores: [] },
+      { objective: "shield", criterion: "minecraft.used:minecraft.shield", scores: [] },
       { objective: "hearts", renderType: "hearts", scores: [] },
     ])).toEqual([
       { objective: "hp", kind: "criterion", value: "health" },
@@ -59,6 +61,7 @@ describe("unsupportedObjectives (#855)", () => {
       { objective: "damage", kind: "criterion", value: "minecraft.custom:minecraft.damage_taken" },
       { objective: "bed", kind: "criterion", value: "minecraft.mined:minecraft.red_bed" },
       { objective: "old", kind: "criterion", value: "minecraft.mined:minecraft.grass" },
+      { objective: "shield", kind: "criterion", value: "minecraft.used:minecraft.shield" },
       { objective: "hearts", kind: "render_type", value: "hearts" },
     ]);
   });

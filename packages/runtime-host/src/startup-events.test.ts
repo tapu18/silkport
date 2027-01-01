@@ -11,7 +11,7 @@ const fake = vi.hoisted(() => {
 vi.mock("@minecraft/server", () => ({
   system: {currentTick: 0, run: (callback: () => void) => fake.later.push(callback)},
   world: {afterEvents: fake.afterEvents, beforeEvents: fake.beforeEvents, getDimension: () => ({getBlock: () => ({typeId: fake.blockType})})},
-  EquipmentSlot: {}, GameMode: {Survival: "Survival", Adventure: "Adventure"},
+  EquipmentSlot: {}, EntityHealCause: {TotemOfUndying: "TotemOfUndying"}, EntityDamageCause: {entityAttack: "entityAttack"}, GameMode: {Survival: "Survival", Adventure: "Adventure"},
 }));
 vi.mock("./interaction.ts", () => ({recordInteraction: vi.fn()}));
 vi.mock("./item-nbt.ts", () => ({predicateComponents: () => undefined}));
@@ -41,7 +41,7 @@ beforeEach(() => {
   fake.later.length = 0;
   vi.clearAllMocks();
   registerAdvancementTriggers(() => session, queue);
-  registerScoreCriteria(() => session, queue, [["minecraft:tuff_bricks", [["minecraft:tuff_bricks"]]]]);
+  registerScoreCriteria(() => session, queue, [["minecraft:tuff_bricks", [["minecraft:tuff_bricks"]]]], [["snow", "snow_block"]]);
   registerSignClicks(() => session, queue);
 });
 
@@ -105,7 +105,44 @@ it("counts a block mined with the right tool in survival mode, also during the s
   mine("minecraft:tuff_bricks", pickaxe, "Creative");
   mine("minecraft:tuff_bricks", undefined);
   mine("minecraft:tuff", pickaxe);
-  expect(queueScoreEvent.mock.calls).toEqual([["Alice", ["minecraft.mined:minecraft.tuff_bricks"]], ["Alice", ["minecraft.mined:minecraft.tuff_bricks"]]]);
+  const used = "minecraft.used:minecraft.wooden_pickaxe", mined = "minecraft.mined:minecraft.tuff_bricks";
+  expect(queueScoreEvent.mock.calls).toEqual([["Alice", [used, mined]], ["Alice", [used, mined]], ["Alice", [used]]]);
+});
+
+it("counts the uses of an item, also during the startup (#2054)", () => {
+  const player = {...being("Alice", "minecraft:player"), getComponent: () => ({getEquipment: () => ({typeId: "minecraft:iron_sword"})})}, pig = being("pig", "minecraft:pig");
+  const stack = (id: string, amount = 1) => ({typeId: `minecraft:${id}`, amount, getComponent: () => undefined});
+  const use = (id: string) => fire("after.itemUse", {source: player, itemStack: stack(id)});
+  const click = (id: string, block: string, after?: unknown) => fire("after.playerInteractWithBlock", {player, block: {x: 0, y: 0, z: 0, typeId: `minecraft:${block}`}, beforeItemStack: stack(id), itemStack: after});
+  const hurt = (hits: boolean) => {
+    const event = {hurtEntity: pig, damageSource: {cause: "entityAttack", damagingEntity: player}};
+    fire("before.entityHurt", event);
+    if (hits) fire("after.entityHitEntity", {damagingEntity: player, hitEntity: pig});
+    fire("after.entityHurt", event);
+  };
+  const counted = () => queueScoreEvent.mock.calls.splice(0).map(([holder, criteria]) => `${holder} ${criteria}`.replaceAll("minecraft.", ""));
+  use("egg");
+  expect(counted()).toEqual([]);
+  start();
+  expect(counted()).toEqual(["Alice used:egg"]);
+  use("apple");
+  use("goat_horn");
+  use("goat_horn");
+  fire("after.itemCompleteUse", {source: player, itemStack: stack("apple")});
+  fire("after.itemReleaseUse", {source: player, itemStack: stack("bow"), useDuration: 71_998});
+  fire("after.itemReleaseUse", {source: player, itemStack: stack("bow"), useDuration: 71_990});
+  expect(counted()).toEqual(["Alice used:goat_horn", "Alice used:apple", "Alice used:bow"]);
+  // Bedrock names the block of snow like Java's thin layer.
+  click("snow", "stone");
+  click("music_disc_cat", "jukebox");
+  click("stone", "chest", stack("stone"));
+  fire("after.playerPlaceBlock", {player});
+  click("stone", "chest");
+  expect(counted()).toEqual(["Alice used:snow_block", "Alice used:stone"]);
+  hurt(true);
+  // A command hurts without a hit.
+  hurt(false);
+  expect(counted()).toEqual(["Alice used:iron_sword"]);
 });
 
 it("cancels a click on a converted sign and runs it when the session starts", () => {

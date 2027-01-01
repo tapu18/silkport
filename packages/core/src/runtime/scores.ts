@@ -1,5 +1,6 @@
 import { TeamState } from "../features/team/state.ts";
 import { countedWhenMined } from "./mined-blocks.ts";
+import { usedLoss, type UsedCriterion, type UsedLoss } from "./used-items.ts";
 
 export const eventCriteria = {
   "deathCount": "deathCount",
@@ -7,14 +8,10 @@ export const eventCriteria = {
   "custom:leave_game": "minecraft.custom:minecraft.leave_game",
   "custom:play_time": "minecraft.custom:minecraft.play_time",
   "custom:sneak_time": "minecraft.custom:minecraft.sneak_time",
-  "used:carrot_on_a_stick": "minecraft.used:minecraft.carrot_on_a_stick",
-  "used:warped_fungus_on_a_stick": "minecraft.used:minecraft.warped_fungus_on_a_stick",
-  "used:iron_pickaxe": "minecraft.used:minecraft.iron_pickaxe",
-  "used:stone_pickaxe": "minecraft.used:minecraft.stone_pickaxe",
 } as const;
 
 export type MinedCriterion = `minecraft.mined:minecraft.${string}`;
-export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion;
+export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | UsedCriterion;
 
 export function eventCriterion(criterion: string | undefined): EventCriterion | undefined {
   if (criterion === "deathCount") return criterion;
@@ -24,7 +21,17 @@ export function eventCriterion(criterion: string | undefined): EventCriterion | 
     const block = key.slice("mined:".length);
     return countedWhenMined(block) ? `minecraft.mined:minecraft.${block}` : undefined;
   }
+  if (key.startsWith("used:")) {
+    const item = key.slice("used:".length);
+    return usedLoss(item) ? undefined : `minecraft.used:minecraft.${item}`;
+  }
   return Object.hasOwn(eventCriteria, key) ? eventCriteria[key as keyof typeof eventCriteria] : undefined;
+}
+
+/** Why a criterion that counts uses of an item is unsupported. Other unsupported criteria have no particular reason. */
+export function criterionLoss(criterion: string): UsedLoss | undefined {
+  const item = /^(?:minecraft\.)?used:(?:minecraft\.)?(.+)$/.exec(criterion)?.[1];
+  return item === undefined ? undefined : usedLoss(item);
 }
 
 /** Whether the runtime keeps this objective criterion working as Java does. Commands and saved objectives share this check (#855). */

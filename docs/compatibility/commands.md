@@ -289,7 +289,7 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 
 <!-- generated:score-criteria -->
 
-対応する評価基準：`dummy`、`trigger`、`deathCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.sneak_time`、`minecraft.used:minecraft.carrot_on_a_stick`、`minecraft.used:minecraft.warped_fungus_on_a_stick`、`minecraft.used:minecraft.iron_pickaxe`、`minecraft.used:minecraft.stone_pickaxe`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）
+対応する評価基準：`dummy`、`trigger`、`deathCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.sneak_time`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）
 
 <!-- /generated -->
 
@@ -310,6 +310,39 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 `dragon_egg` も未対応にする。叩くと別の場所へ移り、Java でも数えるかどうかが毎回変わるため。
 
 Java 26.3 にないブロックの名前（改名前の `grass` など）も未対応にする。
+
+`minecraft.used:minecraft.<アイテム>` は、次の操作の回数を数える。Java で増える時点は、全アイテムで[測った結果](../findings/05-コマンドの意味の違い/2054-used-criteria.md)による。
+
+| 操作 | Java で増える時点 | BE の手段 | 対応 |
+| --- | --- | --- | --- |
+| 空中で使う・投げる・防具を着る（卵、雪玉、エンダーパール、ニンジン付きの棒、釣り竿、ヤギの角、望遠鏡、本、防具など） | 使ったとき。釣り竿は投げたときだけで、巻き取りは数えない。ヤギの角は鳴ったときだけ | `itemUse` | ○ |
+| 食べる・飲む | 食べ終えたとき。途中でやめると数えない | `itemCompleteUse` | ○（下の表の作物を除く） |
+| 弓を射る、トライデントを投げる | 放ったとき。引いた時間が短いと数えない | `itemReleaseUse` | ○ |
+| クロスボウを射る | 装填では増えず、撃ったとき | 区別できない | × |
+| ブロックとして置く、ブロックに使う（クワ、火打石、骨粉、バケツ、ボート、スポーンエッグなど） | 成功したとき。スイレンの葉とカエルの卵は数えない | `playerInteractWithBlock` と `playerPlaceBlock` | ○ |
+| アイテムを受け取るブロックに使う（ジュークボックス、書見台、植木鉢、棚、リスポーンアンカー、焚き火での調理） | 増えない | 数えない | ○ |
+| 道具でブロックを壊す | サバイバルかアドベンチャーで壊したとき。ブロックに合わない道具でも数える | `playerBreakBlock` | ○ |
+| 道具・武器で攻撃する | ダメージが入ったとき。クリエイティブでも数える。ハサミは数えない | `entityHitEntity` と `entityHurt` | ○（槍を除く） |
+| 不死のトーテムの発動 | 発動したとき | `entityHeal` | ○ |
+| 盾で防ぐ | 防いだとき | なし | × |
+| エンティティに使う（名札、餌、ハサミで毛を刈る、牛乳を搾るなど） | 増えない | 数えない | ○ |
+
+次のアイテムは未対応にし、変換レポートに理由を出す。
+
+<!-- generated:used-losses -->
+
+| 未対応のアイテム | 理由 |
+| --- | --- |
+| `*_map`、`arrow`、`<色>_banner`、`<色>_bed`、`debug_stick`、`furnace_minecart`、`hopper_minecart`、`knowledge_book`、`spectral_arrow`、`test_block`、`test_instance_block`、`tipped_arrow` | BE では、ほかの Java のアイテムと同じアイテムになり、どちらを使ったか区別できない |
+| `crossbow` | BE の通知では、クロスボウの装填と発射を区別できない |
+| `shield` | 盾で防いだことを知らせる通知が BE にない |
+| `copper_spear`、`diamond_spear`、`golden_spear`、`iron_spear`、`netherite_spear`、`stone_spear`、`wooden_spear` | 槍で攻撃したときに Java が数える条件を確かめていない |
+| `carrot`、`glow_berries`、`potato`、`sweet_berries` | Java はブロックに向けて食べ始めたときと食べ終えたときに数えるが、BE は食べ始めにブロックへ向いていたかを知らせない |
+| `straw_bed` | BE で置いたことを知らせる通知を確かめられていない |
+
+<!-- /generated -->
+
+改名前の名前（`grass`・`scute`・`chain`）も未対応にする。アイテムの成分（`consumable`・`tool` など）で変えた性質は反映しない。
 
 ワールドに保存済みの目的変数も同じ基準で調べる。未対応の基準は `dummy` として値だけを移し、警告 `SCORE_CRITERION_UNSUPPORTED` を出す。ハート表示などの `RenderType` は数値で表示し、警告 `SCORE_RENDER_TYPE_UNSUPPORTED` を出す。
 
