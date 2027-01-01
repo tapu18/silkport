@@ -194,8 +194,10 @@ jobs:
           # 手動の指定だけで、既定のクロージャを解釈に戻す（#1627、#1718）
           JE2BE_CLOSURES: ${{ inputs.interpret && '0' || '' }}
         run: node tools/run-server-test-job.ts
+      # 調べるための補助で、後ろのジョブは読まない。アップロードの通信断だけでジョブを失敗にしない（#2137）
       - name: ログと実測結果を保存
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: server-logs-${{ matrix.name }}
