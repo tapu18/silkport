@@ -79,3 +79,15 @@ export const menuDatapack = {functions: {
   "probe:open": ["data merge storage probe:menu {open0:1b,open1:1b,open2:1b}", "scoreboard players set @a[tag=click_recipient] choice 0", "scoreboard players enable @a[tag=click_recipient] choice", "function probe:rows"],
   "probe:long": Array.from({length: 33}, (_, i) => `execute if data storage probe:menu {open0:1b} ${menuRow({title: `Room ${i + 1}`, values: longMenuValues.filter(v => (v - 1) % 33 === i)})}`),
 }};
+
+/** Clicked `trigger` commands in order (#884). `choice` is enabled once; the last one needs an operator. */
+export const triggerClicks = {
+  locked: "/trigger locked set 1",
+  first: "/trigger choice add 3",
+  used: "/trigger choice add 3",
+  dummy: "/trigger plain set 1",
+  missing: "/trigger absent",
+  wrapped: "/execute as @s run trigger choice add 5",
+};
+export const triggerClickDatapack = {functions: Object.fromEntries(Object.entries(triggerClicks).map(([id, command]) =>
+  [`probe:offer_${id}`, [`tellraw @a[tag=click_recipient] ${JSON.stringify(button(id, command))}`]]))};

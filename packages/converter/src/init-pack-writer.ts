@@ -72,6 +72,7 @@ export interface WriteInitPackOptions {
   /** Tier3 の BE 側の実装（#1152） */
   rewrites?: readonly BedrockRewrite[];
   maxBlockModifications?: number;
+  netherPortalsClosed?: true;
   /** versionRulesFor の結果。中身は見ずに渡す（#2004） */
   versionRules?: VersionRules;
   /** Dispensers of the world (#1805) */
@@ -104,14 +105,16 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedMaps, savedForceload = [], bossbars = [], teams = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, versionRules, dispensers = [], savedPotions = false, loot, resources, packTexts,
+    signClicks = [], signTexts = [], savedMaps, savedForceload = [], bossbars = [], teams = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, netherPortalsClosed, versionRules, dispensers = [], savedPotions = false, loot, resources, packTexts,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
   const {catalog, warnings, itemModels, resourceIssues} = collectDisplayModels([...entities, ...templateEntities], chains, datapacks, resources, () => savedStorageValues(storageData));
   const datapackData = datapacks ? JSON.stringify(datapacks) : "";
   const {modelIds, counts, dependency} = writeDisplayPack(worldDir, catalog, resources);
-  const commands = datapackData + JSON.stringify([chains, signClicks]);
+  // LOAD blocks bring signs with click commands too (#1171).
+  const signCommands = [signClicks, (loads?.templateContents ?? []).flatMap(([, {signs = []}]) => signs.flatMap(({clicks}) => clicks ?? []))];
+  const commands = datapackData + JSON.stringify([chains, signCommands]);
   // Nothing else can bring a potion whose effects the runtime has to follow out of a dispenser.
   const customPotions = savedPotions || [commands, storageData, JSON.stringify([entities, loads ?? null, recipes?.results ?? null])].some(data => /potion_contents|potion_?effects/i.test(data));
   const itemIds = scriptItemMappings(items);
@@ -123,6 +126,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     ...(teams.length && {teams}),
     ...(teamMembers.length && {teamMembers}),
     ...(maxBlockModifications !== undefined && {maxBlockModifications}),
+    ...(netherPortalsClosed && {netherPortalsClosed}),
     ...(versionRules && {versionRules}),
     ...(customPotions && {dispensers}),
     ...(modelIds.length && {displayModels: modelIds}),
@@ -206,7 +210,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   // A painting of a template is placed, and a new variant replaces it, from one structure per variant and facing (#1181).
   const paintings = loads?.templateContents?.some(([, contents]) => contents.paintings?.length) ? paintingStructures() : [];
   // The runtime places what BE's summon refuses from structures too (#964).
-  const placed = new Map([...paintings, ...frameStructures([chains, datapacks, signClicks], new Map(itemIds), new Map((datapacks?.packs ?? []).flatMap(pack => Object.entries(pack.lootTables ?? {}))), entities, savedMaps), ...boatStructures([...entities, ...templateEntities].flatMap(({type, boatWood}) => boatWood ? [{type: type === "minecraft:chest_boat" ? "chest_boat" : "boat", wood: boatWood} as const] : [])), ...villagerStructures([...entities, ...templateEntities].flatMap(({initialState}) => initialState?.villager ?? []), commands + storageData), ...summonStructures(commands, fallingBlocks([chains, datapacks, signClicks])), ...movingBlockStructures(movingBlocks.map(({states}) => states))]);
+  const placed = new Map([...paintings, ...frameStructures([chains, datapacks, signCommands], new Map(itemIds), new Map((datapacks?.packs ?? []).flatMap(pack => Object.entries(pack.lootTables ?? {}))), entities, savedMaps), ...boatStructures([...entities, ...templateEntities].flatMap(({type, boatWood}) => boatWood ? [{type: type === "minecraft:chest_boat" ? "chest_boat" : "boat", wood: boatWood} as const] : [])), ...villagerStructures([...entities, ...templateEntities].flatMap(({initialState}) => initialState?.villager ?? []), commands + storageData), ...summonStructures(commands, fallingBlocks([chains, datapacks, signCommands])), ...movingBlockStructures(movingBlocks.map(({states}) => states))]);
   if (lecterns?.assets.size || templates?.size || placed.size) {
     const structures = join(dir, "structures");
     const assets = [...(lecterns?.assets ?? [])].map(([name, bytes]) => [`je2be:${name}`, bytes] as const);

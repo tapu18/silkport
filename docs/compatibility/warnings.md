@@ -124,6 +124,7 @@
 | `DP_DAMAGE_TYPE_UNAVAILABLE` | 変換元の Java 版の標準のダメージ種別を読み取れず、データパックのダメージ種別と、進捗のダメージの種類の条件が働かない | 変換元と同じ Java 版のサーバーとレポートを準備する |
 | `DP_ADVANCEMENT_DAMAGE` | 進捗のダメージの種類（タグ）と量（dealt）の条件は、damage コマンドのダメージでは Java と同じに評価し、ゲーム自身が与えるダメージでは近似する | JSON レポートの error で基準名を確認し、落下やモブの攻撃などで達成させる進捗なら動作を確かめる |
 | `DP_GAME_RULE` | 関数の gamerule の行が、BE に対応する設定のないルールを変えている。行は Java と同じく成功するが、BE の動作は変わらない | 違いが困る場合は、JSON レポートの error で内容を確認する |
+| `DP_GAME_RULE_APPROXIMATED` | 関数の gamerule の行が、BE に対応する設定のないルールを変えている。ランタイムが値を保持して代わりに働くが、Java と違いが残る | 違いが困る場合は、JSON レポートの error で内容を確認する |
 | `DP_PREDICATE_UNSUPPORTED` | predicate に評価できない条件がある | JSON レポートの理由を確認し、対応する条件へ変更する |
 | `DP_LOOT_TABLE` | ルートテーブルに再現できない部分がある。未対応の修飾子は適用せずにアイテムを渡し、未対応の項目・条件・抽選回数・参照に当たった loot コマンドと LootTable の設定は失敗する | JSON レポートの error で該当する項目を確認し、Java 側で対応する修飾子（set_count・set_components・set_name・set_lore・set_custom_data）だけの定義に変える。名前・説明文に storage の値・スコア・セレクタを表示するときは、set_name・set_lore に entity: "this" を付ける |
 | `DP_LOOT_COMMAND` | 関数の loot コマンドを再現できない。この行は実行時に失敗する | Java 側で、データパックのルートテーブルを使う loot … loot <テーブル> の形に変えるか、give・item replace・summon item に置き換える |
@@ -342,6 +343,7 @@
 | --- | --- | --- |
 | `WORLD_DIFFICULTY_LOCK_UNSUPPORTED` | Java の難易度ロックを BE で再現できないため、変換後は難易度を変更できる | 対処は未定（変換器の対応を待つ） |
 | `WORLD_BORDER_UNSUPPORTED` | Java のワールドボーダーを BE で再現できないため、行動範囲の制限と、境界の外で受けるダメージがなくなる | プレイヤーが範囲の外に出ると困る場合は、Java 側で、境界の位置をバリアブロックなどの壁で囲む |
+| `WORLD_SPAWN_DIMENSION` | 初期スポーンがオーバーワールド以外にある。BE の初期スポーンはディメンションを持たないため、同じ座標のままオーバーワールドの位置として扱う。load・tick・schedule の関数も、Java と違ってオーバーワールドで動く | Java 側で、初期スポーンをオーバーワールドに置く。load・tick・schedule の関数のうち、別のディメンションで動かすものは、execute in でディメンションを、positioned で位置を指定する |
 | `WORLD_SPAWN_RAISED` | 初期スポーンが固体ブロックの中にあり、BE ではプレイヤーが床を抜けて落ちるおそれがあるため、Java でプレイヤーが立つ高さに上げた | 不要 |
 | `WORLD_BOSSBAR_DISPLAY` | 保存済みの名前・値・最大値・表示の有無・色・区切りは移した。bossbar のボスバーは、名前と █ を並べた文字でアクションバーに表示する。値・最大値・表示の有無・対象のプレイヤーは Java と同じに扱う。位置と見た目は異なる。title … actionbar の文が出ている間は、ボスバーの下の行に文を並べる。BE のコマンドのまま動くコマンドブロックの文だけは並べられず、ボスバーと交互に上書きし合う | コマンドブロックでアクションバーを常に使うマップでは、その文を関数から出すか、どちらかの情報をサイドバーやチャットに移す |
 | `WORLD_BOSSBAR_PLAYERS` | ボスバーに登録済みのプレイヤーは UUID で保存されていて、BE のプレイヤーに対応づけられないため移していない。bossbar set … players を実行するまで、誰にも表示されない | 登録済みだったプレイヤーが BE で続きを遊ぶ場合は、Java 側で、参加したプレイヤーに bossbar set … players @a を実行する仕掛けを足す |

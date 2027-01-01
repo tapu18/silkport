@@ -47,7 +47,7 @@ Java 版のどの要素が統合版（BE）に移るかを、マップ作者・�
 | 保存済み `forceload` | 一部対応 | 10 領域・合計 300 チャンクまで。超えた分は省く（警告あり）。コマンドブロック、保存エンティティのあるチャンクを優先する。データパックの `forceload remove` で解除でき、再起動後も外れたまま | — | [forceload の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/652-保存済み-forceload.md)、[選定の実測（#866）](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/866-保存済み-forceload-の選定.md) |
 | 初期ゲームルール | 一部対応 | BE に相当するルールを移し、止めてあるスポナーも再現する。`raids`・`max_entity_cramming` などは対応先がなく、Java の既定値から変えた場合に、進行への影響で要対応と注意に分けて理由を出す | 段階2 [#2063] | [ゲームルールの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/638-初期ゲームルール.md)、[判定](compatibility-ledger.md#ゲームルールの判定318) |
 | 初期ゲームモード・難易度・時刻・天候 | 対応済み | 難易度のロックは移らない（警告あり）。専用サーバーでは `server.properties` の難易度が優先された | — | [ワールド設定の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/654-初期ワールド設定.md) |
-| 初期スポーン | 対応済み | 固体ブロックの中を指すときは、Java で立つ高さに上げる（レポートの情報に出す） | — | [Java で立つ高さの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/1766-initial-spawn-in-floor.md) |
+| 初期スポーン | 対応済み | 固体ブロックの中を指すときは、Java で立つ高さに上げる（レポートの情報に出す）。オーバーワールド以外にあるとき（Java 1.21.9 以降）は、座標だけが移る（要対応の警告あり） | — | [Java で立つ高さの実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/1766-initial-spawn-in-floor.md) |
 | ワールドボーダー | 未対応 | 保存された範囲の制限は失われる。既定から変えてあれば警告する（段階的な縮小・拡大の途中も含む） | `worldborder` コマンドと保存値：段階2 [#1945] | [保存形式の実測](findings/03-地形変換器-Chunker-1-21-0-Java-26-3-BE-1-26-60-形式/867-ワールドボーダー.md) |
 | カスタムボスバー（保存済み） | 一部対応 | 名前・値・最大値・表示の有無・色・区切りを移す。表示はアクションバーの文字での近似になる。登録済みのプレイヤーは移らず、`bossbar set … players` を実行するまで誰にも表示されない（いずれも警告あり） | — | [保存形式と引き継ぎの実測](findings/05-コマンドの意味の違い/657-saved-bossbars.md) |
 | 同梱リソースパック | 一部対応 | `item_display` が見せるアイテムのモデルとテクスチャ、`tellraw`・`title` が使う翻訳を移す。位置合わせの文字は空白などに替える。ほかの独自のテクスチャ・モデル・フォントの字形・音は移らない（警告あり）。見た目は未確認 | 段階2 以降 | [同梱パックのモデル](findings/40-表示エンティティの変形-表示設定-仮想-NBT-383/1639-resource-pack-models.md)、[フォントと言語の案](proposals/pack-text.md)、[設計 5.8](design/substitute-entities.md#58-代替エンティティ) |
@@ -59,7 +59,7 @@ Java 版のどの要素が統合版（BE）に移るかを、マップ作者・�
 
 | 要素 | 現状 | 主な制限・誤差 | 予定 | 詳しく |
 | --- | --- | --- | --- | --- |
-| 関数・関数タグ（`load`・`tick`） | 対応済み | すべてランタイムで実行する。対応していない行だけが失敗し、後ろの行は続く。コマンドブロックとの tick 内の順序は Java と異なる。実行位置は Java と同じくワールドの初期地点。初期地点が別ディメンションのワールドでは、ディメンションが Java と違う | 段階2 [#938] | [データパックの照合](findings/28-データパックだけで動く仕掛けのランタイム照合-361/01-データパックだけで動く仕掛けのランタイム照合-361.md)、[tick 内の順序](findings/28-データパックだけで動く仕掛けのランタイム照合-361/440-schedule-tick-order.md) |
+| 関数・関数タグ（`load`・`tick`） | 対応済み | すべてランタイムで実行する。対応していない行だけが失敗し、後ろの行は続く。コマンドブロックとの tick 内の順序は Java と異なる。実行位置は Java と同じくワールドの初期地点。初期地点が別ディメンションのワールドでは、オーバーワールドで動く（要対応の警告あり） | — | [データパックの照合](findings/28-データパックだけで動く仕掛けのランタイム照合-361/01-データパックだけで動く仕掛けのランタイム照合-361.md)、[tick 内の順序](findings/28-データパックだけで動く仕掛けのランタイム照合-361/440-schedule-tick-order.md) |
 | マクロ | 一部対応 | 値によってコマンドの形や引数の区切りが変わる行は動かない。値によらず失敗する行は警告する。値によって失敗する行には、警告が出ないものがある | 段階2 [#615] | [マクロの照合](findings/33-マクロを使う仕掛けのランタイム照合-374/01-マクロを使う仕掛けのランタイム照合-374.md)、[型紙化の調査](research/macro-template-coverage.md) |
 | 対象の版（1.20〜26.3） | 一部対応 | 旧版の書き方は新しい形に直してから変換する。直せない書き方は警告する | 段階2 [#824] | [版別の文法](command-versions.md) |
 | 進捗 | 一部対応 | 基準・報酬関数・`advancement` コマンドは動く。自動達成は `tick`・`location`・`inventory_changed`・`using_item`・`consume_item`・エンティティとの操作・戦闘・トーテム・道具の消耗・ブロックの使用・クラフトなど 15 種類。報酬は関数と、変換した独自レシピの解放（[実測](findings/05-コマンドの意味の違い/1097-advancement-recipe-rewards.md)）が動く。経験値・ルートテーブルの報酬と、プレイヤーの達成済みの記録は移らない | 段階2 [#176] | [手動の付与](findings/05-コマンドの意味の違い/412-manual-advancements.md)、[自動達成](findings/04-Script-API/413-advancement-evaluation.md)、[戦闘](findings/04-Script-API/667-combat-triggers-and-item-components.md)、[トーテム・耐久・ブロック使用](findings/04-Script-API/897-totem-durability-and-block-use.md)、[クラフト](findings/04-Script-API/1633-recipe-crafted.md)、[残りのトリガー](research/advancement-triggers.md) |
@@ -134,7 +134,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `tellraw`・`title` の文章 | 一部対応 | 文字・翻訳・スコア・名前・基本の書式を出せる。16 進の色は近い 16 色にする。storage・エンティティ・ブロックの値を表示する `nbt` 成分は、実行時に値を読んで出す。仮想 NBT で読めない値と、クリックの選択肢を変換時に決められない文は行ごと失敗する。フォントの字形は移さない。同梱リソースパックの翻訳と位置合わせの文字は読める形にする（#2069） | — | [テキスト成分](text-components.md)、[マクロの行](findings/33-マクロを使う仕掛けのランタイム照合-374/942-macro-text.md) |
 | チャットのクリック | 一部対応 | 押せる文字の代わりに、選択肢のフォームを開く。使えるのは `run_command` の `trigger`・`function`・`setblock`・`execute`。`open_url` は URL を文字で出す。文の中に値が入るマクロの行は未対応 | 段階2 [#178] | [チャットとフォーム](findings/04-Script-API/416-tellraw-click-runtime.md) |
 | 看板のクリック | 一部対応 | 検証できた命令を、看板を押したときに直接実行する。命令以外のクリック操作は未対応 | 段階2 [#178] | [看板のクリック](findings/58-tellraw-のクリック命令と-BE-の代替入力-415/03-看板のクリック命令の実行文脈とBEの対応-589.md) |
-| `/trigger` の入力 | 一部対応 | BE では `/je2be:trigger <名前>` と入力する。マップ内の案内は自動では直らない（警告あり） | 段階1 [#421]、段階2 [#884] | [入力の実測](findings/04-Script-API/724-player-trigger-input.md) |
+| `/trigger` の入力 | 一部対応 | BE では `/je2be:trigger <名前>` と入力する。マップ内の案内は自動では直らない（警告あり）。失敗の理由（未有効化・使用済みなど）は本人に表示する | 段階1 [#421] | [入力の実測](findings/04-Script-API/724-player-trigger-input.md) |
 | ホバー | 未対応 | 文字は出るが、重ねたときの説明は落とす（警告あり） | 段階2 [#184] | [テキスト成分](text-components.md#成分ごとの扱い) |
 | サイドバーなどのスコア表示 | 一部対応 | 目的名と数値を出せる。固定の目的名の色・書式は `§` コードで渡す（見た目は未確認）。チーム別の表示欄、ハート表示、保持者の別名は反映しない | 段階2 [#810] | [表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | 音 | 一部対応 | バニラの音の多くを対応表で置き換える。音のカテゴリは落とす。`stopsound` は BE の同名の命令に直し、カテゴリだけの指定は対象のプレイヤーの音をすべて止める（警告あり）。独自の音は未対応。聞こえ方は未確認 | 段階2 [#189] | [ID 対応表の出典](id-mapping-sources.md)、[台帳](compatibility-ledger.md) |
@@ -175,10 +175,8 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#874]: https://github.com/tapu18/silkport/issues/874
 [#876]: https://github.com/tapu18/silkport/issues/876
 [#880]: https://github.com/tapu18/silkport/issues/880
-[#884]: https://github.com/tapu18/silkport/issues/884
 [#888]: https://github.com/tapu18/silkport/issues/888
 [#908]: https://github.com/tapu18/silkport/issues/908
-[#938]: https://github.com/tapu18/silkport/issues/938
 [#1008]: https://github.com/tapu18/silkport/issues/1008
 [#1013]: https://github.com/tapu18/silkport/issues/1013
 [#1021]: https://github.com/tapu18/silkport/issues/1021

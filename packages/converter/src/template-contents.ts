@@ -1,15 +1,23 @@
 // Entities and block entity data of a structure template, for LOAD structure blocks (#1067).
 import {
-  child, componentStackSpec, displayModel, filledMap, paintingSize, containerId, frameAngles, frameLooks, isItemLoss, lecternBlockEntity, legacyDisplayItem, legacyDisplayModelData, literalItemsRejection, nbt, nbtItemBlocks, prepareDisplay, serializeStorage, textFormatFor,
-  type ItemMapping, type ItemModels, type Losses, type MappingLookup, type NbtCompound, type NbtTag, type PaintingFacing, type StackSpec, type StructureSpec, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplatePainting,
+  blankSign, child, loadSign, SIGN_GATE_DATA_VERSION, signFace, signNbt, signSides, componentStackSpec, displayModel, filledMap, paintingSize, containerId, frameAngles, frameLooks, isItemLoss, lecternBlockEntity, legacyDisplayItem, legacyDisplayModelData, literalItemsRejection, nbt, nbtItemBlocks, prepareDisplay, serializeStorage, textFormatFor,
+  type ItemMapping, type ItemModels, type Losses, type MappingLookup, type NbtCompound, type NbtTag, type PaintingFacing, type StackSpec, type StructureSpec, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplatePainting, type TemplateSign,
 } from "@je2be/core";
-import { savedLock, type LockVersions } from "./container-locks.ts";
+import { chestPartner, savedLock, type LockVersions } from "./container-locks.ts";
 import { isSingleStack, planItem, restoreItem } from "./item-restore.ts";
 import { entityCollector } from "./placed-entities.ts";
 import { bedrockContainerTables } from "./saved-blocks.ts";
+import { blockLook } from "./template-looks.ts";
 
 /** `lost`: a gimmick can depend on it. `approximated`: the look or a detail differs. */
 export interface ContentIssue { kind: "lost" | "approximated"; reason: string; /** About an entity, which a LOAD block can ignore. */ entity?: true }
+/**
+ * The Bedrock block entity to put in the `.mcstructure`. `complete`: it holds all that `place template` can keep, because only a
+ * LOAD block lets the runtime add the rest.
+ */
+export interface StructureData { saved?: NbtCompound; complete: boolean }
+/** A sign whose click commands still have to be compiled with the grammar of the world. */
+export interface ClickSource { sign: TemplateSign; id: string; nbt: NbtCompound; json: boolean; allow: boolean }
 export interface TemplateBlock { pos: [number, number, number]; name: string; states: Record<string, string>; nbt?: NbtCompound | undefined }
 /** An item frame of a template, which Bedrock keeps as a block (#1196). `rotation` is Java's `ItemRotation`, 0 to 7. */
 export interface TemplateFrame { pos: [number, number, number]; glow: boolean; facing: number; rotation: number; dropChance: number; item?: NbtCompound }
@@ -34,13 +42,18 @@ const lootEntities: [RegExp, string][] = [
   [/^minecraft:dispenser$/, "Dispenser"], [/^minecraft:dropper$/, "Dropper"], [/^minecraft:decorated_pot$/, "DecoratedPot"],
 ];
 
-/** Text that a sign shows or runs. Java saves the empty lines of every sign. */
-function signHasText(side: NbtTag | undefined): boolean {
-  return ["messages", "filtered_messages"].flatMap(key => list(child(side, key))).some(line => {
-    const text = line.type === "compound" && line.value.size === 1 ? line.value.get("") ?? line.value.get("text") ?? line : line;
-    return text.type !== "string" || !["", '""', '{"text":""}'].includes(text.value);
-  });
+/** Before Java 1.20 a sign had one side, with a key for each line. */
+function twoSided(data: NbtCompound): NbtCompound {
+  const lines = ["Text1", "Text2", "Text3", "Text4"].map(key => child(data, key));
+  if (child(data, "front_text") || !lines.some(line => line)) return data;
+  return nbt.compound(new Map([...data.value, ["front_text", nbt.compound({
+    messages: nbt.list("string", lines.map(line => line ?? nbt.string('""'))), color: child(data, "Color") ?? nbt.string("black"), has_glowing_text: child(data, "GlowingText") ?? nbt.byte(0),
+  })] as const]));
 }
+/** Bedrock's limit for the text of one side, as the runtime counts it. */
+const SIGN_TEXT_LIMIT = 512;
+const withKeys = (...parts: (NbtCompound | undefined)[]): NbtCompound | undefined =>
+  parts.some(part => part) ? nbt.compound(new Map(parts.flatMap(part => part ? [...part.value] : []))) : undefined;
 
 /** Keys of a painting that the load sets again or that have no effect on a painting at rest. */
 const paintingKeys = new Set(["id", "Pos", "Rotation", "Motion", "UUID", "block_pos", "TileX", "TileY", "TileZ", "facing", "Facing", "variant", "Motive", "Tags",
@@ -70,6 +83,10 @@ export function frameBlock({pos, glow, facing, rotation, dropChance, item}: Temp
 export class TemplateContentReader {
   private readonly counts = new Map<string, {issue: ContentIssue; count: number}>();
   private readonly containers: TemplateContainer[] = [];
+  /** Halves of large chests, by position. */
+  private readonly halves = new Map<string, {container: TemplateContainer; partner: string; block: string}>();
+  private readonly signs: TemplateSign[] = [];
+  private readonly clickSources: ClickSource[] = [];
   private readonly paintings: TemplatePainting[] = [];
   private readonly frames: {frame: TemplateFrame; center: [number, number, number]; payload: NbtCompound}[] = [];
   private readonly frameDisplays: TemplateEntity[] = [];
@@ -215,14 +232,17 @@ export class TemplateContentReader {
     return [...placed.values()];
   }
 
-  /** The Bedrock block entity to put in the `.mcstructure`. The rest of the data is kept for the runtime. */
-  block({pos, name, states, nbt: data = nbt.compound({})}: TemplateBlock): NbtCompound | undefined {
-    const block = name.replace(/^minecraft:/, ""), done = new Set<string>();
-    let saved: NbtCompound | undefined;
+  /** Splits the data of a block between the `.mcstructure` and the runtime. */
+  block({pos, name, states, nbt: data = nbt.compound({})}: TemplateBlock): StructureData {
+    const block = name.replace(/^minecraft:/, ""), look = blockLook(name, states, data, this.mappings), done = new Set<string>(look?.done);
+    let saved: NbtCompound | undefined, runtime = false;
     if (containerId.test(name)) {
       this.container(pos, name, states, data);
       for (const key of ["Items", "LootTable", "lock", "Lock"]) done.add(key);
       saved = this.lootEntity(name, data);
+      runtime = !saved;
+      // Bedrock joins chests side by side that have no block entity.
+      if (/chest$/.test(name)) saved ??= nbt.compound({id: nbt.string("Chest")});
     } else if (name === "minecraft:lectern") {
       saved = this.lectern(data);
       for (const key of ["Book", "Page"]) done.add(key);
@@ -230,14 +250,61 @@ export class TemplateContentReader {
       saved = this.pot(name, data);
       for (const key of ["item", "LootTable"]) done.add(key);
     } else if (/_sign$/.test(name)) {
-      if (["front_text", "back_text"].some(side => signHasText(child(data, side)))) this.report("lost", `${block} の文字とクリック操作`);
-      for (const key of ["front_text", "back_text"]) done.add(key);
-    } else if (/_bed$/.test(name)) this.report("approximated", "ベッドの色");
+      saved = this.sign(pos, name, states, data);
+      runtime = true;
+      for (const key of ["front_text", "back_text", "is_waxed", "allow_op_features", "Text1", "Text2", "Text3", "Text4", "Color", "GlowingText"]) done.add(key);
+    }
+    let plain = true;
+    for (const reason of look?.lost ?? []) { plain = false; this.report("approximated", `${block}: ${reason}`); }
     for (const [key, value] of data.value) {
       if (done.has(key) || ignored.has(key) || !hasValue(value)) continue;
+      plain = false;
       this.report(details.has(key) ? "approximated" : "lost", `${block} の ${key}`);
     }
-    return saved;
+    const all = withKeys(saved, look?.saved);
+    return {...(all && {saved: all}), complete: !runtime && !!all && (!!saved || plain)};
+  }
+
+  /** The text goes to the runtime, except that only saved data can make it glow. */
+  private sign(pos: TemplateSign["pos"], name: string, states: Record<string, string>, data: NbtCompound): NbtCompound | undefined {
+    const block = name.replace(/^minecraft:/, ""), {data: version, world = version} = this.versions;
+    const gated = world === undefined || world >= SIGN_GATE_DATA_VERSION, old = version !== undefined && version < SIGN_GATE_DATA_VERSION;
+    const sign = loadSign(twoSided(data), blankSign(), {json: this.json, gated, compact: false});
+    // Java gives the flag to the signs of older templates when it loads them.
+    if (gated && old) sign.op = true;
+    for (const key of signSides) {
+      let problem: string | undefined;
+      try {
+        const face = signFace(sign[key]);
+        if ((typeof face === "string" ? face.length : JSON.stringify(face).length + 1) > SIGN_TEXT_LIMIT) problem = `BE の看板に入らない長さ（${SIGN_TEXT_LIMIT} 文字まで）`;
+      } catch (error) { problem = error instanceof Error ? error.message : String(error); }
+      if (problem === undefined) continue;
+      this.report("lost", `${block} の文字（${key}）: ${problem}`);
+      sign[key] = blankSign()[key];
+    }
+    const kept: TemplateSign = {pos, data: serializeStorage(signNbt(sign, false))}, mapped = this.mappings.block(name, states);
+    this.signs.push(kept);
+    if (mapped.status === "mapped") this.clickSources.push({sign: kept, id: mapped.target.id, nbt: data, json: this.json, allow: old || version === undefined || sign.op});
+    const glows = signSides.filter(key => sign[key].glow);
+    return glows.length ? nbt.compound({id: nbt.string(name.endsWith("_hanging_sign") ? "HangingSign" : "Sign"),
+      ...Object.fromEntries(glows.map(key => [key === "front_text" ? "FrontText" : "BackText", nbt.compound({IgnoreLighting: nbt.byte(1)})]))}) : undefined;
+  }
+
+  /**
+   * Joins the halves of large chests, once all blocks are read. Bedrock pairs chests only by these keys, and turns them with the
+   * structure. Java shows the right half first. Gives the keys for the block entity of each half.
+   */
+  chestPairs(): Map<string, NbtCompound> {
+    const pairs = new Map<string, NbtCompound>();
+    for (const [key, {container, partner, block}] of this.halves) {
+      const other = this.halves.get(partner);
+      if (other?.partner !== key || other.block !== block) continue;
+      const [x, , z] = other.container.pos, lead = container.half === "first";
+      pairs.set(key, nbt.compound({id: nbt.string("Chest"), pairx: nbt.int(x), pairz: nbt.int(z), pairlead: nbt.byte(Number(lead))}));
+    }
+    // A half without the other one is a chest of its own in Bedrock.
+    for (const [key, {container}] of this.halves) if (!pairs.has(key)) delete container.half;
+    return pairs;
   }
 
   private container(pos: TemplateContainer["pos"], name: string, states: Record<string, string>, data: NbtCompound): void {
@@ -246,11 +313,10 @@ export class TemplateContentReader {
     if (lock && "reason" in lock) this.report("lost", `${block} の鍵: ${lock.reason}`);
     else if (lock) container.lock = lock;
     const table = string(child(data, "LootTable")), stacks = list(child(data, "Items"));
-    if (states.type && states.type !== "single") {
-      // Which half Bedrock puts first is unknown (#889).
-      if (table || stacks.length) this.report("lost", `大きな ${block} の中身`);
-      if (container.lock) this.containers.push(container);
-      return;
+    const offset = chestPartner(states);
+    if (offset) {
+      container.half = states.type === "right" ? "first" : "second";
+      this.halves.set(pos.join(" "), {container, partner: pos.map((n, i) => n + offset[i]!).join(" "), block: `${name} ${states.facing}`});
     }
     if (table) container.table = namespaced(table);
     else {
@@ -321,15 +387,16 @@ export class TemplateContentReader {
     return nbt.compound({id: nbt.string(id), LootTable: nbt.string(`loot_tables/${namespaced(table).slice("minecraft:".length)}.json`), LootTableSeed: nbt.int(0)});
   }
 
-  result(): {contents: TemplateContents; issues: ContentIssue[]} {
+  result(): {contents: TemplateContents; issues: ContentIssue[]; clickSources: ClickSource[]} {
     const {entities, report} = this.entities.result();
     for (const {type, field, reason} of report.skipped) this.report("lost", field === "type" ? `${type}: ${reason}` : `${type} の ${field}: ${reason}`, true);
     for (const {type, field, reason} of report.fields) this.report("approximated", `${type} の ${field}: ${reason}`, true);
     return {
       contents: {
         entities: [...entities.map(({dimension: _dimension, uuid: _uuid, scores: _scores, ...entity}) => entity), ...this.frameDisplays], containers: this.containers,
-        ...(this.paintings.length && {paintings: this.paintings}),
+        ...(this.signs.length && {signs: this.signs}), ...(this.paintings.length && {paintings: this.paintings}),
       },
+      clickSources: this.clickSources,
       issues: [...this.counts.values()].map(({issue, count}) => ({...issue, reason: `${issue.reason}（${count} 件）`})),
     };
   }

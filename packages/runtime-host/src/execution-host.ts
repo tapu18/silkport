@@ -1,5 +1,6 @@
-import { BLOCK_LIMIT_RULE, bedrockEffect, blockReadLookup, OTHER_JAVA_BLOCK, javaEntityType, mannequinPoseProperty, mannequinType, naturalBabyState, pistonCandidates, startsAsBaby, vineCandidates, vineGrowth, type Block, type Difficulty, type ExecutionHost, type NbtCompound, type Position, type RuntimeState, type SummonInitial } from "@je2be/core/host";
-import { blockLimit, changeBlockLimit } from "./block-limit.ts";
+import { bedrockEffect, blockReadLookup, OTHER_JAVA_BLOCK, javaEntityType, mannequinPoseProperty, mannequinType, naturalBabyState, pistonCandidates, startsAsBaby, vineCandidates, vineGrowth, type Block, type Difficulty, type ExecutionHost, type NbtCompound, type Position, type RuntimeState, type SummonInitial } from "@je2be/core/host";
+import { changeKeptRule, keptRule } from "./kept-rules.ts";
+import { keepMovedPlayers } from "./nether-portals.ts";
 import { world, type Entity, type Player } from "@minecraft/server";
 import { ownBoost, readAttributes, writeAttribute } from "./attributes.ts";
 import { blockNbt, blockNbtStore } from "./block-nbt.ts";
@@ -329,12 +330,13 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     clockPaused: () => world.getClock("minecraft:overworld").isPaused,
     difficulty: () => world.getDifficulty().toLowerCase() as Difficulty,
     gameRule: name => {
-      if (name === BLOCK_LIMIT_RULE) return blockLimit();
+      const kept = keptRule(name);
+      if (kept !== undefined) return kept;
       // The Script API spells this one rule differently from the command.
       const property = name === "doDaylightCycle" ? "doDayLightCycle" : name;
       return (world.gameRules as unknown as Record<string, boolean | number | undefined>)[property];
     },
-    keepGameRule: (id, value) => { if (id === BLOCK_LIMIT_RULE) changeBlockLimit(value); },
+    keepGameRule: changeKeptRule,
     entities: hint => roster.select(hint),
     entityById: requested => roster.byId(requested, () => {
       const id = currentId(requested);
@@ -431,7 +433,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
       if (!result.ok) console.warn(`[je2be] entity after tp: ${result.error.message}`);
     },
     spectate: (player, target) => {
-      const result = attempt(() => spectate(player, target));
+      const result = attempt(() => { spectate(player, target); keepMovedPlayers(); });
       return result.ok ? {success: true, result: 1} : {success: false, error: result.error.message};
     },
     readEntityAttributes: id => {

@@ -1,9 +1,9 @@
-import type { ExecutionResult, SignPlacement } from "@je2be/core/host";
+import { bedrockSignFacing, blankSign, deserializeStorage, loadSign, type ExecutionResult, type Position, type SignLineResolver, type SignPlacement, type TemplateSign } from "@je2be/core/host";
 import { world } from "@minecraft/server";
 import { attempt } from "./host-result.ts";
 import { bedrockDimension } from "./native.ts";
 import { placedSignClicks } from "./sign-clicks.ts";
-import { placedSign, readSign, sameSign, writeSign } from "./sign-nbt.ts";
+import { placedSign, placedSignRules, readSign, sameSign, writeSign } from "./sign-nbt.ts";
 
 // 看板の設置（#634 で host.ts から分割）。
 
@@ -34,4 +34,18 @@ export function placeSign(dimension: string, position: [number, number, number],
   });
   if (!placed.ok) return {success: false, error: placed.error.message};
   return placed.value ? {success: true, result: 1} : {success: false, error: "sign placement failed"};
+}
+
+/**
+ * The text, the wax and the clicks of a sign that a structure placed (#1171). As in Java, the lines are resolved now. The clicks
+ * face the way that the rotated block does.
+ */
+export function restoreSign(dimension: string, position: Position, {data, clicks}: Pick<TemplateSign, "data" | "clicks">, resolve: SignLineResolver): void {
+  const [x, y, z] = position, block = world.getDimension(bedrockDimension(dimension)).getBlock({x, y, z}), component = block?.getComponent("minecraft:sign");
+  const saved = deserializeStorage(data);
+  if (!block || !component || saved.type !== "compound") throw Error(`no sign at ${position.join(" ")}`);
+  // The clicks go first: a text that Bedrock refuses does not take them along.
+  const facing = bedrockSignFacing(block.permutation.getAllStates());
+  placedSignClicks(dimension, position, clicks && facing && {...clicks, ...facing});
+  writeSign(block, component, loadSign(saved, blankSign(), placedSignRules(), resolve));
 }

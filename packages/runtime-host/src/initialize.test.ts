@@ -3,6 +3,7 @@ import { bossbarNbt, scoreboardView } from "@je2be/core/host";
 
 const fake = vi.hoisted(() => ({
   properties: new Map<string, unknown>(),
+  failKey: undefined as string | undefined,
   setScore: vi.fn(),
   addObjective: vi.fn(),
   getObjective: vi.fn(),
@@ -18,7 +19,11 @@ vi.mock("@minecraft/server", () => ({
   system: {waitTicks: fake.waitTicks},
   DisplaySlotId: {Sidebar: "Sidebar", List: "List", BelowName: "BelowName"}, world: {
   getDynamicProperty: (key: string) => fake.properties.get(key),
-  setDynamicProperty: (key: string, value: unknown) => fake.properties.set(key, value),
+  getDynamicPropertyIds: () => [...fake.properties.keys()],
+  setDynamicProperty: (key: string, value: unknown) => {
+    if (key === fake.failKey) throw Error("refused");
+    if (value === undefined) fake.properties.delete(key); else fake.properties.set(key, value);
+  },
   scoreboard: { getObjectiveAtDisplaySlot: () => undefined, clearObjectiveAtDisplaySlot: () => undefined, setObjectiveAtDisplaySlot: () => undefined, getObjective: fake.getObjective, addObjective: fake.addObjective },
   tickingAreaManager: {hasTickingArea: (id: string) => fake.loadedAreas.has(id), maxChunkCount: 300, get chunkCount() { return fake.busy; }},
   getDimension: (id: string) => ({id, getEntities: () => id === "overworld" ? fake.entities : []}),
@@ -40,6 +45,7 @@ beforeEach(() => {
   fake.entities = [];
   fake.load = [];
   fake.properties.clear();
+  fake.failKey = undefined;
   fake.loadedAreas.clear();
   fake.busy = 0;
   vi.clearAllMocks();
@@ -50,6 +56,20 @@ beforeEach(() => {
 });
 
 describe("initialize", () => {
+  it("deletes uncommitted chunks after restoring, and starts even when that fails (#393)", async () => {
+    await initialize([["points", [["#player", -3]]]], []);
+    const committed = new Map(fake.properties), orphan = "je2be:state:9:0:0";
+    fake.properties.set(orphan, "{broken");
+    fake.failKey = orphan;
+    const state = await initialize([["points", []]], []);
+    expect(state.scores.get("#player", "points")).toBe(-3);
+    expect(console.warn).toHaveBeenCalledWith("[je2be] uncommitted state chunks were not deleted: Error: refused");
+    expect(fake.properties.has(orphan)).toBe(true);
+
+    fake.failKey = undefined;
+    await initialize([["points", []]], []);
+    expect(fake.properties).toEqual(committed);
+  });
   it("スコアとエンティティを復元し、完了後は再実行しない", async () => {
     await initialize([["points", [["#player", -3]]]], []);
     expect(fake.addObjective).toHaveBeenCalledWith("points", "points");

@@ -13,6 +13,13 @@ export interface RaisedSpawn {
   y: number;
 }
 
+/** オーバーワールド以外に保存された初期スポーン。BE の初期スポーンはディメンションを持たない（#938） */
+export interface ForeignSpawn {
+  source: string;
+  dimension: string;
+  pos?: [number, number, number];
+}
+
 /** 状態によらず、ブロックの中央に立つプレイヤーとぶつからないブロック */
 const PASSABLE = new RegExp(`^(?!potted_)(?:${[
   "(?:.+_)?air|water|lava|bubble_column|fire|soul_fire|nether_portal|end_portal|end_gateway|structure_void|light|moving_piston|cobweb|powder_snow",
@@ -55,14 +62,27 @@ export function raisedSpawnHeight(y: number, at: (y: number) => BlockState | und
   return feet;
 }
 
+const OVERWORLD = "minecraft:overworld";
+type Level = ReturnType<typeof child>;
+
+function modernSpawn(level: Level): { dimension: string; pos?: [number, number, number] } | undefined {
+  const spawn = child(level, "spawn"), saved = child(spawn, "pos"), dimension = child(spawn, "dimension");
+  if (!spawn) return undefined;
+  return {
+    dimension: dimension?.type === "string" ? dimension.value : OVERWORLD,
+    ...(saved?.type === "intArray" && saved.value.length === 3 && { pos: [saved.value[0]!, saved.value[1]!, saved.value[2]!] }),
+  };
+}
+
+export function collectForeignSpawn(level: Level): ForeignSpawn | undefined {
+  const spawn = modernSpawn(level);
+  return spawn && spawn.dimension !== OVERWORLD ? { source: "level.dat Data.spawn.dimension", ...spawn } : undefined;
+}
+
 /** level.dat の初期スポーン。オーバーワールド以外にあれば undefined */
-function savedSpawn(level: ReturnType<typeof child>): Pick<RaisedSpawn, "source" | "pos"> | undefined {
-  const spawn = child(level, "spawn"), saved = child(spawn, "pos");
-  if (spawn) {
-    const dimension = child(spawn, "dimension")?.value ?? "minecraft:overworld";
-    return dimension === "minecraft:overworld" && saved?.type === "intArray" && saved.value.length === 3
-      ? { source: "level.dat Data.spawn.pos", pos: [saved.value[0]!, saved.value[1]!, saved.value[2]!] } : undefined;
-  }
+function savedSpawn(level: Level): Pick<RaisedSpawn, "source" | "pos"> | undefined {
+  const spawn = modernSpawn(level);
+  if (spawn) return spawn.dimension === OVERWORLD && spawn.pos ? { source: "level.dat Data.spawn.pos", pos: spawn.pos } : undefined;
   const [x, y, z] = ["SpawnX", "SpawnY", "SpawnZ"].map(key => child(level, key)?.value);
   return typeof x === "number" && typeof y === "number" && typeof z === "number" ? { source: "level.dat Data.SpawnY", pos: [x, y, z] } : undefined;
 }
@@ -71,7 +91,7 @@ export function collectRaisedSpawn(world: JavaWorld): RaisedSpawn | undefined {
   const spawn = savedSpawn(child(readGzipNbt(join(world.dir, "level.dat")), "Data"));
   if (!spawn) return undefined;
   const [x, y, z] = spawn.pos;
-  const chunk = world.chunk("minecraft:overworld", Math.floor(x / 16), Math.floor(z / 16));
+  const chunk = world.chunk(OVERWORLD, Math.floor(x / 16), Math.floor(z / 16));
   const raised = chunk && raisedSpawnHeight(y, at => blockAt(chunk, x, at, z));
   return raised === undefined ? undefined : { ...spawn, y: raised };
 }

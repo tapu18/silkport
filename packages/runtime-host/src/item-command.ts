@@ -5,6 +5,7 @@ import { bannerStack } from "./banners.ts";
 import { writeItemStack } from "./dropped-item.ts";
 import { fillFrame, frameItem, isFrame } from "./frames.ts";
 import { currentEntity } from "./replaced-entities.ts";
+import { singleContainer, type SlotContainer } from "./large-chests.ts";
 import { heldCustomData } from "./item-lists.ts";
 import { commandSlots, setItemLore, storeItemComponents, storedItemComponents } from "./item-nbt.ts";
 
@@ -212,7 +213,7 @@ export function itemCommands(ids: ReadonlyMap<string, string>, dimension: (id: s
   });
 
   /** Java visits the slots once in order: the first empty slot takes the rest, and equal stacks before it are filled up. */
-  function insert(container: Container, stack: ItemStack): boolean {
+  function insert(container: SlotContainer, stack: ItemStack): boolean {
     let left = stack.amount, used = false;
     for (let index = 0; index < container.size && left > 0; index++) {
       const current = container.getItem(index);
@@ -229,11 +230,11 @@ export function itemCommands(ids: ReadonlyMap<string, string>, dimension: (id: s
     return used;
   }
 
-  function blockContainer(target: {dimension: string; position: Position}): Container | undefined {
+  function blockContainer(target: {dimension: string; position: Position}): SlotContainer | undefined {
     const [x, y, z] = target.position;
     const container = dimension(target.dimension).getBlock({x, y, z})?.getComponent("minecraft:inventory")?.container;
     // Java addresses either half of a double chest independently.
-    return container && container.size > 27 ? unsupported("double chest has no verified Java slot mapping") : container;
+    return container && (singleContainer(container) ?? unsupported("double chest has no verified Java slot mapping"));
   }
 
   /** Measured results and side effects on Java 26.3: docs/findings/05-コマンドの意味の違い/894-loot.md. */

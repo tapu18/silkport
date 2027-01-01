@@ -53,6 +53,8 @@ export function collectInitialGameRules(world: JavaWorld): {
   stopSpawners: boolean;
   /** ランタイムが使う max_block_modifications の保存値（#1016）。既定値なら省く */
   maxBlockModifications?: number;
+  /** ネザーポータルでネザーへ移れない設定で保存されている（#2063）。既定値なら省く */
+  netherPortalsClosed?: true;
   /** 止める `mobevent` のイベント（#1017）。なければ省く */
   stoppedMobEvents?: string[];
 } {
@@ -114,6 +116,7 @@ export function collectInitialGameRules(world: JavaWorld): {
   return {
     settings, report: { source: saved.source, applied: settings.size + mobEvents.size, issues, covered }, stopSpawners,
     ...(typeof limit === "number" && limit !== BEDROCK_BLOCK_LIMIT && { maxBlockModifications: limit }),
+    ...(values.get("allow_entering_nether_using_portals") === false && { netherPortalsClosed: true as const }),
     ...(stoppedMobEvents.length && { stoppedMobEvents }),
   };
 }

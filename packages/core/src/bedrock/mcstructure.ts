@@ -10,6 +10,8 @@ export interface StructureBlock {
   states?: Record<string, BlockStateValue>;
   /** ブロックエンティティのNBT（コマンドブロックなど） */
   blockEntity?: NbtCompound;
+  /** 水没しているか。第二層に水源を入れる */
+  waterlogged?: boolean;
 }
 
 export interface StructureSpec {
@@ -70,6 +72,7 @@ export function buildMcstructure(spec: StructureSpec): Uint8Array {
     // z が最も速く変わる順
     const idx = (x * sy + y) * sz + z;
     layer0[idx] = intern(b.name, b.states ?? {});
+    if (b.waterlogged) layer1[idx] = intern("minecraft:water", { liquid_depth: 0 });
     if (b.blockEntity) {
       const be = new Map(b.blockEntity.value);
       be.set("x", nbt.int(x));

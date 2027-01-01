@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { child, nbt, type NbtTag } from "@je2be/core";
-import { collectRaisedSpawn, type RaisedSpawn } from "./initial-spawn.ts";
+import { collectForeignSpawn, collectRaisedSpawn, type ForeignSpawn, type RaisedSpawn } from "./initial-spawn.ts";
 import { DEFAULT_WORLD_BORDER_SIZE, JavaWorld, readGzipNbt, type SavedWorldBorder } from "./java-world.ts";
 
 const CLOCKS_FILE = "data/minecraft/world_clocks.dat";
@@ -16,12 +16,13 @@ function customBorder({ size, centerX, centerZ, lerpTarget, lerpTime }: SavedWor
   return size < DEFAULT_WORLD_BORDER_SIZE || centerX !== 0 || centerZ !== 0 || (lerpTime > 0 && lerpTarget !== size);
 }
 
-/** Chunker が落とす初期時刻・天候を補完し、床の中の初期スポーンを Java で立つ高さに上げ、BE が保持できない難易度ロックとワールドボーダーを報告する。 */
+/** Chunker が落とす初期時刻・天候を補完し、床の中の初期スポーンを Java で立つ高さに上げ、BE が保持できない難易度ロック・ワールドボーダー・初期スポーンのディメンションを報告する。 */
 export function collectInitialWorldSettings(worldDir: string): {
   settings: ReadonlyMap<string, NbtTag>;
   difficultyLock: DifficultyLockWarning | undefined;
   worldBorders: SavedWorldBorder[];
   raisedSpawn: RaisedSpawn | undefined;
+  foreignSpawn: ForeignSpawn | undefined;
 } {
   const level = child(readGzipNbt(join(worldDir, "level.dat")), "Data");
   const savedData = (file: string) => child(readGzipNbt(join(worldDir, file)), "data");
@@ -61,5 +62,5 @@ export function collectInitialWorldSettings(worldDir: string): {
   const world = new JavaWorld(worldDir);
   const raisedSpawn = collectRaisedSpawn(world);
   if (raisedSpawn) settings.set("SpawnY", nbt.int(raisedSpawn.y));
-  return { settings, difficultyLock, worldBorders: world.worldBorders().filter(customBorder), raisedSpawn };
+  return { settings, difficultyLock, worldBorders: world.worldBorders().filter(customBorder), raisedSpawn, foreignSpawn: collectForeignSpawn(level) };
 }

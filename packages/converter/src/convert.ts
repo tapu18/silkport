@@ -23,7 +23,7 @@ import type { DisplayCommandWarning } from "./display-pack.ts";
 import { configureOutputWorld, initScriptModule, writeInitPack } from "./init-pack-writer.ts";
 import { collectInitialGameRules, type InitialGameRulesReport } from "./initial-game-rules.ts";
 import { collectInitialBossbars, type SavedBossbarReport } from "./initial-bossbars.ts";
-import type { RaisedSpawn } from "./initial-spawn.ts";
+import type { ForeignSpawn, RaisedSpawn } from "./initial-spawn.ts";
 import { collectInitialWorldSettings, type DifficultyLockWarning } from "./initial-world-settings.ts";
 import { assertMappingNotices, writeMappingNotices } from "./license-notices.ts";
 import { JavaWorld, type CustomDimension, type GeneratedStructures, type SavedWorldBorder, type WorldResourcePack } from "./java-world.ts";
@@ -96,6 +96,8 @@ export interface ConvertReport {
   difficultyLock?: DifficultyLockWarning;
   /** 固体ブロックの中にあり、Java で立つ高さに上げた初期スポーン（#1766） */
   raisedSpawn?: RaisedSpawn;
+  /** オーバーワールド以外にある初期スポーン。BE には座標だけが移る（#938） */
+  foreignSpawn?: ForeignSpawn;
   /** 既定から変えられたワールドボーダー。BE には移さない（#867） */
   worldBorders?: SavedWorldBorder[];
   entities: PlacedEntityReport;
@@ -264,7 +266,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     const added = bedrock.filter(id => !datapacks.packs.some(pack => Object.hasOwn(pack.functions, id)));
     if (added.length) datapackData.packs = [{functions: Object.fromEntries(added.map(id => [id, []])), tags: {}}, ...datapackData.packs];
   }
-  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications, stoppedMobEvents } = collectInitialGameRules(source);
+  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications, netherPortalsClosed, stoppedMobEvents } = collectInitialGameRules(source);
   const initial = collectInitialWorldSettings(source.dir);
   const { storageEntries, storageErrors } = collectInitialStorage(source);
   const { bossbars, report: bossbarReport } = collectInitialBossbars(source);
@@ -311,7 +313,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (hasEntitiesToRemove) new JavaWorld(input).removeEntitiesFromChunkerCopy(legacy);
       if (stopSpawners) new JavaWorld(input).stopSpawnersInChunkerCopy();
       if (opts.rewrite) {
-        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
+        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.templates && {templateSigns: datapacks.templates.signClicks.bind(datapacks.templates)}), ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
         commands = prepared.report;
         datapacks.report.diagnostics.push(...prepared.executorLines);
         runtimeChains = prepared.runtimeChains;
@@ -352,10 +354,12 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       try { loadDatapacks(state, datapackData); } catch { /* Reported as a function tag cycle; the functions are already loaded. */ }
       datapacks.report.diagnostics.push(...executorDiagnostics(state, datapacks.functionSites, () => undefined));
     }
-    const entities = [...placed.entities, ...keepFrames(placed, [datapackData, signClicks], commands?.commandBlocks.map(block => block.java))];
+    /** Everything that signs run: those of the world and those that LOAD blocks place (#1171). */
+    const signCommands = [signClicks, templateContents.flatMap(([, {signs = []}]) => signs.flatMap(({clicks}) => clicks ?? []))];
+    const entities = [...placed.entities, ...keepFrames(placed, [datapackData, signCommands], commands?.commandBlocks.map(block => block.java))];
     let displayCommands: DisplayCommandWarning[] = [];
     let resourceIssues: string[] = [];
-    const packTexts = resources.models?.texts.used(JSON.stringify([datapackData, runtimeChains, signClicks, commands?.commandBlocks.map(block => block.java), storageEntries.map(({chunks}) => chunks.join(""))]));
+    const packTexts = resources.models?.texts.used(JSON.stringify([datapackData, runtimeChains, signCommands, commands?.commandBlocks.map(block => block.java), storageEntries.map(({chunks}) => chunks.join(""))]));
     // Display model warnings are cautions. All action warnings are available before emitting a BE world.
     if (outDir !== undefined) {
       const chunkerArgs = ["-jar", opts.chunkerJar, "-i", input, "-f", format, "-o", outDir];
@@ -369,8 +373,8 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (savedLoot) writeSavedLoot(join(outDir, "db"), savedLoot);
       if (stoppedMobEvents) stopMobEvents(join(outDir, "db"), stoppedMobEvents);
       writePendingTicks(join(outDir, "db"), holdUnderEntities(pendingTicks, placed.entities));
-      const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signClicks.length > 0;
-      const runtimeData = [datapackData, runtimeChains, signClicks];
+      const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signCommands.some(signs => signs.length > 0);
+      const runtimeData = [datapackData, runtimeChains, signCommands];
       const blockTags = Object.fromEntries([...namedBlockTags(runtimeData)].sort().flatMap((id): [string, string[]][] => {
         const members = datapacks.blockTags.members(id);
         return members ? [[id, [...members]]] : [];
@@ -419,6 +423,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(datapacks.blockedRecipes && {blockedRecipes: datapacks.blockedRecipes}),
         rewrites,
         ...(maxBlockModifications !== undefined && {maxBlockModifications}),
+        ...(netherPortalsClosed && {netherPortalsClosed}),
         versionRules: versionRulesFor(version),
         ...(savedLoot && {loot: savedLoot}),
       });
@@ -437,6 +442,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       ...(gameRules && { gameRules }),
       ...(initial.difficultyLock && { difficultyLock: initial.difficultyLock }),
       ...(initial.raisedSpawn && { raisedSpawn: initial.raisedSpawn }),
+      ...(initial.foreignSpawn && { foreignSpawn: initial.foreignSpawn }),
       ...(initial.worldBorders.length ? { worldBorders: initial.worldBorders } : {}),
       storage: { entries: storageEntries.length, errors: storageErrors },
       ...(bossbarReport && { bossbars: bossbarReport }),
