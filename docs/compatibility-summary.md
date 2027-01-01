@@ -9,9 +9,9 @@ Java 26.4.1 / BDS 1.26.71.1 / Geyser `4d3f66faca828944622b037076e63267bfc89dca`�
 | click | 8 | runtime 1 / uninvestigated 7 | — 行・— 定義 | — | — | — |
 | command | 1489 | native 59 / rewrite 174 / runtime 392 / approximation 173 / impossible 22 / uninvestigated 669 | — 行・— 定義 | — | — | — |
 | component | 123 | runtime 12 / approximation 14 / uninvestigated 97 | — 行・— 定義 | — | — | — |
-| effect | 41 | rewrite 36 / impossible 4 / uninvestigated 1 | — 行・— 定義 | — | — | — |
+| effect | 41 | rewrite 36 / approximation 2 / impossible 2 / uninvestigated 1 | — 行・— 定義 | — | — | — |
 | entity | 163 | rewrite 126 / runtime 22 / asset 8 / uninvestigated 7 | — 行・— 定義 | — | — | — |
-| game_rule | 59 | native 1 / rewrite 30 / runtime 1 / impossible 27 | — 行・— 定義 | — | — | — |
+| game_rule | 59 | native 1 / rewrite 30 / runtime 2 / approximation 17 / impossible 9 | — 行・— 定義 | — | — | — |
 | hover | 3 | approximation 3 | — 行・— 定義 | — | — | — |
 | loot_condition | 20 | runtime 9 / uninvestigated 11 | — 行・— 定義 | — | — | — |
 | loot_entry | 9 | runtime 6 / uninvestigated 3 | — 行・— 定義 | — | — | — |
@@ -23,9 +23,9 @@ Java 26.4.1 / BDS 1.26.71.1 / Geyser `4d3f66faca828944622b037076e63267bfc89dca`�
 | --- | ---: |
 | native | 60 |
 | rewrite | 366 |
-| runtime | 505 |
+| runtime | 506 |
 | asset | 8 |
-| approximation | 2320 |
-| impossible | 53 |
+| approximation | 2339 |
+| impossible | 33 |
 | uninvestigated | 920 |
 | 合計 | 4232 |
