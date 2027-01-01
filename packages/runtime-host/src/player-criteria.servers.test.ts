@@ -108,6 +108,10 @@ it("writes a player's health, food, level and armor where Java does", async () =
       await loadScenarioDatapack(server, {functions}, []);
       await run("function probe:init");
       await run("gamerule natural_health_regeneration false");
+      // A mob that spawns by itself attacks the player (#2177). The rule is saved, so the converted world keeps it.
+      await run("gamerule spawn_mobs false");
+      await run("kill @e[type=!player]");
+      expect(await run("gamerule spawn_mobs")).toMatch(/: false$/);
       await run('setblock 14 -60 14 repeating_command_block{auto:1b,Command:"function probe:block"}');
       // The tick tag starts after the world is saved, in Java and in the copy to convert.
       await loadScenarioDatapack(server, datapack, []);
@@ -163,6 +167,12 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   const dim = world.getDimension("overworld");
   while (!main.session || !dim.isChunkLoaded({x: 14, y: -60, z: 14})) await system.waitTicks(1);
   const {session} = main, {scores, storage} = session.state, traces = {};
+  // What hurt the player in each trial, to explain a trace that differs.
+  const hurts = [];
+  let trial = "join";
+  world.afterEvents.entityHurt.subscribe(({hurtEntity, damage, damageSource: {cause, damagingEntity}}) => {
+   if (hurtEntity.typeId === "minecraft:player") hurts.push({trial, damage, cause, by: damagingEntity?.isValid ? damagingEntity.typeId : undefined});
+  });
   const call = id => {
    const source = "function " + id;
    const result = session.execute({source, context: [], command: {name: "function", nodes: [{kind: "argument", name: "name", start: 9, end: source.length, value: {kind: "resource", id, tag: false}}]}});
@@ -175,6 +185,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   note("join");
   await system.waitTicks(40);
   for (const [name, {act, first}] of ${JSON.stringify(Object.entries(trials))}) {
+   trial = name;
    call("probe:arm_" + name);
    if (act === "respawn") { dim.runCommand("kill @e[type=xp_orb]"); p.respawn(); for (let i = 0; i < 5; i++) { dim.runCommand("kill @e[type=xp_orb]"); await system.waitTicks(1); } }
    await system.waitTicks(first ? 84 : 14);
@@ -191,7 +202,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   p = join();
   await system.waitTicks(30);
   note("rejoin");
-  console.warn("STATE_RESULT " + JSON.stringify({result: {traces, scores: values}, projected, criteria: ${JSON.stringify(names)}.map(name => saved.eventCriteria.get(name))}));
+  console.warn("STATE_RESULT " + JSON.stringify({result: {traces, scores: values}, hurts, mobSpawning: world.gameRules.doMobSpawning, projected, criteria: ${JSON.stringify(names)}.map(name => saved.eventCriteria.get(name))}));
  } catch (e) { console.warn("STATE_ERROR " + e + e.stack); }
 });
 `);
@@ -201,9 +212,10 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
       bds.console("scriptevent probe:state run");
       const line = await bds.waitForLog(l => /STATE_(RESULT|ERROR)/.test(l), 90_000, "player criteria");
       expect(line).not.toContain("STATE_ERROR");
-      const actual = JSON.parse(line.split("STATE_RESULT ")[1]!) as {result: Result; projected: Record<string, number>; criteria: string[]};
+      const actual = JSON.parse(line.split("STATE_RESULT ")[1]!) as {result: Result; mobSpawning: boolean; projected: Record<string, number>; criteria: string[]};
       console.log("BDS " + JSON.stringify(actual));
       expect(bds.log.filter(l => l.includes("[je2be]") && /stopped|failed/.test(l))).toEqual([]);
+      expect(actual.mobSpawning).toBe(false);
       expect(actual.result).toEqual(java);
       expect(actual.projected).toEqual({health: 20, food: 20, level: 0, armor: 0, late: 20});
       expect(actual.criteria).toEqual(Object.values(criteria));
