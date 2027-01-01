@@ -26,11 +26,25 @@ type Shown = "item" | "block_state";
 const shownKeys: Record<Kind, Shown> = {item_display: "item", block_display: "block_state"};
 
 /**
+ * Whether the selector of a `data` command names one type that is no display with a model (#2139). Type tags, negations
+ * and a type that a macro decides can still select a display.
+ */
+function selectsOtherType(target: Command["nodes"][number] | undefined, macro: CommandIR["macro"]): boolean {
+  if (target?.value?.kind !== "selector") return false;
+  const slot = macro?.arguments.find(slot => slot.start === target.start);
+  const written = (id: string) => !slot || slot.parts.some(part => typeof part === "string"
+    && [...part.matchAll(/[[,\s]type\s*=\s*([\w:./-]+)\s*[,\]]/g)].some(([, type]) => type === id || `minecraft:${type}` === id));
+  return target.value.selector.arguments.some(({key, negated, value}) => key === "type" && !negated && value.kind === "resource" && !value.tag
+    && !modelDisplayKinds.some(kind => value.id === `minecraft:${kind}`) && written(value.id));
+}
+
+/**
  * The part of a display that a `data` command writes: the whole item or block, or only the string that names it, as in
  * `item.id`. `root` is a merge into the entity itself.
  */
-function displayTarget({name, nodes}: Command): { kinds: Kind[]; part: "whole" | "name" | "root" } | undefined {
+function displayTarget({name, nodes}: Command, macro: CommandIR["macro"]): { kinds: Kind[]; part: "whole" | "name" | "root" } | undefined {
   if (name !== "data" || nodes[1]?.name !== "entity" || nodes[0]?.name !== "modify" && nodes[0]?.name !== "merge") return;
+  if (selectsOtherType(nodes[2], macro)) return;
   const path = nodes[3]?.value?.kind === "nbtPath" ? nodes[3].value.path : [];
   const [first, ...rest] = path;
   if (!first || first.kind === "filter" && !rest.length) return {kinds: [...modelDisplayKinds], part: "root"};
@@ -114,7 +128,7 @@ export function collectDisplayModels(entities: readonly Pick<PlacedEntity, "type
     const entry = displaySummonInput(ir);
     const warn = (reason: string) => warnings.push({area, where, command: ir.source, reason});
     if (ir.command?.name === "data") {
-      const target = displayTarget(ir.command);
+      const target = displayTarget(ir.command, macro);
       if (!target) return;
       const from = copySource(ir.command, macro);
       if (from) copies.push({...target, from, warn});

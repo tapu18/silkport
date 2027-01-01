@@ -114,22 +114,52 @@ export class ClickClient {
     this.send("player_action", varInt(0), blockPosition(pos), Buffer.from([1]), varInt(++this.sequence));
   }
 
-  /** Use the main-hand item in the air. */
-  useItem() {
+  /** Use the main-hand item in the air, looking along +z by default. */
+  useItem(pitch = 0) {
     if (this.error) throw this.error;
-    this.send("use_item", varInt(0), varInt(++this.sequence), Buffer.alloc(8));
+    const rotation = Buffer.alloc(8);
+    rotation.writeFloatBE(pitch, 4);
+    this.send("use_item", varInt(0), varInt(++this.sequence), rotation);
   }
 
   /** Entity IDs of the connection by the UUIDs of the entities the server has shown. */
   private readonly entities = new Map<string, number>();
   /** Attack the entity whose `UUID` is given as in NBT. */
   attack(uuid: readonly number[]) {
+    this.send("attack", varInt(this.entityId(uuid)));
+  }
+
+  /** Right-click an entity with the main hand. */
+  interact(uuid: readonly number[]) {
+    // The point is relative to the entity, in the compressed form of velocities: zero is one byte.
+    this.send("interact", varInt(this.entityId(uuid)), varInt(0), Buffer.from([0]), Buffer.from([0]));
+  }
+
+  private entityId(uuid: readonly number[]): number {
     if (this.error) throw this.error;
     const key = Buffer.alloc(16);
     uuid.forEach((part, i) => key.writeInt32BE(part, i * 4));
     const id = this.entities.get(key.toString("hex"));
-    if (id === undefined) throw new Error("The server has not shown the entity to attack");
-    this.send("attack", varInt(id));
+    if (id === undefined) throw new Error("The server has not shown the entity to use");
+    return id;
+  }
+
+  /** Let go of the item in use, such as a drawn bow. */
+  releaseItem() {
+    if (this.error) throw this.error;
+    this.send("player_action", varInt(6), blockPosition([0, 0, 0]), Buffer.from([0]), varInt(0));
+  }
+
+  /** Wait until the server has handled everything sent so far, including the answers to its teleports. */
+  async sync() {
+    // The server acknowledges a dig out of reach without another effect.
+    this.startDigging([0, 200, 0]);
+    const wanted = this.sequence;
+    for (const end = Date.now() + 5000; this.handled < wanted;) {
+      if (this.error) throw this.error;
+      if (Date.now() > end) throw new Error("The Java server does not acknowledge");
+      await new Promise(resolve => setTimeout(resolve, 1));
+    }
   }
 
   /** Leave the death screen. */
@@ -140,6 +170,8 @@ export class ClickClient {
   }
 
   private sequence = 0;
+  /** The last sequence the server has acknowledged. */
+  private handled = 0;
 
   private id(direction: Direction, name: string) {
     return this.ids[this.phase][direction]?.[`minecraft:${name}`]?.protocol_id;
@@ -176,7 +208,10 @@ export class ClickClient {
 
   private handle(id: number, data: Buffer) {
     const is = (name: string) => id === this.id("clientbound", name);
-    if (this.phase === "play" && is("block_changed_ack")) this.acknowledged++;
+    if (this.phase === "play" && is("block_changed_ack")) {
+      this.acknowledged++;
+      this.handled = readVarInt(data)!.value;
+    }
     if (is("disconnect") || is("login_disconnect")) throw new Error(`Java disconnected: ${data}`);
     if (this.phase === "login") {
       if (is("login_compression")) this.compression = readVarInt(data)!.value;
