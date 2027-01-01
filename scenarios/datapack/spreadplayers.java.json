@@ -1,5 +1,5 @@
 {
-  "java": "26.3",
+  "java": "26.4.1",
   "state": {
     "scores": {
       "r": {
@@ -21,9 +21,9 @@
         "#low": 3,
         "#room": 3,
         "#powder_snow": 0,
+        "#returned": 3,
         "#under_roof": 3,
         "#plain": 3,
-        "#returned": 3,
         "#crowded": 0,
         "#macro": 3,
         "#leaves": 3,
@@ -49,9 +49,9 @@
         "#low": 1,
         "#room": 1,
         "#powder_snow": 0,
+        "#returned": 1,
         "#under_roof": 1,
         "#plain": 1,
-        "#returned": 1,
         "#crowded": 0,
         "#macro": 1,
         "#leaves": 1,
