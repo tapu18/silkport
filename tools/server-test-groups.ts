@@ -54,6 +54,8 @@ export const MEASUREMENT_TESTS = [
   "poc/repeat-performance/performance.servers.test.ts",
   "poc/score-statistics/bedrock.servers.test.ts",
   "poc/score-statistics/java.servers.test.ts",
+  "poc/server-admin-commands/bedrock.servers.test.ts",
+  "poc/server-admin-commands/java.servers.test.ts",
   "poc/spreadplayers/blocks.servers.test.ts",
   "poc/spreadplayers/java.servers.test.ts",
   "poc/structure-block/java.servers.test.ts",
