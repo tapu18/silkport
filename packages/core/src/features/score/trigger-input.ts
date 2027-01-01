@@ -6,6 +6,9 @@ import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 export const bedrockTriggerCommand = "je2be:trigger";
 export type TriggerOperation = "add" | "set";
 
+/** Why `trigger` fails, as Java tells it apart: no such objective, another criterion, and not enabled or already used. */
+export const triggerFailures = {unknown: "unknown objective", invalid: "objective is not a trigger", unprimed: "trigger not enabled"} as const;
+
 /** Java's objective names use unquoted-string characters only. */
 const objectiveName = /^[0-9A-Za-z_.+-]+$/;
 

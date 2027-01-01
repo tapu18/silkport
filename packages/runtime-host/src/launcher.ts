@@ -9,6 +9,7 @@ import type { RuntimeSession } from "./host.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import type { StartupQueue } from "./startup-queue.ts";
 import { BudgetError, throwOnBudget, launchDeadline } from "./tick-budget.ts";
+import { triggerFailureMessage } from "./trigger-feedback.ts";
 
 const positionOf = ({x, y, z}: Vector3): Position => [x, y, z];
 const dimensions = new Set(["minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"]);
@@ -34,7 +35,7 @@ export function runTriggerInput(session: RuntimeSession | undefined, source: Ent
     executor: source.id, position: [x, y, z], rotation: [rotation.y, rotation.x], anchor: "feet", dimension: dimensionId(source.dimension.id),
   });
   if ("status" in result) return failure("runtime has an unknown native outcome");
-  return result.success ? {status: CustomCommandStatus.Success, message: `Triggered [${objective}] (${operation === "set" ? `set value to ${value}` : `added ${value ?? 1} to value`})`} : failure(result.error);
+  return result.success ? {status: CustomCommandStatus.Success, message: `Triggered [${objective}] (${operation === "set" ? `set value to ${value}` : `added ${value ?? 1} to value`})`} : failure(triggerFailureMessage(result.error) ?? result.error);
 }
 
 /** The next tick would commit what a budget stop in the launch callback left, so stop the runtime as in a tick (#873). */

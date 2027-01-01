@@ -2,7 +2,9 @@
 
 [ランタイムの構成](../runtime-architecture.md) の一部。
 
-関数の行・委譲したコマンド・コマンドブロックの失敗は、プレイヤーのチャットに出さない。`je2be:run` は失敗の理由を `CustomCommandStatus.Failure` の `message` で返すが、BDS はこれをコマンドブロックの出力欄に残すだけで、`commandBlockOutput`・`sendCommandFeedback` が有効でも、OP にも送らない（[実測](../findings/04-Script-API/905-failure-feedback.md)）。逆に成功の `message` は `commandBlockOutput` が有効なら OP に届くため、`je2be:run` の成功は `message` を返さない。プレイヤー自身の入力（`/je2be:trigger`、クリックの選択肢）が失敗したときだけ、その人に理由を返す。
+関数の行・委譲したコマンド・コマンドブロックの失敗は、プレイヤーのチャットに出さない。`je2be:run` は失敗の理由を `CustomCommandStatus.Failure` の `message` で返すが、BDS はこれをコマンドブロックの出力欄に残すだけで、`commandBlockOutput`・`sendCommandFeedback` が有効でも、OP にも送らない（[実測](../findings/04-Script-API/905-failure-feedback.md)）。逆に成功の `message` は `commandBlockOutput` が有効なら OP に届くため、`je2be:run` の成功は `message` を返さない。プレイヤー自身の入力（`/je2be:trigger`、クリックの選択肢）が失敗したときだけ、その人に知らせる。
+
+`trigger` の失敗は、Java が応答で区別する3つの理由（有効化していないか使用済み、`trigger` 型でない、目的変数がない）を、`/je2be:trigger` とクリックのフォームで同じ文言にして示す（`packages/runtime-host/src/trigger-feedback.ts`、#884）。フォームのそれ以外の失敗は「選択した操作を実行できませんでした。」だけを出す。Java が応答しない `execute as … run trigger` もこちらに入る（[実測](../findings/04-Script-API/884-trigger-failure-reasons.md)）。
 
 診断の出力先はコンテンツログ（`console.warn`）で、書式は `packages/runtime-host/src/diagnostics.ts` が決める。1件を1行に書く。
 

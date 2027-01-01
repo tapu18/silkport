@@ -1,0 +1,10 @@
+{
+  "responses": {
+    "locked": "commands.trigger.failed.unprimed",
+    "first": "commands.trigger.add.success",
+    "used": "commands.trigger.failed.unprimed",
+    "dummy": "commands.trigger.failed.invalid",
+    "missing": "arguments.objective.notFound",
+    "wrapped": "none"
+  }
+}
