@@ -2,7 +2,7 @@
 
 Java 1.20.4・26.3 と BDS 1.26.71.1 で、9 種類を横（東）・上・下へ 24 発ずつ撃って比べた。**矢だけがほぼ同じで、ポーションと経験値の瓶は BE が近く、雪玉と卵は BE が遠い。横と下へ撃った花火は、BE では前へ進まない。**
 
-根拠は [`poc/dispensed-projectiles`](../../../poc/dispensed-projectiles) の実機テストと、その記録 `results.json`（位置は tick ごと。版ごとの平均・標準偏差・最小・最大）。記録との一致を 3 回確かめた。
+根拠は [`poc/dispensed-projectiles`](../../../poc/dispensed-projectiles) の実機テストと、その記録 `results.json`（位置は tick ごと。版ごとの平均・標準偏差・最小・最大）。記録の後に 3 回流し、どれも記録と一致した。
 
 ## 横へ撃ったとき
 
