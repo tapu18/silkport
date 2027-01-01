@@ -1,10 +1,10 @@
-import { unprefixAttributeList, upgradeAttributeList, bedrockMotif, paintingSize, mannequinJavaType, bedrockBodyType, boatOf, UNSUMMONABLE, child, displayPassengerTag, entityUuid, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, keptCustomData, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, hasOldComponents, isLegacyStack, upgradeComponentStack, upgradeSavedStack, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
+import { unprefixAttributeList, upgradeAttributeList, bedrockMotif, paintingSize, mannequinJavaType, bedrockBodyType, boatOf, UNSUMMONABLE, child, displayPassengerTag, entityUuid, lossWarnings, savedOnGround, nbt, serializeStorage, textFormatFor, prepareEntityInitialState, keptCustomData, javaEquipment, prepareDisplay, displayModel, displayFields, legacyDisplayBlockState, renamed1_21_9BlockState, NAMED_EFFECTS_DATA_VERSION, upgrade1_20_2Data, upgrade1_20_3Data, hasOldComponents, isLegacyStack, upgradeComponentStack, upgradeSavedStack, legacyDisplayModelData, scriptItemMappings, interactionNbtFields, type PaintingFacing, type PlacedEntity, type ItemMapping, type ItemModels, type MappingLookup, type NbtCompound, type NbtTag } from "@je2be/core";
 import type { JavaWorld } from "./java-world.ts";
 import { editActors } from "./bedrock-db.ts";
 import { hasDefaultHealth } from "./java-default-health.ts";
 import { nonDefaultLooks } from "./java-entity-looks.ts";
 import { BEDROCK_DIMENSIONS, chunkerHangingEntity } from "./java-world.ts";
-import { savedItem } from "./placed-dropped-items.ts";
+import { bedrockSpec, readSavedStack, savedItem } from "./placed-dropped-items.ts";
 import { savedFrame, selectsAllFrames, type SavedFrameEntity } from "./placed-frames.ts";
 import { emptyPlacedItemReport, placedItemInFrame, type PlacedItemReport, type PlacedItemRestore } from "./placed-items.ts";
 
@@ -47,6 +47,10 @@ const SPECIAL = new Set(["minecraft:leash_knot",
 const OMITTED_FIELDS = [
   "DisabledSlots", "Offers", "Owner", "Leash", "leash", "Passengers", "Inventory", "Items",
 ];
+
+/** Entities whose items the runtime puts back, and the field with them. A mob's stacks have no slot numbers. */
+const contentsField = (type: string): "Items" | "Inventory" | undefined =>
+  /^minecraft:(?:(?:chest|hopper)_minecart|(?:[a-z_]+_)?chest_(?:boat|raft))$/.test(type) ? "Items" : ["minecraft:villager", "minecraft:piglin"].includes(type) ? "Inventory" : undefined;
 
 const string = (tag: NbtTag | undefined) => tag?.type === "string" ? tag.value : undefined;
 const number = (tag: NbtTag | undefined) => tag && typeof tag.value === "number" && Number.isFinite(tag.value) ? tag.value : undefined;
@@ -296,11 +300,11 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
       else omit("Tags", "空または長すぎるタグを省略");
     }
     for (const field of OMITTED_FIELDS) {
-      if (hasNonDefault(child(entity, field))) omit(field, "保存値の復元は未対応");
+      if (field !== contentsField(type) && hasNonDefault(child(entity, field))) omit(field, "保存値の復元は未対応");
     }
     for (const [field, reason] of [...omittedTypeFields(type, entity), ...omittedMotion(entity)]) omit(field, reason);
     const equipment = type === mannequinJavaType ? {items: prepared.state.equipment ?? [], issues: []}
-      : javaEquipment(child(entity, "equipment"), child(entity, "ArmorItems"), child(entity, "HandItems"));
+      : javaEquipment(child(entity, "equipment"), child(entity, "ArmorItems"), child(entity, "HandItems"), stack => readSavedStack(stack, textFormatFor(dataVersion), blocks));
     for (const issue of equipment.issues) omit(issue.field, issue.reason);
     for (const item of equipment.items) {
       // Without a mapping table, keep the previous best-effort vanilla placement.
@@ -309,7 +313,19 @@ export function entityCollector(dataVersion: number | undefined, items: readonly
         omit(`equipment.${item.slot}`, `${item.type} を Script API で一意に扱える BE のアイテム ID がない`);
         continue;
       }
-      next.equipment.push({ ...item, type });
+      next.equipment.push({ ...item, type, ...(item.stack && { stack: { ...item.stack, id: type } }) });
+    }
+    const contents = contentsField(type);
+    if (contents) for (const [index, saved] of list(child(entity, contents)).entries()) {
+      const slot = contents === "Items" ? number(child(saved, "Slot")) ?? index : index, field = `${contents}[${slot}]`;
+      const read = readSavedStack(saved, textFormatFor(dataVersion), blocks);
+      if (!read) continue;
+      if (typeof read === "string") { omit(field, `中身のアイテムを再現できない: ${read}`); continue; }
+      const stack = bedrockSpec(read.spec, id => items.length ? mappings.get(id) : id);
+      if (!stack) { omit(field, `中身の ${read.spec.id} を Script API で一意に扱える BE のアイテム ID がない`); continue; }
+      for (const name of [...read.rejected, ...read.kept]) omit(field, `中身のアイテムのデータを再現できない: ${name}`);
+      for (const loss of lossWarnings(read.losses)) omit(field, `中身の${loss}`);
+      (next.contents ??= []).push({ slot, stack });
     }
     entities.push(next);
   }

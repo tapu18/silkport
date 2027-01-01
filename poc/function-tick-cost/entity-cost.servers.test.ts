@@ -86,7 +86,9 @@ it("splits per-entity function tick costs in BDS", async () => {
   }}]});
   const output = process.env.JE2BE_ENTITY_COST_OUTPUT;
   const recording = !!output;
-  const results = {date: new Date().toISOString(), environment: {bedrock: servers.bedrock.version, javaGrammar: grammar.version, scriptApi: SCRIPT_API_VERSION, node: process.version, os: `${platform()} ${release()}`, cpu: cpus()[0]?.model, logicalCpus: cpus().length, memoryBytes: totalmem(), revision: execFileSync("git", ["rev-parse", "HEAD"], {encoding: "utf8"}).trim(), persistence573: "before"}, method: {timerResolutionMs: 1, variants: {...variants, native: nativeVariant}, linesPerTick: 10, branchBudget: 200000, recording, bundleSha256: createHash("sha256").update(readFileSync(join(pack, "scripts/main.js"))).digest("hex")}, api: [] as unknown[], ticks: [] as unknown[], warnings: [] as string[]};
+  // Only the selections of few entities and the ticks they dominate (#678).
+  const few = process.env.JE2BE_ENTITY_COST_ONLY === "few";
+  const results = {date: new Date().toISOString(), environment: {bedrock: servers.bedrock.version, javaGrammar: grammar.version, scriptApi: SCRIPT_API_VERSION, node: process.version, os: `${platform()} ${release()}`, cpu: cpus()[0]?.model, logicalCpus: cpus().length, memoryBytes: totalmem(), revision: execFileSync("git", ["rev-parse", "HEAD"], {encoding: "utf8"}).trim(), persistence573: "before"}, method: {timerResolutionMs: 1, variants: {...variants, native: nativeVariant}, linesPerTick: 10, branchBudget: 200000, recording, bundleSha256: createHash("sha256").update(readFileSync(join(pack, "scripts/main.js"))).digest("hex")}, select: [] as unknown[], api: [] as unknown[], ticks: [] as unknown[], warnings: [] as string[]};
   const save = () => { if (output) writeFileSync(output, JSON.stringify(results, null, 2) + "\n"); };
   let bds: BedrockServer | undefined;
   try {
@@ -104,7 +106,17 @@ it("splits per-entity function tick costs in BDS", async () => {
     };
     const sizes = recording ? [50, 200, 800] : [50];
     const matches = (entities: number) => recording ? [entities, entities / 10, 1] : [entities, entities / 10];
-    for (const entities of sizes) for (const matched of matches(entities)) {
+    // 80 of 800 is where Bedrock's own order differed from the full enumeration in #663.
+    for (const [entities, matched] of recording ? sizes.flatMap(n => [[n, n / 10], [n, 1]]) : [[800, 80]]) {
+      const id = `select-${entities}-${matched}`, startLoad = loadavg();
+      const select = await send("je2be:entity-select", {id, entities, matched, budget: recording ? 200 : 5}, "ENTITY_SELECT", 120000);
+      expect(Object.entries(select.order as Record<string, {product: boolean}>).filter(([, {product}]) => !product)).toEqual([]);
+      expect(Object.keys(select.order)).toHaveLength(6);
+      results.select.push({...select, startLoad});
+      console.log(JSON.stringify({id, order: select.order}));
+      save();
+    }
+    if (!few) for (const entities of sizes) for (const matched of matches(entities)) {
       const id = `api-${entities}-${matched}`, startLoad = loadavg();
       const api = await send("je2be:entity-api", {id, entities, matched, visits: recording ? 20000 : 1000}, "ENTITY_API", 600000);
       expect(api.sink).toBe(true);
@@ -112,7 +124,7 @@ it("splits per-entity function tick costs in BDS", async () => {
       console.log(JSON.stringify({id, semantics: api.semantics}));
       save();
     }
-    for (const entities of sizes) for (const matched of matches(entities)) for (const variant of [...Object.keys(variants), "native"]) {
+    for (const entities of sizes) for (const matched of few ? [1] : matches(entities)) for (const variant of few ? ["enum", "score"] : [...Object.keys(variants), "native"]) {
       const id = `tick-${entities}-${matched}-${variant}`, startLoad = loadavg();
       const sampling = recording ? {warmup: 1, samples: entities >= 800 ? 3 : 5} : {warmup: 1, samples: 2};
       const run = await send("je2be:entity-tick", {id, entities, matched, variant, ...sampling}, "ENTITY_TICK", 600000);

@@ -22,7 +22,7 @@ const ENTITY_KEYS: Record<string, string> = {
 };
 const DROP_CHANCES = "装備を落とす確率は BE にない", DISABLED_SLOTS = "防具立てのスロットの固定（DisabledSlots）は BE にない";
 const COMPONENTS = "成分（components）のうち調べられるのは custom_data・custom_model_data・damage・enchantment_glint_override・item_name・bundle_contents・profile だけ";
-const PROBED_SLOT = "スロットのアイテムは、ID（と整数の count）で絞り込んで id か count を読む形でだけ調べられる";
+const KNOWN_ITEM = "スロットに、変換やコマンドが持たせたのでないアイテムが入っていると失敗する。そのアイテムは、ID（と整数の count）で絞り込んで id か count を読む形でだけ調べられる";
 
 const RULES: DetailRule[] = [
   // エンティティ NBT の読み取り
@@ -33,6 +33,7 @@ const RULES: DetailRule[] = [
   [/^(?:(\w+): )?Bedrock has no Java armor stand DisabledSlots bitmask$/, DISABLED_SLOTS],
   [/^cannot read ((?:Item|SelectedItem|Inventory|equipment)\S*); only /, `$1 は条件で調べられない。${COMPONENTS}`],
   [/^cannot read (\S+) of entities other than players$/, "$1 を条件で調べられるのは、プレイヤーだけ"],
+  [/^cannot read equipment of entities other than players and type= /, "equipment を条件で調べられるのは、プレイヤーと、type= で種類を絞った防具立て・ゾンビ・スケルトン・ピグリン・村人・銅ゴーレムだけ"],
   [/^cannot read active_effects that name an effect twice$/, "active_effects の条件に、同じ効果を 2 回書いている"],
   [/^cannot read an empty active_effects$/, "active_effects が空であることは調べられない"],
   [/^cannot read active_effects by anything but the id$/, "active_effects の条件で調べられるのは、効果の id だけ"],
@@ -44,7 +45,7 @@ const RULES: DetailRule[] = [
   [/^item predicate refers to an unavailable component$/, "アイテムの絞り込みに、読み取れない成分がある"],
   [/^(\S+) of (\S+) cannot be compared in a root filter$/, "$2 の $1 は条件で調べられない"],
   [/^(\S+) of a player cannot be read; /, "プレイヤーの $1 は読み取れない。Java のプレイヤーの持ち物は Inventory にある"],
-  [/^(\S+) of (\S+) is read with hasitem, /, `$2 の $1 をこの形では読み取れない。${PROBED_SLOT}`],
+  [/^(\S+): the runtime reads more than the id and the count only of items /, `$1 の読み取りは、${KNOWN_ITEM}`],
   [/^(\S+) of (\S+) cannot be read: Bedrock gives it no equippable component, /, "$2 の装備（$1）は BE で読み取れない"],
   [/^entity selector (.+) is not supported$/, "対象 $1 を選べない"],
   [/^the source entity selector is not supported$/, "取得元のエンティティを選べない"],
@@ -72,7 +73,7 @@ const RULES: DetailRule[] = [
   [/^a compound source requires a path selecting the supported entity value$/, "値の取得元に、写す値を選ぶパスがない"],
   [/^(\w+): the runtime has no slots to write on (\S+)$/, "$2 の装備（$1）は書き換えられない"],
   [/^(\w+): only one slot can change in a command; /, "$1 の 2 つ以上のスロットを、1 つのコマンドで書き換えている"],
-  [/^(\w+): only the id and count of a stack can be written$/, "$1 に書き込めるのは、アイテムの id と count だけ"],
+  [/^(\w+): only the id, the count, .+ of a stack can be written$/, "$1 に書き込めるのは、アイテムの id・count と、components の custom_data・custom_model_data・damage だけ"],
   // ブロック NBT
   [/^reading the whole block NBT is not supported$/, "ブロックの NBT 全体を読んでいる"],
   [/^block key (\S+) is not exposed$/, "ブロックの $1 は読み取れない"],
@@ -109,7 +110,7 @@ const RULES: DetailRule[] = [
   [/^(\S+): the runtime reads this path only when the target is a player; /, "$1 を読み取れるのは、対象がプレイヤーのときだけで、ほかの対象では失敗する"],
   [/^(\S+): the runtime reads this path only when the target is a player or one of (.+?); /, "$1 を読み取れるのは、対象がプレイヤーか $2 のときだけで、ほかの対象では失敗する"],
   [/^(\S+): the runtime reads this path only when the target is one of (.+?); /, "$1 を読み取れるのは、対象が $2 のときだけで、ほかの対象では失敗する"],
-  [/^(\S+): the runtime reads a field of a slot only through a filter with the item id; /, `$1 の、アイテムが入っているスロットを読むと失敗する。${PROBED_SLOT}`],
+  [/^(\S+): without a filter with the item id, the line fails /, `$1 の読み取りは、${KNOWN_ITEM}`],
   [/^display: typed NBT retained; /, "補間・明るさ・影・表示範囲と、Java の文字の配置は再現しない"],
   [/^display: TextPrimitive approximates /, "文字の不透明度・揃え・折り返し・軸ごとに違う回転や拡大・一方向の向き追従が Java と異なる。表示数の上限を超えると出ない"],
   [/^Invulnerable: Bedrock has no cancelable damage event for (\S+)$/, "$1 が受けるダメージを、BE では打ち消せない"],

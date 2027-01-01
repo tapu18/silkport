@@ -45,6 +45,6 @@ BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・
 
 未対応の種類・項目・タグ参照・動的な数値プロバイダー・欠けた参照・循環参照は変換レポートに記録する。判定不能は真偽値と区別し、unless・inverted・any_of でも成功へ変えない。biome・light・fluid・構造物などは対象外。確率の分布や Java と同じ乱数列は保証せず、実機照合は確率0/1を対象とする。
 
-equipment（#582）は手・防具の6スロットについて、アイテム ID・個数、`custom_data`（完全一致と部分一致）、`custom_model_data`（完全一致）、`damage` の範囲を見る。空のスロットは個数 0 のスタックとして扱う。ホストは `readEntityEquipment` で1スロットを Java 形式で返し、読めなかった項目は省く。中核は、判定に必要な項目がなければ不一致ではなくエラーにする。BE で `minecraft:equippable` を持たない Mob は、条件に書かれた ID を `hasitem` で問い合わせるため、成分の条件は判定できない。Java 1.20.4 以前の定義のアイテム `nbt` は、変換後のスタックが持つ成分（`custom_data`・`custom_model_data`）の条件に置き換える。effects は `readEntityEffect` の増幅度と残り tick（無期限は -1）を見る。BE にない効果（`glowing`・`luck` など）は、常に不一致とせず変換レポートに出す。
+equipment（#582）は手・防具の6スロットについて、アイテム ID・個数、`custom_data`（完全一致と部分一致）、`custom_model_data`（完全一致）、`damage` の範囲を見る。空のスロットは個数 0 のスタックとして扱う。ホストは `readEntityEquipment` で1スロットを Java 形式で返し、読めなかった項目は省く。中核は、判定に必要な項目がなければ不一致ではなくエラーにする。BE で `minecraft:equippable` を持たない Mob は、変換とコマンドが持たせたアイテムならエンティティに残した記録から成分まで読む（#1166、`packages/runtime-host/src/worn-items.ts`）。自然に持っていた・拾ったアイテムは、条件に書かれた ID を `hasitem` で問い合わせるだけで、成分の条件は判定できない。Java 1.20.4 以前の定義のアイテム `nbt` は、変換後のスタックが持つ成分（`custom_data`・`custom_model_data`）の条件に置き換える。effects は `readEntityEffect` の増幅度と残り tick（無期限は -1）を見る。BE にない効果（`glowing`・`luck` など）は、常に不一致とせず変換レポートに出す。
 
 predicate が読むタグ・スコア・アイテムは参照先まで走査し、既存のチェーン間の共有状態の検出にも渡す（`PredicateState.stateReads`）。
