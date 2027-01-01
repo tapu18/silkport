@@ -100,7 +100,7 @@ export function chainStateAccesses(
           if (functions.bedrockFunctions.has(target)) accesses.push({ state: anyState, write: true, site: site(block, { function: target }) });
           for (const next of functions.functions.get(target) ?? []) walk(next, target);
         }
-      }, functions.advancements, functions.predicates, functions.lootTables);
+      }, functions.advancements, functions.predicates, functions.lootTables, parse);
     walk(ir, undefined);
   }
   return accesses;
@@ -112,13 +112,16 @@ export const anyTag = "tag *";
 /** どのチームか決められない所属の読み書き（`team leave`、`team=` の有無だけの条件など）。すべての `team <名前>` と重なる（#977） */
 export const anyTeam = "team *";
 
+/** 目的を省いた `scoreboard players reset`。すべての `score <目的>` と重なる（#2058） */
+export const anyScore = "score *";
+
 /** 何を読み書きするか静的にわからない関数（Tier3 の BE 側実装）。すべての状態と重なる（#1173） */
 export const anyState = "*（BE 側実装）";
 
 /** `tag *` のような、名前を決められない読み書きが重なる状態か */
 const covers = (wildcard: string, state: string): boolean => wildcard.endsWith(" *") && state.startsWith(wildcard.slice(0, -1));
 
-/** 同じ状態か。`anyTag` はどのタグとも、`anyTeam` はどのチームとも、`anyState` はどの状態とも同じとみなす */
+/** 同じ状態か。`anyTag` はどのタグとも、`anyTeam` はどのチームとも、`anyScore` はどの目的とも、`anyState` はどの状態とも同じとみなす */
 export const sameState = (a: string, b: string): boolean =>
   a === b || a === anyState || b === anyState || covers(a, b) || covers(b, a);
 
@@ -181,7 +184,24 @@ function entityTagAccess(path: NbtPathNode[], add: (state: string, write: boolea
   add(anyTag, write);
 }
 
-/** 渡すアイテムの名前・説明文が表示するスコアと storage（#1846） */
+/** 召喚する NBT が付けるタグ。乗っているものを含む（#2058） */
+function summonedTags(tag: NbtTag, add: (state: string, write: boolean) => void): void {
+  if (tag.type !== "compound") return;
+  const tags = tag.value.get("Tags"), passengers = child(tag, "Passengers");
+  if (tags) for (const name of tagNames(tags) ?? []) add(`tag ${name}`, true);
+  if (passengers?.type === "list") for (const passenger of passengers.value) summonedTags(passenger, add);
+}
+
+/** テキストの selector 成分 */
+function* textSelectors(tag: NbtTag): Generator<string> {
+  if (tag.type === "list") for (const part of tag.value) yield* textSelectors(part);
+  if (tag.type !== "compound") return;
+  const selector = child(tag, "selector");
+  if (selector?.type === "string") yield selector.value;
+  for (const part of tag.value.values()) yield* textSelectors(part);
+}
+
+/** 表示する文（#2058）と、渡すアイテムの名前・説明文（#1846）が表示するスコアと storage */
 export function textReads(text: NbtTag, add: (state: string, write: boolean, holder?: string) => void): void {
   if (text.type === "list") for (const part of text.value) textReads(part, add);
   if (text.type !== "compound") return;
@@ -194,11 +214,19 @@ export function textReads(text: NbtTag, add: (state: string, write: boolean, hol
   for (const part of text.value.values()) textReads(part, add);
 }
 
-/** 1 行のコマンドが読み書きするスコア・タグ・チーム・storage。関数呼び出しは `calls` に返す。 */
-export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean, holder?: string) => void, calls: (id: string, tag: boolean) => void, advancements?: RuntimeState["advancements"], predicates?: RuntimeState["predicates"], lootTables?: RuntimeState["lootTables"]): void {
+/** 1 行のコマンドが読み書きするスコア・タグ・チーム・storage。関数呼び出しは `calls` に返す。文の selector 成分は `parse` があるときだけ数える。 */
+export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean, holder?: string) => void, calls: (id: string, tag: boolean) => void, advancements?: RuntimeState["advancements"], predicates?: RuntimeState["predicates"], lootTables?: RuntimeState["lootTables"], parse?: (source: string) => CommandIR | undefined): void {
   for (const id of predicateReferences(ir)) for (const read of predicates?.stateReads(id) ?? []) add(read.state, false, read.holder);
   const all: Nodes = [...ir.context.flatMap(step => step.nodes), ...(ir.command?.nodes ?? [])];
-  for (const node of all) if (node.value?.kind === "selector") selectorReads(node.value.selector, add);
+  for (const { value } of all) {
+    if (value?.kind === "selector") selectorReads(value.selector, add);
+    if (value?.kind !== "text") continue;
+    textReads(value.value, add);
+    for (const selector of textSelectors(value.value)) {
+      const shown = parse?.(`execute if entity ${selector}`);
+      if (shown) stateAccesses(shown, add, () => {});
+    }
+  }
   const storage = (nodes: Nodes, write: (node: Nodes[number]) => boolean) => {
     for (const [index, node] of nodes.entries()) {
       const id = nodes[index + 1];
@@ -264,7 +292,17 @@ export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean
     for (const condition of lootConditions(table, lootTables)) for (const read of predicates?.stateReads(condition) ?? []) add(read.state, false, read.holder);
     for (const text of lootTexts(table, lootTables)) textReads(text, add);
   }
-  if (command.name === "return" && command.run) return stateAccesses(command.run, add, calls, advancements, predicates, lootTables);
+  if (command.name === "return" && command.run) return stateAccesses(command.run, add, calls, advancements, predicates, lootTables, parse);
+  if (command.name === "summon") {
+    const data = named(nodes, "nbt")?.value;
+    if (data?.kind === "nbt") summonedTags(data.value, add);
+  }
+  if (command.name === "trigger") {
+    const objective = wordOf(named(nodes, "objective"));
+    if (objective) add(`score ${objective}`, true);
+  }
+  // `function <ID> with storage <ID>`
+  if (command.name === "function") storage(nodes, () => false);
   if (command.name === "function" && nodes[0]?.value?.kind === "resource") return calls(nodes[0].value.id, nodes[0].value.tag);
   const advancement = readAdvancementCommand(ir);
   if (advancement && advancements) {
@@ -279,6 +317,8 @@ export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean
     const sub = nodes[1]?.name;
     const objective = wordOf(named(nodes, "objective"));
     if (objective) add(`score ${objective}`, ["set", "add", "remove", "reset", "enable"].includes(sub ?? ""), holderOf(named(nodes, "targets") ?? named(nodes, "target")));
+    const reset = sub === "reset" && !objective ? named(nodes, "targets") : undefined;
+    if (reset) add(anyScore, true, holderOf(reset));
     if (sub === "operation") {
       const target = wordOf(named(nodes, "targetObjective"));
       const source = wordOf(named(nodes, "sourceObjective"));
@@ -524,7 +564,7 @@ export function detectChainHazards(input: HazardInput): ChainHazard[] {
     };
     for (const chain of members) for (const access of footprints[chain]!) push(access.state, { chain, access });
     // 名前を決められないタグ・状態の読み書きは、重なる各状態の組にも入れる
-    const wildcards = [anyTag, anyTeam, anyState].map(state => [state, byState.get(state) ?? []] as const);
+    const wildcards = [anyTag, anyTeam, anyScore, anyState].map(state => [state, byState.get(state) ?? []] as const);
     for (const [state, list] of byState) {
       const extra = wildcards.flatMap(([wildcard, entries]) => state !== wildcard && sameState(state, wildcard) ? entries : []);
       if (extra.length) list.push(...extra), list.sort((a, b) => a.chain - b.chain);

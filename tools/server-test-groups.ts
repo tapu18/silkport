@@ -36,6 +36,7 @@ export const MEASUREMENT_TESTS = [
   "poc/copper-golem/java.servers.test.ts",
   "poc/damage/damage.servers.test.ts",
   "poc/damage/java.servers.test.ts",
+  "poc/dispensed-projectiles/dispensed-projectiles.servers.test.ts",
   "poc/dynamic-properties/dynamic-properties.servers.test.ts",
   "poc/entity-age/entity-age.servers.test.ts",
   "poc/entity-data-fields/entity-data-fields.servers.test.ts",
