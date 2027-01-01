@@ -1,5 +1,5 @@
 {
-  "java": "26.3",
+  "java": "26.4.1",
   "state": {
     "scores": {
       "ok": {
@@ -77,7 +77,7 @@
         "#hard_player": 140,
         "#hard_plain": 140,
         "#easy_boom": 160,
-        "#creative4": 160
+        "#creative4": 130
       },
       "here": {
         "#push_none": 0,

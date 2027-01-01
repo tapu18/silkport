@@ -1,3 +1,4 @@
+import { isEarlierJavaRelease } from "@je2be/core";
 import type { Scenario } from "../scenario/types.ts";
 
 // When and for whom Java resolves the texts that `set_name` and `set_lore` give an item (#1846).
@@ -84,8 +85,10 @@ export const setup: string[] = [
 
 /** The same cases in the fields of a version. */
 export function datapack(version: string): NonNullable<Scenario["datapack"]> {
-  const legacy = version === "1.20.4", modern = version === "26.3";
-  const chosen = Object.entries(cases).filter(([, { since1_20_5 }]) => !legacy || !since1_20_5);
+  const legacy = version === "1.20.4", modern = !isEarlierJavaRelease(version, "26.3");
+  // Java 26.4 loads no function with a table that names the killer, which `loot` does not have (#994).
+  const named = isEarlierJavaRelease(version, "26.4");
+  const chosen = Object.entries(cases).filter(([, { since1_20_5, modifiers }]) => (!legacy || !since1_20_5) && (named || !modifiers.some(({ entity }) => entity === "killer")));
   const modifier = ({ function: type, ...rest }: Modifier) => {
     const fields: Record<string, unknown> = { ...rest };
     if (legacy) delete fields.mode;

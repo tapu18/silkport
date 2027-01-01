@@ -11,7 +11,7 @@ const load = "20 80 20", above = "20 81 20", target = "24 80 20";
 const pack = {
   structures: {
     "probe:a": template("gold_block"), "probe:b": template("emerald_block"), "minecraft:b": template("diamond_block"),
-    "probe:power": template("redstone_block"),
+    "probe:power": template("redstone_block"), "probe:saved": template("gold_block"),
   },
   functions: {
     "probe:pulse": [
@@ -95,11 +95,13 @@ it("records how Java names and triggers a LOAD structure block", async () => {
     await trigger("missing", [`setblock ${above} redstone_block`], "probe:missing");
     await trigger("invalid", [`setblock ${above} redstone_block`], "Bad Name");
     await trigger("fix while powered", [`setblock ${above} redstone_block`, `data modify block ${load} name set value "probe:a"`], "probe:missing");
-    await trigger("save mode", [`setblock ${load} structure_block[mode=save]{mode:"SAVE",name:"probe:a",posX:4}`, `setblock ${above} redstone_block`]);
+    // Java 26.4 overwrites the template of a powered SAVE block even when its size is 0, so no other case uses this one (#994).
+    await trigger("save mode", [`setblock ${load} structure_block[mode=save]{mode:"SAVE",name:"probe:saved",posX:4}`, `setblock ${above} redstone_block`]);
     await trigger("powered flag", [`setblock ${above} redstone_block`], "probe:a", ",powered:1b");
     await trigger("state only", [`setblock ${load} structure_block[mode=save]{mode:"LOAD",name:"probe:a",posX:4}`, `setblock ${above} redstone_block`]);
     await trigger("pulse", ["function probe:pulse"]);
     results.inside = await java.exec("scoreboard players get inside r");
+    await trigger("after save", [`setblock ${above} redstone_block`], "probe:saved");
     await trigger("double", ["function probe:double"]);
     // 配置されたテンプレートの赤石が、隣の LOAD ブロックを動かすか。
     await trigger("placed power", [`setblock 25 80 20 ${block("probe:a", "").replace("posX:4", "posX:-4")}`, `setblock 21 80 20 stone`, `setblock ${above} redstone_block`], "probe:power");

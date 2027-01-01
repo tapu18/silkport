@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, jsonLines, paths, rewriteResources } from "@je2be/bridge";
-import { convertWorld, INIT_LOG_MARK } from "@je2be/converter";
+import { fixedJavaDataVersion, fixedJavaVersion, convertWorld, INIT_LOG_MARK } from "@je2be/converter";
 import { loadScenarioDatapack, startScenarioJava } from "../../bridge/src/scenario/datapack.ts";
 import { scenarioJavaVersion } from "../../bridge/src/scenario/java-version.ts";
 import { burstPush } from "../../core/src/features/entity/wind-burst.ts";
@@ -13,7 +13,7 @@ import { windBurstRules } from "../../core/src/command/version.ts";
 // an item is the velocity that the burst gave it, from which follow the power of the burst and the share of the item it saw.
 const chunkerJar = join(paths.servers, "tools", `chunker-cli-${(JSON.parse(readFileSync(new URL("../../../tools/servers.json", import.meta.url), "utf8")) as {chunker: {version: string}}).chunker.version}.jar`);
 type Place = [x: number, y: number, z: number];
-const versions = {"1.20.4": 3700, "1.20.6": 3839, "1.21.1": 3955, "26.3": 5023};
+const versions = {"1.20.4": 3700, "1.20.6": 3839, "1.21.1": 3955, [fixedJavaVersion]: fixedJavaDataVersion} as Record<string, number>;
 const ROUNDS = 3, WATCHED = 45;
 const kinds = "stick diamond coal emerald apple bread string feather flint leather paper book brick bone sugar wheat egg clay_ball gold_ingot iron_ingot arrow bowl snowball gunpowder redstone quartz slime_ball blaze_rod ghast_tear nether_wart".split(" ");
 const blocks = ["fill 0 -61 0 47 -61 127 obsidian"];
@@ -46,16 +46,16 @@ interface Seen { moved: number[]; first: number[]; share: (number | null)[] }
 interface Summary { power: Record<string, number[]>; items: Record<string, Seen> }
 
 /** Where a burst is by the rules of the version. */
-function origin(name: string, version: keyof typeof versions): Place {
+function origin(name: string, version: string): Place {
   const wall = name === "high" || name === "low", {at: [x, y, z]} = winds[name]!;
-  if (windBurstRules(versions[version])?.origin === "hit") return wall ? [17.75, y, z] : [x, -59.75, z];
+  if (windBurstRules(versions[version]!)?.origin === "hit") return wall ? [17.75, y, z] : [x, -59.75, z];
   return wall ? [17.5, y, z] : [x, -60, z];
 }
-function summarize(rounds: Round[], version: keyof typeof versions): Summary {
+function summarize(rounds: Round[], version: string): Summary {
   const summary: Summary = {power: Object.fromEntries(stations.map(name => [name, []])), items: {}};
   for (const tracks of rounds) for (const station of stations) {
     if (!tracks[`${station}.1.5`]) continue;
-    const from = origin(station, version), scale = station === "breeze" ? 1 : windBurstRules(versions[version])?.scale ?? 1, names = Object.keys(items).filter(name => name.startsWith(`${station}.`));
+    const from = origin(station, version), scale = station === "breeze" ? 1 : windBurstRules(versions[version]!)?.scale ?? 1, names = Object.keys(items).filter(name => name.startsWith(`${station}.`));
     const speed = (name: string) => {
       const track = tracks[name]!, step = track.findIndex(([x, , z], i) => i > 0 && Math.hypot(x - track[0]![0], z - track[0]![2]) > 1e-3);
       return step < 0 ? 0 : Math.hypot(track[step]![0] - track[0]![0], track[step]![2] - track[0]![2]);
@@ -75,8 +75,8 @@ function summarize(rounds: Round[], version: keyof typeof versions): Summary {
   return summary;
 }
 
-async function runJava(version: keyof typeof versions, input: string): Promise<{rounds: Round[]; java: string}> {
-  const old = versions[version] < 3837, runtime = version === "26.3" ? undefined : await scenarioJavaVersion({version, ...(versions[version] < 3953 && {enabledPacks: ["update_1_21"]})});
+async function runJava(version: string, input: string): Promise<{rounds: Round[]; java: string}> {
+  const old = versions[version]! < 3837, runtime = version === fixedJavaVersion ? undefined : await scenarioJavaVersion({version, ...(versions[version]! < 3953 && {enabledPacks: ["update_1_21"]})});
   const summon = (name: string) => `summon item ${items[name]!.map(n => n.toFixed(2)).join(" ")} {Tags:["${name}"],PickupDelay:32767s,Item:{id:"minecraft:${kinds[Object.keys(items).indexOf(name) % kinds.length]}",${old ? "Count:1b" : "count:1"}}}`;
   const names = Object.keys(items), plain = {functions: {"probe:nothing": ["say nothing"]}};
   const pack = {functions: {
@@ -170,7 +170,7 @@ const golden = new URL("./wind-bursts.java.json", import.meta.url);
 type Recorded = Record<string, Summary>;
 const read = (): Recorded => { try { return JSON.parse(readFileSync(golden, "utf8")) as Recorded; } catch { return {}; } };
 
-it.each(Object.keys(versions) as (keyof typeof versions)[])("moves dropped items by wind bursts as Java %s does", async version => {
+it.each(Object.keys(versions) as (string)[])("moves dropped items by wind bursts as Java %s does", async version => {
   const work = mkdtempSync(join(tmpdir(), "je2be-bursts-"));
   try {
     const input = join(work, "java"), converted = join(work, "converted");
@@ -180,7 +180,7 @@ it.each(Object.keys(versions) as (keyof typeof versions)[])("moves dropped items
     const bedrock = summarize(await runBedrock(converted), version);
     if (process.env.JE2BE_BURSTS_OUT) writeFileSync(`${process.env.JE2BE_BURSTS_OUT}-${version}.json`, JSON.stringify({java, bedrock}));
 
-    const rules = windBurstRules(versions[version]), expected = read()[version]!;
+    const rules = windBurstRules(versions[version]!), expected = read()[version]!;
     for (const [edition, {power, items: seen}] of Object.entries({java, bedrock})) for (const [name, {moved, first, share}] of Object.entries(seen)) {
       const station = name.split(".")[0]!, what = `${edition} ${name} ${JSON.stringify(seen[name])}`;
       if (!rules) { expect([moved, first], what).toEqual([Array(ROUNDS).fill(0), Array(ROUNDS).fill(0)]); continue; }

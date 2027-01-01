@@ -1,5 +1,5 @@
 {
-  "java": "26.3",
+  "java": "26.4.1",
   "state": {
     "scores": {
       "t": {
@@ -11,8 +11,8 @@
         "#died_has": 0,
         "#summoned_same": 0,
         "#differs": 0,
-        "#has": 0,
         "#died_same": 0,
+        "#has": 0,
         "#died_origin": 0,
         "#summoned_has": 0,
         "#thrown_has": 1,

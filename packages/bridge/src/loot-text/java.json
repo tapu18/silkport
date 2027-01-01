@@ -2160,5 +2160,986 @@
     "end"
    ]
   }
+ },
+ "26.4.1": {
+  "name_score_unset": {
+   "name": {
+    "extra": [
+     "",
+     "]"
+    ],
+    "text": "["
+   }
+  },
+  "name_digits": {
+   "name": {
+    "extra": [
+     {
+      "color": "gold",
+      "text": "1"
+     },
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "2"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "text": ""
+   }
+  },
+  "name_block_relative": {
+   "name": {
+    "extra": [
+     "\"",
+     {
+      "color": "green",
+      "text": "minecraft:stone"
+     },
+     "\""
+    ],
+    "text": ""
+   }
+  },
+  "lore_list": {
+   "lore": [
+    {
+     "extra": [
+      "[",
+      {
+       "color": "gold",
+       "text": "1"
+      },
+      ",",
+      " ",
+      {
+       "color": "gold",
+       "text": "2"
+      },
+      "]"
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "name_server_selector_self": {
+   "name": {
+    "selector": "@s"
+   }
+  },
+  "name_in_with": {
+   "name": {
+    "with": [
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "2"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "translate": "%s!"
+   }
+  },
+  "lore_no_entity_score_fake": {
+   "lore": [
+    {
+     "score": {
+      "name": "#fake",
+      "objective": "n"
+     }
+    }
+   ]
+  },
+  "name_score_two": {
+   "name": {
+    "score": {
+     "name": "@e[tag=near]",
+     "objective": "n"
+    }
+   }
+  },
+  "lore_string": {
+   "lore": [
+    {
+     "extra": [
+      "\"",
+      {
+       "color": "green",
+       "text": "ab c"
+      },
+      "\""
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "lore_selector_two": {
+   "lore": [
+    {
+     "extra": [
+      {
+       "text": "BySelf"
+      },
+      {
+       "color": "gray",
+       "text": ", "
+      },
+      {
+       "text": "ByRun"
+      }
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "name_after_text": {
+   "name": {
+    "extra": [
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "1"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "text": "No. "
+   }
+  },
+  "lore_selector_self": {
+   "lore": [
+    {
+     "text": "Me"
+    },
+    "end"
+   ]
+  },
+  "name_block_absolute": {
+   "name": {
+    "extra": [
+     "\"",
+     {
+      "color": "green",
+      "text": "minecraft:dirt"
+     },
+     "\""
+    ],
+    "text": ""
+   }
+  },
+  "lore_separator": {
+   "lore": [
+    {
+     "extra": [
+      {
+       "color": "gold",
+       "text": "1"
+      },
+      {
+       "color": "red",
+       "text": "-"
+      },
+      {
+       "extra": [
+        {
+         "color": "gold",
+         "text": "2"
+        }
+       ],
+       "text": ""
+      }
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "name_twice": {
+   "name": {
+    "score": {
+     "name": "@e[tag=near]",
+     "objective": "n"
+    }
+   }
+  },
+  "name_string": {
+   "name": {
+    "extra": [
+     "\"",
+     {
+      "color": "green",
+      "text": "ab c"
+     },
+     "\""
+    ],
+    "text": ""
+   }
+  },
+  "lore_compound": {
+   "lore": [
+    {
+     "extra": [
+      "{",
+      "",
+      {
+       "color": "aqua",
+       "text": "a"
+      },
+      ":",
+      " ",
+      {
+       "color": "gold",
+       "text": "1"
+      },
+      {
+       "color": "red",
+       "text": "b"
+      },
+      ",",
+      " ",
+      "",
+      {
+       "color": "aqua",
+       "text": "b"
+      },
+      ":",
+      " ",
+      "\"",
+      {
+       "color": "green",
+       "text": "x"
+      },
+      "\"",
+      "}"
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "lore_score_fake": {
+   "lore": [
+    "3",
+    "end"
+   ]
+  },
+  "name_then_lore": {
+   "name": {
+    "color": "red",
+    "extra": [
+     {
+      "color": "gold",
+      "text": "1"
+     }
+    ],
+    "text": "",
+    "italic": 0
+   },
+   "lore": [
+    {
+     "extra": [
+      "\"",
+      {
+       "color": "green",
+       "text": "ab c"
+      },
+      "\""
+     ],
+     "text": ""
+    },
+    "7"
+   ]
+  },
+  "name_in_extra": {
+   "name": {
+    "extra": [
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "1"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "text": "a"
+   }
+  },
+  "lore_in_with": {
+   "lore": [
+    {
+     "with": [
+      {
+       "extra": [
+        {
+         "color": "gold",
+         "text": "2"
+        }
+       ],
+       "text": ""
+      }
+     ],
+     "translate": "%s!"
+    },
+    "end"
+   ]
+  },
+  "name_selector_nearest": {
+   "name": {
+    "text": "BySelf"
+   }
+  },
+  "lore_server_digits": {
+   "lore": [
+    {
+     "nbt": "code[0]",
+     "extra": [
+      {
+       "nbt": "code[1]",
+       "storage": "probe:s"
+      }
+     ],
+     "storage": "probe:s"
+    }
+   ]
+  },
+  "lore_selector_nearest": {
+   "lore": [
+    {
+     "text": "BySelf"
+    },
+    "end"
+   ]
+  },
+  "lore_block_absolute": {
+   "lore": [
+    {
+     "extra": [
+      "\"",
+      {
+       "color": "green",
+       "text": "minecraft:dirt"
+      },
+      "\""
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "lore_entity_self": {
+   "lore": [
+    {
+     "extra": [
+      "\"",
+      {
+       "color": "green",
+       "text": "self"
+      },
+      "\""
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "name_server_score_fake": {
+   "name": {
+    "score": {
+     "name": "#fake",
+     "objective": "n"
+    }
+   }
+  },
+  "lore_in_extra": {
+   "lore": [
+    {
+     "extra": [
+      {
+       "extra": [
+        {
+         "color": "gold",
+         "text": "1"
+        }
+       ],
+       "text": ""
+      }
+     ],
+     "text": "a"
+    },
+    "end"
+   ]
+  },
+  "name_each": {
+   "name": {
+    "extra": [
+     {
+      "color": "gold",
+      "text": "1"
+     },
+     ", ",
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "2"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "text": ""
+   }
+  },
+  "after_change": {
+   "name": {
+    "extra": [
+     {
+      "color": "gold",
+      "text": "8"
+     },
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "9"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "text": ""
+   }
+  },
+  "lore_score_self": {
+   "lore": [
+    "7",
+    "end"
+   ]
+  },
+  "name_entity_self": {
+   "name": {
+    "extra": [
+     "\"",
+     {
+      "color": "green",
+      "text": "self"
+     },
+     "\""
+    ],
+    "text": ""
+   }
+  },
+  "name_selector_two": {
+   "name": {
+    "extra": [
+     {
+      "text": "BySelf"
+     },
+     {
+      "color": "gray",
+      "text": ", "
+     },
+     {
+      "text": "ByRun"
+     }
+    ],
+    "text": ""
+   }
+  },
+  "lore_entity_nearest": {
+   "lore": [
+    {
+     "extra": [
+      "\"",
+      {
+       "color": "green",
+       "text": "by_self"
+      },
+      "\"",
+      ", ",
+      {
+       "extra": [
+        "\"",
+        {
+         "color": "green",
+         "text": "near"
+        },
+        "\""
+       ],
+       "text": ""
+      }
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "lore_no_entity_selector_self": {
+   "lore": [
+    {
+     "selector": "@s"
+    }
+   ]
+  },
+  "name_no_path": {
+   "name": {
+    "extra": [
+     "",
+     "]"
+    ],
+    "text": "["
+   }
+  },
+  "lore_score_star": {
+   "lore": [
+    "7",
+    "end"
+   ]
+  },
+  "lore_selector_none": {
+   "lore": [
+    {
+     "extra": [
+      "",
+      "]"
+     ],
+     "text": "["
+    },
+    "end"
+   ]
+  },
+  "name_no_storage": {
+   "name": {
+    "extra": [
+     "",
+     "]"
+    ],
+    "text": "["
+   }
+  },
+  "name_no_entity_selector_self": {
+   "name": {
+    "selector": "@s"
+   }
+  },
+  "before_change": {
+   "name": {
+    "extra": [
+     {
+      "color": "gold",
+      "text": "1"
+     },
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "2"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "text": ""
+   }
+  },
+  "lore_no_path": {
+   "lore": [
+    {
+     "extra": [
+      "",
+      "]"
+     ],
+     "text": "["
+    },
+    "end"
+   ]
+  },
+  "name_selector_self": {
+   "name": {
+    "text": "Me"
+   }
+  },
+  "name_no_entity_score_fake": {
+   "name": {
+    "score": {
+     "name": "#fake",
+     "objective": "n"
+    }
+   }
+  },
+  "lore_server_selector_self": {
+   "lore": [
+    {
+     "selector": "@s"
+    }
+   ]
+  },
+  "lore_score_unset": {
+   "lore": [
+    {
+     "extra": [
+      "",
+      "]"
+     ],
+     "text": "["
+    },
+    "end"
+   ]
+  },
+  "name_interpret": {
+   "name": {
+    "color": "red",
+    "text": "J"
+   }
+  },
+  "name_server_digits": {
+   "name": {
+    "nbt": "code[0]",
+    "extra": [
+     {
+      "nbt": "code[1]",
+      "storage": "probe:s"
+     }
+    ],
+    "storage": "probe:s"
+   }
+  },
+  "name_selector_none": {
+   "name": {
+    "extra": [
+     "",
+     "]"
+    ],
+    "text": "["
+   }
+  },
+  "name_entity_nearest": {
+   "name": {
+    "extra": [
+     "\"",
+     {
+      "color": "green",
+      "text": "by_self"
+     },
+     "\"",
+     ", ",
+     {
+      "extra": [
+       "\"",
+       {
+        "color": "green",
+        "text": "near"
+       },
+       "\""
+      ],
+      "text": ""
+     }
+    ],
+    "text": ""
+   }
+  },
+  "name_list": {
+   "name": {
+    "extra": [
+     "[",
+     {
+      "color": "gold",
+      "text": "1"
+     },
+     ",",
+     " ",
+     {
+      "color": "gold",
+      "text": "2"
+     },
+     "]"
+    ],
+    "text": ""
+   }
+  },
+  "lore_block_relative": {
+   "lore": [
+    {
+     "extra": [
+      "\"",
+      {
+       "color": "green",
+       "text": "minecraft:stone"
+      },
+      "\""
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "lore_server_score_fake": {
+   "lore": [
+    {
+     "score": {
+      "name": "#fake",
+      "objective": "n"
+     }
+    }
+   ]
+  },
+  "name_color": {
+   "name": {
+    "color": "red",
+    "extra": [
+     {
+      "color": "gold",
+      "text": "1"
+     }
+    ],
+    "text": "",
+    "italic": 0
+   }
+  },
+  "lore_color": {
+   "lore": [
+    {
+     "color": "red",
+     "extra": [
+      {
+       "color": "gold",
+       "text": "1"
+      }
+     ],
+     "text": "",
+     "italic": 0
+    },
+    "end"
+   ]
+  },
+  "lore_no_entity_digits": {
+   "lore": [
+    {
+     "nbt": "code[0]",
+     "extra": [
+      {
+       "nbt": "code[1]",
+       "storage": "probe:s"
+      }
+     ],
+     "storage": "probe:s"
+    }
+   ]
+  },
+  "lore_each": {
+   "lore": [
+    {
+     "extra": [
+      {
+       "color": "gold",
+       "text": "1"
+      },
+      ", ",
+      {
+       "extra": [
+        {
+         "color": "gold",
+         "text": "2"
+        }
+       ],
+       "text": ""
+      }
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  },
+  "name_score_star": {
+   "name": "7"
+  },
+  "lore_no_storage": {
+   "lore": [
+    {
+     "extra": [
+      "",
+      "]"
+     ],
+     "text": "["
+    },
+    "end"
+   ]
+  },
+  "name_score_fake": {
+   "name": "3"
+  },
+  "name_separator": {
+   "name": {
+    "extra": [
+     {
+      "color": "gold",
+      "text": "1"
+     },
+     {
+      "color": "red",
+      "text": "-"
+     },
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "2"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "text": ""
+   }
+  },
+  "name_no_entity_digits": {
+   "name": {
+    "nbt": "code[0]",
+    "extra": [
+     {
+      "nbt": "code[1]",
+      "storage": "probe:s"
+     }
+    ],
+    "storage": "probe:s"
+   }
+  },
+  "item_name": {
+   "itemName": {
+    "extra": [
+     {
+      "color": "gold",
+      "text": "1"
+     },
+     {
+      "extra": [
+       {
+        "color": "gold",
+        "text": "2"
+       }
+      ],
+      "text": ""
+     }
+    ],
+    "text": ""
+   }
+  },
+  "lore_after_text": {
+   "lore": [
+    {
+     "extra": [
+      {
+       "extra": [
+        {
+         "color": "gold",
+         "text": "1"
+        }
+       ],
+       "text": ""
+      }
+     ],
+     "text": "No. "
+    },
+    "end"
+   ]
+  },
+  "lore_score_two": {
+   "lore": [
+    {
+     "score": {
+      "name": "@e[tag=near]",
+      "objective": "n"
+     }
+    },
+    "end"
+   ]
+  },
+  "lore_interpret": {
+   "lore": [
+    {
+     "color": "red",
+     "text": "J"
+    },
+    "end"
+   ]
+  },
+  "name_score_self": {
+   "name": "7"
+  },
+  "name_compound": {
+   "name": {
+    "extra": [
+     "{",
+     "",
+     {
+      "color": "aqua",
+      "text": "a"
+     },
+     ":",
+     " ",
+     {
+      "color": "gold",
+      "text": "1"
+     },
+     {
+      "color": "red",
+      "text": "b"
+     },
+     ",",
+     " ",
+     "",
+     {
+      "color": "aqua",
+      "text": "b"
+     },
+     ":",
+     " ",
+     "\"",
+     {
+      "color": "green",
+      "text": "x"
+     },
+     "\"",
+     "}"
+    ],
+    "text": ""
+   }
+  },
+  "lore_digits": {
+   "lore": [
+    {
+     "extra": [
+      {
+       "color": "gold",
+       "text": "1"
+      },
+      {
+       "extra": [
+        {
+         "color": "gold",
+         "text": "2"
+        }
+       ],
+       "text": ""
+      }
+     ],
+     "text": ""
+    },
+    "end"
+   ]
+  }
  }
 }

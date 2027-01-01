@@ -25,5 +25,18 @@
       1,
       1
     ]
+  },
+  "26.4.1": {
+    "errors": [],
+    "advancementsAdded": 1,
+    "predicate": 1,
+    "lootTable": 1,
+    "entityTypeTag": 1,
+    "blockTag": 1,
+    "itemTag": 1,
+    "structure": [
+      1,
+      1
+    ]
   }
 }

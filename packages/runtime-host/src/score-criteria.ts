@@ -4,6 +4,7 @@ import { killScores, onDeath, sameStack, settleDeath } from "./advancement-event
 import { countedDeath, countedKill, DEATH_CRITERIA } from "./command-events.ts";
 import type { RuntimeSession } from "./host.ts";
 import type { StartupQueue } from "./startup-queue.ts";
+import { versionRules } from "./version-rules.ts";
 
 export function registerScoreCriteria(session: () => RuntimeSession | undefined, startup: StartupQueue, minedBlocks: MinedBlockTable = [], usedItems: UsedItemTable = []): void {
   const mined = new Map(minedBlocks), renamed = new Map(usedItems);
@@ -80,7 +81,7 @@ function registerUses(queue: (holder: string, criteria: readonly EventCriterion[
   afterEvents.playerInteractWithBlock.subscribe(({player, block, beforeItemStack, itemStack}) => {
     const item = javaItem(beforeItemStack), places = placed.get(player.id) === system.currentTick;
     placed.delete(player.id);
-    if (item !== undefined && countsOnBlock({item, block: block.typeId, placed: places, changed: !sameStack(beforeItemStack, itemStack), sneaking: player.isSneaking})) count(player, item);
+    if (item !== undefined && countsOnBlock({item, block: block.typeId, placed: places, changed: !sameStack(beforeItemStack, itemStack), sneaking: player.isSneaking, uncountedWaterPlants: versionRules.uncountedWaterPlants})) count(player, item);
   });
   // The weapon can break in the hit, so it is read before. A hit is an attack that hurts: a command only hurts.
   const weapons = new Map<string, {tick: number; item: string | undefined}>(), attacks = new Map<string, {tick: number; victim: string}>();

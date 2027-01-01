@@ -1,3 +1,4 @@
+import { fixedJavaVersion } from "@je2be/converter";
 import { appendFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -35,7 +36,7 @@ const states: Record<string, Record<string, string>> = {
 const common = "NoAI:1b,NoGravity:1b,Silent:1b,PersistenceRequired:1b";
 
 measure.each(versions)("reads Java's eye heights and facing angles in %s", async version => {
-  const java = await JavaServer.start(version === "26.3" ? {} : { runtime: (await scenarioJavaVersion({ version }))!.runtime });
+  const java = await JavaServer.start(version === fixedJavaVersion ? {} : { runtime: (await scenarioJavaVersion({ version }))!.runtime });
   try {
     for (const command of ["difficulty hard", "tick freeze"]) await java.exec(command);
     const heights: Record<string, Record<string, number>> = {};

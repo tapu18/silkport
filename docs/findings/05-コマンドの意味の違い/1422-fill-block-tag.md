@@ -19,6 +19,7 @@ BE の空気は 1 種類なので、`air` だけのタグでも `cave_air` だ�
 
 - `moving_block`（Java の `moving_piston`）、`end_gateway`、`unknown`（`test_block`・`test_instance_block`）
 - 羊毛とコンクリートの重ねたハーフブロック（`white_wool_double_slab` など 32 個）
+- Java 26.4 の方解石・氷レンガ・雪レンガの重ねたハーフブロック（`calcite_double_slab`・`polished_calcite_double_slab`・`polished_calcite_brick_double_slab`・`packed_ice_brick_double_slab`・`snow_brick_double_slab`）。2027-01-01 に対応表の 1,325 個の ID を 1 つずつ実行して確かめた（#994）。ほかに増えたものはない
 
 1 つでも混ざると `fill` 全体が失敗するため、変換時に条件から除き、警告を出す。
 

@@ -1,5 +1,5 @@
 {
-  "java": "26.3",
+  "java": "26.4.1",
   "state": {
     "scores": {
       "ok": {
@@ -77,7 +77,7 @@
         "no_container": 0,
         "give": 5,
         "data_string": 1,
-        "alternatives_group": 1,
+        "alternatives_group": 0,
         "full": 0,
         "hotbar": 5,
         "give_full": 0,
@@ -106,7 +106,6 @@
       "n": {
         "holes.dirt": 0,
         "count.stone": 11,
-        "missing_context": 3,
         "alternatives.dirt": 1,
         "named": 3,
         "rb_holes.diamond": 1536,
@@ -151,7 +150,7 @@
         "sequence.dirt": 0,
         "mainhand.iron_sword": 1,
         "weight.dirt": 40,
-        "alternatives_group.dirt": 1,
+        "alternatives_group.dirt": 0,
         "give.clay_ball": 1,
         "last.dirt": 1,
         "book_pages": 1,
