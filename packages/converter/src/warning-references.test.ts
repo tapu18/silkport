@@ -98,13 +98,13 @@ afterEach(() => { vi.unstubAllEnvs(); rmSync(dir, { recursive: true, force: true
 it("動かない個体とタグを失う額縁・絵画に、種類とタグで選ぶ行だけを付ける (#1295・#1299)", () => {
   const report = analyze({
     saved: [
-      entity("enderman", 1, `NoAI:1b,Tags:["guard","east"]`), entity("enderman", 2, `NoAI:1b,Tags:["unused"]`), entity("enderman", 3, "NoAI:1b"),
+      entity("warden", 1, `NoAI:1b,Tags:["guard","east"]`), entity("warden", 2, `NoAI:1b,Tags:["unused"]`), entity("warden", 3, "NoAI:1b"),
       // 向きのない額縁と、BE にない絵画。どちらもタグを引き継げない。
       entity("item_frame", 4, `Facing:9b,Tags:["clue"]`), entity("painting", 5, `variant:"demo:none",facing:0b,Tags:["clue","art"]`),
     ],
     functions: {
-      a: ["# comment", "kill @e[type=minecraft:enderman,tag=guard]", "", "kill @e[tag=guard,tag=!east]", "kill @e[type=minecraft:cow,tag=guard]", "kill @a[tag=guard]", "kill @e[type=minecraft:enderman]"],
-      b: ["execute as @e[tag=east] run kill @e[type=minecraft:item_frame,tag=clue]", "$kill @e[type=minecraft:enderman,tag=$(tag)]", "$kill @e[tag=guard,name=$(name)]", "kill @e[tag=art]"],
+      a: ["# comment", "kill @e[type=minecraft:warden,tag=guard]", "", "kill @e[tag=guard,tag=!east]", "kill @e[type=minecraft:cow,tag=guard]", "kill @a[tag=guard]", "kill @e[type=minecraft:warden]"],
+      b: ["execute as @e[tag=east] run kill @e[type=minecraft:item_frame,tag=clue]", "$kill @e[type=minecraft:warden,tag=$(tag)]", "$kill @e[tag=guard,name=$(name)]", "kill @e[tag=art]"],
     },
     blocks: ["kill @e[tag=east,limit=1]"],
   });

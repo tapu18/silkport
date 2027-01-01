@@ -155,6 +155,7 @@ Java で一度も開けていない容器は、中身の代わりにルートテ
 - 報酬のうち経験値・ルートテーブルは移らない。画面の通知と進捗の一覧も出ない。
 - 受け付けない条件を持つ基準は自動で達成しない（警告 `DP_ADVANCEMENT_TRIGGER`）。同じ進捗のほかの基準は動く。
 - アイテムの条件は、ランタイムがデータを保存できたアイテムだけが満たす。変換前から容器・書見台・額縁に入っていたアイテムのデータは移る（警告 `DP_ADVANCEMENT_ITEM_COMPONENTS`。移せなかったものは `ITEM_CUSTOM_DATA_LOST`）。
+- 飼っているオオカミの攻撃は飼い主の手柄とし、`data` で体力を 0 にした死亡は撃破に数えない。スコアの `totalKillCount` で確かめた Java の動作に合わせた（進捗では推定）。
 - 撃破の手柄が続く時間は 100 tick とみなす。Java の境は 95〜105 tick の間としか確かめていない（推定）。
 - 根拠：[自動達成](../findings/04-Script-API/413-advancement-evaluation.md)、[消費](../findings/04-Script-API/666-consume-item.md)、[撃破・被弾とアイテムの条件](../findings/04-Script-API/667-combat-triggers-and-item-components.md)、[トーテム・耐久・ブロック使用](../findings/04-Script-API/897-totem-durability-and-block-use.md)、[クラフト](../findings/04-Script-API/1633-recipe-crafted.md)。達成しないトリガーの見込みは[突き合わせの表](../research/advancement-triggers.md)
 

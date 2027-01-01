@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { isSupportedCriterion, Scoreboard, stateCriteria } from "./scores.ts";
+import { killCounts } from "./kill-criteria.ts";
+import { eventCriterion, isSupportedCriterion, Scoreboard, stateCriteria } from "./scores.ts";
 
 it("変わったキーと、取り出した時点の値だけを watch に記録する (#770, #1365)", () => {
   const scores = new Scoreboard();
@@ -88,4 +89,26 @@ it("keeps commands from writing the criteria that show a player's state, as Java
   scores.removeObjective("hp"); expect([...scores.readOnly]).toEqual(["food"]);
   scores.removeObjective("food"); scores.addObjective("hp");
   expect(scores.assign("x", "hp", 5)).toBe(true);
+});
+
+it("倒した数の基準の表記をそろえ、BE に相手がいない種類と所属の色の基準は未対応にする (#2053)", () => {
+  for (const name of ["totalKillCount", "playerKillCount", "minecraft.custom:minecraft.mob_kills"]) expect(eventCriterion(name)).toBe(name);
+  expect(eventCriterion("custom:player_kills")).toBe("minecraft.custom:minecraft.player_kills");
+  expect(eventCriterion("killed:zombified_piglin")).toBe("minecraft.killed:minecraft.zombified_piglin");
+  expect(eventCriterion("minecraft.killed_by:minecraft.creeper")).toBe("minecraft.killed_by:minecraft.creeper");
+  // Java never counts these.
+  expect(["killed:oak_boat", "killed:cushion", "killed:armor_stand"].map(isSupportedCriterion)).toEqual([true, true, true]);
+  expect(["killed:giant", "killed_by:illusioner", "killed:mannequin", "killed:no_such_mob", "teamkill.red", "killedByTeam.red"].map(isSupportedCriterion)).toEqual([false, false, false, false, false, false]);
+});
+
+it("とどめと手柄を分けて、Java と同じ基準に加える (#2053)", () => {
+  const player = "minecraft:player", mob = ["totalKillCount", "minecraft.custom:minecraft.mob_kills"];
+  expect(killCounts({victim: "minecraft:cow", killer: "A", credit: {type: player, player: "A"}})).toEqual([["A", mob], ["A", ["minecraft.killed:minecraft.cow"]]]);
+  expect(killCounts({victim: "minecraft:cow", credit: {type: player, player: "A"}})).toEqual([["A", mob]]);
+  expect(killCounts({victim: player, victimPlayer: "B", killer: "A", credit: {type: player, player: "A"}})).toEqual([
+    ["A", ["totalKillCount", "playerKillCount", "minecraft.custom:minecraft.player_kills"]], ["B", ["minecraft.killed_by:minecraft.player"]]]);
+  expect(killCounts({victim: player, victimPlayer: "B", killer: "B", credit: {type: player, player: "B"}})).toEqual([["B", ["minecraft.killed_by:minecraft.player"]]]);
+  expect(killCounts({victim: player, victimPlayer: "B", credit: {type: "minecraft:zombie"}})).toEqual([["B", ["minecraft.killed_by:minecraft.zombie"]]]);
+  expect(killCounts({victim: "minecraft:armor_stand", killer: "A", credit: {type: player, player: "A"}})).toEqual([]);
+  expect(killCounts({victim: "minecraft:cow"})).toEqual([]);
 });

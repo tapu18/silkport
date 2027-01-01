@@ -2,12 +2,14 @@ import { EntityDamageCause, GameMode, world, type Entity, type Player } from "@m
 import { javaEntityType, nbt, type EntityField, type EntityFieldUpdate, type NbtTag } from "@je2be/core/host";
 import { trackCopperGolems } from "./copper-golem.ts";
 import { tickClouds, trackClouds } from "./clouds.ts";
+import { forgetCredit } from "./advancement-events.ts";
 import { ageClock } from "./age-clock.ts";
 import { pickupDelay, readItemAge, setPickupDelay, tickItems, trackDroppedItems, writeItemAge } from "./dropped-item.ts";
 import { noteDeath } from "./ended-entities.ts";
 import { ensureJavaUuid, entityByUuid, uuidString } from "./java-uuid.ts";
 import { readMobAge, tickMobs, trackMobAge, writeMobAge } from "./mob-age.ts";
 import { markThrowerWritten, settleThrown, throwerProperty, trackThrownItems } from "./thrown-items.ts";
+import { tameOwner } from "./tame-owner.ts";
 import { trackTraderLlamas } from "./trader-llamas.ts";
 import type { RuntimeSession } from "./session.ts";
 
@@ -55,14 +57,6 @@ const throwerOf = (entity: Entity) => {
 const ownerUnavailable = new Set(`
   area_effect_cloud evoker_fangs firework_rocket horse donkey mule llama trader_llama skeleton_horse zombie_horse camel camel_husk nautilus zombie_nautilus
 `.trim().split(/\s+/).map(id => `minecraft:${id}`));
-
-const tameOwner = (entity: Entity): {tamed: boolean; player?: Player | undefined; id?: string | undefined} | undefined => {
-  const tamed = entity.getComponent("minecraft:is_tamed");
-  if (tamed) return {tamed: true, player: tamed.tamedToPlayer, id: tamed.tamedToPlayerId};
-  const tameable = entity.getComponent("minecraft:tameable");
-  // `tame` reports its player here until the tick ends.
-  return tameable && {tamed: tameable.isTamed, player: tameable.tamedToPlayer, id: tameable.tamedToPlayerId};
-};
 
 function readOwner(entity: Entity): FieldRead {
   const type = javaEntityType(entity.typeId);
@@ -166,7 +160,7 @@ export function applyStateFields(entity: Entity, {owner, thrower, pickupDelay: d
   if (component) {
     const value = health === null ? component.effectiveMax : Math.max(component.effectiveMin, Math.min(component.effectiveMax, health!));
     component.setCurrentValue(value);
-    if (value <= 0) markDying(entity);
+    if (value <= 0) { forgetCredit(entity); markDying(entity); }
   }
 }
 

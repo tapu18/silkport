@@ -1,11 +1,16 @@
 import { TeamState } from "../features/team/state.ts";
+import { countedKillType, type TypedKillCriterion } from "./kill-criteria.ts";
 import { countedWhenMined } from "./mined-blocks.ts";
 
 export const eventCriteria = {
   "deathCount": "deathCount",
+  "playerKillCount": "playerKillCount",
+  "totalKillCount": "totalKillCount",
   "custom:deaths": "minecraft.custom:minecraft.deaths",
   "custom:leave_game": "minecraft.custom:minecraft.leave_game",
+  "custom:mob_kills": "minecraft.custom:minecraft.mob_kills",
   "custom:play_time": "minecraft.custom:minecraft.play_time",
+  "custom:player_kills": "minecraft.custom:minecraft.player_kills",
   "custom:sneak_time": "minecraft.custom:minecraft.sneak_time",
   "used:carrot_on_a_stick": "minecraft.used:minecraft.carrot_on_a_stick",
   "used:warped_fungus_on_a_stick": "minecraft.used:minecraft.warped_fungus_on_a_stick",
@@ -22,16 +27,17 @@ export type StateCriterion = typeof stateCriteria[number];
 const isStateCriterion = (criterion: string | undefined): criterion is StateCriterion => (stateCriteria as readonly (string | undefined)[]).includes(criterion);
 
 export type MinedCriterion = `minecraft.mined:minecraft.${string}`;
-export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | StateCriterion;
+export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | TypedKillCriterion | StateCriterion;
 
 export function eventCriterion(criterion: string | undefined): EventCriterion | undefined {
-  if (criterion === "deathCount" || isStateCriterion(criterion)) return criterion;
-  if (!criterion?.includes(":")) return undefined;
+  if (criterion === undefined || isStateCriterion(criterion)) return criterion;
   const key = criterion.replace(/^minecraft\./, "").replace(":minecraft.", ":");
   if (key.startsWith("mined:")) {
     const block = key.slice("mined:".length);
     return countedWhenMined(block) ? `minecraft.mined:minecraft.${block}` : undefined;
   }
+  const kill = /^(killed|killed_by):(.+)$/.exec(key);
+  if (kill) return countedKillType(kill[2]!) ? `minecraft.${kill[1] as "killed" | "killed_by"}:minecraft.${kill[2]!}` : undefined;
   return Object.hasOwn(eventCriteria, key) ? eventCriteria[key as keyof typeof eventCriteria] : undefined;
 }
 

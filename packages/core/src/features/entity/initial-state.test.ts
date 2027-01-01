@@ -47,7 +47,7 @@ it("keeps Invulnerable of mobs and says why other types lose it (#971)", () => {
 it("stops the types that Bedrock can stop (#1179, #1295, #1306)", () => {
   expect(prepare("{NoAI:1b}", "minecraft:copper_golem")).toEqual({state: {noAi: true}, issues: []});
   expect(prepare("{NoAI:0b}", "minecraft:copper_golem")).toEqual({state: {noAi: false}, issues: []});
-  expect(prepare("{NoAI:1b}", "minecraft:enderman")).toMatchObject({state: {}, issues: [{field: "NoAI", reason: expect.stringMatching(/^NoAI: .*minecraft:enderman$/)}]});
+  expect(prepare("{NoAI:1b}", "minecraft:warden")).toMatchObject({state: {}, issues: [{field: "NoAI", reason: expect.stringMatching(/^NoAI: .*minecraft:warden$/)}]});
   for (const type of ["minecraft:cat", "minecraft:villager", "minecraft:evoker"]) expect(prepare("{NoAI:1b}", type)).toEqual({state: {noAi: true}, issues: []});
 });
 it("keeps the custom data that Java keeps: of every type since 1.21.5, and only of markers before (#1050)", () => {

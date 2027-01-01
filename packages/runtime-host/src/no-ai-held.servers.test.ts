@@ -1,4 +1,4 @@
-// #1306, #2041: `NoAI` of every mob that the runtime stops (core features/entity/no-ai.ts), each next to something it would
+// #1306, #2041, #2042: `NoAI` of every mob that the runtime stops (core features/entity/no-ai.ts), each next to something it would
 // attack or flee from: saved in the Java world, summoned by the runtime in the air, moved by a command, knocked back, ridden,
 // over a restart, and released. The scenario datapack/noai-held compares some of them with Java.
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,49 +7,45 @@ import { expect, it } from "vitest";
 import { BedrockServer, jsonLines, paths } from "@je2be/bridge";
 import { CommandParser, noAiTypes, serializeCommandIR, toCommandIR, type CommandTreeNode } from "@je2be/core";
 import { buildConvertedWorld } from "../../bridge/src/scenario/run.ts";
+import { early } from "./no-ai-strays.ts";
 
 const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});
 const ir = (line: string) => { const parsed = parser.parse(line); if (!parsed.ok) throw Error(`${line}: ${parsed.error.message}`); return serializeCommandIR({grammarVersion: "26.3", textFormat: "snbt", ir: toCommandIR(line, parsed.nodes)}); };
 
 const held = [...noAiTypes].map(id => id.slice("minecraft:".length));
+/** A world has room for 96 pens. The types are dealt out in turn, so that each world has some that attack. */
+const GROUPS = Math.ceil(held.length / 32);
+const groups = Array.from({length: GROUPS}, (_, n) => held.filter((_, i) => i % GROUPS === n).join(" "));
 /** Bedrock types that some of them go for or flee from. The others get a player. */
-const victims: Record<string, string> = {evoker: "villager_v2", iron_golem: "zombie", llama: "wolf", frog: "slime", wandering_trader: "zombie",
+const victims: Record<string, string> = {evoker: "villager_v2", iron_golem: "zombie", llama: "wolf", frog: "slime", wandering_trader: "zombie", snow_golem: "zombie",
   cat: "rabbit", wolf: "rabbit", fox: "chicken", polar_bear: "fox", villager: "zombie", armadillo: "spider"};
 /** Types that only walk about: whether one does within the time is up to chance, and no-ai.servers.test.ts sees them walk. */
 const peaceful = ["armadillo", "chicken", "copper_golem", "cow", "horse", "pig", "sheep", "villager"];
-const ridden = ["s_horse", "s_camel"];
 
 /**
  * `s`: saved with NoAI, `c`: saved without, both with a victim. `m`: summoned with NoAI by the runtime, in the air. A shulker
  * hangs from the ceiling instead: with no block to hold on to, it jumps to another pen every tick until it is put back (#2084).
  */
 type Pen = {tag: string; type: string; group: "s" | "c" | "m"; x: number; z: number; victim?: string};
-const pens: Pen[] = held.flatMap(type => (["s", "c", "m"] as const).map(group => ({type, group}))).map(({type, group}, n) =>
-  ({tag: `${group}_${type}`, type, group, x: 4 + (n % 12) * 8, z: 4 + Math.floor(n / 12) * 8, ...(group !== "m" && {victim: victims[type] ?? "player"})}));
 const at = ({x, z, group, type}: Pen) => `${x - 1}.5 ${group !== "m" ? "88" : type === "shulker" ? "95" : "89.5"} ${z}.5`;
-const tagsOf = (...groups: Pen["group"][]) => pens.filter(({group}) => groups.includes(group)).map(({tag}) => tag);
-const stopped = tagsOf("s", "m");
-const knocked = tagsOf("s", "m").filter(tag => ["cat", "wolf", "fox", "polar_bear", "cow", "sheep", "pig", "villager", "copper_golem"].includes(tag.slice(2)));
 
-const lines = {
-  summon: pens.filter(({group}) => group === "m").map(pen => `summon ${pen.type} ${at(pen)} {NoAI:1b,PersistenceRequired:1b,Tags:["${pen.tag}"]}`),
-  read: stopped.map(tag => `data get entity @e[tag=${tag},limit=1] NoAI`),
-  move: stopped.map(tag => `execute as @e[tag=${tag},limit=1] at @s run tp @s ~-0.25 ~ ~0.25`),
-  release: [...tagsOf("s").map(tag => `data merge entity @e[tag=${tag},limit=1] {NoAI:0b}`), ...tagsOf("m").map(tag => `data remove entity @e[tag=${tag},limit=1] NoAI`)],
-};
+/** The pens of some types, the lines the runtime gets about them, and the script that watches them. */
+function plan(held: readonly string[]) {
+  const pens: Pen[] = held.flatMap(type => (["s", "c", "m"] as const).map(group => ({type, group}))).map(({type, group}, n) =>
+    ({tag: `${group}_${type}`, type, group, x: 4 + (n % 12) * 8, z: 4 + Math.floor(n / 12) * 8, ...(group !== "m" && {victim: victims[type] ?? "player"})}));
+  const tagsOf = (...groups: Pen["group"][]) => pens.filter(({group}) => groups.includes(group)).map(({tag}) => tag);
+  const stopped = tagsOf("s", "m");
+  const knocked = stopped.filter(tag => ["cat", "wolf", "fox", "polar_bear", "cow", "sheep", "pig", "villager", "copper_golem"].includes(tag.slice(2)));
+  const ridden = tagsOf("s").filter(tag => ["s_horse", "s_camel"].includes(tag));
 
-/** Loaded before the runtime, so that each tick it sees where the held mobs went before the runtime puts them back. */
-const early = `
-import {system} from "@minecraft/server";
-/** The entities to watch, each with the place it belongs to and the farthest it was from there. */
-export const strays = [];
-system.runInterval(() => {
-  for (const row of strays) if (row.e.isValid) {
-    const {x, y, z} = row.e.location;
-    row.most = Math.max(row.most, Math.hypot(x - row.from.x, y - row.from.y, z - row.from.z));
-  }
-}, 1);`;
-const observer = `
+  const lines = {
+    summon: pens.filter(({group}) => group === "m").map(pen => `summon ${pen.type} ${at(pen)} {NoAI:1b,PersistenceRequired:1b,Tags:["${pen.tag}"]}`),
+    read: stopped.map(tag => `data get entity @e[tag=${tag},limit=1] NoAI`),
+    move: stopped.map(tag => `execute as @e[tag=${tag},limit=1] at @s run tp @s ~-0.25 ~ ~0.25`),
+    release: [...tagsOf("s").map(tag => `data merge entity @e[tag=${tag},limit=1] {NoAI:0b}`), ...tagsOf("m").map(tag => `data remove entity @e[tag=${tag},limit=1] NoAI`)],
+  };
+
+  const observer = `
 import {strays} from "./early.js";
 import {EntityDamageCause, GameMode, system, world} from "@minecraft/server";
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
@@ -109,11 +105,12 @@ const ops = {
     for (const {entity} of victims) if (entity.isValid) entity.remove();
     await system.waitTicks(2);
     // Java does not knock a mob with NoAI back. Putting it back leaves its rider on; an untamed horse throws one off by itself.
-    one("s_horse").getComponent("minecraft:tamemount").tame(false);
+    one("s_horse")?.getComponent("minecraft:tamemount").tame(false);
     const riders = ridden.map((tag, n) => { const e = one(tag), rider = spawnSimulatedPlayer({dimension: dim(), ...e.location}, "rider" + n, GameMode.Survival); return {rider, rode: e.getComponent("minecraft:rideable").addRider(rider)}; });
-    const struck = knocked.map(tag => one(tag).applyDamage(1, {cause: EntityDamageCause.entityAttack, damagingEntity: riders[0].rider}));
+    const attacker = riders[0]?.rider ?? spawnSimulatedPlayer({dimension: dim(), ...one(knocked[0]).location}, "attacker", GameMode.Survival);
+    const struck = knocked.map(tag => one(tag).applyDamage(1, {cause: EntityDamageCause.entityAttack, damagingEntity: attacker}));
     out("struck", {struck, moved: await watch(stopped, 60), riding: riders.map(({rider, rode}) => rode && !!rider.getComponent("minecraft:riding"))});
-    for (const {rider} of riders) rider.remove();
+    for (const player of new Set([attacker, ...riders.map(({rider}) => rider)])) player.remove();
     await system.waitTicks(2);
     const before = stopped.map(tag => one(tag).location), result = run("move"), places = stopped.map(tag => one(tag).location);
     out("commanded", {result, by: places.map(({x, y, z}, n) => [x - before[n].x, y - before[n].y, z - before[n].z].map(round)), moved: await watch(stopped, 40)});
@@ -129,13 +126,17 @@ const ops = {
 system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
   if (id !== "test:held") return;
   (async () => {
-    while (!session || !saved.every(one)) await system.waitTicks(1);
+    // By the second step, some that are not stopped have blown up or become another mob.
+      while (!session || !(message === "first" ? saved : stopped).every(one)) await system.waitTicks(1);
     await ops[message]();
     out("done", {});
   })().catch(error => out("error", {error: String(error) + error.stack}));
 });`;
+  return {pens, tagsOf, stopped, knocked, ridden, observer};
+}
 
-it("keeps each held mob in place and harmless, where a command puts it, over a restart, and lets it go", async () => {
+it.each(groups)("keeps each held mob in place and harmless, where a command puts it, over a restart, and lets it go: %s", async names => {
+  const {pens, tagsOf, stopped, knocked, ridden, observer} = plan(names.split(" "));
   // Stone between the pens, so that no mob sees another's victim.
   const pen = ({x, z}: Pen) => [`fill ${x - 4} 87 ${z - 4} ${x + 3} 96 ${z + 3} stone`, `fill ${x - 3} 88 ${z - 3} ${x + 2} 95 ${z + 2} air`];
   const saved = pens.filter(({group}) => group !== "m").map(pen => `summon ${pen.type} ${at(pen)} {${pen.group === "c" ? "" : "NoAI:1b,"}PersistenceRequired:1b,Tags:["${pen.tag}"]}`);
@@ -180,8 +181,9 @@ it("keeps each held mob in place and harmless, where a command puts it, over a r
     // does in 300 ticks is up to chance (a panda or a camel can sit all the time, an evoker's fangs can miss): only most of them count.
     const idle = tagsOf("c").filter(tag => !peaceful.includes(tag.slice(2)) && Math.max(state.moved[tag] ?? Infinity, state.hits[tag] ?? 0, state.fired[tag] ?? 0) <= 0.05);
     expect(idle.length, idle.join()).toBeLessThanOrEqual(5);
-    expect(Object.keys(state.fired)).toEqual(expect.arrayContaining(["c_shulker", "c_skeleton"]));
-    expect(["c_iron_golem", "c_vindicator", "c_zombie"].filter(tag => state.hits[tag])).not.toEqual([]);
+    const controls = tagsOf("c"), shooters = ["c_shulker", "c_skeleton", "c_stray", "c_bogged", "c_parched", "c_snow_golem"].filter(tag => controls.includes(tag));
+    expect(Object.keys(state.fired)).toEqual(expect.arrayContaining(shooters));
+    expect(["c_iron_golem", "c_vindicator", "c_zombie", "c_husk", "c_drowned", "c_zoglin", "c_wither_skeleton"].filter(tag => state.hits[tag])).not.toEqual([]);
     expect(struck.struck).toEqual(knocked.map(() => true));
     still(struck.moved);
     expect(struck.riding).toEqual(ridden.map(() => true));
@@ -194,8 +196,8 @@ it("keeps each held mob in place and harmless, where a command puts it, over a r
     still(restarted.moved);
     for (const tag of stopped) for (const axis of ["x", "y", "z"] as const) expect(Math.abs(restarted.places[tag][axis] - places.places[tag][axis]), tag).toBeLessThanOrEqual(0.05);
     expect(released.result).toEqual(stopped.map(() => 1));
-    // Those in the air come down, but bats, bees, allays, blazes and ghasts may hover, and a shulker stays on its ceiling.
-    for (const tag of tagsOf("m")) if (!/_(?:bat|bee|allay|blaze|ghast|shulker)$/.test(tag)) expect(released.moved[tag] ?? Infinity, tag).toBeGreaterThan(0.5);
+    // Those in the air come down, but those that fly may hover, and a shulker stays on its ceiling.
+    for (const tag of tagsOf("m")) if (!/_(?:bat|bee|allay|blaze|ghast|happy_ghast|parrot|phantom|vex|shulker)$/.test(tag)) expect(released.moved[tag] ?? Infinity, tag).toBeGreaterThan(0.5);
   } finally {
     await bds?.stop();
     rmSync(work, {recursive: true, force: true});
