@@ -126,14 +126,14 @@ JSONL の `command` 行は文法の形ごとに集計する。次の表は `scor
 | `trigger` | 14 | runtime | 固定版 BDS に Java と同じプレイヤー向け `/trigger` 入力はない。ランタイムのカスタムコマンド `/je2be:trigger <目的変数> [add\|set <値>]`（権限 Any、source のプレイヤー本人）で入力し、有効化・消費は #446・#416 と共有する。Java との照合は `scenarios/convert/trigger-input`（#724）。入力するコマンド名が Java と違うため、変換レポートで案内する。実クライアントのチャット入力と権限は #421 で確かめる。 |
 | `minecraft.custom:minecraft.bell_ring` | 1 | impossible | 固定版 API に発音したことと発音者を返す鐘イベントがない。ブロックへの操作だけでは、当たった面や別の要因による発音を区別できない。 |
 | `health` | 1 | runtime | tick 関数の直前に体力を読み、変わった値だけを書く。吸収量を返す API は固定版にないため、効果の強さと受けたダメージから数える（#2052）。 |
-| `custom:damage_taken` | 1 | impossible | `entityHurt` のダメージだけから Java の軽減・吸収後の値と 1/10 単位の丸めを復元できない。 |
+| `custom:damage_taken` | 1 | runtime（未実装） | `entityHealthChanged` の減りの 10 倍を四捨五入すると、`kill` を除いて Java と一致した（#2055、[実測](findings/04-Script-API/2055-statistic-criteria.md)）。 |
 | `minecraft.used:zombie_spawn_egg` | 1 | impossible | ブロックへの使用とアイテム使用のイベントに分かれる。非消費の使用も含め、生成結果と操作したプレイヤーを対応づける API は固定版にない。 |
-| `minecraft.custom:minecraft.jump` | 1 | impossible | ボタンや `isJumping` は入力を示す。Java が統計に加える離地を表すイベントは固定版にない。 |
+| `minecraft.custom:minecraft.jump` | 1 | runtime（未実装） | 通知はない。`isJumping`・接地・水の有無を tick ごとに読むと、擬似プレイヤーでは Java と一致した（#2055、[実測](findings/04-Script-API/2055-statistic-criteria.md)）。 |
 | `minecraft.custom:minecraft.sprint_one_cm`、`minecraft.custom:minecraft.walk_one_cm` | 各2 | impossible | 位置差と姿勢は観測できるが、Java の移動区分、タイミング、丸めで集計した距離は得られない。 |
 | `minecraft.custom:minecraft.crouch_one_cm`、`minecraft.custom:minecraft.walk_on_water_one_cm`、`minecraft.custom:minecraft.walk_under_water_one_cm`、`minecraft.custom:minecraft.swim_one_cm` | 各1 | impossible | Java の接地・水面・水中の排他的な判定と、その移動区分ごとの距離をイベントから復元できない。 |
 | `minecraft.custom:minecraft.fly_one_cm`、`minecraft.custom:minecraft.fall_one_cm` | 各1 | impossible | 位置差から Java の空中移動の統計区分や着地時点の落下距離を復元できない。 |
 
-`impossible` は固定版 API で同じ基準を再現する方式の判定。未対応の基準を追加するコマンドは診断の対象になり、変換前から保存されている目的には既存値のみを移す。Java と BDS の操作の比較は [実機記録](findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) を参照。
+`impossible` は固定版 API で同じ基準を再現する方式の判定。近似を含めて数える手段は、[統計 82 行の表](findings/04-Script-API/2055-statistic-criteria.md#全-82-行)にある（#2055）。未対応の基準を追加するコマンドは診断の対象になり、変換前から保存されている目的には既存値のみを移す。Java と BDS の操作の比較は [実機記録](findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) を参照。
 
 ## scoreboard の表示設定（#386）
 
