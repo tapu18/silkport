@@ -1,0 +1,113 @@
+{
+ "players": {
+  "damage plain": {
+   "damage_taken": 50
+  },
+  "damage tiny": {},
+  "damage half": {
+   "damage_taken": 1
+  },
+  "damage fraction": {
+   "damage_taken": 13
+  },
+  "damage armor": {
+   "damage_taken": 30
+  },
+  "damage armor_magic": {
+   "damage_taken": 50
+  },
+  "damage resistance": {
+   "damage_resisted": 40,
+   "damage_taken": 60
+  },
+  "damage absorption_part": {
+   "damage_absorbed": 40,
+   "damage_taken": 60
+  },
+  "damage absorption_all": {
+   "damage_absorbed": 30
+  },
+  "damage cooldown_more": {
+   "damage_taken": 80
+  },
+  "damage cooldown_less": {
+   "damage_taken": 50
+  },
+  "damage by_cow": {
+   "damage_taken": 60
+  },
+  "damage lethal": {
+   "damage_taken": 1000
+  },
+  "damage creative": {},
+  "damage kill": {},
+  "damage fall": {
+   "damage_taken": 70
+  },
+  "jump idle": {},
+  "jump once": {
+   "jump": 1
+  },
+  "jump three": {
+   "jump": 3
+  },
+  "jump held": {
+   "jump": 5
+  },
+  "jump low_ceiling": {
+   "jump": 1
+  },
+  "jump jump_boost": {
+   "jump": 1
+  },
+  "jump creative": {
+   "jump": 1
+  },
+  "jump drop": {},
+  "jump slime": {},
+  "jump step_up": {},
+  "jump levitation": {
+   "damage_taken": 10
+  },
+  "jump water": {}
+ },
+ "crafted": {
+  "table_click": {
+   "stick": 4
+  },
+  "table_click_twice": {
+   "stick": 8
+  },
+  "table_shift": {
+   "stick": 8
+  },
+  "table_mixed": {
+   "stick": 4
+  },
+  "hand_click": {
+   "stick": 4
+  },
+  "hand_shift": {
+   "stick": 8
+  },
+  "hand_table": {
+   "crafting_table": 1
+  },
+  "pack_shaped": {
+   "golden_shovel": 1
+  },
+  "pack_shapeless": {
+   "emerald": 2
+  },
+  "throw_result": {
+   "stick": 4
+  },
+  "laid_back": {},
+  "give": {},
+  "pickup": {},
+  "crafter": {},
+  "furnace": {
+   "stone": 1
+  }
+ }
+}
