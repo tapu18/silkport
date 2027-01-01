@@ -13,6 +13,7 @@ import { holdStandPitch } from "./stand-pitch.ts";
 import { applyArmorStandInvisibility, applyTransform, javaUuidProperty, setEntityName } from "./entity-nbt.ts";
 import { removeRiders, spawnAged } from "./mob-age.ts";
 import { spawnSavedItem } from "./special-summon.ts";
+import { storedStack } from "./worn-items.ts";
 import { spawnVillager } from "./villagers.ts";
 import { withoutLlamas } from "./trader-llamas.ts";
 import { mountDisplay } from "./passengers.ts";
@@ -242,6 +243,11 @@ export function placeEntity(entry: PlacedEntity, dimension: Dimension, findResto
       if (!entity.addTag(tag) && !entity.hasTag(tag)) throw Error("tag was rejected: " + tag);
     });
     applyEquipment(entity, entry.equipment, attempt);
+    for (const {slot, stack} of entry.contents ?? []) attempt(`contents.${slot}`, () => {
+      const container = entity.getComponent("minecraft:inventory")?.container;
+      if (!container) throw Error("the entity has no container");
+      container.setItem(slot, storedStack(stack));
+    });
     if (entry.vehicle) attempt("Passengers", () => {
       const vehicle = dimension.getEntities({location: entry.pos, maxDistance: 4}).find(other => isDisplayType(other.typeId) && other.getDynamicProperty(javaUuidProperty) === entry.vehicle);
       if (!vehicle) throw Error("the display that carries the mob is missing");

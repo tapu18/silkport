@@ -55,10 +55,6 @@ const changedTypes = new Set(["bogged", "copper_golem", "happy_ghast", "mannequi
 /** What the readers miss in older worlds: the last version concerned and the differences from the latest version. The PR of the issue removes its row. */
 const gaps: { issue: number; until: string; differences: string[] }[] = [
   { issue: 1783, until: "1.20.1", differences: ["below_name", "list", "sidebar"].map(slot => `scoreboard.s.${slot}.slots: + ${slot}`) },
-  { issue: 1827, until: "1.20.4", differences: [
-    "entities.zombie.equipment.Chest.damage: undefined → 5",
-    ...["armor_stand", "zombie"].flatMap(type => [["Chest", "iron_chestplate"], ["Mainhand", "iron_sword"], ["Offhand", "shield"]].map(([slot, item]) => `equipmentReports: - minecraft:${type} equipment.${slot}: minecraft:${item} の追加データを省略`)),
-  ] },
   { issue: 1828, until: "1.20.4", differences: ['entities.horse.equipment.Chest: {"type":"minecraft:iron_horse_armor","count":1} → undefined'] },
   { issue: 1828, until: "1.21.4", differences: [["Body", "iron_horse_armor"], ["Saddle", "saddle"]].map(([slot, item]) => `equipmentReports: + minecraft:horse equipment.${slot}: minecraft:${item} のスロットまたはデータ値は未対応`) },
   { issue: 1829, until: "1.20.4", differences: ['entities.command_cart.name: "@" → undefined'] },

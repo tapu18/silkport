@@ -15,6 +15,7 @@ import { updateEntityField, type EntityField, type EntityFieldUpdate } from "../
 import { bannerData } from "../item/banner.ts";
 import { filledMap, mapIdKey } from "../item/map.ts";
 import { componentStackSpec, lossWarnings, type Losses, type StackSpec } from "../item/components.ts";
+import type { StoredSpec } from "../item/stored-spec.ts";
 import { boatOf, boatWoods, isWoodenBoat, javaBoatType, type Boat, type BoatWood } from "./boat.ts";
 import { frameLooks, isFrameType, type FrameSpec } from "./frame.ts";
 import { paintingSize, paintingStructures, type PaintingFacing } from "./painting.ts";
@@ -43,8 +44,8 @@ type Kind = {kind: "item"; /** Java accepts an item without a stack, but it neve
   | {kind: "cloud"; cloud: CloudState} | {kind: "projectile"} | {kind: "potion"; effects: PotionEffect[]} | {kind: "falling"; fall: FallState} | {kind: "frame"; frame: FrameSpec} | {kind: "boat"; wood: BoatWood};
 /** A dropped item of the Java world (#1201). */
 export interface SavedItem {
-  /** The stack with its Bedrock ID. `components` are its `customData` and `compared`, serialized. */
-  stack: Omit<StackSpec, "customData" | "compared"> & {components?: string};
+  /** The stack with its Bedrock ID. */
+  stack: StoredSpec;
   fields: Pick<EntityFieldUpdate, "age" | "pickupDelay" | "owner" | "thrower">;
   motion: Position;
   noGravity?: true;

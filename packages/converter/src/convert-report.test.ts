@@ -549,7 +549,7 @@ describe("エンティティの初期状態の理由（#665）", () => {
 describe("mannequin と装備の理由（#1301）", () => {
   // core が返しうる理由の一覧そのもの。返す値の型がこの一覧に限るため、理由を足すとここを通る。
   const own = Object.values(mannequinReasons);
-  const reasons = [...own, ...Object.values(equipmentReasons).map(reason => reason("minecraft:stick"))];
+  const reasons = [...own, ...Object.values(equipmentReasons).map(reason => reason("minecraft:stick", "minecraft:lock"))];
   const classify = (list: string[]) => collectWarnings({ ...empty, entities: { scheduled: 1, skipped: [],
     fields: list.map(reason => ({ type: "minecraft:mannequin", dimension: "minecraft:overworld", pos: { x: 0, y: 64, z: 0 }, field: "x", reason })) } });
 

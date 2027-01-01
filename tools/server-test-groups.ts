@@ -58,6 +58,7 @@ export const MEASUREMENT_TESTS = [
   "poc/server-admin-commands/java.servers.test.ts",
   "poc/spreadplayers/blocks.servers.test.ts",
   "poc/spreadplayers/java.servers.test.ts",
+  "poc/stand-equipment/stand-equipment.servers.test.ts",
   "poc/structure-block/java.servers.test.ts",
   "poc/summon-nbt/summon-nbt.servers.test.ts",
   "poc/teleport-chunks/teleport-chunks.servers.test.ts",
