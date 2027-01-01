@@ -22,11 +22,11 @@ export { comparedMovingBlock, movingBlockStates, movingBlockStructures, prepareM
 export { movingBlockKey, type MovingBlockTable } from "./features/block_nbt/moving-piston-keys.ts";
 export { alsoMatched, sharesId } from "./features/block/shared-ids.ts";
 export { lostStateWarnings, prepareBlockPredicates } from "./features/block/predicate.ts";
-export { blankSign, loadSign, signFace, signSideNbt, signSides, type KeptSign, type SignTextTable } from "./features/block_nbt/sign.ts";
+export { blankSign, loadSign, signFace, signNbt, signSideNbt, signSides, type KeptSign, type SignTextTable } from "./features/block_nbt/sign.ts";
 export { compileSignClicks, signFacing, signOpFeaturesDataVersion } from "./features/text/sign-click.ts";
 export { containerLockKey, lockFamily, lockName, lockRejection, lockTest, normalizeLock, type ContainerLock, type ContainerLockTable } from "./features/block_nbt/lock.ts";
 export { bedrockTemplate, structureName, templateMirror, templateRotation, type LoadBlock, type LoadBlockTable } from "./features/block_nbt/load-block.ts";
-export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateFrameStructures, type TemplatePainting } from "./features/block_nbt/template-contents.ts";
+export { templatePosition, templateStructure, templateYaw, type TemplateContainer, type TemplateContents, type TemplateEntity, type TemplateVariants, type TemplatePainting, type TemplateSign } from "./features/block_nbt/template-contents.ts";
 export { frameAngles, frameLooks, frameSelectorWarnings, frameStructureId, isFrameType, plainFrameItem, selectsUntaggedFrames, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export { legacyParts } from "./features/loot/legacy-tag.ts";
 export { summonableCopies, isSpecialSummon, itemStack, losesAdventureUse, boatStructures, prepareFallingBlocks, summonStructures, summonsType, type SavedItem } from "./features/entity/special-summon.ts";
@@ -36,6 +36,8 @@ export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, typ
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
 
 export * from "./runtime/scores.ts";
+export { criterionLoss } from "./runtime/scores.ts";
+export { usedItemTable, usedLoss, type UsedItemTable, type UsedLoss } from "./runtime/used-items.ts";
 export { countedWhenMined, minedBlockTable, type MinedBlockTable } from "./runtime/mined-blocks.ts";
 export { minedTools, unminedBlocks } from "./runtime/mined-tools.ts";
 export { JAVA_ATTRIBUTES, JAVA_SPAWN_BASES, javaDefaultAttribute, javaDefaultAttributes, type JavaAttributeRange, type JavaSpawnBase } from "./features/attribute/java-attributes.ts";
@@ -98,7 +100,7 @@ export { missingLootTable, rollLoot } from "./features/loot/evaluate.ts";
 export { drawEnchantments, type LootDice } from "./features/loot/enchant.ts";
 export { readItemComponents, readLootTable, runtimeLootEntries, runtimeLootFunctions } from "./features/loot/read-table.ts";
 export { earlyLootProblems, lootConditions, lootItems, lootTexts, type LootFunction, type LootTable } from "./features/loot/table.ts";
-export { bannerData, bannerLook, bannerTable, bannerTablePath, bedrockBanner, bedrockPatterns, legacyBannerTag, patternsKey } from "./features/item/banner.ts";
+export { bannerData, bannerLook, bannerTable, bannerTablePath, bannerPatterns, bedrockBanner, bedrockPatterns, legacyBannerTag, patternsKey } from "./features/item/banner.ts";
 export type { WindBurstRules } from "./features/entity/wind-burst.ts";
 export { isPotion, legacyPotionContents, legacyPotionKeys, potionContentsKey, potionEffects, readPotion, type PotionRules } from "./features/item/potion.ts";
 export { filledMap, mapIdKey, mapLook, mapNumber } from "./features/item/map.ts";

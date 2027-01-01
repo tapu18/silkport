@@ -14,6 +14,11 @@ export interface ContainerLockIssue {
 
 /** Java ChestBlock.getConnectedDirection: the left half's partner is clockwise of the facing. */
 const clockwise: Record<string, [x: number, z: number]> = {north: [1, 0], east: [0, 1], south: [-1, 0], west: [0, -1]};
+/** The offset of the other half of a large chest. Undefined for any other block. */
+export function chestPartner({type, facing}: Readonly<Record<string, string>>): [number, number, number] | undefined {
+  const direction = clockwise[facing ?? ""], sign = type === "left" ? 1 : type === "right" ? -1 : 0;
+  return direction && sign ? [sign * direction[0] + 0, 0, sign * direction[1] + 0] : undefined;
+}
 const num = (tag: NbtTag | undefined): number => tag && typeof tag.value === "number" ? tag.value : NaN;
 
 /** Block entities that read `lock`, and `Lock` before Java 1.21.2 (poc/container-lock/results.java.json). */
@@ -51,11 +56,10 @@ export function savedLock(be: NbtCompound, versions: LockVersions, mappings: Map
   if (rejected) return {reason: rejected};
   const block = state(), mapped = block && mappings.block(block.name, block.properties);
   if (mapped?.status !== "mapped") return {reason: "BE のブロックを特定できない"};
-  const {type, facing} = block!.properties ?? {};
-  const [dx, dz] = clockwise[facing ?? ""] ?? [0, 0], sign = type === "left" ? 1 : type === "right" ? -1 : 0;
+  const partner = chestPartner(block!.properties ?? {});
   return {
     id: lockFamily(mapped.target.id), ...("name" in loaded ? loaded : {lock: serializeStorage(loaded.lock), ...(loaded.json && {json: true as const})}),
-    ...(sign && {partner: [sign * dx, 0, sign * dz] as [number, number, number]}),
+    ...(partner && {partner}),
   };
 }
 

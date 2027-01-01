@@ -14,6 +14,8 @@ vi.mock("./command-chains.ts", () => ({executeChain: vi.fn(), loadChains: vi.fn(
 import type { RuntimeSession } from "./host.ts";
 import { registerLauncher } from "./launcher.ts";
 import { StartupQueue } from "./startup-queue.ts";
+import { triggerFailures } from "@je2be/core/host";
+import { triggerFailureMessage } from "./trigger-feedback.ts";
 
 describe("StartupQueue", () => {
   it("runs waiting jobs once in arrival order and keeps one job per key", () => {
@@ -135,5 +137,8 @@ describe("commands during startup", () => {
     start();
     expect(executeRestricted).toHaveBeenCalledTimes(1);
     expect(player.sendMessage).toHaveBeenCalledWith("Triggered [go] (added 1 to value)");
+    // The same text as a click form's failed trigger (#884).
+    executeRestricted.mockReturnValue({success: false, error: triggerFailures.unprimed});
+    expect(trigger({sourceEntity: player}, "go")).toEqual({status: "Failure", message: triggerFailureMessage(triggerFailures.unprimed)});
   });
 });

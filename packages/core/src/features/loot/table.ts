@@ -25,6 +25,8 @@ export type LootFunction = {when?: Predicate} & (
   | {kind: "enchantRandomly"; options: string[]; any?: true}
   /** What an enchanting table of the level gives, from the options. `before` names the Java version that changed what goes together. */
   | {kind: "enchantWithLevels"; levels: LootNumber; options: string[]; before?: "1.20.5" | "1.21"}
+  /** Give a player head the name and the UUID of the player who runs the command (#2135). */
+  | {kind: "owner"}
   /** The part of the durability that is left, from 0 to 1. */
   | {kind: "durability"; left: LootFraction; add?: true});
 export type ListMode = "append" | "insert" | "replace_all" | "replace_section";
@@ -49,10 +51,12 @@ export const lootTexts = (id: string, tables: ReadonlyMap<string, LootTable>): N
 export function lootItems(id: string, tables: ReadonlyMap<string, LootTable>): Set<string> { return visitLoot(id, tables).items; }
 
 /** Everything a table reaches: items, conditions, entries that cannot be rolled, and the tables by ID, in the order found. */
-function visitLoot(id: string, tables: ReadonlyMap<string, LootTable>): {conditions: Predicate[]; unsupported: string[]; names: Set<string>; items: Set<string>; texts: NbtTag[]} {
+function visitLoot(id: string, tables: ReadonlyMap<string, LootTable>): {conditions: Predicate[]; unsupported: string[]; names: Set<string>; items: Set<string>; texts: NbtTag[]; owner: boolean} {
+  let owner = false;
   const texts: NbtTag[] = [], items = new Set<string>(), unsupported: string[] = [], found: Predicate[] = [], seen = new Set<string>();
   const add = (part: {when?: Predicate; functions?: LootFunction[]}) => {
     for (const {when} of [part, ...part.functions ?? []]) if (when) found.push(when);
+    owner ||= !!part.functions?.some(fn => fn.kind === "owner");
     for (const fn of part.functions ?? []) if ((fn.kind === "set" || fn.kind === "list") && fn.texts) {
       texts.push(...deserializeStorage(fn.kind === "set" ? fn.components : fn.lines).value.values());
     }
@@ -79,7 +83,7 @@ function visitLoot(id: string, tables: ReadonlyMap<string, LootTable>): {conditi
     for (const pool of value.pools) { add(pool); pool.entries.forEach(entry); }
   };
   table(id);
-  return {conditions: found, unsupported, names: seen, items, texts};
+  return {conditions: found, unsupported, names: seen, items, texts, owner};
 }
 
 /** Whether a condition can change between the load of a container and the moment a player opens it. */
@@ -98,12 +102,13 @@ function changes(p: Predicate, predicates: ReadonlyMap<string, Predicate>): bool
 export function earlyLootProblems(id: string, {tables, predicates, problems}: {
   tables: ReadonlyMap<string, LootTable>; predicates: ReadonlyMap<string, Predicate>; problems: ReadonlyMap<string, readonly string[]>;
 }): string[] {
-  const {conditions, unsupported, names, texts} = visitLoot(id, tables);
+  const {conditions, unsupported, names, texts, owner} = visitLoot(id, tables);
   const unread = conditions.flatMap(condition => predicateProblems(condition, predicates));
   return [...new Set([
     ...[...names].flatMap(name => tables.has(name) ? problems.get(name) ?? [] : [`ルートテーブル ${name} がない`]), ...unsupported,
     ...unread.map(reason => `条件を評価できない: ${reason}`),
     ...(!unread.length && conditions.some(condition => changes(condition, predicates)) ? ["開けた時のプレイヤーや状態を見る条件を、容器が読み込まれた時に決める"] : []),
     ...(texts.length ? ["名前・説明文の nbt・score・selector 成分は、開けたプレイヤーがまだいないので付けない"] : []),
+    ...(owner ? ["頭の持ち主（fill_player_head）は、開けたプレイヤーがまだいないので書かない"] : []),
   ])];
 }

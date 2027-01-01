@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { attributeSupport, bossbarDisplayLoss, CommandParser, compileMacroTemplate, damageCauseLoss, displayWarnings, equipmentReasons, initialEntityKeys, initialStateWarning, mannequinReasons, nbt, prepareEntityInitialState, rewriteSelectorString, runtimeCommandRejection, serializeCommandIR, toCommandIR, type CommandTreeNode, type InitialStateIssue, type NbtTag, spectateViewLoss, summonShapeErrors } from "@je2be/core";
 import { describe, expect, it } from "vitest";
 import { classifyReason, collectWarnings, describeScope, HAZARD_RULES, isJapanese, MARKDOWN_ROWS_PER_CODE, remedyKind, reportCodes, renderMarkdownReport, UNDECIDED, type ReportWarning, type WarningArea } from "./convert-report.ts";
+import { describeDetail } from "./convert-report/detail-rules.ts";
 import type { ConvertReport } from "./convert.ts";
 import { lineRejectionReasons, macroRejectionReasons } from "./datapacks.ts";
 import { chainStopNote, deferredMacro, deferredSuccess, delegatedResult, sharedStateReason } from "./command-chains.ts";
@@ -201,6 +202,20 @@ describe("警告コード", () => {
     expect(md).toMatch(/\| スコア hp \| `判定基準 air` \| [^|]*dummy と同じ扱い[^|]* \|[^|]*\| SCORE_CRITERION_UNSUPPORTED \|/);
     expect(md).toMatch(/\| スコア hp \| `描画の種類 hearts` \| [^|]*ハート表示[^|]* \|[^|]*\| SCORE_RENDER_TYPE_UNSUPPORTED \|/);
     expect(collectWarnings({ ...empty, scores: { ...empty.scores, unsupported: [] } })).toEqual([]);
+  });
+
+  it("minecraft.used のアイテムを数えられない理由を、保存済みの目的変数にも命令にも出す (#2054)", () => {
+    const criterion = "minecraft.used:minecraft.crossbow", reason = "BE の通知では、クロスボウの装填と発射を区別できない";
+    const scores: ConvertReport["scores"] = { ...empty.scores, unsupported: [{ objective: "shot", kind: "criterion", value: criterion }] };
+    expect(collectWarnings({ ...empty, scores })).toMatchObject([{ code: "SCORE_CRITERION_UNSUPPORTED", what: `判定基準 ${criterion}（${reason}）` }]);
+    const source = `scoreboard objectives add shot ${criterion}`;
+    const command = { source, context: [], command: { name: "scoreboard", nodes: [
+      { kind: "literal", name: "objectives", start: 11, end: 21 }, { kind: "literal", name: "add", start: 22, end: 25 },
+      { kind: "argument", name: "objective", start: 26, end: 30, value: { kind: "word", value: "shot" } },
+      { kind: "argument", name: "criteria", start: 31, end: source.length, value: { kind: "word", value: criterion } }] } } as unknown as Parameters<typeof runtimeCommandRejection>[0];
+    const rejection = runtimeCommandRejection(command)!;
+    expect(classifyReason("datapack", rejection)?.code).toBe("DP_RUNTIME_COMMAND_SCORE_CRITERION");
+    expect(describeDetail("DP_RUNTIME_COMMAND_SCORE_CRITERION", rejection)).toBe(`判定基準 ${criterion}（${reason}）`);
   });
 
   it("分類できない英語の理由は UNCLASSIFIED にして詳細を出さない", () => {

@@ -11,6 +11,8 @@ import {
 import { collectDatapacks, GEYSER_SOURCE, reportCodes, WARNING_AREAS, type WarningArea } from "@je2be/converter";
 import { virtualEntityKeys } from "../packages/core/src/features/entity_nbt/virtual.ts";
 import { eventCriteria, stateCriteria } from "../packages/core/src/runtime/scores.ts";
+import { usedLoss, type UsedLoss } from "../packages/core/src/runtime/used-items.ts";
+import { USED_LOSS } from "../packages/converter/src/convert-report/used-loss.ts";
 import { commandForms, executeForms, reasonsText, type FormRow } from "./compatibility-forms.ts";
 import { clickSupport, componentSupport, hoverNote, hoverProbes, textSupport } from "./compatibility-item-text.ts";
 import { runtimeCommandCoverage } from "./runtime-coverage.ts";
@@ -67,6 +69,17 @@ function formTable(rows: readonly FormRow[], used: Set<string>): string {
   }));
 }
 
+/** One row per reason, in the order of the reasons (#2054). */
+function usedLosses(context: RewriteContext): string[] {
+  const ids = [...context.mappings!.itemMappings()].map(({javaId}) => short(javaId)).sort();
+  // The names of the 16 colors and of the maps are long and alike.
+  const family = (id: string) => id.endsWith("_map") ? "*_map" : id.replace(/^(?:white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_(bed|banner)$/, "<色>_$1");
+  return (Object.keys(USED_LOSS) as UsedLoss[]).flatMap(loss => {
+    const names = [...new Set(ids.filter(id => usedLoss(id) === loss).map(family))];
+    return names.length ? [`| ${list(names)} | ${USED_LOSS[loss]} |`] : [];
+  });
+}
+
 function commandBlocks(context: RewriteContext): Record<string, string> {
   const forms = commandForms(context), used = new Set<string>();
   const name = (one: typeof forms[number]) => [one.name, ...one.aliases].map(code).join("・");
@@ -80,7 +93,8 @@ function commandBlocks(context: RewriteContext): Record<string, string> {
       `- **どの形も受け付けない**（実行すると失敗する）：${forms.filter(one => one.state === "no").map(name).join("、")}`,
     ].join("\n"),
     "command-forms": forms.filter(one => one.state !== "no").map(one => `### ${one.name}\n\n${formTable(one.rows, used)}`).join("\n\n"),
-    "score-criteria": `対応する評価基準：\`dummy\`、\`trigger\`、${list(Object.values(eventCriteria))}、${list([...stateCriteria])}、\`minecraft.mined:minecraft.<ブロック>\`（下の表のブロックを除く）、\`minecraft.killed:minecraft.<種類>\`・\`minecraft.killed_by:minecraft.<種類>\`（下に挙げる種類を除く）`,
+    "score-criteria": `対応する評価基準：\`dummy\`、\`trigger\`、${list(Object.values(eventCriteria))}、${list([...stateCriteria])}、\`minecraft.mined:minecraft.<ブロック>\`（下の表のブロックを除く）、\`minecraft.used:minecraft.<アイテム>\`（下の表のアイテムを除く）、\`minecraft.killed:minecraft.<種類>\`・\`minecraft.killed_by:minecraft.<種類>\`（下に挙げる種類を除く）`,
+    "used-losses": ["| 未対応のアイテム | 理由 |", "| --- | --- |", ...usedLosses(context)].join("\n"),
     "execute-forms": formTable(executeForms(context), used),
   };
   const unknown = Object.keys(formNotes).filter(form => !used.has(form));
