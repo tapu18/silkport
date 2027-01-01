@@ -3,6 +3,7 @@ import { serializeCommandIR, deserializeCommandIR } from "../../command/ir-codec
 import { toCommandIR, type ParsedNode } from "../../command/parser.ts";
 import { evaluatesInRuntime, executeCommand, RuntimeState } from "../../runtime/command.ts";
 import type { ExecutionHost } from "../../runtime/context.ts";
+import { gameRuleRuntime } from "./command.ts";
 import { rewriteGameRule } from "./rewrite.ts";
 
 function parse(name: string, value?: boolean | number, grammarVersion = "26.3") {
@@ -47,7 +48,7 @@ it("accepts settings without a BE rule only when they do not affect progress", (
   const { run } = setup();
   expect(run("spread_vines", false)).toEqual({ success: true, result: 0 });
   expect(run("max_entity_cramming", 64)).toEqual({ success: true, result: 64 });
-  for (const name of ["spawner_blocks_work", "allow_entering_nether_using_portals", "spawn_monsters"]) expect(evaluatesInRuntime(parse(name, false)), name).toBe(false);
+  for (const name of ["spawner_blocks_work", "max_minecart_speed", "spawn_monsters"]) expect(evaluatesInRuntime(parse(name, false)), name).toBe(false);
 });
 
 it("keeps the block limit, which BE lacks, for the runtime's fills (#1016)", () => {
@@ -59,6 +60,21 @@ it("keeps the block limit, which BE lacks, for the runtime's fills (#1016)", () 
   expect(run("max_block_modifications", 100)).toMatchObject({ success: false });
   expect(run("commandModificationBlockLimit", 100, "1.21.4")).toEqual({ success: true, result: 100 });
   expect(rules).toEqual({ max_block_modifications: 100 });
+});
+
+it("keeps whether portals lead to the Nether (#2063)", () => {
+  const rules: Record<string, number> = { allow_entering_nether_using_portals: 1 };
+  const state = new RuntimeState({ entities: () => [], gameRule: (name: string) => rules[name], keepGameRule: (name: string, value: number) => { rules[name] = value; } } as unknown as ExecutionHost);
+  const run = (...args: Parameters<typeof parse>) => executeCommand(state, parse(...args));
+  const name = "allow_entering_nether_using_portals";
+  expect(run(name, false)).toEqual({ success: true, result: 0 });
+  expect(rules[name]).toBe(0);
+  expect(run(name, false)).toMatchObject({ success: false });
+  expect(run(`minecraft:${name}`)).toEqual({ success: true, result: 0 });
+  expect(run("allowEnteringNetherUsingPortals", true, "1.21.10")).toEqual({ success: true, result: 1 });
+  const warnings = (value: boolean) => gameRuleRuntime.assess({ status: "parsed", ir: parse(name, value) }).warnings;
+  expect(warnings(false)).toEqual([expect.stringContaining("元の位置へ戻す")]);
+  expect(warnings(true)).toEqual([]);
 });
 
 /** The BE command, or the reported difference. */

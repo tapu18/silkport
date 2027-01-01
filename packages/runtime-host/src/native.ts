@@ -18,6 +18,7 @@ import { movesEntities, watchPlaces } from "./no-ai.ts";
 import { spawnPending } from "./pending-markers.ts";
 import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
 import { mixesSharedIds, watchRemembered, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
+import { keepMovedPlayers } from "./nether-portals.ts";
 import { watchSpectators } from "./spectators.ts";
 import { watchTurns } from "./stand-pitch.ts";
 import { markGive } from "./thrown-items.ts";
@@ -147,6 +148,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   // Bedrock changes nothing, and fails, where only the facing that it does not have differs.
   const turned = settleRemembered?.(applied) ?? 0;
   if (applied && /(?:^|\brun )(?:tp|teleport) /.test(native.command)) {
+    keepMovedPlayers();
     if (hasFrames()) settleFrames();
     settleTeleported(dimension, context.position, native.command);
   }

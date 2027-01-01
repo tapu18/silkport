@@ -149,6 +149,8 @@ export interface InitPackData {
   teamMembers?: [string, string][];
   /** The saved `max_block_modifications`, unless it is Java's default (#1016). */
   maxBlockModifications?: number;
+  /** The world saved `allow_entering_nether_using_portals = false` (#2063). */
+  netherPortalsClosed?: true;
   /** How the Java version of the world differs from the newest. Packs without it follow the newest (#2004). */
   versionRules?: VersionRules;
   /** Dispensers of the saved world, when something in it can make potions with effects of their own (#1805). */
@@ -188,6 +190,7 @@ const initPackKeys = [
   "teams",
   "teamMembers",
   "maxBlockModifications",
+  "netherPortalsClosed",
   "versionRules",
   "dispensers",
   "displayModels",
