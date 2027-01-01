@@ -38,12 +38,15 @@ export function writeGolemWeather(entity: Entity, state: GolemWeather): void {
   pendingWeather.set(entity.id, {tick: system.currentTick, state, waxed});
 }
 
-/** The oxidation of a golem that has just been spawned (#1188). */
+/**
+ * The event to spawn a waxed golem with (#1188). The usual one starts the timer to the next stage, and it does so after
+ * the events that a script triggers in the tick of the spawn: `wax_on` would not stop the timer.
+ */
+export const golemSpawnEvent = (golem: GolemOxidation | undefined): string | undefined => golem?.waxed && "minecraft:wax_on";
+
+/** The oxidation of a golem that has just been spawned with its {@link golemSpawnEvent}. */
 export function startGolemOxidation(entity: Entity, {weather, waxed}: GolemOxidation): void {
-  if (waxed) {
-    entity.triggerEvent("minecraft:wax_on"); // Also stops the oxidation.
-    pendingWeather.set(entity.id, {tick: system.currentTick, state: "unaffected", waxed});
-  }
+  if (waxed) pendingWeather.set(entity.id, {tick: system.currentTick, state: "unaffected", waxed});
   if (weather) writeGolemWeather(entity, weather);
 }
 

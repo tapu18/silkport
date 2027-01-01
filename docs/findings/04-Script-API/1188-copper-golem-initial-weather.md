@@ -21,14 +21,14 @@ Java 26.3、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0 で 2027-01-01 
 
 ## BDS で再現したこと
 
-段階は [#1179](1179-copper-golem-noai-weather.md) の `writeGolemWeather` で、蝋は BE の定義にあるイベント `minecraft:wax_on` で付ける。
+段階は [#1179](1179-copper-golem-noai-weather.md) の `writeGolemWeather` で、蝋は BE の定義にあるイベント `minecraft:wax_on` を召喚イベント（`spawnEvent`、`summon` の第 5 引数）に渡して付ける。召喚した後に同じ tick で `triggerEvent` すると、蝋は付くが、酸化のタイマーの成分グループが残った（既定の召喚イベントが後から付けるためと推定）。
 
 | 項目 | 結果 |
 | --- | --- |
 | 段階と蝋（`minecraft:oxidation_level`・`minecraft:is_waxed`） | 保存個体・関数の召喚・表示エンティティの乗客の各 11 体が、召喚の 2 tick 後も再起動の後も Java の値と一致した |
 | 召喚と同じ関数の中での `weather_state` の読み取り | 11 体とも Java と同じ |
 | 蝋を塗って召喚した個体を、同じ関数で `oxidized` にする | 段階は `oxidized` になり、像になる成分グループは付かない |
-| 酸化のタイマー（保存された個体の `definitions`） | 蝋のない個体は `minecraft:copper_oxidizing`（`oxidized` は `minecraft:becoming_statue`）を持ち、蝋を塗った個体はどちらも持たない |
+| 酸化のタイマー（保存された個体の `definitions`） | 蝋のない個体は `minecraft:copper_oxidizing`を、`oxidized` は `minecraft:becoming_statue` を持ち、蝋を塗った個体はどちらも持たない |
 | 床に置いた `oxidized` の保存個体・召喚 各 8 体 | 蝋のない 8 体は全部がいなくなり、蝋を塗った 8 体は全部残った |
 
 ## 合わせないこと

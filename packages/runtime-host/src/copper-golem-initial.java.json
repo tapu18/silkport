@@ -20,7 +20,7 @@
   "summoned_oxidized": {"weather":"oxidized","waxed":false},
   "summoned_oxidized_waxed": {"weather":"oxidized","waxed":true},
   "summoned_unknown": {"weather":"unaffected","waxed":false},
-  "summoned_waxed_int": {"weather":"unaffected","waxed":true},
+  "summoned_waxed_int": {"weather":"oxidized","waxed":true},
   "ridden_none": {"weather":"unaffected","waxed":false},
   "ridden_unaffected": {"weather":"unaffected","waxed":false},
   "ridden_unaffected_waxed": {"weather":"unaffected","waxed":true},

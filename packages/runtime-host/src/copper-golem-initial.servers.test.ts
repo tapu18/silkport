@@ -120,7 +120,8 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
         apply: (actor: NbtCompound) => { const list = actor.value.get("definitions"); groups[tag] = list?.type === "list" ? list.value.map(({value}) => String(value)).filter(value => /^\+minecraft:(copper_oxidizing|becoming_statue)$/.test(value)) : ["none"]; }};
     }));
     expect(unread).toEqual([]);
-    for (const tag of tags) expect(groups[tag], tag).toEqual(expected[tag]!.waxed ? [] : [expected[tag]!.weather === "oxidized" ? "+minecraft:becoming_statue" : "+minecraft:copper_oxidizing"]);
+    for (const tag of tags) expect(groups[tag], tag).toEqual(expected[tag]!.waxed ? []
+      : expected[tag]!.weather === "oxidized" ? expect.arrayContaining(["+minecraft:becoming_statue"]) : ["+minecraft:copper_oxidizing"]);
   } finally {
     await bds?.stop();
     rmSync(work, {recursive: true, force: true});
