@@ -11,6 +11,7 @@ export const rememberedBlocks: InitPackData["rememberedBlocks"];
 export const movingBlocks: InitPackData["movingBlocks"];
 export const minedBlocks: InitPackData["minedBlocks"];
 export const usedItems: InitPackData["usedItems"];
+export const craftedItems: InitPackData["craftedItems"];
 export const fallingBlocks: InitPackData["fallingBlocks"];
 export const macroBlocks: InitPackData["macroBlocks"];
 export const signClicks: InitPackData["signClicks"];

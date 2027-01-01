@@ -131,6 +131,20 @@ export const SCORE_OBJECTIVE_RULES: Record<UnsupportedObjective["kind"], FixedRu
     remedy: "数値の表示で困る場合は、Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する",
   },
 };
+const CRAFTED_MISSED = "村人との取引、石切台・鍛冶台、かまどなどからの取り出し、染色・修理など定形・不定形でないクラフトは、BE の Script API から検知できない";
+/** minecraft.crafted の、数えられない作り方（#2181） */
+export const SCORE_CRAFTED_RULES: Record<"partly" | "never", FixedRule & { severity: WarningSeverity }> = {
+  partly: {
+    code: "SCORE_CRAFTED_UNCOUNTED", severity: "caution",
+    message: `作業台と持ち物の 2×2 で作った個数は Java と同じに数えるが、ほかの作り方では値が増えない。${CRAFTED_MISSED}`,
+    remedy: "詳細に挙げた作り方をプレイヤーに使わせる場面があれば、Java 側で、持ち物を調べるなど別の条件に変える",
+  },
+  never: {
+    code: "SCORE_CRAFTED_NEVER", severity: "action",
+    message: `このアイテムには、ランタイムが数えられるレシピがなく、値は増えない。${CRAFTED_MISSED}`,
+    remedy: "Java 側で、持ち物を調べるなど別の条件に変える",
+  },
+};
 export const SCORE_TEAM_UNSUPPORTED: FixedRule = {
   code: "SCORE_TEAM_UNSUPPORTED",
   message: "scoreboard.dat に保存されたチームは、メンバーの所属だけを移し、team= で選べるようにする。味方への攻撃・色・名札・衝突・接頭辞などの設定は失われる",

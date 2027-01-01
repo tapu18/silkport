@@ -38,6 +38,7 @@ export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } fr
 export * from "./runtime/scores.ts";
 export { criterionLoss } from "./runtime/scores.ts";
 export { usedItemTable, usedLoss, type UsedItemTable, type UsedLoss } from "./runtime/used-items.ts";
+export { craftedLoss, type CraftedItems } from "./runtime/crafted-items.ts";
 export { countedWhenMined, minedBlockTable, type MinedBlockTable } from "./runtime/mined-blocks.ts";
 export { minedTools, unminedBlocks } from "./runtime/mined-tools.ts";
 export { JAVA_ATTRIBUTES, JAVA_SPAWN_BASES, javaDefaultAttribute, javaDefaultAttributes, type JavaAttributeRange, type JavaSpawnBase } from "./features/attribute/java-attributes.ts";

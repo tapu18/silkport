@@ -83,6 +83,8 @@ export class JavaClient {
     this.#send("container_close", varint(this.#window));
     this.#window = 0;
   }
+  /** Press a button of the open screen, such as a recipe of a stonecutter. */
+  press(button: number): void { this.#send("container_button_click", varint(this.#window), varint(button)); }
   /** The drop key without a screen: the whole held stack, or one item. */
   drop(stack = true): void {
     this.#send("player_action", varint(stack ? 4 : 5), blockPosition([0, 0, 0]), Buffer.from([0]), varint(0));

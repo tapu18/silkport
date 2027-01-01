@@ -368,7 +368,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 | 未対応のアイテム | 理由 |
 | --- | --- |
-| `*_map`、`arrow`、`<色>_banner`、`<色>_bed`、`debug_stick`、`furnace_minecart`、`hopper_minecart`、`knowledge_book`、`spectral_arrow`、`test_block`、`test_instance_block`、`tipped_arrow` | BE では、ほかの Java のアイテムと同じアイテムになり、どちらを使ったか区別できない |
+| `*_map`、`arrow`、`<色>_banner`、`<色>_bed`、`debug_stick`、`furnace_minecart`、`hopper_minecart`、`knowledge_book`、`spectral_arrow`、`test_block`、`test_instance_block`、`tipped_arrow` | BE では、ほかの Java のアイテムと同じアイテムになり、どちらのアイテムか区別できない |
 | `crossbow` | BE の通知では、クロスボウの装填と発射を区別できない |
 | `shield` | 盾で防いだことを知らせる通知が BE にない |
 | `copper_spear`、`diamond_spear`、`golden_spear`、`iron_spear`、`netherite_spear`、`stone_spear`、`wooden_spear` | 槍で攻撃したときに Java が数える条件を確かめていない |

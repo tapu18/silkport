@@ -589,11 +589,17 @@ export class RuntimeSession {
   recordScoreEvent(holder: string, criteria: readonly EventCriterion[]): void {
     if (this.consistent) this.changeEventScores(holder, criteria, () => { this.beginRestricted(); });
   }
-  private changeEventScores(holder: string, criteria: readonly EventCriterion[], before?: () => void): void {
+  /** Add the crafted items before the reward of their craft. */
+  recordCrafted(holder: string, item: string, count: number): void {
+    if (!this.consistent) return;
+    this.changeEventScores(holder, [`minecraft.crafted:minecraft.${item}`], () => { this.beginRestricted(); }, count);
+    this.syncScores();
+  }
+  private changeEventScores(holder: string, criteria: readonly EventCriterion[], before?: () => void, amount = 1): void {
     for (const [objective, criterion] of this.state.scores.eventCriteria) {
       if (!criteria.includes(criterion)) continue;
       before?.();
-      this.state.scores.change(holder, objective, 1);
+      this.state.scores.change(holder, objective, amount);
     }
   }
 

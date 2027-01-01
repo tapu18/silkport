@@ -191,6 +191,19 @@ describe("警告コード", () => {
       .toMatchObject([{ code: "SCORE_TEAM_MEMBER_MISSING", severity: "caution", where: "チーム a", what: "メンバー 3 のうち 1" }]);
   });
 
+  it("minecraft.crafted の数えられない作り方を、数えるレシピの有無で注意と要対応に分けて出す (#2181)", () => {
+    const warnings = collectWarnings({ ...empty, craftedRoutes: [
+      { item: "stick", counted: true, missed: {} },
+      { item: "brick", counted: false, missed: { cooking: ["a:1", "a:2", "a:3", "a:4", "a:5", "a:6", "a:7"], stonecutting: ["a:cut"] } },
+      { counted: true, missed: {}, unread: true },
+    ] });
+    expect(warnings).toMatchObject([
+      { code: "SCORE_CRAFTED_UNCOUNTED", severity: "caution", area: "score", where: "判定基準 minecraft.crafted:minecraft.stick", what: "村人との取引では増えない" },
+      { code: "SCORE_CRAFTED_NEVER", severity: "action", where: "判定基準 minecraft.crafted:minecraft.brick", what: "かまどなど（a:1、a:2、a:3、a:4、a:5 ほか 2 件）、石切台（a:cut）、村人との取引では増えない" },
+      { severity: "caution", where: "判定基準 minecraft.crafted:<マクロ>", what: expect.stringContaining("server.jar") },
+    ]);
+  });
+
   it("保存済み目的変数の未対応の判定基準と描画の種類を Markdown と JSON に出し、なければ警告しない (#855)", () => {
     const scores: ConvertReport["scores"] = { ...empty.scores, unsupported: [{ objective: "hp", kind: "criterion", value: "air" }, { objective: "hp", kind: "render_type", value: "hearts" }] };
     const warnings = collectWarnings({ ...empty, scores });
