@@ -1,4 +1,5 @@
 // The results of functions before and after Java 1.20.3 (#1666), against the recordings of the Java servers.
+import { fixedJavaVersion } from "@je2be/converter";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
@@ -49,7 +50,7 @@ function load(s: Scenario, version: string) {
   return { state, run };
 }
 
-describe.each([["1.20.2", "1.20.2"], ["1.20.3", "1.20.3"], ["26.3", undefined]])("function results of Java %s", (version, recorded) => {
+describe.each([["1.20.2", "1.20.2"], ["1.20.3", "1.20.3"], [fixedJavaVersion, undefined]])("function results of Java %s", (version, recorded) => {
   const golden = (s: Scenario): NormalizedState => readGolden(s, undefined, recorded)!.state;
 
   it("matches the recorded stores", () => {
