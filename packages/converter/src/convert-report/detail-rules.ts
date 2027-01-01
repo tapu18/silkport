@@ -20,7 +20,7 @@ const ENTITY_KEYS: Record<string, string> = {
   Marker: "防具立てのマーカー化は BE にない",
 };
 const DROP_CHANCES = "装備を落とす確率は BE にない", DISABLED_SLOTS = "防具立てのスロットの固定（DisabledSlots）は BE にない";
-const COMPONENTS = "成分（components）のうち調べられるのは custom_data・custom_model_data・damage・enchantment_glint_override・item_name・bundle_contents だけ";
+const COMPONENTS = "成分（components）のうち調べられるのは custom_data・custom_model_data・damage・enchantment_glint_override・item_name・bundle_contents・profile だけ";
 const PROBED_SLOT = "スロットのアイテムは、ID（と整数の count）で絞り込んで id か count を読む形でだけ調べられる";
 
 const RULES: DetailRule[] = [
