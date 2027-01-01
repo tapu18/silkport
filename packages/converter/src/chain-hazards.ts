@@ -184,12 +184,13 @@ function entityTagAccess(path: NbtPathNode[], add: (state: string, write: boolea
   add(anyTag, write);
 }
 
-/** 召喚する NBT が付けるタグ。乗っているものを含む（#2058） */
-function summonedTags(tag: NbtTag, add: (state: string, write: boolean) => void): void {
+/** 召喚する NBT が付けるタグ（#2058）とチーム（#2164）。乗っているものを含む */
+function summonedState(tag: NbtTag, add: (state: string, write: boolean) => void): void {
   if (tag.type !== "compound") return;
-  const tags = tag.value.get("Tags"), passengers = child(tag, "Passengers");
+  const tags = tag.value.get("Tags"), team = tag.value.get("Team"), passengers = child(tag, "Passengers");
   if (tags) for (const name of tagNames(tags) ?? []) add(`tag ${name}`, true);
-  if (passengers?.type === "list") for (const passenger of passengers.value) summonedTags(passenger, add);
+  if (team?.type === "string" && team.value) add(`team ${team.value}`, true);
+  if (passengers?.type === "list") for (const passenger of passengers.value) summonedState(passenger, add);
 }
 
 /** テキストの selector 成分 */
@@ -295,7 +296,7 @@ export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean
   if (command.name === "return" && command.run) return stateAccesses(command.run, add, calls, advancements, predicates, lootTables, parse);
   if (command.name === "summon") {
     const data = named(nodes, "nbt")?.value;
-    if (data?.kind === "nbt") summonedTags(data.value, add);
+    if (data?.kind === "nbt") summonedState(data.value, add);
   }
   if (command.name === "trigger") {
     const objective = wordOf(named(nodes, "objective"));
