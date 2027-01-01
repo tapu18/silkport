@@ -53,7 +53,7 @@ import {
   type SignClickTable, type SignTextTable,
   type NbtCompound,
   type ParseOptions,
-  type RecipeTable, type RememberedBlocks, type RewriteContext,
+  type PackTexts, type RecipeTable, type RememberedBlocks, type RewriteContext,
   type RewriteIssue,
   type RewriteResult,
   type ChainOrder,
@@ -152,6 +152,8 @@ export interface CommandBlockRewrite {
   effectOnly?: EffectOnly;
   /** 召喚する個体を選ぶ行（#1800） */
   references?: References;
+  /** この行の結果を使う行と、この行が呼ぶ関数（#2108） */
+  lineReferences?: References;
 }
 
 export interface CommandRewriteReport {
@@ -426,6 +428,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   placeTemplate?: RewriteContext["placeTemplate"];
   recipes?: RecipeTable;
   savedMaps?: ReadonlySet<number>;
+  packTexts?: PackTexts;
   functionSites?: FunctionSites;
   omittedFunctions?: ReadonlySet<string>;
   /** The entities of the world and its structures, with their tags. */
@@ -439,6 +442,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   if (ctx && runtime?.placeTemplate) ctx.placeTemplate = runtime.placeTemplate;
   if (ctx && runtime?.recipes) ctx.recipes = runtime.recipes;
   if (ctx && runtime?.savedMaps) ctx.savedMaps = runtime.savedMaps;
+  if (ctx && runtime?.packTexts) ctx.packTexts = runtime.packTexts;
   if (ctx && runtime?.blockTags) ctx.blockTags = runtime.blockTags;
   const unavailable: RewriteResult = {
     status: "unsupported",
@@ -538,7 +542,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       if (turns) standTurns.set(source, turns);
       if (ir && movesStoppedMob(ir)) heldMoves.add(source);
       const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
-      if (ir) worldLines.push({ where: reportSite(block.dimension, block.pos), ir: normalized?.ok ? normalized.ir : ir });
+      if (ir) worldLines.push({ where: reportSite(block.dimension, block.pos), dimension: block.dimension, ir: normalized?.ok ? normalized.ir : ir });
       if (normalized?.ok) {
         for (const message of [...prepareClickText(normalized.ir, ctx), ...storedClickProblems(normalized.ir)]) entry.issues.push({severity: "warning", message});
         for (const message of assessEntityNbt({status: "parsed", ir: normalized.ir}).warnings) entry.issues.push({severity: "warning", message});
@@ -551,7 +555,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   }
   for (const [at, { front, back }] of signClicks) for (const { command } of [...front, ...back]) {
     const decoded = deserializeCommandIR(command), [dimension, ...pos] = at.split(" ");
-    if (decoded.ok) worldLines.push({ where: `${reportSite(dimension!, pos.map(Number))} の看板`, ir: decoded.document.ir });
+    if (decoded.ok) worldLines.push({ where: `${reportSite(dimension!, pos.map(Number))} の看板`, dimension: dimension!, ir: decoded.document.ir });
   }
   const executorLines = functionSites ? executorDiagnostics(functions, functionSites, () => {
     if (!ctx || invalidPack) return undefined;

@@ -13,7 +13,11 @@ const holder = (children: Record<string, CommandTreeNode>) => arg("minecraft:sco
 const ifScore = arg("minecraft:objective", { children: { matches: lit({ children: { range: arg("minecraft:int_range", { executable: true, ...tail }) } }) } });
 const tree: CommandTreeNode = { type: "root", children: {
   say: lit({ children: { message: arg("minecraft:message", { executable: true }) } }),
-  function: lit({ children: { name: arg("minecraft:function", { executable: true }) } }),
+  function: lit({ children: { name: arg("minecraft:function", { executable: true, children: {
+    with: lit({ children: { storage: lit({ children: { source: arg("minecraft:resource_location", { executable: true }) } }) } }) } }) } }),
+  summon: lit({ children: { entity: arg("minecraft:resource", { properties: { registry: "minecraft:entity_type" }, children: { pos: arg("minecraft:vec3", { children: { nbt: arg("minecraft:nbt_compound_tag", { executable: true }) } }) } }) } }),
+  trigger: lit({ children: { objective: arg("minecraft:objective", { executable: true }) } }),
+  tellraw: lit({ children: { targets: arg("minecraft:entity", { properties: entities, children: { message: arg("minecraft:component", { executable: true }) } }) } }),
   tag: lit({ children: { targets: arg("minecraft:entity", { properties: entities, children: {
     add: lit({ children: { name: arg("brigadier:string", { executable: true, properties: { type: "word" } }) } }),
   } }) } }),
@@ -24,6 +28,7 @@ const tree: CommandTreeNode = { type: "root", children: {
   scoreboard: lit({ children: { players: lit({ children: {
     set: lit({ children: { targets: holder({ objective: arg("minecraft:objective", { children: { score: arg("brigadier:integer", { executable: true }) } }) }) } }),
     get: lit({ children: { target: holder({ objective: arg("minecraft:objective", { executable: true }) }) } }),
+    reset: lit({ children: { targets: arg("minecraft:score_holder", { executable: true }) } }),
   } }) } }),
   setblock: lit({ children: { pos: arg("minecraft:block_pos", { children: { block: arg("minecraft:block_state", { executable: true }) } }) } }),
   fill: lit({ children: { from: arg("minecraft:block_pos", { children: { to: arg("minecraft:block_pos", { children: { block: arg("minecraft:block_state", { executable: true }) } }) } }) } }),
@@ -65,6 +70,7 @@ const tree: CommandTreeNode = { type: "root", children: {
     positioned: lit({ children: { pos: arg("minecraft:vec3", tail) } }),
     if: lit({ children: {
       score: lit({ children: { target: holder({ targetObjective: ifScore }) } }),
+      entity: lit({ children: { entities: arg("minecraft:entity", { properties: entities, executable: true, ...tail }) } }),
       data: lit({ children: {
         entity: lit({ children: { source: arg("minecraft:entity", { properties: entities, children: { path: arg("minecraft:nbt_path", tail) } }) } }),
         block: lit({ children: { sourcePos: arg("minecraft:block_pos", { children: { path: arg("minecraft:nbt_path", tail) } }) } }),
@@ -265,6 +271,34 @@ describe("bossbar・エンティティの Tags・ランタイムが扱うブロ�
       .toMatchObject([{ kind: "repeat_chunk_state", state: "bossbar demo:b" }]);
     expect(detect([repeat([0, 0, 0], 'data merge entity @s {Tags:["a"]}'), repeat([16, 0, 0], "execute as @e[tag=b] run say hi")]))
       .toMatchObject([{ kind: "repeat_chunk_state", state: "tag b" }]);
+  });
+});
+
+describe("召喚の Tags・trigger・function … with storage・目的を省いた reset・表示する文の共有（#2058）", () => {
+  const pair = (late: string, native: string) => detect([
+    chain([block([0, 0, 0], late)], "runtime", { deferred: true }),
+    chain([block([0, 0, 5], native)], "native"),
+  ]);
+
+  it.each([
+    ['summon minecraft:pig 0 0 0 {Tags:["ready"]}', "execute as @e[tag=ready] run say hi", "tag ready"],
+    ['summon minecraft:pig 0 0 0 {Passengers:[{id:"minecraft:pig",Tags:["ready"]}]}', "execute as @e[tag=ready] run say hi", "tag ready"],
+    ["execute as @e[type=minecraft:player] run trigger picked", "scoreboard players get Steve picked", "score picked"],
+    ["function demo:read with storage demo:args", "data merge storage demo:args {v:2}", "storage demo:args"],
+    ["scoreboard players reset #gone", "scoreboard players get #gone kept", "score kept"],
+    ['tellraw @a {"score":{"name":"#t","objective":"s"}}', "scoreboard players set #t s 1", "score s"],
+    ['tellraw @a ["a",{"nbt":"v","storage":"demo:s"}]', "data merge storage demo:s {v:2}", "storage demo:s"],
+    ['tellraw @a {"text":"","extra":[{"selector":"@e[tag=ready]"}]}', "tag @e add ready", "tag ready"],
+  ])("%s と %s の共有を検出する", (late, native, state) => {
+    expect(pair(late, native)).toMatchObject([{ kind: "runtime_native_state", state, at: { pos: [0, 0, 0] }, related: [{ pos: [0, 0, 5] }] }]);
+  });
+
+  it.each([
+    ['summon minecraft:pig 0 0 0 {Tags:["other"]}', "execute as @e[tag=ready] run say hi"],
+    ["scoreboard players reset #gone", "scoreboard players get #other kept"],
+    ['tellraw @a {"score":{"name":"#t","objective":"s"}}', "scoreboard players get #t s"],
+  ])("%s と %s は共有しない", (late, native) => {
+    expect(pair(late, native)).toEqual([]);
   });
 });
 

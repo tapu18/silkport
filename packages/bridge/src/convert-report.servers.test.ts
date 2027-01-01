@@ -33,7 +33,7 @@ it("reports command block, data pack function and display appearance limitations
     // 保存済みチームは移さず、名前と設定を警告する（#642）。
     for (const line of ["team add foes", "team modify foes friendlyFire false", "team modify foes color dark_red", 'team modify foes prefix "[F] "', "team join foes #member"]) await java.exec(line);
     // 保存済みの目的変数は、未対応の判定基準とハート表示だけを警告する（#855）。
-    for (const line of ["hp health", "steps minecraft.custom:minecraft.walk_one_cm", "deaths deathCount", "press trigger", "plain dummy"]) await java.exec(`scoreboard objectives add ${line}`);
+    for (const line of ["hp health", "breath air", "steps minecraft.custom:minecraft.walk_one_cm", "deaths deathCount", "press trigger", "plain dummy"]) await java.exec(`scoreboard objectives add ${line}`);
     await java.dump({});
     await java.stop();
     cpSync(java.worldDirectory, join(work, "java"), { recursive: true });
@@ -59,7 +59,7 @@ it("reports command block, data pack function and display appearance limitations
     expect(md).toMatch(/\| チーム foes \| `メンバー 1、friendlyFire=false、color=dark_red、prefix=\[F\] ` \| [^|]*所属だけを移し[^|]* \|[^|]*\| SCORE_TEAM_UNSUPPORTED \|/);
     expect(json.warnings.filter(w => w.code === "SCORE_TEAM_UNSUPPORTED")).toHaveLength(1);
     const unsupported = json.warnings.filter(w => ["SCORE_CRITERION_UNSUPPORTED", "SCORE_RENDER_TYPE_UNSUPPORTED"].includes(w.code)).map(w => `${w.where} ${w.what}`);
-    expect(unsupported.sort()).toEqual(["スコア hp 判定基準 health", "スコア hp 描画の種類 hearts", "スコア steps 判定基準 minecraft.custom:minecraft.walk_one_cm"]);
+    expect(unsupported.sort()).toEqual(["スコア breath 判定基準 air", "スコア hp 描画の種類 hearts", "スコア steps 判定基準 minecraft.custom:minecraft.walk_one_cm"]);
     for (const code of ["SCORE_CRITERION_UNSUPPORTED", "SCORE_RENDER_TYPE_UNSUPPORTED"]) expect(md).toContain(`| ${code} |`);
     expect(md).toContain("未検証");
     expect(md).toContain("minecraft:interaction");
