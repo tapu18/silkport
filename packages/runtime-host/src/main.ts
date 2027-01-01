@@ -86,7 +86,7 @@ registerDispensers();
 trackWindBursts();
 trackDecodedNbt();
 trackDisplays(data.displayModels, data.itemModels);
-registerScoreCriteria(() => session, startup, data.minedBlocks);
+registerScoreCriteria(() => session, startup, data.minedBlocks, data.usedItems);
 registerInteractions();
 trackBookshelves();
 registerAdvancementTriggers(() => session, startup);

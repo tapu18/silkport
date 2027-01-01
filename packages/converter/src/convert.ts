@@ -1,5 +1,5 @@
 import { visitSerializedCommands } from "./serialized-commands.ts";
-import { blockReadNeeds, blockReadTable, comparedMovingBlocks, minedBlockNeeds, namedBlockTags } from "./block-reads.ts";
+import { blockReadNeeds, blockReadTable, comparedMovingBlocks, minedBlockNeeds, usedItemNeeds, namedBlockTags } from "./block-reads.ts";
 import { localPathRemover } from "./local-paths.ts";
 import { LecternStructures } from "./lectern-structures.ts";
 // Java ワールドを BE ワールドに変換する（#61、docs/design.md 4章・docs/design/world-writeback.md）。
@@ -9,7 +9,7 @@ import { LecternStructures } from "./lectern-structures.ts";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { isSupportedCriterion, loadDatapacks, minedBlockTable, movingBlockStates, RuntimeState, serializeStorage, storablePart, versionRulesFor, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
+import { isSupportedCriterion, loadDatapacks, minedBlockTable, usedItemTable, movingBlockStates, RuntimeState, serializeStorage, storablePart, versionRulesFor, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
 import { stopMobEvents, writePendingTicks, type PendingTick } from "./bedrock-db.ts";
@@ -386,6 +386,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       const blockStates = hasRuntime && mappings ? blockReadTable(mappings.blockReadMappings(), needs) : undefined;
       const movingBlocks = mappings ? comparedMovingBlocks(runtimeData).map(id => ({id, states: movingBlockStates(id, mappings)!})) : [];
       const minedBlocks = mappings ? minedBlockTable(mappings.blockReadMappings(), minedBlockNeeds(objectives.map(o => o.criterion), runtimeData)) : [];
+      const usedItems = mappings ? usedItemTable(mappings.itemMappings(), usedItemNeeds(objectives.map(o => o.criterion), runtimeData)) : [];
       if (remembered && datapacks.templates) {
         const structures = datapacks.templates.facings(new Set(remembered.types.map(([id]) => id)));
         if (structures.length) remembered.structures = structures;
@@ -407,6 +408,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(remembered && {rememberedBlocks: remembered}),
         movingBlocks,
         minedBlocks,
+        usedItems,
         signClicks,
         signTexts,
         savedMaps,

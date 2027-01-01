@@ -19,6 +19,7 @@ import type { PackTexts } from "../features/text/pack-text.ts";
 import type { SignClickTable } from "../features/text/sign-click-table.ts";
 import type { BlockReadTable } from "../mappings/block-reads.ts";
 import type { MinedBlockTable } from "./mined-blocks.ts";
+import type { UsedItemTable } from "./used-items.ts";
 import type { RuntimeChain } from "./command-chain.ts";
 
 /** BE の初回読み込み時に再配置する Java のエンティティ */
@@ -134,6 +135,8 @@ export interface InitPackData {
   movingBlocks?: MovingBlockTable;
   /** The blocks that the `minecraft.mined` criteria of this world count (#1425). */
   minedBlocks?: MinedBlockTable;
+  /** The Java items that the `minecraft.used` criteria of this world count, where Bedrock names them otherwise (#2054). */
+  usedItems?: UsedItemTable;
   /** Whether conditions of this world compare the block of falling blocks, which the pack then follows (#1423). */
   fallingBlocks?: true;
   /** Recipe IDs the data packs define, and whether this pack has them (#1043). */
@@ -183,6 +186,7 @@ const initPackKeys = [
   "movingBlocks",
   "fallingBlocks",
   "minedBlocks",
+  "usedItems",
   "recipes",
   "recipeResults",
   "savedForceload",
