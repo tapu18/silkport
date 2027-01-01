@@ -35,7 +35,7 @@ export function commandIssue(shape: string): number {
  * Closed issues that uninvestigated rows used to point at (#717). Add an issue here when it closes and leaves
  * uninvestigated rows behind: the ledger then fails until the rows name an open one.
  */
-export const closedIssues: ReadonlySet<number> = new Set([72, 90, 112, 462, 684]);
+export const closedIssues: ReadonlySet<number> = new Set([72, 90, 112, 360, 462, 684]);
 
 /** Uninvestigated rows without an issue, or with one known to be closed. */
 export function untrackedRows(rows: Iterable<Pick<Row, "family" | "id" | "method" | "issue">>): string[] {
