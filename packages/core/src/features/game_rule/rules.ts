@@ -1,4 +1,6 @@
 // Java 1.21.10 / 26.3 commands.json と BDS 1.26.66.1 の gamerule 実測（#318）。
+import { BEDROCK_BLOCK_LIMIT } from "../block/volume.ts";
+
 type JavaType = "bool" | "integer";
 
 type BedrockRule =
@@ -23,8 +25,8 @@ export interface GameRule {
   impact?: GameRuleImpact;
   /** BE に設定がなくても、BE が常にこの値と同じ動作をする。 */
   fixed?: boolean | number;
-  /** BE に設定がないが、ランタイムが値を保持して使う（#1016）。 */
-  kept?: boolean;
+  /** BE に設定がないが、ランタイムが値を保持して使う（#1016・#2063）。その値で残る違いを返す。 */
+  kept?: (value: number) => string | undefined;
 }
 
 /** action：進行や仕掛けが変わり得る。caution：見た目・記録・まれな場面だけの違い。 */
@@ -45,6 +47,9 @@ function mobEvent(legacy: string, name: string): GameRule {
 
 /** `fill`・`clone` が一度に変えられるブロック数。ランタイムが値を保持する。 */
 export const BLOCK_LIMIT_RULE = "max_block_modifications";
+/** ネザーポータルでネザーへ移れるか。ランタイムが値を保持し、移ったプレイヤーを戻す（#2063）。 */
+export const NETHER_PORTAL_RULE = "allow_entering_nether_using_portals";
+const NETHER_PORTAL_LOSS = "BE にはポータルでのネザーへの移動だけを止める設定がない。ランタイムが、ネザーに移ったプレイヤーを次の tick に元の位置へ戻すため、画面が一度切り替わることがある";
 
 // 新規ワールドの保存値を実機で確認（#638、#898）。未対応ルールの既定値は変換レポートを抑制する。
 function unsupported(legacy: string, javaType: JavaType, javaDefault: boolean | number, impact: GameRuleImpact, difference: string,
@@ -55,8 +60,8 @@ function unsupported(legacy: string, javaType: JavaType, javaDefault: boolean | 
 export const gameRules: ReadonlyMap<string, GameRule> = new Map([
   ["advance_time", bool("doDaylightCycle")],
   ["advance_weather", bool("doWeatherCycle")],
-  ["allow_entering_nether_using_portals", unsupported("allowEnteringNetherUsingPortals", "bool", true, "action",
-    "BE にポータルでのネザーへの移動だけを止める設定がなく、ネザーポータルに入ると移動する")],
+  [NETHER_PORTAL_RULE, unsupported("allowEnteringNetherUsingPortals", "bool", true, "caution", NETHER_PORTAL_LOSS,
+    { kept: value => value ? undefined : NETHER_PORTAL_LOSS })],
   ["block_drops", bool("doTileDrops")],
   ["block_explosion_drop_decay", unsupported("blockExplosionDropDecay", "bool", true, "caution",
     "BE で爆発のドロップの減り方を変えられるのは TNT だけで、ベッドなどブロックの爆発の設定がない")],
@@ -89,7 +94,7 @@ export const gameRules: ReadonlyMap<string, GameRule> = new Map([
     "管理者のコマンドを Java サーバーのログに書くかの設定で、BE に対応する設定がない。遊びには影響しない")],
   [BLOCK_LIMIT_RULE, unsupported("commandModificationBlockLimit", "integer", 32768, "caution",
     "BE の上限は 32768 ブロックで変えられない。ランタイムはこの値を保持し、それ以下の fill を分割して実行する。32768 を超える clone と、fill の hollow・outline は実行できない。32768 より小さい値は、BE のコマンドブロックに残る fill・clone に効かない",
-    { kept: true })],
+    { kept: value => value < BEDROCK_BLOCK_LIMIT ? `BE のコマンドブロックに残る fill・clone には、${BEDROCK_BLOCK_LIMIT} より小さい上限が効かない` : undefined })],
   ["max_command_forks", unsupported("maxCommandForkCount", "integer", 65536, "caution",
     "execute の分岐数の上限に対応する設定が BE にない。ランタイムは別に 1 回の実行の分岐数を制限する")],
   ["max_command_sequence_length", unsupported("maxCommandChainLength", "integer", 65536, "caution",

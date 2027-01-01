@@ -11,7 +11,7 @@ Java 26.4.1 / BDS 1.26.71.1 / Geyser `4d3f66faca828944622b037076e63267bfc89dca`�
 | component | 123 | runtime 12 / approximation 14 / uninvestigated 97 | 1702 行・— 定義 | 77.26% | 0.00% | 12 |
 | effect | 41 | rewrite 36 / impossible 4 / uninvestigated 1 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
 | entity | 163 | rewrite 126 / runtime 22 / asset 8 / uninvestigated 7 | 8987 行・— 定義 | 99.94% | 18.64% | 17 |
-| game_rule | 59 | native 1 / rewrite 30 / impossible 28 | 181 行・— 定義 | 71.82% | 66.30% | 9 |
+| game_rule | 59 | native 1 / rewrite 30 / runtime 1 / impossible 27 | 181 行・— 定義 | 72.93% | 66.30% | 9 |
 | hover | 3 | approximation 3 | 238 行・— 定義 | 0.00% | 0.00% | 3 |
 | loot_condition | 20 | runtime 9 / uninvestigated 11 | — 行・271 定義 | 92.99% | — | 6 |
 | loot_entry | 9 | runtime 6 / uninvestigated 3 | — 行・618 定義 | 99.84% | — | 7 |
@@ -23,10 +23,10 @@ Java 26.4.1 / BDS 1.26.71.1 / Geyser `4d3f66faca828944622b037076e63267bfc89dca`�
 | --- | ---: |
 | native | 60 |
 | rewrite | 366 |
-| runtime | 503 |
+| runtime | 504 |
 | asset | 8 |
 | approximation | 2320 |
-| impossible | 54 |
+| impossible | 53 |
 | uninvestigated | 921 |
 | 合計 | 4232 |
 

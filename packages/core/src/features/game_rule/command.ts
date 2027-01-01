@@ -4,7 +4,6 @@ import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
-import { BEDROCK_BLOCK_LIMIT } from "../block/volume.ts";
 import { bedrockGameRule, gameRuleByJavaName, readableRule, unsupportedGameRuleEffect } from "./rules.ts";
 
 type Command = NonNullable<CommandIR["command"]>;
@@ -64,8 +63,10 @@ function read(ir: CommandIR): Runtime | undefined {
   }
   const result = gameRuleSettingResult(command);
   const unsupported = unsupportedGameRuleEffect(rule, gameRuleValue(command.nodes[1]));
-  if (rule.kept) return result === undefined ? undefined
-    : { keep: known.id, value: result, warnings: result < BEDROCK_BLOCK_LIMIT ? [`BE のコマンドブロックに残る fill・clone には、${BEDROCK_BLOCK_LIMIT} より小さい上限が効かない`] : [] };
+  if (rule.kept) {
+    const loss = result === undefined ? undefined : rule.kept(result);
+    return result === undefined ? undefined : { keep: known.id, value: result, warnings: loss === undefined ? [] : [loss] };
+  }
   if (result === undefined || !unsupported || unsupported.effect === "action") return;
   return { accepted: result, warnings: unsupported.effect === "same" ? [] : [acceptedGameRule(unsupported.reason)] };
 }
