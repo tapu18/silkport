@@ -1,6 +1,7 @@
 // 警告の detail（core・変換器の英語の理由）を、Markdown に出す日本語の文に対応づける（#1498）。
 // 文面から警告コードを決める reason-rules.ts と違い、コード・JSON の形には影響しない。値（キー・ID・パス）はそのまま残す。
 import { isJapanese } from "./text.ts";
+import { USED_LOSS } from "./used-loss.ts";
 
 /** `$1` などは一致した部分に置き換える。 */
 type DetailRule = [pattern: RegExp, text: string];
@@ -120,6 +121,7 @@ const RULES: DetailRule[] = [
   [/^\w+: no generic Bedrock setter for this Java entity state$/, "この状態を設定する方法が BE にない"],
   [/^Bedrock cannot seat (\S+) on a display$/, "$1 は表示エンティティに乗せられない"],
   // ランタイム専用コマンド
+  ...Object.entries(USED_LOSS).map(([loss, reason]): [RegExp, string] => [new RegExp(`^scoreboard: unsupported score form: criterion (\\S+): use ${loss}$`), `判定基準 $1（${reason}）`]),
   [/^scoreboard: unsupported score form: criterion (\S+)$/, "判定基準 $1"],
 ];
 
