@@ -5,8 +5,10 @@
 ## 設計
 
 - [設計の正本](design.md)
+- 設計 5.3〜5.12 の細部: [design/](design/)
 - [初期の検討履歴](design-notes.md)
 - [ランタイム構造](runtime-architecture.md)
+- ランタイムの細部: [runtime/](runtime/)
 
 ## 使う
 
@@ -14,7 +16,7 @@
 - 細かい非対応と既知の誤差: [コマンド・データパック・NBT などの要素ごと](compatibility/README.md)
 - 変換を使う: [変換だけに必要な準備](setup.md)
 - 変換で残った未対応を AI エージェントで書き直す（Tier3）: [skill](../.claude/skills/tier3-rewrite/SKILL.md)
-- Tier3 の設計: [設計 5.12](design.md#512-tier3-の書き直し)
+- Tier3 の設計: [設計 5.12](design/tier3-rewrites.md#512-tier3-の書き直し)
 
 ## 実測と検証
 

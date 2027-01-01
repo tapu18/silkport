@@ -1,4 +1,4 @@
-// Tier3 の BE 側の実装（#1152、design.md 5.12）の検査とコンパイル。書き直しの TypeScript は変換器の中では実行しない。
+// Tier3 の BE 側の実装（#1152、docs/design/tier3-rewrites.md）の検査とコンパイル。書き直しの TypeScript は変換器の中では実行しない。
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";

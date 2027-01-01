@@ -87,7 +87,7 @@ export function signRules(dataVersion: number | undefined): SignRules | undefine
 
 /**
  * The rules that the runtime needs to know, by the DataVersion of the world. To add one, add a line here and read it where it
- * matters: everything between passes `VersionRules` on as it is (#2004, docs/runtime-architecture.md).
+ * matters: everything between passes `VersionRules` on as it is (#2004, docs/runtime/command-ir.md).
  */
 export const versionRuleTable = {
   /** Items turn number lists of `custom_data` into arrays (#1619). */

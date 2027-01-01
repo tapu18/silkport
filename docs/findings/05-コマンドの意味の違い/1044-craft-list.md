@@ -12,7 +12,7 @@ BE のレシピは結果にコンポーネントを付けられない（[#1023](
 | `recipe give`・`take` | プレイヤーのタグの追加・削除（マクロの行も同じ） |
 | クラフト | `craft/<レシピ>` 関数（Java のコマンド）と、一覧を出す BE 側の実装 |
 
-生成するコードは [poc/crafting-recipes/tier3/](../../../poc/crafting-recipes/tier3/) にあり、レシピの表を替えればほかのワールドにも使える。取り込みは `convert --rewrites` の複合の項目（[設計 5.12](../../design.md#512-tier3-の書き直し)）。
+生成するコードは [poc/crafting-recipes/tier3/](../../../poc/crafting-recipes/tier3/) にあり、レシピの表を替えればほかのワールドにも使える。取り込みは `convert --rewrites` の複合の項目（[設計 5.12](../../design/tier3-rewrites.md#512-tier3-の書き直し)）。
 
 ## 4種類の用途の照合
 
