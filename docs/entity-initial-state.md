@@ -21,6 +21,8 @@ Tags・Rotation は #459、Java 専用種類は対象外。Passengers は表示�
 | `Age`・`IsBaby` | 反映 | 幼体か成体かを Java に合わせて出し、0 でない `Age` は以後も数える（#1029、[実測記録](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md)）。オタマジャクシと行商人の `Age` は理由付きで省略する。 |
 | `VillagerData` | 反映（村人の職業・服装） | 職業（`nitwit`・`none` を含む 15 種）と服装（7 種）を、成分グループを書いた構造物から出して付ける（#1936、[実測](findings/04-Script-API/1936-villager-looks.md)）。取引レベル、幼体の職業、ゾンビ村人は理由付きで省略する。 |
 
+`equipment` は上の 10 キーとは別に、`custom_data`・名前・損傷値などの成分ごと反映する（#1166、[実測](findings/38-エンティティの装備-インベントリ-アイテムの-NBT-382/1166-worn-item-components.md)）。BE の個体が着けるのは成分のない品で、成分は条件・コピー・取り外しのためにランタイムが残す。着けている間のエンチャントやモデルは再現せず、理由を報告する。
+
 追加の `active_effects`、`Small`、`ShowArms`、`NoBasePlate`、`CustomNameVisible`、`Pose` は
 今回の表では未対応と明記し、省略理由を両経路から報告する。定義固有イベントやリソースの生成は行わない。
 保存NBTに含まれる未対応フラグの既定値（0等）は従来どおり省略一覧に数えない。

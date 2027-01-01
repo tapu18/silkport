@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,6 +23,7 @@ it("measures how the equipment of an armor stand leaves it", async () => {
       expect(bds.log.filter(line => line.includes("EQUIP_ERROR"))).toEqual([]);
       const rows = jsonLines<Row>(bds.log, "EQUIP_ROW");
       if (process.env.JE2BE_RECORD) writeFileSync(join(here, "results.json"), "[\n" + rows.map(row => JSON.stringify(row)).join(",\n") + "\n]\n");
+      expect(rows).toEqual(JSON.parse(readFileSync(join(here, "results.json"), "utf8")));
     } finally { await bds.stop(); }
   } finally { rmSync(pack, { recursive: true, force: true }); }
 }, 120_000);

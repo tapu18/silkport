@@ -125,7 +125,9 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     ["execute store result entity @s Tags int 1 run time query gametime", "数を 1 つ入れられるキー"],
     ["execute if data entity @s {Item:{components:{\"minecraft:lore\":[]}}} run say a", "Item.components は条件で調べられない"],
     ["execute if entity @e[nbt={Brain:{}}] run say a", "Brain はセレクタの nbt="],
-    ["execute if entity @e[type=cow,nbt={equipment:{}}] run say a", "プレイヤーだけ"],
+    ["execute if entity @e[type=cow,nbt={equipment:{}}] run say a", "プレイヤーと、type="],
+    ["execute if data entity @e[type=zombie,limit=1] equipment.head.components run say a", "持たせたのでないアイテム"],
+    ["execute if data entity @e[type=zombie,limit=1] equipment.head run say a", "持たせたのでないアイテム"],
     ["execute if entity @e[nbt={active_effects:[]}] run say a", "空であること"],
     ["execute if entity @e[nbt={active_effects:[{amplifier:1b}]}] run say a", "効果の id だけ"],
     ["execute if entity @e[nbt={active_effects:[{id:\"minecraft:glowing\"}]}] run say a", "minecraft:glowing に当たる効果"],
@@ -138,7 +140,7 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
     ["data get block 0 0 0 Items[0].components.\"minecraft:written_book_content\".pages", "記入済みの本の pages"],
     ["data get block 0 0 0 Lock", "1.21.2 から"],
     ["data merge block 0 0 0 {Items:[{Slot:0b,id:\"a:b\",count:1}]}", "a:b に当たる BE のアイテム"],
-    ["execute if data entity @s equipment.head run say a", "対象がプレイヤーのとき"],
+    ["execute if data entity @s equipment.head run say a", "対象がプレイヤーか armor_stand"],
   ];
   it("gives each kind of reason its own sentence", () => {
     const report = diagnose({ functions: Object.fromEntries(lines.map(([line], index) => [`t:f${index}`, [line]])) });

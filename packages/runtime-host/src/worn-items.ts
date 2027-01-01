@@ -68,15 +68,24 @@ export function noteWorn(entity: Entity, slot: string, stored: StoredSpec | unde
 const holds = (entity: Entity, slot: string, {id, amount}: StoredSpec, damage?: number): boolean =>
   !!entity.runCommand(`testfor @s[hasitem={item=${id},location=${slot},quantity=${amount}${damage === undefined ? "" : `,data=${damage}`}}]`).successCount;
 
+const maxDamages = new Map<string, number>();
+/** 0 for an item that does not wear out. */
+function maxDamage(id: string): number {
+  let max = maxDamages.get(id);
+  // Read at once: a component is gone once its stack is.
+  if (max === undefined) maxDamages.set(id, max = new ItemStack(id).getComponent("minecraft:durability")?.maxDurability ?? 0);
+  return max;
+}
+
 /** Whether the slot still holds the copy of a record, which then gets the damage that a mob's armor took since. */
 function still(entity: Entity, slot: string, stored: StoredSpec): StoredSpec | undefined {
-  const durability = new ItemStack(stored.id).getComponent("minecraft:durability");
-  if (!durability) return holds(entity, slot, stored) ? stored : undefined;
+  const max = maxDamage(stored.id);
+  if (!max) return holds(entity, slot, stored) ? stored : undefined;
   const before = stored.damage ?? 0;
   if (holds(entity, slot, stored, before)) return stored;
   // Nothing wears out on an armor stand.
   if (entity.typeId === stand || !holds(entity, slot, stored)) return;
-  for (let damage = before + 1; damage < durability.maxDurability; damage++) if (holds(entity, slot, stored, damage)) {
+  for (let damage = before + 1; damage < max; damage++) if (holds(entity, slot, stored, damage)) {
     const worn = {...stored, damage};
     noteWorn(entity, slot, worn);
     return worn;

@@ -141,10 +141,10 @@
     },
     "predicates": {
       "t:key7": {
-        "condition": "minecraft:entity_properties",
+        "type": "minecraft:entity_properties",
         "entity": "this",
         "predicate": {
-          "equipment": {
+          "minecraft:equipment": {
             "head": {
               "items": "minecraft:iron_helmet",
               "predicates": {
@@ -155,10 +155,10 @@
         }
       },
       "t:key8": {
-        "condition": "minecraft:entity_properties",
+        "type": "minecraft:entity_properties",
         "entity": "this",
         "predicate": {
-          "equipment": {
+          "minecraft:equipment": {
             "head": {
               "items": "minecraft:iron_helmet",
               "predicates": {

@@ -52,10 +52,10 @@ async function run() {
     ["stick", { head: "iron_helmet 1 7" }, new ItemStack("minecraft:paper", 5)],
     ["stick_same", { mainhand: "paper 1" }, new ItemStack("minecraft:paper", 5)],
   ];
-  for (const [name, gear, held] of cases) for (const aim of [-59.9, -59.2, -58.4]) {
+  for (const [name, gear, held] of cases) {
     const entity = stand(20, 58, gear);
     a.getComponent("minecraft:inventory")!.container.clearAll();
-    a.teleport(at(18.5), { facingLocation: { x: 20.5, y: aim, z: 58.5 } });
+    a.teleport(at(18.5), { facingLocation: { x: 20.5, y: -59, z: 58.5 } });
     a.getComponent("minecraft:equippable")!.setEquipment(EquipmentSlot.Mainhand, held);
     await wait(6);
     events = [];
@@ -63,7 +63,7 @@ async function run() {
     const now = describe(hand(a));
     await wait(3);
     const inSlots = Object.fromEntries((["head", "mainhand"] as const).map(slot => [slot, ["iron_helmet", "golden_helmet", "iron_sword", "paper"].flatMap(item => has(entity, slot, item) ? [`${item} ${[0, 3, 7, 30].filter(d => has(entity, slot, item, `,data=${d}`))}`] : [])]));
-    out(name, { aim, direct, now, hand: describe(hand(a)), bag: bag(a), slots: inSlots, events });
+    out(name, { direct, now, hand: describe(hand(a)), bag: bag(a), slots: inSlots, events });
     if (entity.isValid) entity.remove();
     await wait(1);
   }
