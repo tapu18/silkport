@@ -1,7 +1,7 @@
 // #2069: how Java fills a translation. A key without a translation is its own template, and the answer of
 // `scoreboard objectives add` shows the name as text.
+import { translationParts } from "@je2be/core";
 import { expect, it } from "vitest";
-import { translationParts } from "../../core/src/features/text/pack-text.ts";
 import { JavaServer } from "./java.ts";
 
 const args = ["X", "Y"];

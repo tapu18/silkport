@@ -40,7 +40,7 @@ export { countedWhenMined, minedBlockTable, type MinedBlockTable } from "./runti
 export { minedTools, unminedBlocks } from "./runtime/mined-tools.ts";
 export { JAVA_ATTRIBUTES, JAVA_SPAWN_BASES, javaDefaultAttribute, javaDefaultAttributes, type JavaAttributeRange, type JavaSpawnBase } from "./features/attribute/java-attributes.ts";
 export { bedrockEffect } from "./features/effect/ids.ts";
-export { DEFAULT_FONT, drawPackText, fontId, fontKey, type PackFont, type PackTexts } from "./features/text/pack-text.ts";
+export { DEFAULT_FONT, drawPackText, fontId, fontKey, translationParts, type PackFont, type PackTexts } from "./features/text/pack-text.ts";
 export { nbtTextRuntimeReason } from "./features/text/components.ts";
 export { displayTextStorages, nbtTextRuntime } from "./features/text/nbt-text.ts";
 export { assessText, textCommandPlan, type TextCommandPlan } from "./features/text/capability.ts";
