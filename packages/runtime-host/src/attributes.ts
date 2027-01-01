@@ -60,6 +60,9 @@ function valueOf(entity: Entity, attribute: AttributeId, {attributes}: Changed):
   return attributeValue(attribute, base, record?.modifiers, ambient(entity, attribute));
 }
 
+/** Java's value of an attribute that Bedrock does not have. */
+export const javaAttribute = (entity: Entity, attribute: AttributeId): number => valueOf(entity, attribute, load(entity) ?? {attributes: {}});
+
 // ---- Maximum health: BE only raises it, by an effect of 4 per level. Lower values and the rest of a level are kept by the current health ----
 
 /** Whether the active health boost is ours and not one a command gave. */
