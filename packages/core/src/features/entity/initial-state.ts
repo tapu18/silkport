@@ -7,6 +7,7 @@ import { readAttributeNbt } from "../attribute/nbt.ts";
 import type { EntityAttributes } from "../attribute/value.ts";
 import { isLivingType } from "./living.ts";
 import { canStopType, noAiTypeRejection } from "./no-ai.ts";
+import { readGolemOxidation, type GolemOxidation } from "./copper-golem.ts";
 import { readVillagerData, type VillagerLook } from "./villager.ts";
 
 import { javaEquipment, type EquipmentItem, type InitialStateIssue } from "./initial-equipment.ts";
@@ -22,6 +23,7 @@ export const initialEntityKeys = {
   active_effects: "unsupported", Small: "unsupported", ShowArms: "unsupported", NoBasePlate: "unsupported",
   CustomNameVisible: "unsupported", Pose: "unsupported", equipment: "equipment", data: "data", Age: "baby", IsBaby: "baby",
   attributes: "attributes", VillagerData: "villager",
+  weather_state: "golem", next_weather_age: "golem",
 } as const;
 export interface EntityInitialState {
   persistent?: boolean;
@@ -43,6 +45,8 @@ export interface EntityInitialState {
   name?: {display: string; stored?: string};
   /** Java's `VillagerData` of a villager (#1936). */
   villager?: VillagerLook;
+  /** Java's `weather_state` of a copper golem, and whether it is waxed (#1188). */
+  golem?: GolemOxidation;
   /** Java item IDs. The host maps them to Bedrock IDs when it applies them. */
   equipment?: EquipmentItem[];
 }
@@ -68,8 +72,8 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
       const read = babyField(type, field as "Age" | "IsBaby", value.value);
       if ("reason" in read) reject(field, read.reason);
       else Object.assign(state, read.state);
-    } else if (mode === "villager") {
-      continue; // Read below, once the age is known.
+    } else if (mode === "villager" || mode === "golem") {
+      continue; // Read below, from several keys.
     } else if (mode === "attributes") {
       const {attributes, losses} = readAttributeNbt(type, value, saved);
       if (attributes) state.attributes = attributes;
@@ -115,6 +119,9 @@ export function prepareEntityInitialState(type: string, source: NbtCompound, tex
     if (look) state.villager = look;
     issues.push(...losses);
   }
+  const {golem, issues: golemLosses} = readGolemOxidation(type, source, saved);
+  if (golem) state.golem = golem;
+  issues.push(...golemLosses);
   // The runtime gives the entity the maximum of the NBT, so its health needs no clamping to Bedrock's.
   const exactHealth = state.attributes?.max_health && type !== "minecraft:armor_stand";
   return {state, issues: exactHealth ? issues.filter(({field, approximation}) => field !== "Health" || !approximation) : issues};

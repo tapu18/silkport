@@ -1,0 +1,449 @@
+{
+  "description": "大きいチェストの Items を半分ずつ data・item・loot・if block・execute store・setblock で読み書きする。4 向きと置いた順、並んだ単独のチェスト、トラップチェスト、銅のチェスト（#956）",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "scoreboard players set #seven t 7",
+    "setblock 2 90 2 chest[facing=north,type=left]{Items:[{Slot:0b,id:\"minecraft:apple\",count:1},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 3 90 2 chest[facing=north,type=right]{Items:[{Slot:0b,id:\"minecraft:bread\",count:1},{Slot:5b,id:\"minecraft:bow\",count:1}]}",
+    "setblock 7 90 2 chest[facing=north,type=right]{Items:[{Slot:0b,id:\"minecraft:bread\",count:2},{Slot:5b,id:\"minecraft:bow\",count:1}]}",
+    "setblock 6 90 2 chest[facing=north,type=left]{Items:[{Slot:0b,id:\"minecraft:apple\",count:2},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 10 90 2 chest[facing=south,type=right]{Items:[{Slot:0b,id:\"minecraft:apple\",count:3},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 11 90 2 chest[facing=south,type=left]{Items:[{Slot:0b,id:\"minecraft:bread\",count:3},{Slot:5b,id:\"minecraft:bow\",count:1}]}",
+    "setblock 15 90 2 chest[facing=south,type=left]{Items:[{Slot:0b,id:\"minecraft:bread\",count:4},{Slot:5b,id:\"minecraft:bow\",count:1}]}",
+    "setblock 14 90 2 chest[facing=south,type=right]{Items:[{Slot:0b,id:\"minecraft:apple\",count:4},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 2 90 6 chest[facing=east,type=left]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 2 90 7 chest[facing=east,type=right]{Items:[{Slot:0b,id:\"minecraft:bread\",count:5},{Slot:5b,id:\"minecraft:bow\",count:1}]}",
+    "setblock 6 90 7 chest[facing=east,type=right]{Items:[{Slot:0b,id:\"minecraft:bread\",count:6},{Slot:5b,id:\"minecraft:bow\",count:1}]}",
+    "setblock 6 90 6 chest[facing=east,type=left]{Items:[{Slot:0b,id:\"minecraft:apple\",count:6},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 10 90 6 chest[facing=west,type=right]{Items:[{Slot:0b,id:\"minecraft:apple\",count:7},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 10 90 7 chest[facing=west,type=left]{Items:[{Slot:0b,id:\"minecraft:bread\",count:7},{Slot:5b,id:\"minecraft:bow\",count:1}]}",
+    "setblock 14 90 7 chest[facing=west,type=left]{Items:[{Slot:0b,id:\"minecraft:bread\",count:8},{Slot:5b,id:\"minecraft:bow\",count:1}]}",
+    "setblock 14 90 6 chest[facing=west,type=right]{Items:[{Slot:0b,id:\"minecraft:apple\",count:8},{Slot:26b,id:\"minecraft:stick\",count:2}]}",
+    "setblock 20 90 2 chest{Items:[{Slot:3b,id:\"minecraft:apple\",count:4}]}",
+    "setblock 21 90 2 chest{Items:[{Slot:3b,id:\"minecraft:apple\",count:4}]}",
+    "setblock 21 90 6 trapped_chest[type=right]{Items:[{Slot:1b,id:\"minecraft:dirt\",count:3}]}",
+    "setblock 20 90 6 trapped_chest[type=left]",
+    "setblock 20 90 10 waxed_copper_chest[type=left]{Items:[{Slot:2b,id:\"minecraft:stone\",count:5}]}",
+    "setblock 21 90 10 waxed_copper_chest[type=right]",
+    "setblock 24 90 2 chest[type=left]",
+    "setblock 25 90 2 chest[type=right]"
+  ],
+  "datapack": {
+    "functions": {
+      "t:same_tick": [
+        "execute store result score #before t run data get block 7 90 2 Items",
+        "setblock 7 90 2 trapped_chest[facing=north]{Items:[{Slot:8b,id:\"minecraft:string\",count:1}]}",
+        "execute store result score #apart t run data get block 6 90 2 Items",
+        "setblock 7 90 2 chest[facing=north,type=right]{Items:[{Slot:1b,id:\"minecraft:dirt\",count:1}]}",
+        "data modify block 7 90 2 Items append value {Slot:2b,id:\"minecraft:stone\",count:1}",
+        "execute store result score #same t run data get block 7 90 2 Items",
+        "setblock 6 90 2 trapped_chest[facing=north]{Items:[]}",
+        "setblock 6 90 2 chest[facing=north,type=left]{Items:[{Slot:3b,id:\"minecraft:stick\",count:1}]}",
+        "execute store result score #other t run data get block 7 90 2 Items"
+      ]
+    },
+    "lootTables": {
+      "t:one": {
+        "type": "minecraft:chest",
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:gold_ingot"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "run": "scoreboard players set #s01r t -9"
+    },
+    {
+      "run": "execute store success score #s01 t store result score #s01r t run data get block 2 90 2 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s01 set from block 2 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s02r t -9"
+    },
+    {
+      "run": "execute store success score #s02 t store result score #s02r t run data get block 3 90 2 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s02 set from block 3 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s03r t -9"
+    },
+    {
+      "run": "execute store success score #s03 t store result score #s03r t run data get block 6 90 2 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s03 set from block 6 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s04r t -9"
+    },
+    {
+      "run": "execute store success score #s04 t store result score #s04r t run data get block 7 90 2 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s04 set from block 7 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s05r t -9"
+    },
+    {
+      "run": "execute store success score #s05 t store result score #s05r t run data get block 10 90 2 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s05 set from block 10 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s06r t -9"
+    },
+    {
+      "run": "execute store success score #s06 t store result score #s06r t run data get block 11 90 2 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s06 set from block 11 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s07r t -9"
+    },
+    {
+      "run": "execute store success score #s07 t store result score #s07r t run data get block 14 90 2 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s07 set from block 14 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s08r t -9"
+    },
+    {
+      "run": "execute store success score #s08 t store result score #s08r t run data get block 15 90 2 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s08 set from block 15 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s09r t -9"
+    },
+    {
+      "run": "execute store success score #s09 t store result score #s09r t run data get block 2 90 6 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s09 set from block 2 90 6 Items"
+    },
+    {
+      "run": "scoreboard players set #s10r t -9"
+    },
+    {
+      "run": "execute store success score #s10 t store result score #s10r t run data get block 2 90 7 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s10 set from block 2 90 7 Items"
+    },
+    {
+      "run": "scoreboard players set #s11r t -9"
+    },
+    {
+      "run": "execute store success score #s11 t store result score #s11r t run data get block 6 90 6 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s11 set from block 6 90 6 Items"
+    },
+    {
+      "run": "scoreboard players set #s12r t -9"
+    },
+    {
+      "run": "execute store success score #s12 t store result score #s12r t run data get block 6 90 7 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s12 set from block 6 90 7 Items"
+    },
+    {
+      "run": "scoreboard players set #s13r t -9"
+    },
+    {
+      "run": "execute store success score #s13 t store result score #s13r t run data get block 10 90 6 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s13 set from block 10 90 6 Items"
+    },
+    {
+      "run": "scoreboard players set #s14r t -9"
+    },
+    {
+      "run": "execute store success score #s14 t store result score #s14r t run data get block 10 90 7 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s14 set from block 10 90 7 Items"
+    },
+    {
+      "run": "scoreboard players set #s15r t -9"
+    },
+    {
+      "run": "execute store success score #s15 t store result score #s15r t run data get block 14 90 6 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s15 set from block 14 90 6 Items"
+    },
+    {
+      "run": "scoreboard players set #s16r t -9"
+    },
+    {
+      "run": "execute store success score #s16 t store result score #s16r t run data get block 14 90 7 Items[0].count"
+    },
+    {
+      "run": "data modify storage t:o s16 set from block 14 90 7 Items"
+    },
+    {
+      "run": "scoreboard players set #s17r t -9"
+    },
+    {
+      "run": "execute store success score #s17 t store result score #s17r t run data modify block 21 90 2 Items append value {Slot:9b,id:\"minecraft:arrow\",count:6}"
+    },
+    {
+      "run": "data modify storage t:o s17a set from block 20 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s17b set from block 21 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s18r t -9"
+    },
+    {
+      "run": "execute store success score #s18 t store result score #s18r t run data modify block 20 90 2 Items[{Slot:3b}].count set value 8"
+    },
+    {
+      "run": "data modify storage t:o s18a set from block 20 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s18b set from block 21 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s19r t -9"
+    },
+    {
+      "run": "execute store success score #s19 t store result score #s19r t run data modify block 20 90 6 Items set from block 21 90 6 Items"
+    },
+    {
+      "run": "data modify storage t:o s19a set from block 20 90 6 Items"
+    },
+    {
+      "run": "data modify storage t:o s19b set from block 21 90 6 Items"
+    },
+    {
+      "run": "scoreboard players set #s20r t -9"
+    },
+    {
+      "run": "execute store success score #s20 t store result score #s20r t run data remove block 21 90 6 Items[0]"
+    },
+    {
+      "run": "data modify storage t:o s20a set from block 20 90 6 Items"
+    },
+    {
+      "run": "data modify storage t:o s20b set from block 21 90 6 Items"
+    },
+    {
+      "run": "scoreboard players set #s21r t -9"
+    },
+    {
+      "run": "execute store success score #s21 t store result score #s21r t run data merge block 21 90 10 {Items:[{Slot:26b,id:\"minecraft:stick\",count:1}]}"
+    },
+    {
+      "run": "data modify storage t:o s21a set from block 20 90 10 Items"
+    },
+    {
+      "run": "data modify storage t:o s21b set from block 21 90 10 Items"
+    },
+    {
+      "run": "scoreboard players set #s22r t -9"
+    },
+    {
+      "run": "execute store success score #s22 t store result score #s22r t run execute store result block 20 90 10 Items[0].count int 1 run scoreboard players get #seven t"
+    },
+    {
+      "run": "data modify storage t:o s22a set from block 20 90 10 Items"
+    },
+    {
+      "run": "data modify storage t:o s22b set from block 21 90 10 Items"
+    },
+    {
+      "run": "scoreboard players set #s23r t -9"
+    },
+    {
+      "run": "execute store success score #s23 t store result score #s23r t run execute if block 20 90 10 waxed_copper_chest{Items:[{id:\"minecraft:stone\"}]}"
+    },
+    {
+      "run": "scoreboard players set #s24r t -9"
+    },
+    {
+      "run": "execute store success score #s24 t store result score #s24r t run execute if block 21 90 10 waxed_copper_chest{Items:[{id:\"minecraft:stone\"}]}"
+    },
+    {
+      "run": "scoreboard players set #s25r t -9"
+    },
+    {
+      "run": "execute store success score #s25 t store result score #s25r t run execute if data block 21 90 10 Items[1]"
+    },
+    {
+      "run": "scoreboard players set #s26r t -9"
+    },
+    {
+      "run": "execute store success score #s26 t store result score #s26r t run execute unless data block 20 90 10 Items[{Slot:26b}]"
+    },
+    {
+      "run": "scoreboard players set #s27r t -9"
+    },
+    {
+      "run": "execute store success score #s27 t store result score #s27r t run item replace block 24 90 2 container.4 with minecraft:diamond 3"
+    },
+    {
+      "run": "data modify storage t:o s27a set from block 24 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s27b set from block 25 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s28r t -9"
+    },
+    {
+      "run": "execute store success score #s28 t store result score #s28r t run item replace block 25 90 2 container.26 from block 24 90 2 container.4"
+    },
+    {
+      "run": "data modify storage t:o s28a set from block 24 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s28b set from block 25 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s29r t -9"
+    },
+    {
+      "run": "execute store success score #s29 t store result score #s29r t run item replace block 25 90 2 container.0 with minecraft:emerald 2"
+    },
+    {
+      "run": "data modify storage t:o s29a set from block 24 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s29b set from block 25 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s30r t -9"
+    },
+    {
+      "run": "execute store success score #s30 t store result score #s30r t run loot insert 25 90 2 loot t:one"
+    },
+    {
+      "run": "data modify storage t:o s30a set from block 24 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s30b set from block 25 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s31r t -9"
+    },
+    {
+      "run": "execute store success score #s31 t store result score #s31r t run loot replace block 24 90 2 container.25 loot t:one"
+    },
+    {
+      "run": "data modify storage t:o s31a set from block 24 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s31b set from block 25 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s32r t -9"
+    },
+    {
+      "run": "execute store success score #s32 t store result score #s32r t run execute if items block 24 90 2 container.* minecraft:emerald"
+    },
+    {
+      "run": "scoreboard players set #s33r t -9"
+    },
+    {
+      "run": "execute store success score #s33 t store result score #s33r t run execute if items block 25 90 2 container.* minecraft:emerald"
+    },
+    {
+      "run": "scoreboard players set #s34r t -9"
+    },
+    {
+      "run": "execute store success score #s34 t store result score #s34r t run setblock 6 90 2 trapped_chest[facing=north]{Items:[{Slot:6b,id:\"minecraft:string\",count:3}]}"
+    },
+    {
+      "run": "data modify storage t:o s34a set from block 6 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s34b set from block 7 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s35r t -9"
+    },
+    {
+      "run": "execute store success score #s35 t store result score #s35r t run setblock 6 90 2 chest[facing=north,type=left]{Items:[{Slot:7b,id:\"minecraft:feather\",count:2}]}"
+    },
+    {
+      "run": "data modify storage t:o s35a set from block 6 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s35b set from block 7 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s36r t -9"
+    },
+    {
+      "run": "execute store success score #s36 t store result score #s36r t run data modify block 7 90 2 Items[0].count set value 11"
+    },
+    {
+      "run": "data modify storage t:o s36a set from block 6 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s36b set from block 7 90 2 Items"
+    },
+    {
+      "run": "scoreboard players set #s37r t -9"
+    },
+    {
+      "run": "execute store success score #s37 t store result score #s37r t run data modify block 10 90 6 Items set value []"
+    },
+    {
+      "run": "data modify storage t:o s37a set from block 10 90 6 Items"
+    },
+    {
+      "run": "data modify storage t:o s37b set from block 10 90 7 Items"
+    },
+    {
+      "run": "scoreboard players set #s38r t -9"
+    },
+    {
+      "run": "execute store success score #s38 t store result score #s38r t run function t:same_tick"
+    },
+    {
+      "run": "data modify storage t:o s38a set from block 6 90 2 Items"
+    },
+    {
+      "run": "data modify storage t:o s38b set from block 7 90 2 Items"
+    }
+  ],
+  "bedrockRuntime": "actions",
+  "observe": {
+    "scores": [
+      "t"
+    ],
+    "storage": [
+      "t:o"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t",
+    "storage.t:o"
+  ]
+}

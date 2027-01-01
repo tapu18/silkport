@@ -5,14 +5,15 @@ import type { RuntimeState } from "../../runtime/command.ts";
 import { resolvePosition, type ExecutionContext } from "../../runtime/context.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { nbt } from "../../nbt/nbt.ts";
+import { joinSummonedTeam, teamKey } from "../team/summon.ts";
 import { initialStateWarning, prepareEntityInitialState } from "./initial-state.ts";
 
 export function isMarkerSummon(ir: CommandIR): boolean {
   const entity = ir.command?.nodes[0]?.value;
   return ir.command?.name === "summon" && entity?.kind === "resource" && entity.id === "minecraft:marker";
 }
-/** The root keys that the host applies to a summoned marker (runtime-host's marker.ts). */
-const markerSummonKeys: readonly string[] = ["Tags", "Rotation", "UUID", "Pos", "CustomName", "data", "OnGround"];
+/** The root keys that the runtime (`Team`) or the host (runtime-host's marker.ts) applies to a summoned marker. */
+const markerSummonKeys: readonly string[] = ["Tags", "Rotation", "UUID", "Pos", "CustomName", "data", "OnGround", teamKey];
 /** The initial NBT, and its `CustomName` as other summons read it (#990). */
 function markerInitial(ir: CommandIR) {
   const tag = ir.command!.nodes.find(node => node.value?.kind === "nbt")?.value;
@@ -33,7 +34,8 @@ export const markerRuntime = {
     const nodes = ir.command!.nodes;
     const position = nodes.find(node => node.value?.kind === "coordinates");
     const {initial, name} = markerInitial(ir);
-    return state.host?.summonMarker?.(context.dimension, position ? resolvePosition(position, ir.source, context, state.host) : context.position, initial, name)
+    const result = state.host?.summonMarker?.(context.dimension, position ? resolvePosition(position, ir.source, context, state.host) : context.position, initial, name)
       ?? {success: false, error: "marker summon host is unavailable"};
+    return joinSummonedTeam(state, "minecraft:marker", result, initial);
   },
 };

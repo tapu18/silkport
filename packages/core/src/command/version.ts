@@ -25,6 +25,9 @@ export const bundlesListOne = (dataVersion: number | undefined): boolean => data
 /** Whether `team leave` gives how many it names, not how many were in a team: up to Java 26.2 (#1976, scenarios/datapack/team-wildcard). */
 export const teamLeaveCountsAll = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 5023;
 
+/** Whether a summon puts only living entities into the `Team` of its NBT: up to Java 26.2 (#2164, scenarios/datapack/summon-team). */
+export const summonTeamOnlyLiving = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 5023;
+
 /**
  * Whether the eyes of an interaction stay at its feet whatever its size: up to Java 1.21.1 (#1738,
  * docs/findings/55-interaction-のクリックと当たり判定-490/1738-eye-height.md).
@@ -95,6 +98,7 @@ export const versionRuleTable = {
   itemListArrays: itemListsBecomeArrays,
   bundlesListOne,
   teamLeaveCountsAll,
+  summonTeamOnlyLiving,
   lowInteractionEyes,
   singleBoatType,
   locksByName,

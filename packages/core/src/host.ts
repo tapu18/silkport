@@ -51,6 +51,7 @@ export { displayModel, displayModelProperty } from "./features/entity/display-mo
 export { prepareDisplay } from "./features/entity/display.ts";
 export { mannequinType, mannequinPoseProperty } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby } from "./features/entity/babies.ts";
+export type { GolemOxidation } from "./features/entity/copper-golem.ts";
 export { villagerStructureId, type VillagerLook } from "./features/entity/villager.ts";
 export type { EntityInitialState, EquipmentItem } from "./features/entity/initial-state.ts";
 export { interactionSizeEvent } from "./features/entity/interaction.ts";
@@ -107,7 +108,7 @@ export { dimensionId, entityTarget, facingRotation, hasBedrockDimension, hasTag,
 export type { Block, BlockNbtRead, EntityHint, EntityRange, EntityRelation, EntityTransform, ExecutionContext, ExecutionHost, FunctionLine, Heightmap, ItemNbtWrite, Position, RewardCall, Rotation, RuntimeEntity } from "./runtime/context.ts";
 export { loadDatapacks } from "./runtime/datapacks.ts";
 export type { Datapacks } from "./runtime/datapacks.ts";
-export type { DispenserTable, InitPackData, ObjectiveData, ObjectiveEntry, PlacedEntity, SavedForceloadArea, ScoreDisplayData } from "./runtime/init-pack.ts";
+export type { DispenserTable, InitPackData, ObjectiveData, ObjectiveEntry, PlacedEntity, SavedForceloadArea, SavedSchedule, ScoreDisplayData } from "./runtime/init-pack.ts";
 export { RESTORE_AREA_SIDE } from "./runtime/init-pack.ts";
 export type { CommandResult, ExecutionResult } from "./runtime/index.ts";
 export { copyNbt, equalNbt, mergeNbt, nbtOrigin, numberListsToArrays, setNbtOrigin, removeNbtPath, setNbtPath } from "./runtime/nbt-mutation.ts";

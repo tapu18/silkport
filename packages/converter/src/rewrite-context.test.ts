@@ -103,6 +103,18 @@ const pack = {
   "minecraft/tags/function/tick.json": JSON.stringify({ values: ["demo:join"] }),
 };
 
+it("保存済みの schedule の予約を、関数の呼び出し元に出す (#1830)", () => {
+  makeWorld(pack);
+  const event = (name: string, type: string) => nbt.compound({ id: nbt.string(name), trigger_time: { type: "long", value: 30n },
+    callback: nbt.compound({ type: nbt.string(type), id: nbt.string(name.replace("#", "")) }) });
+  write(join(world, "level.dat"), gz({ Data: nbt.compound({ DataVersion: nbt.int(fixedJavaDataVersion), Time: { type: "long", value: 10n },
+    DataPacks: nbt.compound({ Enabled: nbt.list("string", [nbt.string("file/gate")]), Disabled: nbt.list("string", []) }) }) }));
+  write(join(world, "data/minecraft/scheduled_events.dat"), gz({ data: nbt.compound({ events: nbt.list("compound", [event("demo:unrelated", "minecraft:function"), event("#minecraft:tick", "minecraft:function_tag")]) }) }));
+  expect(fn("demo:unrelated").callers).toEqual([{ kind: "saved_schedule", ticks: 20 }]);
+  expect(fn("demo:join").callers).toContainEqual({ kind: "saved_schedule", tag: "#minecraft:tick", ticks: 20 });
+  expect(fn("demo:deep").callers).not.toContainEqual(expect.objectContaining({ kind: "saved_schedule" }));
+});
+
 it("関数の本文・IR・診断と、呼び出し元・呼び出し先、team join を読む @e[team=…] を出す", () => {
   makeWorld(pack, ["function demo:join", "execute if entity @e[team=red] run say open"]);
   const result = fn("demo:join");

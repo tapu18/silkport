@@ -33,6 +33,7 @@ export const MEASUREMENT_TESTS = [
   "poc/coordinates/coordinates.servers.test.ts",
   "poc/copper-golem/bedrock.servers.test.ts",
   "poc/copper-golem/equipment.servers.test.ts",
+  "poc/copper-golem/initial-weather.servers.test.ts",
   "poc/copper-golem/java.servers.test.ts",
   "poc/damage/damage.servers.test.ts",
   "poc/damage/java.servers.test.ts",

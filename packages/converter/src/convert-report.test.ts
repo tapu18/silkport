@@ -515,7 +515,7 @@ describe("エンティティの初期状態の理由（#665）", () => {
   const all = [...issues.values()];
 
   it("全キーの未対応・近似・不正値を集めている", () => {
-    expect(new Set(all.map(issue => issue.field))).toEqual(new Set(Object.keys(initialEntityKeys).filter(key => key !== "IsBaby" && key !== "data"))); // IsBaby and data are applied or, as in Java, ignored
+    expect(new Set(all.map(issue => issue.field))).toEqual(new Set(Object.keys(initialEntityKeys).filter(key => !["IsBaby", "data", "weather_state", "next_weather_age"].includes(key)))); // These are applied or, as in Java, ignored
     expect(all.some(issue => issue.approximation)).toBe(true);
     for (const pattern of [/^Health: expected/, /implemented for armor stands only$/, /expected an integer boolean$/, /^CustomName: invalid legacy JSON/, /^CustomName: legacy entity NBT requires/, /^unsupported entity NBT: CustomName/]) {
       expect(all.map(issue => issue.reason)).toContainEqual(expect.stringMatching(pattern));
@@ -837,6 +837,19 @@ it("移した保存済みボスバーの近似と、移せない登録プレイ�
   const markdown = renderMarkdownReport(report, warnings, ctx);
   for (const { code } of warnings) expect(markdown).toContain(code);
   expect(markdown).toContain("保存済みのボスバー 2 本を初期化パックに入れた");
+});
+
+it("保存済みの schedule の予約のうち、動かないものと読めないものを報告する (#1830)", () => {
+  const source = "level.dat Data.ScheduledEvents";
+  const report: ConvertReport = { ...empty, schedules: { source, restored: 3, uncallable: [{ target: "a:gone", ticks: 5, omitted: false }, { target: "#a:bad", ticks: 9, omitted: true }], errors: [{ target: "a:x", reason: "invalid trigger time" }] } };
+  const warnings = collectWarnings(report);
+  expect(warnings.map(w => [w.code, w.severity, w.where, w.what])).toEqual([
+    ["WORLD_SCHEDULE_MISSING", "caution", source, "a:gone の予約（残り 5 tick）"], ["WORLD_SCHEDULE_OMITTED", "action", source, "#a:bad の予約（残り 9 tick）"],
+    ["WORLD_SCHEDULE_UNREADABLE", "action", source, "a:x の予約"],
+  ]);
+  const markdown = renderMarkdownReport(report, warnings, ctx);
+  for (const { code } of warnings) expect(markdown).toContain(code);
+  expect(markdown).toContain("保存済みの schedule の予約 3 件を");
 });
 
 describe("見た目の区分（#1798）", () => {

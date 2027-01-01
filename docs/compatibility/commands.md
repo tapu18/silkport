@@ -98,7 +98,7 @@
 
 | 項目 | 範囲 |
 | --- | --- |
-| ブロック | チェスト、トラップチェスト、銅のチェスト、樽、シュルカーボックス、ホッパー、ディスペンサー、ドロッパー、かまど、燻製器、溶鉱炉、醸造台。**つながった大きいチェストは不可**（[#956](https://github.com/tapu18/silkport/issues/956)） |
+| ブロック | チェスト、トラップチェスト、銅のチェスト、樽、シュルカーボックス、ホッパー、ディスペンサー、ドロッパー、かまど、燻製器、溶鉱炉、醸造台。つながった大きいチェストは、Java と同じく半分（27 枠）ずつ扱う（[範囲と制限](#大きいチェスト)） |
 | 読み書きできるキー | `Slot`、`id`、`count`、`components` の `damage`・`custom_data`・`custom_model_data`・`item_name`、読むだけの `bundle_contents` |
 | `components."minecraft:item_name"` の読み出し | `give`・`item replace`・容器への書き込みで保存した Java の値を読める |
 | 書くだけのコンポーネント | `give` で使えるものはすべて書ける（[一覧](items-and-text.md#アイテムのコンポーネント)）。見た目と働きの差は `give` と同じ警告 `DP_ITEM_APPEARANCE`・`DP_ITEM_EFFECT` で出す（#1059）。storage などから写す値の差は変換時にわからず、警告しない。`can_break`・`can_place_on` は命令に直接書いた値だけで、storage から写すと失敗する |
@@ -114,6 +114,13 @@
 | 動いているピストン | `blockState`・`progress`・`extending`・`facing`・`source` の条件だけ（[範囲と制限](#動いているピストン)）。書き込みは不可 |
 | ほかのキー（`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
 | 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件と読み取りのパスでは[別の範囲](items-and-text.md#条件とパスに書く旧アイテム-tag)を直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
+
+### 大きいチェスト
+
+`data`・`execute`・`setblock …{Items:[…]}`・`item`・`loot` は、つながったチェストの座標ごとに、その半分の 27 枠を読み書きする（[実測](../findings/04-Script-API/956-large-chest-halves.md)、[シナリオ](../../scenarios/datapack/large-chest.json)）。Java では単独のまま並ぶチェストが BE でつながった場合も同じ。
+
+- どちらの半分かを調べるとき、ランタイムは近くの空いた場所 2 か所にチェストの複製を一瞬だけ置き、その tick のうちに消す。置く場所が見つからないときは行が失敗し、コンテンツログに位置と理由を 1 回出す。
+- `Items` を書かない `setblock`（`destroy` を除く）と `fill` で片方を置き換えると、BE ではもう片方の中身も消える。Java では残る（[#2225](https://github.com/tapu18/silkport/issues/2225)）。
 
 ### 動いているピストン
 
@@ -186,6 +193,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | 小数の引数（座標、向き、音量・音の高さなど） | Java が読む `.5` と `1.` を BE は構文エラーにするため、`0.5` と `1.0` に直して渡す。成否と位置は Java と一致した | [実測](../findings/11-コマンドの書き換え-Java-26-3-BDS-1-26-63-1/1758-number-tokens.md) |
 | `clone … move` | 移動元と移動先が重なると、BE は何も動かさず失敗する。重なりが変換時にわかれば受け付けず、わからなければ警告する | [実測](../findings/05-コマンドの意味の違い/clone-fill-setblock-387.md) |
 | `clone`・`fill`・`setblock` | ブロックの ID は 28 通りの配置で一致した。`destroy` で落ちるもの・更新の順序・`setblock` の結果値は比べていない | 同上 |
+| `setblock`・`fill`（`waterlogged=true`） | BE では水が入らず、水が流れ出ることもない。変換レポートが警告する（#2223）。水・溶岩そのものを置く命令は Java と同じに流れる | [実測](../findings/05-コマンドの意味の違い/1822-placed-fluids.md) |
 | `fill`（結果の値） | Java の結果は変えたブロックの数、BE は成功すると 1。ランタイムは、BE で実行できるすべての形（`hollow`・`outline` も含む）で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1016-fill-volume.md)、[hollow・outline](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
 | `clone`（結果の値） | Java の結果は写したブロックの数（写す先がすでに同じブロックの分も含む）、BE は成功すると 1。ランタイムは、BE で実行できるすべての形で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
 | `clone`（押されている感圧板） | 上に何も乗らない写し先は、Java では元の感圧板が次に調べる tick に戻り、BE では写した次の tick に戻る。石の感圧板だけを測った | [実測](../findings/06-ブロック-座標/1778-saved-block-tick-differences.md) |
@@ -282,6 +290,8 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 | 予約の時刻を過ぎてから初めて読み込むチャンク | チャンクを読み込んでから、予約の残りの tick が過ぎて戻る | 読み込んだときに戻る |
 | 反応した状態のトリップワイヤーフック | 糸と同じ tick に戻る | 読み込んだときに戻る。糸は Java と同じ |
 | 信号を出している的 | 予約の tick まで信号を出す。予約がなければ出し続ける | 読み込んだときから信号を出さない |
+
+流れる途中で保存された水・溶岩の予約（`fluid_ticks`）は移さない。BE では、隣のブロックが更新されるまで流れず、水源につながらない流水も残る（[実測](../findings/05-コマンドの意味の違い/1822-placed-fluids.md)、#2222）。
 
 変換レポートには出ない。
 
