@@ -11,6 +11,7 @@ import { isDisplayField, isDisplayType } from "../entity/display-schema.ts";
 import type { TextSource } from "../text/resolve.ts";
 import { isProbedEquipmentPath, legacyEquipmentSlots, legacyInventory, legacyItemFields, probedEquipmentTypes } from "./equipment.ts";
 import { itemPatternFields, matchesItemPattern, playerItemFields, unsupportedItemPattern } from "./item-pattern.ts";
+import { profileKey } from "../item/profile.ts";
 import { itemComponentProblem } from "./source-stacks.ts";
 import { entityFieldPath, entityFieldRejection, entityFields, entityFieldValue, isEntityField, updateEntityField, type EntityField, type EntityFieldUpdate, type EntityWrite } from "./fields.ts";
 
@@ -192,6 +193,8 @@ export function unsupportedEntityWrite(path: readonly NbtPathNode[] | undefined,
     if (second && (second.kind !== "index" || rest.length)) return "a legacy equipment list takes a whole stack at an index, or the whole list";
   }
   if (item === "SelectedItem" || item === "EnderItems") return "Java player NBT cannot be modified";
+  // Equipment and inventories keep the owner of a head, but cannot change it.
+  if (item && path!.some((node, i) => node.kind === "key" && node.key === profileKey && i > 0)) return `item component ${profileKey} cannot be written`;
   if (item) return itemComponentProblem(path!);
   if (first?.kind === "key") {
     const reason = entityFieldRejection(first.key, true);

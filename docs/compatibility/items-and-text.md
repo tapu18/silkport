@@ -144,6 +144,20 @@
 - `id` は、名前が変わったアイテムでは今の名前になる。
 - storage を通さず、容器やエンティティのパス・フィルタに `tag.Items` を書く行の範囲は[別の表](#条件とパスに書く旧アイテム-tag)。
 
+### 頭の持ち主
+
+ルートテーブルの `fill_player_head`（`entity` が `this`）は、`loot` を実行したプレイヤーの名前と UUID を、`player_head` のデータに書く（[実測](../findings/05-コマンドの意味の違い/2135-loot-player-head.md)）。Java と同じく、実行者がプレイヤーでないとき・いないとき・`entity` が `this` でないとき・頭でないアイテムには書かない。
+
+| 項目 | 範囲 |
+| --- | --- |
+| 読めるパス | 1.20.5 以降は `components."minecraft:profile"` とその `name`・`id`。1.20.4 以前は `tag.SkullOwner.Name`・`tag.SkullOwner.Id` と、`if data` での `tag.SkullOwner`。プレイヤーの持ち物、容器、落下アイテム、額縁と、`nbt` 成分（看板の文を含む）で使える |
+| storage への写し | アイテムを丸ごと写すと、1.20.4 以前では `tag.SkullOwner` の `{Name, Id}` になる。書き戻せる |
+| 直さないもの | 1.20.4 以前の `tag.SkullOwner` 全体の読み取りと、`SkullOwner` を条件にしたフィルタ（警告 `CMD_VERSION_UPGRADE`） |
+| 書き込み | `name` と `id` の両方を持つ値の丸ごとだけ。名前だけの値（`profile="名前"`・`SkullOwner:"名前"`）とスキンのデータを持つ値は受け付けない |
+| 見た目 | 頭は持ち主のスキンにならない（警告は見た目の差）。スキンのデータ（`properties`・`Properties`）は持たず、読んでも値がない |
+
+`item modify` の `fill_player_head` は使えない（#1759）。
+
 ### 数だけのリスト
 
 変換元が Java 1.20.5〜1.21.4 のときは、Java と同じく、アイテムの `custom_data` の byte・int・long だけのリストを配列として持つ。`if data` やセレクタの `nbt=` にリストで書いた条件は一致せず、`append` などは数の型を配列に合わせて変える。ほかの版ではリストのまま持つ（[実測](../findings/05-コマンドの意味の違い/1619-item-number-lists.md)）。

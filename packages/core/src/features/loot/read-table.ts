@@ -16,6 +16,7 @@ import { predicateProblems, readPredicate, type Predicate } from "../../runtime/
 import { componentBlocks, lossWarnings, stackSpec } from "../item/components.ts";
 import { bedrockEnchantments } from "../item/enchantments.ts";
 import { parseText } from "../item/name.ts";
+import { ownerProfile, playerHead, profileKey } from "../item/profile.ts";
 import { isDynamicText, sampleText } from "../text/nbt-text.ts";
 import { defaultEnchantments, namedEnchantments, possibleEnchantments } from "./enchant.ts";
 import { legacyParts } from "./legacy-tag.ts";
@@ -25,7 +26,7 @@ import type { ListMode, LootEntry, LootFraction, LootFunction, LootNumber, LootP
 export const runtimeLootEntries = ["item", "empty", "loot_table", "alternatives", "group", "sequence"] as const;
 export const runtimeLootFunctions = [
   "set_count", "set_components", "set_custom_data", "set_name", "set_lore", "set_nbt", "set_written_book_pages", "set_enchantments", "enchant_randomly", "enchant_with_levels", "set_damage",
-  "set_custom_model_data", "apply_bonus", "explosion_decay", "enchanted_count_increase",
+  "set_custom_model_data", "fill_player_head", "apply_bonus", "explosion_decay", "enchanted_count_increase",
 ] as const;
 /** Functions that change nothing for `loot … loot`, which has no tool, explosion or attacker (measured on Java 26.3, #1012). */
 const inertFunctions = new Set(["apply_bonus", "explosion_decay", "enchanted_count_increase"].map(name => "minecraft:" + name));
@@ -292,6 +293,14 @@ class Reader {
     if (!this.accept(id, [[bookContent, bookWith(content)]])) return;
     return {kind: "list", component: bookContent, field: "pages", lines: serializeStorage(nbt.compound({lines: pages})), ...edit};
   }
+  /** `loot … loot` has no other entity than `this`, and Java fills player heads only (measured on 1.20.4, 1.20.5 and 26.3, #2135). */
+  private owner(id: string | undefined, entity: unknown): LootFunction[] {
+    if (typeof entity !== "string") throw Error("invalid fill_player_head");
+    if (entity !== "this" || id !== undefined && id !== playerHead) return [];
+    // Only for the warning about the skin.
+    this.accept(playerHead, [[profileKey, ownerProfile("", [0, 0, 0, 0])]]);
+    return [{kind: "owner"}];
+  }
   /** Java 1.20.5 to 1.21.3 set one number. Later versions edit four lists. */
   private modelData(id: string | undefined, o: Record<string, unknown>): LootFunction[] {
     if (isEarlierJavaRelease(this.version, "1.21.4")) {
@@ -382,6 +391,7 @@ class Reader {
           return left === undefined ? [] : [{kind: "durability", left, ...(this.isTrue(o.add) && {add: true})}];
         }
         case "minecraft:set_custom_model_data": return this.modelData(id, o);
+        case "minecraft:fill_player_head": return this.owner(id, o.entity);
         // Reports the loss. Bedrock stacks cannot hold modifiers.
         case "minecraft:set_attributes": return one(this.accept(id, [["minecraft:attribute_modifiers", nbtList([])]]));
         case "minecraft:set_nbt": if (isEarlierJavaRelease(this.version, "1.20.5")) return this.legacyTag(id, o.tag);
