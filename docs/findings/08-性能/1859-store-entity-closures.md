@@ -2,7 +2,7 @@
 
 2026-12-29、開発機（Intel Core i5-11400、WSL2）、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。前は main `f5712c3a`、後はこの Issue の変更。同じ変換結果のランタイム（`main.js`）だけを入れ替えた。[#1855](1855-entity-range.md)（位置の索引）、[#1856](https://github.com/tapu18/silkport/issues/1856)（マクロの展開）、[#1857](1857-entity-data-in-tick.md)（`data` の読み取り）は、前後のどちらにも入っていない。
 
-[#1833](1833-permitted-work-2-heavy-ticks.md) で、許諾作品 2 本目の対局のいちばん重い行の形は、`store … entity` が付いているために行ごと解釈に戻っていた。仕組みは[ランタイムの構成](../../runtime-architecture.md)。
+[#1833](1833-permitted-work-2-heavy-ticks.md) で、許諾作品 2 本目の対局のいちばん重い行の形は、`store … entity` が付いているために行ごと解釈に戻っていた。仕組みは[ランタイムの構成](../../runtime/reuse.md)。
 
 - **2 本目の対局の 1,000 コマンドあたりの `runTick` は、プレイヤーなしで 370〜378 → 345〜350 ms、ありで 369〜405 → 338〜357 ms。** 同じ巡どうしで 7〜12% 減り、3 巡の範囲は重ならない
 - いちばん重い形の行は、重い tick 1 回あたり 95〜106 → 75〜93 ms。減ったのは解釈の時間で、同じ巡どうしで 12〜18 ms。#1833 で見込んだ 5〜10 ms より大きい

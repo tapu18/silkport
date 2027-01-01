@@ -1,4 +1,4 @@
-// Tier3 で書き直す1件（関数かチェーン）の文脈を取り出す（#977、design.md 5.12）。
+// Tier3 で書き直す1件（関数かチェーン）の文脈を取り出す（#977、docs/design/tier3-rewrites.md）。
 // 対象の本文・IR・診断と、呼び出し関係、同じ状態に触れるほかの行だけを返し、ワールド全体の本文は出さない。
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, resolve } from "node:path";

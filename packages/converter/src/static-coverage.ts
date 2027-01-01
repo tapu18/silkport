@@ -25,7 +25,7 @@ export function staticCommandCoverage(command: string, source: "cb" | "fn", cont
     ...(ir.command ? [`${ir.command.name} ${literals(ir.command.nodes)}`] : [])].join(" → ").trim();
   return {
     status: result.status,
-    // design.md 5.4: 関数はすべてランタイム。CBはチェーン未解析なので候補に留める。
+    // docs/design/output-target.md: 関数はすべてランタイム。CBはチェーン未解析なので候補に留める。
     route: source === "fn" || result.status === "unsupported" ? "runtime-required" : "native-candidate",
     warnings: result.issues.some(issue => issue.severity === "warning"),
     ...(result.status === "unsupported" ? { pattern } : {}),

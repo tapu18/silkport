@@ -27,7 +27,7 @@ export function runtimeRule(chain: Pick<ChainDecision, "deferred" | "reason">): 
 /** BE で /trigger の代わりに入力するコマンドの案内（#724） */
 export const TRIGGER_GUIDE = "BE には Java の /trigger がないため、プレイヤーはチャットで /je2be:trigger <目的変数> [add|set <値>] と入力する。有効化と 1 回の消費は Java と同じ";
 
-/** design.md 5.5 の静的な警告（#371）のコードと対処 */
+/** docs/design/entry-point.md の静的な警告（#371）のコードと対処 */
 export const HAZARD_RULES: Record<HazardKind, { code: string; severity: WarningSeverity; message: string; remedy: string }> = {
   runtime_success_read: {
     code: "CHAIN_SUCCESS_READ", severity: "action",

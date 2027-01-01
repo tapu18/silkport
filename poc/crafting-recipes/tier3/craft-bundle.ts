@@ -1,4 +1,4 @@
-// 交換への書き直しを、`convert --rewrites` が読むディレクトリに書く（形式は docs/design.md 5.12）。
+// 交換への書き直しを、`convert --rewrites` が読むディレクトリに書く（形式は docs/design/tier3-rewrites.md）。
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";

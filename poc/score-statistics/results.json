@@ -1,0 +1,228 @@
+{
+ "damage plain": {
+  "before": [
+   5
+  ],
+  "after": [
+   5
+  ],
+  "health": 5
+ },
+ "damage tiny": {
+  "before": [
+   0.04
+  ],
+  "after": [
+   0.04
+  ],
+  "health": 0.04
+ },
+ "damage half": {
+  "before": [
+   0.05
+  ],
+  "after": [
+   0.05
+  ],
+  "health": 0.05
+ },
+ "damage fraction": {
+  "before": [
+   1.26
+  ],
+  "after": [
+   1.26
+  ],
+  "health": 1.26
+ },
+ "damage armor": {
+  "before": [
+   3
+  ],
+  "after": [
+   3
+  ],
+  "health": 3
+ },
+ "damage armor_magic": {
+  "before": [
+   5
+  ],
+  "after": [
+   5
+  ],
+  "health": 5
+ },
+ "damage resistance": {
+  "before": [
+   6
+  ],
+  "after": [
+   6
+  ],
+  "health": 6
+ },
+ "damage absorption_part": {
+  "before": [
+   10
+  ],
+  "after": [
+   10
+  ],
+  "health": 6
+ },
+ "damage absorption_all": {
+  "before": [
+   3
+  ],
+  "after": [
+   3
+  ],
+  "health": 0
+ },
+ "damage cooldown_more": {
+  "before": [
+   5,
+   3
+  ],
+  "after": [
+   5,
+   3
+  ],
+  "health": 8
+ },
+ "damage cooldown_less": {
+  "before": [
+   5
+  ],
+  "after": [
+   5
+  ],
+  "health": 5
+ },
+ "damage by_cow": {
+  "before": [
+   6
+  ],
+  "after": [
+   6
+  ],
+  "health": 6
+ },
+ "damage lethal": {
+  "before": [
+   100
+  ],
+  "after": [
+   100
+  ],
+  "health": 100
+ },
+ "damage creative": {
+  "before": [],
+  "after": [],
+  "health": 0
+ },
+ "damage kill": {
+  "before": [
+   20
+  ],
+  "after": [
+   20
+  ],
+  "health": 20
+ },
+ "damage fall": {
+  "before": [
+   7
+  ],
+  "after": [
+   7
+  ],
+  "health": 7
+ },
+ "jump idle": {
+  "button": 0,
+  "edges": 0,
+  "takeoffs": 0,
+  "both": 0,
+  "dry": 0
+ },
+ "jump once": {
+  "button": 0,
+  "edges": 1,
+  "takeoffs": 1,
+  "both": 1,
+  "dry": 1
+ },
+ "jump three": {
+  "button": 0,
+  "edges": 3,
+  "takeoffs": 3,
+  "both": 3,
+  "dry": 3
+ },
+ "jump held": {
+  "button": 0,
+  "edges": 5,
+  "takeoffs": 5,
+  "both": 5,
+  "dry": 5
+ },
+ "jump low_ceiling": {
+  "button": 0,
+  "edges": 1,
+  "takeoffs": 1,
+  "both": 1,
+  "dry": 1
+ },
+ "jump jump_boost": {
+  "button": 0,
+  "edges": 1,
+  "takeoffs": 1,
+  "both": 1,
+  "dry": 1
+ },
+ "jump creative": {
+  "button": 0,
+  "edges": 1,
+  "takeoffs": 1,
+  "both": 1,
+  "dry": 1
+ },
+ "jump drop": {
+  "button": 0,
+  "edges": 0,
+  "takeoffs": 0,
+  "both": 0,
+  "dry": 0
+ },
+ "jump slime": {
+  "button": 0,
+  "edges": 0,
+  "takeoffs": 7,
+  "both": 0,
+  "dry": 0
+ },
+ "jump step_up": {
+  "button": 0,
+  "edges": 0,
+  "takeoffs": 0,
+  "both": 0,
+  "dry": 0
+ },
+ "jump levitation": {
+  "button": 0,
+  "edges": 0,
+  "takeoffs": 0,
+  "both": 0,
+  "dry": 0
+ },
+ "jump water": {
+  "button": 0,
+  "edges": 1,
+  "takeoffs": 1,
+  "both": 1,
+  "dry": 0
+ }
+}

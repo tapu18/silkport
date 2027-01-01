@@ -27,7 +27,7 @@ export interface TickObserver {
 
 /**
  * Compares every value that a tick reuses with one read again (#1517). Each kind of reuse calls `hit` where it answers
- * from what it keeps; `docs/runtime-architecture.md` has the steps for a new one.
+ * from what it keeps; `docs/runtime/reuse.md` has the steps for a new one.
  */
 export interface ReuseObserver {
   /** The state whose `executing` names the function line of a hit. */
