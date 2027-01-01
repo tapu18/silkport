@@ -36,6 +36,7 @@ export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, typ
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
 
 export * from "./runtime/scores.ts";
+export { resistedLoss } from "./runtime/damage-criteria.ts";
 export { criterionLoss } from "./runtime/scores.ts";
 export { usedItemTable, usedLoss, type UsedItemTable, type UsedLoss } from "./runtime/used-items.ts";
 export { countedWhenMined, minedBlockTable, type MinedBlockTable } from "./runtime/mined-blocks.ts";

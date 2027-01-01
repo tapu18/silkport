@@ -2,6 +2,7 @@ import { system, world, EntityDamageCause, EntityHealCause, EquipmentSlot, GameM
 import { countsInAir, countsOnBlock, countsWhenEaten, countsWhenHitting, countsWhenMining, countsWhenReleased, countsWithTool, eventCriterion, minedJavaBlock, type EventCriterion, type MinedBlockTable, type UsedItemTable } from "@je2be/core/host";
 import { killScores, onDeath, sameStack, settleDeath } from "./advancement-events.ts";
 import { countedDeath, countedKill, DEATH_CRITERIA } from "./command-events.ts";
+import { countsDamage, trackDamageStatistics } from "./damage-statistics.ts";
 import type { RuntimeSession } from "./host.ts";
 import type { StartupQueue } from "./startup-queue.ts";
 
@@ -13,11 +14,12 @@ export function registerScoreCriteria(session: () => RuntimeSession | undefined,
     return id === undefined ? undefined : renamed.get(id) ?? id;
   };
   // Bedrock reports these events before the tick's command blocks, but in Java the next tick tag reads them first (#1425, #1485).
-  const queue = (holder: string, criteria: readonly EventCriterion[]) => {
+  const queue = (holder: string, criteria: readonly EventCriterion[], ...amount: [amount?: number]) => {
     const runtime = session();
-    if (runtime) runtime.queueScoreEvent(holder, criteria);
-    else startup.defer(() => session()?.queueScoreEvent(holder, criteria));
+    if (runtime) runtime.queueScoreEvent(holder, criteria, ...amount);
+    else startup.defer(() => session()?.queueScoreEvent(holder, criteria, ...amount));
   };
+  trackDamageStatistics(() => { const runtime = session(); return !runtime || countsDamage(runtime.state); }, queue);
   onDeath(({deadEntity, damageSource}) => {
     // The command that killed the player has counted the death (#1485).
     if (deadEntity.typeId === "minecraft:player" && !countedDeath(deadEntity.id)) queue((deadEntity as Player).name, DEATH_CRITERIA);

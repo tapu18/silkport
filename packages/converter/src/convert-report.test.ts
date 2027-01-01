@@ -204,6 +204,12 @@ describe("警告コード", () => {
     expect(collectWarnings({ ...empty, scores: { ...empty.scores, unsupported: [] } })).toEqual([]);
   });
 
+  it("耐性で減った量の判定基準は、数えないものがあることを注意として出す (#2182)", () => {
+    const value = "minecraft.custom:minecraft.damage_resisted";
+    expect(collectWarnings({ ...empty, scores: { ...empty.scores, unsupported: [{ objective: "r", kind: "criterion_partial", value }] } }))
+      .toMatchObject([{ code: "SCORE_CRITERION_PARTIAL", severity: "caution", where: "スコア r", what: `判定基準 ${value}` }]);
+  });
+
   it("minecraft.used のアイテムを数えられない理由を、保存済みの目的変数にも命令にも出す (#2054)", () => {
     const criterion = "minecraft.used:minecraft.crossbow", reason = "BE の通知では、クロスボウの装填と発射を区別できない";
     const scores: ConvertReport["scores"] = { ...empty.scores, unsupported: [{ objective: "shot", kind: "criterion", value: criterion }] };

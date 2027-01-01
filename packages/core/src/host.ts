@@ -121,6 +121,7 @@ export { countsInAir, countsOnBlock, countsWhenEaten, countsWhenHitting, countsW
 export { countsWithTool, minedJavaBlock, type MinedBlockTable } from "./runtime/mined-blocks.ts";
 export { eventCriterion, stateCriteria } from "./runtime/scores.ts";
 export { isLivingType } from "./features/entity/living.ts";
+export { damageCounts, isDamageCriterion, protectionFactor, resistedPart, type DamageCriterion } from "./runtime/damage-criteria.ts";
 export { killCounts } from "./runtime/kill-criteria.ts";
 export { scoreboardView } from "./runtime/scoreboard-view.ts";
 export type { EventCriterion, StateCriterion, ScoreChanges, ScoreWatch } from "./runtime/scores.ts";
