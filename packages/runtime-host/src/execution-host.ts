@@ -18,6 +18,7 @@ import { movingPart, movingPartStates } from "./moving-pistons.ts";
 import { withRememberedFacing } from "./remembered-blocks.ts";
 import { blockWriteRun, writingBlock } from "./written-blocks.ts";
 import { forgetSavedLoot } from "./saved-loot.ts";
+import { golemSpawnEvent } from "./copper-golem.ts";
 import { applyEntityInitialState, applyEquipment, applyMannequinMainhand, initialSpawnOptions } from "./entity-initial-state.ts";
 import { applyEntityFields, applyTransform, entityMotion, hasVirtualInvisibility, keptData, readEntityField, writeCustomData } from "./entity-nbt.ts";
 import { settleAbovePlates } from "./above-plates.ts";
@@ -162,7 +163,8 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
     const state = {...initial.state, ...natural};
     const special = initial.special && spawnSpecial(target, position, initial.type, initial.special, initial.tags, itemIds);
     if (initial.special && !special) return;
-    const entity = special ?? (state.villager ? spawnVillager(target, position, state.villager) : undefined) ?? spawnAged(type, spawnEvent => {
+    const entity = special ?? (state.villager ? spawnVillager(target, position, state.villager) : undefined) ?? spawnAged(type, ageEvent => {
+      const spawnEvent = ageEvent ?? golemSpawnEvent(state.golem);
       if (state.persistent !== undefined) {
         return target.spawnEntity(scriptTypes.get(type) ?? spawnType, {x: position[0], y: position[1], z: position[2]}, {initialRotation: yaw, ...initialSpawnOptions(state), ...(spawnEvent && {spawnEvent})});
       }
