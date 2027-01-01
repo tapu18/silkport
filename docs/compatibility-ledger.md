@@ -57,7 +57,7 @@
 各行の `execute` 修飾句と、ランタイム自身が評価する末尾（`function`、`return`、スコア・storage・schedule など）に付ける。ネイティブの実行に任せた末尾には付けない。
 
 - `kill`・`give`・`tag` のように、代表入力はネイティブで動き、BE が受け付けない値のときだけランタイムが引き取る形は、代表入力の判定のままにする
-- ランタイムが値を受け取って Java と同じ結果を返すが、BE の動作は変わらないゲームルールの設定（`spread_vines` など）は、照合があっても `uninvestigated` のままにし、受け持ちを #360 にする
+- ランタイムが値を受け取って Java と同じ結果を返すが、BE の動作は変わらないゲームルールの設定（`spread_vines` など）は、照合があっても `uninvestigated` のままにし、受け持ちを #183 にする（再現の手段の判定は、同じルールの `game_rule` の行にある。#360）
 - ランタイムは評価するが照合のない形は `uninvestigated` のままにし、受け持ちを #179 にする
 
 確度は実測で、`evidence.scope` に「BDS での照合」と版を書く（#558）。`evidence.source` に載せるシナリオは先頭の 3 件まで。上書きファイルが、照合のある形を「未確認」としていれば、生成が失敗する。`loot_condition` の行は、フェイクホストだけでの照合を文言で区別する。どちらも、他の値と文脈は未確認。
@@ -106,9 +106,28 @@ ID 等の族の「書き換え器の出力行の割合」は、台帳に対応�
 
 - `native` は代表名のまま設定できる `pvp`。Java の名前空間付き表記では名前空間を取り除く。
 - `rewrite` は対応する BE ルールへ書き換える。値域や照会の制限は `loss` に記録する。
-- `impossible` は、BDS に相当するルールが見つからないか、公式仕様上、似たルールが別の動作を制御する場合。変換レポートには理由と Java 側で見直す箇所を記録する。
+- `impossible` は、BE の設定にも、ランタイムで再現する手段にもない場合と、進行に影響しない場合（不正対策・ログ・デバッグ表示など）。`loss` の先頭に「再現の手段がない」か「進行に影響しない」と書き、調べた手段と理由を続ける（#360）。BE に同じ名前の設定がないことだけを根拠にしない。変換レポートには理由と Java 側で見直す箇所を記録する。
+- `approximation` と `planned` の組は、BE の設定にはないが、ランタイムで近似できる手段がある場合。`loss` に手段と、それでも残る違いを書く。手段は Script API の型定義と既存の実測から選んだもので、BDS での動作は実装の Issue で測る。
 
-1.21.11 で `doFireTick` に代わった延焼距離は、`0` をオフ、既定値の `128` をオンとして BE の `doFireTick` に変換する（#865）。ほかの距離と照会は BE の真偽値に対応づけられないため、未対応として報告する。Java のコマンド実行系列の上限と BE の連鎖コマンド上限は、公式仕様に記載された計数対象が異なることから、別の制御と推定した。 [Java 1.21.11](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11#game-rules) · [Java 1.20.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-3) · [BE GameRule](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/gamerule?view=minecraft-bedrock-stable)
+ステータス効果の `impossible` も同じ基準で決める。作品で使われている行だけを調べた（#360）。使われていない `max_minecart_speed` と `mob_explosion_drop_decay` は、BE に同名の設定がないことしか確かめていない。
+
+コマンドの実行の上限を変える 2 つのルールは、BE の設定ではなくランタイムの予算（[`ExecutionBudget`](../packages/core/src/runtime/command.ts)）に対応づける。今は値を受け取るだけで、予算は変わらない。
+
+| ルール | 写す先 | 注意 |
+| --- | --- | --- |
+| `max_command_sequence_length` | `instructions`（今は 100000 で固定）。BE に残るチェーンは `maxCommandChainLength` | チェーンは、上限 3・起点 1 つで両版の結果が一致した（[#463 の実測](findings/05-コマンドの意味の違い/463-chain-join-loop.md)）。関数の行の数え方は未確認 |
+| `max_command_forks` | 対応する予算がない。1 行が作る文脈の数の上限を新しく数える | `branches`（10000）は 1 回の実行の累計で、数える単位が違う（Java の数え方は未確認）。安全のための累計の上限は残す |
+
+1.21.11 で `doFireTick` に代わった延焼距離は、`0` をオフ、既定値の `128` をオンとして BE の `doFireTick` に変換する（#865）。ほかの距離と照会は BE の真偽値に対応づけられないため、未対応として報告する。Java のコマンド実行系列の上限と BE の連鎖コマンド上限は、公式仕様に記載された計数対象が異なる。チェーンでは同じ結果になり、関数には BE の上限が効かない（推定）。 [Java 1.21.11](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11#game-rules) · [Java 1.20.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-3) · [BE GameRule](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/gamerule?view=minecraft-bedrock-stable)
+
+## サーバーの管理・開発用の命令（#389）
+
+`op`・`stop`・`test`・`reload` など 28 命令の 100 形も、上と同じ基準で分ける。
+
+- `impossible` のうち 40 形は、Java でも既定の権限では関数とコマンドブロックから使えない命令。BE に同じ名前の命令があっても、Java が拒む行なので使わない
+- `reload`・`list`・`seed` などは、ランタイムで近似できる手段があるので `approximation` と `planned` の組にする
+
+根拠は[実測](findings/05-コマンドの意味の違い/389-server-admin-commands.md)にある。
 
 ## scoreboard の評価基準（#385）
 
