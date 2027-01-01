@@ -460,6 +460,8 @@ export class MappingLookup {
     return this.particles.get(id);
   }
 
+  itemMappings(): Iterable<ItemMapping> { return this.items.values(); }
+
   item(id: string): ItemMappingResult {
     const row = this.items.get(id);
     if (!row) return { status: "unknown-item" };

@@ -2,6 +2,7 @@ import { nbt, type NbtTag } from "../../nbt/nbt.ts";
 import type { ExecutionHost, RuntimeEntity } from "../../runtime/context.ts";
 import { isFrameType } from "../entity/frame.ts";
 import { bundleContents } from "../item/legacy-stack.ts";
+import { profileKey } from "../item/profile.ts";
 import { legacyInventory } from "./equipment.ts";
 import { nameTagComponent } from "./source-stacks.ts";
 
@@ -12,7 +13,7 @@ export const playerItemFields: ReadonlySet<string> = new Set(["equipment", "Inve
 export const itemPatternFields: ReadonlySet<string> = new Set(["Item", "SelectedItem", ...playerItemFields]);
 /** Slots of a player's `equipment`. Java keeps the held stack in Inventory, so `mainhand` is never there (#893). */
 const playerSlots = ["head", "chest", "legs", "feet", "offhand"];
-const stackComponents = new Set(["minecraft:custom_data", "minecraft:custom_model_data", "minecraft:damage", "minecraft:enchantment_glint_override", "minecraft:item_name", nameTagComponent, bundleContents]);
+const stackComponents = new Set(["minecraft:custom_data", "minecraft:custom_model_data", "minecraft:damage", "minecraft:enchantment_glint_override", "minecraft:item_name", nameTagComponent, bundleContents, profileKey]);
 
 function unsupportedStack(path: string, stack: NbtTag, slot = false): string | undefined {
   if (stack.type !== "compound") return;
@@ -25,7 +26,7 @@ function unsupportedStack(path: string, stack: NbtTag, slot = false): string | u
     }
     if (name === "components" && field.type === "compound" && field.value.size
       && [...field.value].every(([key, data]) => stackComponents.has(key) && (key !== "minecraft:custom_data" || data.type === "compound"))) continue;
-    return `cannot read ${path}.${name}; only custom_data, custom_model_data, damage, enchantment_glint_override, item_name and bundle_contents are supported under components`;
+    return `cannot read ${path}.${name}; only custom_data, custom_model_data, damage, enchantment_glint_override, item_name, bundle_contents and profile are supported under components`;
   }
 }
 

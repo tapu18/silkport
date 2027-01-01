@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { boatStructures, villagerStructures, bannerTable, bannerTablePath, deserializeStorage, displayModelProperty, displayTypes, paintingStructures, summonableCopies, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type DispenserTable, type InitPackData, type ItemMapping, type MinedBlockTable, type NbtCompound, type NbtTag, type ObjectiveScores, type PackTexts, type PlacedEntity, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable, type SignTextTable, type VersionRules } from "@je2be/core";
+import { boatStructures, villagerStructures, bannerTable, bannerTablePath, deserializeStorage, displayModelProperty, displayTypes, paintingStructures, summonableCopies, summonStructures, summonsType, initPackDataModule, inRestoreOrder, movingBlockStructures, objectiveEntry, scriptItemMappings, nbt, readBedrockLevelDat, writeBedrockLevelDat, type BedrockBlockState, type BlockReadTable, type ContainerLockTable, type Datapacks, type DispenserTable, type InitPackData, type ItemMapping, type MinedBlockTable, type UsedItemTable, type NbtCompound, type NbtTag, type ObjectiveScores, type PackTexts, type PlacedEntity, type RememberedBlocks, type RuntimeBlockTable, type RuntimeChain, type SavedForceloadArea, type SignClickTable, type SignTextTable, type VersionRules } from "@je2be/core";
 import { MIN_ENGINE_VERSION, SCRIPT_API_VERSION, SCRIPT_UI_VERSION } from "./bedrock-target.ts";
 import type { BedrockRewrite } from "./bedrock-rewrites.ts";
 import { collectDisplayModels, writeDisplayPack, type DisplayCommandWarning } from "./display-pack.ts";
@@ -51,6 +51,7 @@ export interface WriteInitPackOptions {
   /** Blocks that conditions compare with what a piston moves, with their Bedrock states (#1420) */
   movingBlocks?: readonly { id: string; states: readonly BedrockBlockState[] }[];
   minedBlocks?: MinedBlockTable;
+  usedItems?: UsedItemTable;
   signClicks?: SignClickTable;
   signTexts?: SignTextTable;
   /** 地図データのある地図の番号（#1849） */
@@ -106,19 +107,22 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
     signClicks = [], signTexts = [], savedMaps, savedForceload = [], bossbars = [], teams = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, netherPortalsClosed, versionRules, dispensers = [], savedPotions = false, loot, resources, packTexts,
+    usedItems = [],
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
   const templateEntities = (loads?.templateContents ?? []).flatMap(([, contents]) => contents.entities);
   const {catalog, warnings, itemModels, resourceIssues} = collectDisplayModels([...entities, ...templateEntities], chains, datapacks, resources, () => savedStorageValues(storageData));
   const datapackData = datapacks ? JSON.stringify(datapacks) : "";
   const {modelIds, counts, dependency} = writeDisplayPack(worldDir, catalog, resources);
-  const commands = datapackData + JSON.stringify([chains, signClicks]);
+  // LOAD blocks bring signs with click commands too (#1171).
+  const signCommands = [signClicks, (loads?.templateContents ?? []).flatMap(([, {signs = []}]) => signs.flatMap(({clicks}) => clicks ?? []))];
+  const commands = datapackData + JSON.stringify([chains, signCommands]);
   // Nothing else can bring a potion whose effects the runtime has to follow out of a dispenser.
   const customPotions = savedPotions || [commands, storageData, JSON.stringify([entities, loads ?? null, recipes?.results ?? null])].some(data => /potion_contents|potion_?effects/i.test(data));
   const itemIds = scriptItemMappings(items);
   const scriptData = initPackDataModule({
     objectives: objectives.map(objectiveEntry), entities: inRestoreOrder(entities), nativeCommands, chains, itemIds,
-    lecternIds: [...(lecterns?.ids ?? [])], signClicks, ...(signTexts.length && /(?:front|back)_text/.test(commands) && {signTexts}), ...(containerLocks.length && {containerLocks}), ...(loot?.runtime.length && {savedLoot: loot.runtime}), ...loads, ...(blockStates && {blockStates}), ...(macroBlocks && {macroBlocks}), ...(rememberedBlocks && {rememberedBlocks}), ...(movingBlocks.length && {movingBlocks: movingBlocks.map(({id, states}): [string, number] => [id, states.length])}), ...(commands.includes("BlockState") && {fallingBlocks: true as const}), ...(minedBlocks.length && {minedBlocks}), ...(recipes && {recipes: recipes.known, ...(recipes.results.length && {recipeResults: recipes.results})}),
+    lecternIds: [...(lecterns?.ids ?? [])], signClicks, ...(signTexts.length && /(?:front|back)_text/.test(commands) && {signTexts}), ...(containerLocks.length && {containerLocks}), ...(loot?.runtime.length && {savedLoot: loot.runtime}), ...loads, ...(blockStates && {blockStates}), ...(macroBlocks && {macroBlocks}), ...(rememberedBlocks && {rememberedBlocks}), ...(movingBlocks.length && {movingBlocks: movingBlocks.map(({id, states}): [string, number] => [id, states.length])}), ...(commands.includes("BlockState") && {fallingBlocks: true as const}), ...(minedBlocks.length && {minedBlocks}), ...(usedItems.length && {usedItems}), ...(recipes && {recipes: recipes.known, ...(recipes.results.length && {recipeResults: recipes.results})}),
     ...(savedForceload.length && {savedForceload}),
     ...(bossbars.length && {bossbars}),
     ...(teams.length && {teams}),
@@ -208,7 +212,7 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
   // A painting of a template is placed, and a new variant replaces it, from one structure per variant and facing (#1181).
   const paintings = loads?.templateContents?.some(([, contents]) => contents.paintings?.length) ? paintingStructures() : [];
   // The runtime places what BE's summon refuses from structures too (#964).
-  const placed = new Map([...paintings, ...frameStructures([chains, datapacks, signClicks], new Map(itemIds), new Map((datapacks?.packs ?? []).flatMap(pack => Object.entries(pack.lootTables ?? {}))), entities, savedMaps), ...boatStructures([...entities, ...templateEntities].flatMap(({type, boatWood}) => boatWood ? [{type: type === "minecraft:chest_boat" ? "chest_boat" : "boat", wood: boatWood} as const] : [])), ...villagerStructures([...entities, ...templateEntities].flatMap(({initialState}) => initialState?.villager ?? []), commands + storageData), ...summonStructures(commands, fallingBlocks([chains, datapacks, signClicks])), ...movingBlockStructures(movingBlocks.map(({states}) => states))]);
+  const placed = new Map([...paintings, ...frameStructures([chains, datapacks, signCommands], new Map(itemIds), new Map((datapacks?.packs ?? []).flatMap(pack => Object.entries(pack.lootTables ?? {}))), entities, savedMaps), ...boatStructures([...entities, ...templateEntities].flatMap(({type, boatWood}) => boatWood ? [{type: type === "minecraft:chest_boat" ? "chest_boat" : "boat", wood: boatWood} as const] : [])), ...villagerStructures([...entities, ...templateEntities].flatMap(({initialState}) => initialState?.villager ?? []), commands + storageData), ...summonStructures(commands, fallingBlocks([chains, datapacks, signCommands])), ...movingBlockStructures(movingBlocks.map(({states}) => states))]);
   if (lecterns?.assets.size || templates?.size || placed.size) {
     const structures = join(dir, "structures");
     const assets = [...(lecterns?.assets ?? [])].map(([name, bytes]) => [`je2be:${name}`, bytes] as const);

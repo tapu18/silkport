@@ -6,6 +6,7 @@ import { currentId } from "../../command/renamed-ids.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { bundleContents } from "../item/legacy-stack.ts";
 import { bedrockItemName } from "../item/name.ts";
+import { profileKey } from "../item/profile.ts";
 import { legacySelectorNbt } from "./equipment.ts";
 
 // Item stacks in the `nbt` of predicate files, which command normalization does not reach (#914).
@@ -22,7 +23,7 @@ const customData = "minecraft:custom_data", customModelData = "minecraft:custom_
  * components kept beside the stack. Other components have no Bedrock counterpart to read.
  */
 export const readableItemComponents: ReadonlySet<string> = new Set([
-  "minecraft:damage", "minecraft:enchantment_glint_override", nameTagComponent, "minecraft:item_name", customData, customModelData, bundleContents,
+  "minecraft:damage", "minecraft:enchantment_glint_override", nameTagComponent, "minecraft:item_name", customData, customModelData, bundleContents, profileKey,
 ]);
 
 /** Why an item path or its filters cannot be read, when they refer to a component outside {@link readableItemComponents}. */

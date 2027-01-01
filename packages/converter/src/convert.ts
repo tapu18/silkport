@@ -1,5 +1,5 @@
 import { visitSerializedCommands } from "./serialized-commands.ts";
-import { blockReadNeeds, blockReadTable, comparedMovingBlocks, minedBlockNeeds, namedBlockTags } from "./block-reads.ts";
+import { blockReadNeeds, blockReadTable, comparedMovingBlocks, minedBlockNeeds, usedItemNeeds, namedBlockTags } from "./block-reads.ts";
 import { localPathRemover } from "./local-paths.ts";
 import { LecternStructures } from "./lectern-structures.ts";
 // Java ワールドを BE ワールドに変換する（#61、docs/design.md 4章・docs/design/world-writeback.md）。
@@ -9,7 +9,7 @@ import { LecternStructures } from "./lectern-structures.ts";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { isSupportedCriterion, loadDatapacks, minedBlockTable, movingBlockStates, RuntimeState, serializeStorage, storablePart, versionRulesFor, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
+import { isSupportedCriterion, loadDatapacks, minedBlockTable, usedItemTable, movingBlockStates, RuntimeState, serializeStorage, storablePart, versionRulesFor, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
 import { stopMobEvents, writePendingTicks, type PendingTick } from "./bedrock-db.ts";
@@ -313,7 +313,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (hasEntitiesToRemove) new JavaWorld(input).removeEntitiesFromChunkerCopy(legacy);
       if (stopSpawners) new JavaWorld(input).stopSpawnersInChunkerCopy();
       if (opts.rewrite) {
-        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
+        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.templates && {templateSigns: datapacks.templates.signClicks.bind(datapacks.templates)}), ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
         commands = prepared.report;
         datapacks.report.diagnostics.push(...prepared.executorLines);
         runtimeChains = prepared.runtimeChains;
@@ -354,10 +354,12 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       try { loadDatapacks(state, datapackData); } catch { /* Reported as a function tag cycle; the functions are already loaded. */ }
       datapacks.report.diagnostics.push(...executorDiagnostics(state, datapacks.functionSites, () => undefined));
     }
-    const entities = [...placed.entities, ...keepFrames(placed, [datapackData, signClicks], commands?.commandBlocks.map(block => block.java))];
+    /** Everything that signs run: those of the world and those that LOAD blocks place (#1171). */
+    const signCommands = [signClicks, templateContents.flatMap(([, {signs = []}]) => signs.flatMap(({clicks}) => clicks ?? []))];
+    const entities = [...placed.entities, ...keepFrames(placed, [datapackData, signCommands], commands?.commandBlocks.map(block => block.java))];
     let displayCommands: DisplayCommandWarning[] = [];
     let resourceIssues: string[] = [];
-    const packTexts = resources.models?.texts.used(JSON.stringify([datapackData, runtimeChains, signClicks, commands?.commandBlocks.map(block => block.java), storageEntries.map(({chunks}) => chunks.join(""))]));
+    const packTexts = resources.models?.texts.used(JSON.stringify([datapackData, runtimeChains, signCommands, commands?.commandBlocks.map(block => block.java), storageEntries.map(({chunks}) => chunks.join(""))]));
     // Display model warnings are cautions. All action warnings are available before emitting a BE world.
     if (outDir !== undefined) {
       const chunkerArgs = ["-jar", opts.chunkerJar, "-i", input, "-f", format, "-o", outDir];
@@ -371,8 +373,8 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (savedLoot) writeSavedLoot(join(outDir, "db"), savedLoot);
       if (stoppedMobEvents) stopMobEvents(join(outDir, "db"), stoppedMobEvents);
       writePendingTicks(join(outDir, "db"), holdUnderEntities(pendingTicks, placed.entities));
-      const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signClicks.length > 0;
-      const runtimeData = [datapackData, runtimeChains, signClicks];
+      const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signCommands.some(signs => signs.length > 0);
+      const runtimeData = [datapackData, runtimeChains, signCommands];
       const blockTags = Object.fromEntries([...namedBlockTags(runtimeData)].sort().flatMap((id): [string, string[]][] => {
         const members = datapacks.blockTags.members(id);
         return members ? [[id, [...members]]] : [];
@@ -384,6 +386,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       const blockStates = hasRuntime && mappings ? blockReadTable(mappings.blockReadMappings(), needs) : undefined;
       const movingBlocks = mappings ? comparedMovingBlocks(runtimeData).map(id => ({id, states: movingBlockStates(id, mappings)!})) : [];
       const minedBlocks = mappings ? minedBlockTable(mappings.blockReadMappings(), minedBlockNeeds(objectives.map(o => o.criterion), runtimeData)) : [];
+      const usedItems = mappings ? usedItemTable(mappings.itemMappings(), usedItemNeeds(objectives.map(o => o.criterion), runtimeData)) : [];
       if (remembered && datapacks.templates) {
         const structures = datapacks.templates.facings(new Set(remembered.types.map(([id]) => id)));
         if (structures.length) remembered.structures = structures;
@@ -405,6 +408,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(remembered && {rememberedBlocks: remembered}),
         movingBlocks,
         minedBlocks,
+        usedItems,
         signClicks,
         signTexts,
         savedMaps,

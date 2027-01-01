@@ -83,12 +83,20 @@ export function comparedMovingBlocks(values: readonly unknown[]): string[] {
 }
 
 /** The Java blocks whose mining the saved objectives or a command's new objective count (#1425), or `"all"` when a macro names the criterion. */
-export function minedBlockNeeds(criteria: Iterable<string | undefined>, values: readonly unknown[]): Set<string> | "all" {
+export const minedBlockNeeds = (criteria: Iterable<string | undefined>, values: readonly unknown[]): Set<string> | "all" => {
+  const ids = statisticNeeds("mined", criteria, values);
+  return ids === "all" ? ids : new Set([...ids].map(id => `minecraft:${id}`));
+};
+/** The same for the items of `minecraft.used`, without a namespace (#2054). */
+export const usedItemNeeds = (criteria: Iterable<string | undefined>, values: readonly unknown[]): Set<string> | "all" => statisticNeeds("used", criteria, values);
+
+function statisticNeeds(statistic: "mined" | "used", criteria: Iterable<string | undefined>, values: readonly unknown[]): Set<string> | "all" {
   const ids = new Set<string>();
   let all = false;
   const add = (criterion: string | undefined) => {
     const event = eventCriterion(criterion);
-    if (event?.startsWith("minecraft.mined:")) ids.add(event.slice("minecraft.mined:".length).replace(".", ":"));
+    const prefix = `minecraft.${statistic}:minecraft.`;
+    if (event?.startsWith(prefix)) ids.add(event.slice(prefix.length));
   };
   for (const criterion of criteria) add(criterion);
   visitRuntimeData(values, {

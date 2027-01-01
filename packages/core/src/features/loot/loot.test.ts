@@ -95,6 +95,28 @@ it("resolves the texts of set_name and set_lore for the executor, and reports th
   expect(earlyLootProblems("a:main", {tables, predicates: new Map(), problems: new Map()})).toEqual([expect.stringContaining("開けたプレイヤーがまだいない")]);
 });
 
+it("gives a player head the name and the UUID of the player who runs the command (#2135)", () => {
+  const entity = (id: string, type: string) => ({id, type, tags: [], position: [0, 0, 0] as [number, number, number], rotation: [0, 0] as [number, number], dimension: "minecraft:overworld", eyeHeight: 1.6});
+  const given = (id: string, executor?: string, uuid = true) => {
+    const state = new RuntimeState({entities: () => [{...entity("p", "minecraft:player"), name: "P"}, entity("s", "minecraft:armor_stand")], readBlock: () => undefined, ...(uuid && {entityUuid: () => [1, 2, 3, 4] as const})});
+    // In the functions of the pool, where the item is not known at conversion.
+    state.lootTables.set("a:main", readLootTable(one(item(id), {modifier: {type: "fill_player_head", entity: "this"}})).table!);
+    const stacks = rollLoot(state, "a:main", {...context, ...(executor && {executor})});
+    return typeof stacks === "string" ? stacks : stacks[0]!.compared;
+  };
+  expect(given("player_head", "p")).toEqual(parseSnbt('{"minecraft:profile":{name:"P",id:[I;1,2,3,4]}}'));
+  for (const [id, executor] of [["player_head", "s"], ["player_head", undefined], ["stick", "p"]] as const) expect(given(id, executor)).toBeUndefined();
+  expect(given("player_head", "p", false)).toContain("UUID");
+
+  const read = (id: string, entity?: unknown) => readLootTable(one(item(id, {modifier: {type: "fill_player_head", entity}})));
+  expect(read("player_head", "this")).toMatchObject({problems: [], warnings: [expect.stringContaining("スキン")]});
+  // Java changes nothing either.
+  for (const nothing of [read("player_head", "attacker"), read("stick", "this")]) expect(nothing).toMatchObject({problems: [], warnings: []});
+  expect(read("player_head").table).toBeUndefined();
+  const tables = new Map([["a:main", read("player_head", "this").table!]]);
+  expect(earlyLootProblems("a:main", {tables, predicates: new Map(), problems: new Map()})).toEqual([expect.stringContaining("fill_player_head")]);
+});
+
 it("turns set_nbt of 1.20.4 into components, and reports the other keys (#894, #1012)", () => {
   const read = readLootTable(one(item("potion", {functions: [{function: "set_nbt", tag: "{mine:1b,CustomPotionColor:3,Fireworks:{}}"}]})), undefined, "1.20.4");
   expect(read.problems).toEqual(["旧アイテム NBT の Fireworks は未対応"]);
