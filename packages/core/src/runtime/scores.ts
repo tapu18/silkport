@@ -18,11 +18,19 @@ export const eventCriteria = {
   "used:stone_pickaxe": "minecraft.used:minecraft.stone_pickaxe",
 } as const;
 
+/**
+ * The criteria that show a player's own state, which a host can read (#2052). Commands cannot write their scores.
+ * Java's `air` and `xp` belong here too, but Bedrock shows neither the air left nor the total Java counts.
+ */
+export const stateCriteria = ["health", "food", "level", "armor"] as const;
+export type StateCriterion = typeof stateCriteria[number];
+const isStateCriterion = (criterion: string | undefined): criterion is StateCriterion => (stateCriteria as readonly (string | undefined)[]).includes(criterion);
+
 export type MinedCriterion = `minecraft.mined:minecraft.${string}`;
-export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | TypedKillCriterion;
+export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | TypedKillCriterion | StateCriterion;
 
 export function eventCriterion(criterion: string | undefined): EventCriterion | undefined {
-  if (criterion === undefined) return undefined;
+  if (criterion === undefined || isStateCriterion(criterion)) return criterion;
   const key = criterion.replace(/^minecraft\./, "").replace(":minecraft.", ":");
   if (key.startsWith("mined:")) {
     const block = key.slice("mined:".length);
@@ -62,6 +70,7 @@ export class Scoreboard {
   readonly #objectives = new Map<string, Map<string, number>>();
   readonly #triggers = new Map<string, Set<string>>();
   readonly #eventCriteria = new Map<string, EventCriterion>();
+  readonly #readOnly = new Set<string>();
   readonly #displayNames = new Map<string, string>();
   readonly #displaySlots = new Map<string, string>();
   readonly #playerNames = new Map<string, Map<string, string>>();
@@ -71,6 +80,10 @@ export class Scoreboard {
   /** Trigger objectives and the holders currently enabled for each. */
   get triggers(): ReadonlyMap<string, ReadonlySet<string>> { return this.#triggers; }
   get eventCriteria(): ReadonlyMap<string, EventCriterion> { return this.#eventCriteria; }
+  /** The objectives whose criterion shows a player's state. Only `set` and `reset` change their scores. */
+  get readOnly(): ReadonlySet<string> { return this.#readOnly; }
+  /** Called before the first of these objectives exists: Java notices only what changes from then on. */
+  watchPlayers?: () => void;
   get displayNames(): ReadonlyMap<string, string> { return this.#displayNames; }
   get displaySlots(): ReadonlyMap<string, string> { return this.#displaySlots; }
   get playerNames(): ReadonlyMap<string, ReadonlyMap<string, string>> { return this.#playerNames; }
@@ -129,6 +142,10 @@ export class Scoreboard {
 
   addObjective(name: string, criterion?: string, displayName = name): boolean {
     if (this.#objectives.has(name)) return false;
+    if (isStateCriterion(criterion)) {
+      if (!this.#readOnly.size) this.watchPlayers?.();
+      this.#readOnly.add(name);
+    }
     this.#mark(name);
     this.#recordLabel(name);
     this.#objectives.set(name, new Map());
@@ -153,6 +170,7 @@ export class Scoreboard {
     for (const [slot, id] of this.#displaySlots) if (id === name) { this.#recordSlot(slot); this.#displaySlots.delete(slot); }
     this.#triggers.delete(name);
     this.#eventCriteria.delete(name);
+    this.#readOnly.delete(name);
     return this.#objectives.delete(name);
   }
   get(holder: string, objective: string): number | undefined { return this.#objectives.get(objective)?.get(holder); }
@@ -165,6 +183,18 @@ export class Scoreboard {
     scores.set(holder, value);
     this.#mark(objective);
     return true;
+  }
+
+  /** `scoreboard players set`, which Java refuses for a read-only objective. */
+  assign(holder: string, objective: string, value: number): boolean {
+    return !this.#readOnly.has(objective) && this.set(holder, objective, value);
+  }
+
+  /** `execute store … score`. Java cannot write a read-only score either, but creates an unset one as 0. */
+  store(holder: string, objective: string, value: number): boolean {
+    if (!this.#readOnly.has(objective)) return this.set(holder, objective, value);
+    if (this.get(holder, objective) === undefined) this.set(holder, objective, 0);
+    return false;
   }
 
   /** Remove only the holder's value in the objective, keeping its display name and trigger flag. */
@@ -227,7 +257,7 @@ export class Scoreboard {
   }
 
   change(holder: string, objective: string, amount: number, subtract = false): number | undefined {
-    if (!Number.isInteger(amount) || amount < 0 || amount > 2147483647 || !this.#objectives.has(objective)) return undefined;
+    if (!Number.isInteger(amount) || amount < 0 || amount > 2147483647 || !this.#objectives.has(objective) || this.#readOnly.has(objective)) return undefined;
     const value = ((this.get(holder, objective) ?? 0) + (subtract ? -amount : amount)) | 0;
     this.set(holder, objective, value);
     return value;
@@ -236,9 +266,10 @@ export class Scoreboard {
   /**
    * Java treats an unset source as 0 and creates it (datapack/score-selector-holders).
    * Division by zero fails, but still creates an unset target as 0 (datapack/score-zero-divisor).
+   * A swap with a read-only source writes the target before it fails (#2052).
    */
   operation(target: string, objective: string, op: ScoreOperation, source: string, sourceObjective: string): number | undefined {
-    if (!this.#objectives.has(objective) || !this.#objectives.has(sourceObjective)) return undefined;
+    if (!this.#objectives.has(objective) || !this.#objectives.has(sourceObjective) || this.#readOnly.has(objective)) return undefined;
     const rhs = this.get(source, sourceObjective) ?? 0;
     this.set(source, sourceObjective, rhs);
     const lhs = this.get(target, objective) ?? 0;
@@ -256,9 +287,10 @@ export class Scoreboard {
       case '%=': result = (lhs - Math.floor(lhs / rhs) * rhs) | 0; break;
       case '<': result = Math.min(lhs, rhs); break;
       case '>': result = Math.max(lhs, rhs); break;
-      case '><': result = rhs; this.set(source, sourceObjective, lhs); break;
+      case '><': result = rhs; if (!this.#readOnly.has(sourceObjective)) this.set(source, sourceObjective, lhs); break;
     }
     this.set(target, objective, result);
+    if (op === '><' && this.#readOnly.has(sourceObjective)) return undefined;
     return result;
   }
 }
