@@ -60,7 +60,7 @@ Java 版のどの要素が統合版（BE）に移るかを、マップ作者・�
 | 要素 | 現状 | 主な制限・誤差 | 予定 | 詳しく |
 | --- | --- | --- | --- | --- |
 | 関数・関数タグ（`load`・`tick`） | 対応済み | すべてランタイムで実行する。対応していない行だけが失敗し、後ろの行は続く。コマンドブロックとの tick 内の順序は Java と異なる。実行位置は Java と同じくワールドの初期地点。初期地点が別ディメンションのワールドでは、オーバーワールドで動く（要対応の警告あり） | — | [データパックの照合](findings/28-データパックだけで動く仕掛けのランタイム照合-361/01-データパックだけで動く仕掛けのランタイム照合-361.md)、[tick 内の順序](findings/28-データパックだけで動く仕掛けのランタイム照合-361/440-schedule-tick-order.md) |
-| マクロ | 一部対応 | 値によってコマンドの形や引数の区切りが変わる行は動かない。値によらず失敗する行は警告する。値によって失敗する行には、警告が出ないものがある | 段階2 [#615] | [マクロの照合](findings/33-マクロを使う仕掛けのランタイム照合-374/01-マクロを使う仕掛けのランタイム照合-374.md)、[型紙化の調査](research/macro-template-coverage.md) |
+| マクロ | 一部対応 | 値によってコマンドの形や引数の区切りが変わる行・呼び出しは動かない（直さないと決めた制約、[#615]）。値によらず失敗する行は警告する。値によって失敗する行・呼び出しは変換レポートに出ないものがあり、実行時にコンテンツログへ出る | — | [マクロの照合](findings/33-マクロを使う仕掛けのランタイム照合-374/01-マクロを使う仕掛けのランタイム照合-374.md)、[型紙化の調査](research/macro-template-coverage.md) |
 | 対象の版（1.20〜26.3） | 一部対応 | 旧版の書き方は新しい形に直してから変換する。直せない書き方は警告する | 段階2 [#824] | [版別の文法](command-versions.md) |
 | 進捗 | 一部対応 | 基準・報酬関数・`advancement` コマンドは動く。自動達成は `tick`・`location`・`inventory_changed`・`using_item`・`consume_item`・エンティティとの操作・戦闘・トーテム・道具の消耗・ブロックの使用・クラフトなど 15 種類。報酬は関数と、変換した独自レシピの解放（[実測](findings/05-コマンドの意味の違い/1097-advancement-recipe-rewards.md)）が動く。経験値・ルートテーブルの報酬と、プレイヤーの達成済みの記録は移らない | 段階2 [#176] | [手動の付与](findings/05-コマンドの意味の違い/412-manual-advancements.md)、[自動達成](findings/04-Script-API/413-advancement-evaluation.md)、[戦闘](findings/04-Script-API/667-combat-triggers-and-item-components.md)、[トーテム・耐久・ブロック使用](findings/04-Script-API/897-totem-durability-and-block-use.md)、[クラフト](findings/04-Script-API/1633-recipe-crafted.md)、[残りのトリガー](research/advancement-triggers.md) |
 | `predicate` | 一部対応 | 条件の組み合わせ、乱数、スコア、位置・ブロック、エンティティの種類・装備・効果などの主な項目を評価する。バイオーム・明るさ・構造物・プレイヤー以外の種類ごとの条件は未対応 | 段階2 [#1021] | [主要条件](findings/59-predicate-414/README.md)、[装備・効果・スコア](findings/59-predicate-414/582-equipment-effects-scores.md) |
@@ -108,7 +108,8 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `tick`・`fillbiome`・`posteffect` | 未対応 | 実行すると失敗する。BE に手段がないため、対応する予定はない | — | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
 | `team` | 一部対応 | `add`・`remove`・`empty`・`join`・`leave` の成否・結果値・保存は Java と同じ。表示名は使わない。`modify`（色、味方への攻撃など）と `list` は失敗する | 段階2 [#179] | [成否・結果値・保存](findings/05-コマンドの意味の違い/1976-team-membership.md) |
 | `ride`・`teammsg` など | 未対応 | 実行すると失敗する | 段階2 [#179] | [台帳](compatibility-ledger.md) |
-| サーバー管理用のコマンド（`ban`・`op` など） | 未対応 | 実行すると失敗する | 段階2 [#389] | [#389] |
+| `reload`・`list`・`seed`・`help`・`version`・`datapack` | 未対応 | 実行すると失敗する。近似の候補だけを決めた（`reload` は `load` の関数の動かし直し） | 段階2 [#2215] | [BE との違い](findings/05-コマンドの意味の違い/389-server-admin-commands.md) |
+| サーバー管理・開発用のコマンド（`ban`・`op`・`stop`・`test` など） | 未対応 | 実行すると失敗する。`ban`・`op` などは Java でも関数とコマンドブロックから使えない。対応する予定はない | — | [BE との違い](findings/05-コマンドの意味の違い/389-server-admin-commands.md) |
 | 実行量の上限 | 一部対応 | 1 tick の処理が 4,000 ms（`load` は 5,000 ms）か、1 回の実行で分岐 10,000 を超えると止まる。大量のエンティティを毎 tick 回すマップは遅くなり、上限を超えると止まる | 段階2 [#1008] | [上限の実測](findings/08-性能/1242-branch-budget.md) |
 
 ## 4. エンティティ
@@ -155,7 +156,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#187]: https://github.com/tapu18/silkport/issues/187
 [#188]: https://github.com/tapu18/silkport/issues/188
 [#189]: https://github.com/tapu18/silkport/issues/189
-[#389]: https://github.com/tapu18/silkport/issues/389
 [#392]: https://github.com/tapu18/silkport/issues/392
 [#421]: https://github.com/tapu18/silkport/issues/421
 [#492]: https://github.com/tapu18/silkport/issues/492
@@ -192,3 +192,4 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#2024]: https://github.com/tapu18/silkport/issues/2024
 [#2034]: https://github.com/tapu18/silkport/issues/2034
 [#2063]: https://github.com/tapu18/silkport/issues/2063
+[#2215]: https://github.com/tapu18/silkport/issues/2215

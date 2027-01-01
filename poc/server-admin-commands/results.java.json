@@ -1,0 +1,215 @@
+{
+ "functions": {
+  "ban Probe": false,
+  "ban Probe reason": false,
+  "ban-ip 127.0.0.9": false,
+  "ban-ip 127.0.0.9 reason": false,
+  "banlist": false,
+  "banlist ips": false,
+  "banlist players": false,
+  "pardon Probe": false,
+  "pardon-ip 127.0.0.9": false,
+  "op Probe": false,
+  "deop Probe": false,
+  "kick Probe": false,
+  "kick Probe reason": false,
+  "whitelist add Probe": false,
+  "whitelist list": false,
+  "whitelist off": false,
+  "whitelist on": false,
+  "whitelist reload": false,
+  "whitelist remove Probe": false,
+  "save-all": false,
+  "save-all flush": false,
+  "save-off": false,
+  "save-on": false,
+  "stop": false,
+  "publish": false,
+  "publish true": false,
+  "publish true 25566": false,
+  "unpublish": false,
+  "setidletimeout 0": false,
+  "transfer localhost": false,
+  "transfer localhost 25566": false,
+  "transfer localhost 25566 Probe": false,
+  "jfr start": false,
+  "jfr stop": false,
+  "perf start": false,
+  "perf stop": false,
+  "debug start": false,
+  "debug stop": false,
+  "debug function a:marker": false,
+  "datapack create made \"made\"": false,
+  "list": true,
+  "list uuids": true,
+  "help": true,
+  "help list": true,
+  "seed": true,
+  "version": true,
+  "reload": true,
+  "fetchprofile name Probe": true,
+  "fetchprofile id 00000000-0000-0000-0000-000000000001": true,
+  "fetchprofile entity @e[limit=1]": true,
+  "datapack list": true,
+  "datapack list available": true,
+  "datapack list enabled": true,
+  "datapack disable \"file/extra\"": true,
+  "datapack enable \"file/extra\"": true,
+  "datapack enable \"file/extra\" first": true,
+  "datapack enable \"file/extra\" last": true,
+  "datapack enable \"file/extra\" before vanilla": true,
+  "datapack enable \"file/extra\" after vanilla": true,
+  "test clearall": true,
+  "test clearall 10": true,
+  "test clearthat": true,
+  "test clearthese": true,
+  "test create a:made": true,
+  "test create a:made 3": true,
+  "test create a:made 3 3 3": true,
+  "test locate *": true,
+  "test pos": true,
+  "test pos v": true,
+  "test resetclosest": true,
+  "test resetthat": true,
+  "test resetthese": true,
+  "test run *": true,
+  "test run * 1": true,
+  "test run * 1 true": true,
+  "test run * 1 true 0": true,
+  "test run * 1 true 0 1": true,
+  "test runclosest": true,
+  "test runclosest 1": true,
+  "test runclosest 1 true": true,
+  "test runfailed": true,
+  "test runfailed 1": true,
+  "test runfailed 1 true": true,
+  "test runfailed 1 true 0": true,
+  "test runfailed 1 true 0 1": true,
+  "test runfailed true": true,
+  "test runfailed true 1": true,
+  "test runfailed true 1 true": true,
+  "test runfailed true 1 true 0": true,
+  "test runfailed true 1 true 0 1": true,
+  "test runmultiple *": true,
+  "test runmultiple * 1": true,
+  "test runthat": true,
+  "test runthat 1": true,
+  "test runthat 1 true": true,
+  "test runthese": true,
+  "test runthese 1": true,
+  "test runthese 1 true": true,
+  "test stop": true,
+  "test verify *": true
+ },
+ "commandBlocks": {
+  "op Probe": 0,
+  "kick Probe": 0,
+  "stop": 0,
+  "save-all": 0,
+  "whitelist on": 0,
+  "debug start": 0,
+  "list": 1,
+  "seed": 1,
+  "help list": 1,
+  "version": 1,
+  "datapack list": 1
+ },
+ "values": {
+  "list": [
+   1,
+   1
+  ],
+  "list uuids": [
+   1,
+   1
+  ],
+  "help": [
+   1,
+   103
+  ],
+  "help list": [
+   1,
+   1
+  ],
+  "version": [
+   1,
+   1
+  ],
+  "datapack list": [
+   1,
+   3
+  ],
+  "datapack list available": [
+   1,
+   0
+  ],
+  "datapack list enabled": [
+   1,
+   3
+  ],
+  "fetchprofile entity Probe": [
+   1,
+   1
+  ],
+  "test stop": [
+   1,
+   1
+  ],
+  "test clearall": [
+   0,
+   0
+  ],
+  "test runfailed": [
+   1,
+   0
+  ],
+  "test runthat": [
+   -99,
+   -99
+  ],
+  "test pos": [
+   0,
+   0
+  ],
+  "test locate *": [
+   0,
+   0
+  ]
+ },
+ "seed": {
+  "success": 1,
+  "resultIsLow32Bits": true
+ },
+ "reload": {
+  "before": {
+   "load": 1,
+   "extraLoad": 1,
+   "marker": 0,
+   "later": 0
+  },
+  "loadSeenByNextLine": 1,
+  "after": {
+   "load": 2,
+   "extraLoad": 2,
+   "marker": 1,
+   "later": 1
+  }
+ },
+ "datapack": {
+  "disabled": {
+   "sameFunction": 0,
+   "load": 3,
+   "extraLoad": 2
+  },
+  "afterDisableCallingIt": 0,
+  "disableAgain": [
+   0,
+   0
+  ],
+  "enabled": {
+   "load": 4,
+   "extraLoad": 3,
+   "extraFunction": 1
+  }
+ }
+}
