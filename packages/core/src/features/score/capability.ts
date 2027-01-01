@@ -1,5 +1,5 @@
 import { scoreDisplay, scoreDisplayText, scoreDisplayLoss } from "./display.ts";
-import { isSupportedCriterion } from "../../runtime/scores.ts";
+import { criterionLoss, isSupportedCriterion } from "../../runtime/scores.ts";
 import { entityTarget } from "../../runtime/context.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
 import { invalidCapability } from "../capability.ts";
@@ -10,7 +10,10 @@ function unsupportedForm(group: string | undefined, op: string | undefined, text
   const form = "unsupported score form";
   if (group === "objectives" && op === "add") {
     const criterion = text("criteria");
-    if (criterion !== undefined && !isSupportedCriterion(criterion)) return `${form}: criterion ${criterion}`;
+    if (criterion !== undefined && !isSupportedCriterion(criterion)) {
+      const loss = criterionLoss(criterion);
+      return `${form}: criterion ${criterion}${loss ? `: use ${loss}` : ""}`;
+    }
     if (displayName) return `${form}: display name is not static text`;
   }
   return form;

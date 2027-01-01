@@ -17,6 +17,7 @@ import { bannerData } from "../item/banner.ts";
 import { bundleContents, isBundle } from "../item/legacy-stack.ts";
 import { componentStackSpec, lossWarnings, type Losses } from "../item/components.ts";
 import { filledMap, mapIdKey } from "../item/map.ts";
+import { profileKey } from "../item/profile.ts";
 import { loadBlockKeys } from "./load-block.ts";
 import { lockRejection } from "./lock.ts";
 import { signOpKey, signSides } from "./sign.ts";
@@ -56,6 +57,7 @@ function componentReason(name: string, access: Access, filter?: NbtTag): string 
   if (name === bundleContents && access === "read") {
     return (filter?.type === "list" ? filter.value : []).map(stack => stackFilter(stack, access)).find(reason => reason);
   }
+  if (name === profileKey && access === "read") return;
   if (!readable.has(name)) return `item component ${name} cannot be read from a Bedrock container`;
 }
 

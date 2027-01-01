@@ -587,9 +587,9 @@ it("judges equipment conditions by the target's type and warns when the type is 
 
 it("reports item components the runtime cannot read and accepts the readable ones (#1190)", () => {
   const lines = [
-    'execute as @a if data entity @s equipment.head.components."minecraft:profile".name run say',
+    'execute as @a if data entity @s equipment.head.components."minecraft:trim".pattern run say',
     'execute as @a if data entity @s SelectedItem.components."minecraft:lore" run say',
-    'execute as @a if data entity @s Inventory[{components:{"minecraft:profile":{}}}] run say',
+    'execute as @a if data entity @s Inventory[{components:{"minecraft:trim":{}}}] run say',
     'execute as @a if data entity @s Inventory[0].components."minecraft:trim" run say',
     'execute as @a if data entity @s SelectedItem.components."minecraft:custom_data".memo run say',
     'execute as @a if data entity @s Inventory[{components:{"minecraft:damage":3}}] run say',
@@ -600,7 +600,7 @@ it("reports item components the runtime cannot read and accepts the readable one
     const result = collectDatapacks(world, {mappings, blocksJson: ""});
     const at = (line: number, error: string) => ({pack: "one", path: `data/demo/function/a.mcfunction:${line}`, reason: "entity NBT unsupported", command: lines[line - 1], error});
     expect(result.report.diagnostics).toEqual([
-      at(1, "unsupported entity NBT: item component minecraft:profile cannot be read"),
+      at(1, "unsupported entity NBT: item component minecraft:trim cannot be read"),
       at(2, "unsupported entity NBT: item component minecraft:lore cannot be read"),
       at(3, "unsupported entity NBT: item predicate refers to an unavailable component"),
       at(4, "unsupported entity NBT: item component minecraft:trim cannot be read"),

@@ -8,6 +8,7 @@ import { bannerData, bannerPatterns, bannerTooltip, patternsKey, tooltipKey } fr
 import { BOOK_PAGES, TITLE_BYTES, cutTitle, splitPage } from "./book.ts";
 import { bedrockEnchantments } from "./enchantments.ts";
 import { filledMap, mapIdKey, mapNumber } from "./map.ts";
+import { isOwnerProfile, playerHead, profileKey } from "./profile.ts";
 import { isPotion, potionContentsKey, readPotion } from "./potion.ts";
 import { NAME_BYTES, cutName, parseText, styledText } from "./name.ts";
 
@@ -287,6 +288,12 @@ function applyComponent(spec: StackSpec, {key, value, bedrockBlocks}: ItemCompon
       if (read.clicks) losses.effects.push(`${key}（ページのクリック操作）`);
       return true;
     }
+  }
+  if (key === profileKey) {
+    if (spec.id !== playerHead || !isOwnerProfile(value)) return false;
+    compare(value);
+    look("の名前と UUID は値だけ残り、頭のスキンは BE で再現しない");
+    return true;
   }
   if (key === potionContentsKey) {
     const read = isPotion(spec.id) ? readPotion(value) : undefined;

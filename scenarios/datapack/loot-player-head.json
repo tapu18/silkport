@@ -1,0 +1,290 @@
+{
+  "description": "ルートテーブルの fill_player_head が、loot の実行者がプレイヤーのときだけ頭のアイテムに持ち主の名前と UUID を書くことを Java 26.3 と照合する。プレイヤーの所持品・チェスト・落下アイテムから読み、丸ごとの写しとフィルタでも確かめる。末尾が _name・_id のスコアは、10 なら本人の値、11 なら違う値、0 なら値がない（#2135）",
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add t dummy",
+    "setblock 20 -60 20 chest",
+    "setblock 20 -60 24 oak_sign",
+    "summon armor_stand 12.5 -60 12.5 {Tags:[\"stand\"]}"
+  ],
+  "datapack": {
+    "lootTables": {
+      "t:head": {
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:player_head",
+                "modifier": [
+                  {
+                    "type": "minecraft:fill_player_head",
+                    "entity": "this"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "t:other": {
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:player_head",
+                "modifier": [
+                  {
+                    "type": "minecraft:fill_player_head",
+                    "entity": "attacker"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "t:stick": {
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:stick",
+                "modifier": [
+                  {
+                    "type": "minecraft:fill_player_head",
+                    "entity": "this"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "t:mine": {
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:player_head",
+                "modifier": [
+                  {
+                    "type": "minecraft:set_custom_data",
+                    "tag": "{mine:7}"
+                  },
+                  {
+                    "type": "minecraft:fill_player_head",
+                    "entity": "this"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "functions": {
+      "t:give": [
+        "clear Probe",
+        "execute as Probe run loot give @s loot t:head",
+        "execute as Probe run loot give @s loot t:head",
+        "execute store result score #given t run data get entity Probe Inventory[{Slot:0b}].count",
+        "execute store success score #give_has t if data entity Probe Inventory[{Slot:0b}].components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity Probe Inventory[{Slot:0b}].components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity Probe Inventory[{Slot:0b}].components.\"minecraft:profile\".id",
+        "scoreboard players set #give_name t 0",
+        "scoreboard players set #give_id t 0",
+        "execute if data storage t: name store success score #give_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #give_name t 10",
+        "execute if data storage t: id store success score #give_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #give_id t 10"
+      ],
+      "t:replace": [
+        "execute as Probe run loot replace entity Probe container.9 loot t:head",
+        "execute store success score #player_has t if data entity Probe Inventory[{Slot:9b}].components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity Probe Inventory[{Slot:9b}].components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity Probe Inventory[{Slot:9b}].components.\"minecraft:profile\".id",
+        "scoreboard players set #player_name t 0",
+        "scoreboard players set #player_id t 0",
+        "execute if data storage t: name store success score #player_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #player_name t 10",
+        "execute if data storage t: id store success score #player_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #player_id t 10",
+        "execute as @e[type=armor_stand,tag=stand,limit=1] run loot replace entity Probe container.10 loot t:head",
+        "execute store success score #stand_has t if data entity Probe Inventory[{Slot:10b}].components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity Probe Inventory[{Slot:10b}].components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity Probe Inventory[{Slot:10b}].components.\"minecraft:profile\".id",
+        "scoreboard players set #stand_name t 0",
+        "scoreboard players set #stand_id t 0",
+        "execute if data storage t: name store success score #stand_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #stand_name t 10",
+        "execute if data storage t: id store success score #stand_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #stand_id t 10",
+        "execute positioned 8 -60 8 run loot replace entity Probe container.11 loot t:head",
+        "execute store success score #server_has t if data entity Probe Inventory[{Slot:11b}].components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity Probe Inventory[{Slot:11b}].components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity Probe Inventory[{Slot:11b}].components.\"minecraft:profile\".id",
+        "scoreboard players set #server_name t 0",
+        "scoreboard players set #server_id t 0",
+        "execute if data storage t: name store success score #server_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #server_name t 10",
+        "execute if data storage t: id store success score #server_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #server_id t 10",
+        "execute as Probe run loot replace entity Probe container.12 loot t:other",
+        "execute store success score #other_has t if data entity Probe Inventory[{Slot:12b}].components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity Probe Inventory[{Slot:12b}].components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity Probe Inventory[{Slot:12b}].components.\"minecraft:profile\".id",
+        "scoreboard players set #other_name t 0",
+        "scoreboard players set #other_id t 0",
+        "execute if data storage t: name store success score #other_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #other_name t 10",
+        "execute if data storage t: id store success score #other_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #other_id t 10",
+        "execute as Probe run loot replace entity Probe container.13 loot t:stick",
+        "execute store success score #stick_has t if data entity Probe Inventory[{Slot:13b}].components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity Probe Inventory[{Slot:13b}].components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity Probe Inventory[{Slot:13b}].components.\"minecraft:profile\".id",
+        "scoreboard players set #stick_name t 0",
+        "scoreboard players set #stick_id t 0",
+        "execute if data storage t: name store success score #stick_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #stick_name t 10",
+        "execute if data storage t: id store success score #stick_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #stick_id t 10",
+        "execute as Probe run loot replace entity Probe container.14 loot t:mine",
+        "execute store success score #mine_has t if data entity Probe Inventory[{Slot:14b}].components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity Probe Inventory[{Slot:14b}].components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity Probe Inventory[{Slot:14b}].components.\"minecraft:profile\".id",
+        "scoreboard players set #mine_name t 0",
+        "scoreboard players set #mine_id t 0",
+        "execute if data storage t: name store success score #mine_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #mine_name t 10",
+        "execute if data storage t: id store success score #mine_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #mine_id t 10",
+        "execute store result score #mine_data t run data get entity Probe Inventory[{Slot:14b}].components.\"minecraft:custom_data\".mine",
+        "execute as Probe run loot replace block 20 -60 20 container.3 loot t:head",
+        "execute store success score #block_has t if data block 20 -60 20 Items[{Slot:3b}].components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from block 20 -60 20 Items[{Slot:3b}].components.\"minecraft:profile\".name",
+        "data modify storage t: id set from block 20 -60 20 Items[{Slot:3b}].components.\"minecraft:profile\".id",
+        "scoreboard players set #block_name t 0",
+        "scoreboard players set #block_id t 0",
+        "execute if data storage t: name store success score #block_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #block_name t 10",
+        "execute if data storage t: id store success score #block_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #block_id t 10"
+      ],
+      "t:copy": [
+        "execute as Probe run loot spawn 24.5 -60 24.5 loot t:head",
+        "tag @e[type=item,tag=!made,x=24,y=-60,z=24,distance=..3] add spawned",
+        "execute store success score #spawned_has t if data entity @e[type=item,tag=spawned,limit=1] Item.components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity @e[type=item,tag=spawned,limit=1] Item.components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity @e[type=item,tag=spawned,limit=1] Item.components.\"minecraft:profile\".id",
+        "scoreboard players set #spawned_name t 0",
+        "scoreboard players set #spawned_id t 0",
+        "execute if data storage t: name store success score #spawned_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #spawned_name t 10",
+        "execute if data storage t: id store success score #spawned_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #spawned_id t 10",
+        "summon item 28.5 -60 28.5 {Tags:[made,copied],PickupDelay:32767s,Item:{id:\"minecraft:stone\",count:1}}",
+        "summon item 30.5 -60 28.5 {Tags:[made,stored],PickupDelay:32767s,Item:{id:\"minecraft:stone\",count:1}}",
+        "data modify entity @e[type=item,tag=copied,limit=1] Item set from entity @e[type=item,tag=spawned,limit=1] Item",
+        "execute store success score #copied_has t if data entity @e[type=item,tag=copied,limit=1] Item.components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity @e[type=item,tag=copied,limit=1] Item.components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity @e[type=item,tag=copied,limit=1] Item.components.\"minecraft:profile\".id",
+        "scoreboard players set #copied_name t 0",
+        "scoreboard players set #copied_id t 0",
+        "execute if data storage t: name store success score #copied_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #copied_name t 10",
+        "execute if data storage t: id store success score #copied_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #copied_id t 10",
+        "data modify storage t: one set from entity Probe Inventory[{Slot:9b}]",
+        "execute store success score #storage_has t if data storage t: one.components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from storage t: one.components.\"minecraft:profile\".name",
+        "data modify storage t: id set from storage t: one.components.\"minecraft:profile\".id",
+        "scoreboard players set #storage_name t 0",
+        "scoreboard players set #storage_id t 0",
+        "execute if data storage t: name store success score #storage_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #storage_name t 10",
+        "execute if data storage t: id store success score #storage_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #storage_id t 10",
+        "data remove storage t: one.Slot",
+        "data modify entity @e[type=item,tag=stored,limit=1] Item set from storage t: one",
+        "execute store success score #stored_has t if data entity @e[type=item,tag=stored,limit=1] Item.components.\"minecraft:profile\"",
+        "data remove storage t: name",
+        "data remove storage t: id",
+        "data modify storage t: name set from entity @e[type=item,tag=stored,limit=1] Item.components.\"minecraft:profile\".name",
+        "data modify storage t: id set from entity @e[type=item,tag=stored,limit=1] Item.components.\"minecraft:profile\".id",
+        "scoreboard players set #stored_name t 0",
+        "scoreboard players set #stored_id t 0",
+        "execute if data storage t: name store success score #stored_name t run data modify storage t: name set value \"Probe\"",
+        "execute if data storage t: name run scoreboard players add #stored_name t 10",
+        "execute if data storage t: id store success score #stored_id t run data modify storage t: id set from entity Probe UUID",
+        "execute if data storage t: id run scoreboard players add #stored_id t 10",
+        "scoreboard players set #filter t 0",
+        "execute if data entity Probe Inventory[{components:{\"minecraft:profile\":{name:\"Probe\"}}}] run scoreboard players set #filter t 1",
+        "scoreboard players set #other_filter t 0",
+        "execute if data entity Probe Inventory[{components:{\"minecraft:profile\":{name:\"Nobody\"}}}] run scoreboard players set #other_filter t 1"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function t:give"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:replace"
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function t:copy"
+    },
+    {
+      "ticks": 2
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.t"
+  ]
+}

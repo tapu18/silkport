@@ -13,6 +13,7 @@ import {
   WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_TEXT, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
+import { criterionLabel } from "./used-loss.ts";
 import { warningEffect, type EffectSource } from "./effects.ts";
 import { FUNCTION_DIRECTORY, reportSite, UNDECIDED } from "./text.ts";
 import type { References } from "../warning-references.ts";
@@ -156,7 +157,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   const readers = new Map(report.scores.references?.map(({ objective, ...references }) => [objective, references]));
   for (const { objective, kind, value } of report.scores.unsupported ?? []) {
     const { severity, ...rule } = SCORE_OBJECTIVE_RULES[kind];
-    add("score", severity, `スコア ${objective}`, "", `${kind === "criterion" ? "判定基準" : "描画の種類"} ${value}`, rule, { references: readers.get(objective) });
+    add("score", severity, `スコア ${objective}`, "", kind === "criterion" ? criterionLabel(value) : `描画の種類 ${value}`, rule, { references: readers.get(objective) });
   }
   for (const objective of report.scores.triggers ?? []) add("score", "caution", `スコア ${objective}`, "", `/trigger ${objective}`, SCORE_TRIGGER_INPUT, { references: readers.get(objective) });
   for (const team of report.scores.teams ?? []) {

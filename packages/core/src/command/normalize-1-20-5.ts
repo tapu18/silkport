@@ -2,6 +2,8 @@ import type { NbtCompound, NbtTag } from "../nbt/nbt.ts";
 import { readJsonText, readNbtPath, type ArgumentValue, type ItemComponent, type NbtPathNode, type StackCopy } from "./arguments.ts";
 import { settleLegacyCount } from "../features/item/legacy-count.ts";
 import { bundleContents, isBundle } from "../features/item/legacy-stack.ts";
+import { legacyOwnerKeys, profileKey } from "../features/item/profile.ts";
+import { componentJson } from "../features/text/component.ts";
 import { VANILLA_ITEM_KEYS } from "./legacy-item-keys.ts";
 import { legacyTagComponents, legacyTagProblem } from "./legacy-item-tag.ts";
 import { normalizeSummonedItem } from "./normalize-1-20-5-summon.ts";
@@ -237,6 +239,12 @@ function insideStack(parts: NbtPathNode[], write: PathWrite | undefined, conditi
     const entry = filterNode(rest[0]!), inside = insideStack(rest.slice(1), write, condition);
     return typeof entry === "string" ? entry : typeof inside === "string" ? inside : [...contents, entry, ...inside];
   }
+  if (!write && key === "SkullOwner") {
+    // The keys have other names in the component, so only a condition may take the whole owner.
+    const part = legacyOwnerKeys[keyOf(rest[0]) ?? ""];
+    if (part !== undefined) return [components, keyNode(profileKey), keyNode(part), ...rest.slice(1)];
+    if (condition && !rest.length) return [components, keyNode(profileKey)];
+  }
   // `tag{key:1b}` selects the whole tag, so only a condition may end there.
   if (!write && child?.kind === "filter" && child.filter.type === "compound" && (rest.length ? !VANILLA_ITEM_KEYS.has(keyOf(rest[0]) ?? "display") : condition)) {
     return customDataProblem(child.filter) ?? [components, keyNode(CUSTOM_DATA), child, ...rest];
@@ -459,9 +467,10 @@ function normalizeText(tag: NbtTag): NbtTag | string {
     return { ...tag, value };
   }
   if (tag.type !== "compound") return tag;
-  const nbt = tag.value.get("nbt");
-  if (nbt?.type === "string" && (tag.value.has("entity") || tag.value.has("block")) &&
-    hasTagPath(readNbtPath(new StringReader(nbt.value)))) return "JSON テキスト内の旧アイテム tag 参照を変換できない";
+  const nbt = tag.value.get("nbt"), source = tag.value.has("entity") ? "entity" : tag.value.has("block") ? "block" : undefined;
+  const path = nbt?.type === "string" && source ? readNbtPath(new StringReader(nbt.value)) : [];
+  // `mapTextPaths` writes the converted path.
+  if (hasTagPath(path) && typeof normalizePath(path, source) === "string") return "JSON テキスト内の旧アイテム tag 参照を変換できない";
   const converted = normalizeTextFields(tag, ["extra", "with", "separator"]);
   if (typeof converted === "string") return converted;
   const hover = converted.value.get("hoverEvent");
@@ -484,13 +493,42 @@ function normalizeParticleItem(value: Extract<ArgumentValue, { kind: "particle" 
     ? { ...value, options: { type: "compound", value: new Map([...options!.value, ["item", converted]]) } } : undefined;
 }
 
-/** A path into an entity or a block that a text shows. One that refers to `tag` was rejected before. */
+/** A path into an entity or a block that a text shows. `normalizeText` rejects one whose `tag` cannot be converted. */
 function normalizeTextPath(path: NbtPathNode[], source: "entity" | "block"): NbtPathNode[] {
-  if (source === "block") return normalizeBlockPath(path);
+  if (source === "block" && !hasTagPath(path)) return normalizeBlockPath(path);
   const converted = normalizePath(path, source);
   if (typeof converted === "string") return path;
   // `item.Count` of a display is not marked in commands, where only its number matters.
   return keyOf(path.at(-1)) === "Count" && keyOf(converted.at(-1)) === "count" ? [...converted.slice(0, -1), { kind: "key", key: "count", legacyCount: true }] : converted;
+}
+
+/** The paths in the lines of a sign that `data … block` writes (#2135). A string is the reason that one cannot be converted. */
+function normalizeSignLines(tag: NbtTag, line: boolean): NbtTag | string {
+  if (line && tag.type === "string") {
+    if (!tag.value.includes('"nbt"')) return tag;
+    let text: NbtTag;
+    try {
+      const reader = new StringReader(tag.value);
+      text = readJsonText(reader);
+      const converted = normalizeText(text);
+      if (typeof converted === "string") return converted;
+    } catch (error) {
+      // Java does not read such a line either.
+      if (error instanceof CommandSyntaxError) return tag;
+      throw error;
+    }
+    const mapped = mapTextPaths(text, normalizeTextPath);
+    return mapped === text ? tag : { type: "string", value: JSON.stringify(componentJson(mapped)) };
+  }
+  const entries: [string, NbtTag][] = [];
+  if (tag.type !== "compound" && !(line && tag.type === "list")) return tag;
+  for (const [key, child] of tag.type === "list" ? tag.value.map((child): [string, NbtTag] => ["", child]) : tag.value) {
+    const sign = tag.type === "list" || ["front_text", "back_text", "messages", "filtered_messages"].includes(key);
+    const converted = sign ? normalizeSignLines(child, tag.type === "list" || key.endsWith("messages")) : child;
+    if (typeof converted === "string") return converted;
+    entries.push([key, converted]);
+  }
+  return tag.type === "list" ? { ...tag, value: entries.map(([, child]) => child) } : { type: "compound", value: new Map(entries) };
 }
 
 /** The effects of a cloud, which became `potion_contents` (#1668). Java before 1.20.5 ignores that key. */
@@ -553,7 +591,10 @@ function normalizeValue(nodes: ParsedNode[], index: number, owner: string): Argu
   }
   // `data merge|modify block` and the stacks `setblock` writes.
   if (value?.kind === "nbt" && owner === "data" && nodes[1]?.name === "block") {
-    return { ...value, value: normalizeBlockStacks(value.value, nodes[0]?.name === "merge" || nodes[4]?.name === "merge" ? "merged" : "whole") };
+    const target = nodes[0]?.name === "modify" && nodes[3]?.value?.kind === "nbtPath" ? nodes[3].value.path : [];
+    const lines = normalizeSignLines(value.value, target.some(node => keyOf(node)?.endsWith("messages")) && ["front_text", "back_text"].includes(keyOf(target[0]) ?? ""));
+    if (typeof lines === "string") return lines;
+    return { ...value, value: normalizeBlockStacks(lines, nodes[0]?.name === "merge" || nodes[4]?.name === "merge" ? "merged" : "whole") };
   }
   if (value?.kind === "block" && value.nbt?.type === "compound" && value.nbt.value.has("Items")) {
     return { ...value, nbt: normalizeBlockStacks(value.nbt, owner === "setblock" ? "whole" : undefined) as NbtCompound };

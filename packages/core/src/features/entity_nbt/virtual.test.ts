@@ -11,10 +11,11 @@ const path = (s: string) => readNbtPath(new StringReader(s));
 
 describe("item components the runtime cannot read (#1190)", () => {
   it("rejects reads, conditions and writes that refer to such a component", () => {
-    expect(unsupportedEntityPath(path('equipment.head.components."minecraft:profile".name'))).toBe("item component minecraft:profile cannot be read");
+    expect(unsupportedEntityPath(path('equipment.head.components."minecraft:trim".pattern'))).toBe("item component minecraft:trim cannot be read");
+    expect(unsupportedEntityPath(path('equipment.head.components."minecraft:profile".name'))).toBeUndefined();
     expect(unsupportedEntityPath(path('Inventory[{components:{"minecraft:lore":[]}}].count'))).toBe("item predicate refers to an unavailable component");
     expect(unsupportedEntityCondition(path('SelectedItem.components."minecraft:trim"'))).toBe("item component minecraft:trim cannot be read");
-    expect(unsupportedEntityWrite(path('equipment.head.components."minecraft:profile"'))).toBe("item component minecraft:profile cannot be read");
+    expect(unsupportedEntityWrite(path('equipment.head.components."minecraft:profile"'))).toBe("item component minecraft:profile cannot be written");
   });
 
   it("accepts the components the runtime reads", () => {

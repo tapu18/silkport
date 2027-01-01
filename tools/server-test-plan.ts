@@ -192,6 +192,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/features/item/map.ts",
   "packages/core/src/features/item/name.ts",
   "packages/core/src/features/item/potion.ts",
+  "packages/core/src/features/item/profile.ts",
   "packages/core/src/features/item/stored-spec.ts",
   "packages/core/src/features/loot/legacy-tag.ts",
   "packages/core/src/features/score/display.ts",

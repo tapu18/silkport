@@ -105,6 +105,28 @@ describe("items and blocks that commands copy into displays (#1905)", () => {
     expect(collect([line("data modify entity @s {} merge from storage a:b x")])).toEqual({items: [], blocks: [], reasons: []});
   });
 
+  describe("the type of the target (#2139)", () => {
+    const sources = ['data modify storage a:b x set value {item:{id:"minecraft:apple"}}', "data modify storage a:b x.item set from entity @s SelectedItem"].map(line);
+    const none = {items: [], blocks: [], reasons: []};
+    const all = {items: ["apple 16", "apple 8"], blocks: [], reasons: [expect.stringMatching(/^モデルを集められない: .*エンティティの NBT/)]};
+    const merge = (target: string) => `data modify entity ${target} {} merge from storage a:b x`;
+
+    it.each(["@e[type=minecraft:item,limit=1]", "@e[type=item,limit=1]", "@s[type=minecraft:item]"])("ignores %s, which is never a display", target => {
+      expect(collect([...sources, line(merge(target))])).toEqual(none);
+      expect(collect([line(`data modify entity ${target} item set value {id:"minecraft:apple"}`)])).toEqual(none);
+      expect(collect([line(`data merge entity ${target} {item:{id:"minecraft:apple"}}`)])).toEqual(none);
+    });
+
+    it.each(["@e[type=minecraft:item_display,limit=1]", "@s", "@e[type=!minecraft:item,limit=1]", "@e[type=#a:b,limit=1]", "@e[tag=a,limit=1]"])("keeps %s, which can be a display", target => {
+      expect(collect([...sources, line(merge(target))])).toEqual(all);
+    });
+
+    it("ignores a type in a macro line only when the line writes it", () => {
+      expect(collect([...sources, macro(`$${merge("@e[type=item,tag=$(tag),limit=1]")}`)])).toEqual(none);
+      expect(collect([...sources, macro(`$${merge("@e[type=$(type),tag=item,limit=1]")}`)])).toEqual(all);
+    });
+  });
+
   it("reads names for blocks and for the ID of an item", () => {
     const list = line('data modify storage a:b x set value ["minecraft:stone","text"]');
     expect(collect([list, line("data modify entity @s block_state set from storage a:b x[0]")])).toEqual({items: [], blocks: ["stone 16"], reasons: []});
