@@ -286,6 +286,7 @@ async function choose(session: RuntimeSession) {
   fake.players = [player];
   expect(new ClickForms(session, async () => ({canceled: false, selection: 0})).display(ir, {...launch, executor: "p"})).toEqual({success: true, result: 1});
   await vi.waitFor(() => expect(player.sendMessage).toHaveBeenCalledOnce());
+  expect(player.sendMessage).toHaveBeenCalledWith("選択した操作を実行できませんでした。");
 }
 
 it.each(overruns)("reports a click form choice that exceeds the %s budget", async (_, callee, detail) => {

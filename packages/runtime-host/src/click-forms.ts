@@ -2,6 +2,7 @@ import { CommandPermissionLevel, system, world, type Player } from "@minecraft/s
 import { clickCaption, clickText, deserializeCommandIR, isNoResult, entityTarget, selectRuntimeEntities, dimensionId, type ClickChoice, type CommandIR, type ExecutionContext } from "@je2be/core/host";
 import type { RuntimeSession } from "./host.ts";
 import { budgetFailure, launchDeadline } from "./tick-budget.ts";
+import { triggerFailureMessage } from "./trigger-feedback.ts";
 
 export type FormPresenter = (player: Player, choices: readonly ClickChoice[]) => Promise<{canceled: boolean; selection?: number; cancelationReason?: string}>;
 
@@ -74,7 +75,9 @@ export class ClickForms {
         const failure = result.status === "executed" ? budgetFailure(result.core) : undefined;
         if (failure !== undefined) console.warn(`[je2be] click form: ${ir.source}: ${failure}`);
         if (result.status !== "executed" || !result.core || ("success" in result.core && !result.core.success && !isNoResult(result.core))) {
-          player.sendMessage("選択した操作を実行できませんでした。");
+          // Java gives a reason for a plain `trigger` only, not for one behind `execute as` (#884).
+          const error = ir.command?.name === "trigger" && !ir.context.length && result.status === "executed" && result.core && "error" in result.core ? result.core.error : undefined;
+          player.sendMessage((error !== undefined && triggerFailureMessage(error)) || "選択した操作を実行できませんでした。");
         }
         return;
       }
