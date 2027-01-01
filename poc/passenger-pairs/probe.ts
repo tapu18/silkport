@@ -38,6 +38,8 @@ class Actor {
     this.vehicle = found?.vehicle ?? spawn(pair.vehicle, start(n), `v${n}`);
     this.riders = found?.riders ?? pair.riders.map((type, k) => spawn(type, start(n), `r${n}_${k}`));
     this.last = this.vehicle.location;
+    // A minecart pulls in any mob that touches it, also a shulker that teleported from another cell (#2175). So its seat is taken at once.
+    if (!found && pair.vehicle === "minecart") this.mount();
   }
   below(k: number): Entity { return this.pair.stack && k ? this.riders[k - 1]! : this.vehicle; }
   mount() {
@@ -127,7 +129,7 @@ async function first() {
   }
   const actors = pairs.map((pair, n) => new Actor(pair, n)), held = HELD.map((pair, n) => new Held(pair, pairs.length + n));
   await system.waitTicks(2);
-  for (const actor of actors) actor.mount();
+  for (const actor of actors) if (actor.pair.vehicle !== "minecart") actor.mount();
   const rows = actors.map((actor): Row => ({name: actor.n, part: "first", added: actor.added, seated: actor.look()}));
   const note = (key: "next" | "settled" | "moved" | "movedNext" | "movedLater") => actors.forEach((actor, i) => { rows[i]![key] = actor.look(); });
   await system.waitTicks(1); note("next");
