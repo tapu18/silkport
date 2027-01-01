@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, jsonLines, paths, rewriteResources } from "@je2be/bridge";
-import { burstPush, newestWindBurstRules } from "../../core/src/features/entity/wind-burst.ts";
+import { burstPush, knockedBack, newestWindBurstRules, struckPoint, type WindBurstRules } from "../../core/src/features/entity/wind-burst.ts";
 import { windBurstRules } from "../../core/src/command/version.ts";
 import { CommandParser, serializeCommandIR, toCommandIR, type CommandTreeNode } from "@je2be/core";
 import { convertWorld, INIT_LOG_MARK } from "@je2be/converter";
@@ -16,10 +16,10 @@ const chunkerJar = join(paths.servers, "tools", `chunker-cli-${(JSON.parse(readF
 type Place = [x: number, y: number, z: number];
 const versions = {"1.20.4": 3700, "1.20.5": 3837, "1.21.1": 3955, "26.3": 5023};
 type Version = keyof typeof versions;
-const ROUNDS = 3, WATCHED = 40, SIZE = 47;
-interface Target { type: string; at: Place; noAi?: true }
-const targets: Record<string, Target> = {}, winds: Record<string, {at: Place; motion: Place; breeze?: true}> = {};
-const blocks = [`fill 0 -61 0 ${SIZE} -61 ${SIZE} obsidian`];
+const ROUNDS = 3, WATCHED = 40, SIZE = 47, DEPTH = 92;
+interface Target { type: string; at: Place; noAi?: true; resistance?: number }
+const targets: Record<string, Target> = {}, winds: Record<string, {at: Place; motion: Place; breeze?: true; owner?: Place}> = {};
+const blocks = [`fill 0 -61 0 ${SIZE} -61 ${DEPTH} obsidian`];
 /** Bursts on the floor, far enough apart that the farthest of them, 8 blocks, stays with its own targets. */
 const center = (i: number): Place => [8.5 + 16 * (i % 3) - (i % 3 ? 1 : 0), -60, 8.5 + 15 * Math.floor(i / 3)];
 let stations = 0;
@@ -50,6 +50,23 @@ station("player", [1.5, 2, 3, 5].map(distance => ({name: String(distance), type:
   blocks.push(`setblock ${x + 1} ${y} ${z + 1} obsidian`, `setblock ${x - 1} ${y} ${z + 1} obsidian`);
 }
 station("hit", [{name: "pig", type: "pig", distance: 0}], [0.9, 0, 0]);
+// More that are hit: after a longer flight, off the middle, across, and others than a pig (#2116).
+function hit(name: string, type: string, from: Place, motion: Place, more: {resistance?: number; owner?: Place} = {}) {
+  const [x, y, z] = center(stations), at = ([dx, dy, dz]: Place): Place => [x + dx, y + dy, z + dz], {resistance, owner} = more;
+  station(name, [{name: "target", type, distance: 0}]);
+  winds[name] = {at: at(from), motion, ...(owner && {owner: at(owner)})};
+  if (resistance !== undefined) targets[`${name}.target`]!.resistance = resistance;
+}
+const east: Place = [0.9, 0, 0];
+hit("hit_late", "pig", [-6, 0.45, 0], east);
+hit("hit_off", "pig", [-3, 0.45, 0.3], east);
+hit("hit_across", "pig", [-3, 0.45, -2.7], [0.6, 0, 0.6]);
+hit("hit_golem", "iron_golem", [-3, 1, 0], east);
+hit("hit_zombie", "zombie", [-3, 1, 0], east);
+hit("hit_half", "zombie", [-3, 1, 0], east, {resistance: 0.5});
+hit("hit_player", "player", [-3, 1, 0], east);
+hit("hit_owner", "pig", [-3, 0.45, 0], east, {owner: [4, 0, 5]});
+const isHit = (name: string) => name.startsWith("hit");
 // Bedrock lets nothing but a breeze shoot its charge, so only Java is measured.
 station("shot", [1.6, 3, 5].map(distance => ({name: String(distance), type: "pig", distance})));
 winds.shot!.breeze = true;
@@ -86,7 +103,7 @@ function summarize(rounds: Round[], version: Version): Summary {
       (summary.power[station] ??= []).push(round(low, 2));
     }
     for (const name of names) {
-      const track = tracks[name]!, {first, rise} = firstMove(track), all = station === "hit" ? 0 : pushed(name, low), end = track[Math.min(WATCHED, track.length - 1)]!;
+      const track = tracks[name]!, {first, rise} = firstMove(track), all = isHit(station) ? 0 : pushed(name, low), end = track[Math.min(WATCHED, track.length - 1)]!;
       const seen = summary.targets[name] ??= {first: [], rise: [], moved: [], share: []};
       seen.first.push(round(first));
       seen.rise.push(round(rise));
@@ -97,6 +114,17 @@ function summarize(rounds: Round[], version: Version): Summary {
   return summary;
 }
 
+/** The boxes of what the charges hit: half the width, and the height. */
+const boxes: Record<string, [half: number, height: number]> = {pig: [0.45, 0.9], zombie: [0.3, 1.95], player: [0.3, 1.8], iron_golem: [0.7, 2.7]};
+/** What Java gives the target of a hit at a power between those that it picks from. */
+function thrown(name: string, rules: WindBurstRules, power: number): {first: number; rise: number} {
+  const {type, at, resistance} = targets[name]!, {at: launch, motion, owner} = winds[name.split(".")[0]!]!, [x, y, z] = at, [half, height] = boxes[type]!;
+  const from = struckPoint(rules, launch, motion, {min: [x - half, y, z - half], max: [x + half, y + height, z + half]}), still: Place = [0, -GROUNDED, 0];
+  const own = type === "iron_golem" ? 1 : resistance ?? 0, hit = rules.fromShooter && !owner ? still : knockedBack(still, owner && rules.fromShooter ? [x - owner[0], z - owner[2]] : [motion[0], motion[2]], own, true);
+  const push = burstPush(from, at, eyes[type]!, power, rules.scale, 1);
+  return {first: Math.hypot(hit[0] + push[0], hit[2] + push[2]), rise: Math.max(0, hit[1] + push[1])};
+}
+
 async function runJava(version: Version, input: string): Promise<{rounds: Round[]; java: string}> {
   const data = versions[version], runtime = version === "26.3" ? undefined : await scenarioJavaVersion({version, ...(data < 3953 && {enabledPacks: ["update_1_21"]})}, true);
   const at = (place: Place) => place.map(n => n.toFixed(2)).join(" "), plain = {functions: {"probe:nothing": ["say nothing"]}};
@@ -104,9 +132,11 @@ async function runJava(version: Version, input: string): Promise<{rounds: Round[
     "probe:place": [
       ...mobs.map(name => `summon ${targets[name]!.type} ${at(targets[name]!.at)} {Tags:["${name}","mob"]${targets[name]!.noAi ? ",NoAI:1b" : ""}}`),
       `execute as @e[tag=mob,type=!armor_stand] run attribute @s ${data < 4080 ? "generic." : ""}movement_speed base set 0`,
+      ...mobs.filter(name => targets[name]!.resistance !== undefined).map(name => `execute as @e[tag=${name}] run attribute @s ${data < 4080 ? "generic." : ""}knockback_resistance base set ${targets[name]!.resistance}`),
+      ...Object.values(winds).flatMap(({owner}) => owner ? [`summon cow ${at(owner)} {NoAI:1b,UUID:[I;1,2,3,4]}`] : []),
       ...players.map(name => `tp ${bot(name)} ${at(targets[name]!.at)}`),
     ],
-    "probe:fire": Object.entries(winds).map(([name, {at: from, motion, breeze}]) => `summon ${breeze && data >= 3837 ? "breeze_wind_charge" : "wind_charge"} ${at(from)} {Tags:["${name}"],Motion:[${motion.map(n => `${n}d`).join(",")}]}`),
+    "probe:fire": Object.entries(winds).map(([name, {at: from, motion, breeze, owner}]) => `summon ${breeze && data >= 3837 ? "breeze_wind_charge" : "wind_charge"} ${at(from)} {Tags:["${name}"],Motion:[${motion.map(n => `${n}d`).join(",")}]${owner ? ",Owner:[I;1,2,3,4]" : ""}}`),
     "probe:tick": names.map(name => `execute as ${players.includes(name) ? bot(name) : `@e[tag=${name}]`} run data modify storage probe:s "${name}" append from entity @s Pos`),
   }, functionTags: {"minecraft:tick": {values: ["probe:tick"]}}};
   const java = await startScenarioJava(plain, runtime, JavaServer.startCarpet);
@@ -114,7 +144,7 @@ async function runJava(version: Version, input: string): Promise<{rounds: Round[
     for (const rule of ["doMobSpawning", "minecraft:spawn_mobs", "doDaylightCycle", "minecraft:advance_time"]) await java.exec(`gamerule ${rule} false`);
     await java.exec("time set midnight");
     await java.exec("difficulty easy");
-    await java.exec(`forceload add 0 0 ${SIZE} ${SIZE}`);
+    await java.exec(`forceload add 0 0 ${SIZE} ${DEPTH}`);
     await loadScenarioDatapack(java, plain, [], runtime);
     await java.exec("tick unfreeze");
     await java.waitGameTicks(5);
@@ -123,6 +153,8 @@ async function runJava(version: Version, input: string): Promise<{rounds: Round[
     cpSync(java.worldDirectory, input, {recursive: true});
     for (const name of players) { await java.spawnFakePlayer(bot(name), targets[name]!.at); await java.exec(`gamemode survival ${bot(name)}`); }
     await loadScenarioDatapack(java, pack, [], runtime);
+    // Players that have just joined take no hit.
+    await java.waitGameTicks(60);
     const rounds: Round[] = [];
     for (let i = 0; i < ROUNDS; i++) {
       await java.exec("kill @e[type=!player]");
@@ -146,9 +178,13 @@ async function runJava(version: Version, input: string): Promise<{rounds: Round[
   } finally { await java.stop(); }
 }
 
-const noAiLine = "execute as @e[tag=no_ai] run data merge entity @s {NoAI:1b}", parsed = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"}).parse(noAiLine);
-if (!parsed.ok) throw Error(parsed.error.message);
-const noAi = serializeCommandIR({grammarVersion: "26.3", textFormat: "snbt", ir: toCommandIR(noAiLine, parsed.nodes)});
+const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});
+const prepared = ["execute as @e[tag=no_ai] run data merge entity @s {NoAI:1b}", ...new Set(Object.values(targets).flatMap(({resistance}) => resistance === undefined ? [] :
+  [`execute as @e[tag=resistance_${resistance}] run attribute @s minecraft:knockback_resistance base set ${resistance}`]))].map(line => {
+  const parsed = parser.parse(line);
+  if (!parsed.ok) throw Error(parsed.error.message);
+  return serializeCommandIR({grammarVersion: "26.3", textFormat: "snbt", ir: toCommandIR(line, parsed.nodes)});
+});
 const inBedrock = <T>(of: Record<string, T>) => Object.fromEntries(Object.entries(of).filter(([name]) => !name.startsWith("shot")));
 /** Without the runtime, for what Bedrock does by itself. */
 const raw = process.env.JE2BE_BURSTS_RAW === "1";
@@ -157,7 +193,7 @@ import {system, world, GameMode} from "@minecraft/server";
 import {spawnSimulatedPlayer} from "@minecraft/server-gametest";
 ${raw ? "" : 'import * as main from "./main.js";'}
 const targets = ${JSON.stringify(inBedrock(targets))}, winds = ${JSON.stringify(inBedrock(winds))}, players = ${JSON.stringify(players)}, names = Object.keys(targets);
-const types = {villager: "minecraft:villager_v2"}, noAi = ${JSON.stringify(noAi)};
+const types = {villager: "minecraft:villager_v2"}, prepared = ${JSON.stringify(prepared)};
 system.afterEvents.scriptEventReceive.subscribe(async event => {
   if (event.id !== "probe:bursts") return;
   try {
@@ -173,6 +209,7 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
         if (mob.getComponent("minecraft:is_baby")) { mob.remove(); continue; }
         mob.addTag(name);
         if (targets[name].noAi) mob.addTag("no_ai");
+        if (targets[name].resistance !== undefined) mob.addTag("resistance_" + targets[name].resistance);
         mob.getComponent("minecraft:movement")?.setCurrentValue(0);
         return mob;
       }
@@ -181,10 +218,20 @@ system.afterEvents.scriptEventReceive.subscribe(async event => {
       for (const entity of dim.getEntities({excludeTypes: ["minecraft:player"]})) entity.remove();
       await system.waitTicks(5);
       const placed = Object.fromEntries(names.map(name => [name, place(name)])), tracks = {};
+      const owners = new Map(Object.values(winds).flatMap(({owner}) => {
+        if (!owner) return [];
+        const cow = dim.spawnEntity("minecraft:cow", vector(owner));
+        cow.getComponent("minecraft:movement").setCurrentValue(0);
+        return [[owner.join(), cow]];
+      }));
       await system.waitTicks(2);
-      ${raw ? "" : 'const {core} = main.session.execute(main.deserializeCommandIR(noAi).document.ir); if (!core?.success) throw Error(JSON.stringify(core));'}
+      ${raw ? "" : 'for (const line of prepared) { const {core} = main.session.execute(main.deserializeCommandIR(line).document.ir); if (!core?.success) throw Error(JSON.stringify(core)); }'}
       await system.waitTicks(8);
-      for (const {at, motion} of Object.values(winds)) dim.spawnEntity("minecraft:wind_charge_projectile", vector(at)).applyImpulse(vector(motion));
+      for (const {at, motion, owner} of Object.values(winds)) {
+        const wind = dim.spawnEntity("minecraft:wind_charge_projectile", vector(at));
+        if (owner) wind.getComponent("minecraft:projectile").owner = owners.get(owner.join());
+        wind.applyImpulse(vector(motion));
+      }
       for (let tick = 0; tick < ${WATCHED + 12}; tick++) {
         for (const [name, entity] of Object.entries(placed)) if (entity.isValid) {
           const {x, y, z} = entity.location;
@@ -208,7 +255,7 @@ async function runBedrock(world: string): Promise<Round[]> {
   const bds = await BedrockServer.start({world, betaApis: true, worldSettings: "preserve"});
   try {
     if (!raw) await bds.waitForLog(line => line.includes(INIT_LOG_MARK), 30_000, "init pack");
-    bds.console(`tickingarea add 0 -60 0 ${SIZE} -60 ${SIZE} probe true`);
+    bds.console(`tickingarea add 0 -60 0 ${SIZE} -60 ${DEPTH} probe true`);
     bds.console("scriptevent probe:bursts");
     await bds.waitForLog(line => line.includes("BURSTS_DONE"), 60_000, "wind bursts");
     expect(jsonLines<{error?: string}>(bds.log, "BURSTS_DONE")[0], bds.log.slice(-15).join("\n")).toEqual({});
@@ -245,12 +292,14 @@ it.each(Object.keys(versions) as Version[])("throws mobs and players by wind bur
         }
       }
       for (const [name, {first, rise, share}] of Object.entries(seen)) {
-        // The hit itself throws this one too, which stays Bedrock's.
-        if (name.startsWith("hit.") && edition === "bedrock") continue;
         const what = `${edition} ${name} ${JSON.stringify(seen[name])}`, wanted = expected.targets[name]!, part = wanted.share.find(value => value !== null);
         const target = targets[name]!, wind = winds[name.split(".")[0]!]!;
         for (const [i, value] of first.entries()) {
-          if (fixed || wanted.first.every(speed => speed === 0) && !name.endsWith(".6.5")) {
+          if (isHit(name) && !fixed) {
+            const [least, most] = rules.power, steps = 200;
+            const off = Array.from({length: steps + 1}, (_, step) => thrown(name, rules, least + (most - least) * step / steps)).map(of => Math.max(Math.abs(of.first - value), Math.abs(of.rise - rise[i]!)));
+            expect(Math.min(...off), what).toBeLessThan(0.004);
+          } else if (fixed || wanted.first.every(speed => speed === 0) && !name.endsWith(".6.5")) {
             expect(Math.abs(value - wanted.first[i]!), what).toBeLessThan(0.004);
             expect(Math.abs(rise[i]! - wanted.rise[i]!), what).toBeLessThan(0.004);
           } else if (share[i] !== null) {
