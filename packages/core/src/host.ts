@@ -14,7 +14,7 @@ export { movingBlockKey, movingPistonOffset, movingStructureId, type MovingBlock
 export { bedrockTemplate, loadBlockNbt, structureName } from "./features/block_nbt/load-block.ts";
 export type { LoadBlock, LoadBlockTable, TemplateMirror, TemplateRotation } from "./features/block_nbt/load-block.ts";
 export { templatePosition, templateStructure, templateYaw } from "./features/block_nbt/template-contents.ts";
-export type { TemplateContainer, TemplateContents, TemplateEntity, TemplateFrameStructures, TemplatePainting } from "./features/block_nbt/template-contents.ts";
+export type { TemplateContainer, TemplateContents, TemplateEntity, TemplateVariants, TemplatePainting, TemplateSign } from "./features/block_nbt/template-contents.ts";
 export { paintingBlock, paintingCenter, paintingSize, paintingStructureId, templateFacing, type PaintingFacing } from "./features/entity/painting.ts";
 export { frameAngles, frameCenter, frameStructureId, frameSupport, plainFrameItem, type FrameSpec, type SavedFrame } from "./features/entity/frame.ts";
 export type { SummonInitial } from "./features/entity/summon.ts";
@@ -80,6 +80,7 @@ export { actionBarTexts, type ActionBarText } from "./features/text/action-bar.t
 export { clickCaption, clickText } from "./features/text/click.ts";
 export type { ClickChoice } from "./features/text/click.ts";
 export { toRawText, type RawTextPart } from "./features/text/rawtext.ts";
+export { signLineResolver } from "./features/block_nbt/sign-text.ts";
 export { bedrockSignFacing, signClickKey, signSideFacing } from "./features/text/sign-click-table.ts";
 export type { SignClickTable, SignClicks } from "./features/text/sign-click-table.ts";
 export {

@@ -131,9 +131,11 @@ export function editSign(block: Block, sign: BlockSignComponent, position: Posit
   return result;
 }
 
+/** The rules for a sign that the converter wrote in the newest form. */
+export const placedSignRules = (): SignRules => ({...newestSignRules, gated: rules().gated});
 /** The sign that a `setblock` describes. */
 export const placedSign = (placement: {front: string; back: string; waxed: boolean; data?: SignPlacementData}): SignData =>
-  placement.data?.type === "compound" ? loadSign(placement.data, blankSign(), {...newestSignRules, gated: rules().gated})
+  placement.data?.type === "compound" ? loadSign(placement.data, blankSign(), placedSignRules())
     : {front_text: shownSide(placement.front, "black"), back_text: shownSide(placement.back, "black"), waxed: placement.waxed, op: false};
 type SignPlacementData = NonNullable<import("@je2be/core/host").SignPlacement["data"]>;
 
