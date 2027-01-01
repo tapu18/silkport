@@ -103,5 +103,5 @@
 ### 確かめていないこと（未確認）
 
 - 実クライアントでの見た目（毎 tick の `teleport` と、攻撃の動作・音）
-- `husk`・`drowned`・`spider`・`pillager` など、上にない種類（#2042）
+- 上にない種類は [#2042 の実測](2042-noai-more-mobs.md)で調べた。`piglin`・`creeper`・`enderman` を止める手段もそこにある
 - 多数の個体を止めたときの、毎 tick の処理時間
