@@ -2,7 +2,7 @@ import { giveNeedsRuntime, itemCommandRejection, itemCommandWarnings, itemCondit
 import { prepareFallingBlocks } from "../features/entity/special-summon.ts";
 import { prepareItemBlocks } from "../features/item/components.ts";
 import { setIrTextFormat } from "./ir-codec.ts";
-// Java のコマンドを BE のコマンドに書き換える（design.md 5.3・5.4、#62）。
+// Java のコマンドを BE のコマンドに書き換える（docs/design/conversion.md・output-target.md、#62）。
 // パースした節の位置を使って、元の文字列のうち変える必要のある部分だけを差し替える。
 // 書き換えられるコマンドの形は COMMANDS と EXECUTE_STEPS に列挙したものだけで、それ以外は unsupported として返す
 // （5.4 では、そのチェーンをランタイムで実行する。ランタイムは M2）。
@@ -38,6 +38,7 @@ import { isEarlierJavaRelease } from "./java-release.ts";
 import { hasBedrockDimension } from "../runtime/context.ts";
 import type { CommandIR, CommandParser, ParsedNode } from "./parser.ts";
 import { staticScoreDisplay } from "../features/score/display.ts";
+import type { PackTexts } from "../features/text/pack-text.ts";
 import { rewriteTextNode, rewriteTitleHead } from "../features/text/rewrite.ts";
 import { CommandSyntaxError, StringReader } from "./reader.ts";
 
@@ -50,6 +51,8 @@ export interface RewriteIRContext {
   placeTemplate?: (request: PlaceTemplate) => {command: string} | {reason: string};
   /** The numbers of the maps that the world has data for (#1849). Without it, nothing tells which maps are lost. */
   savedMaps?: ReadonlySet<number>;
+  /** Fonts and translations of the resource pack bundled with the world (#2069). */
+  packTexts?: PackTexts;
   /** The block tags of the world, for `fill … replace #<tag>` (#1422). */
   blockTags?: BlockTagSource;
   /** Conversion and runtime share options; the IR engine never parses source text. */
@@ -351,7 +354,7 @@ function rewriteNode(n: ParsedNode, ctx: RewriteIRContext, ed: Editor): void {
       return;
     }
     case "text":
-      return rewriteTextNode(n, v.value, { selector: rewriteSelectorString }, ed);
+      return rewriteTextNode(n, v.value, { selector: rewriteSelectorString, pack: ctx.packTexts }, ed);
     case "time":
       ed.replace(n.start, n.end, String(v.ticks));
       return;

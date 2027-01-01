@@ -2,7 +2,7 @@ import { deserializeStorage, serializeStorage } from "../../command/ir-codec.ts"
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 
 // Java components of a stackable item, kept in its lore (#981). Bedrock refuses dynamic properties on stackable items
-// and stacks only items with equal lore. Saved in worlds: docs/runtime-architecture.md. Measured in
+// and stacks only items with equal lore. Saved in worlds: docs/runtime/items-and-predicates.md. Measured in
 // docs/findings/04-Script-API/966-stackable-item-data.md.
 
 /** The dynamic property with the Java components of an item that does not stack. */

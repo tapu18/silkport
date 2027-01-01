@@ -10,7 +10,7 @@ import { loadBlocksInChunk, powersLoadBlock, type LoadBlockIssue } from "./load-
 import { savedBlocksInChunk, upgradePotSherds, type SavedBlocks } from "./saved-blocks.ts";
 import { stripEmptyingPredicates } from "./item-restore.ts";
 import { emptyPlacedItemReport, placedItemsInChunk, type PlacedItemReport, type PlacedItemRestore } from "./placed-items.ts";
-// Java ワールドのコマンドブロックのコマンドを BE の書き方に書き換える（#62、design.md 5.3・5.10）。
+// Java ワールドのコマンドブロックのコマンドを BE の書き方に書き換える（#62、docs/design/conversion.md・world-writeback.md）。
 // Chunker はコマンド文字列を変えずに運ぶ（docs/findings.md）ため、Chunker に渡す前の Java ワールド（のコピー）を書き換える。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -53,7 +53,7 @@ import {
   type SignClickTable, type SignTextTable,
   type NbtCompound,
   type ParseOptions,
-  type RecipeTable, type RememberedBlocks, type RewriteContext,
+  type PackTexts, type RecipeTable, type RememberedBlocks, type RewriteContext,
   type RewriteIssue,
   type RewriteResult,
   type ChainOrder,
@@ -152,6 +152,8 @@ export interface CommandBlockRewrite {
   effectOnly?: EffectOnly;
   /** 召喚する個体を選ぶ行（#1800） */
   references?: References;
+  /** この行の結果を使う行と、この行が呼ぶ関数（#2108） */
+  lineReferences?: References;
 }
 
 export interface CommandRewriteReport {
@@ -161,7 +163,7 @@ export interface CommandRewriteReport {
   /** ネイティブ書き換えの結果、警告とランタイムへの差し替え */
   commandBlocks: CommandBlockRewrite[];
   chains: ChainDecision[];
-  /** design.md 5.5 の静的な警告（#371） */
+  /** docs/design/entry-point.md の静的な警告（#371） */
   hazards: ChainHazard[];
   /** 置かれた看板のクリック命令（#589）。クリックイベントがある看板だけ */
   signs?: SignClickReport[];
@@ -426,6 +428,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   placeTemplate?: RewriteContext["placeTemplate"];
   recipes?: RecipeTable;
   savedMaps?: ReadonlySet<number>;
+  packTexts?: PackTexts;
   functionSites?: FunctionSites;
   omittedFunctions?: ReadonlySet<string>;
   /** The entities of the world and its structures, with their tags. */
@@ -439,6 +442,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   if (ctx && runtime?.placeTemplate) ctx.placeTemplate = runtime.placeTemplate;
   if (ctx && runtime?.recipes) ctx.recipes = runtime.recipes;
   if (ctx && runtime?.savedMaps) ctx.savedMaps = runtime.savedMaps;
+  if (ctx && runtime?.packTexts) ctx.packTexts = runtime.packTexts;
   if (ctx && runtime?.blockTags) ctx.blockTags = runtime.blockTags;
   const unavailable: RewriteResult = {
     status: "unsupported",
@@ -538,7 +542,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       if (turns) standTurns.set(source, turns);
       if (ir && movesStoppedMob(ir)) heldMoves.add(source);
       const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
-      if (ir) worldLines.push({ where: reportSite(block.dimension, block.pos), ir: normalized?.ok ? normalized.ir : ir });
+      if (ir) worldLines.push({ where: reportSite(block.dimension, block.pos), dimension: block.dimension, ir: normalized?.ok ? normalized.ir : ir });
       if (normalized?.ok) {
         for (const message of [...prepareClickText(normalized.ir, ctx), ...storedClickProblems(normalized.ir)]) entry.issues.push({severity: "warning", message});
         for (const message of assessEntityNbt({status: "parsed", ir: normalized.ir}).warnings) entry.issues.push({severity: "warning", message});
@@ -551,7 +555,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   }
   for (const [at, { front, back }] of signClicks) for (const { command } of [...front, ...back]) {
     const decoded = deserializeCommandIR(command), [dimension, ...pos] = at.split(" ");
-    if (decoded.ok) worldLines.push({ where: `${reportSite(dimension!, pos.map(Number))} の看板`, ir: decoded.document.ir });
+    if (decoded.ok) worldLines.push({ where: `${reportSite(dimension!, pos.map(Number))} の看板`, dimension: dimension!, ir: decoded.document.ir });
   }
   const executorLines = functionSites ? executorDiagnostics(functions, functionSites, () => {
     if (!ctx || invalidPack) return undefined;

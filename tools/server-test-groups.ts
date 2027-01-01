@@ -48,6 +48,8 @@ export const MEASUREMENT_TESTS = [
   "poc/mannequin/mannequin.servers.test.ts",
   "poc/mob-pitch/mob-pitch.servers.test.ts",
   "poc/molang-detect/molang-detect.servers.test.ts",
+  "poc/player-criteria/java.servers.test.ts",
+  "poc/player-criteria/player-criteria.servers.test.ts",
   "poc/repeat-density/density.servers.test.ts",
   "poc/repeat-performance/performance.servers.test.ts",
   "poc/score-statistics/bedrock.servers.test.ts",

@@ -10,7 +10,7 @@ import {
 } from "@je2be/core";
 import { collectDatapacks, GEYSER_SOURCE, reportCodes, WARNING_AREAS, type WarningArea } from "@je2be/converter";
 import { virtualEntityKeys } from "../packages/core/src/features/entity_nbt/virtual.ts";
-import { eventCriteria } from "../packages/core/src/runtime/scores.ts";
+import { eventCriteria, stateCriteria } from "../packages/core/src/runtime/scores.ts";
 import { commandForms, executeForms, reasonsText, type FormRow } from "./compatibility-forms.ts";
 import { clickSupport, componentSupport, hoverNote, hoverProbes, textSupport } from "./compatibility-item-text.ts";
 import { runtimeCommandCoverage } from "./runtime-coverage.ts";
@@ -80,7 +80,7 @@ function commandBlocks(context: RewriteContext): Record<string, string> {
       `- **どの形も受け付けない**（実行すると失敗する）：${forms.filter(one => one.state === "no").map(name).join("、")}`,
     ].join("\n"),
     "command-forms": forms.filter(one => one.state !== "no").map(one => `### ${one.name}\n\n${formTable(one.rows, used)}`).join("\n\n"),
-    "score-criteria": `対応する評価基準：\`dummy\`、\`trigger\`、${list(Object.values(eventCriteria))}、\`minecraft.mined:minecraft.<ブロック>\`（下の表のブロックを除く）、\`minecraft.killed:minecraft.<種類>\`・\`minecraft.killed_by:minecraft.<種類>\`（下に挙げる種類を除く）`,
+    "score-criteria": `対応する評価基準：\`dummy\`、\`trigger\`、${list(Object.values(eventCriteria))}、${list([...stateCriteria])}、\`minecraft.mined:minecraft.<ブロック>\`（下の表のブロックを除く）、\`minecraft.killed:minecraft.<種類>\`・\`minecraft.killed_by:minecraft.<種類>\`（下に挙げる種類を除く）`,
     "execute-forms": formTable(executeForms(context), used),
   };
   const unknown = Object.keys(formNotes).filter(form => !used.has(form));
@@ -241,11 +241,11 @@ function componentBlocks(context: RewriteContext, registries: Registries): Recor
 function textBlocks(context: RewriteContext): Record<string, string> {
   const outcome = (command: string) => states[textSupport(context, command)];
   const parts: [string, string, string][] = [
-    ["`text`", '{text:"a"}', ""], ["`translate`・`with`", '{translate:"a",with:["b"]}', "翻訳キーが BE で同じ文になるとは限らない。`fallback` は警告なしで落とす"],
+    ["`text`", '{text:"a"}', ""], ["`translate`・`with`", '{translate:"a",with:["b"]}', "翻訳キーが BE で同じ文になるとは限らない。ワールドに同梱されたリソースパックのキーは、`tellraw`・`title` ではそのパックの文になる。`fallback` は警告なしで落とす"],
     ["`score`", '{score:{name:"@s",objective:"a"}}', ""], ["`selector`", '{selector:"@a"}', "`separator` は落とす"], ["`nbt`（storage・entity・block）", '{storage:"a:b",nbt:"c"}', "行ごと失敗する"],
     ["`keybind`", '{keybind:"key.jump"}', "行ごと失敗する"], ["`object`", '{sprite:"block/stone"}', "行ごと失敗する"],
-    ["色の名前・太字などの書式", '{text:"a",color:"red",bold:true}', "見た目の一致は未確認"], ["16 進の色", '{text:"a",color:"#123456"}', "16 色のうち近い色にする"],
-    ["`hover_event`", `{text:"a",hover_event:{${hoverProbes.show_text}}}`, hoverNote], ["`font`・`insertion`・`shadow_color`", '{text:"a",font:"a:b",insertion:"c"}', "落とす"],
+    ["色の名前・太字などの書式", '{text:"a",color:"red",bold:true}', "見た目の一致は未確認"], ["16 進の色", '{text:"a",color:"#123456"}', "16 色のうち近い色にする。同梱パックが文字のシェーダーを置き換えているとき、`tellraw`・`title` の独自フォントの文では落とす"],
+    ["`hover_event`", `{text:"a",hover_event:{${hoverProbes.show_text}}}`, hoverNote], ["`font`・`insertion`・`shadow_color`", '{text:"a",font:"a:b",insertion:"c"}', "落とす。`tellraw`・`title` の同梱パックのフォントでは、位置合わせの文字（`space`）を空白か空の文字に替え、高さが 64 を超える `bitmap` の文字を落とす。ほかの字形は移さず、文字のまま出す"],
   ];
   const sign = (text: string) => outcome(`setblock 0 0 0 minecraft:oak_sign{front_text:{messages:[${text},"","",""]}}`);
   return {

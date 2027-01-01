@@ -806,6 +806,15 @@
     },
     "poc/world-generated-structures/load.servers.test.ts": {
       "seconds": 34
+    },
+    "packages/runtime-host/src/player-criteria.servers.test.ts": {
+      "seconds": 90
+    },
+    "poc/player-criteria/player-criteria.servers.test.ts": {
+      "seconds": 26
+    },
+    "poc/player-criteria/java.servers.test.ts": {
+      "seconds": 30
     }
   },
   "ids": {

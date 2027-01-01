@@ -30,7 +30,7 @@ export function actionBarTexts(state: RuntimeState, command: NonNullable<Command
       // A selector that the runtime does not support. Bedrock's own command still shows the text.
       try { resolved = commandText(state, value, context, player); } catch { return; }
       if ("error" in resolved) return;
-      const {rawtext: {rawtext}, issues} = toRawText(resolved.text, {selector: () => ({ok: false, message: "unresolved selector"})});
+      const {rawtext: {rawtext}, issues} = toRawText(resolved.text, {selector: () => ({ok: false, message: "unresolved selector"}), pack: state.packTexts});
       if (issues.some(issue => issue.severity === "unsupported")) return;
       shared = rawtext.every(part => part.text !== undefined && !part.text.replace(/§./g, "")) ? [] : rawtext;
     }

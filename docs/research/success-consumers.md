@@ -6,7 +6,7 @@
 
 ## 1. 同期評価できない委譲の命令
 
-**委譲**は、ランタイムの中核が自前で評価しない末尾命令を、BE の `runCommand` に渡すことを指す（`docs/runtime-architecture.md` の「ネイティブ委譲（#309）」、`packages/core/src/runtime/world.ts` の `executeWorldCommand`）。
+**委譲**は、ランタイムの中核が自前で評価しない末尾命令を、BE の `runCommand` に渡すことを指す（`docs/runtime/delegation.md` の「ネイティブ委譲（#309）」、`packages/core/src/runtime/world.ts` の `executeWorldCommand`）。
 
 ### 中核が自前で評価する命令（委譲しない）
 
