@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, paths, rewriteResources } from "@je2be/bridge";
-import { collectWarnings, convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
+import { fixedJavaVersion, collectWarnings, convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { parseSnbt } from "@je2be/core";
 import { potionEffects } from "@je2be/core/host";
 import { loadScenarioDatapack, startScenarioJava } from "../../bridge/src/scenario/datapack.ts";
@@ -168,7 +168,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
 type Recorded = Record<string, Record<string, Outcome>>;
 const read = (): Recorded => { try { return JSON.parse(readFileSync(golden, "utf8")) as Recorded; } catch { return {}; } };
 
-it.each(["1.20.4", "26.3"])("gives the custom effects of potions that a dispenser shoots as Java %s does (#1805)", async version => {
+it.each(["1.20.4", fixedJavaVersion])("gives the custom effects of potions that a dispenser shoots as Java %s does (#1805)", async version => {
   await setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!);
   const runtime = legacy(version) ? await scenarioJavaVersion({version}, true) : undefined, pack = datapack(version);
   const work = mkdtempSync(join(tmpdir(), "je2be-dispensers-"));

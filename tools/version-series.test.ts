@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CHUNKER_FORMAT, MIN_ENGINE_VERSION, SCRIPT_API_VERSION, SCRIPT_UI_VERSION } from "../packages/converter/src/bedrock-target.ts";
+import { newestJava } from "../packages/core/src/index.ts";
 import { measured } from "../packages/converter/src/chunker-block-mappings.ts";
 import { GEYSER_SOURCE } from "../packages/converter/src/geyser-source.ts";
 import { bedrockPinMismatches, bedrockSeries, carpetVersionMismatches, expectedChunkerFormat, geyserSeriesMismatches, javaSeries, type BedrockPins } from "./version-series.ts";
@@ -20,8 +21,8 @@ describe("Geyser mapping version series (#362)", () => {
   });
 
   it("fails when the Java server moves to the next release without new mappings", () => {
-    const drifted = { ...servers, java: { ...servers.java, version: "26.4" } };
-    expect(geyserSeriesMismatches(GEYSER_SOURCE, drifted)).toEqual([expect.stringMatching(/^Java: .*26\.4 \(series 26\.4\)/)]);
+    const drifted = { ...servers, java: { ...servers.java, version: "99.1" } };
+    expect(geyserSeriesMismatches(GEYSER_SOURCE, drifted)).toEqual([expect.stringMatching(/^Java: .*99\.1 \(series 99\.1\)/)]);
   });
 
   it("treats hotfixes as the same series", () => {
@@ -34,6 +35,13 @@ describe("Geyser mapping version series (#362)", () => {
     expect(javaSeries("1.21")).toBe("1.21.0");
     expect(javaSeries("1.21.4")).not.toBe(javaSeries("1.21.5"));
     expect(() => bedrockSeries("26.60")).toThrow("unexpected Bedrock version");
+  });
+});
+
+describe("default Java version of the core (#994)", () => {
+  it("is the pinned Java server", () => {
+    // 失敗したら packages/core/src/command/java-release.ts の newestJava を固定版に合わせる。
+    expect(newestJava).toBe(servers.java.version);
   });
 });
 

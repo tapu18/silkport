@@ -1,3 +1,4 @@
+import { fixedJavaVersion } from "@je2be/converter";
 import { expect, it } from "vitest";
 import { nbtToPlain, prepareDisplay, nbt, parseSnbt, serializeStorage, deserializeStorage, normalizeCommandIR, runtimeFamilies, type CommandIR } from "@je2be/core";
 import { loadScenarios, readGolden } from "./scenario/load.ts";
@@ -36,8 +37,8 @@ it("rejects matrices requiring unimplemented decomposition rather than returning
 
 // #782: older summon NBT goes through the version boundaries, then prepareDisplay must equal what each Java version stored.
 const legacyVersions: Record<string, string[]> = {
-  "convert/display-summon-legacy": ["1.20.6", "1.21.4", "1.21.10", "26.2", "26.3"],
-  "convert/display-summon-mixed-lists": ["1.21.10", "26.2", "26.3"],
+  "convert/display-summon-legacy": ["1.20.6", "1.21.4", "1.21.10", "26.2", fixedJavaVersion],
+  "convert/display-summon-mixed-lists": ["1.21.10", "26.2", fixedJavaVersion],
 };
 /** Java ≤26.2 stores `{Name, Properties}`; the converted runtime keeps the 26.3 serialization. */
 const currentBlockState = (stored: unknown) => {
@@ -48,7 +49,7 @@ const currentBlockState = (stored: unknown) => {
 for (const [id, versions] of Object.entries(legacyVersions)) {
   it.each(versions)(`${id}: normalizes Java %s summon NBT to the stored block_state and transformation`, version => {
     const scenario = loadScenarios().find(s => s.id === id)!;
-    const golden = readGolden(scenario, undefined, version === "26.3" ? undefined : version)!;
+    const golden = readGolden(scenario, undefined, version === fixedJavaVersion ? undefined : version)!;
     const stored = golden.state.storage!["probe:display"] as Record<string, {block_state: unknown; transformation: unknown}>;
     const summons = scenario.actions.flatMap(action => "run" in action ? [/run summon (\w+) .* (\{Tags:\["(\w+)"\].*\})$/.exec(action.run)] : []).filter(m => m);
     expect(summons.length).toBe(Object.keys(stored).length);

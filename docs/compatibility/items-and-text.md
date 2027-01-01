@@ -42,7 +42,7 @@
 
 <!-- generated:item-components-unsupported -->
 
-`additional_trade_cost`、`attack_animation`、`attack_range`、`axolotl/variant`、`banner_patterns`、`base_color`、`bees`、`block_entity_data`、`block_state`、`block_transformer`、`blocks_attacks`、`break_sound`、`brewing_fuel`、`bucket_entity_data`、`bundle_contents`、`cat/collar`、`cat/sound_variant`、`cat/variant`、`charged_projectiles`、`chicken/sound_variant`、`chicken/variant`、`compostable`、`container`、`container_loot`、`cooking_fuel`、`cow/sound_variant`、`cow/variant`、`creative_slot_lock`、`cushion/color`、`damage_resistant`、`damage_type`、`death_protection`、`debug_stick_state`、`dye`、`enchantable`、`entity_data`、`equippable`、`firework_explosion`、`fireworks`、`fox/variant`、`frog/variant`、`glider`、`horse/variant`、`instrument`、`intangible_projectile`、`interact_animation`、`jukebox_playable`、`kinetic_weapon`、`llama/variant`、`lock`、`lodestone_tracker`、`map_decorations`、`map_id`、`map_post_processing`、`minimum_attack_charge`、`mob_visibility`、`mooshroom/variant`、`note_block_sound`、`ominous_bottle_amplifier`、`painting/variant`、`parrot/variant`、`piercing_weapon`、`pig/sound_variant`、`pig/variant`、`pot_decorations`、`potion_duration_scale`、`profile`、`provides_banner_patterns`、`provides_pottery_pattern`、`provides_trim_material`、`rabbit/variant`、`recipes`、`repair_cost`、`repairable`、`salmon/size`、`sheep/color`、`shulker/color`、`sign_text_back`、`sign_text_front`、`sulfur_cube_content`、`suspicious_stew_effects`、`tool`、`tropical_fish/base_color`、`tropical_fish/pattern`、`tropical_fish/pattern_color`、`use_effects`、`use_remainder`、`villager/variant`、`villager_food`、`waxed`、`weapon`、`wolf/collar`、`wolf/sound_variant`、`wolf/variant`、`writable_book_content`、`zombie_nautilus/variant`
+`additional_trade_cost`、`attack_animation`、`attack_range`、`axolotl/variant`、`banner_patterns`、`base_color`、`bees`、`block_entity_data`、`block_state`、`block_transformer`、`blocks_attacks`、`break_sound`、`brewing_fuel`、`bucket_entity_data`、`bundle_contents`、`cat/collar`、`cat/sound_variant`、`cat/variant`、`charged_projectiles`、`chicken/sound_variant`、`chicken/variant`、`compostable`、`container`、`container_loot`、`cooking_fuel`、`cow/sound_variant`、`cow/variant`、`creative_slot_lock`、`cushion/color`、`damage_resistant`、`damage_type`、`death_protection`、`debug_stick_state`、`dispense_behavior`、`dye`、`enchantable`、`entity_data`、`equippable`、`firework_explosion`、`fireworks`、`fox/variant`、`frog/variant`、`glider`、`horse/variant`、`instrument`、`intangible_projectile`、`interact_animation`、`jukebox_playable`、`kinetic_weapon`、`llama/variant`、`lock`、`lodestone_tracker`、`map_decorations`、`map_id`、`map_post_processing`、`minimum_attack_charge`、`mob_visibility`、`mooshroom/variant`、`note_block_sound`、`ominous_bottle_amplifier`、`painting/variant`、`parrot/variant`、`piercing_weapon`、`pig/sound_variant`、`pig/variant`、`pot_decorations`、`potion_duration_scale`、`profile`、`provides_banner_patterns`、`provides_pottery_pattern`、`provides_trim_material`、`rabbit/variant`、`recipes`、`repair_cost`、`repairable`、`salmon/size`、`sheep/color`、`shulker/color`、`sign_text_back`、`sign_text_front`、`sulfur_cube_content`、`suspicious_stew_effects`、`tool`、`tropical_fish/base_color`、`tropical_fish/pattern`、`tropical_fish/pattern_color`、`use_effects`、`use_remainder`、`villager/variant`、`villager_food`、`waxed`、`weapon`、`wolf/collar`、`wolf/sound_variant`、`wolf/variant`、`writable_book_content`、`zombie_nautilus/variant`
 
 <!-- /generated -->
 
@@ -224,7 +224,7 @@
 
 <!-- generated:missing-effects -->
 
-`dolphins_grace`、`glowing`、`luck`、`unluck`
+`dolphins_grace`、`freezing`、`glowing`、`luck`、`unluck`
 
 <!-- /generated -->
 
@@ -234,7 +234,7 @@
 
 <!-- generated:missing-particles -->
 
-`ash`、`block`、`block_marker`、`crimson_spore`、`damage_indicator`、`dust`、`dust_color_transition`、`effect`、`elder_guardian`、`enchanted_hit`、`entity_effect`、`falling_dust`、`flash`、`geyser`、`geyser_base`、`geyser_plume`、`geyser_poof`、`instant_effect`、`item`、`item_cobweb`、`item_slime`、`item_snowball`、`landing_honey`、`landing_lava`、`landing_obsidian_tear`、`nautilus`、`noxious_gas_cloud`、`sculk_charge`、`sculk_charge_pop`、`sweep_attack`、`tinted_leaves`、`trail`、`underwater`、`vibration`、`warped_spore`、`white_ash`
+`ash`、`block`、`block_marker`、`crimson_spore`、`damage_indicator`、`dust`、`dust_color_transition`、`effect`、`elder_guardian`、`enchanted_hit`、`entity_effect`、`falling_dust`、`flash`、`geyser`、`geyser_base`、`geyser_plume`、`geyser_poof`、`instant_effect`、`item`、`item_cobweb`、`item_slime`、`landing_honey`、`landing_lava`、`landing_obsidian_tear`、`nautilus`、`noxious_gas_cloud`、`sculk_charge`、`sculk_charge_pop`、`sweep_attack`、`tinted_leaves`、`trail`、`underwater`、`vibration`、`warped_spore`、`white_ash`
 
 <!-- /generated -->
 
@@ -244,7 +244,7 @@
 
 <!-- generated:missing-sounds -->
 
-`block.fungus.fall`、`block.fungus.hit`、`block.lily_pad.place`、`entity.boat.paddle_land`、`entity.cod.ambient`、`entity.fishing_bobber.retrieve`、`entity.illusioner.mirror_move`、`entity.illusioner.prepare_blindness`、`entity.illusioner.prepare_mirror`、`entity.player.attack.knockback`、`entity.player.attack.sweep`、`entity.player.breath`、`entity.puffer_fish.blow_out`、`entity.puffer_fish.blow_up`、`entity.puffer_fish.sting`、`entity.salmon.ambient`、`entity.snow_golem.ambient`、`entity.tropical_fish.ambient`、`entity.zombie.infect`、`intentionally_empty`、`music.nether.warped_forest`
+`block.fungus.fall`、`block.fungus.hit`、`block.lily_pad.place`、`entity.boat.paddle_land`、`entity.cod.ambient`、`entity.fishing_bobber.retrieve`、`entity.illusioner.mirror_move`、`entity.illusioner.prepare_blindness`、`entity.illusioner.prepare_mirror`、`entity.player.attack.knockback`、`entity.player.attack.sweep`、`entity.player.breath`、`entity.puffer_fish.blow_out`、`entity.puffer_fish.blow_up`、`entity.puffer_fish.sting`、`entity.salmon.ambient`、`entity.snow_golem.ambient`、`entity.tropical_fish.ambient`、`entity.zombie.infect`、`event.mob_effect.freezing`、`music.nether.warped_forest`
 
 <!-- /generated -->
 

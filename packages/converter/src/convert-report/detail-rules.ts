@@ -104,6 +104,7 @@ const RULES: DetailRule[] = [
   [/^ambiguous block state: (\S+) \((.+)\)$/, "$1 の状態 $2 が、BE のブロックに残らない"],
   [/^unsupported selector argument: (.+) \((.+)\)$/, "$2 のセレクタの引数 $1"],
   [/^unsupported execute step: (.+)$/, "$1"],
+  [/^unsupported fluid (\S+)$/, "$1 は、作品の版の Java にない流体の ID"],
   [/^(?:unsupported|ambiguous) block tag: (.+)$/, "ブロックタグ $1"],
   [/^missing predicate (.+)$/, "predicate $1 が、どのデータパックにもない"],
   // 注意（動くが、差が残る）

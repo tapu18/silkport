@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, paths } from "@je2be/bridge";
-import { INIT_LOG_MARK, javaGrammarSources, setupJavaGrammar, type ReportWarning } from "@je2be/converter";
+import { fixedJavaVersion, INIT_LOG_MARK, javaGrammarSources, setupJavaGrammar, type ReportWarning } from "@je2be/converter";
 import { jsonLines, waitForLog } from "../../packages/bridge/src/poc-kit.ts";
 import { craftLines, craftTag, type CraftRecipe } from "./tier3/craft-functions.ts";
 import { writeCraftBundle } from "./tier3/craft-bundle.ts";
@@ -345,7 +345,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
 `;
 
 it("reaches the same progress as Java by choosing a learned recipe from a list", async () => {
-  await setupJavaGrammar(javaGrammarSources().find(source => source.version === "26.3")!);
+  await setupJavaGrammar(javaGrammarSources().find(source => source.version === fixedJavaVersion)!);
   const work = mkdtempSync(join(paths.servers, "tier3-craft-list-"));
   const pack = join(work, packName), source = join(work, "java"), rewrites = join(work, "rewrites");
   const convert = (out: string, bundle?: string) => {

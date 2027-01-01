@@ -104,7 +104,7 @@
   ["swing @e[tag=z]",1,1,"Made Zombie swing an arm"],
   ["swing @e[tag=z] offhand",1,1,"Made Zombie swing an arm"],
   ["swing @e[tag=nobody]",0,0,"No entity was found"],
-  ["fillbiome 0 -60 0 15 -57 15 minecraft:desert",1,16,"16 biome entry/entries set between 0, -60, 0 and 12, -60, 12"],
+  ["fillbiome 0 -60 0 15 -57 15 minecraft:desert",1,1024,"1024 biome entry/entries set between 0, -60, 0 and 15, -57, 15"],
   ["fillbiome 0 -60 0 15 -57 15 minecraft:desert",0,0,"No biome entries were changed"],
   ["locate biome minecraft:plains",1,0,"The nearest minecraft:plains is at [0, -60, 0] (0 blocks away)"],
   ["locate poi minecraft:home",0,0,"Could not find a point of interest of type \"minecraft:home\" within a reasonable distance"],
@@ -119,7 +119,7 @@
   ["posteffect list Probe",1,0,"Player Probe does not have any post effects"],
   ["posteffect add Probe minecraft:invert",1,1,"Added post effect minecraft:invert to Probe"],
   ["posteffect add Probe minecraft:invert",0,0,"Player already has the specified post effect"],
-  ["posteffect list Probe",1,1,"Player Probe has 1 post effects: minecraft:invert"],
+  ["posteffect list Probe",1,1,"Player Probe has 1 post effect(s): minecraft:invert"],
   ["posteffect remove Probe minecraft:invert",1,1,"Removed post effect minecraft:invert from Probe"],
   ["posteffect clear Probe",0,0,"Player does not have any post effects to remove"]
  ]

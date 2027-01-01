@@ -1,5 +1,5 @@
 import type { MappingLookup } from "../mappings/mappings.ts";
-import { isEarlierJavaRelease } from "../command/java-release.ts";
+import { isEarlierJavaRelease, newestJava } from "../command/java-release.ts";
 import { currentId } from "../command/renamed-ids.ts";
 import { parseSnbt } from "../command/snbt.ts";
 import { upgrade1_20_2ItemTag } from "../command/normalize-1-20-2.ts";
@@ -126,7 +126,7 @@ function customNameTag(v: unknown, sourceVersion: string): string {
 }
 
 /** Items before Java 1.20.5 have `nbt` instead of components. */
-export function readItemTest(raw: unknown, mappings?: MappingLookup, sourceVersion = "26.3"): ItemTest {
+export function readItemTest(raw: unknown, mappings?: MappingLookup, sourceVersion = newestJava): ItemTest {
   const legacy = isEarlierJavaRelease(sourceVersion, "1.20.5");
   const o = object(raw); keys(o, ["items", "count", ...(legacy ? ["nbt"] : ["components", "predicates", "custom_data"])], "item field");
   // `custom_data` beside `components` is not a field, and Java ignores it (measured on 1.20.6 and 1.21.11, #914).

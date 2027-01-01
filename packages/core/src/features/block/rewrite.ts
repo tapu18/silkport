@@ -107,8 +107,8 @@ export interface BlockTagSource {
   absence(id: string): string;
 }
 
-/** Blocks that the BE command parser rejects, although the game has them (BDS 1.26.71.1, #1422). One would fail the whole fill. */
-const unnamedInCommands = /^minecraft:(?:moving_block|end_gateway|unknown|\w+_(?:wool|concrete)_double_slab)$/;
+/** Blocks that the BE command parser rejects, although the game has them (BDS 1.26.71.1, #1422, #994). One would fail the whole fill. */
+const unnamedInCommands = /^minecraft:(?:moving_block|end_gateway|unknown|(?:\w+_(?:wool|concrete)|(?:polished_)?calcite|(?:polished_calcite|packed_ice|snow)_brick)_double_slab)$/;
 
 /** The BE predicates of a tag filter, with what they lose, or why there are none (#1422). */
 function tagTargets(v: Value<"block">, ctx: RewriteContext, ed: BlockEditor): BedrockBlockState[] | undefined {

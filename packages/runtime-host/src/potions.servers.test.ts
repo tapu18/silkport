@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Vector3 } from "@minecraft/server";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, paths, rewriteResources } from "@je2be/bridge";
-import { collectWarnings, convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
+import { fixedJavaDataVersion, fixedJavaVersion, collectWarnings, convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { potionEffects, sharedDuration, splashShare, type PotionRules } from "@je2be/core/host";
 import { parseSnbt, potionRules } from "@je2be/core";
 import { loadScenarioDatapack, startScenarioJava } from "../../bridge/src/scenario/datapack.ts";
@@ -222,7 +222,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
 type Recorded = Record<string, {trials: Record<string, Outcome>; spread: Record<string, number>}>;
 const read = (): Recorded => { try { return JSON.parse(readFileSync(golden, "utf8")) as Recorded; } catch { return {}; } };
 
-it.each(["1.20.4", "26.3"])("gives the custom effects of potions as Java %s does (#1790)", async version => {
+it.each(["1.20.4", fixedJavaVersion])("gives the custom effects of potions as Java %s does (#1790)", async version => {
   await setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!);
   const runtime = legacy(version) ? await scenarioJavaVersion({version}, true) : undefined, pack = datapack(version);
   const work = mkdtempSync(join(tmpdir(), "je2be-potions-"));
@@ -250,7 +250,7 @@ it.each(["1.20.4", "26.3"])("gives the custom effects of potions as Java %s does
     expect(recorded).toEqual(read()[version]);
 
     // The rules of the runtime give what this version gave at each distance.
-    const rules = potionRules(legacy(version) ? 3700 : 5023) ?? {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "feet"} satisfies PotionRules;
+    const rules = potionRules(legacy(version) ? 3700 : fixedJavaDataVersion) ?? {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "feet"} satisfies PotionRules;
     for (const [name, duration] of Object.entries(recorded.spread)) {
       const [target, x, y, z] = name.split(" ").map((part, index) => index ? Number(part) : part) as [keyof typeof sizes, number, number, number];
       const [width, height] = sizes[target], share = splashShare(rules, [0, rules.impact === "start" ? 0.01 : 0, 0],
