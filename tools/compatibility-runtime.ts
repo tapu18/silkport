@@ -4,13 +4,12 @@ import { gameRuleByJavaName, unsupportedGameRuleEffect, type CommandIR } from "@
 import { readFunctionLines } from "@je2be/converter";
 import { loadScenarios, readGolden } from "../packages/bridge/src/scenario/load.ts";
 import { afterRestart, commands } from "../packages/bridge/src/scenario/runtime-host/advancement.ts";
+import { familyIssues } from "./compatibility-issues.ts";
 import type { Scenario } from "../packages/bridge/src/scenario/types.ts";
 
 /** Runs every scenario on BDS and compares it with Java's record. */
 export const bedrockScenarioTest = "packages/bridge/src/scenario/scenarios.servers.test.ts";
 const bedrockMarker = "checkBedrockGolden(s)";
-/** The open issue about game rules without a Bedrock counterpart. */
-const gameRuleEffectIssue = 360;
 
 /** Whether the BDS scenario test compares this scenario after conversion, on the runtime. */
 export function runsOnBedrock(scenario: { bedrockRuntime?: string; bedrockPending?: string }): boolean {
@@ -94,7 +93,7 @@ export function withoutEffect(ir: CommandIR): { issue: number; reason: string } 
   if (!rule || rule.kept) return;
   const setting = value.value?.kind === "bool" || value.value?.kind === "number" ? value.value.value : undefined;
   const unsupported = unsupportedGameRuleEffect(rule, setting);
-  return unsupported && { issue: gameRuleEffectIssue, reason: `The runtime accepts the setting with Java's result, but Bedrock's behavior does not change: ${unsupported.reason}` };
+  return unsupported && { issue: familyIssues.game_rule, reason: `The runtime accepts the setting with Java's result, but Bedrock's behavior does not change: ${unsupported.reason}` };
 }
 
 const shownSources = 3;
