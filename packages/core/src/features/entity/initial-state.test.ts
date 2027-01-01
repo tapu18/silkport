@@ -71,3 +71,17 @@ it("keeps the custom data that Java keeps: of every type since 1.21.5, and only 
   // Markers and interactions read it from their own NBT.
   for (const type of ["minecraft:marker", "minecraft:interaction"]) expect(prepare("{data:{a:1}}", type).state).toEqual({});
 });
+it("reads the oxidation and the wax of a copper golem as Java does (#1188)", () => {
+  const golem = (source: string) => prepare(source, "minecraft:copper_golem");
+  for (const weather of ["exposed", "weathered", "oxidized"]) {
+    expect(golem(`{weather_state:"${weather}"}`)).toEqual({state: {golem: {weather}}, issues: []});
+    expect(golem(`{weather_state:"${weather}",next_weather_age:-2L}`)).toEqual({state: {golem: {weather, waxed: true}}, issues: []});
+  }
+  for (const source of ['{weather_state:"unaffected"}', '{weather_state:"rusty"}', '{weather_state:"minecraft:exposed"}', "{weather_state:2,next_weather_age:-1L}", '{next_weather_age:"-2"}']) expect(golem(source)).toEqual({state: {}, issues: []});
+  expect(golem("{next_weather_age:-2}").state).toEqual({golem: {waxed: true}});
+  for (const age of ["1L", "-2.9d"]) expect(golem(`{next_weather_age:${age}}`)).toEqual({state: {}, issues: [{field: "next_weather_age", reason: expect.stringMatching(/^next_weather_age: /), approximation: true}]});
+  const saved = parseSnbt('{weather_state:"exposed",next_weather_age:530000L}');
+  if (saved.type !== "compound") throw Error("expected compound");
+  expect(prepareEntityInitialState("minecraft:copper_golem", saved, "snbt", true)).toEqual({state: {golem: {weather: "exposed"}}, issues: []});
+  expect(prepare('{weather_state:"exposed",next_weather_age:5L}', "minecraft:cow")).toEqual({state: {}, issues: []});
+});

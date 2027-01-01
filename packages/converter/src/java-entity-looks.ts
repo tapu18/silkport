@@ -22,7 +22,7 @@ const chested = { Tame: 0, ChestedHorse: 0 };
 export const JAVA_DEFAULT_LOOKS: Readonly<Record<string, Readonly<Record<string, string | number>>>> = {
   axolotl: { Variant: 0 }, bee: { HasNectar: 0 }, bogged: { sheared: 0 },
   cat: { variant: "black", sound_variant: "classic", CollarColor: 14, Sitting: 0 },
-  chicken: animal, copper_golem: { weather_state: "unaffected" }, cow: animal, creeper: { powered: 0 }, donkey: chested,
+  chicken: animal, cow: animal, creeper: { powered: 0 }, donkey: chested,
   fox: { Type: "red", Sitting: 0, Sleeping: 0 }, frog: { variant: "temperate" },
   goat: { IsScreamingGoat: 0, HasLeftHorn: 1, HasRightHorn: 1 }, horse: { Variant: 0, Tame: 0 },
   llama: { Variant: 0, Strength: 1, ...chested }, magma_cube: { Size: 0 }, mooshroom: { Type: "red" }, mule: chested,
