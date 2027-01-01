@@ -1,0 +1,53 @@
+{
+ "set": {
+  "player": 20,
+  "nextLine": true
+ },
+ "operation": {
+  "player": 20,
+  "nextLine": true
+ },
+ "read an unset score": {
+  "player": 20,
+  "nextLine": true
+ },
+ "display name of an unset score": {
+  "player": 20,
+  "nextLine": true
+ },
+ "store into an unset score": {
+  "player": 20,
+  "nextLine": false
+ },
+ "store into a set score": {
+  "player": 20,
+  "nextLine": false
+ },
+ "swap with a set score": {
+  "player": 20,
+  "nextLine": false
+ },
+ "scores left": {
+  "Copy d": 0,
+  "Nobody food": 0,
+  "Named food": 0,
+  "Stored food": 0,
+  "Swapped d": 20
+ },
+ "xp": {
+  "add @ 5 points": 5,
+  "add @ 3 levels": 5,
+  "add @ 20 points": 25,
+  "set @ 2 levels": 25,
+  "set @ 0 points": 25,
+  "add @ -4 points": 21,
+  "add @ -100 levels": 0
+ },
+ "air": {
+  "under": [
+   -1
+  ],
+  "out": 4,
+  "end": 300
+ }
+}

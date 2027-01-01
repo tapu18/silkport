@@ -76,7 +76,7 @@
 | `CHAIN_BLOCK_TAG_AMBIGUOUS` | チェーンの execute if\|unless block のブロックタグ（#…）に、BE では判定できない組み合わせがある。タグの中と外の Java ブロックが同じになる BE のブロックと、条件の状態の違いが残らない BE のブロックでは if も unless も失敗し、対応表にない Java のブロックには一致しない | JSON レポートの error で該当するブロックと状態を確認し、仕掛けがそのブロックを調べる場合は Java 側でタグの中身・条件の状態・使うブロックのどれかを変える |
 | `CHAIN_ENTITY_NBT` | エンティティの NBT の読み書きのうち、ランタイムで未対応の形を使う | 対処は未定（変換器の対応を待つ） |
 | `CHAIN_BLOCK_NBT` | ブロック NBT の読み書き・条件・格納（storage への from block を含む）のうち、ランタイムで未対応の形を使う。対応するのは容器の Items と lock、飾り壺の item（読むことと、空にすることだけ）、動いているピストンの値（条件だけ。blockState は種類だけ）、LOAD ストラクチャーブロックの name だけ | 対処は未定（変換器の対応を待つ） |
-| `CHAIN_RUNTIME_COMMAND_SCORE_CRITERION` | scoreboard objectives add の判定基準（health や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。BE に任せるとランタイムの状態とずれるため任せない | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
+| `CHAIN_RUNTIME_COMMAND_SCORE_CRITERION` | scoreboard objectives add の判定基準（air・xp や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
 | `CHAIN_RUNTIME_COMMAND_SCORE_OBJECTIVE_NAME` | scoreboard objectives add の表示名に、動的な値（セレクタ・翻訳キーなど）がある。目的変数が作られないため、これを使う後の命令も失敗する。BE に任せるとランタイムの状態とずれるため任せない | Java 側で表示名を固定の文字にする（色・書式は付けてよい） |
 | `CHAIN_RUNTIME_COMMAND_SCORE_DISPLAY` | スコアボードの表示設定（動的な表示名、数値の書式 numberformat、ハート表示、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する |
 | `CHAIN_RUNTIME_COMMAND_BOSSBAR_NAME` | bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない。BE に任せるとランタイムの状態とずれるため任せない | Java 側で名前を固定の文字・スコア・storage の値にする |
@@ -177,7 +177,7 @@
 | `DP_FRAME_SELECTOR` | 関数の行のセレクタの type=item_frame・type=glow_item_frame は、ワールドに保存されていた額縁とコマンドで召喚した額縁を選ぶ。BE の額縁はブロックのため、プレイヤーが置いた額縁は選ばれない | 対象が保存された額縁か summon で作った額縁なら不要。プレイヤーに額縁を置かせる仕掛けは、Java 側で summon で作った額縁を使うように直す |
 | `DP_ENTITY_NBT` | 関数の行に、ランタイムが対応していないエンティティ NBT の条件・格納・操作がある。関数は同梱したが、この行は実行時に失敗する | JSON レポートの error で該当する NBT パスを確認する |
 | `DP_BLOCK_NBT` | 関数の行に、ランタイムが対応していないブロック NBT の読み書き・条件・格納がある。対応するのは容器の Items と lock、飾り壺の item（読むことと、空にすることだけ）、動いているピストンの値（条件だけ。blockState は種類だけ）、LOAD ストラクチャーブロックの name、データパックのルートテーブルを LootTable に設定する行だけ。関数は同梱したが、この行は実行時に失敗する | JSON レポートの error で該当する NBT パス・アイテム・コンポーネントを確認する |
-| `DP_RUNTIME_COMMAND_SCORE_CRITERION` | scoreboard objectives add の判定基準（health や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。関数は同梱したが、この行は実行時に失敗する | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
+| `DP_RUNTIME_COMMAND_SCORE_CRITERION` | scoreboard objectives add の判定基準（air・xp や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない。関数は同梱したが、この行は実行時に失敗する | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
 | `DP_RUNTIME_COMMAND_SCORE_OBJECTIVE_NAME` | scoreboard objectives add の表示名に、動的な値（セレクタ・翻訳キーなど）がある。目的変数が作られないため、これを使う後の命令も失敗する。関数は同梱したが、この行は実行時に失敗する | Java 側で表示名を固定の文字にする（色・書式は付けてよい） |
 | `DP_RUNTIME_COMMAND_SCORE_DISPLAY` | スコアボードの表示設定（動的な表示名、数値の書式 numberformat、ハート表示、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない。関数は同梱したが、この行は実行時に失敗する | Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する |
 | `DP_RUNTIME_COMMAND_BOSSBAR_NAME` | bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない。関数は同梱したが、この行は実行時に失敗する | Java 側で名前を固定の文字・スコア・storage の値にする |
@@ -284,7 +284,7 @@
 | `SCORE_DISPLAY` | 保存されたスコア表示の一部を再現しない | 対処は未定（変換器の対応を待つ） |
 | `SCORE_ENTITY_CHUNKER` | 保存された絵画（と、位置・向きを読み取れない額縁）が持つスコアは、地形変換器が変換した BE の絵画・額縁に結び付けられず、移さない | 対処は未定（変換器の対応を待つ） |
 | `SCORE_ENTITY_MISSING` | スコアを持つエンティティを再配置しないため、このスコアは移さない | 対処は未定（変換器の対応を待つ） |
-| `SCORE_CRITERION_UNSUPPORTED` | scoreboard.dat に保存された目的変数の判定基準（health や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
+| `SCORE_CRITERION_UNSUPPORTED` | scoreboard.dat に保存された目的変数の判定基準（air・xp や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない | Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる |
 | `SCORE_RENDER_TYPE_UNSUPPORTED` | scoreboard.dat に保存された目的変数の描画の種類（ハート表示）は BE のスコアボードで再現できず、数値で表示する。スコアの値には影響しない | 数値の表示で困る場合は、Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する |
 | `SCORE_TRIGGER_INPUT` | BE には Java の /trigger がないため、プレイヤーはチャットで /je2be:trigger &lt;目的変数> [add\|set &lt;値>] と入力する。有効化と 1 回の消費は Java と同じ | マップ内の案内（看板・本・tellraw など）が /trigger を示す場合は、配布ページなどで BE では /je2be:trigger と入力するよう案内する |
 | `SCORE_TEAM_UNSUPPORTED` | scoreboard.dat に保存されたチームは、メンバーの所属だけを移し、team= で選べるようにする。味方への攻撃・色・名札・衝突・接頭辞などの設定は失われる | 対処は未定（変換器の対応を待つ） |
@@ -368,9 +368,10 @@
 | `LOAD_TRIGGER_UNSUPPORTED` | LOAD ストラクチャーブロックを赤石で起動し得るコマンドブロックを、ランタイムで実行できない。同じ tick に赤石を消すと構造物が読み込まれず、消さない場合も数 tick 遅れる | JSON レポートの reason を確認し、赤石を置く命令と消す命令をデータパックの関数に移す |
 | `LOAD_CONTENTS_UNSUPPORTED` | LOAD ストラクチャーブロックが置く構造物のうち、BE では復元しないエンティティかブロックのデータがある。ブロックと、そのほかの対応するデータは置かれる | 詳細の要素を仕掛けが使うかを確認する。使う場合は、対応する種類（marker・interaction・容器のアイテムなど）に置き換えるか、読み込みの後に関数で置く。飾りだけなら対処は不要 |
 | `LOAD_CONTENTS_APPROXIMATED` | LOAD ストラクチャーブロックが置く構造物のうち、見た目や細部が Java と異なるエンティティかブロックのデータがある | 対処は未定（変換器の対応を待つ） |
-| `WORLD_RESOURCE_PACK` | ワールドに同梱された Java のリソースパックのうち、BE ワールドに入れたのは、item_display が見せるアイテムのモデルとそのテクスチャだけ。ほかの独自のテクスチャ・モデル・フォント・音などは BE では表示・再生されない | 対処は未定（変換器の対応を待つ） |
-| `WORLD_RESOURCE_PACK_UNREADABLE` | ワールドに同梱された Java のリソースパックを読み取れず、item_display のモデルも BE ワールドに入れていない | Java 側で同梱の resources.zip が開けるか確かめる |
+| `WORLD_RESOURCE_PACK` | ワールドに同梱された Java のリソースパックのうち、BE ワールドに入れたのは、item_display が見せるアイテムのモデルとそのテクスチャ、命令の文が使う翻訳だけ。ほかの独自のテクスチャ・モデル・フォントの字形・音などは BE では表示・再生されない | 対処は未定（変換器の対応を待つ） |
+| `WORLD_RESOURCE_PACK_UNREADABLE` | ワールドに同梱された Java のリソースパックを読み取れず、item_display のモデルも文の翻訳も BE ワールドに入れていない | Java 側で同梱の resources.zip が開けるか確かめる |
 | `WORLD_RESOURCE_PACK_MODEL` | 同梱リソースパックのモデルのうち、item_display の見た目に近似または省略がある | 対処は未定（変換器の対応を待つ） |
+| `WORLD_RESOURCE_PACK_TEXT` | 同梱リソースパックのフォント・言語ファイルで描く文のうち、表示から落としたものがある | 対処は未定（変換器の対応を待つ） |
 | `WORLD_GENERATED_STRUCTURES` | ワールドの generated/ に保存された構造物ファイルは BE ワールドに入れていない。この場所のファイルを読み込む仕掛けは、BE では構造物を置けない | 仕掛けで使う構造物は、Java 側であらかじめワールドに設置しておき、読み込みの代わりに clone で複製する。使っていないファイルなら対処は不要 |
 | `WORLD_STRUCTURE_COLLISION` | 構造物の ID または出力先が重複している。採用したファイルは詳細に記載する | 両方を使う場合は一方の ID を変更し、そのファイルを読む仕掛けの参照先も変更する |
 | `WORLD_STRUCTURE_PARTIAL` | 構造物に未変換の要素がある。変換できたブロック状態を同梱した | 対処は未定（変換器の対応を待つ） |

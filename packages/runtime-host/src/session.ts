@@ -9,6 +9,7 @@ import { EntityRoster, rosterBlindHost } from "./entity-roster.ts";
 import { executionHost } from "./execution-host.ts";
 import { hasEnded, settleEnded } from "./ended-entities.ts";
 import { endKills, releaseKills } from "./held-kills.ts";
+import { PlayerStates } from "./player-state.ts";
 import { holderTarget, FakePlayers, onlinePlayers, projectHolder, readDisplaySlots, readScores } from "./holders.ts";
 import { nativeCommand } from "./host-api.ts";
 import { directReads } from "./direct-reads.ts";
@@ -182,6 +183,7 @@ export class RuntimeSession {
   readonly state: RuntimeState;
   private readonly blockReads = new BlockReads();
   private readonly queuedScoreEvents: [holder: string, criteria: readonly EventCriterion[]][] = [];
+  private readonly players = new PlayerStates();
   private consistent = true;
   private unknownNative = false;
   private restricted = false;
@@ -223,6 +225,7 @@ export class RuntimeSession {
   readonly unsupportedLines = new Set<string>();
   constructor(state = new RuntimeState(), resolveNative?: NativeCommandResolver, options: SessionOptions = {}) {
     this.state = state;
+    state.scores.watchPlayers = () => { this.players.start(); };
     this.events = new CommandEvents(state, (holder, criteria) => {
       // Inside a command the execution's own watch projects the change.
       if (this.writing) this.changeEventScores(holder, criteria);
@@ -248,7 +251,7 @@ export class RuntimeSession {
       if (native) return this.restricted ? {status: "unknown"} : run(native);
       // Data pack lines reached from a chain fail or delegate like those of data pack execution (#353, #452, #747).
       if (options.rewriteNative) {
-        const rewritten = rewriteRuntimeNative(terminal, source, options.macroBlocks, options.recipes);
+        const rewritten = rewriteRuntimeNative(terminal, source, options.macroBlocks, options.recipes, state.packTexts);
         if (rewritten.status === "rewritten" || rewritten.status === "unchanged") {
           // The chain report names these macro lines (#1638). A static line like this rejects the chain.
           if (this.chainCommands && storesResult(terminal, source) && !delegatedResultKnown(terminal)) return this.undelegated(source, origin, DELEGATED_RESULT);
@@ -605,6 +608,22 @@ export class RuntimeSession {
     if (!this.queuedScoreEvents.length) return;
     for (const [holder, criteria] of this.queuedScoreEvents.splice(0)) this.recordScoreEvent(holder, criteria);
     this.syncScores();
+  }
+
+  /** Write the player state that changed in the last tick. Call after the chains of the tick's command blocks and before the tick tag, which reads it first (#2052). */
+  recordPlayerStates(): void {
+    const {scores} = this.state;
+    if (!this.consistent || !scores.readOnly.size) return;
+    let wrote = false;
+    this.players.compare((holder, criterion, score) => {
+      for (const objective of scores.readOnly) {
+        if (scores.eventCriteria.get(objective) !== criterion || scores.get(holder, objective) === score) continue;
+        this.beginRestricted();
+        scores.set(holder, objective, score);
+        wrote = true;
+      }
+    });
+    if (wrote) this.syncScores();
   }
 
   /** Count one tick of play and sneaking while the player is present. */
