@@ -98,7 +98,7 @@
 
 | 項目 | 範囲 |
 | --- | --- |
-| ブロック | チェスト、トラップチェスト、銅のチェスト、樽、シュルカーボックス、ホッパー、ディスペンサー、ドロッパー、かまど、燻製器、溶鉱炉、醸造台。**つながった大きいチェストは不可**（[#956](https://github.com/tapu18/silkport/issues/956)） |
+| ブロック | チェスト、トラップチェスト、銅のチェスト、樽、シュルカーボックス、ホッパー、ディスペンサー、ドロッパー、かまど、燻製器、溶鉱炉、醸造台。つながった大きいチェストは、Java と同じく半分（27 枠）ずつ扱う（[範囲と制限](#大きいチェスト)） |
 | 読み書きできるキー | `Slot`、`id`、`count`、`components` の `damage`・`custom_data`・`custom_model_data`・`item_name`、読むだけの `bundle_contents` |
 | `components."minecraft:item_name"` の読み出し | `give`・`item replace`・容器への書き込みで保存した Java の値を読める |
 | 書くだけのコンポーネント | `give` で使えるものはすべて書ける（[一覧](items-and-text.md#アイテムのコンポーネント)）。見た目と働きの差は `give` と同じ警告 `DP_ITEM_APPEARANCE`・`DP_ITEM_EFFECT` で出す（#1059）。storage などから写す値の差は変換時にわからず、警告しない。`can_break`・`can_place_on` は命令に直接書いた値だけで、storage から写すと失敗する |
@@ -125,6 +125,13 @@
 | `entity <落下アイテム>` | エンティティ・ブロック・storage のどれへも写せる。[読めるキー](entities.md#落下アイテムの-nbt-全体)だけが入る（警告 `DP_DROPPED_ITEM_NBT`） |
 | `entity`（ほかの種類） | 不可。読めないキーが欠けた写しになるため、理由を付けて拒否する（`DP_ENTITY_NBT`、ブロックへ写す行は `DP_BLOCK_NBT`） |
 | `block <位置>` | 不可。`id` や名前など読めないキーが欠けた写しになるため、理由を付けて拒否する（`DP_BLOCK_NBT`、エンティティへ写す行は `DP_ENTITY_NBT`）。`Items` などのパスを書けば写せる |
+
+### 大きいチェスト
+
+`data`・`execute`・`setblock …{Items:[…]}`・`item`・`loot` は、つながったチェストの座標ごとに、その半分の 27 枠を読み書きする（[実測](../findings/04-Script-API/956-large-chest-halves.md)、[シナリオ](../../scenarios/datapack/large-chest.json)）。Java では単独のまま並ぶチェストが BE でつながった場合も同じ。
+
+- どちらの半分かを調べるとき、ランタイムは近くの空いた場所 2 か所にチェストの複製を一瞬だけ置き、その tick のうちに消す。置く場所が見つからないときは行が失敗し、コンテンツログに位置と理由を 1 回出す。
+- `Items` を書かない `setblock`（`destroy` を除く）と `fill` で片方を置き換えると、BE ではもう片方の中身も消える。Java では残る（[#2225](https://github.com/tapu18/silkport/issues/2225)）。
 
 ### 動いているピストン
 

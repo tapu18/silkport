@@ -4,10 +4,11 @@ import { settleWrittenPlates } from "./above-plates.ts";
 import { writesBlocks, writtenBounds } from "./block-writes.ts";
 import { bookshelfType, invalidateBookshelfAt, invalidateBookshelvesForCommand } from "./bookshelf.ts";
 import { forgetContainerLock, trackLockedBlocks } from "./container-locks.ts";
-import { forgetPotsForCommand, mayPlacePot, potFreeRun, potType, potsMayBeIn, replacingPot, watchPotsForCommand } from "./decorated-pot.ts";
+import { forgetPots, forgetPotsForCommand, mayPlacePot, potFreeRun, potType, potsMayBeIn, replacingPot, watchPotsForCommand } from "./decorated-pot.ts";
 import { noticeDispenser, trackDispensers } from "./dispensers.ts";
 import { fallableWriteRun, followFallable, followFallableAt, followFallableWrite } from "./falling-origins.ts";
 import { attempt } from "./host-result.ts";
+import { forgetHalves } from "./large-chests.ts";
 import { forgetLoadBlock, trackLoadBlocks } from "./load-blocks.ts";
 import { forgetFacing, rememberStructure } from "./remembered-blocks.ts";
 import { forgetSavedLoot, trackSavedLoot } from "./saved-loot.ts";
@@ -26,6 +27,9 @@ export function blockWriteRun(open: boolean): void {
   fallableWriteRun(open);
 }
 
+/** Forget what was read from copies of blocks (pots, large chests): something other than a runtime command may have changed them. */
+export function forgetCopies(): void { forgetPots(); forgetHalves(); }
+
 /** For a delegated command. Call the result right after it, with whether it may have written anything. */
 export function trackBlockWrite(dimension: string, origin: Position | undefined, command: string): ((applied: boolean) => void) | undefined {
   if (!writesBlocks(command)) return;
@@ -34,6 +38,7 @@ export function trackBlockWrite(dimension: string, origin: Position | undefined,
   const settleLoads = trackLoadBlocks(dimension, origin, command);
   return applied => {
     settlePots?.();
+    forgetHalves();
     forgetPotsForCommand(dimension, origin, command);
     if (places) potsMayBeIn(dimension, writtenBounds(origin, command));
     if (!applied) return;
@@ -52,6 +57,7 @@ export function writingBlock<T>(dimension: string, at: Position, mode: string, w
   const [x, y, z] = at, command = `setblock ${at.join(" ")} block`;
   const settles = [trackLockedBlocks, trackSignClicks, trackSignTexts, trackSavedLoot, trackLoadBlocks].map(track => track(dimension, undefined, command));
   try { return replacingPot(dimension, at, mode, write); } finally {
+    forgetHalves();
     forgetPotsForCommand(dimension, undefined, command);
     forgetFacing(dimension, {x, y, z});
     const type = attempt(() => {
@@ -69,6 +75,7 @@ export function writingBlock<T>(dimension: string, at: Position, mode: string, w
 
 function forgetBlock(dimension: string, at: Vector3): void {
   for (const forget of [forgetContainerLock, forgetSignClicks, forgetSignText, forgetSavedLoot, forgetLoadBlock, forgetFacing, invalidateBookshelfAt, followFallable]) forget(dimension, at);
+  forgetHalves();
   forgetPotsForCommand(dimension, undefined, `setblock ${at.x} ${at.y} ${at.z} block`);
 }
 

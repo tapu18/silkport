@@ -1,0 +1,1111 @@
+{
+ "build": {
+  "now": {
+   "chest north near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest north far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest south near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest south far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest east near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest east far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest west near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest west far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest north near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest north far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest south near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest south far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest east near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest east far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest west near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest west far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest north near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest north far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest south near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest south far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest east near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest east far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest west near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 5 stick 7",
+     "27"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest west far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27",
+     "27, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   }
+  },
+  "later": {
+   "chest north near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest north far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest south near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest south far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest east near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest east far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest west near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "chest west far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest north near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest north far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest south near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest south far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest east near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest east far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest west near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "trapped_chest west far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest north near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest north far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest south near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest south far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest east near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest east far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest west near first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 apple 3, 5 stick 7",
+     "27, 1 bread 4"
+    ],
+    "copy": "true, 27 marked, 27",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   },
+   "waxed_copper_chest west far first": {
+    "size": 54,
+    "same": true,
+    "structure": [
+     "27, 1 bread 4",
+     "27, 1 apple 3, 5 stick 7"
+    ],
+    "copy": "true, 27, 27 marked",
+    "alone": [
+     "minecraft:air 0",
+     "minecraft:air 0"
+    ],
+    "kept": true
+   }
+  },
+  "row": [
+   "true, 27 marked, 27",
+   "0 blocks",
+   "true, 27 marked, 27"
+  ],
+  "copper": [
+   54,
+   "true, 27 marked, 27"
+  ],
+  "replaced": {
+   "setblockAir first": [
+    "27",
+    "27",
+    "54",
+    "54"
+   ],
+   "setblockAir second": [
+    "27",
+    "27",
+    "54",
+    "54"
+   ],
+   "typeAir first": [
+    "27, 1 bread 4",
+    "27, 1 bread 4",
+    "54, 1 bread 4",
+    "54, 1 bread 4"
+   ],
+   "typeAir second": [
+    "27, 1 apple 3",
+    "27, 1 apple 3",
+    "54, 1 apple 3",
+    "54, 1 apple 3"
+   ],
+   "setblockStone first": [
+    "27",
+    "27",
+    "54",
+    "54"
+   ],
+   "setblockStone second": [
+    "27",
+    "27",
+    "54",
+    "54"
+   ],
+   "destroy first": [
+    "27, 1 bread 4",
+    "27, 1 bread 4",
+    "54, 1 bread 4",
+    "54, 1 bread 4"
+   ],
+   "destroy second": [
+    "27, 1 apple 3",
+    "27, 1 apple 3",
+    "54, 1 apple 3",
+    "54, 1 apple 3"
+   ],
+   "setblockBarrel first": [
+    "27",
+    "27",
+    "54",
+    "54"
+   ],
+   "setblockBarrel second": [
+    "27",
+    "27",
+    "54",
+    "54"
+   ],
+   "fillAir first": [
+    "27",
+    "27",
+    "54",
+    "54"
+   ],
+   "fillAir second": [
+    "27",
+    "27",
+    "54",
+    "54"
+   ]
+  },
+  "fell": [
+   "apple",
+   "apple",
+   "bread",
+   "bread",
+   "chest",
+   "chest"
+  ],
+  "drops": 0
+ },
+ "restarted": {
+  "chest north near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "chest north far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "chest south near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "chest south far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "chest east near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "chest east far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "chest west near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "chest west far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "trapped_chest north near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "trapped_chest north far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "trapped_chest south near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "trapped_chest south far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "trapped_chest east near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "trapped_chest east far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "trapped_chest west near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "trapped_chest west far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "waxed_copper_chest north near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "waxed_copper_chest north far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "waxed_copper_chest south near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "waxed_copper_chest south far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "waxed_copper_chest east near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "waxed_copper_chest east far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "waxed_copper_chest west near first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 apple 3, 5 stick 7",
+    "27, 1 bread 4"
+   ],
+   "copy": "true, 27 marked, 27",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "waxed_copper_chest west far first": {
+   "size": 54,
+   "same": true,
+   "structure": [
+    "27, 1 bread 4",
+    "27, 1 apple 3, 5 stick 7"
+   ],
+   "copy": "true, 27, 27 marked",
+   "alone": [
+    "minecraft:air 0",
+    "minecraft:air 0"
+   ],
+   "kept": true
+  },
+  "drops": 0
+ }
+}
