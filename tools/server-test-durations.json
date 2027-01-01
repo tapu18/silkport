@@ -615,6 +615,9 @@
     "poc/display-entity/display-entity.servers.test.ts": {
       "seconds": 12
     },
+    "poc/dispensed-projectiles/dispensed-projectiles.servers.test.ts": {
+      "seconds": 90
+    },
     "poc/dynamic-properties/dynamic-properties.servers.test.ts": {
       "seconds": 8
     },
@@ -806,6 +809,15 @@
     },
     "poc/world-generated-structures/load.servers.test.ts": {
       "seconds": 34
+    },
+    "packages/runtime-host/src/player-criteria.servers.test.ts": {
+      "seconds": 90
+    },
+    "poc/player-criteria/player-criteria.servers.test.ts": {
+      "seconds": 26
+    },
+    "poc/player-criteria/java.servers.test.ts": {
+      "seconds": 30
     }
   },
   "ids": {

@@ -1,4 +1,5 @@
 import { tickAttributes, trackAttributes } from "./attributes.ts";
+import { trackAbsorption } from "./player-state.ts";
 import { tickStopped, trackStopped } from "./no-ai.ts";
 import { findShots, registerDispensers, setDispensers } from "./dispensers.ts";
 import { tickPotions, trackPotions } from "./potions.ts";
@@ -74,6 +75,7 @@ trackAbovePlates();
 trackEntityMotionNbt(dimensions);
 trackEntityState();
 trackAttributes();
+trackAbsorption();
 trackStopped();
 trackPassengers();
 trackDamage();
@@ -116,6 +118,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setTemplateContents(data.templateContents ?? [], storedTemplateLoads(), properties.set);
   initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars, initialTeams(data)).then(state => {
     state.versionRules = data.versionRules ?? {};
+    state.packTexts = data.packTexts;
     // Like Java, a tag naming an unloaded function is skipped; the rest of the world still starts (#630).
     const loadStart = Date.now();
     const {skippedTags} = loadDatapacks(state, datapacks);

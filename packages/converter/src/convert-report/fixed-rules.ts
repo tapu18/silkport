@@ -122,7 +122,7 @@ export const SCORE_TRIGGER_INPUT: FixedRule = {
 export const SCORE_OBJECTIVE_RULES: Record<UnsupportedObjective["kind"], FixedRule & { severity: WarningSeverity }> = {
   criterion: {
     code: "SCORE_CRITERION_UNSUPPORTED", severity: "action",
-    message: "scoreboard.dat に保存された目的変数の判定基準（health や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない",
+    message: "scoreboard.dat に保存された目的変数の判定基準（air・xp や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない",
     remedy: "Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる",
   },
   render_type: {
@@ -171,16 +171,20 @@ export const WORLD_CUSTOM_DIMENSION: FixedRule = {
 };
 export const WORLD_RESOURCE_PACK: FixedRule = {
   code: "WORLD_RESOURCE_PACK",
-  message: "ワールドに同梱された Java のリソースパックのうち、BE ワールドに入れたのは、item_display が見せるアイテムのモデルとそのテクスチャだけ。ほかの独自のテクスチャ・モデル・フォント・音などは BE では表示・再生されない",
+  message: "ワールドに同梱された Java のリソースパックのうち、BE ワールドに入れたのは、item_display が見せるアイテムのモデルとそのテクスチャ、命令の文が使う翻訳だけ。ほかの独自のテクスチャ・モデル・フォントの字形・音などは BE では表示・再生されない",
 };
 export const WORLD_RESOURCE_PACK_UNREADABLE: FixedRule = {
   code: "WORLD_RESOURCE_PACK_UNREADABLE",
-  message: "ワールドに同梱された Java のリソースパックを読み取れず、item_display のモデルも BE ワールドに入れていない",
+  message: "ワールドに同梱された Java のリソースパックを読み取れず、item_display のモデルも文の翻訳も BE ワールドに入れていない",
   remedy: "Java 側で同梱の resources.zip が開けるか確かめる",
 };
 export const WORLD_RESOURCE_PACK_MODEL: FixedRule = {
   code: "WORLD_RESOURCE_PACK_MODEL",
   message: "同梱リソースパックのモデルのうち、item_display の見た目に近似または省略がある",
+};
+export const WORLD_RESOURCE_PACK_TEXT: FixedRule = {
+  code: "WORLD_RESOURCE_PACK_TEXT",
+  message: "同梱リソースパックのフォント・言語ファイルで描く文のうち、表示から落としたものがある",
 };
 export const WORLD_GENERATED_STRUCTURES: FixedRule = {
   code: "WORLD_GENERATED_STRUCTURES",

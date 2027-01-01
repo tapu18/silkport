@@ -38,7 +38,7 @@
 
 ## 入力のワールドだけから作るもの
 
-`data.js` の `objectives`、`entities`、`nativeCommands`、`lecternIds`、`signClicks`、`signTexts`、`containerLocks`、`savedLoot`、`loadBlocks`、`structureTemplates`、`templateContents`、`recipes`、`savedForceload`、`bossbars`、`teamMembers`、`maxBlockModifications`、`dispensers`、`fallingBlocks`、`itemModels`、`storage.js`、`structures/`。値の中の ID は対応表で BE のものに直すことがある。`itemModels` は、入力のワールドに同梱されたリソースパックのモデルを使う。
+`data.js` の `objectives`、`entities`、`nativeCommands`、`lecternIds`、`signClicks`、`signTexts`、`containerLocks`、`savedLoot`、`loadBlocks`、`structureTemplates`、`templateContents`、`recipes`、`savedForceload`、`bossbars`、`teamMembers`、`maxBlockModifications`、`dispensers`、`fallingBlocks`、`itemModels`、`packTexts`、`storage.js`、`structures/`。値の中の ID は対応表で BE のものに直すことがある。`itemModels` と `packTexts` は、入力のワールドに同梱されたリソースパックのモデルと、フォント・言語ファイルを使う。
 
 出所は、コードを読んで分けた（未確認）。今回の入力で中身が入ったのは `objectives`、`entities`、`recipes`、`savedForceload` だけ。
 
@@ -49,11 +49,19 @@
 | `scripts/main.js` | 1,635,567 | どの出力でも同じ。コードの中に、Java と BE の ID の一覧を手で書いた表がある（バイオーム、ダメージ種別、ポーション、旗の模様、引数の型の名前など） |
 | Java の版の違い（`itemListArrays`・`bundlesListOne`・`lowInteractionEyes`・`singleBoatType`・`locksByName`・`oldEyeHeights`・`potionRules`・`windBurstRules`・`signRules`） | 小さい | Java で測った規則。入力の版で選ぶ |
 | `displayModels` と `rp/je2be_display/` | 1,898 | 表示エンティティのモデル。テクスチャは画像を入れず、BE の組み込みのパスを指す。入力のリソースパックを使うときは、その画像が入る（未確認） |
-| `rp/je2be_mannequin/` | 6,357 | マネキンの形・姿勢と 282 bytes の画像。画像の出所の記録は見つからなかった |
+| `rp/je2be_mannequin/` | 6,357 | マネキンの形・姿勢と 282 bytes の画像。画像は自作（[下](#マネキンの画像の出所)） |
 | 代わりのエンティティ、旗のルートテーブル、`recipe_lock.json` | 8,425 | |
 | 表示（Geyser の LICENSE と NOTICE、`THIRD_PARTY_NOTICES.md`） | 8,035 | ワールドの直下と初期化パックに 1 組ずつ |
 
-`THIRD_PARTY_NOTICES.md` が出所を書いている変換用のデータは Geyser の対応表と Chunker の補正で、`server.jar` と BDS から入るもの（上の 2 つの表）は書いていない。
+表示の大きさは `1d58e597` の時点の値。その後、`THIRD_PARTY_NOTICES.md` に `server.jar` と BDS から入るもの（上の 2 つの表）の出所を足した（#2131）。上の表に出所を足したら、表示にも足す。表示が挙げるファイルがあることは `tools/third-party-notices.test.ts` が確かめる。
+
+### マネキンの画像の出所
+
+`packages/converter/assets/mannequin/textures/entity/je2be_mannequin.png` は、#1053 の worker がコードで描いた自作の画像（#2131 で確認）。Mojang の画像は読み込んでいない。
+
+- **作り方**：透明な 64×64 の画素に、8 色の矩形を 22 回塗る。`40b2667a` を作った worker の作業ログ（`1053-1797283330631.log`、git 管理外）に、画像を書き出した Python のスクリプトが残っていた。「Original 64 x 64 skin, with navy clothing, a teal coat and a copper clasp」と書かれ、読み込む画像はない
+- **再現**：同じ矩形の一覧を [`tools/mannequin-texture.ts`](../../tools/mannequin-texture.ts) に移した。`tools/mannequin-texture.test.ts` が、同梱の画像の全画素と一致することを確かめる
+- **Minecraft と共通する点**：頭・胴・腕・脚を画像のどこに置くかは、プレイヤーのスキンと同じ 64×64 の配置（未確認、形の定義の UV を読んだだけ）
 
 ## 2026-11-22 の調査（履歴）
 

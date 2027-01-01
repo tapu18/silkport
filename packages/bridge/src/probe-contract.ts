@@ -19,7 +19,7 @@ export interface ActionsConfig extends SnapshotConfig {
   waitPlayers: boolean;
   /** Wait for the observed area on the first start too, not only after a restart. */
   waitFirstStart: boolean;
-  /** Run the actions as a tick does, so that what a tick reuses is reused between them too (#1517). Otherwise each action reads everything again. */
+  /** Run the actions of one gap as the product runs a tick: it leaves lines out and reuses reads, also between them (#1517, #2081). Otherwise each action reads everything again. */
   inTick: boolean;
 }
 

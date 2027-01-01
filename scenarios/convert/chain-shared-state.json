@@ -1,0 +1,89 @@
+{
+  "description": "#2058。委譲した kill の成否を使うため tick の後ろに回るリピート（奇数本目）と、その後に Java で動くリピート（偶数本目）を、1 つの状態だけでつなぐ。召喚の Tags、trigger、function … with storage、目的を省いた scoreboard players reset のどれでも、後のリピートが最初に見る値が Java と一致する",
+  "players": [
+    "Probe"
+  ],
+  "setup": [
+    "gamerule spawn_mobs false",
+    "scoreboard objectives add late dummy",
+    "scoreboard objectives add summon_tag dummy",
+    "scoreboard objectives add trigger_read dummy",
+    "scoreboard objectives add reset_read dummy",
+    "scoreboard objectives add kept dummy",
+    "scoreboard objectives add finished dummy",
+    "scoreboard objectives add picked trigger",
+    "scoreboard players set Probe picked 0",
+    "scoreboard players enable Probe picked",
+    "scoreboard players set #gone kept 1",
+    "data modify storage cs:args v set value 1"
+  ],
+  "datapack": {
+    "functions": {
+      "cs:read": [
+        "$scoreboard players set #read late $(v)"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {"pos":[2,-58,2],"kind":"repeat","facing":"south","command":"execute store success score #killed_summon_tag late run kill @e[type=minecraft:armor_stand,tag=cs_nobody]"},
+        {"pos":[2,-58,3],"kind":"chain","facing":"south","command":"execute if entity @e[type=minecraft:minecart] unless score #summon_tag late matches 1 run summon minecraft:armor_stand 20.5 -58 20.5 {NoGravity:1b,Tags:[\"cs_made\"]}"},
+        {"pos":[2,-58,4],"kind":"chain","facing":"south","command":"execute if entity @e[type=minecraft:minecart] run scoreboard players set #summon_tag late 1"},
+        {"pos":[4,-58,2],"kind":"repeat","facing":"south","command":"execute if entity @e[type=minecraft:minecart] unless score #first summon_tag matches 0.. store success score #first summon_tag if entity @e[type=minecraft:armor_stand,tag=cs_made]"},
+        {"pos":[10,-58,2],"kind":"repeat","facing":"south","command":"execute store success score #killed_trigger late run kill @e[type=minecraft:armor_stand,tag=cs_nobody]"},
+        {"pos":[10,-58,3],"kind":"chain","facing":"south","command":"execute if entity @e[type=minecraft:minecart] unless score #trigger late matches 1 run execute as Probe run trigger picked set 5"},
+        {"pos":[10,-58,4],"kind":"chain","facing":"south","command":"execute if entity @e[type=minecraft:minecart] run scoreboard players set #trigger late 1"},
+        {"pos":[12,-58,2],"kind":"repeat","facing":"south","command":"execute if entity @e[type=minecraft:minecart] unless score #first trigger_read matches 0.. store result score #first trigger_read run scoreboard players get Probe picked"},
+        {"pos":[2,-58,9],"kind":"repeat","facing":"south","command":"execute store success score #killed_storage late run kill @e[type=minecraft:armor_stand,tag=cs_nobody]"},
+        {"pos":[2,-58,10],"kind":"chain","facing":"south","command":"execute if entity @e[type=minecraft:minecart] unless score #storage late matches 1 run function cs:read with storage cs:args"},
+        {"pos":[2,-58,11],"kind":"chain","facing":"south","command":"execute if entity @e[type=minecraft:minecart] run scoreboard players set #storage late 1"},
+        {"pos":[4,-58,9],"kind":"repeat","facing":"south","command":"execute if entity @e[type=minecraft:minecart] run data modify storage cs:args v set value 2"},
+        {"pos":[6,-58,9],"kind":"repeat","facing":"south","command":"execute store success score #killed_reset late run kill @e[type=minecraft:armor_stand,tag=cs_nobody]"},
+        {"pos":[6,-58,10],"kind":"chain","facing":"south","command":"execute if entity @e[type=minecraft:minecart] unless score #reset late matches 1 run scoreboard players reset #gone"},
+        {"pos":[6,-58,11],"kind":"chain","facing":"south","command":"execute if entity @e[type=minecraft:minecart] run scoreboard players set #reset late 1"},
+        {"pos":[8,-58,9],"kind":"repeat","facing":"south","command":"execute if entity @e[type=minecraft:minecart] unless score #first reset_read matches 0.. store success score #first reset_read if score #gone kept matches 1"},
+        {"pos":[10,-58,9],"kind":"repeat","facing":"south","command":"execute store success score #killed_gate late run kill @e[type=minecraft:armor_stand,tag=cs_nobody]"},
+        {"pos":[10,-58,10],"kind":"chain","facing":"south","command":"execute if block 32 -58 30 minecraft:stone unless entity @e[type=minecraft:minecart] run summon minecraft:minecart 30.5 -58 30.5"},
+        {"pos":[2,-58,40],"kind":"impulse","facing":"south","alwaysActive":false,"command":"scoreboard players set #pressed finished 1"}
+      ]
+    },
+    {
+      "ticks": 2
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 32 -58 30 minecraft:stone"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 2 -58 39 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "late",
+      "summon_tag",
+      "trigger_read",
+      "reset_read",
+      "kept",
+      "finished",
+      "picked"
+    ]
+  },
+  "requiredObservations": [
+    "scores.late",
+    "scores.summon_tag",
+    "scores.trigger_read",
+    "scores.reset_read",
+    "scores.kept",
+    "scores.finished",
+    "scores.picked"
+  ]
+}

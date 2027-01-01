@@ -199,6 +199,7 @@ export const JAVA_SCENARIO_SOURCES = [
   "packages/core/src/features/text/components.ts",
   "packages/core/src/features/text/lenient-json.ts",
   "packages/core/src/features/text/nbt-format.ts",
+  "packages/core/src/features/text/pack-text.ts",
   "packages/core/src/features/text/rawtext.ts",
   "packages/core/src/java/world.ts",
   "packages/core/src/nbt/nbt.ts",

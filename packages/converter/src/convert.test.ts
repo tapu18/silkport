@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { eventCriteria, nbt, readBedrockLevelDat, writeBedrockLevelDat, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
+import { eventCriteria, stateCriteria, nbt, readBedrockLevelDat, writeBedrockLevelDat, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
 import { collectWarnings, renderMarkdownReport } from "./convert-report.ts";
 import { MIN_ENGINE_VERSION } from "./bedrock-target.ts";
 import { convertWorld, SCRIPT_API_VERSION, selectScores, selectTeamMembers, unsupportedObjectives } from "./convert.ts";
@@ -47,14 +47,14 @@ describe("selectTeamMembers (#758)", () => {
 describe("unsupportedObjectives (#855)", () => {
   it("未対応の判定基準と既定以外の描画の種類を拾う", () => {
     expect(unsupportedObjectives([
-      { objective: "hp", criterion: "health", renderType: "hearts", scores: [] },
+      { objective: "hp", criterion: "air", renderType: "hearts", scores: [] },
       { objective: "damage", criterion: "minecraft.custom:minecraft.damage_taken", scores: [] },
       { objective: "powder", criterion: "minecraft.mined:minecraft.red_concrete_powder", scores: [] },
       { objective: "bed", criterion: "minecraft.mined:minecraft.red_bed", scores: [] },
       { objective: "old", criterion: "minecraft.mined:minecraft.grass", scores: [] },
       { objective: "hearts", renderType: "hearts", scores: [] },
     ])).toEqual([
-      { objective: "hp", kind: "criterion", value: "health" },
+      { objective: "hp", kind: "criterion", value: "air" },
       { objective: "hp", kind: "render_type", value: "hearts" },
       { objective: "damage", kind: "criterion", value: "minecraft.custom:minecraft.damage_taken" },
       { objective: "bed", kind: "criterion", value: "minecraft.mined:minecraft.red_bed" },
@@ -63,7 +63,7 @@ describe("unsupportedObjectives (#855)", () => {
     ]);
   });
   it("対応済みの判定基準では警告しない", () => {
-    const criteria = [undefined, "dummy", "trigger", ...Object.values(eventCriteria)];
+    const criteria = [undefined, "dummy", "trigger", ...Object.values(eventCriteria), ...stateCriteria];
     expect(unsupportedObjectives(criteria.map((criterion, i) => ({ objective: `o${i}`, ...(criterion && { criterion }), scores: [] })))).toEqual([]);
   });
 });
@@ -277,6 +277,10 @@ describe("入力ワールドのシンボリックリンク（#626）", () => {
         expect(notices.map(name => readFileSync(join(target, name), "utf8"))).toEqual([
           "geyser license", "geyser notice", readFileSync(join(root, "THIRD_PARTY_NOTICES.md"), "utf8"),
         ]);
+        // 出所の表示（#2131）も、複写した側に入っている。
+        for (const source of ["## GeyserMC mappings", "## Chunker", "### Minecraft: Java Edition `server.jar` (Mojang)", "### Bedrock Dedicated Server (Mojang)"]) {
+          expect(readFileSync(join(target, "THIRD_PARTY_NOTICES.md"), "utf8")).toContain(`\n${source}\n`);
+        }
       }
     });
 

@@ -84,6 +84,12 @@ export function javaMaxHealth(entity: Entity): number | undefined {
   return known?.attributes.max_health && entity.typeId !== "minecraft:armor_stand" ? valueOf(entity, "max_health", known) : undefined;
 }
 
+/** Java's armor points of a player: worn armor, and what commands changed. */
+export function javaArmor(player: Player): number {
+  const known = load(player);
+  return Math.floor(known?.attributes.armor ? valueOf(player, "armor", known) : player.getComponent("minecraft:equippable")?.totalArmor ?? 0);
+}
+
 function applyMaxHealth(entity: Entity): void {
   const wanted = javaMaxHealth(entity), own = ownBoost(entity), active = entity.getEffect("health_boost");
   const native = nativeMaxHealth(entity);

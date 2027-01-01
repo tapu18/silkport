@@ -10,6 +10,7 @@ import type { CommandResult, ExecutionResult } from "./index.ts";
 import { blockNbtRuntime } from "../features/block_nbt/registration.ts";
 import { clickRuntime, clickText } from "../features/text/click.ts";
 import { nbtTextRuntime, resolveNbtText } from "../features/text/nbt-text.ts";
+import type { PackTexts } from "../features/text/pack-text.ts";
 import { scoreRuntime } from "../features/score/registration.ts";
 import { Scoreboard } from "./scores.ts";
 import { StorageState } from "../features/storage/runtime.ts";
@@ -98,6 +99,8 @@ export class RuntimeState {
   entityTypeTags: EntityTypeTags | undefined;
   /** How the Java version of the world differs from the newest (#2004). Not saved: the converted pack brings it. */
   versionRules: VersionRules = {};
+  /** Fonts and translations of the world's resource pack (#2069). Not saved: the converted pack brings them. */
+  packTexts: PackTexts | undefined;
   /** The Java blocks of each block tag that a condition names (#1275). */
   readonly blockTags = new Map<string, readonly string[]>();
   /** The damage types that data packs define or change (#1207). */
