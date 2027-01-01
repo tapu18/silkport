@@ -48,17 +48,8 @@
       "e4": {},
       "e5": {},
       "o1": {
-        "#both": 0,
-        "#source_none": 0,
-        "#sum": 0,
         "#a": 5,
-        "#max": 0,
-        "#both_set": 0,
-        "#source_max": 0,
-        "#target": 0,
-        "#source_unset": 0,
         "#c": 5,
-        "#none": 0,
         "#b": 5
       },
       "o2": {
@@ -90,18 +81,32 @@
         "#b": 0
       },
       "o4": {
-        "#both": 0,
-        "#source_none": 0,
-        "#sum": 0,
-        "#a": 0,
-        "#max": 0,
-        "#both_set": 0,
-        "#source_max": 0,
-        "#target": 0,
-        "#source_unset": 0,
-        "#c": 0,
-        "#none": 0,
-        "#b": 0
+        "#both": 6,
+        "#source_none": 6,
+        "#sum": 6,
+        "#a": 6,
+        "#max": 6,
+        "#both_set": 6,
+        "#source_max": 6,
+        "#target": 6,
+        "#source_unset": 6,
+        "#c": 6,
+        "#none": 6,
+        "#b": 6
+      },
+      "o5": {
+        "#both": 6,
+        "#source_none": 6,
+        "#sum": 6,
+        "#a": 6,
+        "#max": 6,
+        "#both_set": 6,
+        "#source_max": 6,
+        "#target": 6,
+        "#source_unset": 6,
+        "#c": 6,
+        "#none": 6,
+        "#b": 6
       },
       "m": {
         "#sum": 5,
@@ -141,10 +146,10 @@
         "#stand_v": 4,
         "#target": 0,
         "#source_unset": 0,
-        "#all": 98,
+        "#all": 104,
         "#c": 0,
         "#none": 0,
-        "#stand_o4": 0,
+        "#stand_o4": 6,
         "#b": 0
       }
     }
