@@ -4,6 +4,7 @@ import { entityTarget, findEntity, scoreHolder, selectRuntimeEntities, type Exec
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { assessScore } from "./capability.ts";
 import { executeScoreCommand } from "./runtime.ts";
+import { triggerFailures } from "./trigger-input.ts";
 
 export const scoreRuntime = {
   assess: assessScore,
@@ -15,9 +16,12 @@ export const scoreRuntime = {
       const objective = command.nodes[0]?.value;
       if (!player || !objective || !("value" in objective) || typeof objective.value !== "string") return {success: false, error: "trigger requires player and objective"};
       const holder = scoreHolder(player), id = objective.value;
+      // Java's order of checks; a consumed trigger fails like one never enabled (#884).
+      if (!state.scores.objectives.has(id)) return {success: false, error: triggerFailures.unknown};
       const enabled = state.scores.triggers.get(id);
+      if (!enabled) return {success: false, error: triggerFailures.invalid};
       const old = state.scores.get(holder, id);
-      if (!enabled?.has(holder) || old === undefined) return {success: false, error: "trigger not enabled"};
+      if (!enabled.has(holder) || old === undefined) return {success: false, error: triggerFailures.unprimed};
       const amount = command.nodes[2]?.value;
       const value = amount?.kind === "number" ? amount.value : 1;
       const result = command.nodes[1]?.name === "set" ? value : (old + value) | 0;

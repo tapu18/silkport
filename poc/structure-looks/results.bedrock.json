@@ -1,0 +1,2328 @@
+{
+ "loads": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+ "now": {
+  "0_degrees none": {
+   "0 4": [27, "2 minecraft:apple"],
+   "1 4": [27, "2 minecraft:bread"],
+   "3 4": [27, "2 minecraft:apple"],
+   "4 4": [27, "2 minecraft:bread"],
+   "0 5": [54],
+   "1 5": [54],
+   "0 6": [27, "2 minecraft:apple"],
+   "1 6": [27, "2 minecraft:bread"],
+   "3 6": [27],
+   "4 6": [27, "2 minecraft:bread"]
+  },
+  "0_degrees x": {
+   "0 0": [27, "2 minecraft:apple"],
+   "1 0": [27, "2 minecraft:bread"],
+   "3 0": [27],
+   "4 0": [27, "2 minecraft:bread"],
+   "0 1": [54],
+   "1 1": [54],
+   "0 2": [27, "2 minecraft:apple"],
+   "1 2": [27, "2 minecraft:bread"],
+   "3 2": [27, "2 minecraft:apple"],
+   "4 2": [27, "2 minecraft:bread"]
+  },
+  "0_degrees z": {
+   "2 4": [27, "2 minecraft:bread"],
+   "3 4": [27, "2 minecraft:apple"],
+   "5 4": [27, "2 minecraft:bread"],
+   "6 4": [27, "2 minecraft:apple"],
+   "5 5": [54],
+   "6 5": [54],
+   "2 6": [27, "2 minecraft:bread"],
+   "3 6": [27],
+   "5 6": [27, "2 minecraft:bread"],
+   "6 6": [27, "2 minecraft:apple"]
+  },
+  "90_degrees none": {
+   "0 0": [27, "2 minecraft:apple"],
+   "1 0": [54],
+   "2 0": [27, "2 minecraft:apple"],
+   "0 1": [27, "2 minecraft:bread"],
+   "1 1": [54],
+   "2 1": [27, "2 minecraft:bread"],
+   "0 3": [27],
+   "2 3": [27, "2 minecraft:apple"],
+   "0 4": [27, "2 minecraft:bread"],
+   "2 4": [27, "2 minecraft:bread"]
+  },
+  "90_degrees x": {
+   "4 0": [27, "2 minecraft:apple"],
+   "5 0": [54],
+   "6 0": [27, "2 minecraft:apple"],
+   "4 1": [27, "2 minecraft:bread"],
+   "5 1": [54],
+   "6 1": [27, "2 minecraft:bread"],
+   "4 3": [27, "2 minecraft:apple"],
+   "6 3": [27],
+   "4 4": [27, "2 minecraft:bread"],
+   "6 4": [27, "2 minecraft:bread"]
+  },
+  "90_degrees z": {
+   "0 2": [27, "2 minecraft:bread"],
+   "2 2": [27, "2 minecraft:bread"],
+   "0 3": [27],
+   "2 3": [27, "2 minecraft:apple"],
+   "0 5": [27, "2 minecraft:bread"],
+   "1 5": [54],
+   "2 5": [27, "2 minecraft:bread"],
+   "0 6": [27, "2 minecraft:apple"],
+   "1 6": [54],
+   "2 6": [27, "2 minecraft:apple"]
+  },
+  "180_degrees none": {
+   "2 0": [27, "2 minecraft:bread"],
+   "3 0": [27],
+   "5 0": [27, "2 minecraft:bread"],
+   "6 0": [27, "2 minecraft:apple"],
+   "5 1": [54],
+   "6 1": [54],
+   "2 2": [27, "2 minecraft:bread"],
+   "3 2": [27, "2 minecraft:apple"],
+   "5 2": [27, "2 minecraft:bread"],
+   "6 2": [27, "2 minecraft:apple"]
+  },
+  "180_degrees x": {
+   "2 4": [27, "2 minecraft:bread"],
+   "3 4": [27, "2 minecraft:apple"],
+   "5 4": [27, "2 minecraft:bread"],
+   "6 4": [27, "2 minecraft:apple"],
+   "5 5": [54],
+   "6 5": [54],
+   "2 6": [27, "2 minecraft:bread"],
+   "3 6": [27],
+   "5 6": [27, "2 minecraft:bread"],
+   "6 6": [27, "2 minecraft:apple"]
+  },
+  "180_degrees z": {
+   "0 0": [27, "2 minecraft:apple"],
+   "1 0": [27, "2 minecraft:bread"],
+   "3 0": [27],
+   "4 0": [27, "2 minecraft:bread"],
+   "0 1": [54],
+   "1 1": [54],
+   "0 2": [27, "2 minecraft:apple"],
+   "1 2": [27, "2 minecraft:bread"],
+   "3 2": [27, "2 minecraft:apple"],
+   "4 2": [27, "2 minecraft:bread"]
+  },
+  "270_degrees none": {
+   "4 2": [27, "2 minecraft:bread"],
+   "6 2": [27, "2 minecraft:bread"],
+   "4 3": [27, "2 minecraft:apple"],
+   "6 3": [27],
+   "4 5": [27, "2 minecraft:bread"],
+   "5 5": [54],
+   "6 5": [27, "2 minecraft:bread"],
+   "4 6": [27, "2 minecraft:apple"],
+   "5 6": [54],
+   "6 6": [27, "2 minecraft:apple"]
+  },
+  "270_degrees x": {
+   "0 2": [27, "2 minecraft:bread"],
+   "2 2": [27, "2 minecraft:bread"],
+   "0 3": [27],
+   "2 3": [27, "2 minecraft:apple"],
+   "0 5": [27, "2 minecraft:bread"],
+   "1 5": [54],
+   "2 5": [27, "2 minecraft:bread"],
+   "0 6": [27, "2 minecraft:apple"],
+   "1 6": [54],
+   "2 6": [27, "2 minecraft:apple"]
+  },
+  "270_degrees z": {
+   "4 0": [27, "2 minecraft:apple"],
+   "5 0": [54],
+   "6 0": [27, "2 minecraft:apple"],
+   "4 1": [27, "2 minecraft:bread"],
+   "5 1": [54],
+   "6 1": [27, "2 minecraft:bread"],
+   "4 3": [27, "2 minecraft:apple"],
+   "6 3": [27],
+   "4 4": [27, "2 minecraft:bread"],
+   "6 4": [27, "2 minecraft:bread"]
+  }
+ },
+ "later": {
+  "0_degrees none": {
+   "0 4": [27, "2 minecraft:apple"],
+   "1 4": [27, "2 minecraft:bread"],
+   "3 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "4 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "0 5": [54],
+   "1 5": [54],
+   "0 6": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 6": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "3 6": [27],
+   "4 6": [27, "2 minecraft:bread"]
+  },
+  "0_degrees x": {
+   "0 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "3 0": [27],
+   "4 0": [27, "2 minecraft:bread"],
+   "0 1": [54],
+   "1 1": [54],
+   "0 2": [27, "2 minecraft:apple"],
+   "1 2": [27, "2 minecraft:bread"],
+   "3 2": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "4 2": [54, "2 minecraft:apple", "29 minecraft:bread"]
+  },
+  "0_degrees z": {
+   "2 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "3 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "5 4": [27, "2 minecraft:bread"],
+   "6 4": [27, "2 minecraft:apple"],
+   "5 5": [54],
+   "6 5": [54],
+   "2 6": [27, "2 minecraft:bread"],
+   "3 6": [27],
+   "5 6": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "6 6": [54, "2 minecraft:bread", "29 minecraft:apple"]
+  },
+  "90_degrees none": {
+   "0 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 0": [54],
+   "2 0": [27, "2 minecraft:apple"],
+   "0 1": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 1": [54],
+   "2 1": [27, "2 minecraft:bread"],
+   "0 3": [27],
+   "2 3": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "0 4": [27, "2 minecraft:bread"],
+   "2 4": [54, "2 minecraft:apple", "29 minecraft:bread"]
+  },
+  "90_degrees x": {
+   "4 0": [27, "2 minecraft:apple"],
+   "5 0": [54],
+   "6 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "4 1": [27, "2 minecraft:bread"],
+   "5 1": [54],
+   "6 1": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "4 3": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "6 3": [27],
+   "4 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "6 4": [27, "2 minecraft:bread"]
+  },
+  "90_degrees z": {
+   "0 2": [27, "2 minecraft:bread"],
+   "2 2": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "0 3": [27],
+   "2 3": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "0 5": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 5": [54],
+   "2 5": [27, "2 minecraft:bread"],
+   "0 6": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 6": [54],
+   "2 6": [27, "2 minecraft:apple"]
+  },
+  "180_degrees none": {
+   "2 0": [27, "2 minecraft:bread"],
+   "3 0": [27],
+   "5 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "6 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "5 1": [54],
+   "6 1": [54],
+   "2 2": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "3 2": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "5 2": [27, "2 minecraft:bread"],
+   "6 2": [27, "2 minecraft:apple"]
+  },
+  "180_degrees x": {
+   "2 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "3 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "5 4": [27, "2 minecraft:bread"],
+   "6 4": [27, "2 minecraft:apple"],
+   "5 5": [54],
+   "6 5": [54],
+   "2 6": [27, "2 minecraft:bread"],
+   "3 6": [27],
+   "5 6": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "6 6": [54, "2 minecraft:bread", "29 minecraft:apple"]
+  },
+  "180_degrees z": {
+   "0 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "3 0": [27],
+   "4 0": [27, "2 minecraft:bread"],
+   "0 1": [54],
+   "1 1": [54],
+   "0 2": [27, "2 minecraft:apple"],
+   "1 2": [27, "2 minecraft:bread"],
+   "3 2": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "4 2": [54, "2 minecraft:apple", "29 minecraft:bread"]
+  },
+  "270_degrees none": {
+   "4 2": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "6 2": [27, "2 minecraft:bread"],
+   "4 3": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "6 3": [27],
+   "4 5": [27, "2 minecraft:bread"],
+   "5 5": [54],
+   "6 5": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "4 6": [27, "2 minecraft:apple"],
+   "5 6": [54],
+   "6 6": [54, "2 minecraft:bread", "29 minecraft:apple"]
+  },
+  "270_degrees x": {
+   "0 2": [27, "2 minecraft:bread"],
+   "2 2": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "0 3": [27],
+   "2 3": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "0 5": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 5": [54],
+   "2 5": [27, "2 minecraft:bread"],
+   "0 6": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 6": [54],
+   "2 6": [27, "2 minecraft:apple"]
+  },
+  "270_degrees z": {
+   "4 0": [27, "2 minecraft:apple"],
+   "5 0": [54],
+   "6 0": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "4 1": [27, "2 minecraft:bread"],
+   "5 1": [54],
+   "6 1": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "4 3": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "6 3": [27],
+   "4 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "6 4": [27, "2 minecraft:bread"]
+  }
+ },
+ "again": [
+  {
+   "0 4": [27, "2 minecraft:apple"],
+   "1 4": [27, "2 minecraft:bread"],
+   "3 4": [27, "2 minecraft:apple"],
+   "4 4": [27, "2 minecraft:bread"],
+   "0 5": [54],
+   "1 5": [54],
+   "0 6": [27, "2 minecraft:apple"],
+   "1 6": [27, "2 minecraft:bread"],
+   "3 6": [27],
+   "4 6": [27, "2 minecraft:bread"]
+  },
+  {
+   "0 4": [27, "2 minecraft:apple"],
+   "1 4": [27, "2 minecraft:bread"],
+   "3 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "4 4": [54, "2 minecraft:apple", "29 minecraft:bread"],
+   "0 5": [54],
+   "1 5": [54],
+   "0 6": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "1 6": [54, "2 minecraft:bread", "29 minecraft:apple"],
+   "3 6": [27],
+   "4 6": [27, "2 minecraft:bread"]
+  }
+ ],
+ "drops": ["item.banner.blue.name", "item.bed.red.name", "item.skull.skeleton.name"],
+ "placed": {
+  "0_degrees none": {
+   "0 0 bed": {
+    "direction": 0,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "0 1 bed": {
+    "direction": 0,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "0 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "0 5 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 1,
+    "pairz": 5
+   },
+   "0 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 1,
+    "pairz": 6
+   },
+   "1 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "1 5 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 0,
+    "pairz": 5
+   },
+   "1 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 0,
+    "pairz": 6
+   },
+   "2 0 standing_banner": {
+    "ground_sign_direction": 4,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "2 2 standing_sign": {
+    "ground_sign_direction": 0,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "3 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 4,
+    "pairz": 4
+   },
+   "3 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "4 0 decorated_pot": {
+    "direction": 1,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "4 2 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "4 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 3,
+    "pairz": 4
+   },
+   "4 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "5 2 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 0,
+    "wet": "minecraft:water"
+   },
+   "6 0 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 67.5,
+    "SkullType": 0
+   },
+   "6 4 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 5
+   },
+   "6 6 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   }
+  },
+  "0_degrees x": {
+   "0 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 1,
+    "pairz": 8
+   },
+   "0 1 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 1,
+    "pairz": 9
+   },
+   "0 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "0 5 bed": {
+    "direction": 2,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "0 6 bed": {
+    "direction": 2,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "1 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 0,
+    "pairz": 8
+   },
+   "1 1 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 0,
+    "pairz": 9
+   },
+   "1 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "2 4 standing_sign": {
+    "ground_sign_direction": 8,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "2 6 standing_banner": {
+    "ground_sign_direction": 4,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "3 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "3 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 4,
+    "pairz": 10
+   },
+   "4 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "4 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 3,
+    "pairz": 10
+   },
+   "4 4 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "4 6 decorated_pot": {
+    "direction": 1,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "5 4 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 0,
+    "wet": "minecraft:water"
+   },
+   "6 0 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "6 2 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 5
+   },
+   "6 6 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": -67.5,
+    "SkullType": 0
+   }
+  },
+  "0_degrees z": {
+   "0 0 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 112.5,
+    "SkullType": 0
+   },
+   "0 4 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 4
+   },
+   "0 6 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "1 2 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 1,
+    "wet": "minecraft:water"
+   },
+   "2 0 decorated_pot": {
+    "direction": 3,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "2 2 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "2 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 3,
+    "pairz": 20
+   },
+   "2 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "3 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 2,
+    "pairz": 20
+   },
+   "3 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "4 0 standing_banner": {
+    "ground_sign_direction": 12,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "4 2 standing_sign": {
+    "ground_sign_direction": 0,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "5 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "5 5 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 6,
+    "pairz": 21
+   },
+   "5 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 6,
+    "pairz": 22
+   },
+   "6 0 bed": {
+    "direction": 0,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 1 bed": {
+    "direction": 0,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "6 5 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 5,
+    "pairz": 21
+   },
+   "6 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 5,
+    "pairz": 22
+   }
+  },
+  "90_degrees none": {
+   "0 0 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 8,
+    "pairz": 1
+   },
+   "0 1 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 8,
+    "pairz": 0
+   },
+   "0 3 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "0 4 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "0 6 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "1 0 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 9,
+    "pairz": 1
+   },
+   "1 1 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 9,
+    "pairz": 0
+   },
+   "2 0 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "2 1 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "2 3 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 10,
+    "pairz": 4
+   },
+   "2 4 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 10,
+    "pairz": 3
+   },
+   "2 6 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 3
+   },
+   "4 2 standing_sign": {
+    "ground_sign_direction": 4,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "4 4 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "4 5 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 2,
+    "wet": "minecraft:water"
+   },
+   "5 0 bed": {
+    "direction": 1,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 0 bed": {
+    "direction": 1,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 2 standing_banner": {
+    "ground_sign_direction": 8,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "6 4 decorated_pot": {
+    "direction": 2,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "6 6 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 157.5,
+    "SkullType": 0
+   }
+  },
+  "90_degrees x": {
+   "0 0 bed": {
+    "direction": 3,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "0 2 standing_banner": {
+    "ground_sign_direction": 8,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "0 4 decorated_pot": {
+    "direction": 2,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "0 6 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 22.5,
+    "SkullType": 0
+   },
+   "1 0 bed": {
+    "direction": 3,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "2 2 standing_sign": {
+    "ground_sign_direction": 12,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "2 4 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "2 5 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 2,
+    "wet": "minecraft:water"
+   },
+   "4 0 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "4 1 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "4 3 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 12,
+    "pairz": 12
+   },
+   "4 4 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 12,
+    "pairz": 11
+   },
+   "4 6 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 3
+   },
+   "5 0 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 13,
+    "pairz": 9
+   },
+   "5 1 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 13,
+    "pairz": 8
+   },
+   "6 0 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 14,
+    "pairz": 9
+   },
+   "6 1 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 14,
+    "pairz": 8
+   },
+   "6 3 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "6 4 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "6 6 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   }
+  },
+  "90_degrees z": {
+   "0 0 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "0 2 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "0 3 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "0 5 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 8,
+    "pairz": 22
+   },
+   "0 6 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 8,
+    "pairz": 21
+   },
+   "1 5 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 9,
+    "pairz": 22
+   },
+   "1 6 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 9,
+    "pairz": 21
+   },
+   "2 0 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 2
+   },
+   "2 2 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 10,
+    "pairz": 19
+   },
+   "2 3 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 10,
+    "pairz": 18
+   },
+   "2 5 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "2 6 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "4 1 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 3,
+    "wet": "minecraft:water"
+   },
+   "4 2 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "4 4 standing_sign": {
+    "ground_sign_direction": 4,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "5 6 bed": {
+    "direction": 1,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 0 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 202.5,
+    "SkullType": 0
+   },
+   "6 2 decorated_pot": {
+    "direction": 0,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "6 4 standing_banner": {
+    "ground_sign_direction": 0,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "6 6 bed": {
+    "direction": 1,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   }
+  },
+  "180_degrees none": {
+   "0 0 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "0 2 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 4
+   },
+   "0 6 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 247.5,
+    "SkullType": 0
+   },
+   "1 4 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 1,
+    "wet": "minecraft:water"
+   },
+   "2 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "2 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 19,
+    "pairz": 2
+   },
+   "2 4 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "2 6 decorated_pot": {
+    "direction": 3,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "3 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "3 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 18,
+    "pairz": 2
+   },
+   "4 4 standing_sign": {
+    "ground_sign_direction": 8,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "4 6 standing_banner": {
+    "ground_sign_direction": 12,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "5 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 22,
+    "pairz": 0
+   },
+   "5 1 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 22,
+    "pairz": 1
+   },
+   "5 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "6 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 21,
+    "pairz": 0
+   },
+   "6 1 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 21,
+    "pairz": 1
+   },
+   "6 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "6 5 bed": {
+    "direction": 2,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 6 bed": {
+    "direction": 2,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   }
+  },
+  "180_degrees x": {
+   "0 0 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 112.5,
+    "SkullType": 0
+   },
+   "0 4 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 4
+   },
+   "0 6 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "1 2 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 1,
+    "wet": "minecraft:water"
+   },
+   "2 0 decorated_pot": {
+    "direction": 3,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "2 2 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "2 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 19,
+    "pairz": 12
+   },
+   "2 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "3 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 18,
+    "pairz": 12
+   },
+   "3 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "4 0 standing_banner": {
+    "ground_sign_direction": 12,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "4 2 standing_sign": {
+    "ground_sign_direction": 0,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "5 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "5 5 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 22,
+    "pairz": 13
+   },
+   "5 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 22,
+    "pairz": 14
+   },
+   "6 0 bed": {
+    "direction": 0,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 1 bed": {
+    "direction": 0,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 4 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "6 5 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 21,
+    "pairz": 13
+   },
+   "6 6 chest": {
+    "minecraft:cardinal_direction": "north",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 21,
+    "pairz": 14
+   }
+  },
+  "180_degrees z": {
+   "0 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 17,
+    "pairz": 16
+   },
+   "0 1 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 17,
+    "pairz": 17
+   },
+   "0 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "0 5 bed": {
+    "direction": 2,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "0 6 bed": {
+    "direction": 2,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "1 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 16,
+    "pairz": 16
+   },
+   "1 1 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 16,
+    "pairz": 17
+   },
+   "1 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "2 4 standing_sign": {
+    "ground_sign_direction": 8,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "2 6 standing_banner": {
+    "ground_sign_direction": 4,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "3 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "3 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 20,
+    "pairz": 18
+   },
+   "4 0 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "4 2 chest": {
+    "minecraft:cardinal_direction": "south",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 19,
+    "pairz": 18
+   },
+   "4 4 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "4 6 decorated_pot": {
+    "direction": 1,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "5 4 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 0,
+    "wet": "minecraft:water"
+   },
+   "6 0 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "6 2 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 5
+   },
+   "6 6 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 292.5,
+    "SkullType": 0
+   }
+  },
+  "270_degrees none": {
+   "0 0 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 337.5,
+    "SkullType": 0
+   },
+   "0 2 decorated_pot": {
+    "direction": 0,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "0 4 standing_banner": {
+    "ground_sign_direction": 0,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "0 6 bed": {
+    "direction": 3,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "1 6 bed": {
+    "direction": 3,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "2 1 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 3,
+    "wet": "minecraft:water"
+   },
+   "2 2 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "2 4 standing_sign": {
+    "ground_sign_direction": 12,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "4 0 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 2
+   },
+   "4 2 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 28,
+    "pairz": 3
+   },
+   "4 3 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 28,
+    "pairz": 2
+   },
+   "4 5 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "4 6 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "5 5 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 29,
+    "pairz": 6
+   },
+   "5 6 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 29,
+    "pairz": 5
+   },
+   "6 0 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "6 2 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "6 3 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "6 5 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 30,
+    "pairz": 6
+   },
+   "6 6 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 30,
+    "pairz": 5
+   }
+  },
+  "270_degrees x": {
+   "0 0 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   },
+   "0 2 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "0 3 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "0 5 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 24,
+    "pairz": 14
+   },
+   "0 6 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 24,
+    "pairz": 13
+   },
+   "1 5 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 25,
+    "pairz": 14
+   },
+   "1 6 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 25,
+    "pairz": 13
+   },
+   "2 0 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 2
+   },
+   "2 2 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 26,
+    "pairz": 11
+   },
+   "2 3 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 26,
+    "pairz": 10
+   },
+   "2 5 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "2 6 chest": {
+    "minecraft:cardinal_direction": "east",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "4 1 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 3,
+    "wet": "minecraft:water"
+   },
+   "4 2 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "4 4 standing_sign": {
+    "ground_sign_direction": 4,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "5 6 bed": {
+    "direction": 1,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "6 0 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 202.5,
+    "SkullType": 0
+   },
+   "6 2 decorated_pot": {
+    "direction": 0,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "6 4 standing_banner": {
+    "ground_sign_direction": 0,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "6 6 bed": {
+    "direction": 1,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   }
+  },
+  "270_degrees z": {
+   "0 0 bed": {
+    "direction": 3,
+    "head_piece_bit": 0,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "0 2 standing_banner": {
+    "ground_sign_direction": 8,
+    "Base": 4,
+    "BlockEntityVersion": 0,
+    "Patterns": [
+     {
+      "Color": 1,
+      "Pattern": "cr"
+     }
+    ],
+    "Type": 0
+   },
+   "0 4 decorated_pot": {
+    "direction": 2,
+    "BlockEntityVersion": 0,
+    "animation": 0,
+    "item": {
+     "Count": 0,
+     "Damage": 0,
+     "Name": "",
+     "WasPickedUp": 0
+    },
+    "sherds": ["minecraft:brick", "minecraft:angler_pottery_sherd", "minecraft:archer_pottery_sherd", "minecraft:arms_up_pottery_sherd"]
+   },
+   "0 6 skeleton_skull": {
+    "facing_direction": 1,
+    "BlockEntityVersion": 0,
+    "DoingAnimation": 0,
+    "MouthTickCount": 0,
+    "Rotation": 382.5,
+    "SkullType": 0
+   },
+   "1 0 bed": {
+    "direction": 3,
+    "head_piece_bit": 1,
+    "occupied_bit": 0,
+    "BlockEntityVersion": 0,
+    "color": 14
+   },
+   "2 2 standing_sign": {
+    "ground_sign_direction": 12,
+    "BackText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 0,
+     "PersistFormatting": 1,
+     "SignTextColor": -16777216,
+     "Text": "",
+     "TextOwner": ""
+    },
+    "BlockEntityVersion": 0,
+    "FrontText": {
+     "FilteredText": "",
+     "HideGlowOutline": 0,
+     "IgnoreLighting": 1,
+     "PersistFormatting": 0,
+     "SignTextColor": -16777216,
+     "Text": "text",
+     "TextOwner": ""
+    },
+    "IsWaxed": 0
+   },
+   "2 4 seagrass": {
+    "sea_grass_type": "default",
+    "wet": "minecraft:water"
+   },
+   "2 5 oak_stairs": {
+    "minecraft:corner": "none",
+    "upside_down_bit": 0,
+    "weirdo_direction": 2,
+    "wet": "minecraft:water"
+   },
+   "4 0 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"]
+   },
+   "4 1 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "4 3 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 1,
+    "pairx": 28,
+    "pairz": 20
+   },
+   "4 4 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 0,
+    "pairx": 28,
+    "pairz": 19
+   },
+   "4 6 red_shulker_box": {
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "facing": 3
+   },
+   "5 0 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 1,
+    "pairx": 29,
+    "pairz": 17
+   },
+   "5 1 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "pairlead": 0,
+    "pairx": 29,
+    "pairz": 16
+   },
+   "6 0 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:apple"],
+    "pairlead": 0,
+    "pairx": 30,
+    "pairz": 17
+   },
+   "6 1 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"],
+    "pairlead": 1,
+    "pairx": 30,
+    "pairz": 16
+   },
+   "6 3 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": [],
+    "LootTable": "loot_tables/chests/simple_dungeon.json",
+    "LootTableSeed": 0
+   },
+   "6 4 chest": {
+    "minecraft:cardinal_direction": "west",
+    "BlockEntityVersion": 0,
+    "Items": ["2 minecraft:bread"]
+   },
+   "6 6 flower_pot": {
+    "update_bit": 0,
+    "BlockEntityVersion": 0,
+    "PlantBlock": {
+     "name": "minecraft:cactus",
+     "states": {
+      "age": 0
+     },
+     "version": 18168865
+    }
+   }
+  }
+ }
+}

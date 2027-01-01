@@ -134,7 +134,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `tellraw`・`title` の文章 | 一部対応 | 文字・翻訳・スコア・名前・基本の書式を出せる。16 進の色は近い 16 色にする。storage・エンティティ・ブロックの値を表示する `nbt` 成分は、実行時に値を読んで出す。仮想 NBT で読めない値と、クリックの選択肢を変換時に決められない文は行ごと失敗する。フォントの字形は移さない。同梱リソースパックの翻訳と位置合わせの文字は読める形にする（#2069） | — | [テキスト成分](text-components.md)、[マクロの行](findings/33-マクロを使う仕掛けのランタイム照合-374/942-macro-text.md) |
 | チャットのクリック | 一部対応 | 押せる文字の代わりに、選択肢のフォームを開く。使えるのは `run_command` の `trigger`・`function`・`setblock`・`execute`。`open_url` は URL を文字で出す。文の中に値が入るマクロの行は未対応 | 段階2 [#178] | [チャットとフォーム](findings/04-Script-API/416-tellraw-click-runtime.md) |
 | 看板のクリック | 一部対応 | 検証できた命令を、看板を押したときに直接実行する。命令以外のクリック操作は未対応 | 段階2 [#178] | [看板のクリック](findings/58-tellraw-のクリック命令と-BE-の代替入力-415/03-看板のクリック命令の実行文脈とBEの対応-589.md) |
-| `/trigger` の入力 | 一部対応 | BE では `/je2be:trigger <名前>` と入力する。マップ内の案内は自動では直らない（警告あり） | 段階1 [#421]、段階2 [#884] | [入力の実測](findings/04-Script-API/724-player-trigger-input.md) |
+| `/trigger` の入力 | 一部対応 | BE では `/je2be:trigger <名前>` と入力する。マップ内の案内は自動では直らない（警告あり）。失敗の理由（未有効化・使用済みなど）は本人に表示する | 段階1 [#421] | [入力の実測](findings/04-Script-API/724-player-trigger-input.md) |
 | ホバー | 未対応 | 文字は出るが、重ねたときの説明は落とす（警告あり） | 段階2 [#184] | [テキスト成分](text-components.md#成分ごとの扱い) |
 | サイドバーなどのスコア表示 | 一部対応 | 目的名と数値を出せる。固定の目的名の色・書式は `§` コードで渡す（見た目は未確認）。チーム別の表示欄、ハート表示、保持者の別名は反映しない | 段階2 [#810] | [表示設定](findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | 音 | 一部対応 | バニラの音の多くを対応表で置き換える。音のカテゴリは落とす。`stopsound` は BE の同名の命令に直し、カテゴリだけの指定は対象のプレイヤーの音をすべて止める（警告あり）。独自の音は未対応。聞こえ方は未確認 | 段階2 [#189] | [ID 対応表の出典](id-mapping-sources.md)、[台帳](compatibility-ledger.md) |
@@ -175,7 +175,6 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 [#874]: https://github.com/tapu18/silkport/issues/874
 [#876]: https://github.com/tapu18/silkport/issues/876
 [#880]: https://github.com/tapu18/silkport/issues/880
-[#884]: https://github.com/tapu18/silkport/issues/884
 [#888]: https://github.com/tapu18/silkport/issues/888
 [#908]: https://github.com/tapu18/silkport/issues/908
 [#1008]: https://github.com/tapu18/silkport/issues/1008
