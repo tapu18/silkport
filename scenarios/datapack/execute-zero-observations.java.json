@@ -1,5 +1,5 @@
 {
-  "java": "26.3",
+  "java": "26.4.1",
   "responses": {
     "#all_mismatch": {
       "command": "Test failed",
@@ -27,10 +27,10 @@
     }
   },
   "saved": {
-    "#all_mismatch": 0,
-    "#masked_diff": 0,
     "#unloaded_if": 0,
-    "#wrong_dimension": 0
+    "#wrong_dimension": 0,
+    "#masked_diff": 0,
+    "#all_mismatch": 0
   },
   "savedNbt": [
     {
