@@ -7,11 +7,11 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | advancement_trigger | 58 | runtime 16 / uninvestigated 42 | — 行・714 定義 | 99.58% | — | 8 |
 | attribute | 40 | runtime 31 / approximation 9 | 22 行・— 定義 | 100.00% | 0.00% | 4 |
 | click | 8 | runtime 1 / uninvestigated 7 | 331 行・— 定義 | 99.09% | 0.00% | 4 |
-| command | 1489 | native 59 / rewrite 174 / runtime 392 / approximation 173 / impossible 22 / uninvestigated 669 | 198027 行・— 定義 | 98.94% | — | 18 |
+| command | 1489 | native 59 / rewrite 174 / runtime 392 / approximation 189 / impossible 106 / uninvestigated 569 | 198027 行・— 定義 | 98.94% | — | 18 |
 | component | 122 | runtime 12 / approximation 14 / uninvestigated 96 | 1702 行・— 定義 | 77.26% | 0.00% | 12 |
-| effect | 40 | rewrite 36 / impossible 4 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
+| effect | 40 | rewrite 36 / approximation 2 / impossible 2 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
 | entity | 161 | rewrite 126 / runtime 22 / asset 8 / uninvestigated 5 | 8987 行・— 定義 | 99.94% | 18.64% | 17 |
-| game_rule | 59 | native 1 / rewrite 30 / runtime 1 / impossible 27 | 181 行・— 定義 | 72.93% | 66.30% | 9 |
+| game_rule | 59 | native 1 / rewrite 30 / runtime 2 / approximation 17 / impossible 9 | 181 行・— 定義 | 74.03% | 66.30% | 9 |
 | hover | 3 | approximation 3 | 238 行・— 定義 | 0.00% | 0.00% | 3 |
 | loot_condition | 20 | runtime 9 / uninvestigated 11 | — 行・271 定義 | 92.99% | — | 6 |
 | loot_entry | 9 | runtime 6 / uninvestigated 3 | — 行・618 定義 | 99.84% | — | 7 |
@@ -23,11 +23,11 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | --- | ---: |
 | native | 60 |
 | rewrite | 366 |
-| runtime | 505 |
+| runtime | 506 |
 | asset | 8 |
-| approximation | 2261 |
-| impossible | 53 |
-| uninvestigated | 917 |
+| approximation | 2296 |
+| impossible | 117 |
+| uninvestigated | 817 |
 | 合計 | 4170 |
 
 入力があったアーカイブ 19 本、進捗・predicate・ルートテーブル定義 1325 ファイル。
