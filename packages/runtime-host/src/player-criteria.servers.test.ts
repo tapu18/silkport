@@ -24,7 +24,8 @@ const notes = Object.fromEntries(names.flatMap(name => ["tick", "schedule", "blo
 
 /** What a function does, and what the test does besides it. */
 type Trial = {commands?: string[]; from?: "tick" | "block"; act?: "respawn";
-  /** Keep only the first change, for what goes on at a pace of its own. */ first?: true};
+  /** Keep only the first change, for what goes on at a pace of its own. */ first?: true;
+  /** What stops it, so that it does not change a score after the next trial has started. */ stop?: string};
 const trials: Record<string, Trial> = {
   damage: {commands: [`damage ${bot} 3`]},
   half: {commands: [`damage ${bot} 0.5`]},
@@ -54,8 +55,8 @@ const trials: Record<string, Trial> = {
     `scoreboard players operation ${bot} armor = ${bot} health`, `scoreboard players set #fake armor 1`,
     `execute store success score #refused t run scoreboard players set ${bot} health 5`,
     `scoreboard players operation #copy t = ${bot} health`, `scoreboard players operation #none t = #nobody health`]},
-  hunger: {commands: [`effect give ${bot} hunger 60 120`], first: true},
-  fed: {commands: [`effect clear ${bot} hunger`, `effect give ${bot} saturation 1 19`]},
+  hunger: {commands: [`effect give ${bot} hunger 60 120`], first: true, stop: `effect clear ${bot} hunger`},
+  fed: {commands: [`effect give ${bot} saturation 1 19`]},
   // A reset score comes back with the next change only.
   reset: {commands: [`scoreboard players reset ${bot} health`, `scoreboard players reset ${bot} food`, `scoreboard players reset ${bot} old_food`]},
   after_reset: {commands: [`damage ${bot} 1`]},
@@ -74,7 +75,8 @@ const functions: Record<string, string[]> = {
   "probe:block": [...read("block"), ...dispatch("block")],
 };
 for (const [index, name] of order.entries()) {
-  const {commands} = trials[name]!;
+  const {commands, stop} = trials[name]!;
+  if (stop) functions[`probe:stop_${name}`] = [stop];
   functions[`probe:arm_${name}`] = ["data modify storage probe:seen trace set value []", `scoreboard players set #act t ${commands ? index + 1 : 0}`];
   if (commands) functions[`probe:act_${name}`] = ["scoreboard players set #act t 0", ...commands, ...read("line")];
 }
@@ -108,6 +110,10 @@ it("writes a player's health, food, level and armor where Java does", async () =
       await loadScenarioDatapack(server, {functions}, []);
       await run("function probe:init");
       await run("gamerule natural_health_regeneration false");
+      // A mob that spawns by itself attacks the player (#2177). The rule is saved, so the converted world keeps it.
+      await run("gamerule spawn_mobs false");
+      await run("kill @e[type=!player]");
+      expect(await run("gamerule spawn_mobs")).toContain("currently set to false");
       await run('setblock 14 -60 14 repeating_command_block{auto:1b,Command:"function probe:block"}');
       // The tick tag starts after the world is saved, in Java and in the copy to convert.
       await loadScenarioDatapack(server, datapack, []);
@@ -125,7 +131,7 @@ it("writes a player's health, food, level and armor where Java does", async () =
         await run(`tp ${bot} ${stand.join(" ")} 0 0`);
         // A player who has just joined takes no damage.
         await new Promise(resolve => setTimeout(resolve, 3000));
-        for (const [name, {act, first}] of Object.entries(trials)) {
+        for (const [name, {act, first, stop}] of Object.entries(trials)) {
           await run(`function probe:arm_${name}`);
           if (act === "respawn") {
             // The player must not pick up the experience it dropped.
@@ -133,6 +139,10 @@ it("writes a player's health, food, level and armor where Java does", async () =
             client.respawn();
           }
           await note(name, first);
+          if (stop) {
+            await run(`function probe:stop_${name}`);
+            await pause();
+          }
           if (client.error) throw client.error;
         }
         const saved = (await server.dump({scores: true})).scores!.find(({objective}) => objective === "t")!.scores;
@@ -163,6 +173,12 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   const dim = world.getDimension("overworld");
   while (!main.session || !dim.isChunkLoaded({x: 14, y: -60, z: 14})) await system.waitTicks(1);
   const {session} = main, {scores, storage} = session.state, traces = {};
+  // What hurt the player in each trial, to explain a trace that differs.
+  const hurts = [];
+  let trial = "join";
+  world.afterEvents.entityHurt.subscribe(({hurtEntity, damage, damageSource: {cause, damagingEntity}}) => {
+   if (hurtEntity.typeId === "minecraft:player") hurts.push({trial, damage, cause, by: damagingEntity?.isValid ? damagingEntity.typeId : undefined});
+  });
   const call = id => {
    const source = "function " + id;
    const result = session.execute({source, context: [], command: {name: "function", nodes: [{kind: "argument", name: "name", start: 9, end: source.length, value: {kind: "resource", id, tag: false}}]}});
@@ -174,12 +190,14 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   await system.waitTicks(30);
   note("join");
   await system.waitTicks(40);
-  for (const [name, {act, first}] of ${JSON.stringify(Object.entries(trials))}) {
+  for (const [name, {act, first, stop}] of ${JSON.stringify(Object.entries(trials))}) {
+   trial = name;
    call("probe:arm_" + name);
    if (act === "respawn") { dim.runCommand("kill @e[type=xp_orb]"); p.respawn(); for (let i = 0; i < 5; i++) { dim.runCommand("kill @e[type=xp_orb]"); await system.waitTicks(1); } }
    await system.waitTicks(first ? 84 : 14);
    note(name);
    if (first) traces[name].length = 1;
+   if (stop) { call("probe:stop_" + name); await system.waitTicks(14); }
   }
   const values = Object.fromEntries(${JSON.stringify(holders)}.map(holder => [holder, scores.get(holder, "t")]));
   const projected = Object.fromEntries(${JSON.stringify(names)}.map(name => [name, world.scoreboard.getObjective(name).getScore(p)]));
@@ -191,7 +209,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
   p = join();
   await system.waitTicks(30);
   note("rejoin");
-  console.warn("STATE_RESULT " + JSON.stringify({result: {traces, scores: values}, projected, criteria: ${JSON.stringify(names)}.map(name => saved.eventCriteria.get(name))}));
+  console.warn("STATE_RESULT " + JSON.stringify({result: {traces, scores: values}, hurts, mobSpawning: world.gameRules.doMobSpawning, projected, criteria: ${JSON.stringify(names)}.map(name => saved.eventCriteria.get(name))}));
  } catch (e) { console.warn("STATE_ERROR " + e + e.stack); }
 });
 `);
@@ -201,9 +219,10 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
       bds.console("scriptevent probe:state run");
       const line = await bds.waitForLog(l => /STATE_(RESULT|ERROR)/.test(l), 90_000, "player criteria");
       expect(line).not.toContain("STATE_ERROR");
-      const actual = JSON.parse(line.split("STATE_RESULT ")[1]!) as {result: Result; projected: Record<string, number>; criteria: string[]};
+      const actual = JSON.parse(line.split("STATE_RESULT ")[1]!) as {result: Result; mobSpawning: boolean; projected: Record<string, number>; criteria: string[]};
       console.log("BDS " + JSON.stringify(actual));
       expect(bds.log.filter(l => l.includes("[je2be]") && /stopped|failed/.test(l))).toEqual([]);
+      expect(actual.mobSpawning).toBe(false);
       expect(actual.result).toEqual(java);
       expect(actual.projected).toEqual({health: 20, food: 20, level: 0, armor: 0, late: 20});
       expect(actual.criteria).toEqual(Object.values(criteria));
