@@ -16,6 +16,7 @@ const PAIRS: [name: string, modern: string, legacy: string][] = [
   ["nested bundles", '{id:"minecraft:bundle",count:1,components:{"minecraft:bundle_contents":[{id:"minecraft:red_bundle",count:1,components:{"minecraft:bundle_contents":[{id:"minecraft:emerald",count:4}]}},{id:"minecraft:stone",count:2}]}}',
     '{id:"minecraft:bundle",Count:1b,tag:{Items:[{id:"minecraft:red_bundle",Count:1b,tag:{Items:[{id:"minecraft:emerald",Count:4b}]}},{id:"minecraft:stone",Count:2b}]}}'],
   ["a name and lore", `{id:"minecraft:stick",count:1,components:{"minecraft:custom_name":'"N"',"minecraft:lore":['"L"']}}`, `{id:"minecraft:stick",Count:1b,tag:{display:{Name:'"N"',Lore:['"L"']}}}`],
+  ["the owner of a head", '{id:"minecraft:player_head",count:1,components:{"minecraft:profile":{name:"P",id:[I;1,2,3,4]}}}', '{id:"minecraft:player_head",Count:1b,tag:{SkullOwner:{Name:"P",Id:[I;1,2,3,4]}}}'],
   ["a component without an old form", '{id:"minecraft:stick",count:1,components:{"minecraft:item_name":"x"}}', '{id:"minecraft:stick",Count:1b,components:{"minecraft:item_name":"x"}}'],
 ];
 it.each(PAIRS)("copies %s to the form of Java 1.20.4 and back", (_name, now, old) => {
