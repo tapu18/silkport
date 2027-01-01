@@ -104,7 +104,7 @@ export function writeStructure(packDir: string, name: string, bytes: Uint8Array)
   return `je2be:${name}`;
 }
 
-/** 構造物だけを持つ、スクリプトなしのビヘイビアーパックを一時ディレクトリに作る */
+/** 構造物だけを持つ、スクリプトなしのビヘイビアーパックを一時ディレクトリに作る。使い終わったら呼んだ側が消す */
 export function createDataPack(structures: Record<string, Uint8Array> = {}): string {
   const dir = mkdtempSync(join(tmpdir(), "je2be-data-pack-"));
   writeFileSync(
