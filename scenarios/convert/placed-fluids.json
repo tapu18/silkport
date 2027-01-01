@@ -1,0 +1,326 @@
+{
+  "description": "#1822 setblock・fill・マクロ・コマンドブロック・place template・clone で置いた水源と溶岩が、溝を流れる。同じ水源をもう一度置く命令は失敗する。",
+  "setup": [
+    "fill 0 -60 0 13 -59 2 glass",
+    "fill 2 -59 1 12 -59 1 air",
+    "fill 0 -60 3 13 -59 5 glass",
+    "fill 2 -59 4 12 -59 4 air",
+    "fill 0 -60 6 13 -59 8 glass",
+    "fill 2 -59 7 12 -59 7 air",
+    "fill 0 -60 9 13 -59 11 glass",
+    "fill 2 -59 10 12 -59 10 air",
+    "fill 0 -60 12 13 -59 14 glass",
+    "fill 2 -59 13 12 -59 13 air",
+    "fill 0 -60 15 13 -59 17 glass",
+    "fill 2 -59 16 12 -59 16 air",
+    "fill 0 -60 18 13 -59 20 glass",
+    "fill 2 -59 19 12 -59 19 air",
+    "fill 0 -60 21 13 -59 23 glass",
+    "fill 2 -59 22 12 -59 22 air",
+    "fill 0 -60 24 13 -59 26 glass",
+    "fill 2 -59 25 12 -59 25 air",
+    "fill 0 -60 27 13 -59 29 glass",
+    "fill 2 -59 28 12 -59 28 air",
+    "fill 0 -60 30 13 -59 32 glass",
+    "fill 2 -59 31 12 -59 31 air",
+    "fill 0 -60 33 13 -59 35 glass",
+    "fill 2 -59 34 12 -59 34 air",
+    "fill 0 -60 36 13 -59 38 glass",
+    "fill 2 -59 37 12 -59 37 air",
+    "fill 0 -60 39 13 -59 41 glass",
+    "fill 2 -59 40 12 -59 40 air",
+    "fill 0 -60 42 13 -59 44 glass",
+    "fill 2 -59 43 12 -59 43 air",
+    "setblock 0 -59 40 water",
+    "scoreboard objectives add n dummy"
+  ],
+  "datapack": {
+    "structures": {
+      "t:source": "{DataVersion:5023,size:[1,1,1],palette:[{id:\"minecraft:water\",properties:{level:\"0\"}}],blocks:[{pos:[0,0,0],state:0}],entities:[]}"
+    },
+    "functions": {
+      "t:run": [
+        "setblock 2 -59 1 water",
+        "setblock 2 -59 4 lava",
+        "fill 2 -59 7 2 -59 7 water",
+        "execute store result score fill n run fill 2 -59 10 3 -59 10 water",
+        "execute store result score again n run fill 2 -59 10 3 -59 10 water",
+        "execute store success score set_again n run setblock 2 -59 1 water",
+        "execute store success score lava_again n run setblock 2 -59 4 lava",
+        "execute if block 2 -59 1 water[level=0] run scoreboard players set source n 1",
+        "fill 2 -59 13 2 -59 13 lava",
+        "execute store result score replace n run fill 2 -59 16 2 -59 16 water replace air",
+        "execute store result score keep n run fill 2 -59 19 2 -59 19 water keep",
+        "function t:macro {x:2,z:22,from:25}",
+        "place template t:source 2 -59 37",
+        "clone 0 -59 40 0 -59 40 2 -59 40",
+        "setblock 2 -59 43 water",
+        "setblock 3 -59 43 water[level=1]"
+      ],
+      "t:macro": [
+        "$setblock $(x) -59 $(z) water",
+        "$fill $(x) -59 $(from) 3 -59 $(from) water",
+        "$execute store result score macro_same n run fill $(x) -59 $(from) 3 -59 $(from) lava replace water",
+        "$fill $(x) -59 $(from) 3 -59 $(from) water replace lava"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            20,
+            -59,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:run"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            6
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "setblock 2 -59 28 water"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            10
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "setblock 2 -59 31 lava"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            14
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "fill 2 -59 34 2 -59 34 water"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 21 -59 2 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 21 -59 6 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 21 -59 10 minecraft:redstone_block"
+    },
+    {
+      "run": "setblock 21 -59 14 minecraft:redstone_block"
+    },
+    {
+      "ticks": 200
+    }
+  ],
+  "observe": {
+    "scores": [
+      "n"
+    ],
+    "blocks": [
+      {
+        "from": [
+          2,
+          -59,
+          1
+        ],
+        "to": [
+          12,
+          -59,
+          1
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          4
+        ],
+        "to": [
+          12,
+          -59,
+          4
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          7
+        ],
+        "to": [
+          12,
+          -59,
+          7
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          10
+        ],
+        "to": [
+          12,
+          -59,
+          10
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          13
+        ],
+        "to": [
+          12,
+          -59,
+          13
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          16
+        ],
+        "to": [
+          12,
+          -59,
+          16
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          19
+        ],
+        "to": [
+          12,
+          -59,
+          19
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          22
+        ],
+        "to": [
+          12,
+          -59,
+          22
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          25
+        ],
+        "to": [
+          12,
+          -59,
+          25
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          28
+        ],
+        "to": [
+          12,
+          -59,
+          28
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          31
+        ],
+        "to": [
+          12,
+          -59,
+          31
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          34
+        ],
+        "to": [
+          12,
+          -59,
+          34
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          37
+        ],
+        "to": [
+          12,
+          -59,
+          37
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          40
+        ],
+        "to": [
+          12,
+          -59,
+          40
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          43
+        ],
+        "to": [
+          12,
+          -59,
+          43
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.n",
+    "blocks"
+  ]
+}

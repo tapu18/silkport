@@ -178,6 +178,13 @@ function uniformStates(rows: readonly BlockMapping[]): Set<string> {
     .filter(([k, v]) => k !== "liquid_depth" && rows.every((r) => r.bedrock.states[k] === v)).map(([k]) => k));
 }
 
+/**
+ * 置くときの BE の状態。Geyser の表は水源だけ静止の ID にするが、BDS 1.26.71.1 では、静止の ID で置いた流体は隣が更新される
+ * まで流れない。`flowing_*` の水位 0 は Java と同じに流れ、置いた後は静止の ID に見える（#1822）。
+ */
+const placedState = ({ id, states }: BedrockBlockState): BedrockBlockState =>
+  id === "minecraft:water" || id === "minecraft:lava" ? { id: id.replace(":", ":flowing_"), states } : { id, states };
+
 /** mapped は表に行があるという意味であり、挙動が等価という判定ではない。 */
 export class MappingLookup {
   private blocks = new Map<string, BlockMapping>();
@@ -268,6 +275,7 @@ export class MappingLookup {
     ]));
   }
 
+  /** 配置に使う対応。水・溶岩は水源も `flowing_*` になる */
   block(id: string, states: Record<string, string> = {}): BlockMappingResult {
     const props = this.properties.get(id);
     if (!props) return { status: "unknown-block" };
@@ -276,7 +284,7 @@ export class MappingLookup {
     const row = this.blocks.get(blockStateKey({ id, states }));
     if (!row) return { status: "unknown-state" };
     return {
-      status: "mapped", target: row.bedrock,
+      status: "mapped", target: placedState(row.bedrock),
       sharedBy: this.blockTargets.get(blockStateKey(row.bedrock))!,
       waterlogged: states.waterlogged === "true", verification: "unverified",
     };

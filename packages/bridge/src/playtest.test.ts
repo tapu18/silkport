@@ -81,6 +81,12 @@ it("maps Bedrock states back to Java, listing every candidate when the table is 
   expect(map("minecraft:stone_button", { facing_direction: 1, button_pressed_bit: false }))
     .toEqual(["minecraft:stone_button[face=floor,facing=east,powered=false]", "minecraft:stone_button[face=floor,facing=north,powered=false]"]);
   expect(map("minecraft:unknown", {})).toBeUndefined();
+  // BDS shows the table's flowing_water with the still ID (#340).
+  const water = geyserBlockMapper({ blocks: [
+    row(["minecraft:water", { level: "0" }], ["minecraft:water", { liquid_depth: 0 }]),
+    row(["minecraft:water", { level: "1" }], ["minecraft:flowing_water", { liquid_depth: 1 }]),
+  ] } as never);
+  expect([0, 1].map(liquid_depth => water("minecraft:water", { liquid_depth }))).toEqual(["minecraft:water[level=0]", "minecraft:water[level=1]"]);
 });
 
 it("turns convert scenarios with player actions into playtests", () => {
