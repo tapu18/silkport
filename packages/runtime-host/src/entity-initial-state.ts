@@ -1,10 +1,12 @@
 import { ItemStack, type Entity, type EquipmentSlot, type SpawnEntityOptions } from "@minecraft/server";
 import { deserializeStorage, mannequinPoseProperty, mannequinType, type EntityInitialState, type EquipmentItem } from "@je2be/core/host";
 import { javaMaxHealth, startAttributes } from "./attributes.ts";
+import { startGolemOxidation } from "./copper-golem.ts";
 import { writeNoAi } from "./no-ai.ts";
 import { writeInvulnerable } from "./entity-state.ts";
 import { writeMobAge } from "./mob-age.ts";
 import { applyArmorStandGravity, applyArmorStandInvisibility, setEntityName, writeCustomData } from "./entity-nbt.ts";
+import { noteWorn, storedStack } from "./worn-items.ts";
 
 export function initialSpawnOptions(state: EntityInitialState): SpawnEntityOptions {
   return state.persistent === undefined ? {} : {initialPersistence: state.persistent};
@@ -30,10 +32,14 @@ export function applyEquipment(entity: Entity, items: readonly EquipmentItem[], 
       const slot = COMMAND_SLOTS[item.slot as keyof typeof COMMAND_SLOTS];
       if (!slot) throw Error(entity.typeId + " has no " + item.slot + " slot");
       const result = entity.runCommand("replaceitem entity @s " + slot + " 0 " + item.type + " " + item.count + " " + (item.damage ?? 0));
+      const {type: id, count: amount, damage} = item, stored = item.stack ?? {id, amount, ...(damage && {damage})};
       if (!result.successCount || !entity.runCommand(`testfor @s[hasitem={item=${item.type},location=${slot}}]`).successCount) throw Error("equipment was rejected");
+      // Fail here, not at the first read, when Bedrock cannot make the stack.
+      storedStack(stored);
+      noteWorn(entity, slot, stored);
       return;
     }
-    const stack = new ItemStack(item.type, item.count);
+    const stack = item.stack ? storedStack(item.stack) : new ItemStack(item.type, item.count);
     const durability = stack.getComponent("minecraft:durability");
     if (item.damage !== undefined) {
       if (!durability) throw Error("item has no durability");
@@ -63,6 +69,7 @@ export function applyEntityInitialState(entity: Entity, state: EntityInitialStat
   if (state.invisible !== undefined) attempt("Invisible", () => applyArmorStandInvisibility(entity, state.invisible!));
   if (state.noGravity !== undefined) attempt("NoGravity", () => applyArmorStandGravity(entity, state.noGravity!));
   if (state.attributes) attempt("attributes", () => startAttributes(entity, state.attributes!, state.health));
+  if (state.golem) attempt("weather_state", () => startGolemOxidation(entity, state.golem!));
   if (state.noAi !== undefined) attempt("NoAI", () => writeNoAi(entity, state.noAi!));
   if (state.invulnerable !== undefined) attempt("Invulnerable", () => writeInvulnerable(entity, state.invulnerable!));
   if (state.health !== undefined) attempt("Health", () => {

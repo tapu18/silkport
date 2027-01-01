@@ -1,6 +1,7 @@
-// #663: where the per-entity cost of a function tick goes. Two probes share one world setup:
+// #663: where the per-entity cost of a function tick goes. Three probes share one world setup:
 // - je2be:entity-api measures single BE API calls and single product host/core steps, one measurement per tick.
 // - je2be:entity-tick runs one function variant through the product loop and splits each tick's time.
+// - je2be:entity-select measures selections of few entities among many, and checks their order (#678).
 import { system, world, type Entity } from "@minecraft/server";
 import { RuntimeState } from "../../packages/core/src/runtime/command.ts";
 import { selectEntities, type ExecutionContext, type ExecutionHost } from "../../packages/core/src/runtime/context.ts";
@@ -24,7 +25,7 @@ const dimension = () => world.getDimension("overworld");
 /** Entity `i` carries the `m` tag when it is one of `matched` entities spread evenly over spawn order. */
 const isMatched = (i: number, {entities, matched}: Setup) => Math.floor((i + 1) * matched / entities) > Math.floor(i * matched / entities);
 
-function setup(config: Setup): {state: RuntimeState; session: RuntimeSession; spawned: Entity[]} {
+function setup(config: Setup, pigs = false): {state: RuntimeState; session: RuntimeSession; spawned: Entity[]} {
   const overworld = dimension();
   for (const entity of overworld.getEntities()) entity.remove();
   overworld.runCommand("gamerule domobspawning false");
@@ -37,8 +38,9 @@ function setup(config: Setup): {state: RuntimeState; session: RuntimeSession; sp
   state.scores.set("#c", "bench", 0);
   const spawned: Entity[] = [];
   for (let i = 0; i < config.entities; i++) {
-    const entity = overworld.spawnEntity("minecraft:armor_stand", {x: i % 30 + .5, y: -59, z: Math.floor(i / 30) + .5});
-    if (isMatched(i, config)) entity.addTag("m");
+    const matched = isMatched(i, config);
+    const entity = overworld.spawnEntity(pigs && matched ? "minecraft:pig" : "minecraft:armor_stand", {x: i % 30 + .5, y: -59, z: Math.floor(i / 30) + .5});
+    if (matched) for (const tag of pigs ? ["m", ...Array.from({length: 10}, (_, t) => `t${t}`)] : ["m"]) entity.addTag(tag);
     state.scores.set(entity.id, "bench", 0);
     spawned.push(entity);
   }
@@ -249,6 +251,97 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
           && tagged.every(entity => state.scores.get(entity.id, "bench") === expectedEntity && world.scoreboard.getObjective("bench")!.getScore(entity) === expectedEntity)
           && dimension().getEntities().length === config.entities;
         console.warn(`ENTITY_TICK ${JSON.stringify({id: config.id, ok, counter: state.scores.get("#c", "bench"), expectedCounter, expectedEntity, samples})}`);
+      } catch (error) { system.clearRun(handle); console.error(`ENTITY_ERROR ${String(error)}`); }
+    }, 1);
+  } catch (error) { console.error(`ENTITY_ERROR ${String(error)}`); }
+});
+
+/**
+ * #678: selections that choose few of many entities. The matched entities are pigs with the tags `m` and `t0`–`t9`, the
+ * others armor stands. Each measurement fills about `budget` ms of one tick. Then the product's order is compared with
+ * the spawn order, through changes of the same tick.
+ */
+system.afterEvents.scriptEventReceive.subscribe(event => {
+  if (event.id !== "je2be:entity-select") return;
+  const config = JSON.parse(event.message) as Setup & {id: string; budget: number};
+  try {
+    const {session, state, spawned} = setup(config, true);
+    const host = state.host as ExecutionHost, overworld = dimension();
+    const {roster} = session as unknown as {roster: {spawned(): void}};
+    /** What a change that may have touched any entity does to everything kept. */
+    const forget = () => roster.spawned();
+    const tags = Array.from({length: 10}, (_, i) => `t${i}`);
+    const tagged = {tags: ["m"], playersOnly: false}, typed = {tags: [], playersOnly: false, type: "minecraft:pig"};
+    const bySelector = (key: "tag" | "type") => {
+      const argument = key === "tag" ? {key, negated: false, value: {kind: "string" as const, value: "m"}} : {key, negated: false, value: {kind: "resource" as const, id: "minecraft:pig", tag: false}};
+      return () => { const found = selectEntities(host, origin, {kind: "selector", selector: {variable: "e", arguments: [argument]}}); return Array.isArray(found) ? found.length : -1; };
+    };
+    const one = bySelector("tag"), ofType = bySelector("type");
+    const unnarrowed = () => host.entities().filter(entity => entity.tags.includes("m")).length;
+    // [name, whether inside a tick of the session, selections per repetition, one repetition]
+    const measurements: [string, boolean, number, () => number][] = [
+      ["getEntities", false, 1, () => overworld.getEntities().length && config.matched],
+      ["getEntitiesTagged", false, 1, () => overworld.getEntities({tags: ["m"]}).length],
+      ["getEntitiesTyped", false, 1, () => overworld.getEntities({type: "minecraft:pig"}).length],
+      // Every entity wrapped and its tags read, as before #1281.
+      ["unnarrowed", false, 1, unnarrowed],
+      ["tag.afterChange", true, 1, () => { forget(); return one(); }],
+      ["type.afterChange", true, 1, () => { forget(); return ofType(); }],
+      ["tag.kept", true, 1, one],
+      ["type.kept", true, 1, ofType],
+      ["tenTags.afterChange", true, 10, () => { forget(); let least = Infinity; for (const tag of tags) least = Math.min(least, host.entities({tags: [tag], playersOnly: false}).length); return least; }],
+    ];
+    const results: Record<string, {ms: number; operations: number; usPerOperation: number}> = {};
+    let index = 0;
+    const handle = system.runInterval(() => {
+      try {
+        if (index < measurements.length) {
+          const [name, inTick, operations, run] = measurements[index++]!;
+          if (inTick) session.beginTick();
+          try {
+            if (inTick) host.entities(); // The roster learns how many entities there are.
+            const start = Date.now();
+            let repetitions = 0, ms = 0;
+            do {
+              const found = run();
+              if (found !== config.matched) throw Error(`${name} found ${found} of ${config.matched}`);
+              repetitions++;
+            } while ((ms = Date.now() - start) < config.budget);
+            results[name] = {ms, operations: operations * repetitions, usPerOperation: ms * 1000 / (operations * repetitions)};
+          } finally { if (inTick) session.endTick(); }
+          return;
+        }
+        system.clearRun(handle);
+        const ids = (of: readonly {id: string}[]) => of.map(({id}) => id).join();
+        const order: Record<string, {product: boolean; bedrock: boolean}> = {};
+        const all = [...spawned];
+        session.beginTick();
+        try {
+          const check = (step: string) => {
+            forget();
+            const alive = all.filter(entity => entity.isValid), expected = ids(alive.filter(entity => entity.hasTag("m"))), pigs = ids(alive.filter(entity => entity.typeId === "minecraft:pig"));
+            // Asked from Bedrock, then from the listing kept, then from the index of a full enumeration.
+            const asked = [host.entities(tagged), host.entities(tagged), host.entities(typed)];
+            host.entities();
+            for (const tag of ["none", ...tags, ...tags.map(tag => `no-${tag}`)]) host.entities({tags: [tag], playersOnly: false});
+            asked.push(host.entities({tags: ["m", "m"], playersOnly: false}), host.entities(typed));
+            order[step] = {product: asked.every((of, i) => ids(of) === (i === 2 || i === 4 ? pigs : expected)), bedrock: ids(overworld.getEntities({tags: ["m"]})) === expected};
+          };
+          check("initial");
+          const added = overworld.spawnEntity("minecraft:pig", {x: 5.5, y: -59, z: 5.5});
+          added.addTag("m");
+          all.push(added);
+          check("spawn");
+          all.find(entity => !entity.hasTag("m"))!.addTag("m");
+          check("tag added");
+          all.filter(entity => entity.hasTag("m"))[1]!.removeTag("m");
+          check("tag removed");
+          all.find(entity => entity.hasTag("m"))!.teleport({x: 28.5, y: -59, z: 28.5});
+          check("teleport");
+          all.find(entity => entity.hasTag("m"))!.remove();
+          check("removal");
+        } finally { session.endTick(); }
+        console.warn(`ENTITY_SELECT ${JSON.stringify({id: config.id, entities: config.entities, matched: config.matched, results, order})}`);
       } catch (error) { system.clearRun(handle); console.error(`ENTITY_ERROR ${String(error)}`); }
     }, 1);
   } catch (error) { console.error(`ENTITY_ERROR ${String(error)}`); }
