@@ -10,7 +10,7 @@ import {
   recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_MEMBER_MISSING, SCORE_TEAM_UNSUPPORTED,
   SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
   WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_RAISED,
-  WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_UNREADABLE,
+  WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_TEXT, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
 import { criterionLabel } from "./used-loss.ts";
@@ -197,6 +197,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   }
   if (report.resourcePackError) add("world_file", "action", report.resourcePackError.file, report.resourcePackError.reason, undefined, WORLD_RESOURCE_PACK_UNREADABLE);
   for (const { file, reason } of report.resourcePackIssues ?? []) add("world_file", "caution", file, reason, undefined, WORLD_RESOURCE_PACK_MODEL);
+  for (const { file, reason } of report.resourcePackTextIssues ?? []) add("world_file", "caution", file, reason, undefined, WORLD_RESOURCE_PACK_TEXT);
   if (report.generatedStructureIssues === undefined) {
     for (const { directory, files } of report.generatedStructures ?? []) {
       add("world_file", "action", `${directory}/`, "", `構造物ファイル（.nbt）${files.length} 個`, WORLD_GENERATED_STRUCTURES);

@@ -1,0 +1,38 @@
+{
+  "registry": {
+    "kind": "registry",
+    "count": 0
+  },
+  "answers": [
+    {
+      "answer": {
+        "dimensionCommand": 1,
+        "entityCommand": 1,
+        "dimensionApi": {
+          "sameName": true,
+          "duration": null
+        },
+        "playerApi": {
+          "sameName": true,
+          "duration": null
+        }
+      },
+      "names": 1700
+    }
+  ],
+  "missing": {
+    "kind": "play",
+    "name": "je2be.no_such_sound",
+    "dimensionCommand": 1,
+    "entityCommand": 1,
+    "dimensionApi": {
+      "sameName": true,
+      "duration": null
+    },
+    "playerApi": {
+      "sameName": true,
+      "duration": null
+    }
+  },
+  "problems": []
+}

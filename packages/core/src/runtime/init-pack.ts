@@ -15,6 +15,7 @@ import type { RememberedBlocks } from "../features/block/remembered.ts";
 import type { MovingBlockTable } from "../features/block_nbt/moving-piston-keys.ts";
 import type { TemplateContents } from "../features/block_nbt/template-contents.ts";
 import type { SignTextTable } from "../features/block_nbt/sign.ts";
+import type { PackTexts } from "../features/text/pack-text.ts";
 import type { SignClickTable } from "../features/text/sign-click-table.ts";
 import type { BlockReadTable } from "../mappings/block-reads.ts";
 import type { MinedBlockTable } from "./mined-blocks.ts";
@@ -159,6 +160,8 @@ export interface InitPackData {
   displayModels?: [string, number][];
   /** Models of the world's Java resource pack for the items that displays show (#1639). */
   itemModels?: ItemModels;
+  /** Fonts and translations of that pack, as far as the texts of this world can use them (#2069). */
+  packTexts?: PackTexts;
 }
 
 const initPackKeys = [
@@ -193,6 +196,7 @@ const initPackKeys = [
   "dispensers",
   "displayModels",
   "itemModels",
+  "packTexts",
 ] as const satisfies readonly (keyof InitPackData)[];
 
 /** data.js の本文。キーの順は固定し、undefined のものは書かない（パックの UUID が内容から決まるため） */

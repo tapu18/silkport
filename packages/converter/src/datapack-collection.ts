@@ -1,4 +1,4 @@
-import type { AdvancementDefinition, BlockDefaults, CommandIR, CommandParser, LineJumps, LootTable, MappingLookup, Predicate, RewriteContext } from "@je2be/core";
+import type { AdvancementDefinition, BlockDefaults, CommandIR, CommandParser, LineJumps, LootTable, MappingLookup, PackTexts, Predicate, RewriteContext } from "@je2be/core";
 import type { RecipeGroup } from "./blocked-recipes.ts";
 import type { Diagnostic } from "./datapack-diagnostics.ts";
 import type { EffectOnly } from "./effect-only.ts";
@@ -7,7 +7,7 @@ import type { ConvertedRecipes, RecipeSource } from "./recipes.ts";
 import type { TemplateStructures } from "./template-structures.ts";
 import type { GrammarOverrides, GrammarVersion } from "./world-grammar.ts";
 
-export type DatapackRewrite = {mappings: MappingLookup; blocksJson: string; overrides?: GrammarOverrides; lecterns?: LecternStructures; templates?: TemplateStructures; savedMaps?: ReadonlySet<number>};
+export type DatapackRewrite = {mappings: MappingLookup; blocksJson: string; overrides?: GrammarOverrides; lecterns?: LecternStructures; templates?: TemplateStructures; savedMaps?: ReadonlySet<number>; packTexts?: PackTexts};
 
 export type CollectedPack = { name: string; grammar?: string; functions: Record<string, string[]>; functionLines?: Record<string, LineJumps>; tags: Record<string, unknown>; advancements?: Record<string, AdvancementDefinition>; predicates?: Record<string, Predicate>; lootTables?: Record<string, LootTable> };
 

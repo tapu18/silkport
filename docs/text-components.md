@@ -21,16 +21,16 @@
 | 成分・書式 | 書き換え | 理由 |
 | --- | --- | --- |
 | `text`・文字列 | rawtext の `text` | 数・真偽値だけのテキストは Java が拒否する。`with` の引数の数・真偽値は文字にする |
-| `translate`（`with`） | rawtext の `translate`・`with`。警告 | 翻訳キーが BE で同じ文になるとは限らない。引数に書式つきの複数の部分（score・selector を含む）があると unsupported |
+| `translate`（`with`） | rawtext の `translate`・`with`。警告 | 翻訳キーが BE で同じ文になるとは限らない。引数に書式つきの複数の部分（score・selector を含む）があると unsupported。同梱リソースパックのキーは、全言語で同じ文なら文字に展開し、違えば `texts/*.lang` に文を書く（#2069） |
 | `fallback` | 落とす（警告なし） | BE の rawtext にない。未知の翻訳キーの代わりの文は出ない |
 | `score` | rawtext の `score`。名前のセレクタは BE の書き方に変える | BE で書けないセレクタ（`team=` など）は unsupported |
 | `selector` | rawtext の `selector` | `separator` は落として警告 |
 | `nbt`（storage・entity・block） | ランタイムで値を読み、文字と色にして rawtext に入れる（#840） | BE の rawtext にない。Java の版ごとの表示は[実測](findings/04-Script-API/840-nbt-text-component.md)。仮想 NBT 層で読めないパスは unsupported。コマンドブロックでは、チェーン全体をランタイムで実行する |
 | `keybind`・`object` | unsupported | BE の rawtext にない |
 | 色の名前・`bold`・`italic`・`underlined`・`strikethrough`・`obfuscated` | `§` の書式コード | 見た目の一致は未確認 |
-| 16 進の色 | 16 色のうち近い色の `§` コード。警告 | BE の rawtext に 16 進の色はない |
+| 16 進の色 | 16 色のうち近い色の `§` コード。警告 | BE の rawtext に 16 進の色はない。同梱パックが文字のシェーダーを置き換えているとき、独自フォントの部分では落とす |
 | `click_event`（旧 `clickEvent`） | tellraw はチャット＋フォームへ変換（#416） | 静的ラベルの `trigger`・`function`・`setblock`・`execute`。未対応操作はレポート。看板は #589 |
-| `hover_event`（旧 `hoverEvent`）・`insertion`・`font`・`shadow_color` | 落として警告 | BE にない。ホバーの再現は #184 |
+| `hover_event`（旧 `hoverEvent`）・`insertion`・`font`・`shadow_color` | 落として警告 | BE にない。ホバーの再現は #184。同梱パックのフォントは、位置合わせの文字の置き換えにだけ使う（#2069） |
 
 集計中に見つけた不具合を直した：型の混ざったリスト（SNBT では文字列の要素が `{"": …}` に包まれる）の先頭が文字列のとき、その文字列を落とし「未知のキー ''」と警告していた。26.3 の文法で読んだ場合、この修正で rawtext が変わる行は 68 行・4 作品（`return run` の先を除く）。`return run tellraw …` の 105 行も、テキストのコマンドとして数えるようにした。
 

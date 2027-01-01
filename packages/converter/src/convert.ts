@@ -36,6 +36,7 @@ import type { BedrockRewrite } from "./bedrock-rewrites.ts";
 import type { Tier3Result } from "./tier3-rewrites.ts";
 import { restorePlacedItems, restoresPotion, type PlacedItemReport, type PlacedItemRestore } from "./placed-items.ts";
 import type { SavedBlockIssue, SavedBlocks } from "./saved-blocks.ts";
+import { writeTextPack } from "./resource-pack-text.ts";
 import { readResourcePack, type ResourcePackModels } from "./resource-pack.ts";
 import { resolveSavedLoot, writeSavedLoot, type SavedLoot } from "./saved-loot.ts";
 import { TemplateStructures, type GeneratedStructureIssue } from "./template-structures.ts";
@@ -107,6 +108,8 @@ export interface ConvertReport {
   resourcePackError?: { file: string; reason: string };
   /** 同梱リソースパックのモデルのうち、近似・省略したもの（出力するときだけ） */
   resourcePackIssues?: { file: string; reason: string }[];
+  /** 同梱リソースパックのフォント・言語ファイルのうち、文の表示から落としたもの（#2069） */
+  resourcePackTextIssues?: { file: string; reason: string }[];
   /** 入力ワールドの generated/ に保存された構造物の一覧（#669） */
   generatedStructures?: GeneratedStructures[];
   /** 対応表で構造物を変換したときの警告。空なら検出した全構造物を変換できた。 */
@@ -253,7 +256,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
   const lecterns = new LecternStructures(templates?.reservesAssetId);
   const rewrites = opts.bedrockRewrites ?? [];
   const bedrock = [...new Set(rewrites.flatMap(({functions}) => functions))];
-  const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, savedMaps, ...(templates && {templates})} : undefined, bedrock);
+  const datapacks = collectDatapacks(javaDir, mappings && opts.rewrite ? {mappings, blocksJson: opts.rewrite.blocksJson, ...(opts.rewrite.overrides && {overrides: opts.rewrite.overrides}), lecterns, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), ...(templates && {templates})} : undefined, bedrock);
   const datapackData: Datapacks = { schemaVersion: 1, packs: datapacks.packs, ...(datapacks.registryTags && {registryTags: datapacks.registryTags}), ...(datapacks.damageTypes && {damageTypes: datapacks.damageTypes}) };
   if (rewrites.length) {
     datapackData.bedrock = bedrock;
@@ -308,7 +311,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (hasEntitiesToRemove) new JavaWorld(input).removeEntitiesFromChunkerCopy(legacy);
       if (stopSpawners) new JavaWorld(input).stopSpawnersInChunkerCopy();
       if (opts.rewrite) {
-        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
+        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
         commands = prepared.report;
         datapacks.report.diagnostics.push(...prepared.executorLines);
         runtimeChains = prepared.runtimeChains;
@@ -352,6 +355,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     const entities = [...placed.entities, ...keepFrames(placed, [datapackData, signClicks], commands?.commandBlocks.map(block => block.java))];
     let displayCommands: DisplayCommandWarning[] = [];
     let resourceIssues: string[] = [];
+    const packTexts = resources.models?.texts.used(JSON.stringify([datapackData, runtimeChains, signClicks, commands?.commandBlocks.map(block => block.java), storageEntries.map(({chunks}) => chunks.join(""))]));
     // Display model warnings are cautions. All action warnings are available before emitting a BE world.
     if (outDir !== undefined) {
       const chunkerArgs = ["-jar", opts.chunkerJar, "-i", input, "-f", format, "-o", outDir];
@@ -385,6 +389,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       }
       const displayWarnings = writeInitPack(outDir, {
         ...(resources.models && {resources: resources.models}),
+        ...(packTexts && {packTexts: packTexts.table}),
         objectives,
         entities,
         datapacks: datapackData,
@@ -421,6 +426,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       });
       displayCommands = displayWarnings.commands;
       resourceIssues = displayWarnings.resources;
+      if (packTexts) writeTextPack(outDir, packTexts.languages);
       restorePlacedItems(join(outDir, "db"), itemRestores, initScriptModule(outDir));
       restorePaintingTags(join(outDir, "db"), placed.paintingTags);
       // 対応表の使用箇所（地形・コマンド・パックのデータ）によらず、ワールドとパックの両方に置く（#670）。
@@ -444,6 +450,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       ...(resourcePacks.length ? { resourcePacks } : {}),
       ...(resources.error ? { resourcePackError: resources.error } : {}),
       ...(resources.models && resourceIssues.length ? { resourcePackIssues: resourceIssues.map(reason => ({ file: resources.file, reason })) } : {}),
+      ...(packTexts?.issues.length ? { resourcePackTextIssues: packTexts.issues.map(reason => ({ file: resources.file, reason })) } : {}),
       ...(generatedStructures.length ? { generatedStructures } : {}),
       ...(generatedStructures.length && templates ? {generatedStructureIssues: templates.generatedIssues} : {}),
       datapacks: datapacks.report,
