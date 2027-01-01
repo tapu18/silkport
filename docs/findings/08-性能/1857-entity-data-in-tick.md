@@ -2,7 +2,7 @@
 
 2026-12-29、開発機（Intel Core i5-11400、WSL2）、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。前は main `f5712c3a`、後はこの Issue の変更。同じ変換結果のランタイム（`main.js`）だけを入れ替えた。[#1855](https://github.com/tapu18/silkport/issues/1855)（位置の索引）と [#1856](https://github.com/tapu18/silkport/issues/1856)（マクロ）は、前後のどちらにも入っていない。
 
-[#1833](1833-permitted-work-2-heavy-ticks.md) で、許諾作品 2 本目の対局の重い tick は、`data` を約 1,240 回読んでいた。[#1508](1508-decoded-nbt-reuse.md) で復号は省いたが、動的プロパティは毎回読んでいた。仕組みは[ランタイムの構成](../../runtime-architecture.md)。
+[#1833](1833-permitted-work-2-heavy-ticks.md) で、許諾作品 2 本目の対局の重い tick は、`data` を約 1,240 回読んでいた。[#1508](1508-decoded-nbt-reuse.md) で復号は省いたが、動的プロパティは毎回読んでいた。仕組みは[ランタイムの構成](../../runtime/execution.md)。
 
 - **2 本目の対局の重い tick 1 回で、`readEntityField` は 19.8〜25.1 → 4.4〜5.9 ms。** 呼び出しの回数はほぼ同じ（約 1,230〜1,290 回）
 - 全体では差が小さい。1,000 コマンドあたりの `runTick` は 381〜422 → 365〜435 ms で、3 巡の範囲が重なる。2・3 巡目は 2〜4% 減り、1 巡目は 2〜3% 増えた

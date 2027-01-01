@@ -29,7 +29,7 @@ const componentNotes: Record<string, string> = {
   "minecraft:attribute_modifiers": effectNote, "minecraft:consumable": effectNote, "minecraft:food": effectNote, "minecraft:max_damage": effectNote,
   "minecraft:max_stack_size": effectNote, "minecraft:use_cooldown": effectNote,
   "minecraft:enchantments": "BE で付かない種類・組み合わせは省き、上限を超えるレベルは下げる（警告あり）",
-  "minecraft:stored_enchantments": "エンチャント済みの本だけ。BE の組み合わせとレベルの制限は enchantments と同じ", "minecraft:custom_data": "型を保つ。積み重なるアイテムでは説明の見えない部分に入れ、説明がなければ1行増える（[方式](../runtime-architecture.md#積み重なるアイテムの独自データ981)）",
+  "minecraft:stored_enchantments": "エンチャント済みの本だけ。BE の組み合わせとレベルの制限は enchantments と同じ", "minecraft:custom_data": "型を保つ。積み重なるアイテムでは説明の見えない部分に入れ、説明がなければ1行増える（[方式](../runtime/items-and-predicates.md#積み重なるアイテムの独自データ981)）",
   "minecraft:written_book_content": "署名済みの本の初版だけ。256 バイトを超えるページは分割し、全体で 50 ページまで。題は 16 バイトまで。ページのクリック操作は落とす（警告あり）",
   "minecraft:potion_contents": "飲む・投げる・残留するポーションだけ。効果の矢では失敗する。色と名前、BE にない効果は省く（警告あり）。[効果の範囲と残る違い](#独自の効果を付けたポーション)",
   "minecraft:count": "個数の完全一致と範囲（`count~{min:1}`）",
