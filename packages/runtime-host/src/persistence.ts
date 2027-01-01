@@ -270,6 +270,22 @@ export function commitState(properties: Properties, state: RuntimeState, profile
     caches.set(state, {properties, marker: encoded, index, indexChunks: chunks.length, units, tick});
   } catch (error) { throw Error(`state persistence failed: ${String(error)}`); }
 }
+const chunkKey = /^je2be:state:(?:index:\d+:\d+|\d+:\d+:\d+)$/;
+/**
+ * Delete state and index chunks the commit marker does not reach, left by a commit that stopped before or after its
+ * marker (#393). `keys` is every stored key. Committed chunks, the marker and the clock are never written, so a failure
+ * part way leaves the committed generation as it was. Returns the number of deleted chunks.
+ */
+export function reclaimState(properties: Properties, keys: Iterable<string>): number {
+  const committed = readIndex(properties);
+  if (!committed) return 0;
+  const {index, chunks} = committed, kept = new Set<string>();
+  for (let i = 0; i < chunks; i++) kept.add(indexKey(index.generation, i));
+  for (const e of index.entries) for (let i = 0; i < e.chunks; i++) kept.add(key(e.generation, e.slot, i));
+  let deleted = 0;
+  for (const id of keys) if (chunkKey.test(id) && !kept.has(id)) { properties.set(id, undefined); deleted++; }
+  return deleted;
+}
 export function restoreOrInitialize(properties: Properties, initial: () => RuntimeState): RuntimeState {
   const restored = restoreState(properties);
   if (restored) return restored;
