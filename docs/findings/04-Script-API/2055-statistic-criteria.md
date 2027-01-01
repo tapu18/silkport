@@ -74,7 +74,7 @@ Carpet の偽プレイヤーと GameTest の擬似プレイヤーは、クラフ
 | **かまどから石を取り出す** | **1** | **0** |
 
 - Java は回数ではなく、できた個数を足す。
-- `recipe_crafted` の検知（`CraftingGrid`）がそのまま使える。かまどは検知できず、別の手段が要る。石切台・鍛冶台・村人との取引が `crafted` を増やすかは未確認。
+- `recipe_crafted` の検知（`CraftingGrid`）がそのまま使える。かまどは検知できず、別の手段が要る。石切台・鍛冶台は、クリックで取ったときだけ増えた（[#2181](2181-crafted-criteria.md)）。村人との取引が `crafted` を増やすかは未確認。
 
 ## 全 82 行
 
@@ -167,7 +167,7 @@ Carpet の偽プレイヤーと GameTest の擬似プレイヤーは、クラフ
 
 | 統計 | 区分 | 手段 | 型定義の行 | 確度 |
 | --- | --- | --- | --- | --- |
-| `minecraft.crafted` | 毎 tick | 格子を開いている間の、持ち物とカーソルの変化。作った個数を足す。かまどなどは別に要る | `item` 18049、`itemStack` 18833、`openSource` 4828、`entity` 10444 | **実測**（下記） |
+| `minecraft.crafted` | 毎 tick | 格子を開いている間の、持ち物とカーソルの変化。作った個数を足す。かまどなどは別に要る。**作業台と 2×2 は対応済み**（[#2181](2181-crafted-criteria.md)） | `item` 18049、`itemStack` 18833、`openSource` 4828、`entity` 10444 | **実測**（下記） |
 | `minecraft.broken` | 毎 tick | 手の道具は、持ち物が空になった通知と使った通知の組。防具と盾は毎 tick 読む | `beforeItemStack` 18821、`getEquipment` 10651 | 手の剣の通知は実測（[#897](897-totem-durability-and-block-use.md)）。増え方は未確認 |
 | `minecraft.picked_up` | イベント | 拾った通知の個数 | `items` 11605 | 未確認 |
 | `minecraft.dropped` | イベント | 落とした通知の個数 | `items` 11552 | 未確認 |

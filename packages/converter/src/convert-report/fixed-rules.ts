@@ -131,7 +131,7 @@ export const SCORE_OBJECTIVE_RULES: Record<UnsupportedObjective["kind"], FixedRu
     remedy: "数値の表示で困る場合は、Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する",
   },
 };
-const CRAFTED_MISSED = "村人との取引、石切台・鍛冶台、かまどなどからの取り出し、染色・修理など定形・不定形でないクラフトは、BE の Script API から検知できない";
+const CRAFTED_MISSED = "村人との取引、石切台・鍛冶台、かまどなどからの取り出し、染色・修理など定形・不定形でないクラフトは、ランタイムが検知しない";
 /** minecraft.crafted の、数えられない作り方（#2181） */
 export const SCORE_CRAFTED_RULES: Record<"partly" | "never", FixedRule & { severity: WarningSeverity }> = {
   partly: {

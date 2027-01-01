@@ -296,7 +296,7 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 
 <!-- generated:score-criteria -->
 
-対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sneak_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
+対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sneak_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.crafted:minecraft.<アイテム>`（下に挙げるアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
 
 <!-- /generated -->
 
@@ -378,6 +378,14 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 <!-- /generated -->
 
 改名前の名前（`grass`・`scute`・`chain`）も未対応にする。アイテムの成分（`consumable`・`tool` など）で変えた性質は反映しない。
+
+`minecraft.crafted:minecraft.<アイテム>` は、作業台と持ち物の 2×2 で作った個数を数える（[実測](../findings/04-Script-API/2181-crafted-criteria.md)）。
+
+- Java と同じく、回数ではなくできた個数を足す。1 回で 4 本できる棒は 4 増える。同じクラフトで達成する進捗の報酬は、足した後の値を読む。
+- 数えるのは、バニラとデータパックの定形・不定形のレシピ。拾う、`give`、クラフターの出力では、Java と同じく増えない。
+- かまど・溶鉱炉・燻製器からの取り出し、石切台、鍛冶台、村人との取引、染色・修理・地図の拡張などのクラフトは数えない。かまどと、クリックで取る石切台・鍛冶台は Java では増える（石切台・鍛冶台のシフトクリックは Java でも増えない）。取引などの Java での増え方は測っていない。
+- 変換レポートは、アイテムごとに数えない作り方を警告 `SCORE_CRAFTED_UNCOUNTED` に出す。数えられるレシピが 1 つもないアイテムは、値が増えないため要対応の `SCORE_CRAFTED_NEVER` にする。
+- ベッド、旗、`spectral_arrow`、`tipped_arrow`、`furnace_minecart` など、BE でほかのアイテムと区別できないものと、改名前の名前は未対応（理由は上の表の 1 行目と同じ。`arrow` と `hopper_minecart` は数える）。
 
 ワールドに保存済みの目的変数も同じ基準で調べる。未対応の基準は `dummy` として値だけを移し、警告 `SCORE_CRITERION_UNSUPPORTED` を出す。ハート表示などの `RenderType` は数値で表示し、警告 `SCORE_RENDER_TYPE_UNSUPPORTED` を出す。
 
