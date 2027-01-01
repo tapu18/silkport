@@ -63,7 +63,7 @@ const IRRELEVANT = new Set(("powered lit power distance persistent instrument no
   + "orientation shape hinge rotation has_book occupied hydration age charges mode tilt bloom sculk_sensor_phase vault_state trial_spawner_state ominous "
   + "cracked natural side_chain creaking_heart_state in_wall hatch").split(" "));
 /** 置いた体で変わるブロック、体を飛ばすか引き止めて高さを読めないブロック、置いても残らないブロック */
-const SKIPPED = /^minecraft:(?:(?:.+_)?air|water|lava|fire|soul_fire|bubble_column|moving_piston|nether_portal|end_portal|end_gateway|tnt|redstone_wire|turtle_egg|potent_sulfur|cobweb|big_dripleaf|.*mushroom_block|mushroom_stem)$/;
+const SKIPPED = /^minecraft:(?:brittle_ice|(?:.+_)?air|water|lava|fire|soul_fire|bubble_column|moving_piston|nether_portal|end_portal|end_gateway|tnt|redstone_wire|turtle_egg|potent_sulfur|cobweb|big_dripleaf|.*mushroom_block|mushroom_stem)$/;
 
 it("knows which blocks a player in the middle of the block touches", async () => {
   const blocks = JSON.parse(readFileSync(paths.blocksReport, "utf8")) as Record<string, { states: { default?: boolean; properties?: Record<string, string> }[] }>;

@@ -447,15 +447,15 @@
    },
    "cooldown2": {
     "result": 1,
-    "lost": 3000
+    "lost": 5000
    },
    "absorption4": {
     "result": 1,
     "lost": 6000
    },
    "cooldown1": {
-    "result": -1,
-    "lost": 0
+    "result": 1,
+    "lost": 2000
    },
    "resistance5": {
     "result": 1,
@@ -2385,7 +2385,7 @@
    },
    "generic_kill": {
     "result": 1,
-    "lost": 1000
+    "lost": 4000
    },
    "out_of_world": {
     "result": 1,
@@ -2399,7 +2399,7 @@
    },
    "generic_kill": {
     "result": 1,
-    "lost": 1000
+    "lost": 4000
    },
    "out_of_world": {
     "result": 1,
@@ -2413,7 +2413,7 @@
    },
    "generic_kill": {
     "result": 1,
-    "lost": 1000
+    "lost": 4000
    },
    "out_of_world": {
     "result": 1,

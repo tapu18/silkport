@@ -49,6 +49,8 @@ export class ClickClient {
   private readonly ids: PacketIds;
   private phase: Phase = "handshake";
   private compression = -1;
+  /** From 26.4 the threshold comes first, and counts from the packet after `login_acknowledged`. */
+  private threshold = -1;
   private incoming: Buffer = Buffer.alloc(0);
   private ticking?: ReturnType<typeof setInterval>;
   readonly messages: Buffer[] = [];
@@ -182,8 +184,10 @@ export class ClickClient {
     if (is("disconnect") || is("login_disconnect")) throw new Error(`Java disconnected: ${data}`);
     if (this.phase === "login") {
       if (is("login_compression")) this.compression = readVarInt(data)!.value;
+      if (is("setup_compression")) this.threshold = readVarInt(data)!.value;
       if (is("login_finished")) {
         this.send("login_acknowledged");
+        if (this.threshold >= 0) this.compression = this.threshold;
         this.phase = "configuration";
       }
     } else if (this.phase === "configuration") {
