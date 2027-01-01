@@ -1,6 +1,7 @@
 import { ItemStack, type Entity, type EquipmentSlot, type SpawnEntityOptions } from "@minecraft/server";
 import { deserializeStorage, mannequinPoseProperty, mannequinType, type EntityInitialState, type EquipmentItem } from "@je2be/core/host";
 import { javaMaxHealth, startAttributes } from "./attributes.ts";
+import { startGolemOxidation } from "./copper-golem.ts";
 import { writeNoAi } from "./no-ai.ts";
 import { writeInvulnerable } from "./entity-state.ts";
 import { writeMobAge } from "./mob-age.ts";
@@ -63,6 +64,7 @@ export function applyEntityInitialState(entity: Entity, state: EntityInitialStat
   if (state.invisible !== undefined) attempt("Invisible", () => applyArmorStandInvisibility(entity, state.invisible!));
   if (state.noGravity !== undefined) attempt("NoGravity", () => applyArmorStandGravity(entity, state.noGravity!));
   if (state.attributes) attempt("attributes", () => startAttributes(entity, state.attributes!, state.health));
+  if (state.golem) attempt("weather_state", () => startGolemOxidation(entity, state.golem!));
   if (state.noAi !== undefined) attempt("NoAI", () => writeNoAi(entity, state.noAi!));
   if (state.invulnerable !== undefined) attempt("Invulnerable", () => writeInvulnerable(entity, state.invulnerable!));
   if (state.health !== undefined) attempt("Health", () => {

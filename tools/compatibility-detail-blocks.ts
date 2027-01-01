@@ -217,6 +217,7 @@ const initialModes: Record<typeof initialEntityKeys[keyof typeof initialEntityKe
   equipment: ["△", "手・頭・胴・脚・足の ID・個数・耐久値だけ。`body`・`saddle` と、耐久値以外のコンポーネントは省く。`drop_chances` は使わない"],
   attributes: ["△", "値は `attribute` で変えたときと同じに扱う。1.20.6 以前の `Attributes` も読む。BE の動作が変わらない属性は警告する。`mannequin` は大きさだけ"],
   villager: ["△", "村人の職業（`nitwit`・`none` を含む 15 種）と服装（`type`、7 種）を反映する。取引レベル、幼体の職業、ゾンビ村人では省く（警告あり）"],
+  golem: ["△", "`copper_golem` の酸化の段階と、蝋を塗った状態（`next_weather_age:-2`）を反映する。次に酸化する時刻は BE が決め、`summon` で指定した値は使わない（警告あり）。ほかの種類では Java と同じく無視する"],
   unsupported: ["×", "省いて召喚・再配置する（警告あり）"],
 };
 function initialTable(): string {

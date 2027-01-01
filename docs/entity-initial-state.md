@@ -20,6 +20,7 @@ Tags・Rotation は #459、Java 専用種類は対象外。Passengers は表示�
 | `CustomName` | 反映（静的テキスト） | #381 と同じ正規化・旧版 JSON 解析を使用。nameTag と型付き名前成分の両方を保持。動的 selector / 翻訳 / score 等は省略理由を報告。描画・装飾の差は既存のテキスト変換の制約に従う。 |
 | `Age`・`IsBaby` | 反映 | 幼体か成体かを Java に合わせて出し、0 でない `Age` は以後も数える（#1029、[実測記録](findings/37-名前-タグ-火-接地とフラグの仮想-NBT-381/1029-summoned-babies.md)）。オタマジャクシと行商人の `Age` は理由付きで省略する。 |
 | `VillagerData` | 反映（村人の職業・服装） | 職業（`nitwit`・`none` を含む 15 種）と服装（7 種）を、成分グループを書いた構造物から出して付ける（#1936、[実測](findings/04-Script-API/1936-villager-looks.md)）。取引レベル、幼体の職業、ゾンビ村人は理由付きで省略する。 |
+| `weather_state`・`next_weather_age` | 反映（銅ゴーレム） | 酸化の段階は `data` と同じ関数で、蝋を塗った状態（`next_weather_age:-2`）は BE のイベント `minecraft:wax_on` で付ける（#1188、[実測](findings/04-Script-API/1188-copper-golem-initial-weather.md)）。蝋を塗った個体は酸化も像への変化もしない。次に酸化する時刻は BE が決める。`summon` の指定は近似として報告し、保存個体は必ず時刻を持つので報告しない。ほかの種類では Java と同じく無視する。 |
 
 追加の `active_effects`、`Small`、`ShowArms`、`NoBasePlate`、`CustomNameVisible`、`Pose` は
 今回の表では未対応と明記し、省略理由を両経路から報告する。定義固有イベントやリソースの生成は行わない。
