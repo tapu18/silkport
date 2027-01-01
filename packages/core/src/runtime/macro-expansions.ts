@@ -112,10 +112,10 @@ export class MacroExpansions {
       const news = this.news.get(id);
       if (news) this.news.set(id, news - 1);
       this.counts.reused++;
-      this.verify?.(id, known.lines, () => instantiate(stored, args));
+      this.verify?.(id, known.lines, () => instantiate(stored, numbers, args));
       return known;
     }
-    const lines = instantiate(stored, args);
+    const lines = instantiate(stored, numbers, args);
     if ("error" in lines) return lines;
     this.counts.made++;
     let kept = key !== undefined;
@@ -153,11 +153,11 @@ export class MacroExpansions {
 }
 
 /** Java instantiates all macro lines before the function can have side effects. */
-function instantiate(stored: readonly CommandIR[], args: NbtCompound | undefined): CommandIR[] | {error: string} {
+function instantiate(stored: readonly CommandIR[], numbers: readonly number[] | undefined, args: NbtCompound | undefined): CommandIR[] | {error: string} {
   const lines: CommandIR[] = [];
-  for (const line of stored) {
+  for (const [index, line] of stored.entries()) {
     const result = expandMacro(line, args);
-    if (!result.ok) return {error: result.reason};
+    if (!result.ok) return {error: `${result.reason} (line ${numbers?.[index] ?? index + 1})`};
     if (result.ir !== line) setIrTextFormat(result.ir, irTextFormat(line));
     lines.push(result.ir);
   }

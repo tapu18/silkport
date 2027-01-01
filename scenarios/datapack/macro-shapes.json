@@ -173,9 +173,9 @@
     "scores.hits.#positioned"
   ],
   "knownDiffs": {
-    "scores.ran.#team_add": "マクロの穴をまたぐ引数の追加（shape_b と表示名）は型紙で拒否される。既存の型紙制約（#615）。",
-    "scores.ran.#storage_path": "マクロの穴をまたぐ引数の追加（obj.v と scale）は型紙で拒否される。既存の型紙制約（#615）。",
-    "scores.hits.#storage_path": "scale を追加する呼び出しは型紙で拒否され、obj.v の3だけが記録される（#615）。",
-    "scores.ran.#positioned": "座標の穴を positioned as に切り替える呼び出しは型紙で拒否される。既存の型紙制約（#615）。"
+    "scores.ran.#team_add": "マクロの穴をまたぐ引数の追加（shape_b と表示名）は型紙で拒否される。直さないと決めた制約（docs/compatibility/datapacks.md のマクロの表、#615）。",
+    "scores.ran.#storage_path": "マクロの穴をまたぐ引数の追加（obj.v と scale）は型紙で拒否される。直さないと決めた制約（docs/compatibility/datapacks.md のマクロの表、#615）。",
+    "scores.hits.#storage_path": "scale を追加する呼び出しは型紙で拒否され、obj.v の3だけが記録される（docs/compatibility/datapacks.md のマクロの表、#615）。",
+    "scores.ran.#positioned": "座標の穴を positioned as に切り替える呼び出しは型紙で拒否される。直さないと決めた制約（docs/compatibility/datapacks.md のマクロの表、#615）。"
   }
 }

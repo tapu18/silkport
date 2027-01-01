@@ -56,7 +56,7 @@ BE にチームはなく、ランタイムの状態（`Scoreboard.teams`、中�
 
 `text_display` の `text` は、召喚と `data` の書き込みのときに同じ処理で解決し、結果を保存する（`storedTextSource`、#1963）。値の表示の形は、IR の文書が持つ元の版とテキスト形式で決める。storage から写した `text` も同じ扱いになる。
 
-`scenarios/datapack/macro-shapes.json` と `packages/runtime-host/src/macro-native.servers.test.ts` が、製品パックでの `tag`・2形の `tp` と未対応命令の診断を検証する。型紙の引数境界と分岐の制約による既知差分は #615 に記録する。
+`scenarios/datapack/macro-shapes.json` と `packages/runtime-host/src/macro-native.servers.test.ts` が、製品パックでの `tag`・2形の `tp` と未対応命令の診断を検証する。値がコマンドの形を変える呼び出しを拒む制約は[互換表](../compatibility/datapacks.md#形を変える値)に書く（#615）。
 
 ## ネザーポータルでの移動を戻す（#2063）
 

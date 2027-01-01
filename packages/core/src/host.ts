@@ -69,6 +69,7 @@ export {
 } from "./features/item/potion.ts";
 export { BURST_OFFSET, burstPush, burstSamples, itemTarget, knockedBack, newestWindBurstRules, struckPoint, type BurstTarget, type WindBurstRules } from "./features/entity/wind-burst.ts";
 export { javaEnchantmentId } from "./features/item/enchantments.ts";
+export { loadSpec, storeSpec, type StoredSpec } from "./features/item/stored-spec.ts";
 export type { StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
 export { endsAtLegacyCount, settleLegacyCount, writtenLegacyCount } from "./features/item/legacy-count.ts";

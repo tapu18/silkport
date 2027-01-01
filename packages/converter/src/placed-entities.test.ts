@@ -540,3 +540,35 @@ describe("collectPlacedEntities: 村人の職業と服装 (#1936)", () => {
     for (const { reason } of report.fields) expect(classifyReason("entity", reason)?.code, reason).toBe("ENTITY_VILLAGER");
   });
 });
+
+it("keeps the components of saved equipment and the items in minecarts and villagers (#1166)", () => {
+  const entity = (text: string) => parseSnbt(text.replace("{", "{Pos:[1.5d,-50d,2.5d],Rotation:[0f,0f],")) as NbtCompound;
+  const data = '"minecraft:custom_data":{key:7}', read = (stored: {components?: string} | undefined) => nbtToPlain(deserializeStorage(stored!.components!));
+  const { entities, report } = collectPlacedEntities(world([
+    entity(`{id:"minecraft:armor_stand",equipment:{head:{id:"minecraft:iron_helmet",count:1,components:{${data},"minecraft:damage":5}},feet:{id:"minecraft:iron_boots",count:1}}}`),
+    entity(`{id:"minecraft:chest_minecart",Items:[{Slot:4b,id:"minecraft:paper",count:3,components:{${data}}},{Slot:6b,id:"minecraft:chest",count:1,components:{"minecraft:container":[]}}]}`),
+    entity(`{id:"minecraft:villager",Inventory:[{id:"minecraft:bread",count:3}]}`),
+    entity(`{id:"minecraft:allay",Inventory:[{id:"minecraft:bread",count:3}]}`),
+  ]), false, 4903, []);
+  const [stand, cart, villager, allay] = entities;
+  expect(stand!.equipment).toMatchObject([{ slot: "Head", type: "minecraft:iron_helmet", damage: 5, stack: { id: "minecraft:iron_helmet", amount: 1, damage: 5 } }, { slot: "Feet" }]);
+  expect(read(stand!.equipment[0]!.stack)).toEqual({ "minecraft:custom_data": { key: 7 } });
+  expect(stand!.equipment[1]).not.toHaveProperty("stack");
+  expect(cart!.contents).toMatchObject([{ slot: 4, stack: { id: "minecraft:paper", amount: 3 } }, { slot: 6, stack: { id: "minecraft:chest", amount: 1 } }]);
+  expect(read(cart!.contents![0]!.stack)).toEqual({ "minecraft:custom_data": { key: 7 } });
+  expect(villager!.contents).toEqual([{ slot: 0, stack: { id: "minecraft:bread", amount: 3 } }]);
+  expect(allay).not.toHaveProperty("contents");
+  expect(report.fields.map(({ type, field, reason }) => [type, field, classifyReason("entity", reason)?.code])).toEqual([
+    ["minecraft:chest_minecart", "Items[6]", "ENTITY_CONTENTS"], ["minecraft:allay", "Inventory", "ENTITY_FIELD_NOT_RESTORED"],
+  ]);
+});
+
+it("reads the tag of equipment that Java 1.20.4 saved (#1166)", () => {
+  const stand = parseSnbt(`{id:"minecraft:armor_stand",Pos:[1.5d,-50d,2.5d],ArmorItems:[{},{},{},{id:"minecraft:iron_helmet",Count:1b,tag:{Damage:5,key:7}}],HandItems:[{id:"minecraft:iron_sword",Count:1b,tag:{Damage:0}},{}]}`) as NbtCompound;
+  const { entities: [placed], report } = collectPlacedEntities(world([stand]), false, 3700, []);
+  const [head, hand] = placed!.equipment;
+  expect(head).toMatchObject({ slot: "Head", damage: 5 });
+  expect(nbtToPlain(deserializeStorage(head!.stack!.components!))).toEqual({ "minecraft:custom_data": { key: 7 } });
+  expect(hand).toEqual({ slot: "Mainhand", type: "minecraft:iron_sword", count: 1 });
+  expect(report.fields).toEqual([]);
+});

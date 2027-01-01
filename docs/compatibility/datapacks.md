@@ -83,8 +83,9 @@ Java で一度も開けていない容器は、中身の代わりにルートテ
 | --- | --- | --- |
 | 値が引数 1 個の中に収まる | 使える | — |
 | 同じ行に座標全体の穴と単一値・SNBT 内の穴がある、または `~$(x)` のように座標の一部が穴になっている | 各引数を読み切れる値なら使える | — |
-| 値によってコマンド名やサブコマンドが変わる（例：`$execute $(mode) …`） | 動かない | `DP_MACRO_SHAPE` |
-| 値が引数の区切りをまたぐ（例：`$setblock $(pos) stone` に `1 2 3` を渡す） | 動かない | `DP_MACRO_BOUNDARY` |
+| 穴に入れ得る値によって、コマンドの形が変わる（例：座標もエンティティも入る `$tp @s $(where)`） | その行が動かない | `DP_MACRO_SHAPE` |
+| 1 つの穴が、複数の引数やサブコマンドを兼ねる（例：`$scoreboard players set $(holder_and_objective) 1`、`$execute $(mode) …`） | その行が動かない | `DP_MACRO_BOUNDARY` |
+| ふつうの値なら引数 1 個に収まる穴に、引数を増やす値やサブコマンドに替わる値を渡す（下の「[形を変える値](#形を変える値)」） | その呼び出しだけ、関数の全部の行が動かない | レポートには出ない。実行時にコンテンツログの `FUNCTION_PREPARATION` |
 | 値がブロック・アイテム・エンティティの種類・効果など、BE の ID への対応付けが必要な引数に入る（`recipe` のレシピは除く） | 動かない | `DP_MACRO_ARGUMENT_TYPE` |
 | `summon falling_block` の `BlockState` を決め得る場所に入る（値そのもの、NBT 全体、キー名） | 砂以外のブロックで動かない | `DP_MACRO_ARGUMENT_TYPE` |
 | 固定アイテム ID の `clear` にある単一の `custom_data~{…}` で、トップレベルの値全体またはその引用符内に穴がある | 使える。[BE のアイテムデータ保持の制限](items-and-text.md#アイテムのコンポーネント)が適用される | — |
@@ -93,6 +94,20 @@ Java で一度も開けていない容器は、中身の代わりにルートテ
 | `function … with block` | [容器の `Items` と飾り壺の `item`](commands.md#容器の中身)の中の 1 つの複合値を選ぶパスだけ | `DP_BLOCK_NBT` |
 
 マクロ行の中の受け付けないコマンド・`execute`・エンティティ NBT は、穴の値によらず確実に失敗するものだけを、通常の行と同じコードで警告する。値によっては動く行（例：`$data modify entity @s $(path) set value 1`）には警告が出ず、BE で失敗したときにコンテンツログへ出る。
+
+### 形を変える値
+
+Java は値を埋めた後の行を読み直すので、値がコマンドの形を変えてもよい。変換後は、変換時に決めた形のまま値だけを読む。次の値は Java では動き、BE では拒む。直さないと決めた制約（#615、[根拠](../findings/33-マクロを使う仕掛けのランタイム照合-374/615-shape-changing-values.md)）。
+
+| 行 | 動く値 | BE で拒む値 | Java での意味 |
+| --- | --- | --- | --- |
+| `$team add $(t)` | `red_team` | `red_team "赤"` | 表示名の引数が増える |
+| `$execute store result score … run data get storage a:b $(p)` | `obj.v` | `obj.v 2` | 倍率の引数が増える |
+| `$execute positioned $(p) …` | `8.0 -60 8.0` | `as @s` | 座標ではなく `positioned as` になる |
+
+- 拒んだ呼び出しでは、関数の行は 1 行も動かない。同じ関数でも、ほかの値での呼び出しは動く。
+- 値は実行時に決まるため、変換レポートには出ない。コンテンツログに、関数・行番号・渡した値が出る。例：`[je2be] FUNCTION_PREPARATION function a:b: macro value changes argument boundaries (brigadier:string): red_team "赤" (line 2)`
+- 直し方：増える引数に別の穴を用意する（`$team add $(t) $(name)`）か、形ごとに行や関数を分ける（`$execute positioned as $(target) …`）。
 
 ### 実際の作品での件数
 
