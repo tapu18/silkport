@@ -313,7 +313,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (hasEntitiesToRemove) new JavaWorld(input).removeEntitiesFromChunkerCopy(legacy);
       if (stopSpawners) new JavaWorld(input).stopSpawnersInChunkerCopy();
       if (opts.rewrite) {
-        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
+        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.templates && {templateSigns: datapacks.templates.signClicks.bind(datapacks.templates)}), ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
         commands = prepared.report;
         datapacks.report.diagnostics.push(...prepared.executorLines);
         runtimeChains = prepared.runtimeChains;
@@ -354,10 +354,12 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       try { loadDatapacks(state, datapackData); } catch { /* Reported as a function tag cycle; the functions are already loaded. */ }
       datapacks.report.diagnostics.push(...executorDiagnostics(state, datapacks.functionSites, () => undefined));
     }
-    const entities = [...placed.entities, ...keepFrames(placed, [datapackData, signClicks], commands?.commandBlocks.map(block => block.java))];
+    /** Everything that signs run: those of the world and those that LOAD blocks place (#1171). */
+    const signCommands = [signClicks, templateContents.flatMap(([, {signs = []}]) => signs.flatMap(({clicks}) => clicks ?? []))];
+    const entities = [...placed.entities, ...keepFrames(placed, [datapackData, signCommands], commands?.commandBlocks.map(block => block.java))];
     let displayCommands: DisplayCommandWarning[] = [];
     let resourceIssues: string[] = [];
-    const packTexts = resources.models?.texts.used(JSON.stringify([datapackData, runtimeChains, signClicks, commands?.commandBlocks.map(block => block.java), storageEntries.map(({chunks}) => chunks.join(""))]));
+    const packTexts = resources.models?.texts.used(JSON.stringify([datapackData, runtimeChains, signCommands, commands?.commandBlocks.map(block => block.java), storageEntries.map(({chunks}) => chunks.join(""))]));
     // Display model warnings are cautions. All action warnings are available before emitting a BE world.
     if (outDir !== undefined) {
       const chunkerArgs = ["-jar", opts.chunkerJar, "-i", input, "-f", format, "-o", outDir];
@@ -371,8 +373,8 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (savedLoot) writeSavedLoot(join(outDir, "db"), savedLoot);
       if (stoppedMobEvents) stopMobEvents(join(outDir, "db"), stoppedMobEvents);
       writePendingTicks(join(outDir, "db"), holdUnderEntities(pendingTicks, placed.entities));
-      const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signClicks.length > 0;
-      const runtimeData = [datapackData, runtimeChains, signClicks];
+      const hasRuntime = datapackData.packs.length > 0 || rewrites.length > 0 || Object.keys(runtimeChains ?? {}).length > 0 || signCommands.some(signs => signs.length > 0);
+      const runtimeData = [datapackData, runtimeChains, signCommands];
       const blockTags = Object.fromEntries([...namedBlockTags(runtimeData)].sort().flatMap((id): [string, string[]][] => {
         const members = datapacks.blockTags.members(id);
         return members ? [[id, [...members]]] : [];

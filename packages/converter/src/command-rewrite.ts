@@ -4,6 +4,7 @@ import { heldMobChain, movesStoppedMob, movedHeldMob, worldStopsMobs } from "./h
 import { losesStandPitch, lostStandPitch, standPitchChain } from "./stand-turns.ts";
 import { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
 import { signTextsInChunk } from "./sign-texts.ts";
+import type { TemplateSignClicks, TemplateStructures } from "./template-structures.ts";
 import { containerLocksInChunk, type ContainerLockIssue } from "./container-locks.ts";
 import { movesFacings, rememberedTypes, savedFacings, testedFacings } from "./remembered-blocks.ts";
 import { loadBlocksInChunk, powersLoadBlock, type LoadBlockIssue } from "./load-blocks.ts";
@@ -405,19 +406,15 @@ export function rewriteWorldCommands(javaDir: string, res: RewriteResources, map
 }
 
 /** Block tags (#1275) and lost block states (#1341) in the click commands of signs that the runtime cannot judge. */
-function reportSignBlockConditions(table: SignClickTable, reports: readonly SignClickReport[], tags: BlockTags, mappings: MappingLookup | undefined): void {
-  const clicks = new Map(table);
-  for (const report of reports) {
-    const sign = clicks.get(signClickKey(report.dimension, report.pos));
-    for (const {command} of sign ? [...sign.front, ...sign.back] : []) {
-      const decoded = deserializeCommandIR(command);
-      if (decoded.ok && mappings) report.issues.push(...lostStateWarnings(decoded.document.ir, mappings));
-      for (let ir: CommandIR | undefined = decoded.ok ? decoded.document.ir : undefined; ir; ir = ir.command?.run) {
-        const rejection = tags.rejection(ir);
-        report.issues.push(...rejection ? [rejection] : tags.warnings(ir));
-      }
+function signBlockConditions({front, back}: TemplateSignClicks["clicks"], tags: BlockTags, mappings: MappingLookup | undefined): string[] {
+  return [...front, ...back].flatMap(({command}) => {
+    const decoded = deserializeCommandIR(command), issues = decoded.ok && mappings ? [...lostStateWarnings(decoded.document.ir, mappings)] : [];
+    for (let ir: CommandIR | undefined = decoded.ok ? decoded.document.ir : undefined; ir; ir = ir.command?.run) {
+      const rejection = tags.rejection(ir);
+      issues.push(...rejection ? [rejection] : tags.warnings(ir));
     }
-  }
+    return issues;
+  });
 }
 
 export function prepareWorldCommands(javaDir: string, res: RewriteResources, mappings?: MappingLookup, runtime?: {
@@ -426,6 +423,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   lecterns?: LecternStructures;
   blockTags?: BlockTags;
   placeTemplate?: RewriteContext["placeTemplate"];
+  /** Compiles the signs of the templates, when the world has LOAD blocks that place them (#1171). */
+  templateSigns?: TemplateStructures["signClicks"];
   recipes?: RecipeTable;
   savedMaps?: ReadonlySet<number>;
   packTexts?: PackTexts;
@@ -490,7 +489,11 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     const signs = signClicksInChunk(chunk, dimension, ctx, dataVersion, ctx?.blockDefaults);
     signClicks.push(...signs.table);
     signReports.push(...signs.report);
-    if (blockTags) reportSignBlockConditions(signs.table, signs.report, blockTags, mappings ?? ctx?.mappings);
+    const clicks = new Map(signs.table);
+    if (blockTags) for (const report of signs.report) {
+      const sign = clicks.get(signClickKey(report.dimension, report.pos));
+      if (sign) report.issues.push(...signBlockConditions(sign, blockTags, mappings ?? ctx?.mappings));
+    }
     if (BEDROCK_DIMENSIONS.has(dimension)) {
       itemRestores.push(...placedItemsInChunk(chunk, dimension, dataVersion, placedItems, mappings ?? ctx?.mappings));
       const at = blockEntities(chunk).filter(be => child(be, "id")?.value === "minecraft:dispenser").flatMap(be => ["x", "y", "z"].map(axis => num(child(be, axis))));
@@ -508,7 +511,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       }
     }
   }
-  const facingBlocks = ctx && runtime ? testedFacings([runtime.datapacks, signClicks], blocks.map(block => block.command), ctx) : new Set<string>();
+  const templateSigns = ctx && loadBlocks.length && runtime?.templateSigns ? runtime.templateSigns(ctx, clicks => blockTags ? signBlockConditions(clicks, blockTags, mappings ?? ctx.mappings) : []) : [];
+  const facingBlocks = ctx && runtime ? testedFacings([runtime.datapacks, signClicks, templateSigns], blocks.map(block => block.command), ctx) : new Set<string>();
   const types = ctx ? rememberedTypes(facingBlocks, mappings ?? ctx.mappings) : [];
   const remembered: RememberedBlocks | undefined = types.length ? {types, saved: []} : undefined;
   if (remembered) for (const dimension of dimensions) {
@@ -557,6 +561,10 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     const decoded = deserializeCommandIR(command), [dimension, ...pos] = at.split(" ");
     if (decoded.ok) worldLines.push({ where: `${reportSite(dimension!, pos.map(Number))} の看板`, dimension: dimension!, ir: decoded.document.ir });
   }
+  for (const {where, clicks: {front, back}} of templateSigns) for (const {command} of [...front, ...back]) {
+    const decoded = deserializeCommandIR(command);
+    if (decoded.ok) worldLines.push({where, ir: decoded.document.ir});
+  }
   const executorLines = functionSites ? executorDiagnostics(functions, functionSites, () => {
     if (!ctx || invalidPack) return undefined;
     const version = ctx.sourceVersion ?? fixedJavaVersion;
@@ -569,7 +577,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       prepareBlockPlacement(normalized.ir, ctx);
       return [{ir: normalized.ir, kinds: executorKinds.none}];
     });
-    const signs = signClicks.flatMap(([, {front, back}]) => [...front, ...back]).flatMap(({command}) => {
+    const signs = [...signClicks.map(([, clicks]) => clicks), ...templateSigns.map(({clicks}) => clicks)].flatMap(({front, back}) => [...front, ...back]).flatMap(({command}) => {
       const decoded = deserializeCommandIR(command);
       return decoded.ok ? [{ir: decoded.document.ir, kinds: executorKinds.player}] : [];
     });

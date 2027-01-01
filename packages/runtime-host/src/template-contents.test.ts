@@ -1,12 +1,16 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const fake = vi.hoisted(() => ({loaded: true, tick: 0, entities: [] as unknown[], locks: [] as unknown[]}));
+const fake = vi.hoisted(() => ({loaded: true, tick: 0, entities: [] as unknown[], locks: [] as unknown[], signs: [] as unknown[]}));
 vi.mock("@minecraft/server", () => ({
   system: {get currentTick() { return fake.tick; }},
   world: {getDimension: (id: string) => ({id, heightRange: {min: -64, max: 320}, isChunkLoaded: () => fake.loaded}), getDynamicPropertyIds: () => []},
 }));
 vi.mock("./restore.ts", () => ({placeEntity: ({type, dimension, pos, rot}: Record<string, unknown>) => { fake.entities.push({type, dimension, pos, rot}); }}));
 vi.mock("./container-locks.ts", () => ({placeContainerLock: (...args: unknown[]) => { fake.locks.push(args); }}));
+vi.mock("./sign-placement.ts", () => ({restoreSign: (dimension: string, at: number[], {data}: {data: string}) => {
+  if (data === "bad") throw Error("refused");
+  fake.signs.push([dimension, at.join(" "), data]);
+}}));
 import { child, nbt, serializeStorage, type NbtCompound, type RuntimeState, type TemplateContents } from "@je2be/core/host";
 import { loadTemplateContents, setTemplateContents, setTemplateState, sweepTemplateContents, type TemplateLoad } from "./template-contents.ts";
 
@@ -36,7 +40,7 @@ const start = (stored: [string, string][] = []) => {
 };
 
 beforeEach(() => {
-  Object.assign(fake, {loaded: true, tick: 0, entities: [], locks: []});
+  Object.assign(fake, {loaded: true, tick: 0, entities: [], locks: [], signs: []});
   saved.clear();
   written = [];
   start();
@@ -49,6 +53,15 @@ it("restores a rotated room, and only the stacks that Bedrock accepts (#1067)", 
   expect(fake.locks).toEqual([["minecraft:overworld", {x: 8, y: 60, z: 20}, {partner: [7, 60, 20]}]]);
   expect(fake.entities).toEqual([{type: "minecraft:pig", dimension: "minecraft:overworld", pos: {x: 10.5, y: 61, z: 20.75}, rot: {x: 0, y: -150}}]);
   expect(warn.mock.calls.map(([line]) => String(line))).toEqual([expect.stringContaining("item minecraft:bad at minecraft:overworld 9 60 20: bad item")]);
+  warn.mockRestore();
+});
+
+it("writes the signs of a rotated room, also without its entities (#1171)", () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  setTemplateContents([["probe:signs", {entities: [], containers: [], signs: [{pos: [1, 0, 0], data: "bad"}, {pos: [2, 1, 3], data: "text"}]}]], [], () => {});
+  loadTemplateContents("a", {...load, name: "probe:signs", ignoreEntities: true});
+  expect(fake.signs).toEqual([["minecraft:overworld", "8 61 17", "text"]]);
+  expect(warn.mock.calls.map(([line]) => String(line))).toEqual([expect.stringMatching(/sign at minecraft:overworld 9 60 20: .*refused$/)]);
   warn.mockRestore();
 });
 

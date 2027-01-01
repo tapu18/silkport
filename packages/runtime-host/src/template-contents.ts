@@ -1,15 +1,17 @@
 import { system, world, type Dimension } from "@minecraft/server";
 import {
-  child, deserializeStorage, paintingBlock, rollLoot, templateFacing, templatePosition, templateYaw,
-  type ExecutionResult, type Position, type RuntimeState, type TemplateContainer, type TemplateContents, type TemplateFrameStructures, type TemplateMirror, type TemplateRotation,
+  child, deserializeStorage, paintingBlock, rollLoot, signLineResolver, templateFacing, templatePosition, templateYaw,
+  type ExecutionResult, type Position, type RuntimeState, type TemplateContainer, type TemplateContents, type TemplateVariants, type TemplateMirror, type TemplateRotation,
 } from "@je2be/core/host";
 import { placePainting } from "./paintings.ts";
 import { placeContainerLock } from "./container-locks.ts";
 import { attempt } from "./host-result.ts";
+import { inHalf } from "./large-chests.ts";
 import { placeEntity } from "./restore.ts";
+import { restoreSign } from "./sign-placement.ts";
 
 // Entities and container data of a template that a LOAD structure block placed (#1067). `structure load` brings only the
-// blocks and the books of lecterns. Java adds the entities and the data in the same command, so this runs right after it.
+// blocks, their looks and the books of lecterns. Java adds the entities and the data in the same command, so this runs right after it.
 
 const prefix = "je2be:load_contents:";
 /** Ticks from the chunk load until the blocks of a queued `structure load` are there (poc/structure-block). */
@@ -41,7 +43,7 @@ export function setTemplateContents(values: Iterable<[string, TemplateContents]>
   for (const [key, value] of stored) pending.set(key, {load: JSON.parse(value) as TemplateLoad});
 }
 export function setTemplateState(value: RuntimeState | undefined): void { state = value; }
-export const templateFrames = (name: string): TemplateFrameStructures | undefined => contents.get(name)?.frames;
+export const templateVariants = (name: string): TemplateVariants | undefined => contents.get(name)?.variants;
 export function* storedTemplateLoads(): Generator<[string, string]> {
   for (const id of world.getDynamicPropertyIds()) {
     const value = id.startsWith(prefix) ? world.getDynamicProperty(id) : undefined;
@@ -60,8 +62,8 @@ const shift = (origin: Position, offset: readonly number[]): Position => origin.
 const blockAt = ({origin, rotation, mirror}: TemplateLoad, pos: Position): Position => shift(origin, templatePosition(pos, rotation, mirror, 0));
 const pointAt = ({origin, rotation, mirror}: TemplateLoad, {x, y, z}: {x: number; y: number; z: number}): Position => shift(origin, templatePosition([x, y, z], rotation, mirror, 1));
 
-function isReady(dimension: Dimension, load: TemplateLoad, {entities, containers, paintings = []}: TemplateContents): boolean {
-  const places = [...containers.map(({pos}) => blockAt(load, pos)), ...load.ignoreEntities ? [] : [...entities.map(({pos}) => pointAt(load, pos)),
+function isReady(dimension: Dimension, load: TemplateLoad, {entities, containers, signs = [], paintings = []}: TemplateContents): boolean {
+  const places = [...[...containers, ...signs].map(({pos}) => blockAt(load, pos)), ...load.ignoreEntities ? [] : [...entities.map(({pos}) => pointAt(load, pos)),
     ...paintings.map(({pos: [x, y, z]}) => pointAt(load, {x, y, z}))]];
   const chunks = new Map(places.map(([x, , z]) => [`${Math.floor(x / 16)} ${Math.floor(z / 16)}`, {x, y: dimension.heightRange.min, z}]));
   return [...chunks.values()].every(at => dimension.isChunkLoaded(at));
@@ -76,7 +78,9 @@ function fillContainer(load: TemplateLoad, container: TemplateContainer): void {
     return false;
   };
   if (container.lock) {
-    const {partner, ...lock} = container.lock;
+    const {partner: other, ...lock} = container.lock;
+    // Java splits a large chest when it mirrors it (#1171).
+    const partner = load.mirror === "none" ? other : undefined;
     placeContainerLock(dimension, {x, y, z}, {...lock, ...(partner && {partner: shift(position, templatePosition(partner, load.rotation, load.mirror, 0))})});
   }
   const {table} = container;
@@ -102,11 +106,15 @@ function fillContainer(load: TemplateLoad, container: TemplateContainer): void {
   for (const stack of items.value) if (check(`item ${String(child(stack, "id")?.value)}`, write([...written, stack]))) written = [...written, stack];
 }
 
-function restore(load: TemplateLoad, {entities, containers, paintings = []}: TemplateContents): void {
+function restore(load: TemplateLoad, {entities, containers, signs = [], paintings = []}: TemplateContents): void {
   const {name, dimension} = load, target = world.getDimension(dimension);
   for (const container of containers) {
-    const filled = attempt(() => fillContainer(load, container));
+    const filled = attempt(() => inHalf(container.half, () => fillContainer(load, container)));
     if (!filled.ok) warn(name, filled.error.message);
+  }
+  for (const sign of signs) {
+    const at = blockAt(load, sign.pos), written = attempt(() => restoreSign(dimension, at, sign, signLineResolver(state!, dimension, at)));
+    if (!written.ok) warn(name, `sign at ${dimension} ${at.join(" ")}: ${written.error.message}`);
   }
   if (load.ignoreEntities) return;
   for (const entity of entities) {

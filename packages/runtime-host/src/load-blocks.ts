@@ -7,7 +7,7 @@ import { contains, writesBlocks, writtenBounds } from "./block-writes.ts";
 import { nativeCommand } from "./host-api.ts";
 import { attempt } from "./host-result.ts";
 import { bedrockDimension } from "./native.ts";
-import { loadTemplateContents, templateFrames } from "./template-contents.ts";
+import { loadTemplateContents, templateVariants } from "./template-contents.ts";
 
 // LOAD structure blocks (#1048). The converted blocks have no name, so Bedrock places nothing itself. The pack loads the
 // template right after the command that powers the block, as Java does, and polls for levers and other circuits.
@@ -127,7 +127,8 @@ function load(key: string, entry: Entry): void {
   const template = registry!.templates.get(entry.name);
   if (template === undefined) return warn(entry.name, "no such template in the converted world");
   // Bedrock keeps item frames as blocks, so another structure leaves them out or turns their items (#1196).
-  const id = templateStructure(template, templateFrames(entry.name), entry.ignoreEntities, entry.mirror);
+  // Another one splits large chests and turns heads, as Java does when it mirrors them (#1171).
+  const id = templateStructure(template, templateVariants(entry.name), entry.ignoreEntities, entry.mirror);
   const structure = attempt(() => world.structureManager.get(id));
   if (!structure.ok || !structure.value) return warn(entry.name, `the pack has no structure ${id}`);
   const {x, y, z} = structure.value.size, {dimension, at} = parseKey(key);
