@@ -69,7 +69,7 @@ describe("runtime evidence for the compatibility ledger", () => {
       { kind: "literal", name: "gamerule", start: 0, end: 8 }, { kind: "literal", name, start: 9, end: 9 + name.length },
       ...(value ? [{ kind: "argument" as const, name: "value", start: 9, end: 9 + name.length, value }] : []),
     ]);
-    expect(withoutEffect(rule("spread_vines", { kind: "bool", value: false }))).toMatchObject({ issue: 360 });
+    expect(withoutEffect(rule("spread_vines", { kind: "bool", value: false }))).toMatchObject({ issue: 183 });
     expect(withoutEffect(rule("max_block_modifications", { kind: "number", value: 5 }))).toBeUndefined();
     expect(withoutEffect(rule("keep_inventory", { kind: "bool", value: true }))).toBeUndefined();
     expect(withoutEffect(rule("keep_inventory"))).toBeUndefined();
