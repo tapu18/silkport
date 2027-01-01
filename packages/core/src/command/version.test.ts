@@ -31,10 +31,11 @@ it("knows how each version spreads thrown potions (#1790)", () => {
   expect([3700, 3955, 4080, 4189, 4325, 4435, 4903, 5023, undefined].map(potionRules)).toEqual([old, old, moved, moved, clouds, boxes, boxes, undefined, undefined]);
 });
 
-it("knows how each version pushes dropped items by wind bursts (#1747)", () => {
-  // 1.20.4, 1.20.5, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.4 and 26.3.
-  const far = {origin: "start", power: [3, 4], scale: 1, breeze: [3, 4]}, near = {origin: "start", power: [1.2, 1.2], scale: 1.1, breeze: [3, 3]}, off = {origin: "hit", power: [1.2, 1.2], scale: 1.22, breeze: [3, 3]};
-  expect([3700, 3837, 3839, 3953, 3955, 4080, 4189, 5023, undefined].map(windBurstRules)).toEqual([far, near, near, off, off, undefined, undefined, undefined, undefined]);
+it("knows how each version pushes by wind bursts (#1747, #2116)", () => {
+  // 1.20.4, 1.20.5, 1.20.6, 1.21, 1.21.1, 1.21.2, 1.21.4, 1.21.5, 1.21.6 and 26.3.
+  const far = {origin: "start", power: [3, 4], scale: 1, breeze: [3, 4], struck: "start", fromShooter: true}, near = {...far, power: [1.2, 1.2], scale: 1.1, breeze: [3, 3]};
+  const off = {origin: "hit", power: [1.2, 1.2], scale: 1.22, breeze: [3, 3], struck: "start"}, wide = {...off, struck: "wide", spares: true};
+  expect([3700, 3837, 3839, 3953, 3955, 4080, 4189, 4325, 4435, 5023, undefined].map(windBurstRules)).toEqual([far, near, near, off, off, wide, wide, wide, undefined, undefined, undefined]);
 });
 
 it("gathers only the rules that differ from the newest version (#2004)", () => {

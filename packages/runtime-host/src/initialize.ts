@@ -1,6 +1,6 @@
 import { system, world } from "@minecraft/server";
 import { deserializeStorage, readBossbarNbt, RESTORE_AREA_SIDE, RuntimeState } from "@je2be/core/host";
-import { commitState, restoreOrInitialize, type Properties } from "./persistence.ts";
+import { commitState, reclaimState, restoreOrInitialize, type Properties } from "./persistence.ts";
 import { restoreEntities } from "./restore.ts";
 import { projectAllScores } from "./holders.ts";
 import { missingSavedForceload, readSavedForceload, restoreSavedForceload } from "./saved-forceload.ts";
@@ -27,6 +27,9 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
     addInitialTeams(initial.scores.teams, teams);
     return initial;
   });
+  // Leftover chunks are harmless, so failing to delete them must not stop the start; the next start tries again (#393).
+  try { reclaimState(properties, world.getDynamicPropertyIds()); }
+  catch (error) { console.warn(`[je2be] uncommitted state chunks were not deleted: ${String(error)}`); }
   takeOverTeams(state.scores.teams, teams);
   projectAllScores(state);
   readSavedForceload(savedForceload);

@@ -9,7 +9,7 @@ import {
   GENERATED_STRUCTURE_RULES, HAZARD_RULES, ITEM_CONTAINER_LOCK, ITEM_RULES, LOAD_BLOCK_RULES, omittedRule,
   recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_MEMBER_MISSING, SCORE_TEAM_UNSUPPORTED,
   SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
-  WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_RAISED,
+  WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_DIMENSION, WORLD_SPAWN_RAISED,
   WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_TEXT, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
@@ -136,7 +136,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   for (const d of report.displayCommands ?? []) add(d.area, "caution", d.where, d.reason, d.command, CMD_DISPLAY_MODEL, { references: d.references });
   for (const d of report.datapacks.diagnostics) {
     const range = d.start !== undefined && d.end !== undefined ? `（${d.start + 1}〜${d.end} 文字目）` : "";
-    add("datapack", d.reason === "pack filter vanilla advancements" ? "info" : ["pack filter vanilla recipes", "called function missing", "sign text approximated", "container NBT approximated", "advancement trigger approximated", "recipe result approximated", "advancement item components approximated", "score display approximated", "bossbar display approximated", "spectator view approximated", "attribute without effect", "damage cause approximated", "damage type approximated", "advancement damage approximated", "copper golem stop approximated", "summon NBT approximated", "selector boat unchecked", "selector frame unchecked", "dropped item replaced", "dropped item NBT partial", "frame item type limited", "mannequin NBT approximated", "item appearance approximated", "custom dimension condition never matches", "game rule without effect", "native rewrite changed", "vanilla loot table override limited", "recipe overlap unchecked"].includes(d.reason) || RECIPE_TAKE.test(d.error ?? "") ? "caution" : "action", `${d.pack}${d.path ? ` ${d.path}` : ""}${range}`, d.reason, d.command,
+    add("datapack", d.reason === "pack filter vanilla advancements" ? "info" : ["pack filter vanilla recipes", "called function missing", "sign text approximated", "container NBT approximated", "advancement trigger approximated", "recipe result approximated", "advancement item components approximated", "score display approximated", "bossbar display approximated", "spectator view approximated", "attribute without effect", "damage cause approximated", "damage type approximated", "advancement damage approximated", "copper golem stop approximated", "summon NBT approximated", "selector boat unchecked", "selector frame unchecked", "dropped item replaced", "dropped item NBT partial", "frame item type limited", "mannequin NBT approximated", "item appearance approximated", "custom dimension condition never matches", "game rule without effect", "game rule approximated", "native rewrite changed", "vanilla loot table override limited", "recipe overlap unchecked"].includes(d.reason) || RECIPE_TAKE.test(d.error ?? "") ? "caution" : "action", `${d.pack}${d.path ? ` ${d.path}` : ""}${range}`, d.reason, d.command,
       d.reason === "native rewrite changed" ? rewriteWarningRule(d.error ?? "", "datapack")
         : d.reason === "runtime command unsupported" ? runtimeCommandRule(d.error)
         : d.reason === "native rewrite unsupported" ? recipeRule(d.error) : undefined,
@@ -177,6 +177,10 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   if (report.raisedSpawn) {
     const { source, pos, y } = report.raisedSpawn;
     add("world_setting", "info", source, "", `初期スポーン (${pos.join(", ")}) の y を ${y} に変更`, WORLD_SPAWN_RAISED);
+  }
+  if (report.foreignSpawn) {
+    const { source, dimension, pos } = report.foreignSpawn;
+    add("world_setting", "action", source, "", `${dimension} の初期スポーン${pos ? ` (${pos.join(", ")})` : ""}`, WORLD_SPAWN_DIMENSION);
   }
   for (const { dimension, source, size, centerX, centerZ, lerpTarget, lerpTime } of report.worldBorders ?? []) {
     const moving = lerpTime > 0 && lerpTarget !== size ? `、直径 ${lerpTarget} へ変化中` : "";

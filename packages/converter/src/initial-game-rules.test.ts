@@ -16,7 +16,7 @@ it("separates rules that stop progress from minor differences, with a reason for
     "minecraft:log_admin_commands": off, "minecraft:spread_vines": off, "axiom:do_block_drops": off,
   });
   expect(result).toEqual({ stopSpawners: false, covered: ["minecraft:max_block_modifications"], issues: {
-    "minecraft:allow_entering_nether_using_portals": "action", "minecraft:spawn_monsters": "action",
+    "minecraft:allow_entering_nether_using_portals": "caution", "minecraft:spawn_monsters": "action",
     "minecraft:log_admin_commands": "caution", "minecraft:spread_vines": "caution", "axiom:do_block_drops": "action",
   } });
 });
@@ -48,6 +48,13 @@ it("gives the runtime a changed block limit (#1016)", () => {
   expect(convert({ "minecraft:max_block_modifications": nbt.int(32768) })).not.toHaveProperty("maxBlockModifications");
   // Command blocks that stay in Bedrock ignore a lower limit.
   expect(convert({ "minecraft:max_block_modifications": nbt.int(100) })).toMatchObject({ maxBlockModifications: 100, report: { issues: [{ severity: "caution" }] } });
+});
+
+it("tells the runtime that portals do not lead to the Nether (#2063)", () => {
+  for (const [name, value] of [["minecraft:allow_entering_nether_using_portals", off], ["allowEnteringNetherUsingPortals", nbt.string("false")]] as const) {
+    expect(convert({ [name]: value })).toMatchObject({ netherPortalsClosed: true, report: { issues: [{ name, severity: "caution" }] } });
+  }
+  expect(convert({ "minecraft:allow_entering_nether_using_portals": nbt.byte(1) })).not.toHaveProperty("netherPortalsClosed");
 });
 
 it("stops patrols and wandering traders with mobevent, whatever spawn_mobs is (#1017)", () => {

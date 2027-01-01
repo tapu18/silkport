@@ -277,6 +277,10 @@ describe("入力ワールドのシンボリックリンク（#626）", () => {
         expect(notices.map(name => readFileSync(join(target, name), "utf8"))).toEqual([
           "geyser license", "geyser notice", readFileSync(join(root, "THIRD_PARTY_NOTICES.md"), "utf8"),
         ]);
+        // 出所の表示（#2131）も、複写した側に入っている。
+        for (const source of ["## GeyserMC mappings", "## Chunker", "### Minecraft: Java Edition `server.jar` (Mojang)", "### Bedrock Dedicated Server (Mojang)"]) {
+          expect(readFileSync(join(target, "THIRD_PARTY_NOTICES.md"), "utf8")).toContain(`\n${source}\n`);
+        }
       }
     });
 

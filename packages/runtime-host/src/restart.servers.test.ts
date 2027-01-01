@@ -116,18 +116,21 @@ it("restores scores, a multi-chunk storage value and a pending schedule across g
   expect(runtimeLog(bds)).toEqual([]);
 });
 
-it("restores a consistent committed generation after SIGKILL and ignores uncommitted chunks", async () => {
+it("restores a consistent committed generation after SIGKILL and deletes uncommitted chunks", async () => {
   bds = await BedrockServer.start({tickingArea: false, behaviorPacks: [writePack(RESTORE)]});
   await tickAbove(bds, 20);
   // Chunks of a generation that was never committed, as a write interrupted before the marker would leave.
   const orphan = (await commitMarker(bds)).generation + 1_000_000;
-  const orphans = [`je2be:state:${orphan}:0:0`, `je2be:state:${orphan}:7:3`];
-  await probe(bds, "set", {entries: [[orphans[0], "{broken"], [orphans[1], "]"]]});
+  const orphans = [`je2be:state:${orphan}:0:0`, `je2be:state:${orphan}:7:3`, `je2be:state:index:${orphan}:0`];
+  await probe(bds, "set", {entries: orphans.map(key => [key, "{broken"])});
+  const stored = async () => (await probe<string[]>(bds!, "keys", {prefix: "je2be:state:"})).filter(key => key.includes(`:${orphan}:`));
+  expect(await stored()).toEqual(orphans);
   const stopped = (await clock(bds))["#tick"]!;
   bds = await bds.restart();
   await tickAbove(bds, stopped);
   expect(await clock(bds)).toMatchObject({"#loads": 2, "#big": BIG});
-  expect(await probe<string[]>(bds, "keys", {prefix: `je2be:state:${orphan}:`})).toEqual(orphans);
+  expect(await stored()).toEqual([]);
+  expect(runtimeLog(bds)).toEqual([]);
 
   // SIGKILL loses commits since BDS last wrote dynamic properties; when that happens is not under the runtime's control.
   let loads = 2;

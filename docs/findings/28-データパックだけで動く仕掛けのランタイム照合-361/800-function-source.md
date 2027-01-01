@@ -10,7 +10,13 @@ Java 26.3 と BDS 1.26.66.1 で、`scenarios/datapack/function-source` を照合
 - **向き**：常に 0 0。初期地点の向き（上の例の 90 20）は使わない
 - **変わる時点**：`setworldspawn` の後に始まる呼び出しから変わる。同じ呼び出しの続きの行と、そこから呼ぶ関数は、元の位置のまま
 
-初期地点を別ディメンションに置いたとき（`execute in minecraft:the_nether run setworldspawn 10 70 12 45 10`）は、load・tick・schedule の関数がネザーで動いた。RCON から呼んだ関数は位置だけが変わり、オーバーワールドのまま。これは一度きりの調査用の実行で確かめ、シナリオにはしていない（#938）。
+初期地点を別ディメンションに置いたとき（`execute in minecraft:the_nether run setworldspawn 10 70 12 45 10`）は、load・tick・schedule の関数がネザーで動いた。RCON から呼んだ関数は位置だけが変わり、オーバーワールドのまま。RCON の部分は一度きりの調査用の実行で確かめた。load・tick・schedule の部分は `packages/bridge/src/initial-spawn.servers.test.ts` で確かめている。
+
+## 別ディメンションの初期地点（#938）
+
+- **保存できる版**：Java 1.21.9 と 26.3 は `level.dat` の `Data.spawn.dimension` に保存する。1.21.8 は `Can only set the world spawn for overworld` で失敗し、`Data.spawn` もない（同じテスト。ほかの版は測っていない）
+- **使用数**：許諾作品 3 本（1.20.4 が 2 本、1.20.5 が 1 本）で、保存された初期地点が別ディメンションのものは 0 本。3 本とも `SpawnX`・`SpawnY`・`SpawnZ` の形で、ディメンションの値がない。コマンドの書き出し 12,707 行で `setworldspawn` は 1 行、`execute in` が付くものは 0 行（2027-01-01）
+- **変換**：座標だけが BE に移り、変換レポートに `WORLD_SPAWN_DIMENSION`（要対応）を出す（同じテスト）。使用がないため、ランタイムの既定の実行元はオーバーワールドのままにした
 
 ## BE の初期地点
 

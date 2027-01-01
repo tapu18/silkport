@@ -57,3 +57,14 @@ BE にチームはなく、ランタイムの状態（`Scoreboard.teams`、中�
 `text_display` の `text` は、召喚と `data` の書き込みのときに同じ処理で解決し、結果を保存する（`storedTextSource`、#1963）。値の表示の形は、IR の文書が持つ元の版とテキスト形式で決める。storage から写した `text` も同じ扱いになる。
 
 `scenarios/datapack/macro-shapes.json` と `packages/runtime-host/src/macro-native.servers.test.ts` が、製品パックでの `tag`・2形の `tp` と未対応命令の診断を検証する。型紙の引数境界と分岐の制約による既知差分は #615 に記録する。
+
+## ネザーポータルでの移動を戻す（#2063）
+
+BE には `allow_entering_nether_using_portals`（旧名 `allowEnteringNetherUsingPortals`）に当たる設定がない。ランタイムがルールの値を保持し（`kept-rules.ts`、動的プロパティ `je2be:allow_entering_nether_using_portals`）、`false` の間だけ働く（`nether-portals.ts`）。変換器は、保存値が `false` なら初期化パックに `netherPortalsClosed` を入れる。
+
+- 各 tick の命令の後に、オーバーワールドのプレイヤーの位置・向きと、ポータルの中にいた tick 数を覚える。次の tick の命令の前に、ポータルの中にいたプレイヤーがネザーにいれば、覚えた位置へ戻す。
+- サバイバルなどでは、ポータルの中に 60 tick 以上いた人だけを戻す（BE が移すのは 82 tick 後）。クリエイティブは 2 tick で移るため、中にいれば戻す。覚え始めたときに既に中にいた人は、いた時間がわからないので戻す対象にする。
+- ランタイムが `tp` などで別のディメンションへ送った人と、死んだ人は、覚えた記録を消すので戻さない。
+- 残る違い：プレイヤーは一度ネザーに移る。BE のコマンドブロックに残る `tp` が、ポータルの中に長くいる人をネザーへ送ると、ポータルの移動と区別できずに戻す（推定。確かめていない）。
+
+実測は `docs/findings/11-コマンドの書き換え-Java-26-3-BDS-1-26-63-1/2063-nether-portal-return.md`。

@@ -23,7 +23,7 @@ import type { DisplayCommandWarning } from "./display-pack.ts";
 import { configureOutputWorld, initScriptModule, writeInitPack } from "./init-pack-writer.ts";
 import { collectInitialGameRules, type InitialGameRulesReport } from "./initial-game-rules.ts";
 import { collectInitialBossbars, type SavedBossbarReport } from "./initial-bossbars.ts";
-import type { RaisedSpawn } from "./initial-spawn.ts";
+import type { ForeignSpawn, RaisedSpawn } from "./initial-spawn.ts";
 import { collectInitialWorldSettings, type DifficultyLockWarning } from "./initial-world-settings.ts";
 import { assertMappingNotices, writeMappingNotices } from "./license-notices.ts";
 import { JavaWorld, type CustomDimension, type GeneratedStructures, type SavedWorldBorder, type WorldResourcePack } from "./java-world.ts";
@@ -96,6 +96,8 @@ export interface ConvertReport {
   difficultyLock?: DifficultyLockWarning;
   /** 固体ブロックの中にあり、Java で立つ高さに上げた初期スポーン（#1766） */
   raisedSpawn?: RaisedSpawn;
+  /** オーバーワールド以外にある初期スポーン。BE には座標だけが移る（#938） */
+  foreignSpawn?: ForeignSpawn;
   /** 既定から変えられたワールドボーダー。BE には移さない（#867） */
   worldBorders?: SavedWorldBorder[];
   entities: PlacedEntityReport;
@@ -264,7 +266,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     const added = bedrock.filter(id => !datapacks.packs.some(pack => Object.hasOwn(pack.functions, id)));
     if (added.length) datapackData.packs = [{functions: Object.fromEntries(added.map(id => [id, []])), tags: {}}, ...datapackData.packs];
   }
-  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications, stoppedMobEvents } = collectInitialGameRules(source);
+  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications, netherPortalsClosed, stoppedMobEvents } = collectInitialGameRules(source);
   const initial = collectInitialWorldSettings(source.dir);
   const { storageEntries, storageErrors } = collectInitialStorage(source);
   const { bossbars, report: bossbarReport } = collectInitialBossbars(source);
@@ -419,6 +421,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(datapacks.blockedRecipes && {blockedRecipes: datapacks.blockedRecipes}),
         rewrites,
         ...(maxBlockModifications !== undefined && {maxBlockModifications}),
+        ...(netherPortalsClosed && {netherPortalsClosed}),
         versionRules: versionRulesFor(version),
         ...(savedLoot && {loot: savedLoot}),
       });
@@ -437,6 +440,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       ...(gameRules && { gameRules }),
       ...(initial.difficultyLock && { difficultyLock: initial.difficultyLock }),
       ...(initial.raisedSpawn && { raisedSpawn: initial.raisedSpawn }),
+      ...(initial.foreignSpawn && { foreignSpawn: initial.foreignSpawn }),
       ...(initial.worldBorders.length ? { worldBorders: initial.worldBorders } : {}),
       storage: { entries: storageEntries.length, errors: storageErrors },
       ...(bossbarReport && { bossbars: bossbarReport }),

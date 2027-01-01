@@ -49,12 +49,14 @@ it.each<[string, Record<string, NbtTag>, number | undefined]>([
   ["チャンクがない場所", { ...legacy(-20), SpawnX: nbt.int(500) }, undefined],
   ["ほかのディメンション", modern(-20, "minecraft:the_nether"), undefined],
   ["保存値がない", {}, undefined],
-])("level.dat の初期スポーン: %s", (_name, level, y) => {
+])("level.dat の初期スポーン: %s", (name, level, y) => {
   const dir = world(level, -20);
   try {
-    const { settings, raisedSpawn } = collectInitialWorldSettings(dir);
+    const { settings, raisedSpawn, foreignSpawn } = collectInitialWorldSettings(dir);
     expect(settings.get("SpawnY")).toEqual(y === undefined ? undefined : nbt.int(y));
     expect(raisedSpawn?.y).toBe(y);
+    expect(foreignSpawn).toEqual(name === "ほかのディメンション"
+      ? { source: "level.dat Data.spawn.dimension", dimension: "minecraft:the_nether", pos: [5, -20, 6] } : undefined);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
