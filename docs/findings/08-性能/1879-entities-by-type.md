@@ -1,6 +1,6 @@
 # 種類だけで選ぶ `@e` を BE に種類で問い合わせ、アイテムの `Age` の書き込みで索引を捨てない（#1879）
 
-2026-12-29、開発機（Intel Core i5-11400、WSL2）、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。前は main `504fe778`（[#1876](1876-container-item-count.md) まで）、後はこの Issue の変更。同じ変換結果のランタイム（`main.js`）だけを入れ替えた。対象は許諾作品 1 本目「巻き戻しサテライト ver1.4」（作者 Sukyakura、JE 1.20.4、[許諾台帳](../../world-permissions.md)）。仕組みは[ランタイムの構成](../../runtime-architecture.md)。
+2026-12-29、開発機（Intel Core i5-11400、WSL2）、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。前は main `504fe778`（[#1876](1876-container-item-count.md) まで）、後はこの Issue の変更。同じ変換結果のランタイム（`main.js`）だけを入れ替えた。対象は許諾作品 1 本目「巻き戻しサテライト ver1.4」（作者 Sukyakura、JE 1.20.4、[許諾台帳](../../world-permissions.md)）。仕組みは[ランタイムの構成](../../runtime/execution.md)。
 
 - **アイテムが落ちている間は、全エンティティの列挙が 1 tick に 2 回から 1 回に減った。** 列挙の操作の合計は 19.1〜19.8 → 15.8〜16.4 ms、`runTick` の平均は 82.6〜82.7 → 77.9〜80.6 ms（`play`、3 巡）
 - **アイテムがない間は、全列挙は 1 回のまま。** 種類だけの選択では要らなくなるが、同じ tick の後の行が、タグの索引を作るために列挙する。`runTick` の差は揺れに埋もれる
