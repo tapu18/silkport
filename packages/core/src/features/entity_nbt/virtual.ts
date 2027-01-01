@@ -15,7 +15,7 @@ import { itemComponentProblem } from "./source-stacks.ts";
 import { entityFieldPath, entityFieldRejection, entityFields, entityFieldValue, isEntityField, updateEntityField, type EntityField, type EntityFieldUpdate, type EntityWrite } from "./fields.ts";
 
 /**
- * Virtual NBT layer (design.md 5.7, #345): Java entity NBT assembled from host values instead of a saved compound.
+ * Virtual NBT layer (docs/design/virtual-nbt.md, #345): Java entity NBT assembled from host values instead of a saved compound.
  * Known top-level keys are resolved from the live entity or a Java-format value held by the host.
  */
 export const virtualEntityKeys = ["Pos", "Rotation", "Motion", "UUID", "Dimension", ...entityFields] as const;

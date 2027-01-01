@@ -2,7 +2,7 @@ import { giveNeedsRuntime, itemCommandRejection, itemCommandWarnings, itemCondit
 import { prepareFallingBlocks } from "../features/entity/special-summon.ts";
 import { prepareItemBlocks } from "../features/item/components.ts";
 import { setIrTextFormat } from "./ir-codec.ts";
-// Java のコマンドを BE のコマンドに書き換える（design.md 5.3・5.4、#62）。
+// Java のコマンドを BE のコマンドに書き換える（docs/design/conversion.md・output-target.md、#62）。
 // パースした節の位置を使って、元の文字列のうち変える必要のある部分だけを差し替える。
 // 書き換えられるコマンドの形は COMMANDS と EXECUTE_STEPS に列挙したものだけで、それ以外は unsupported として返す
 // （5.4 では、そのチェーンをランタイムで実行する。ランタイムは M2）。

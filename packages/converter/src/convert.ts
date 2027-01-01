@@ -2,7 +2,7 @@ import { visitSerializedCommands } from "./serialized-commands.ts";
 import { blockReadNeeds, blockReadTable, comparedMovingBlocks, minedBlockNeeds, namedBlockTags } from "./block-reads.ts";
 import { localPathRemover } from "./local-paths.ts";
 import { LecternStructures } from "./lectern-structures.ts";
-// Java ワールドを BE ワールドに変換する（#61、design.md 4章・5.10）。
+// Java ワールドを BE ワールドに変換する（#61、docs/design.md 4章・docs/design/world-writeback.md）。
 // 地形・ブロック・コマンドブロック・額縁・絵画は Chunker に任せ、スコアとほかの対応エンティティは、
 // BE の初回読み込み時に書き込むビヘイビアーパック（初期化パック）として出す。
 // コマンドブロックのコマンドは、Chunker に渡す前の Java ワールドのコピーで BE の書き方に書き換える（#62）。

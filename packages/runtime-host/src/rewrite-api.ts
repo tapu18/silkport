@@ -1,7 +1,7 @@
 import type { NbtCompound, NbtTag } from "@je2be/core/host";
 import type { Dimension, Entity, Vector2, Vector3 } from "@minecraft/server";
 
-// Tier3 の BE 側の実装（#1152、design.md 5.12）が使う型。書き直しの TypeScript は `import type { Rewrite } from "silkport"` で読む。
+// Tier3 の BE 側の実装（#1152、docs/design/tier3-rewrites.md）が使う型。書き直しの TypeScript は `import type { Rewrite } from "silkport"` で読む。
 // 変換器は取り込みのたびに、この型と固定版の Script API の型で書き直しを検査する。
 
 export type { NbtCompound, NbtTag };

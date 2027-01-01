@@ -2,7 +2,7 @@ import type { FunctionLine } from "@je2be/core/host";
 
 // 失敗の診断（#905）。Java と同じくプレイヤーのチャットには出さず、コンテンツログにだけ書く。
 
-/** Why a command failed. `docs/runtime-architecture.md` lists them for authors; `tools/smoke-corpus.ts` counts them. */
+/** Why a command failed. `docs/runtime/failures.md` lists them for authors; `tools/smoke-corpus.ts` counts them. */
 export type FailureCode = "UNSUPPORTED" | "NO_BE_COMMAND" | "NATIVE_SYNTAX" | "NATIVE_FAILED" | "UNKNOWN_FUNCTION" | "FUNCTION_PREPARATION"
   | "BUDGET_EXCEEDED" | "STORE_FAILED" | "COMMAND_FAILED" | "BEDROCK_FAILED";
 

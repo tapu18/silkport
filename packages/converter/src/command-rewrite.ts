@@ -10,7 +10,7 @@ import { loadBlocksInChunk, powersLoadBlock, type LoadBlockIssue } from "./load-
 import { savedBlocksInChunk, upgradePotSherds, type SavedBlocks } from "./saved-blocks.ts";
 import { stripEmptyingPredicates } from "./item-restore.ts";
 import { emptyPlacedItemReport, placedItemsInChunk, type PlacedItemReport, type PlacedItemRestore } from "./placed-items.ts";
-// Java ワールドのコマンドブロックのコマンドを BE の書き方に書き換える（#62、design.md 5.3・5.10）。
+// Java ワールドのコマンドブロックのコマンドを BE の書き方に書き換える（#62、docs/design/conversion.md・world-writeback.md）。
 // Chunker はコマンド文字列を変えずに運ぶ（docs/findings.md）ため、Chunker に渡す前の Java ワールド（のコピー）を書き換える。
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -161,7 +161,7 @@ export interface CommandRewriteReport {
   /** ネイティブ書き換えの結果、警告とランタイムへの差し替え */
   commandBlocks: CommandBlockRewrite[];
   chains: ChainDecision[];
-  /** design.md 5.5 の静的な警告（#371） */
+  /** docs/design/entry-point.md の静的な警告（#371） */
   hazards: ChainHazard[];
   /** 置かれた看板のクリック命令（#589）。クリックイベントがある看板だけ */
   signs?: SignClickReport[];
