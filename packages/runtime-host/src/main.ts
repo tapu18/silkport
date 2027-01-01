@@ -14,9 +14,10 @@ import { datapacks } from "./datapacks.js";
 import { initialize } from "./initialize.ts";
 import { RuntimeSession } from "./host.ts";
 import { registerScoreCriteria } from "./score-criteria.ts";
-import { loadDatapacks } from "@je2be/core/host";
+import { BLOCK_LIMIT_RULE, loadDatapacks, NETHER_PORTAL_RULE } from "@je2be/core/host";
 import { commitState, type Properties } from "./persistence.ts";
-import { restoreBlockLimit, saveBlockLimit } from "./block-limit.ts";
+import { restoreKeptRules, saveKeptRules } from "./kept-rules.ts";
+import { returnFromNether, watchNetherPortals } from "./nether-portals.ts";
 import { storage } from "./storage.js";
 import * as data from "./data.js";
 import { DETAIL_PROPERTY, Diagnostics, failureCode } from "./diagnostics.ts";
@@ -106,7 +107,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   // Set before the first wait, so that a click on a converted sign during startup is cancelled and queued (#857).
   setSignClickRegistry(new SignClickRegistry(data.signClicks ?? [], storedSignClicks(), properties.set));
   setSignTexts(new SignTextRegistry(data.signTexts ?? [], storedSignTexts(), properties.set));
-  restoreBlockLimit(properties, data.maxBlockModifications);
+  restoreKeptRules(properties, {[BLOCK_LIMIT_RULE]: data.maxBlockModifications, [NETHER_PORTAL_RULE]: data.netherPortalsClosed ? 0 : undefined});
   setContainerLockRegistry(new ContainerLockRegistry(data.containerLocks ?? [], storedContainerLocks(), properties.set));
   setRememberedBlocks(data.rememberedBlocks && new RememberedBlockRegistry(data.rememberedBlocks, storedFacings(), properties.set));
   setMovingBlocks(data.movingBlocks ?? []);
@@ -151,7 +152,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       state.host!.executionCharged = (_, branches) => smoke.charged(branches);
     }
     smoke?.phase("load");
-    const commit = () => { commitState(properties, state, undefined, message => diagnostics.once(message, message)); saveBlockLimit(properties); };
+    const commit = () => { commitState(properties, state, undefined, message => diagnostics.once(message, message)); saveKeptRules(properties); };
     runLoad(runtime, loadStart);
     commit();
     session = runtime;
@@ -176,7 +177,9 @@ world.afterEvents.worldLoad.subscribe(() => {
       tickStopped();
       tickPotions();
       tickWindBursts();
+      watchNetherPortals();
     }, () => {
+      returnFromNether();
       findShots();
       fillSavedLoot(state);
       forgetReplaced();

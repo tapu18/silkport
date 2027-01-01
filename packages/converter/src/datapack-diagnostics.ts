@@ -1,6 +1,6 @@
 import type { EffectOnly } from "./effect-only.ts";
 import type { References } from "./warning-references.ts";
-import { losesAdventureUse, losesItemEffect, type LineRejection, type MacroLineRejection } from "@je2be/core";
+import { isAcceptedGameRule, losesAdventureUse, losesItemEffect, type LineRejection, type MacroLineRejection } from "@je2be/core";
 
 export type Diagnostic = { pack: string; path: string; reason: string; start?: number; end?: number; command?: string; error?: string; /** The line only shows or plays something, and nothing uses its outcome (#1798). */ effectOnly?: EffectOnly; /** Lines that select what this line summons (#1800). */ references?: References; /** Lines that use the result of this line, and the functions it calls (#2108). */ lineReferences?: References };
 
@@ -42,6 +42,6 @@ export function approximationReason(command: string | undefined, warning: string
   if (command === "attribute") return "attribute without effect";
   if (command === "damage") return "damage cause approximated";
   if (command === "forceload") return "native rewrite changed";
-  if (command === "gamerule") return "game rule without effect";
+  if (command === "gamerule") return isAcceptedGameRule(warning) ? "game rule without effect" : "game rule approximated";
   return losesItemEffect(warning) ? "item effect lost" : "item appearance approximated";
 }
