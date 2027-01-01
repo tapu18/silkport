@@ -120,6 +120,15 @@ ID 等の族の「書き換え器の出力行の割合」は、台帳に対応�
 
 1.21.11 で `doFireTick` に代わった延焼距離は、`0` をオフ、既定値の `128` をオンとして BE の `doFireTick` に変換する（#865）。ほかの距離と照会は BE の真偽値に対応づけられないため、未対応として報告する。Java のコマンド実行系列の上限と BE の連鎖コマンド上限は、公式仕様に記載された計数対象が異なる。チェーンでは同じ結果になり、関数には BE の上限が効かない（推定）。 [Java 1.21.11](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11#game-rules) · [Java 1.20.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-3) · [BE GameRule](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/gamerule?view=minecraft-bedrock-stable)
 
+## サーバーの管理・開発用の命令（#389）
+
+`op`・`stop`・`test`・`reload` など 28 命令の 100 形も、上と同じ基準で分ける。
+
+- `impossible` のうち 40 形は、Java でも既定の権限では関数とコマンドブロックから使えない命令。BE に同じ名前の命令があっても、Java が拒む行なので使わない
+- `reload`・`list`・`seed` などは、ランタイムで近似できる手段があるので `approximation` と `planned` の組にする
+
+根拠は[実測](findings/05-コマンドの意味の違い/389-server-admin-commands.md)にある。
+
 ## scoreboard の評価基準（#385）
 
 JSONL の `command` 行は文法の形ごとに集計する。次の表は `scoreboard objectives add` の基準引数の値別の判定で、2つの文法形に共通する。対象は #385 のコーパス集計で観測した全30表記（465行、14本）。行数は表記別で、併記した表記もそれぞれ数えた。実装は保存済みの対応基準も読み直し、Java で作成したスコアがある場合はその値から加算する。
