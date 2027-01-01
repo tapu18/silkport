@@ -1,10 +1,10 @@
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { damageType, damageTypeIds, ignoresArmor, ignoresResistance, packDamageType, resolveRegistryTags, mergeTagDefinitions, type FunctionTagEntry } from "@je2be/core";
+import { changedJavaDamageTypes, damageType, damageTypeIds, ignoresArmor, ignoresResistance, packDamageType, resolveRegistryTags, mergeTagDefinitions, type FunctionTagEntry } from "@je2be/core";
 import { expect, it } from "vitest";
 import { damageTypePath, damageTypeTagPath, readDamageScaling } from "./damage-types.ts";
 import { vanillaDefinitions } from "./entity-type-tags.ts";
-import { fixedJavaVersion } from "./java-grammars.ts";
+import { fixedJavaDataVersion, fixedJavaVersion } from "./java-grammars.ts";
 
 const jar = fileURLToPath(new URL(`../../../servers/java-${fixedJavaVersion}/server.jar`, import.meta.url));
 
@@ -26,4 +26,6 @@ it.skipIf(!existsSync(jar))("derives the treatment of Java's own damage types fr
     if (id.endsWith("spit")) own.add("minecraft:is_projectile");
     expect.soft(treatment(packDamageType({scaling: types[id]!, tags: own}).type), id).toEqual(treatment(damageType(id)!));
   }
+  const full = Object.entries(changedJavaDamageTypes(fixedJavaDataVersion)).flatMap(([id, type]) => type.bypassesCooldown ? [id] : []);
+  expect(full).toEqual(tags.get("minecraft:bypasses_cooldown"));
 });

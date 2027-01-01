@@ -54,7 +54,7 @@ export { upgradeAttributeList } from "./command/normalize-1-21.ts";
 export { unprefixAttributeList } from "./command/normalize-summoned-attributes.ts";
 export { damageCauseLoss, damageTypeLoss, damageTypeRejection, damageTypeUnsupported, packTypeOf } from "./features/damage/command.ts";
 export { forceloadAreaLoss, forceloadClearLoss } from "./features/forceload/command.ts";
-export { damageType, damageTypeIds, ignoresArmor, ignoresResistance, scaleDamage, unscaleDamage, type DamageType } from "./features/damage/types.ts";
+export { changedJavaDamageTypes, damageType, damageTypeIds, ignoresArmor, ignoresResistance, scaleDamage, unscaleDamage, type DamageType } from "./features/damage/types.ts";
 export { changedDamageType, damageScalings, packDamageType, type DamageProperties } from "./features/damage/pack-types.ts";
 export { isAcceptedGameRule } from "./features/game_rule/command.ts";
 export { isWorldSetting, isWorldSettingQuery } from "./features/world_setting/command.ts";
