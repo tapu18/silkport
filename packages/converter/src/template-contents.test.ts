@@ -10,13 +10,13 @@ import { TemplateStructures } from "./template-structures.ts";
 const states = (id: string, values: Record<string, string> = {}) => ({java: {id, states: values}, bedrock: {id, states: values}});
 const tables: MappingTables = {
   schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}},
-  blocks: [states("minecraft:barrel"), states("minecraft:chest", {type: "left", facing: "north"})],
+  blocks: [states("minecraft:barrel"), states("minecraft:chest", {type: "left", facing: "north"}), states("minecraft:chest", {type: "right", facing: "north"}), states("minecraft:cactus", {age: "1"}), states("minecraft:cactus", {age: "0"}), states("minecraft:oak_sign", {rotation: "0"})],
   items: ["apple", "stone", "barrier", "written_book", "diamond_sword", "filled_map"].map(id => ({javaId: `minecraft:${id}`, bedrockId: `minecraft:${id}`})),
 };
 const reader = (dataVersion = 5023) => new TemplateContentReader(new MappingLookup(tables), tables.items, dataVersion);
 const tag = (source: string) => parseSnbt(source) as NbtCompound;
 const read = (name: string, data: string, {states = {}, version}: {states?: Record<string, string>; version?: number} = {}) => {
-  const contents = reader(version), saved = contents.block({pos: [1, 2, 3], name: `minecraft:${name}`, states, nbt: tag(data)});
+  const contents = reader(version), {saved} = contents.block({pos: [1, 2, 3], name: `minecraft:${name}`, states, nbt: tag(data)});
   return {saved: saved && nbtToPlain(saved) as Record<string, unknown>, ...contents.result()};
 };
 
@@ -48,10 +48,55 @@ it("reads items from before 1.20.5", () => {
   expect([contents.containers[0]!.json, issues]).toEqual([true, []]);
 });
 
-it("keeps the lock of a large chest with the offset of its other half, and reports its items", () => {
-  const {contents, issues} = read("chest", '{id:"minecraft:chest",Items:[{Slot:0b,id:"minecraft:apple",count:1}],lock:{items:"minecraft:barrier"}}', {states: {type: "left", facing: "north"}});
-  expect(contents.containers).toEqual([{pos: [1, 2, 3], lock: expect.objectContaining({partner: [1, 0, 0]})}]);
-  expect(issues).toEqual([{kind: "lost", reason: expect.stringContaining("大きな chest")}]);
+it("joins the halves of a large chest, whose right half comes first, and leaves a half alone that has no other one (#1171)", () => {
+  const contents = reader();
+  const half = (x: number, type: string, item: string) => contents.block({pos: [x, 0, 3], name: "minecraft:chest", states: {type, facing: "north"}, nbt: tag(`{id:"minecraft:chest",Items:[{Slot:0b,id:"minecraft:${item}",count:1}],lock:{items:"minecraft:barrier"}}`)});
+  half(1, "left", "apple"); half(2, "right", "stone"); half(5, "left", "apple");
+  const pairs = contents.chestPairs();
+  expect([...pairs].map(([key, pair]) => [key, nbtToPlain(pair)])).toEqual([
+    ["1 0 3", {id: "Chest", pairx: 2, pairz: 3, pairlead: 0}], ["2 0 3", {id: "Chest", pairx: 1, pairz: 3, pairlead: 1}],
+  ]);
+  const {contents: {containers}, issues} = contents.result();
+  expect(containers.map(({pos: [x], half, lock}) => [x, half, lock?.partner])).toEqual([[1, "second", [1, 0, 0]], [2, "first", [-1, 0, 0]], [5, undefined, [1, 0, 0]]]);
+  expect([containers.every(({items}) => items?.includes("minecraft:")), issues]).toEqual([true, []]);
+});
+
+it("puts what Bedrock shows by block entities into the structure (#1171)", () => {
+  const look = (name: string, data = "{}", states = {}, version?: number) => { const {saved, issues} = read(name, data, {states, ...(version && {version})}); return [saved, issues.map(({kind}) => kind)]; };
+  expect(look("red_bed")).toEqual([{id: "Bed", color: 14}, []]);
+  const blue = {id: "Banner", Base: 4, Type: 0, Patterns: [{Color: 1, Pattern: "ts"}]};
+  expect(look("blue_wall_banner", '{patterns:[{color:"red",pattern:"minecraft:stripe_top"}]}')).toEqual([blue, []]);
+  expect(look("blue_banner", '{Patterns:[{Color:14,Pattern:"ts"}]}', {}, 3465)).toEqual([blue, []]);
+  expect(look("blue_banner", '{patterns:[{color:"red",pattern:"probe:x"},{color:"red",pattern:"stripe_top"}]}')).toEqual([blue, ["approximated"]]);
+  const sherds = ["minecraft:brick", "minecraft:apple", "minecraft:brick", "minecraft:brick"];
+  expect(look("decorated_pot", '{sherds:["minecraft:brick","minecraft:apple"]}')).toEqual([{id: "DecoratedPot", sherds}, []]);
+  expect(look("decorated_pot", '{sherds:{left:{id:"minecraft:apple"}}}')).toEqual([{id: "DecoratedPot", sherds}, []]);
+  expect(look("decorated_pot", '{sherds:["probe:x"]}')[1]).toEqual(["approximated"]);
+  expect([look("zombie_head", "{}", {rotation: "3"}), look("zombie_head", "{}", {rotation: "12"}), look("zombie_wall_head", "{}", {facing: "north"})])
+    .toEqual([[{id: "Skull", Rotation: 67.5}, []], [{id: "Skull", Rotation: -90}, []], [undefined, []]]);
+  expect(look("red_shulker_box", '{LootTable:"chests/simple_dungeon"}', {facing: "east"})[0]).toMatchObject({id: "ShulkerBox", facing: 5, LootTable: "loot_tables/chests/simple_dungeon.json"});
+  expect(look("copper_golem_statue", "{}", {copper_golem_pose: "star"})[1]).toEqual(["approximated"]);
+  expect([look("potted_cactus")[0], look("potted_unknown")]).toEqual([expect.objectContaining({id: "FlowerPot", PlantBlock: expect.objectContaining({name: "minecraft:cactus", states: {age: "0"}})}), [undefined, ["approximated"]]]);
+});
+
+it("keeps the text of signs for the runtime, and reports what Bedrock cannot show (#1171)", () => {
+  const sign = (data: string, version?: number) => {
+    const {saved, contents, issues} = read("oak_sign", data, {states: {rotation: "0"}, ...(version && {version})});
+    return {saved, issues, data: nbtToPlain(deserializeStorage(contents.signs![0]!.data)) as Record<string, any>};
+  };
+  const plain = sign('{is_waxed:1b,front_text:{messages:["a",{text:"b",color:"red"},"",""],color:"blue"}}');
+  expect([plain.saved, plain.issues]).toEqual([undefined, []]);
+  expect(plain.data).toMatchObject({is_waxed: 1, front_text: {color: "blue", messages: expect.arrayContaining(["a"])}});
+  expect(plain.data).not.toHaveProperty("allow_op_features");
+  expect(sign(`{Text1:'{"text":"old"}',Text3:'"x"'}`, 3200).data).toMatchObject({front_text: {messages: ["old", "", "x", ""]}});
+  // Java 26.3 lets the signs of older templates run their commands.
+  const older = new TemplateContentReader(new MappingLookup(tables), tables.items, 4671, undefined, 5023);
+  older.block({pos: [0, 0, 0], name: "minecraft:oak_sign", states: {rotation: "0"}});
+  expect(nbtToPlain(deserializeStorage(older.result().contents.signs![0]!.data))).toMatchObject({allow_op_features: 1});
+  expect(sign('{back_text:{messages:["a","","",""],has_glowing_text:1b}}').saved).toEqual({id: "Sign", BackText: {IgnoreLighting: 1}});
+  const long = sign(`{front_text:{messages:["${"x".repeat(600)}","","",""]},back_text:{messages:["b","","",""]}}`);
+  expect(long.issues).toEqual([{kind: "lost", reason: expect.stringContaining("front_text")}]);
+  expect([long.data.front_text.messages[0], long.data.back_text.messages[0]]).toEqual(["", "b"]);
 });
 
 it("puts the book of a lectern and the item of a pot into the structure", () => {
@@ -62,15 +107,14 @@ it("puts the book of a lectern and the item of a pot into the structure", () => 
   expect(pages).toMatchObject([{page: 0}, {page: 0}, {page: 1}, {page: 1}]);
   const pot = read("decorated_pot", '{item:{id:"minecraft:stone",count:5},sherds:{back:"minecraft:brick"}}');
   expect(pot.saved).toMatchObject({id: "DecoratedPot", item: {Name: "minecraft:stone", Count: 5}});
-  expect(pot.issues).toEqual([{kind: "approximated", reason: expect.stringContaining("sherds")}]);
+  expect(pot.issues).toEqual([]);
 });
 
 it("reports data by what a gimmick can lose, and nothing for empty values", () => {
   const kinds = (name: string, data: string) => read(name, data).issues.map(({kind}) => kind);
   expect(kinds("oak_sign", '{id:"minecraft:sign",is_waxed:0b,front_text:{messages:["","","",""],color:"black"},back_text:{messages:["","","",""]}}')).toEqual([]);
-  expect(kinds("oak_sign", '{front_text:{messages:["x","","",""]}}')).toEqual(["lost"]);
-  expect(kinds("white_banner", '{patterns:[{color:"red",pattern:"minecraft:stripe_top"}]}')).toEqual(["approximated"]);
-  expect(kinds("red_bed", "{}")).toEqual(["approximated"]);
+  expect(kinds("white_banner", '{CustomName:"x"}')).toEqual(["approximated"]);
+  expect(kinds("player_head", '{profile:{name:"x"}}')).toEqual(["approximated"]);
   expect(kinds("command_block", '{Command:"say x"}')).toEqual(["lost"]);
   expect(kinds("comparator", "{OutputSignal:3}")).toEqual([]);
 });
@@ -187,6 +231,27 @@ it("shows the item of a frame in the place of another block with a display (#120
   ]);
 });
 
+it("splits large chests and turns floor heads for mirrored loads, and keeps chests side by side apart (#1171)", () => {
+  const world = mkdtempSync(join(tmpdir(), "je2be-template-mirrored-"));
+  try {
+    mkdirSync(join(world, "generated/probe/structure"), {recursive: true});
+    const chest = (type: string) => states("minecraft:chest", {type, facing: "north"}), head = states("minecraft:zombie_head", {rotation: "3"});
+    const palette = [chest("left"), chest("right"), chest("single"), head].map(({java: {id, states}}) => `{Name:"${id}",Properties:{${Object.entries(states).map(([key, value]) => `${key}:"${value}"`)}}}`);
+    const rooms = {room: [0, 1, 2, 2, 3], plain: [2, 2]};
+    for (const [name, blocks] of Object.entries(rooms)) writeFileSync(join(world, `generated/probe/structure/${name}.nbt`), gzipSync(writeNbt({name: "", tag: readSnbtCompound(new StringReader(
+      `{DataVersion:5023,size:[5,1,1],palette:[${palette}],entities:[],blocks:[${blocks.map((state, x) => `{pos:[${x},0,0],state:${state}${state < 3 ? ',nbt:{id:"minecraft:chest"}' : ""}}`)}]}`))}, "java")));
+    const templates = new TemplateStructures(new MappingLookup({...tables, blocks: [...tables.blocks, chest("single"), head]}), tables.items);
+    templates.addGenerated(world, [{namespace: "probe", directory: "generated/probe/structure", files: Object.keys(rooms).map(name => `${name}.nbt`)}]);
+    const contents = Object.fromEntries(templates.contents({restores: true, withEntities: true, tables: new Set()}).contents);
+    expect(contents["probe:plain"]!.variants).toBeUndefined();
+    expect(contents["probe:room"]!.variants).toEqual({mirrored: expect.stringMatching(/^je2be:template_/)});
+    const entities = (id: string) => Object.values(structureBlocks(templates.assets.get(id)!)).map(({entity}) => { const {x: _x, y: _y, z: _z, ...rest} = entity!; return rest; });
+    const alone = {id: "Chest"};
+    expect(entities("probe:room")).toEqual([{id: "Chest", pairx: 1, pairz: 0, pairlead: 0}, {id: "Chest", pairx: 0, pairz: 0, pairlead: 1}, alone, alone, {id: "Skull", Rotation: 67.5}]);
+    expect(entities(contents["probe:room"]!.variants!.mirrored!)).toEqual([alone, alone, alone, alone, {id: "Skull", Rotation: -112.5}]);
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
 it("puts the frames of a template into its structure as blocks, with structures without them and for mirrored loads (#1196)", () => {
   const world = mkdtempSync(join(tmpdir(), "je2be-template-frames-"));
   try {
@@ -209,7 +274,7 @@ it("puts the frames of a template into its structure as blocks, with structures 
     expect(templates.generatedIssues.map(({reason}) => reason)).toEqual(["構造物内エンティティ 2 件は未対応: minecraft:item_frame 2 件", "ブロックエンティティの NBT は未対応: minecraft:barrel 1 件"]);
     const {contents: [[id, contents]], issues} = templates.contents({restores: true, withEntities: true, tables: new Set()}) as any;
     expect(id).toBe("probe:room");
-    expect(contents.frames).toEqual({withoutFrames: expect.stringMatching(/^je2be:template_/), mirrored: expect.stringMatching(/^je2be:template_/)});
+    expect(contents.variants).toEqual({withoutFrames: expect.stringMatching(/^je2be:template_/), mirrored: expect.stringMatching(/^je2be:template_/)});
     const blocks = structureBlocks(templates.assets.get("probe:room")!);
     expect(Object.keys(blocks).sort()).toEqual(["0 0 0", "0 0 1", "0 1 0", "1 0 1", "2 1 0", "3 0 1"]);
     expect(blocks["0 0 1"]).toEqual({name: "minecraft:frame", states: {facing_direction: 3, item_frame_map_bit: 0, item_frame_photo_bit: 0}, entity: {
@@ -223,11 +288,11 @@ it("puts the frames of a template into its structure as blocks, with structures 
     // The map has no number (#1849).
     expect(blocks["2 1 0"]).toMatchObject({name: "minecraft:frame", states: {facing_direction: 2, item_frame_map_bit: 1}, entity: {Item: {Name: "minecraft:filled_map"}}});
     expect(blocks["2 1 0"]!.entity!.Item.tag?.map_uuid).toBeUndefined();
-    const mirrored = structureBlocks(templates.assets.get(contents.frames.mirrored)!);
+    const mirrored = structureBlocks(templates.assets.get(contents.variants.mirrored)!);
     expect([mirrored["0 0 1"]!.entity!.ItemRotation, mirrored["0 1 0"]!.entity!.ItemRotation]).toEqual([-135, -180]);
-    expect(templates.rewrite({id: "probe:room", position: "~ ~ ~", rotation: "none", mirror: "left_right"})).toEqual({command: expect.stringContaining(`structure load ${contents.frames.mirrored} `)});
+    expect(templates.rewrite({id: "probe:room", position: "~ ~ ~", rotation: "none", mirror: "left_right"})).toEqual({command: expect.stringContaining(`structure load ${contents.variants.mirrored} `)});
     expect(templates.rewrite({id: "probe:room", position: "~ ~ ~", rotation: "none", mirror: "none"})).toEqual({command: expect.stringContaining("structure load probe:room ")});
-    const without = structureBlocks(templates.assets.get(contents.frames.withoutFrames)!);
+    const without = structureBlocks(templates.assets.get(contents.variants.withoutFrames)!);
     expect(Object.fromEntries(Object.entries(without).map(([pos, {name}]) => [pos, name]))).toEqual({"0 0 0": "minecraft:stone", "1 0 1": "minecraft:air", "3 0 1": "minecraft:barrel"});
     expect(issues.map(({kind, reason}: {kind: string; reason: string}) => [kind, reason]).sort()).toEqual([
       ["approximated", "minecraft:item_frame の Fixed: BE の額縁は固定できず、プレイヤーが壊したりアイテムを回したりできる（1 件）"],
@@ -240,7 +305,7 @@ it("puts the frames of a template into its structure as blocks, with structures 
     ]);
     // Without LOAD blocks that place entities, only the structures stay.
     const quiet = templates.contents({restores: true, withEntities: false, tables: new Set()});
-    expect(quiet.contents).toEqual([["probe:room", expect.objectContaining({frames: contents.frames})]]);
+    expect(quiet.contents).toEqual([["probe:room", expect.objectContaining({variants: contents.variants})]]);
     expect(quiet.issues).toEqual([]);
   } finally { rmSync(world, {recursive: true, force: true}); }
 });

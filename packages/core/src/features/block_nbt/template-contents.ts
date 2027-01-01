@@ -5,6 +5,7 @@ import type { PlacedEntity } from "../../runtime/init-pack.ts";
 import type { TemplateMirror, TemplateRotation } from "./load-block.ts";
 import type { PaintingFacing } from "../entity/painting.ts";
 import type { ContainerLock } from "./lock.ts";
+import type { SignClicks } from "../text/sign-click-table.ts";
 
 type Point = [number, number, number];
 
@@ -27,6 +28,17 @@ export interface TemplateContainer {
   table?: string;
   /** `partner` is the offset of the other half before the rotation. */
   lock?: ContainerLock;
+  /** Half of a large chest (#1171). The structure joins the halves, and the one that leads has the first 27 slots. */
+  half?: "first" | "second";
+}
+
+/** A sign of a template (#1171). The structure holds only whether the text glows. */
+export interface TemplateSign {
+  pos: Point;
+  /** `signNbt` in the form since Java 1.21.5, encoded with `serializeStorage`. */
+  data: string;
+  /** The facing comes from the placed block. */
+  clicks?: Omit<SignClicks, "yaw" | "center">;
 }
 
 /** A painting of a template (#1181). `pos` is Java's center relative to the template; the load moves it to a base block. */
@@ -38,22 +50,25 @@ export interface TemplatePainting {
 }
 
 /**
- * Other `.mcstructure` files of a template with item frames, which Bedrock keeps as blocks (#1196). Java does not place them
- * when the load ignores entities, and Bedrock turns the item of a frame the other way when it mirrors the structure.
+ * Other `.mcstructure` files of a template. Java does not place the frames, which are blocks in Bedrock, when the load ignores
+ * entities, and Bedrock turns the item of a frame the other way when it mirrors the structure (#1196). Java splits large
+ * chests when it mirrors them, so the chests of a mirrored structure are not joined, and turns the heads on the floor half a
+ * turn further than Bedrock (#1171). Each is absent when it would not differ.
  */
-export interface TemplateFrameStructures {
-  /** The structure without the frames. */
-  withoutFrames: string;
-  /** The structure with the item rotations turned the other way, for mirrored loads. Absent when no item rotation changes. */
+export interface TemplateVariants {
+  withoutFrames?: string;
   mirrored?: string;
+  mirroredWithoutFrames?: string;
 }
 
-export interface TemplateContents { entities: TemplateEntity[]; containers: TemplateContainer[]; paintings?: TemplatePainting[]; frames?: TemplateFrameStructures }
+export interface TemplateContents { entities: TemplateEntity[]; containers: TemplateContainer[]; signs?: TemplateSign[]; paintings?: TemplatePainting[]; variants?: TemplateVariants }
 
 /** The structure that Bedrock loads for a template, by what the LOAD block does with entities and mirrors. */
-export function templateStructure(id: string, frames: TemplateFrameStructures | undefined, ignoreEntities: boolean, mirror: TemplateMirror): string {
-  if (!frames) return id;
-  return ignoreEntities ? frames.withoutFrames : mirror !== "none" && frames.mirrored || id;
+export function templateStructure(id: string, variants: TemplateVariants = {}, ignoreEntities: boolean, mirror: TemplateMirror): string {
+  const mirrored = mirror !== "none";
+  // Without a structure of their own, rooms without frames are as those with them.
+  if (ignoreEntities && variants.withoutFrames) return mirrored && variants.mirroredWithoutFrames || variants.withoutFrames;
+  return mirrored && variants.mirrored || id;
 }
 
 /**

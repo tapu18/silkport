@@ -33,4 +33,8 @@ it("loads the structure without frames when entities are ignored, and the turned
   expect(templateStructure("probe:room", frames, false, "front_back")).toBe("je2be:template_b");
   expect(templateStructure("probe:room", frames, false, "none")).toBe("probe:room");
   expect(templateStructure("probe:room", {withoutFrames: "je2be:template_a"}, false, "front_back")).toBe("probe:room");
+  // Large chests (#1171), without and with frames.
+  const chests = {mirrored: "je2be:template_b"}, both = {...frames, mirroredWithoutFrames: "je2be:template_c"};
+  expect([true, false].flatMap(ignore => (["none", "left_right"] as const).map(mirror => templateStructure("probe:room", chests, ignore, mirror)))).toEqual(["probe:room", "je2be:template_b", "probe:room", "je2be:template_b"]);
+  expect([templateStructure("probe:room", both, true, "none"), templateStructure("probe:room", both, true, "left_right")]).toEqual(["je2be:template_a", "je2be:template_c"]);
 });

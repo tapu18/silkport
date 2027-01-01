@@ -1,4 +1,4 @@
-import type { Block, Container, ItemStack } from "@minecraft/server";
+import type { Block, ItemStack } from "@minecraft/server";
 import {
   child, copyNbt, equalNbt, nbt, nbtOrigin,
   type BlockNbtRead, type ContainerPlacement, type ExecutionHost, type ExecutionResult, type ItemBlocks, type NbtCompound, type NbtTag, type Position, type SignLineResolver, type TextFormat,
@@ -6,6 +6,7 @@ import {
 import { stackEditor } from "./stack-edit.ts";
 import { containerLock, isComparableLock, locksByName, setContainerLock } from "./container-locks.ts";
 import { dimensionOf } from "./dimension.ts";
+import { singleContainer, type SlotContainer } from "./large-chests.ts";
 import { bedrockDimension } from "./native.ts";
 import { editLoadBlock, loadBlockRoot, loadBlockType } from "./load-blocks.ts";
 import { awaitsLoot, forgetSavedLoot } from "./saved-loot.ts";
@@ -27,11 +28,9 @@ const omitsEmptyItems = (block: Block) => block.typeId.endsWith("shulker_box");
 const slotOrder = new Map([["minecraft:brewing_stand", [1, 2, 3, 0, 4]]]);
 
 /** The container that Java shows as `Items`. */
-function itemContainer(block: Block): Container | undefined {
+function itemContainer(block: Block): SlotContainer | undefined {
   const container = withoutItems.has(block.typeId) ? undefined : block.getComponent("minecraft:inventory")?.container;
-  // Java stores each half of a double chest separately. Which half Bedrock puts first depends on the order the halves
-  // were placed in, which the Script API does not tell (#889).
-  return container && container.size <= 27 ? container : undefined;
+  return container && singleContainer(container);
 }
 
 type Slots = {size: number; get(slot: number): ItemStack | undefined; set(slot: number, stack: ItemStack | undefined): void};
