@@ -59,7 +59,7 @@ const texts: Partial<Record<FailureReason, readonly string[]>> = {
   no_player: ["no player was found", "player is unavailable"],
   no_entity: ["no entity was found", "team join requires an entity", "no execution targets"],
   too_many_targets: ["only one entity is allowed", "only one player is allowed", "expected one score holder"],
-  wrong_target: ["a player is required", "not a living entity", "cannot spectate yourself", "markers cannot be spectated",
+  wrong_target: ["objective is not a trigger", "a player is required", "not a living entity", "cannot spectate yourself", "markers cannot be spectated",
     "the player is not in spectator mode", "player NBT cannot be modified", "target is invulnerable to the given damage",
     "block NBT store target is not a sign", "target position is not a container", "the entity has no such attribute",
     "item has no durability"],
