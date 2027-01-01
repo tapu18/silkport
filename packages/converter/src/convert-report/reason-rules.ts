@@ -103,7 +103,7 @@ const DAMAGE_TYPE_REMEDY = "JSON レポートの、種別の定義について�
  * pattern は「unsupported runtime command: 」に続く理由に当てる。
  */
 const RUNTIME_COMMAND_FORMS: { suffix: string; pattern: string; message: string; remedy: string; chainEffect?: string }[] = [
-  { suffix: "SCORE_CRITERION", pattern: "scoreboard: unsupported score form: criterion ", message: "scoreboard objectives add の判定基準（health や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する", remedy: "Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる" },
+  { suffix: "SCORE_CRITERION", pattern: "scoreboard: unsupported score form: criterion ", message: "scoreboard objectives add の判定基準（air・xp や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない", remedy: "Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる" },
   { suffix: "SCORE_OBJECTIVE_NAME", pattern: "scoreboard: unsupported score form: display name", message: "scoreboard objectives add の表示名に、動的な値（セレクタ・翻訳キーなど）がある。目的変数が作られないため、これを使う後の命令も失敗する", remedy: "Java 側で表示名を固定の文字にする（色・書式は付けてよい）" },
   { suffix: "SCORE_DISPLAY", pattern: "scoreboard: BE keeps numeric scores", message: "スコアボードの表示設定（動的な表示名、数値の書式 numberformat、ハート表示、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない", remedy: "Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する" },
   { suffix: "BOSSBAR_NAME", pattern: "bossbar: name: ", message: "bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない", remedy: "Java 側で名前を固定の文字・スコア・storage の値にする" },

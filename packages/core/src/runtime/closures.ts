@@ -375,7 +375,7 @@ class Assembler {
       const value = target?.value, name = value?.kind === "name" && value.value !== "*" ? value.value : undefined;
       if (name === undefined && value?.kind !== "selector") no("store holder");
       const key = word(objective), {scores} = rt.state;
-      stores.push({success, write: (holders, stored) => { for (const holder of holders) scores.set(holder, key, stored); }, ...(name === undefined ? {index: dynamic++} : {index: -1, names: [name]})});
+      stores.push({success, write: (holders, stored) => { for (const holder of holders) scores.store(holder, key, stored); }, ...(name === undefined ? {index: dynamic++} : {index: -1, names: [name]})});
     }
 
     const returning = command.name === "return";
@@ -701,7 +701,7 @@ class Assembler {
       case "set": {
         if (fifth?.value?.kind !== "number") return;
         const amount = fifth.value.value;
-        return held(name => S.set(name, key, amount) ? amount : "score set failed");
+        return held(name => S.assign(name, key, amount) ? amount : "score set failed");
       }
       case "add": case "remove": {
         if (fifth?.value?.kind !== "number") return;

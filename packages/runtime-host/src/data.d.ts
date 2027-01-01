@@ -28,5 +28,6 @@ export const dispensers: InitPackData["dispensers"];
 export const signTexts: InitPackData["signTexts"];
 export const displayModels: InitPackData["displayModels"];
 export const itemModels: InitPackData["itemModels"];
+export const packTexts: InitPackData["packTexts"];
 export const recipes: InitPackData["recipes"];
 export const recipeResults: InitPackData["recipeResults"];

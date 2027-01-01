@@ -74,7 +74,7 @@ export function executeScoreCommand(scores: Scoreboard, command: NonNullable<Com
   }
   const value = number(nodes, "score");
   if (value === undefined) return fail("missing score");
-  if (op === "set") return scores.set(holder, objective, value) ? ok(value) : fail("score set failed");
+  if (op === "set") return scores.assign(holder, objective, value) ? ok(value) : fail("score set failed");
   if (op === "add" || op === "remove") {
     const result = scores.change(holder, objective, value, op === "remove");
     return result === undefined ? fail("score change failed") : ok(result);
