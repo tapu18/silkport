@@ -1,0 +1,49 @@
+{
+  "java": "1.20.5",
+  "state": {
+    "scores": {
+      "t": {
+        "#other_has": 0,
+        "#copied_name": 10,
+        "#give_name": 10,
+        "#stick_name": 0,
+        "#server_id": 0,
+        "#spawned_id": 10,
+        "#mine_id": 10,
+        "#stand_name": 0,
+        "#server_has": 0,
+        "#mine_name": 10,
+        "#storage_has": 1,
+        "#give_id": 10,
+        "#stand_id": 0,
+        "#stored_id": 10,
+        "#copied_has": 1,
+        "#block_id": 10,
+        "#filter": 1,
+        "#storage_name": 10,
+        "#mine_data": 7,
+        "#stand_has": 0,
+        "#stored_name": 10,
+        "#player_id": 10,
+        "#give_has": 1,
+        "#block_has": 1,
+        "#stored_has": 1,
+        "#stick_id": 0,
+        "#other_filter": 0,
+        "#player_name": 10,
+        "#given": 2,
+        "#spawned_name": 10,
+        "#mine_has": 1,
+        "#server_name": 0,
+        "#storage_id": 10,
+        "#stick_has": 0,
+        "#spawned_has": 1,
+        "#other_id": 0,
+        "#block_name": 10,
+        "#player_has": 1,
+        "#other_name": 0,
+        "#copied_id": 10
+      }
+    }
+  }
+}
