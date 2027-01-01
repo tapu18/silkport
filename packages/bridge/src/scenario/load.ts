@@ -102,9 +102,10 @@ export function loadScenarios(dir = scenariosDir): (Scenario & { id: string })[]
  * BE 側だけを書き直すシナリオ（bedrockRewrite）も、元のまま変換するマップには入れない（#1152）。
  * 作品の版（java）のシナリオも、検証用マップは固定版で作るので入れない（#1448）。
  * プレイヤーが入力するコマンド（input）はボタンにできないので、そのシナリオ自体の照合だけで確かめる（#724）。
+ * 待つだけのシナリオ（保存された予約が自分で動くもの）も、押すボタンがないので入れない（#1830）。
  */
 export function loadPlaytestScenarios(dir = scenariosDir): (Scenario & { id: string })[] {
-  return loadScenarios(dir).filter((s) => s.play?.length && !s.bedrockRewrite && !s.java && !s.play.some((a) => "input" in a || "interact" in a || "useOn" in a || "drop" in a));
+  return loadScenarios(dir).filter((s) => s.play?.some((a) => !("ticks" in a)) && !s.bedrockRewrite && !s.java && !s.play.some((a) => "input" in a || "interact" in a || "useOn" in a || "drop" in a));
 }
 
 export function goldenPath(s: Scenario, dir = scenariosDir, version?: string): string {

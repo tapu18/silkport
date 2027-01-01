@@ -6,12 +6,12 @@ import { projectAllScores } from "./holders.ts";
 import { missingSavedForceload, readSavedForceload, restoreSavedForceload } from "./saved-forceload.ts";
 import { addInitialTeams, takeOverTeams, type InitialTeams } from "./teams.ts";
 import { forgetReleasedAreas } from "./ticking-area.ts";
-import type { ObjectiveData, PlacedEntity, SavedForceloadArea } from "@je2be/core/host";
+import type { ObjectiveData, PlacedEntity, SavedForceloadArea, SavedSchedule } from "@je2be/core/host";
 
 export const INIT_PROPERTY = "je2be:initialized";
 export const INIT_LOG_MARK = "[je2be] initialized";
 
-export async function initialize(objectives: ObjectiveData, entities: PlacedEntity[], storage: {id: string; chunks: string[]}[] = [], savedForceload: SavedForceloadArea[] = [], bossbars: [string, string][] = [], teams: InitialTeams = {names: [], members: []}): Promise<RuntimeState> {
+export async function initialize(objectives: ObjectiveData, entities: PlacedEntity[], storage: {id: string; chunks: string[]}[] = [], savedForceload: SavedForceloadArea[] = [], bossbars: [string, string][] = [], teams: InitialTeams = {names: [], members: []}, schedules: SavedSchedule[] = []): Promise<RuntimeState> {
   const properties: Properties = {get: key => world.getDynamicProperty(key), set: (key, value) => world.setDynamicProperty(key, value)};
   const state = restoreOrInitialize(properties, () => {
     const initial = new RuntimeState();
@@ -24,6 +24,11 @@ export async function initialize(objectives: ObjectiveData, entities: PlacedEnti
     }
     for (const entry of storage) initial.storage.values.set(entry.id, deserializeStorage(entry.chunks.join("")));
     for (const [id, bar] of bossbars) initial.bossbars.restore(id, readBossbarNbt(deserializeStorage(bar)));
+    // The clock starts at 0, which stands for the game time of the save.
+    for (const [target, ticks] of schedules) {
+      const tag = target.startsWith("#");
+      initial.schedule.schedule({id: tag ? target.slice(1) : target, tag}, ticks, false);
+    }
     addInitialTeams(initial.scores.teams, teams);
     return initial;
   });

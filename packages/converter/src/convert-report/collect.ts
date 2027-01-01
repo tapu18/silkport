@@ -9,7 +9,7 @@ import {
   GENERATED_STRUCTURE_RULES, HAZARD_RULES, ITEM_CONTAINER_LOCK, ITEM_RULES, LOAD_BLOCK_RULES, omittedRule,
   recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_MEMBER_MISSING, SCORE_TEAM_UNSUPPORTED,
   SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
-  WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_DIMENSION, WORLD_SPAWN_RAISED,
+  WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_SCHEDULE_MISSING, WORLD_SCHEDULE_OMITTED, WORLD_SCHEDULE_UNREADABLE, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_DIMENSION, WORLD_SPAWN_RAISED,
   WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_TEXT, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
@@ -194,6 +194,13 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       if (players) add("world_setting", "caution", source, "", `ボスバー ${id} の登録プレイヤー ${players} 人`, WORLD_BOSSBAR_PLAYERS);
     }
     for (const { id, reason } of errors) add("world_setting", "action", source, reason, id && `ボスバー ${id}`, WORLD_BOSSBAR_UNREADABLE);
+  }
+  if (report.schedules) {
+    const { source, uncallable, errors } = report.schedules;
+    for (const { target, ticks, omitted } of uncallable) {
+      add("world_setting", omitted ? "action" : "caution", source, "", `${target} の予約（残り ${ticks} tick）`, omitted ? WORLD_SCHEDULE_OMITTED : WORLD_SCHEDULE_MISSING);
+    }
+    for (const { target, reason } of errors) add("world_setting", "action", source, reason, target && `${target} の予約`, WORLD_SCHEDULE_UNREADABLE);
   }
   for (const s of report.storage.errors) add("storage", "action", `storage ${s.source}`, s.reason);
   for (const { dimension, regionFiles, entityFiles } of report.customDimensions ?? []) {
