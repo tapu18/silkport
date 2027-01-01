@@ -29,7 +29,8 @@ afterEvents.playerInteractWithEntity.subscribe(e => note(e.player, "interactEnti
 afterEvents.playerPlaceBlock.subscribe(e => logs.get(e.player.id)?.push(`placeBlock:${e.block.typeId.replace("minecraft:", "")}`));
 afterEvents.playerBreakBlock.subscribe(e => note(e.player, "breakBlock", e.itemStackBeforeBreak));
 afterEvents.entityHitEntity.subscribe(e => note(e.damagingEntity, "hit", held(e.damagingEntity)));
-afterEvents.entityHurt.subscribe(({damageSource: {damagingEntity: by, cause}}) => { if (by?.typeId === "minecraft:player") note(by, `hurt.${cause}`, held(by)); });
+// What a player throws up can fall on that player, or not.
+afterEvents.entityHurt.subscribe(({damageSource: {damagingEntity: by, cause}}) => { if (by?.typeId === "minecraft:player" && cause !== "projectile") note(by, `hurt.${cause}`, held(by)); });
 afterEvents.entityHeal.subscribe(e => { if (e.healedEntity.typeId === "minecraft:player" && e.healSource.cause !== "Regeneration") note(e.healedEntity, `heal.${e.healSource.cause}`, undefined); });
 
 export const overworld = () => world.getDimension("overworld");
