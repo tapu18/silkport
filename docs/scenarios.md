@@ -44,6 +44,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
 - `play` の `redstone_block` は、コマンドブロックの上下でなく側面に置く（#741）。上下に置くと検証用マップでは床・天井のボタンになり、BE の状態から Java の `facing` を1つに決められず、`playtest.servers.test.ts` が「比較不能」で失敗する
 - `play` で別々の入力から動かすインパルスも、後のものが前のものの結果を読むなら、間に `{ "ticks": 10 }` を入れる（#1582）。続けて `setblock` すると、BE では同じ tick に起動することがあり、その中の順は入力の順と限らない（[実測](findings/05-コマンドの意味の違い/1582-separate-input-order.md)）。例は `convert/player-clear`
 - `play` は `datapack` と併用できる（#375）。データパックは変換後の BE のランタイムで動く。BE ではワールドを開いた時点から tick 関数が動き、実時間で待つので、tick 関数とコマンドブロックの状態が1回で落ち着くように書く。BE の観測はスコアとブロックだけで、`observe.storage` は使えない。例は `convert/gimmick-vault`
+- `play` を `ticks` だけにすると、保存されたワールドが自分で動く分を比べられる（#1830）。押すボタンがないので、ボタンで操作する検証用マップには入れない。例は `convert/saved-schedules`
 - `chainRoute`（`native` か `runtime`）を `play` と一緒に書くと、変換器が全コマンドブロックのチェーンをその方式に振り分けたことを変換レポートで確かめ、違えば BE を起動せずに失敗する（#377）。静的な書き換え（BE コマンドのまま）の照合であることを固定するときに使う。例は `convert/execute-conditions`
 - `bedrockRewrite`：Tier3 の BE 側の実装で照合する（#1152）。`play` 専用。Java は元の仕掛けのまま動かし、変換に渡すワールドだけを書き直す。`script`（シナリオのディレクトリからの相対パス）と `functions`（置き換えるか追加する関数）を書く。一緒に直す関数の Java の行は `javaFunctions`、コマンドブロック（オーバーワールド）は `commands: [{pos, command}]` に書く。正解は元の仕掛けの記録なので、足しても記録し直さない。例は `tier3/bedrock-rewrite`。
 - `java: {version, enabledPacks}`：作品の版と有効パックのサーバーで記録する（#1448）。`version` は `tools/java-grammars.json` か固定版の版、`enabledPacks` は `vanilla` のほかに有効にする組み込みのパック（1.20.4 の `bundle`・`update_1_21` など、省略可）。`play` で変換に渡すワールドも同じサーバーで作る。サーバーは実行時に取得する。値は `node packages/converter/src/cli.ts extract <ワールド> --summary` の `java` で得られる。

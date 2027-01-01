@@ -24,6 +24,7 @@ export { convertOutput } from "./convert-output.ts";
 export { classifyReason, collectWarnings, describeDetail, MARKDOWN_ROWS_PER_CODE, renderMarkdownReport, reportCodes, statesReason, WARNING_AREAS, type ReportCode, type ReportWarning, type WarningArea } from "./convert-report.ts";
 
 export { collectInitialBossbars, type SavedBossbarReport } from "./initial-bossbars.ts";
+export { collectInitialSchedules, type SavedScheduleReport } from "./initial-schedules.ts";
 export { collectInitialGameRules } from "./initial-game-rules.ts";
 export { centerCollision, raisedSpawnHeight } from "./initial-spawn.ts";
 export { collectInitialWorldSettings } from "./initial-world-settings.ts";

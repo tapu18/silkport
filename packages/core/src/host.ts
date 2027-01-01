@@ -108,7 +108,7 @@ export { dimensionId, entityTarget, facingRotation, hasBedrockDimension, hasTag,
 export type { Block, BlockNbtRead, EntityHint, EntityRange, EntityRelation, EntityTransform, ExecutionContext, ExecutionHost, FunctionLine, Heightmap, ItemNbtWrite, Position, RewardCall, Rotation, RuntimeEntity } from "./runtime/context.ts";
 export { loadDatapacks } from "./runtime/datapacks.ts";
 export type { Datapacks } from "./runtime/datapacks.ts";
-export type { DispenserTable, InitPackData, ObjectiveData, ObjectiveEntry, PlacedEntity, SavedForceloadArea, ScoreDisplayData } from "./runtime/init-pack.ts";
+export type { DispenserTable, InitPackData, ObjectiveData, ObjectiveEntry, PlacedEntity, SavedForceloadArea, SavedSchedule, ScoreDisplayData } from "./runtime/init-pack.ts";
 export { RESTORE_AREA_SIDE } from "./runtime/init-pack.ts";
 export type { CommandResult, ExecutionResult } from "./runtime/index.ts";
 export { copyNbt, equalNbt, mergeNbt, nbtOrigin, numberListsToArrays, setNbtOrigin, removeNbtPath, setNbtPath } from "./runtime/nbt-mutation.ts";
