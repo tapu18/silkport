@@ -295,7 +295,7 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
         let rider: Entity | undefined;
         try {
           if (data) writeCustomData(display, data);
-          if (!passenger) return display.id;
+          if (!passenger) return {entity: display.id};
           rider = spawnMob(dimension, position, passenger);
           if (!rider) throw Error("Passengers: Bedrock did not summon the passenger");
           mountDisplay(display, rider);
@@ -304,10 +304,10 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
           display.remove();
           throw error;
         }
-        return display.id;
+        return {entity: display.id, passenger: rider.id};
       });
       if (!result.ok) console.warn("[je2be] display summon failed: " + result.error.message);
-      return result.ok ? {success:true, result:1, entity: result.value} : {success:false,error:result.error.message};
+      return result.ok ? {success:true, result:1, ...result.value} : {success:false,error:result.error.message};
     },
     summonInteraction: (dimension, [x, y, z], initial) => {
       const result = attempt(() => spawnInteraction(bedrockDimension(dimension), {x, y, z}, initial).id);
