@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { scoreboardView, type NbtTag } from "@je2be/core/host";
 import { RuntimeState } from "../../core/src/runtime/command.ts";
-import { commitState, restoreOrInitialize, restoreState, splitUtf8, type Properties } from "./persistence.ts";
+import { commitState, reclaimState, restoreOrInitialize, restoreState, splitUtf8, type Properties } from "./persistence.ts";
 
 class Fake implements Properties {
   values = new Map<string, string>();
@@ -146,6 +146,60 @@ it("keeps the previous 600-objective commit when index writes or the marker fail
   commitState(fake, state);
   expect(restoreState(fake)).toEqual(state);
   expect([...fake.values.keys()].some(k => k.startsWith("je2be:state:index:1:"))).toBe(false);
+});
+
+describe("reclaiming uncommitted chunks (#393)", () => {
+  /** A commit stopped at its marker, then a smaller one of the same generation: the extra chunks stay. */
+  function interrupted() {
+    const fake = new Fake(), state = sample();
+    state.scores.addObjective("kept"); state.scores.set("alice", "kept", 1);
+    commitState(fake, state);
+    const text = (value: string): NbtTag => ({type: "compound", value: new Map([["text", {type: "string", value}]])});
+    state.storage.values.set("test:data", text("x".repeat(200_000)));
+    fake.fail = true;
+    expect(() => commitState(fake, state)).toThrow("capacity");
+    fake.fail = false;
+    state.storage.values.set("test:data", text("short"));
+    commitState(fake, state);
+    // The clock and unrelated properties are not chunks.
+    expect([...state.schedule.advanceTick()]).toEqual([]);
+    commitState(fake, state);
+    expect(fake.values.has("je2be:state:clock")).toBe(true);
+    fake.values.set("je2be:initialized", "x");
+    const clean = new Map(fake.values);
+    for (const key of clean.keys()) if (/^je2be:state:2:\d+:[1-9]/.test(key)) clean.delete(key);
+    expect(fake.values.size - clean.size).toBe(6);
+    return {fake, state, clean};
+  }
+  it("deletes only the chunks the marker does not reach, also those of an index", () => {
+    const {fake, state, clean} = interrupted();
+    fake.values.set("je2be:state:index:2:1", "]");
+    fake.values.set("je2be:state:index:3:0", "{broken");
+    expect(reclaimState(fake, [...fake.values.keys()])).toBe(8);
+    expect(fake.values).toEqual(clean);
+    // Units of an older generation that the index still uses stay.
+    expect([...clean.keys()].some(key => /^je2be:state:1:/.test(key))).toBe(true);
+    expect(restoreState(fake)).toEqual(state);
+    expect(reclaimState(fake, [...fake.values.keys()])).toBe(0);
+  });
+  it("keeps the committed generation when a deletion fails at any point", () => {
+    for (let allowed = 0; allowed < 6; allowed++) {
+      const {fake, state, clean} = interrupted(), set = fake.set.bind(fake);
+      let left = allowed;
+      fake.set = (key, value) => { if (left-- === 0) throw Error("refused"); set(key, value); };
+      expect(() => reclaimState(fake, [...fake.values.keys()])).toThrow("refused");
+      expect(fake.values.size - clean.size).toBe(6 - allowed);
+      expect(restoreState(fake)).toEqual(state);
+      fake.set = set;
+      reclaimState(fake, [...fake.values.keys()]);
+      expect(fake.values).toEqual(clean);
+    }
+  });
+  it("does nothing without a commit", () => {
+    const fake = new Fake(); fake.values.set("je2be:state:1:0:0", "x");
+    expect(reclaimState(fake, [...fake.values.keys()])).toBe(0);
+    expect(fake.values.size).toBe(1);
+  });
 });
 
 it("rejects missing index fragments and mismatched index generations", () => {
