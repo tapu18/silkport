@@ -38,6 +38,7 @@ import { isEarlierJavaRelease } from "./java-release.ts";
 import { hasBedrockDimension } from "../runtime/context.ts";
 import type { CommandIR, CommandParser, ParsedNode } from "./parser.ts";
 import { staticScoreDisplay } from "../features/score/display.ts";
+import type { PackTexts } from "../features/text/pack-text.ts";
 import { rewriteTextNode, rewriteTitleHead } from "../features/text/rewrite.ts";
 import { CommandSyntaxError, StringReader } from "./reader.ts";
 
@@ -50,6 +51,8 @@ export interface RewriteIRContext {
   placeTemplate?: (request: PlaceTemplate) => {command: string} | {reason: string};
   /** The numbers of the maps that the world has data for (#1849). Without it, nothing tells which maps are lost. */
   savedMaps?: ReadonlySet<number>;
+  /** Fonts and translations of the resource pack bundled with the world (#2069). */
+  packTexts?: PackTexts;
   /** The block tags of the world, for `fill … replace #<tag>` (#1422). */
   blockTags?: BlockTagSource;
   /** Conversion and runtime share options; the IR engine never parses source text. */
@@ -351,7 +354,7 @@ function rewriteNode(n: ParsedNode, ctx: RewriteIRContext, ed: Editor): void {
       return;
     }
     case "text":
-      return rewriteTextNode(n, v.value, { selector: rewriteSelectorString }, ed);
+      return rewriteTextNode(n, v.value, { selector: rewriteSelectorString, pack: ctx.packTexts }, ed);
     case "time":
       ed.replace(n.start, n.end, String(v.ticks));
       return;

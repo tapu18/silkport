@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { vanillaTexture, type ItemModelNode, type ItemModels, type PackDisplayModel, type PackVersion, type Vector } from "@je2be/core";
 import { layOverlays, readPackMetadata, type PackEntries } from "./datapack-metadata.ts";
 import { checkPng } from "./png.ts";
+import { ResourcePackTexts } from "./resource-pack-text.ts";
 import { readDatapackZip, type ZipLimits } from "./zip.ts";
 
 /** Resource pack format by the DataVersion that introduced it, from `version.json` of each server (#1639). */
@@ -106,9 +107,10 @@ function geometryFace(name: Direction, { uv: [u1, v1, u2, v2], rotation }: Face)
   return {uv: [round(a), round(b)], uv_size: [round(c - a), round(d - b)], ...(rotation % 180 ? {uv_rotation: rotation} : {})};
 }
 
-/** The models that the resource pack bundled with a world gives items, as far as displays can show them. */
+/** The models that the resource pack bundled with a world gives items, as far as displays can show them, and its texts. */
 export class ResourcePackModels {
   readonly items: ItemModels;
+  readonly texts: ResourcePackTexts;
   /** Problems of the pack as a whole. */
   readonly issues: string[] = [];
   private readonly files: PackEntries;
@@ -139,6 +141,7 @@ export class ResourcePackModels {
       items[id] = modern ? this.definition(id, path) : this.itemModel(id, path);
     }
     this.items = items;
+    this.texts = new ResourcePackTexts(this.files);
   }
 
   /** What the output leaves out or approximates of these items and models. */
