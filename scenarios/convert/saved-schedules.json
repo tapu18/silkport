@@ -1,0 +1,115 @@
+{
+  "description": "scheduled_events.dat に保存された schedule の予約が、変換後も Java と同じ残りの tick で動く。関数・関数タグ・同じ関数の複数の予約・自分を予約し直す関数・同じ tick の順序と、保存済みの予約の取り消しと置き換えを、保存から数えた tick で比べる（#1830）",
+  "setup": [
+    "scoreboard objectives add clock dummy",
+    "scoreboard objectives add at dummy",
+    "scoreboard objectives add runs dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:saved/tick": [
+        "scoreboard players add #now clock 1"
+      ],
+      "m2:saved/once": [
+        "scoreboard players operation #once at = #now clock",
+        "scoreboard players add #once runs 1"
+      ],
+      "m2:saved/twice": [
+        "scoreboard players add #twice runs 1",
+        "execute if score #twice runs matches 1 run scoreboard players operation #twice_first at = #now clock",
+        "scoreboard players operation #twice_last at = #now clock"
+      ],
+      "m2:saved/tagged": [
+        "scoreboard players operation #tagged at = #now clock",
+        "scoreboard players add #tagged runs 1"
+      ],
+      "m2:saved/loop": [
+        "scoreboard players add #loop runs 1",
+        "scoreboard players operation #loop_last at = #now clock",
+        "execute if score #loop runs matches ..4 run schedule function m2:saved/loop 7t"
+      ],
+      "m2:saved/order_z": [
+        "scoreboard players set #order clock 1"
+      ],
+      "m2:saved/order_a": [
+        "scoreboard players operation #order at = #order clock"
+      ],
+      "m2:saved/change": [
+        "execute store success score #cleared runs run schedule clear m2:saved/cleared",
+        "schedule function m2:saved/replaced 9t replace"
+      ],
+      "m2:saved/cleared": [
+        "scoreboard players add #cleared_ran runs 1"
+      ],
+      "m2:saved/replaced": [
+        "scoreboard players operation #replaced at = #now clock",
+        "scoreboard players add #replaced runs 1"
+      ]
+    },
+    "functionTags": {
+      "minecraft:tick": {
+        "values": [
+          "m2:saved/tick"
+        ]
+      },
+      "m2:saved/group": {
+        "values": [
+          "m2:saved/tagged"
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "run": "scoreboard players set #now clock 0"
+    },
+    {
+      "run": "scoreboard players set #order clock 0"
+    },
+    {
+      "run": "schedule function m2:saved/once 1t"
+    },
+    {
+      "run": "schedule function m2:saved/twice 20t append"
+    },
+    {
+      "run": "schedule function m2:saved/twice 33t append"
+    },
+    {
+      "run": "schedule function #m2:saved/group 26t"
+    },
+    {
+      "run": "schedule function m2:saved/loop 5t"
+    },
+    {
+      "run": "schedule function m2:saved/order_z 30t"
+    },
+    {
+      "run": "schedule function m2:saved/order_a 30t"
+    },
+    {
+      "run": "schedule function m2:saved/change 12t"
+    },
+    {
+      "run": "schedule function m2:saved/cleared 40t"
+    },
+    {
+      "run": "schedule function m2:saved/replaced 50t"
+    }
+  ],
+  "play": [
+    {
+      "ticks": 80
+    }
+  ],
+  "observe": {
+    "scores": [
+      "at",
+      "runs"
+    ]
+  },
+  "requiredObservations": [
+    "scores.at",
+    "scores.runs"
+  ]
+}

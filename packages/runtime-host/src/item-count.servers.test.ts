@@ -58,7 +58,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
         observe(block, fill, pos);
       }
     });
-    // Two chests that Bedrock joins hold 54 slots, which are not one Java container.
+    // Two chests that Bedrock joins share 54 slots. The host counts only the half at the position, as Java does (#956).
     for (const x of [1, 2]) dimension().runCommand("setblock " + x + ' 104 2 chest ["minecraft:cardinal_direction"="north"]');
     observe("double", "empty", {x: 1, y: 104, z: 2});
     dimension().spawnEntity("minecraft:armor_stand", {x: 4.5, y: 106, z: 4.5}).remove();
@@ -81,11 +81,11 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
         const name = `${row.block} ${row.fill}`;
         // An empty shulker box has no `Items`.
         const none = row.block.endsWith("shulker_box") && row.fill === "empty";
-        expect(row.count, name).toBe(uncounted.has(row.block) || row.block === "double" ? null : none ? false : row.used);
+        expect(row.count, name).toBe(uncounted.has(row.block) ? null : none ? false : row.used);
         if (row.count !== null) expect(row.items, name).toBe(row.count === false ? null : row.count);
         expect(row.inEvent, name).toBe(row.size ? row.size - row.used : null);
       }
-      expect(rows.find(row => row.block === "double")).toMatchObject({size: 54, items: null});
+      expect(rows.find(row => row.block === "double")).toMatchObject({size: 54, count: 0, items: 0});
       for (const [block, size] of [["hopper", 5], ["dispenser", 9], ["barrel", 27]]) expect(rows.find(row => row.block === block && row.fill === "full")).toMatchObject({size, used: size});
     } finally { await bds.stop(); }
   } finally { rmSync(root, {recursive: true, force: true}); }

@@ -430,6 +430,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   packTexts?: PackTexts;
   functionSites?: FunctionSites;
   omittedFunctions?: ReadonlySet<string>;
+  /** What the saved `schedule` entries run (#1830). */
+  scheduled?: readonly CommandIR[];
   /** The entities of the world and its structures, with their tags. */
   savedEntities?: () => Iterable<TaggedEntity>;
 }): { report: CommandRewriteReport; executorLines: Diagnostic[]; runtimeChains: Record<string, RuntimeChain>; signClicks: SignClickTable; signTexts: SignTextTable; containerLocks: ContainerLockTable; remembered?: RememberedBlocks; loadBlocks: LoadBlockTable; dispensers: DispenserTable; placedItems: PlacedItemReport; itemRestores: PlacedItemRestore[]; savedBlocks: SavedBlocks; pendingTicks: PendingTick[]; packFunctions: PackFunctions; worldLines: WorldLine[] } {
@@ -581,7 +583,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       const decoded = deserializeCommandIR(command);
       return decoded.ok ? [{ir: decoded.document.ir, kinds: executorKinds.player}] : [];
     });
-    return [...commands, ...signs];
+    return [...commands, ...signs, ...(runtime?.scheduled ?? []).map(ir => ({ir, kinds: executorKinds.none}))];
   }, savedEntities) : [];
   if (heldMoves.size && !worldStopsMobs(functions, blocks.map(({command}) => command), savedEntities)) heldMoves.clear();
   const groups = groupCommandChains(blocks);

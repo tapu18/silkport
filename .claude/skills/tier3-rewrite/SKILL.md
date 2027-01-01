@@ -112,7 +112,7 @@ jq '.diagnostics, .uncounted, .limits' "$WORK/context.json"
 | 項目 | 内容 |
 | --- | --- |
 | `body`・`lines` | 元の本文と、行（チェーンではブロック）ごとの IR・診断。行に結び付かない診断は `diagnostics` |
-| `callers`・`callees` | 関数・関数タグ・チェーン・看板・進捗の報酬・`schedule` からの呼び出しと、対象からの呼び出し。`via` が `mention` のものは ID が書かれているだけなので、本文を見て確かめる |
+| `callers`・`callees` | 関数・関数タグ・チェーン・看板・進捗の報酬・`schedule`（ワールドに保存された予約は `saved_schedule`）からの呼び出しと、対象からの呼び出し。`via` が `mention` のものは ID が書かれているだけなので、本文を見て確かめる |
 | `reachable` | 呼び出し先からさらに呼ばれる関数 |
 | `states` | 対象が読み書きする状態と、**同じ状態に触れるほかの行**（`others`）。`saved` は、ワールドに保存済みの値・所属・タグの付いたエンティティの数で、シナリオの `setup` に要る |
 | `uncounted` | マクロの行など、依存を数え切れない理由と箇所。`total` が `sites` の数より多いときは、一覧に出ていない箇所がある |
