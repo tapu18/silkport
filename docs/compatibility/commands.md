@@ -289,11 +289,26 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 
 <!-- generated:score-criteria -->
 
-対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sneak_time`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
+対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sneak_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
 
 <!-- /generated -->
 
-`health`・`food`・`level` などプレイヤーの状態を映す基準と、ほかの統計は未対応。
+`air`・`xp` と、ほかの統計は未対応。
+
+`health`・`food`・`level`・`armor` は、プレイヤーの状態を映す。
+
+- Java と同じく、前の tick から変わった値だけを書き、次の tick 関数が最初に読む。参加と復帰の直後は全部書く。途中で作った目的変数は、次に値が変わるまで空のまま。
+- Java と同じく読み取り専用で、`scoreboard players set`・`add`・`remove`・`operation` では変えられない（行が失敗する）。`reset` はできる。
+- `execute store … score` と `operation … ><` の相手に使うと、値は変わらない。Java はそこで関数全体を打ち切るが、BE では次の行へ進む。
+- `health` は吸収の分を含む。BE は残りの吸収量を示さないため、効果の強さと受けたダメージから数える。強さも残り時間も増えない付け直しと、ワールドを開き直す前に減った分は数えられない。
+- `armor` は、`attribute_modifiers` 成分で変えた防具の値を反映しない。
+
+| 未対応の基準 | 理由 |
+| --- | --- |
+| `air` | BE の `minecraft:breathable` が返すのは息の上限だけで、残りを読めない |
+| `xp` | Java の累計は、レベルを直接増やしても変わらない。BE の `getTotalXp()` は今のレベルから計算した値で、別のものになる |
+
+[実測](../findings/05-コマンドの意味の違い/2052-player-state-criteria.md)
 
 `minecraft.mined:minecraft.<ブロック>` は、サバイバルかアドベンチャーのプレイヤーがブロックを壊した回数を数える。
 
@@ -794,8 +809,8 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
-| `scoreboard objectives add <objective> <criteria>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`health`。受け付けない理由: この評価基準・数値書式に未対応 |
-| `scoreboard objectives add <objective> <criteria> <displayName>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`health`、`{storage:"a:b",nbt:"c"}`。受け付けない理由: この評価基準・数値書式に未対応／スコアボードの表示設定のこの形に未対応 |
+| `scoreboard objectives add <objective> <criteria>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`。受け付けない理由: この評価基準・数値書式に未対応 |
+| `scoreboard objectives add <objective> <criteria> <displayName>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`、`{storage:"a:b",nbt:"c"}`。受け付けない理由: この評価基準・数値書式に未対応／スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives list` | × | スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives modify <objective> displayautoupdate <value>` | × | スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives modify <objective> displayname <displayName>` | △ | 受け付けない値の例: `{storage:"a:b",nbt:"c"}`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |

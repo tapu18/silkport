@@ -192,14 +192,14 @@ describe("警告コード", () => {
   });
 
   it("保存済み目的変数の未対応の判定基準と描画の種類を Markdown と JSON に出し、なければ警告しない (#855)", () => {
-    const scores: ConvertReport["scores"] = { ...empty.scores, unsupported: [{ objective: "hp", kind: "criterion", value: "health" }, { objective: "hp", kind: "render_type", value: "hearts" }] };
+    const scores: ConvertReport["scores"] = { ...empty.scores, unsupported: [{ objective: "hp", kind: "criterion", value: "air" }, { objective: "hp", kind: "render_type", value: "hearts" }] };
     const warnings = collectWarnings({ ...empty, scores });
     expect(JSON.parse(JSON.stringify(warnings))).toEqual([
-      expect.objectContaining({ code: "SCORE_CRITERION_UNSUPPORTED", severity: "action", area: "score", where: "スコア hp", what: "判定基準 health" }),
+      expect.objectContaining({ code: "SCORE_CRITERION_UNSUPPORTED", severity: "action", area: "score", where: "スコア hp", what: "判定基準 air" }),
       expect.objectContaining({ code: "SCORE_RENDER_TYPE_UNSUPPORTED", severity: "caution", area: "score", where: "スコア hp", what: "描画の種類 hearts" }),
     ]);
     const md = renderMarkdownReport({ ...empty, scores }, warnings, ctx);
-    expect(md).toMatch(/\| スコア hp \| `判定基準 health` \| [^|]*dummy と同じ扱い[^|]* \|[^|]*\| SCORE_CRITERION_UNSUPPORTED \|/);
+    expect(md).toMatch(/\| スコア hp \| `判定基準 air` \| [^|]*dummy と同じ扱い[^|]* \|[^|]*\| SCORE_CRITERION_UNSUPPORTED \|/);
     expect(md).toMatch(/\| スコア hp \| `描画の種類 hearts` \| [^|]*ハート表示[^|]* \|[^|]*\| SCORE_RENDER_TYPE_UNSUPPORTED \|/);
     expect(collectWarnings({ ...empty, scores: { ...empty.scores, unsupported: [] } })).toEqual([]);
   });
