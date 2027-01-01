@@ -117,6 +117,8 @@ export type { EquippedItem, ItemTest } from "./runtime/item-predicate.ts";
 export { countsInAir, countsOnBlock, countsWhenEaten, countsWhenHitting, countsWhenMining, countsWhenReleased, type UsedItemTable } from "./runtime/used-items.ts";
 export { countsWithTool, minedJavaBlock, type MinedBlockTable } from "./runtime/mined-blocks.ts";
 export { eventCriterion } from "./runtime/scores.ts";
+export { isLivingType } from "./features/entity/living.ts";
+export { killCounts } from "./runtime/kill-criteria.ts";
 export { scoreboardView } from "./runtime/scoreboard-view.ts";
 export type { EventCriterion, ScoreChanges, ScoreWatch } from "./runtime/scores.ts";
 export { recipeArgument, type RecipeTable } from "./features/recipe/rewrite.ts";

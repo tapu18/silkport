@@ -161,3 +161,16 @@ it("cancels a click on a converted sign and runs it when the session starts", ()
   expect(execute).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({source: "say clicked"}), expect.objectContaining({executor: "Alice"}), undefined, {timeExpired: expect.any(Function)});
   setSignClickRegistry(undefined);
 });
+
+it("counts a wither once, at the fatal hit instead of the death that Bedrock reports later (#2053)", () => {
+  start();
+  const player = being("Alice", "minecraft:player");
+  const wither = {...being("wither", "minecraft:wither"), getComponent: (id: string) => id === "minecraft:health" ? {currentValue: 0} : undefined};
+  const damageSource = {cause: "entityAttack", damagingEntity: player};
+  fire("after.entityHurt", {hurtEntity: wither, damageSource, damage: 1});
+  const counted = [["Alice", ["totalKillCount", "minecraft.custom:minecraft.mob_kills"]], ["Alice", ["minecraft.killed:minecraft.wither"]]];
+  expect(queueScoreEvent.mock.calls).toEqual(counted);
+  fire("after.entityDie", {deadEntity: wither, damageSource});
+  expect(queueScoreEvent.mock.calls).toEqual(counted);
+  expect(events().filter(event => event.trigger === "player_killed_entity")).toHaveLength(1);
+});

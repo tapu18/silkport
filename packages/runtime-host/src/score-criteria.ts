@@ -1,7 +1,7 @@
 import { system, world, EntityDamageCause, EntityHealCause, EquipmentSlot, GameMode, type ItemStack, type Player } from "@minecraft/server";
 import { countsInAir, countsOnBlock, countsWhenEaten, countsWhenHitting, countsWhenMining, countsWhenReleased, countsWithTool, eventCriterion, minedJavaBlock, type EventCriterion, type MinedBlockTable, type UsedItemTable } from "@je2be/core/host";
-import { sameStack } from "./advancement-events.ts";
-import { countedDeath, DEATH_CRITERIA } from "./command-events.ts";
+import { killScores, onDeath, sameStack, settleDeath } from "./advancement-events.ts";
+import { countedDeath, countedKill, DEATH_CRITERIA } from "./command-events.ts";
 import type { RuntimeSession } from "./host.ts";
 import type { StartupQueue } from "./startup-queue.ts";
 
@@ -18,9 +18,10 @@ export function registerScoreCriteria(session: () => RuntimeSession | undefined,
     if (runtime) runtime.queueScoreEvent(holder, criteria);
     else startup.defer(() => session()?.queueScoreEvent(holder, criteria));
   };
-  world.afterEvents.entityDie.subscribe(({deadEntity}) => {
+  onDeath(({deadEntity, damageSource}) => {
     // The command that killed the player has counted the death (#1485).
     if (deadEntity.typeId === "minecraft:player" && !countedDeath(deadEntity.id)) queue((deadEntity as Player).name, DEATH_CRITERIA);
+    if (!countedKill(deadEntity.id)) for (const [holder, criteria] of killScores(deadEntity, settleDeath(deadEntity, damageSource))) queue(holder, criteria);
   });
   world.afterEvents.playerLeave.subscribe(({playerName}) => {
     queue(playerName, ["minecraft.custom:minecraft.leave_game"]);

@@ -1,21 +1,25 @@
 import { TeamState } from "../features/team/state.ts";
+import { countedKillType, type TypedKillCriterion } from "./kill-criteria.ts";
 import { countedWhenMined } from "./mined-blocks.ts";
 import { usedLoss, type UsedCriterion, type UsedLoss } from "./used-items.ts";
 
 export const eventCriteria = {
   "deathCount": "deathCount",
+  "playerKillCount": "playerKillCount",
+  "totalKillCount": "totalKillCount",
   "custom:deaths": "minecraft.custom:minecraft.deaths",
   "custom:leave_game": "minecraft.custom:minecraft.leave_game",
+  "custom:mob_kills": "minecraft.custom:minecraft.mob_kills",
   "custom:play_time": "minecraft.custom:minecraft.play_time",
+  "custom:player_kills": "minecraft.custom:minecraft.player_kills",
   "custom:sneak_time": "minecraft.custom:minecraft.sneak_time",
 } as const;
 
 export type MinedCriterion = `minecraft.mined:minecraft.${string}`;
-export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | UsedCriterion;
+export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | UsedCriterion | TypedKillCriterion;
 
 export function eventCriterion(criterion: string | undefined): EventCriterion | undefined {
-  if (criterion === "deathCount") return criterion;
-  if (!criterion?.includes(":")) return undefined;
+  if (criterion === undefined) return undefined;
   const key = criterion.replace(/^minecraft\./, "").replace(":minecraft.", ":");
   if (key.startsWith("mined:")) {
     const block = key.slice("mined:".length);
@@ -25,6 +29,8 @@ export function eventCriterion(criterion: string | undefined): EventCriterion | 
     const item = key.slice("used:".length);
     return usedLoss(item) ? undefined : `minecraft.used:minecraft.${item}`;
   }
+  const kill = /^(killed|killed_by):(.+)$/.exec(key);
+  if (kill) return countedKillType(kill[2]!) ? `minecraft.${kill[1] as "killed" | "killed_by"}:minecraft.${kill[2]!}` : undefined;
   return Object.hasOwn(eventCriteria, key) ? eventCriteria[key as keyof typeof eventCriteria] : undefined;
 }
 
