@@ -366,7 +366,8 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
       if (!commandEquipment.has(entity.typeId)) return unsupported("legacy equipment has no verified Bedrock slots on this type");
       const [selection, ...rest] = parts;
       if (selection?.kind === "filter" && child(selection.filter, "id")) {
-        return legacySlots.flatMap(name => readEquipment(entity, [keyPart(name), selection, ...rest]));
+        // Each element of the list is one slot here, so the filter of the list compares the slot itself.
+        return legacySlots.flatMap(name => readEquipment(entity, [keyPart(name), {...selection, compound: true as const}, ...rest]));
       }
       const whole = (name: string) => {
         const {command} = equipmentSlot(name)!, stack = wornStack(entity, command);
