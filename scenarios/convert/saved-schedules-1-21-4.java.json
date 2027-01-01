@@ -1,0 +1,24 @@
+{
+  "java": "1.21.4",
+  "state": {
+    "scores": {
+      "at": {
+        "#order": 1,
+        "#loop_last": 33,
+        "#twice_last": 33,
+        "#once": 1,
+        "#twice_first": 20,
+        "#replaced": 21,
+        "#tagged": 26
+      },
+      "runs": {
+        "#loop": 5,
+        "#twice": 2,
+        "#once": 1,
+        "#replaced": 1,
+        "#tagged": 1,
+        "#cleared": 1
+      }
+    }
+  }
+}

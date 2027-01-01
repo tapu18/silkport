@@ -33,6 +33,10 @@ it("matches fluid conditions by the still ID while placement keeps the flowing I
   expect(rows.map(row => row.bedrock.id)).toEqual(["minecraft:water", "minecraft:water", "minecraft:water"]);
   const mappings = new MappingLookup(tables, { predicateBlocks: rows });
 
+  // A source placed by the still ID does not flow in Bedrock (#1822).
+  expect(mappings.block("minecraft:water", { level: "0" })).toMatchObject({ target: { id: "minecraft:flowing_water", states: { liquid_depth: 0 } } });
+  expect(mappings.blockPredicate("minecraft:water", { level: "0" })).toMatchObject({ status: "mapped", target: { id: "minecraft:water", states: { liquid_depth: 0 } } });
+  expect(mappings.placementRows("minecraft:water")[0]!.bedrock.id).toBe("minecraft:water");
   expect(mappings.block("minecraft:water", { level: "2" })).toMatchObject({ target: { id: "minecraft:flowing_water", states: { liquid_depth: 2 } } });
   expect(mappings.blockPredicate("minecraft:water", { level: "2" })).toMatchObject({ status: "mapped", target: { id: "minecraft:water", states: { liquid_depth: 2 } } });
   expect(mappings.blockPredicate("minecraft:water")).toMatchObject({ status: "mapped", target: { id: "minecraft:water", states: {} } });

@@ -135,6 +135,15 @@ describe("initialize", () => {
     expect(next.scores.teams.snapshot()).toEqual([["red", ["1", "2", "Alice"]]]);
     expect([later.kept.size, gone.kept.size]).toEqual([0, 0]);
   });
+  it("保存済みの schedule の予約を残りの tick で取り込み、次回は確定した予約を使う（#1830）", async () => {
+    const saved: [string, number][] = [["a:z", 2], ["#a:tag", 2], ["a:z", 5]];
+    const first = await initialize([], [], [], [], [], undefined, saved);
+    expect(first.schedule.snapshot()).toEqual({tick: 0, entries: [{id: "a:z", tag: false, dueTick: 2}, {id: "a:tag", tag: true, dueTick: 2}, {id: "a:z", tag: false, dueTick: 5}]});
+    expect([1, 2].map(() => [...first.schedule.advanceTick()].map(({id}) => id))).toEqual([[], ["a:z", "a:tag"]]);
+    commitState({get: key => fake.properties.get(key), set: (key, value) => { if (value === undefined) fake.properties.delete(key); else fake.properties.set(key, value); }}, first);
+    const restored = await initialize([], [], [], [], [], undefined, saved);
+    expect(restored.schedule.snapshot()).toEqual({tick: 2, entries: [{id: "a:z", tag: false, dueTick: 5}]});
+  });
   it("途中で失敗した場合は既存のスコアを再設定せず再開する", async () => {
     fake.restore.mockResolvedValueOnce({failures: 0, pending: 1, missing: 3, loaded: 0, elapsedMs: 0});
     const state = await initialize([["points", [["#player", 1]]]], []);

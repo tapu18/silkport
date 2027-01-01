@@ -19,6 +19,7 @@ import { newCollection } from "./datapack-collection.ts";
 import { applyOverlays, readPackMetadata } from "./datapack-metadata.ts";
 import { collectDatapacks } from "./datapacks.ts";
 import { missingGrammarGuidance } from "./grammar-guidance.ts";
+import { collectInitialSchedules } from "./initial-schedules.ts";
 import { loadJavaGrammars } from "./java-grammars.ts";
 import { JavaWorld } from "./java-world.ts";
 import { localPathRemover } from "./local-paths.ts";
@@ -390,7 +391,7 @@ export function collectRewriteContext(world: string, target: ContextTarget, opts
         ({ code, severity, message, remedy, ...(detail === undefined ? {} : { detail }) })),
     })),
     diagnostics: [...diagnostics, ...unplaced(onLine, own, group)],
-    callers: target.kind === "function" ? callersOf(target.id, rest, own, state, files.json, uncounted) : [],
+    callers: target.kind === "function" ? [...callersOf(target.id, rest, own, state, files.json, uncounted), ...savedCallers(target.id, source, state)] : [],
     ...calleesOf(own, state, files.functions, read.functionLines),
     states, uncounted: uncounted.list(), limits,
   };
@@ -459,6 +460,14 @@ function callersOf(id: string, rest: readonly Line[], own: readonly Line[], stat
   const named = JSON.stringify(id);
   for (const { pack, path, text } of json) if (text.includes(named) && !/^data\/[^/]+\/advancements?\//.test(path)) callers.push({ kind: "definition", via: "mention", pack, path });
   return callers;
+}
+
+/** ワールドに保存された schedule の予約（#1830） */
+function savedCallers(id: string, source: JavaWorld, state: RuntimeState): Record<string, unknown>[] {
+  return collectInitialSchedules(source).schedules.flatMap(([target, ticks]) => {
+    const calls = target.startsWith("#") ? state.functionTags.get(target.slice(1))?.includes(id) : target === id;
+    return calls ? [{ kind: "saved_schedule", ...(target !== id && { tag: target }), ticks }] : [];
+  });
 }
 
 function calleesOf(own: readonly Line[], state: RuntimeState, files: ReadonlyMap<string, PackFile>, functionLines: ReadonlyMap<string, readonly Line[]>): Pick<RewriteContextReport, "callees" | "reachable"> {

@@ -37,6 +37,7 @@ export function describeScope(report: ConvertReport, ctx: ReportContext): { proc
   }
   processed.push(`スコアの目的 ${report.scores.objectives} 個・値 ${report.scores.participants} 件と storage ${report.storage.entries} 件を初期化パックに入れた`);
   if (report.bossbars?.restored.length) processed.push(`保存済みのボスバー ${report.bossbars.restored.length} 本を初期化パックに入れた`);
+  if (report.schedules?.restored) processed.push(`保存済みの schedule の予約 ${report.schedules.restored} 件を、残りの時間のまま初期化パックに入れた`);
   processed.push("出力ワールドでコマンドとコマンドブロックを有効にした。生成したパックは安定版の Script API だけを使うため Beta APIs などの実験設定は不要で、変更していない");
   if (report.gameRules) {
     processed.push(`Java の保存済みゲームルールを読み、${report.gameRules.applied} 件を BE のワールドに反映した`);

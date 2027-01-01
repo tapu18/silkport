@@ -852,6 +852,19 @@ it("移した保存済みボスバーの近似と、移せない登録プレイ�
   expect(markdown).toContain("保存済みのボスバー 2 本を初期化パックに入れた");
 });
 
+it("保存済みの schedule の予約のうち、動かないものと読めないものを報告する (#1830)", () => {
+  const source = "level.dat Data.ScheduledEvents";
+  const report: ConvertReport = { ...empty, schedules: { source, restored: 3, uncallable: [{ target: "a:gone", ticks: 5, omitted: false }, { target: "#a:bad", ticks: 9, omitted: true }], errors: [{ target: "a:x", reason: "invalid trigger time" }] } };
+  const warnings = collectWarnings(report);
+  expect(warnings.map(w => [w.code, w.severity, w.where, w.what])).toEqual([
+    ["WORLD_SCHEDULE_MISSING", "caution", source, "a:gone の予約（残り 5 tick）"], ["WORLD_SCHEDULE_OMITTED", "action", source, "#a:bad の予約（残り 9 tick）"],
+    ["WORLD_SCHEDULE_UNREADABLE", "action", source, "a:x の予約"],
+  ]);
+  const markdown = renderMarkdownReport(report, warnings, ctx);
+  for (const { code } of warnings) expect(markdown).toContain(code);
+  expect(markdown).toContain("保存済みの schedule の予約 3 件を");
+});
+
 describe("見た目の区分（#1798）", () => {
   const field = (x: number, name: string, reason: string) => ({ type: "minecraft:item_display", dimension: "minecraft:overworld", uuid: `u${x}`, pos: { x, y: 64, z: 0 }, field: name, reason });
   const line = (n: number, reason: string, command: string, error?: string, effectOnly?: { command: "particle" | "playsound"; id: string }) =>

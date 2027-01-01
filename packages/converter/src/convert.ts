@@ -24,6 +24,7 @@ import { configureOutputWorld, initScriptModule, writeInitPack } from "./init-pa
 import { collectInitialGameRules, type InitialGameRulesReport } from "./initial-game-rules.ts";
 import { collectInitialBossbars, type SavedBossbarReport } from "./initial-bossbars.ts";
 import type { ForeignSpawn, RaisedSpawn } from "./initial-spawn.ts";
+import { collectInitialSchedules, scheduledCalls, uncallableSchedules, type SavedScheduleReport } from "./initial-schedules.ts";
 import { collectInitialWorldSettings, type DifficultyLockWarning } from "./initial-world-settings.ts";
 import { assertMappingNotices, writeMappingNotices } from "./license-notices.ts";
 import { JavaWorld, type CustomDimension, type GeneratedStructures, type SavedWorldBorder, type WorldResourcePack } from "./java-world.ts";
@@ -95,6 +96,8 @@ export interface ConvertReport {
   storage: { entries: number; errors: { source: string; reason: string }[] };
   /** 保存済みのカスタムボスバー（#657）。1 本もなければ省く */
   bossbars?: SavedBossbarReport;
+  /** 保存済みの schedule の予約（#1830）。1 件もなければ省く */
+  schedules?: SavedScheduleReport;
   gameRules?: InitialGameRulesReport;
   difficultyLock?: DifficultyLockWarning;
   /** 固体ブロックの中にあり、Java で立つ高さに上げた初期スポーン（#1766） */
@@ -273,6 +276,8 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
   const initial = collectInitialWorldSettings(source.dir);
   const { storageEntries, storageErrors } = collectInitialStorage(source);
   const { bossbars, report: bossbarReport } = collectInitialBossbars(source);
+  const { schedules, report: scheduleReport } = collectInitialSchedules(source);
+  if (scheduleReport) scheduleReport.uncallable = uncallableSchedules(schedules, datapackData, datapacks.omittedFunctions);
   const version = source.dataVersion();
   // エンティティが terrain region から専用 region に移ったのは Java 1.17。
   const legacy = version === undefined || version < 2724;
@@ -316,7 +321,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (hasEntitiesToRemove) new JavaWorld(input).removeEntitiesFromChunkerCopy(legacy);
       if (stopSpawners) new JavaWorld(input).stopSpawnersInChunkerCopy();
       if (opts.rewrite) {
-        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.templates && {templateSigns: datapacks.templates.signClicks.bind(datapacks.templates)}), ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
+        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, scheduled: scheduledCalls(schedules), savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.templates && {templateSigns: datapacks.templates.signClicks.bind(datapacks.templates)}), ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
         commands = prepared.report;
         datapacks.report.diagnostics.push(...prepared.executorLines);
         runtimeChains = prepared.runtimeChains;
@@ -419,6 +424,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         savedMaps,
         savedForceload: forceload.areas,
         bossbars,
+        schedules,
         teams: teams.map(({ name }) => name),
         teamMembers,
         ...(datapacks.templates && {templates: datapacks.templates.assets}),
@@ -453,6 +459,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       ...(initial.worldBorders.length ? { worldBorders: initial.worldBorders } : {}),
       storage: { entries: storageEntries.length, errors: storageErrors },
       ...(bossbarReport && { bossbars: bossbarReport }),
+      ...(scheduleReport && { schedules: scheduleReport }),
       scores: { objectives: objectives.length, participants: objectives.reduce((n, o) => n + o.scores.length, 0)
         + entities.reduce((n, e) => n + e.scores.length, 0), skipped, ...(unsupported.length ? { unsupported } : {}), ...(triggers.length ? { triggers } : {}), ...(teams.length ? { teams } : {}) },
       ...(crafted?.routes.length ? { craftedRoutes: crafted.routes } : {}),

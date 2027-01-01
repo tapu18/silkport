@@ -119,7 +119,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   setRecipeResults(data.recipeResults ?? [], new Map(data.itemIds), data.craftedItems);
   setLoadBlockRegistry(new LoadBlockRegistry(data.loadBlocks ?? [], data.structureTemplates ?? [], storedLoadBlocks(), properties.set));
   setTemplateContents(data.templateContents ?? [], storedTemplateLoads(), properties.set);
-  initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars, initialTeams(data)).then(state => {
+  initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars, initialTeams(data), data.schedules).then(state => {
     state.versionRules = data.versionRules ?? {};
     state.packTexts = data.packTexts;
     // Like Java, a tag naming an unloaded function is skipped; the rest of the world still starts (#630).
