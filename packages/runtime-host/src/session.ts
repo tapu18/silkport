@@ -18,7 +18,6 @@ import { bedrockDimension, executeNative, scoreBlindTerminal, type NativeCommand
 import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
 import { copiedArea, refusedOverlap } from "./clone-area.ts";
 import { rememberedWrite } from "./remembered-blocks.ts";
-import { forgetPots } from "./decorated-pot.ts";
 import { beginCustomData, changingCustomData, endCustomData, flushCustomData } from "./entity-nbt.ts";
 import { runRewrite, type RewriteHost } from "./rewrites.ts";
 import { forgetSelectedTargets, runSelected } from "./selected-targets.ts";
@@ -30,6 +29,7 @@ import { watchFacings, watchPlaces } from "./no-ai.ts";
 import { beginPending, endPending } from "./pending-markers.ts";
 import { project, snapshot, type Projection, type Scores } from "./score-projection.ts";
 import { budgetFailure, throwOnBudget, launchDeadline } from "./tick-budget.ts";
+import { forgetCopies } from "./written-blocks.ts";
 
 // ランタイムのセッション：スコアの同期、制限付き実行、チェーンの待ち行列（#634 で host.ts から分割）。
 
@@ -290,7 +290,7 @@ export class RuntimeSession {
         return edit();
       },
       runCommand: (command, context) => {
-        forgetPots();
+        forgetCopies();
         if (!this.writing) return known(this.executeNativeNow(command, context));
         if (!this.writing.flush().ok) return {success: false, error: "score projection failed before native command"};
         const result = known(this.native(context, {command, completion: "synchronous"}));
@@ -298,7 +298,7 @@ export class RuntimeSession {
         return result;
       },
       runFunction: (id, context) => {
-        forgetPots();
+        forgetCopies();
         if (this.rewriteDepth >= REWRITE_DEPTH) throw Error(`more than ${REWRITE_DEPTH} nested calls between Bedrock implementations and functions`);
         this.rewriteDepth++;
         try {
@@ -326,7 +326,7 @@ export class RuntimeSession {
       // It can change blocks without a command.
       releaseKills();
       const settlePlaces = watchPlaces(), settleFacings = watchFacings(false);
-      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args), this.dataLost))); } finally { settlePlaces?.(); settleFacings?.(); forgetPots(); settleEnded(); }
+      try { return this.roster.changing(() => this.blockReads.changing(() => changingCustomData(() => runRewrite(this.rewriteHost, id, context, args), this.dataLost))); } finally { settlePlaces?.(); settleFacings?.(); forgetCopies(); settleEnded(); }
     };
     if (options.continueOnUnsupported) state.host.unsupportedLine = (error, source, origin) => {
       this.unsupportedLines.add(`${origin.function}:${origin.line}`);
@@ -400,7 +400,7 @@ export class RuntimeSession {
     beginPending(this.markerSpawned, this.markerDropped);
     beginCustomData(this.dataLost);
     this.timeExpired = timeExpired;
-    forgetPots();
+    forgetCopies();
     this.blockReads.begin();
     this.skips?.begin();
     for (const [id, lines] of this.state.functions.trim()) {
@@ -414,7 +414,7 @@ export class RuntimeSession {
     endPending();
     this.skips?.end();
     this.blockReads.end();
-    forgetPots();
+    forgetCopies();
     this.ticking = false;
     this.observed = false;
     this.roster.end();

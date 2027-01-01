@@ -1,0 +1,128 @@
+{
+  "description": "保存された大きいチェストと並んだ単独のチェストの Items を、変換したチェーンと関数が半分ずつ読み書きする（#956）",
+  "setup": [
+    "scoreboard objectives add ok dummy",
+    "setblock 10 -60 10 chest[type=left]{Items:[{Slot:0b,id:\"minecraft:apple\",count:3}]}",
+    "setblock 11 -60 10 chest[type=right]{Items:[{Slot:0b,id:\"minecraft:bread\",count:5}]}",
+    "setblock 14 -60 11 chest[facing=east,type=right]",
+    "setblock 14 -60 10 chest[facing=east,type=left]{Items:[{Slot:4b,id:\"minecraft:arrow\",count:7}]}",
+    "setblock 18 -60 10 chest{Items:[{Slot:1b,id:\"minecraft:dirt\",count:2}]}",
+    "setblock 19 -60 10 chest{Items:[{Slot:1b,id:\"minecraft:stone\",count:4}]}"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:check": [
+        "execute store result score #single_a ok run data get block 18 -60 10 Items[0].count",
+        "execute store result score #single_b ok run data get block 19 -60 10 Items[0].count",
+        "execute store success score #merged ok run data merge block 19 -60 10 {Items:[{Slot:0b,id:\"minecraft:stick\",count:2}]}",
+        "execute store result score #left ok run data get block 18 -60 10 Items",
+        "execute store result score #a_items ok run data get block 10 -60 10 Items",
+        "execute store result score #b_items ok run data get block 11 -60 10 Items"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            2,
+            -60,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "execute if data block 10 -60 10 Items[{id:\"minecraft:apple\",Slot:0b}] unless data block 10 -60 10 Items[{id:\"minecraft:bread\"}] run scoreboard players set #a ok 1",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            3
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute if data block 11 -60 10 Items[{id:\"minecraft:bread\",Slot:0b}] unless data block 11 -60 10 Items[{id:\"minecraft:apple\"}] run scoreboard players set #b ok 1"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            4
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "data modify block 11 -60 10 Items append from block 14 -60 10 Items[0]"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            5
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #copied ok run data get block 11 -60 10 Items[{Slot:4b}].count"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            6
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "item replace block 14 -60 11 container.0 with minecraft:stick 9"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            7
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #stick ok run data get block 14 -60 11 Items[0].count"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            8
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "execute store result score #first ok run data get block 14 -60 10 Items"
+        },
+        {
+          "pos": [
+            2,
+            -60,
+            9
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "command": "function probe:check"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 2 -60 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 40
+    }
+  ],
+  "chainRoute": "runtime",
+  "observe": {
+    "scores": [
+      "ok"
+    ]
+  },
+  "requiredObservations": [
+    "scores.ok"
+  ]
+}
