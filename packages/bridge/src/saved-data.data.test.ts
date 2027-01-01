@@ -28,7 +28,7 @@ const mapValues = <T, R>(values: Record<string, T>, change: (value: T, key: stri
 
 /** What the same commands have to give on every version. Reasons, sources and what only some versions can save are left out. */
 function common(reading: Reading) {
-  const { settings: { settings }, entities } = reading;
+  const { settings: { settings }, entities, schedules: { schedules, report } } = reading;
   return {
     dimensions: reading.dimensions,
     scoreboard: mapValues(reading.scoreboard, ({ criterion, renderType, enabled, display, scores }: Reading) => ({ criterion, renderType, enabled, slots: display?.slots ?? [], scores })),
@@ -38,6 +38,8 @@ function common(reading: Reading) {
     settings: { Time: settings.Time, rainLevel: settings.rainLevel, lightningLevel: settings.lightningLevel, spawn: reading.settings.raisedSpawn?.y },
     border: Object.values(reading.worldBorders as Reading[]).filter(({ centerX }) => centerX).map(({ centerX, centerZ, lerpTarget, lerpTime }) => ({ centerX, centerZ, lerpTarget, moving: lerpTime > 0 })),
     forcedChunks: reading.forcedChunks, storage: reading.storage, bossbars: { bars: reading.bossbars.bars, restored: reading.bossbars.report.restored, errors: reading.bossbars.report.errors }, datapacks: reading.datapacks,
+    // The worlds ran for a few ticks more or less before they were saved.
+    schedules: { targets: schedules.map(([target]: [string]) => target), inTime: schedules.every(([, ticks]: [string, number]) => ticks > 9900 && ticks <= 10000), errors: report.errors },
     commandBlocks: mapValues(reading.commandBlocks, ({ customName: _text, ...block }: Reading) => block),
     savedBlocks: reading.savedBlocks, ticks: reading.ticks, loadBlocks: reading.loadBlocks,
     // Scale moves the sheep, and from 1.21.2 on the stand of the test does not take the chestplate.
@@ -72,6 +74,9 @@ describe("worlds that Java saved (#1786)", () => {
   const base = common(read(latest));
   it("reads the saved boss bar with the values that the commands set (#657)", () => {
     expect(base.bossbars).toEqual({ bars: { "w:bar": { Name: "Bar", Value: 20, Max: 50, Visible: 0, Color: "red", Overlay: "notched_6", Players: [] } }, restored: [{ id: "w:bar", players: 0 }], errors: [] });
+  });
+  it("reads the saved schedule entry with the ticks that are left (#1830)", () => {
+    expect(base.schedules).toEqual({ targets: ["w:later"], inTime: true, errors: [] });
   });
   it.each(versions)("reads the world of %s as that of the latest version", version => {
     const known = gaps.filter(({ until }) => versions.indexOf(version) <= versions.indexOf(until)).flatMap(gap => gap.differences);

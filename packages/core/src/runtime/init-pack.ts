@@ -104,6 +104,9 @@ export interface SavedForceloadArea {
   max: {x: number; z: number};
 }
 
+/** A saved `schedule` entry (#1830): the function, or the tag with `#`, and the ticks from the save until it runs. */
+export type SavedSchedule = [target: string, ticks: number];
+
 /** Dimension, and x, y, z of each block in one list. */
 export type DispenserTable = [dimension: string, positions: number[]][];
 
@@ -146,6 +149,8 @@ export interface InitPackData {
   savedForceload?: SavedForceloadArea[];
   /** Saved custom boss bars: ID and the `bossbarNbt` as `serializeStorage` writes it (#657). */
   bossbars?: [string, string][];
+  /** Saved `schedule` entries in the order Java runs them (#1830). */
+  schedules?: SavedSchedule[];
   /** Names of the saved teams, also of those without members (#1976). Packs from before name them only by their members. */
   teams?: string[];
   /** Name and team of each saved team member that is not a placed entity (#758). */
@@ -191,6 +196,7 @@ const initPackKeys = [
   "recipeResults",
   "savedForceload",
   "bossbars",
+  "schedules",
   "teams",
   "teamMembers",
   "maxBlockModifications",

@@ -156,10 +156,10 @@ export function* scheduledFunctionCalls(state: RuntimeState): IterableIterator<{
   }
 }
 
-export function functionCall(id: string): CommandIR {
-  const source = `function ${id}`;
+export function functionCall(id: string, tag = false): CommandIR {
+  const source = `function ${tag ? "#" : ""}${id}`;
   return {source, context: [], command: {name: "function", nodes: [
-    {kind: "argument", name: "name", start: 9, end: source.length, value: {kind: "resource", id, tag: false}},
+    {kind: "argument", name: "name", start: 9, end: source.length, value: {kind: "resource", id, tag}},
   ]}};
 }
 

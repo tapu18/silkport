@@ -84,7 +84,7 @@ it("maps Bedrock states back to Java, listing every candidate when the table is 
 });
 
 it("turns convert scenarios with player actions into playtests", () => {
-  const converts = loadScenarios().filter((s) => s.play?.length && !s.bedrockRewrite && !s.play.some((a) => "input" in a || "useOn" in a || "drop" in a));
+  const converts = loadScenarios().filter((s) => s.play?.some((a) => !("ticks" in a)) && !s.bedrockRewrite && !s.play.some((a) => "input" in a || "useOn" in a || "drop" in a));
   expect(converts.length).toBeGreaterThan(0);
   for (const s of converts) expect(toPlaytest(s).steps.length, s.id).toBeGreaterThan(0);
 });

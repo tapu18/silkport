@@ -84,13 +84,15 @@ it("reads the source version and its built-in packs, and keeps such a scenario o
   const load = (java: unknown, extra: object = {}) => {
     const dir = mkdtempSync(join(tmpdir(), "je2be-scenario-load-"));
     dirs.push(dir);
-    writeFileSync(join(dir, "old.json"), JSON.stringify({ description: "old", setup: [], actions: [], observe: {}, play: [{ ticks: 1 }], java, ...extra }));
+    writeFileSync(join(dir, "old.json"), JSON.stringify({ description: "old", setup: [], actions: [], observe: {}, play: [{ run: "say hi" }, { ticks: 1 }], java, ...extra }));
     return dir;
   };
   const java = { version: "1.20.4", enabledPacks: ["bundle", "update_1_21"] };
   expect(loadScenarios(load(java))).toMatchObject([{ id: "old", java }]);
   expect(loadPlaytestScenarios(load(java))).toEqual([]);
   expect(loadPlaytestScenarios(load(undefined))).toHaveLength(1);
+  // Nothing to press (#1830)
+  expect(loadPlaytestScenarios(load(undefined, { play: [{ ticks: 1 }] }))).toEqual([]);
   for (const bad of [{}, { version: "latest" }, { version: "1.20.4", enabledPacks: ["vanilla"] }, { version: "1.20.4", enabledPacks: ["file/pack"] }, { version: "1.20.4", enabledPacks: ["bundle", "bundle"] }]) {
     expect(() => loadScenarios(load(bad)), JSON.stringify(bad)).toThrow("enabledPacks");
   }

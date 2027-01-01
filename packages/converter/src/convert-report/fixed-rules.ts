@@ -169,6 +169,20 @@ export const WORLD_BOSSBAR_PLAYERS: FixedRule = {
 export const WORLD_BOSSBAR_UNREADABLE: FixedRule = {
   code: "WORLD_BOSSBAR_UNREADABLE", message: "保存済みのボスバーを読み取れず、移していない。このボスバーを使う bossbar コマンドは失敗する",
 };
+export const WORLD_SCHEDULE_MISSING: FixedRule = {
+  code: "WORLD_SCHEDULE_MISSING",
+  message: "保存済みの schedule の予約が呼ぶ関数・関数タグが、有効なデータパックにない。予約は移したが、期限が来ても何も実行しない（Java でも同じ）",
+  remedy: "動くはずの予約なら、Java 側で、関数のあるデータパックを有効にする。使わない予約なら対処は不要",
+};
+export const WORLD_SCHEDULE_OMITTED: FixedRule = {
+  code: "WORLD_SCHEDULE_OMITTED",
+  message: "保存済みの schedule の予約が呼ぶ関数・関数タグが、変換から除外されている。期限が来ても何も実行しない",
+  remedy: "この関数・関数タグを除外した理由が、データパックの警告にある。それを直して変換し直す",
+};
+export const WORLD_SCHEDULE_UNREADABLE: FixedRule = {
+  code: "WORLD_SCHEDULE_UNREADABLE", message: "保存済みの schedule の予約を読み取れず、移していない。この予約の関数は、ほかの仕掛けが呼ぶまで実行されない",
+  remedy: "Java 側で、読み込み時の関数（#minecraft:load）などから、同じ関数を schedule function で予約し直す",
+};
 export const WORLD_CUSTOM_DIMENSION: FixedRule = {
   code: "WORLD_CUSTOM_DIMENSION",
   message: "BE にないカスタムディメンションのため、地形・ブロック・エンティティを BE ワールドに移していない",
