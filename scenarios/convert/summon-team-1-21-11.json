@@ -1,0 +1,66 @@
+{
+  "description": "Java 26.2 以前の召喚は、NBT の Team を mob と防具立てだけが読み、marker・表示・interaction・アイテムは所属に入らない（#2164）。表示エンティティの乗客とないチームも比べる",
+  "java": {
+    "version": "1.21.11"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "team add red",
+    "team add blue"
+  ],
+  "datapack": {
+    "functions": {
+      "t:summon": [
+        "summon armor_stand 6.5 -60 12.5 {NoGravity:1b,Tags:[\"s\",\"stand\"],Team:\"red\"}",
+        "execute store success score #unknown.ok t run summon armor_stand 8.5 -60 12.5 {NoGravity:1b,Tags:[\"s\",\"unknown\"],Team:\"nowhere\"}",
+        "summon marker 10.5 -60 12.5 {Tags:[\"s\",\"marker\"],Team:\"red\"}",
+        "summon interaction 12.5 -60 12.5 {Tags:[\"s\",\"interaction\"],Team:\"red\"}",
+        "summon item 14.5 -60 12.5 {Tags:[\"s\",\"item\"],Team:\"red\",Item:{id:\"minecraft:stone\",count:1}}",
+        "summon block_display 16.5 -58 12.5 {Tags:[\"s\",\"carrier\"],Team:\"red\",Passengers:[{id:\"minecraft:villager\",NoAI:1b,PersistenceRequired:1b,Tags:[\"s\",\"rider\"],Team:\"blue\"}]}",
+        "execute store result score #stand t if entity @e[tag=stand,team=red]",
+        "execute store result score #marker t if entity @e[tag=marker,team=red]",
+        "execute store result score #interaction t if entity @e[tag=interaction,team=red]",
+        "execute store result score #item t if entity @e[tag=item,team=red]",
+        "execute store result score #carrier t if entity @e[tag=carrier,team=red]",
+        "execute store result score #rider t if entity @e[tag=rider,team=blue]",
+        "execute store result score #unknown t if entity @e[tag=unknown,team=]",
+        "execute store result score #red t run team empty red",
+        "execute store result score #blue t run team empty blue"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:summon",
+          "alwaysActive": false
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#stand",
+    "scores.t.#blue"
+  ]
+}

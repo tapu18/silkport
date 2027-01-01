@@ -1,6 +1,6 @@
 # 銅ゴーレムの召喚・保存個体の `weather_state` と `next_weather_age`（#1188）
 
-Java 26.3、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0 で 2027-01-01 に測った。動いている個体の読み書きは [#1179](1179-copper-golem-noai-weather.md)、像になる条件は [#1292](1292-copper-golem-statue-block.md) にある。
+Java 26.3、BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0 で 2027-01-01 に測った。固定版を上げた Java 26.4.1 でも、下の 2 つのテストは 26.3 の記録と一致した（#994）。動いている個体の読み書きは [#1179](1179-copper-golem-noai-weather.md)、像になる条件は [#1292](1292-copper-golem-statue-block.md) にある。
 
 - **Java**：[initial-weather.servers.test.ts](../../../poc/copper-golem/initial-weather.servers.test.ts) と[結果](../../../poc/copper-golem/results.initial-weather.json)
 - **Java と BDS の照合**：[copper-golem-initial.servers.test.ts](../../../packages/runtime-host/src/copper-golem-initial.servers.test.ts) と [Java の記録](../../../packages/runtime-host/src/copper-golem-initial.java.json)

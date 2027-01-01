@@ -25,6 +25,9 @@ export const bundlesListOne = (dataVersion: number | undefined): boolean => data
 /** Whether `team leave` gives how many it names, not how many were in a team: up to Java 26.2 (#1976, scenarios/datapack/team-wildcard). */
 export const teamLeaveCountsAll = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 5023;
 
+/** Whether a summon puts only living entities into the `Team` of its NBT: up to Java 26.2 (#2164, scenarios/datapack/summon-team). */
+export const summonTeamOnlyLiving = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 5023;
+
 /** Whether placing a lily pad or frogspawn adds nothing to `minecraft.used`: up to Java 26.3 (#994, poc/used-items). */
 export const uncountedWaterPlants = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 5136;
 
@@ -98,6 +101,7 @@ export const versionRuleTable = {
   itemListArrays: itemListsBecomeArrays,
   bundlesListOne,
   teamLeaveCountsAll,
+  summonTeamOnlyLiving,
   uncountedWaterPlants,
   lowInteractionEyes,
   singleBoatType,

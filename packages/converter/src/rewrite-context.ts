@@ -111,17 +111,9 @@ const wordAt = (nodes: readonly ParsedNode[], name: string): string | undefined 
   return value && (value.kind === "word" || value.kind === "string" || value.kind === "name") ? value.value : undefined;
 };
 
-/** 召喚する NBT が付けるチーム。乗っているものを含む */
-function summonedTeams(tag: NbtTag, add: (state: string, write: boolean) => void): void {
-  if (tag.type !== "compound") return;
-  const team = child(tag, "Team"), passengers = child(tag, "Passengers");
-  if (team?.type === "string" && team.value) add(`team ${team.value}`, true);
-  if (passengers?.type === "list") for (const passenger of passengers.value) summonedTeams(passenger, add);
-}
-
 /**
- * 1行の読み書きと呼び出し。`stateAccesses` に、チェーンの振り分けが数えないもの（召喚の `Team`、クリックの命令、
- * `schedule`、目的変数の表示設定）を足す。召喚の `Team` は変換で失われ、チェーンの順では変わらない（#2058）。
+ * 1行の読み書きと呼び出し。`stateAccesses` に、チェーンの振り分けが数えないもの（クリックの命令、`schedule`、
+ * 目的変数の表示設定）を足す。
  */
 function readCommand(ir: CommandIR, state: RuntimeState, parser: RewriteContext["parser"] | undefined): { accesses: Access[]; calls: Call[] } {
   const accesses: Access[] = [], calls: Call[] = [];
@@ -154,10 +146,6 @@ function readCommand(ir: CommandIR, state: RuntimeState, parser: RewriteContext[
     }
     if (!command) continue;
     const { name, nodes } = command;
-    if (name === "summon") {
-      const nbt = nodes.find(node => node.value?.kind === "nbt")?.value;
-      if (nbt?.kind === "nbt") summonedTeams(nbt.value, add);
-    }
     if (name === "schedule") {
       const target = nodes[0]?.name === "function" ? nodes[1]?.value : undefined;
       if (target?.kind === "resource") calls.push({ kind: "schedule", id: target.id, tag: target.tag });

@@ -39,11 +39,12 @@
 
 BE にチームはなく、ランタイムの状態（`Scoreboard.teams`、中核の `features/team/state.ts`）が正本。保持者の名前はスコアと同じで、プレイヤーは名前、ほかのエンティティは ID。`team=` と predicate の `team` はこれを読むので、`Listed`・`LazyEntity` は所属を持たない。
 
+- **召喚**：NBT の `Team`（表示エンティティの乗客を含む）にあるチームへ、召喚が成功した直後に入れる（`features/team/summon.ts`、#2164、[実測](../findings/05-コマンドの意味の違い/2164-summon-team.md)）。ないチームなら入れず、召喚は成功する
 - **外れるとき**：エンティティが消えたとき（`ended-entities.ts`）にスコアと一緒に忘れる。絵画・落下アイテムの置き換えと、待っていた marker の召喚では、`moveScores` が新しい ID に移す。`scoreboard players reset` は所属を変えない
 - **保存**：全チームを確定の1単位（種類 `team`、`[チーム, 保持者の配列][]` の JSON）として持つ。チームが一度もなければ単位を書かない
 - **初期値**：初期化パックの `teams`（名前）、`teamMembers`、`entities[].team`。エンティティは置いたときに加え、待つ前に確定するので、途中で閉じても失わない
 - **以前のワールド**：単位がなく初期化パックにチームがあれば、初期化パックから始め、エンティティの動的プロパティ `je2be:team`（#758）を読み込まれたときに引き継いで消す。引き継ぐまでは `team empty` の人数に入らない
-- **版差**：`team leave` の結果値は、26.2 以前のワールドでは対象の数、26.3 では外れた数。[版の規則](command-ir.md#変換元の-java-の版の規則2004)の `teamLeaveCountsAll` で渡す
+- **版差**：`team leave` の結果値は、26.2 以前のワールドでは対象の数、26.3 では外れた数。[版の規則](command-ir.md#変換元の-java-の版の規則2004)の `teamLeaveCountsAll` で渡す。召喚の `Team` は、26.2 以前では生物だけが読む（`summonTeamOnlyLiving`）
 - **行を飛ばす仕組み**：所属全体を1つの読み取りとして数え、変わったときだけ、読んだ行を動かし直す
 
 ## forceload（#684）

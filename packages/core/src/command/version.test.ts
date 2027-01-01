@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { bundlesListOne, itemListsBecomeArrays, lowInteractionEyes, oldEyeHeights, potionRules, teamLeaveCountsAll, versionRulesFor, windBurstRules } from "./version.ts";
+import { bundlesListOne, itemListsBecomeArrays, lowInteractionEyes, oldEyeHeights, potionRules, summonTeamOnlyLiving, teamLeaveCountsAll, versionRulesFor, windBurstRules } from "./version.ts";
 
 it("knows the versions whose items turn number lists into arrays", () => {
   // 1.20.4, 1.20.5, 1.21.4 and 1.21.5 (scenarios/convert/item-number-lists-*, datapack/nbt-mixed-lists).
@@ -13,6 +13,11 @@ it("lists the count of a single item in a bundle before 26.1 (#1762)", () => {
 it("counts everyone that team leave names up to 26.2 (#1976)", () => {
   // 1.20.6, 1.21.11, 26.1, 26.2 and 26.3 (scenarios/datapack/team-wildcard).
   expect([undefined, 3839, 4671, 4786, 4903, 5023].map(teamLeaveCountsAll)).toEqual([false, true, true, true, true, false]);
+});
+
+it("puts only living entities into the team of a summon up to 26.2 (#2164)", () => {
+  // 1.20.6, 1.21.4, 1.21.11, 26.1, 26.2 and 26.3 (scenarios/datapack/summon-team).
+  expect([undefined, 3839, 4189, 4671, 4786, 4903, 5023].map(summonTeamOnlyLiving)).toEqual([false, true, true, true, true, true, false]);
 });
 
 it("keeps the eyes of interactions at their feet up to 1.21.1 (#1738)", () => {
@@ -43,9 +48,9 @@ it("gathers only the rules that differ from the newest version (#2004)", () => {
   expect(versionRulesFor(5136)).toEqual({});
   expect(versionRulesFor(5023)).toEqual({uncountedWaterPlants: true});
   expect(versionRulesFor(4903)).toEqual({
-    teamLeaveCountsAll: true, uncountedWaterPlants: true, potionRules: {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "hit"}, signRules: {json: false, gated: false, compact: false},
+    teamLeaveCountsAll: true, summonTeamOnlyLiving: true, uncountedWaterPlants: true, potionRules: {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "hit"}, signRules: {json: false, gated: false, compact: false},
   });
   expect(Object.keys(versionRulesFor(3839))).toEqual([
-    "itemListArrays", "bundlesListOne", "teamLeaveCountsAll", "uncountedWaterPlants", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules",
+    "itemListArrays", "bundlesListOne", "teamLeaveCountsAll", "summonTeamOnlyLiving", "uncountedWaterPlants", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules",
   ]);
 });
