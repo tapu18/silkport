@@ -48,6 +48,12 @@ const probe = system.runInterval(() => {
   // schedule.tick advances only in the runtime's tick, so this is the gap after that tick in either callback order.
   const tick = session.state.schedule.tick;
   let started = 0, ticking = false;
+  /** As in the product, a tick ends before its state is committed or observed. */
+  const endTick = () => {
+    if (!ticking) return;
+    ticking = false;
+    session!.endTick();
+  };
   const timeExpired = () => Date.now() - started >= actionTimeBudgetMs;
   try {
     while (step < steps.length) {
@@ -60,6 +66,7 @@ const probe = system.runInterval(() => {
         // Commit what this gap changed, then stop the runtime so no tick runs between this point and the save:
         // Java saves with its ticks frozen. The bridge stops and restarts BDS on the restart line.
         system.clearRun(probe);
+        endTick();
         session.syncScores();
         commitState({get: key => world.getDynamicProperty(key), set: (key, value) => world.setDynamicProperty(key, value)}, session.state);
         world.setDynamicProperty(config.stepProperty, step + 1);
@@ -74,6 +81,8 @@ const probe = system.runInterval(() => {
           session.beginTick(timeExpired);
           ticking = true;
         }
+        // What the session says, not what the config asked for: lines are left out and reads reused only here (#2081).
+        const place = session["ticking"] ? "in tick" : "outside tick";
         const result = session.execute(call(current.run), undefined, undefined, {timeExpired});
         if (result.status !== "executed" || !result.projection.ok || "status" in result.core
           || (!result.core.success && result.core.error.endsWith("budget exceeded"))) {
@@ -82,17 +91,18 @@ const probe = system.runInterval(() => {
         // An unsupported command fails like any other; its effect must show up as a recorded difference.
         // The product session fails such lines inside the action function and records them (#679).
         if (session.unsupportedLines.size > warned || !result.core.success && result.core.error.startsWith("unsupported")) unsupported.push(current.run);
-        console.warn("[je2be-scenario] " + current.run + " " + JSON.stringify(result.core) + ` ${Date.now() - started} ms`);
+        console.warn("[je2be-scenario] " + current.run + " " + JSON.stringify(result.core) + ` ${Date.now() - started} ms ${place}`);
       }
       step++;
     }
     system.clearRun(probe);
+    endTick();
     session.syncScores();
     report(config, session.state.storage, {unsupported});
   } catch (error) {
     system.clearRun(probe);
     console.warn(config.mark + JSON.stringify({error: String(error)}));
   } finally {
-    if (ticking) session.endTick();
+    endTick();
   }
 }, 1);
