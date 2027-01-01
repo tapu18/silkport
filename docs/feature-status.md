@@ -106,7 +106,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `enchant`・`msg`・`me` | 未対応 | 実行すると失敗する。BE に近い命令があり、書き換えで対応する予定 | 段階2 [#1943]、[#1944] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
 | `worldborder`・`stopwatch`・`dialog`・`waypoint`・`swing`・`defaultgamemode`・`locate`・`place`（`template` 以外） | 未対応 | 実行すると失敗する。同じ働きの命令が BE にないか、結果が大きく違うため、近似の候補だけを決めた | 段階2 [#1945]、[#1946]、[#1947] | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
 | `tick`・`fillbiome`・`posteffect` | 未対応 | 実行すると失敗する。BE に手段がないため、対応する予定はない | — | [BE との違い](findings/05-コマンドの意味の違い/388-low-frequency-commands.md) |
-| `team` | 一部対応 | `add`・`remove`・`empty`・`join`・`leave` の成否・結果値・保存は Java と同じ。表示名は使わない。`modify`（色、味方への攻撃など）と `list` は失敗する | 段階2 [#179] | [成否・結果値・保存](findings/05-コマンドの意味の違い/1976-team-membership.md) |
+| `team` | 一部対応 | `add`・`remove`・`empty`・`join`・`leave` の成否・結果値・保存は Java と同じ。表示名は使わない。召喚の NBT の `Team` でも所属に入る。`modify`（色、味方への攻撃など）と `list` は失敗する | 段階2 [#179] | [成否・結果値・保存](findings/05-コマンドの意味の違い/1976-team-membership.md)、[召喚の `Team`](findings/05-コマンドの意味の違い/2164-summon-team.md) |
 | `ride`・`teammsg` など | 未対応 | 実行すると失敗する | 段階2 [#179] | [台帳](compatibility-ledger.md) |
 | `reload`・`list`・`seed`・`help`・`version`・`datapack` | 未対応 | 実行すると失敗する。近似の候補だけを決めた（`reload` は `load` の関数の動かし直し） | 段階2 [#2215] | [BE との違い](findings/05-コマンドの意味の違い/389-server-admin-commands.md) |
 | サーバー管理・開発用のコマンド（`ban`・`op`・`stop`・`test` など） | 未対応 | 実行すると失敗する。`ban`・`op` などは Java でも関数とコマンドブロックから使えない。対応する予定はない | — | [BE との違い](findings/05-コマンドの意味の違い/389-server-admin-commands.md) |
