@@ -26,8 +26,11 @@ const tree: CommandTreeNode = { type: "root", children: {
       storage: literal({ target: arg("minecraft:resource_location", { path }) }),
     }),
     remove: literal({ entity: literal(entityPath) }),
-    merge: literal({ entity: literal({ target: arg("minecraft:entity", { nbt: arg("minecraft:nbt_compound_tag") }) }) }),
-    modify: literal({ entity: literal({ target: arg("minecraft:entity", { targetPath: arg("minecraft:nbt_path", {
+    merge: literal({
+      entity: literal({ target: arg("minecraft:entity", { nbt: arg("minecraft:nbt_compound_tag") }) }),
+      block: literal({ targetPos: arg("minecraft:block_pos", { nbt: arg("minecraft:nbt_compound_tag") }) }),
+    }),
+    modify: literal({ block: literal({ targetPos: arg("minecraft:block_pos", { targetPath: arg("minecraft:nbt_path", { set: literal(source) }) }) }), entity: literal({ target: arg("minecraft:entity", { targetPath: arg("minecraft:nbt_path", {
       set: literal(source), append: literal(source), merge: literal(source),
     }) }) }) }),
   }),
@@ -76,6 +79,10 @@ it.each([
   ["clear @s stick{CustomModelData:37,foo:1b}", "clear @s stick[custom_model_data=37,custom_data~{foo:1b}]"],
   ["clear @s #minecraft:logs{foo:1b}", "clear @s #minecraft:logs[custom_data~{foo:1b}]"],
   ["data get entity @s Item.Count", "data get entity @s Item.count"],
+  // The owner of a head (#2135).
+  ["data get entity @s Item.tag.SkullOwner.Name", 'data get entity @s Item.components."minecraft:profile".name'],
+  ["data get block 0 0 0 Items[{Slot:0b}].tag.SkullOwner.Id[0]", 'data get block 0 0 0 Items[{Slot:0b}].components."minecraft:profile".id[0]'],
+  ["execute if data entity @s Item.tag.SkullOwner run say a", 'execute if data entity @s Item.components."minecraft:profile" run say a'],
   // Counts of the stacks an entity holds (#1524).
   ["data get entity @s SelectedItem.Count", "data get entity @s SelectedItem.count"],
   ["data get entity @s Inventory[0].Count", "data get entity @s Inventory[0].count"],
@@ -244,6 +251,9 @@ it.each([
   ["clear @s stone{HideFlags:1}", "stone{HideFlags:1}", "専用コンポーネント"],
   ["clear @s stone{}", "stone{}", "空の旧アイテム tag"],
   ["data get entity @s SelectedItem.tag", "SelectedItem.tag", "tag 全体"],
+  ["data get entity @s Item.tag.SkullOwner", "Item.tag.SkullOwner", "専用フィールド"],
+  ["data get entity @s Item.tag.SkullOwner.Properties", "Item.tag.SkullOwner.Properties", "専用フィールド"],
+  ["data remove entity @s Item.tag.SkullOwner.Name", "Item.tag.SkullOwner.Name", "'SkullOwner' への書き込み・削除"],
   ...([
     // What the partial match of a component cannot tell as the tag does (#1427).
     ["Inventory[{tag:{}}].id", "空の旧アイテム tag"], ["Inventory[{tag:{HideFlags:1}}].id", "専用コンポーネント"], ["Inventory[{tag:{CustomModelData:3}}].id", "CustomModelData"],
@@ -263,7 +273,7 @@ it.each([
   ["execute store result entity @s Item.tag.display.Name int 1 run say a", "Item.tag.display.Name", "テキストにならない値"],
   [oldText.replace("foo:1b", "foo:[I;1,2]"), oldText.slice("tellraw @a ".length).replace("foo:1b", "foo:[I;1,2]"), "NBT 型"],
   [oldText.replace("foo:1b", "foo:"), oldText.slice("tellraw @a ".length).replace("foo:1b", "foo:"), "解析できない"],
-  ['tellraw @a {"nbt":"SelectedItem.tag.foo","entity":"@s"}', '{"nbt":"SelectedItem.tag.foo","entity":"@s"}', "旧アイテム tag 参照"],
+  ['tellraw @a {"nbt":"SelectedItem.tag.SkullOwner","entity":"@s"}', '{"nbt":"SelectedItem.tag.SkullOwner","entity":"@s"}', "旧アイテム tag 参照"],
 ])("diagnoses %s at its original argument", (before, argument, reason) => {
   const source = "/" + before;
   const start = source.indexOf(argument);
@@ -343,6 +353,30 @@ it("rewrites the paths of nbt components, for the runtime to read (#1571)", () =
   expect(converted('data."a b".Count')).toBe('data."a b".Count');
   expect(shown({ text: "", extra: [{ nbt: "Item.Count", entity: "@s", separator: { nbt: "Item.Count", entity: "@s" } }] }))
     .toMatchObject({ extra: [{ nbt: "Item.je2be:legacy_count", separator: { nbt: "Item.je2be:legacy_count" } }] });
+});
+
+it("rewrites the paths into the tag of an item in texts and in the lines of a sign (#2135)", () => {
+  const line = JSON.stringify({ nbt: "Item.tag.SkullOwner.Name", entity: "@s" }), plain = '{"text":"nbt"}';
+  const normalized = (command: string) => normalizeCommandIR(parse(old, command), "1.20.4");
+  const written = (command: string) => {
+    const result = normalized(command);
+    if (!result.ok) throw new Error(result.reason);
+    const value = result.ir.command!.nodes.filter(node => node.value?.kind === "nbt").at(-1)!.value;
+    return value?.kind === "nbt" ? nbtToPlain(value.value) : undefined;
+  };
+  const read = { nbt: "Item.components.minecraft:profile.name", entity: "@s" };
+  expect(readTextPath(read.nbt)?.map(node => node.kind === "key" && node.key)).toEqual(["Item", "components", "minecraft:profile", "name"]);
+  const set = (path: string, value: string) => written(`data modify block 0 0 0 ${path} set value ${value}`);
+  expect(JSON.parse(set("front_text.messages[0]", `'${line}'`) as string)).toEqual(read);
+  const list = `['${line}','${plain}','""','""']`;
+  for (const lines of [set("back_text.messages", list), (set("front_text", `{messages:${list}}`) as { messages: string[] }).messages,
+    (written(`data merge block 0 0 0 {front_text:{messages:${list}}}`) as { front_text: { messages: string[] } }).front_text.messages]) {
+    expect(JSON.parse((lines as string[])[0]!)).toEqual(read);
+    // Other lines stay as written.
+    expect((lines as string[]).slice(1)).toEqual([plain, '""', '""']);
+  }
+  expect(set("front_text.color", `'${line}'`)).toBe(line);
+  expect(normalized(`data modify block 0 0 0 front_text.messages[0] set value '{"nbt":"Item.tag","entity":"@s"}'`)).toMatchObject({ ok: false, reason: expect.stringContaining("旧アイテム tag 参照") });
 });
 
 it("turns the hands and armor of a summon into the equipment of 1.21.5, passengers included (#1571)", () => {

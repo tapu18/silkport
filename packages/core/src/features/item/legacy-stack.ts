@@ -4,6 +4,7 @@ import { legacyDisplayModelData } from "../../command/normalize-1-21-4.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { copyNbt } from "../../runtime/nbt-mutation.ts";
 import { componentJson, unwrapElement } from "../text/component.ts";
+import { profileKey, toSkullOwner } from "./profile.ts";
 import { settleLegacyCount } from "./legacy-count.ts";
 
 // Stacks that commands of Java 1.20.4 and earlier copy between a container or an entity and other NBT (#1762). The runtime
@@ -49,8 +50,10 @@ function toLegacyStack(stack: NbtTag): NbtTag {
   for (const [name, component] of components.value) {
     const model = name === "minecraft:custom_model_data" ? modelNumber(component) : undefined;
     const levels = name === "minecraft:enchantments" || name === "minecraft:stored_enchantments" ? legacyLevels(component) : undefined;
+    const owner = name === profileKey ? toSkullOwner(component) : undefined;
     if (name === "minecraft:custom_data" && component.type === "compound") for (const [key, data] of component.value) tag.set(key, data);
     else if (name === "minecraft:damage") tag.set("Damage", component);
+    else if (owner) tag.set("SkullOwner", owner);
     else if (model) tag.set("CustomModelData", model);
     else if (name === bundleContents && component.type === "list") {
       // Java 1.20.4 removes the key with the last stack.

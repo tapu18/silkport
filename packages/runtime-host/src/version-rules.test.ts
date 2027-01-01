@@ -25,7 +25,7 @@ it("brings a rule from the table to the runtime through the data of the pack (#2
     };
     expect(await read(3955)).toEqual({...versionRulesFor(3955), tryout: {reach: 3}});
     expect(versionRules).toMatchObject({tryout: {reach: 3}, locksByName: true, oldEyeHeights: "1.21.11"});
-    expect(await read(5023)).toEqual({});
+    expect(await read(5141)).toEqual({});
   } finally {
     delete table.tryout;
     setVersionRules(undefined);

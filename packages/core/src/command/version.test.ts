@@ -40,11 +40,12 @@ it("knows how each version pushes by wind bursts (#1747, #2116)", () => {
 
 it("gathers only the rules that differ from the newest version (#2004)", () => {
   expect(versionRulesFor(undefined)).toEqual({});
-  expect(versionRulesFor(5023)).toEqual({});
+  expect(versionRulesFor(5136)).toEqual({});
+  expect(versionRulesFor(5023)).toEqual({uncountedWaterPlants: true});
   expect(versionRulesFor(4903)).toEqual({
-    teamLeaveCountsAll: true, potionRules: {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "hit"}, signRules: {json: false, gated: false, compact: false},
+    teamLeaveCountsAll: true, uncountedWaterPlants: true, potionRules: {impact: "hit", distance: "box", cloudScale: 0.25, cloud: "hit"}, signRules: {json: false, gated: false, compact: false},
   });
   expect(Object.keys(versionRulesFor(3839))).toEqual([
-    "itemListArrays", "bundlesListOne", "teamLeaveCountsAll", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules",
+    "itemListArrays", "bundlesListOne", "teamLeaveCountsAll", "uncountedWaterPlants", "lowInteractionEyes", "singleBoatType", "locksByName", "oldEyeHeights", "potionRules", "windBurstRules", "signRules",
   ]);
 });

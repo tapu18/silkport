@@ -172,10 +172,12 @@ const functionLoss: Record<LootFunctionName, string[]> = {
   enchant_randomly: [randomEnchantments], enchant_with_levels: [randomEnchantments],
   set_damage: ["only constant and uniform providers; uses Bedrock maximum durability"],
   set_custom_model_data: ["comparison data only; resource-pack appearance is not transferred"],
+  fill_player_head: ["the name and the UUID of the player only; the skin is not shown, and `properties` is never there"],
   apply_bonus: [], explosion_decay: [], enchanted_count_increase: [],
 };
 const lootSource = "only the loot source of /loot; blocks, mobs, fishing and chests keep Bedrock's own tables";
 const enchantTests = "packages/bridge/src/loot-enchant.data.test.ts; packages/runtime-host/src/item-command.servers.test.ts";
+const ownerScenario = "scenarios/datapack/loot-player-head.json";
 const lootScenario = "scenarios/datapack/loot.json", lootTest = bedrockScenarioTest;
 /** Java 26.4 loads no function with a table that needs a tool or an attacker, so these are compared with 26.3 (#994). */
 const contextScenario = "scenarios/convert/loot-missing-context-26-3.json";
@@ -190,6 +192,10 @@ export function lootVerdicts(root: string, java: string, bedrock: string): {entr
     if (name === "enchant_randomly" || name === "enchant_with_levels") return [`minecraft:${name}`, {
       method: "runtime", implementation: "partial", loss: [...loss, lootSource], issue: 1040,
       evidence: { confidence: "measured", source: enchantTests, scope: `Java ${java} / BDS ${bedrock}: every item matches Java's for the same random numbers; other items and options unverified` },
+    }];
+    if (name === "fill_player_head") return [`minecraft:${name}`, {
+      method: "runtime", implementation: "partial", loss: [...loss, lootSource], issue: 2135,
+      evidence: { confidence: "measured", source: `${ownerScenario}; ${lootTest}`, scope: `Java ${java} / BDS ${bedrock}: the owner read from inventories, containers, dropped items and storage matches Java's recorded results` },
     }];
     const old = contextFunctions.has(name), file = old ? contextScenario : lootScenario;
     if (name !== "set_nbt" && !scenarios[file]!.includes(`"minecraft:${name}"`)) throw new Error(`${file} does not use ${name}`);

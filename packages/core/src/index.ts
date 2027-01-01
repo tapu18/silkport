@@ -36,6 +36,8 @@ export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, typ
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
 
 export * from "./runtime/scores.ts";
+export { criterionLoss } from "./runtime/scores.ts";
+export { usedItemTable, usedLoss, type UsedItemTable, type UsedLoss } from "./runtime/used-items.ts";
 export { countedWhenMined, minedBlockTable, type MinedBlockTable } from "./runtime/mined-blocks.ts";
 export { minedTools, unminedBlocks } from "./runtime/mined-tools.ts";
 export { JAVA_ATTRIBUTES, JAVA_SPAWN_BASES, javaDefaultAttribute, javaDefaultAttributes, type JavaAttributeRange, type JavaSpawnBase } from "./features/attribute/java-attributes.ts";
