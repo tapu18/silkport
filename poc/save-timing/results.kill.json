@@ -1,0 +1,11 @@
+{
+ "date": "2027-01-01T13:40:34.347Z",
+ "bedrock": "1.26.71.1",
+ "trials": [
+  { "waitMs": 12000, "killedAt": 240, "onDisk": { "structure": 160, "scoreboard": 86, "block": 106, "entity": 106 }, "restored": { "property": 0, "scoreboard": 86, "structure": 160, "entity": 106, "block": 106 } },
+  { "waitMs": 33000, "killedAt": 900, "onDisk": { "structure": 820, "scoreboard": 736, "block": 379, "entity": 379 }, "restored": { "property": 0, "scoreboard": 736, "structure": 820, "entity": 379, "block": 379 } },
+  { "waitMs": 41000, "killedAt": 1720, "onDisk": { "structure": 1660, "scoreboard": 1596, "block": 1570, "entity": 1570, "property": 1496 }, "restored": { "property": 1496, "scoreboard": 1596, "structure": 1660, "entity": 1570, "block": 1570 } },
+  { "waitMs": 47000, "killedAt": 2661, "onDisk": { "structure": 2560, "scoreboard": 2514, "block": 2368, "entity": 2368, "property": 2314 }, "restored": { "property": 2314, "scoreboard": 2514, "structure": 2560, "entity": 2368, "block": 2368 } },
+  { "waitMs": 58000, "killedAt": 3820, "onDisk": { "structure": 3720, "scoreboard": 3657, "block": 3278, "entity": 3278, "property": 3254 }, "restored": { "property": 3254, "scoreboard": 3657, "structure": 3720, "entity": 3278, "block": 3278 } }
+ ]
+}
