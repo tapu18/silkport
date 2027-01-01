@@ -57,13 +57,14 @@ export function potionRules(dataVersion: number | undefined): PotionRules | unde
 }
 
 /**
- * How the burst of a wind charge pushes, or undefined for the newest rules, since 1.21.2 (#1747, #1968,
- * docs/findings/04-Script-API/1747-wind-burst-items.md). Up to 1.20.6 wind charges were an experiment.
+ * How the burst of a wind charge pushes, or undefined for the newest rules, since 1.21.6 (#1747, #1968,
+ * #2116, docs/findings/04-Script-API/2116-wind-charge-hits.md). Up to 1.20.6 wind charges were an experiment.
  */
 export function windBurstRules(dataVersion: number | undefined): WindBurstRules | undefined {
-  if (dataVersion === undefined || dataVersion >= 4080) return;
-  if (dataVersion < ITEM_COMPONENTS_DATA_VERSION) return {origin: "start", power: [3, 4], scale: 1, breeze: [3, 4]};
-  return dataVersion < 3953 ? {origin: "start", power: [1.2, 1.2], scale: 1.1, breeze: [3, 3]} : {origin: "hit", power: [1.2, 1.2], scale: 1.22, breeze: [3, 3]};
+  if (dataVersion === undefined || dataVersion >= 4435) return;
+  if (dataVersion >= 4080) return {origin: "hit", power: [1.2, 1.2], scale: 1.22, breeze: [3, 3], struck: "wide", spares: true};
+  if (dataVersion < ITEM_COMPONENTS_DATA_VERSION) return {origin: "start", power: [3, 4], scale: 1, breeze: [3, 4], struck: "start", fromShooter: true};
+  return dataVersion < 3953 ? {origin: "start", power: [1.2, 1.2], scale: 1.1, breeze: [3, 3], struck: "start", fromShooter: true} : {origin: "hit", power: [1.2, 1.2], scale: 1.22, breeze: [3, 3], struck: "start"};
 }
 
 /** The DataFix version of Java 26.3's `allow_op_features` gate for signs (#589, #1141). */
