@@ -11,6 +11,7 @@ import { resolvePosition, type ExecutionContext, type Rotation } from "../../run
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { UNSUMMONABLE } from "./rewrite.ts";
 import { isSpecialSummon, prepareBoat, prepareSpecialSummon, type SpecialSummon } from "./special-summon.ts";
+import { joinSummonedTeam, teamKey } from "../team/summon.ts";
 import type { TextFormat } from "../../command/arguments.ts";
 import { nbt, type NbtTag } from "../../nbt/nbt.ts";
 
@@ -78,7 +79,7 @@ export function entitySummonInitial(id: string, source: NbtTag, textFormat?: Tex
   return {type, state: prepared.state, tags: tags?.type === "list" ? [...new Set(tags.value.map(tag => String(tag.value)))] : [],
     rotation: rotation?.type === "list" ? rotation.value.map(tag => Number(tag.value)) as Rotation : [0, 0],
     ...(own?.special && {special: own.special}),
-    warnings: [...own?.warnings ?? [], ...prepared.issues.map(initialStateWarning), ...[...shared.value.keys()].filter(key => key !== "Tags" && key !== "Rotation" && !Object.hasOwn(initialEntityKeys, key) && !(id === mannequinJavaType && isMannequinInitialKey(key)))
+    warnings: [...own?.warnings ?? [], ...prepared.issues.map(initialStateWarning), ...[...shared.value.keys()].filter(key => key !== "Tags" && key !== "Rotation" && key !== teamKey && !Object.hasOwn(initialEntityKeys, key) && !(id === mannequinJavaType && isMannequinInitialKey(key)))
       .map(key => `summon NBT 未対応キー: ${key} (no initial-state mapping)`)]};
 }
 
@@ -92,7 +93,9 @@ export const summonRuntime = {
     const initial = summonInitial(ir);
     if (!initial || "error" in initial) return {success: false, error: initial?.error ?? "unsupported summon"};
     const position = ir.command!.nodes.find(node => node.value?.kind === "coordinates");
-    return state.host?.summonEntity?.(context.dimension, position ? resolvePosition(position, ir.source, context, state.host) : context.position, initial)
+    const [type] = ir.command!.nodes, source = ir.command!.nodes.find(node => node.value?.kind === "nbt")?.value;
+    const result = state.host?.summonEntity?.(context.dimension, position ? resolvePosition(position, ir.source, context, state.host) : context.position, initial)
       ?? {success: false, error: "summon host is unavailable"};
+    return joinSummonedTeam(state, type?.value?.kind === "resource" ? type.value.id : "", result, source?.kind === "nbt" ? source.value : undefined);
   },
 };

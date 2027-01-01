@@ -158,10 +158,12 @@ export function toPlaytest(s: Scenario): Playtest {
  * 変換器（Chunker）は別の対応表を使うため、この対応表での比較は変換の結果の確認になる
  */
 export function geyserBlockMapper(tables: Pick<MappingTables, "blocks">): BedrockBlockMapper {
+  // 表の flowing_water・flowing_lava は、BDS では静止の ID に見える（#340）
+  const visible = (id: string) => id.replace(/^minecraft:flowing_(water|lava)$/, "minecraft:$1");
   const byBedrock = new Map<string, MappingTables["blocks"]>();
-  for (const row of tables.blocks) byBedrock.set(row.bedrock.id, [...(byBedrock.get(row.bedrock.id) ?? []), row]);
+  for (const row of tables.blocks) byBedrock.set(visible(row.bedrock.id), [...(byBedrock.get(visible(row.bedrock.id)) ?? []), row]);
   return (type, states) => {
-    const rows = (byBedrock.get(type) ?? []).filter((r) => Object.entries(r.bedrock.states).every(([k, v]) => states[k] === v));
+    const rows = (byBedrock.get(visible(type)) ?? []).filter((r) => Object.entries(r.bedrock.states).every(([k, v]) => states[k] === v));
     const javas = new Set(rows.map((r) => javaBlockString(r.java.id, r.java.states)));
     // 候補が複数なら、どれが Java の状態に当たるかは比較側で決める
     return javas.size === 1 ? [...javas][0] : javas.size ? [...javas].sort() : undefined;

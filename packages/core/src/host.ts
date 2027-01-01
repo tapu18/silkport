@@ -51,6 +51,7 @@ export { displayModel, displayModelProperty } from "./features/entity/display-mo
 export { prepareDisplay } from "./features/entity/display.ts";
 export { mannequinType, mannequinPoseProperty } from "./features/entity/mannequin.ts";
 export { naturalBabyState, startsAsBaby } from "./features/entity/babies.ts";
+export type { GolemOxidation } from "./features/entity/copper-golem.ts";
 export { villagerStructureId, type VillagerLook } from "./features/entity/villager.ts";
 export type { EntityInitialState, EquipmentItem } from "./features/entity/initial-state.ts";
 export { interactionSizeEvent } from "./features/entity/interaction.ts";
@@ -69,6 +70,7 @@ export {
 } from "./features/item/potion.ts";
 export { BURST_OFFSET, burstPush, burstSamples, itemTarget, knockedBack, newestWindBurstRules, struckPoint, type BurstTarget, type WindBurstRules } from "./features/entity/wind-burst.ts";
 export { javaEnchantmentId } from "./features/item/enchantments.ts";
+export { loadSpec, storeSpec, type StoredSpec } from "./features/item/stored-spec.ts";
 export type { StackSpec } from "./features/item/components.ts";
 export { bundleContents, isBundle } from "./features/item/legacy-stack.ts";
 export { endsAtLegacyCount, settleLegacyCount, writtenLegacyCount } from "./features/item/legacy-count.ts";

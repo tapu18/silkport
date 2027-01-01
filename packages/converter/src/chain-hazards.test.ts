@@ -283,6 +283,8 @@ describe("召喚の Tags・trigger・function … with storage・目的を省い
   it.each([
     ['summon minecraft:pig 0 0 0 {Tags:["ready"]}', "execute as @e[tag=ready] run say hi", "tag ready"],
     ['summon minecraft:pig 0 0 0 {Passengers:[{id:"minecraft:pig",Tags:["ready"]}]}', "execute as @e[tag=ready] run say hi", "tag ready"],
+    ['summon minecraft:pig 0 0 0 {Team:"red"}', "execute as @e[team=red] run say hi", "team red"],
+    ['summon minecraft:pig 0 0 0 {Passengers:[{id:"minecraft:pig",Team:"red"}]}', "execute as @e[team=] run say hi", "team red"],
     ["execute as @e[type=minecraft:player] run trigger picked", "scoreboard players get Steve picked", "score picked"],
     ["function demo:read with storage demo:args", "data merge storage demo:args {v:2}", "storage demo:args"],
     ["scoreboard players reset #gone", "scoreboard players get #gone kept", "score kept"],
@@ -295,6 +297,7 @@ describe("召喚の Tags・trigger・function … with storage・目的を省い
 
   it.each([
     ['summon minecraft:pig 0 0 0 {Tags:["other"]}', "execute as @e[tag=ready] run say hi"],
+    ['summon minecraft:pig 0 0 0 {Team:"blue"}', "execute as @e[team=red] run say hi"],
     ["scoreboard players reset #gone", "scoreboard players get #other kept"],
     ['tellraw @a {"score":{"name":"#t","objective":"s"}}', "scoreboard players get #t s"],
   ])("%s と %s は共有しない", (late, native) => {

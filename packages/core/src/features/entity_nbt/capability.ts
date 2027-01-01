@@ -115,6 +115,9 @@ export function entityNbtForm(ir: CommandIR): EntityNbtForm | undefined {
   return readable("storage", nodes[source + 2], nodes[source + 3]);
 }
 
+/** What `makeStack` in the host writes. */
+const writtenComponents = new Set(["minecraft:custom_data", "minecraft:custom_model_data", "minecraft:damage"]);
+
 /** Why the runtime cannot put a value written in the command into the hands or armor of a mob (`writeEquipment` in the host, #1571). */
 function equipmentValueRejection(field: string, value: NbtTag, type: string | undefined): string | undefined {
   const name = [...legacyItemFields].find(([, internal]) => internal === field)?.[0] ?? field;
@@ -122,7 +125,11 @@ function equipmentValueRejection(field: string, value: NbtTag, type: string | un
   const stacks = (value.type === "list" ? value.value : [value]).filter(stack => stack.type === "compound" && stack.value.size);
   if (stacks.length > 1) return `${name}: only one slot can change in a command; write each slot with its own data modify`;
   const [stack] = stacks;
-  if (stack?.type === "compound" && ["tag", "components"].some(key => stack.value.has(key))) return `${name}: only the id and count of a stack can be written`;
+  if (stack?.type !== "compound") return;
+  const components = stack.value.get("components");
+  if (stack.value.has("tag") || components?.type === "compound" && [...components.value.keys()].some(key => !writtenComponents.has(key))) {
+    return `${name}: only the id, the count, custom_data, custom_model_data and damage of a stack can be written`;
+  }
 }
 
 /** A value written in the command that no display and no hand or armor slot can hold. Macro lines have stand-ins there, so they fail when they run. */

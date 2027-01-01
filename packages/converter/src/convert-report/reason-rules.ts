@@ -8,9 +8,9 @@ import type { Rule, WarningArea } from "./types.ts";
 const CLICK_TARGET = "execute on target で、対象が interaction だと確認できない。interaction なら最後に右クリックしたプレイヤーを選ぶが、モブの攻撃対象は安定版 Script API で読めず、モブが対象なら命令は失敗する";
 const CLICK_ATTACKER = "execute on attacker で、対象が interaction だと確認できない。interaction なら最後に左クリックしたプレイヤーを選ぶが、モブやプレイヤーを最後に攻撃した相手は安定版 Script API で読めず、それらが対象なら命令は失敗する";
 /** equipmentReadWarnings の文（#1180） */
-const EQUIPMENT_TARGET = /^(?:equipment|HandItems|ArmorItems): the runtime reads (?:this path only when the target is|a field of a slot only through a filter) /;
-const EQUIPMENT_TARGET_MESSAGE = "equipment（旧版の HandItems・ArmorItems を含む）の読み取りで、対象の種類か、スロットのアイテムの種類を確認できない。BE ではプレイヤーの装備はすべて読めるが、モブは防具立て・ゾンビ・スケルトン・ピグリン・村人・銅ゴーレムだけが、スロットのアイテムの種類と個数を読める。ほかの形やほかのモブでは命令が失敗する";
-const EQUIPMENT_TARGET_REMEDY = "JSON レポートの詳細で読める対象を確認する。対象がプレイヤーなら、Java 側でセレクタに type=player を付けるか @a・@p で選ぶ。モブが対象なら、手持ちの成分を読む代わりにタグやスコアで状態を記録する。HandItems[0].Count のように番号で読む行は、HandItems[{id:\"…\"}].Count のようにアイテムの種類で絞る";
+const EQUIPMENT_TARGET = /^(?:equipment|HandItems|ArmorItems): (?:the runtime reads (?:this path only when the target is|more than the id) |without a filter )/;
+const EQUIPMENT_TARGET_MESSAGE = "equipment（旧版の HandItems・ArmorItems を含む）の読み取りで、対象の種類か、スロットのアイテムの出どころを確認できない。BE で装備を読めるのは、プレイヤー・防具立て・ゾンビ・スケルトン・ピグリン・村人・銅ゴーレムだけ。防具立て以外のモブでは、変換やコマンドが持たせたアイテムはすべて読めるが、自然に持っていた・拾ったアイテムは種類と個数しか読めず、その行は失敗する";
+const EQUIPMENT_TARGET_REMEDY = "JSON レポートの詳細で読める対象を確認する。セレクタに type= を付けて対象の種類を絞る（プレイヤーなら type=player か @a・@p）。モブが自分で拾ったアイテムを調べるなら、成分の代わりに equipment.mainhand{id:…}.count のように種類と個数で読むか、タグやスコアで状態を記録する";
 /** itemWriteWarnings の文（#1353、#1417） */
 const FRAME_ITEM_TYPE = /^Item: an item frame can show only the item types /;
 const FRAME_ITEM_TYPE_MESSAGE = "額縁かもしれない対象へ、アイテムをほかの場所から写している。BE の額縁に入れられるのは、コマンドとデータパックに ID が出てくる種類のアイテムだけで、ほかの種類を額縁へ写すと命令は失敗し、額縁は変わらない。写した地図は、番号がコマンド・データパック・保存済みの額縁のどれかに出てこなければ、番号も絵もない地図に変わる";
@@ -339,6 +339,8 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "ENTITY_TAG", pattern: /^空または長すぎるタグ/, message: "空または 256 文字以上のタグを省いた" },
     { code: "ENTITY_INVISIBLE", pattern: /^この種類の透明化は未対応$/, message: "この種類の透明化（Invisible）は再現しない" },
     { code: "ENTITY_VILLAGER", pattern: /^村人の(?:職業|服装|取引レベル|幼体)/, message: "村人の職業・取引レベル・服装の一部を再現しない" },
+    { code: "ENTITY_EQUIPMENT_LOSS", pattern: /^装備の/, message: "装備の成分は条件・コピー・取り外しでは残るが、着けている間の見た目や効果（エンチャント・モデルなど）の一部は再現しない" },
+    { code: "ENTITY_CONTENTS", pattern: /^中身の(?:アイテムを再現できない: |アイテムのデータを再現できない: |\S+ を Script API で|アイテムの(?:見た目|効果): )/, message: "チェスト付きトロッコ・ボートや村人の持ち物の一部（アイテム、コンポーネント、見た目、効果）を再現しない" },
     { code: "ENTITY_EQUIPMENT", pattern: /のスロットまたはデータ値は未対応$|アイテム ID がない$|の追加データを省略$|^equipment: expected a compound$/, message: "装備の一部（スロット、アイテム ID、データ値、追加データ）を再現しない" },
     ...initialStateRules,
     ...mannequinRules,
