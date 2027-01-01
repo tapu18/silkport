@@ -7,7 +7,7 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | advancement_trigger | 58 | runtime 16 / uninvestigated 42 | — 行・714 定義 | 99.58% | — | 8 |
 | attribute | 40 | runtime 31 / approximation 9 | 22 行・— 定義 | 100.00% | 0.00% | 4 |
 | click | 8 | runtime 1 / uninvestigated 7 | 331 行・— 定義 | 99.09% | 0.00% | 4 |
-| command | 1489 | native 59 / rewrite 174 / runtime 392 / approximation 173 / impossible 22 / uninvestigated 669 | 198027 行・— 定義 | 98.94% | — | 18 |
+| command | 1489 | native 59 / rewrite 174 / runtime 392 / approximation 189 / impossible 106 / uninvestigated 569 | 198027 行・— 定義 | 98.94% | — | 18 |
 | component | 122 | runtime 12 / approximation 14 / uninvestigated 96 | 1702 行・— 定義 | 77.26% | 0.00% | 12 |
 | effect | 40 | rewrite 36 / impossible 4 | 594 行・— 定義 | 96.63% | 87.88% | 16 |
 | entity | 161 | rewrite 126 / runtime 22 / asset 8 / uninvestigated 5 | 8987 行・— 定義 | 99.94% | 18.64% | 17 |
@@ -25,9 +25,9 @@ Java 26.3 / BDS 1.26.71.1 / Geyser `03224e6f18805cfccff3bea37770320cb62193d2`。
 | rewrite | 366 |
 | runtime | 505 |
 | asset | 8 |
-| approximation | 2261 |
-| impossible | 53 |
-| uninvestigated | 917 |
+| approximation | 2277 |
+| impossible | 137 |
+| uninvestigated | 817 |
 | 合計 | 4170 |
 
 入力があったアーカイブ 19 本、進捗・predicate・ルートテーブル定義 1325 ファイル。
