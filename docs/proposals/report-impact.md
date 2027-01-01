@@ -51,7 +51,7 @@ interface ReportWarning {
 | --- | --- | --- |
 | 保存済みのエンティティ | 種類とタグの条件がその個体に合い、タグを 1 つ以上名指しするセレクタ | タグの読み取りは `stateAccesses` にあるが、種類と `tag=!` を合わせた照合はない。足す必要がある |
 | 関数の行・コマンドブロックが書くスコア・タグ・storage | 同じ状態を読む行 | 出せる（`stateAccesses`。保持者も比べる） |
-| 召喚する個体 | 召喚の NBT の `Tags` を読む行 | `stateAccesses` は召喚のタグを返さない。`stoppable-tags.ts` の `summonedTags` に近い処理がある |
+| 召喚する個体 | 召喚の NBT の `Tags` を読む行 | `stateAccesses` は召喚のタグを書き込みとして返す（#2058）。`stoppable-tags.ts` の `summonedTags` にも近い処理がある |
 | 失敗する行が呼ぶ関数 | 呼び出し先を 1 と数える | 出せる（`stateAccesses` の `calls`） |
 | 絶対座標のブロック | その座標を条件・`data`・`clone` で読む行 | ない。足す必要がある（`fill`・`setblock` の範囲と比べる） |
 | 目的変数 | そのスコアを読む行 | 出せる |

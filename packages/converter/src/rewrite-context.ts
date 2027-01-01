@@ -7,7 +7,7 @@ import {
   child, commandBlocksInChunk, deserializeCommandIR, loadDatapacks, normalizeCommandIR, prepareClickText, RuntimeState, toCommandIR,
   type CommandBlockInfo, type CommandIR, type MappingTables, type NbtCompound, type NbtTag, type ParsedNode, type RewriteContext,
 } from "@je2be/core";
-import { anyState, anyTag, anyTeam, sameState, stateAccesses, tagNames, textReads } from "./chain-hazards.ts";
+import { anyState, anyTag, anyTeam, sameState, stateAccesses, tagNames } from "./chain-hazards.ts";
 import { DEFAULT_CHUNKER_FORMAT } from "./bedrock-target.ts";
 import { terrainCommandMappings } from "./chunker-block-mappings.ts";
 import { groupCommandChains, type ChainDecision, type ChainGroup } from "./command-chains.ts";
@@ -111,27 +111,17 @@ const wordAt = (nodes: readonly ParsedNode[], name: string): string | undefined 
   return value && (value.kind === "word" || value.kind === "string" || value.kind === "name") ? value.value : undefined;
 };
 
-/** 召喚する NBT が付けるタグとチーム。乗っているものを含む */
-function summonedStates(tag: NbtTag, add: (state: string, write: boolean) => void): void {
+/** 召喚する NBT が付けるチーム。乗っているものを含む */
+function summonedTeams(tag: NbtTag, add: (state: string, write: boolean) => void): void {
   if (tag.type !== "compound") return;
-  const tags = tag.value.get("Tags"), team = child(tag, "Team"), passengers = child(tag, "Passengers");
-  if (tags) for (const name of tagNames(tags) ?? []) add(`tag ${name}`, true);
+  const team = child(tag, "Team"), passengers = child(tag, "Passengers");
   if (team?.type === "string" && team.value) add(`team ${team.value}`, true);
-  if (passengers?.type === "list") for (const passenger of passengers.value) summonedStates(passenger, add);
-}
-
-/** テキストの selector 成分 */
-function* textSelectors(tag: NbtTag): Generator<string> {
-  if (tag.type === "list") for (const part of tag.value) yield* textSelectors(part);
-  if (tag.type !== "compound") return;
-  const selector = child(tag, "selector");
-  if (selector?.type === "string") yield selector.value;
-  for (const part of tag.value.values()) yield* textSelectors(part);
+  if (passengers?.type === "list") for (const passenger of passengers.value) summonedTeams(passenger, add);
 }
 
 /**
- * 1行の読み書きと呼び出し。`stateAccesses` に、チェーンの振り分けが数えないもの（召喚の `Tags`・`Team`、表示する文、
- * `trigger`、`function … with storage`、クリックの命令、`schedule`）を足す（振り分けの側は #2058）。
+ * 1行の読み書きと呼び出し。`stateAccesses` に、チェーンの振り分けが数えないもの（召喚の `Team`、クリックの命令、
+ * `schedule`、目的変数の表示設定）を足す。召喚の `Team` は変換で失われ、チェーンの順では変わらない（#2058）。
  */
 function readCommand(ir: CommandIR, state: RuntimeState, parser: RewriteContext["parser"] | undefined): { accesses: Access[]; calls: Call[] } {
   const accesses: Access[] = [], calls: Call[] = [];
@@ -146,16 +136,14 @@ function readCommand(ir: CommandIR, state: RuntimeState, parser: RewriteContext[
   stateAccesses(ir, add, (id, tag) => {
     const key = `${tag} ${id}`;
     calls.push({ kind: direct.has(key) ? "function" : conditions.has(key) ? "condition" : "advancement", id, tag });
-  }, state.advancements, state.predicates, state.lootTables);
+  }, state.advancements, state.predicates, state.lootTables, source => {
+    const parsed = parser?.parse(source);
+    return parsed?.ok ? toCommandIR(source, parsed.nodes) : undefined;
+  });
   for (const level of all) {
     const { command } = level;
     for (const { value } of nodesOf(level)) {
       if (value?.kind !== "text") continue;
-      textReads(value.value, add);
-      for (const selector of textSelectors(value.value)) {
-        const parsed = parser?.parse(`execute if entity ${selector}`);
-        if (parsed?.ok) stateAccesses(toCommandIR(selector, parsed.nodes), add, () => {});
-      }
       for (const choice of value.clicks?.choices ?? []) {
         const decoded = deserializeCommandIR(choice.command);
         if (!decoded.ok) continue;
@@ -168,12 +156,7 @@ function readCommand(ir: CommandIR, state: RuntimeState, parser: RewriteContext[
     const { name, nodes } = command;
     if (name === "summon") {
       const nbt = nodes.find(node => node.value?.kind === "nbt")?.value;
-      if (nbt?.kind === "nbt") summonedStates(nbt.value, add);
-    }
-    if (name === "trigger") { const objective = wordAt(nodes, "objective"); if (objective) add(`score ${objective}`, true); }
-    if (name === "function") {
-      const source = nodes[nodes.findIndex(node => node.kind === "literal" && node.name === "storage") + 1]?.value;
-      if (source?.kind === "resource" && nodes.some(node => node.kind === "literal" && node.name === "storage")) add(`storage ${source.id}`, false);
+      if (nbt?.kind === "nbt") summonedTeams(nbt.value, add);
     }
     if (name === "schedule") {
       const target = nodes[0]?.name === "function" ? nodes[1]?.value : undefined;
@@ -181,7 +164,6 @@ function readCommand(ir: CommandIR, state: RuntimeState, parser: RewriteContext[
     }
     if (name === "scoreboard") {
       const objective = wordAt(nodes, "objective");
-      if (nodes[0]?.name === "players" && nodes[1]?.name === "reset" && !objective && nodes.length > 2) add("score *", true, wordAt(nodes, "targets"));
       if (nodes[0]?.name === "objectives" && ["setdisplay", "modify"].includes(nodes[1]?.name ?? "") && objective) add(`score ${objective}`, false);
     }
   }
