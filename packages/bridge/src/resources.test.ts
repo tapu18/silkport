@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -12,11 +12,20 @@ function sleeper(): LockedProcess & { pid: number; killed: () => boolean } {
   return { pid: proc.pid!, exited, kill: () => proc.kill("SIGKILL"), killed: () => proc.exitCode !== null || proc.signalCode !== null };
 }
 
-const lockDir = () => mkdtempSync(join(tmpdir(), "je2be-lock-"));
+const lockDirs: string[] = [];
+const lockDir = () => {
+  const dir = mkdtempSync(join(tmpdir(), "je2be-lock-"));
+  lockDirs.push(dir);
+  return dir;
+};
 
 afterEach(async () => {
   setDirLockScope(undefined);
-  await reclaimDirLocks();
+  try {
+    await reclaimDirLocks();
+  } finally {
+    for (const dir of lockDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 describe("resources", () => {
