@@ -21,3 +21,4 @@
 - `datapack/saved-dropped-items` を使い回しの検証モード（`JE2BE_VERIFY_REUSE=1`、操作を tick の中で呼ぶ）で流すと、`team=red` が Java と違い 0 になった。通常のモードは操作を tick の外で呼び、包みを通らないので一致していた
 - 包みに `team` を足した後は、`datapack/saved-dropped-items` と `datapack/saved-teams` がどちらのモードでも通った
 - 属性の抜けは型では見つからなかった（`RuntimeEntity.team` は省ける）。包みは `Record<keyof RuntimeEntity, unknown>` も満たすようにし、抜けると型チェックで落ちる。値の照合は `packages/runtime-host/src/line-skips.data.test.ts`
+- 2027-01-01 に、`actions` の操作は環境変数がなくても tick の中で呼ぶようにした（#2081）。修正前のコード（`401c4299` の親）にこの呼び方だけを当てると、`datapack/saved-dropped-items` は検証モードなしで落ち（`#a.pin.team`・`#b.pin.team` が Java 1、BE 0）、`JE2BE_ACTIONS_IN_TICK=0`（tick の外）では通った。今は PR の CI でも見つかる
