@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { child, nbt, nbtToPlain, paletteEntry, readBedrockLevelDat, writeNbt } from "@je2be/core";
-import { centerCollision, collectWarnings, convertWorld, JavaWorld, readGzipNbt } from "@je2be/converter";
+import { centerCollision, collectWarnings, convertWorld, javaGrammarSources, JavaWorld, readGzipNbt, setupJavaGrammar } from "@je2be/converter";
 import { BedrockServer } from "./bedrock.ts";
 import { JavaClient } from "./java-client.ts";
 import { JavaServer } from "./java.ts";
@@ -178,5 +178,56 @@ it("converts a world spawn inside a floor to the height where Java puts the play
     }
   } finally {
     rmSync(work, { recursive: true, force: true });
+  }
+});
+
+const NETHER_SPAWN = "execute in minecraft:the_nether run setworldspawn 10 70 12";
+
+it("warns about a world spawn in another dimension, where Java runs load, tick and scheduled functions", async () => {
+  const work = mkdtempSync(join(tmpdir(), "je2be-nether-spawn-"));
+  const pack = join(work, "pack"), names = ["load", "tick", "scheduled"];
+  mkdirSync(join(pack, "data/probe/function"), { recursive: true });
+  mkdirSync(join(pack, "data/minecraft/tags/function"), { recursive: true });
+  writeFileSync(join(pack, "pack.mcmeta"), JSON.stringify({ pack: { description: "nether spawn", min_format: [100, 0], max_format: [200, 0] } }));
+  for (const name of names) writeFileSync(join(pack, `data/probe/function/${name}.mcfunction`),
+    ["overworld", "the_nether"].map(id => `execute if dimension minecraft:${id} run data modify storage probe:dimension ${name} set value "${id}"`).join("\n"));
+  for (const name of ["load", "tick"]) writeFileSync(join(pack, `data/minecraft/tags/function/${name}.json`), JSON.stringify({ values: [`probe:${name}`] }));
+  try {
+    const java = await JavaServer.start({ datapacks: [pack] });
+    try {
+      await java.exec(NETHER_SPAWN);
+      await java.exec("data remove storage probe:dimension load");
+      await java.exec("reload");
+      await java.exec("schedule function probe:scheduled 1t");
+      await java.waitGameTicks(5);
+      for (const name of names) expect(await java.exec(`data get storage probe:dimension ${name}`), name).toContain('"the_nether"');
+    } finally {
+      await java.stop();
+    }
+    const output = join(work, "converted");
+    const report = convertWorld(java.worldDirectory, output, { java: paths.java, chunkerJar });
+    const level = readBedrockLevelDat(readFileSync(join(output, "level.dat"))).root.tag.value;
+    expect(["SpawnX", "SpawnY", "SpawnZ"].map(key => level.get(key)?.value)).toEqual([10, 70, 12]);
+    expect(collectWarnings(report).filter(({ code }) => code?.startsWith("WORLD_SPAWN_"))).toEqual([expect.objectContaining({
+      code: "WORLD_SPAWN_DIMENSION", area: "world_setting", severity: "action", where: "level.dat Data.spawn.dimension", what: "minecraft:the_nether の初期スポーン (10, 70, 12)",
+    })]);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+it.each([
+  ["1.21.8", "Can only set the world spawn for overworld", undefined],
+  ["1.21.9", "in minecraft:the_nether", { dimension: "minecraft:the_nether", pos: [10, 70, 12] }],
+])("saves the dimension of the world spawn only from Java 1.21.9: %s", async (version, answer, spawn) => {
+  const java = await JavaServer.start({ runtime: await setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!) });
+  try {
+    expect(await java.exec(NETHER_SPAWN)).toContain(answer);
+    await java.exec("save-all flush");
+    const { Data } = nbtToPlain(readGzipNbt(join(java.worldDirectory, "level.dat"))) as { Data: { spawn?: object } };
+    if (spawn) expect(Data.spawn).toMatchObject(spawn);
+    else expect(Data.spawn).toBeUndefined();
+  } finally {
+    await java.stop();
   }
 });
