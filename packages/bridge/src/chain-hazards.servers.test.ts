@@ -15,7 +15,7 @@ const ir = (source: string): CommandIR => {
 const accesses = (source: string) => {
   const out: string[] = [];
   const calls: string[] = [];
-  stateAccesses(ir(source), (state, write, holder) => out.push(`${write ? "w" : "r"} ${state}${holder ? ` ${holder}` : ""}`), (id, tag) => calls.push(`${tag ? "#" : ""}${id}`));
+  stateAccesses(ir(source), (state, write, holder) => out.push(`${write ? "w" : "r"} ${state}${holder ? ` ${holder}` : ""}`), (id, tag) => calls.push(`${tag ? "#" : ""}${id}`), undefined, undefined, undefined, ir);
   return { out: out.sort(), calls };
 };
 
@@ -44,6 +44,16 @@ it.each([
   ["execute if entity @e[team=red] run say hi", ["r team red"]],
   ["execute if entity @e[team=!red] run say hi", ["r team red"]],
   ["execute if entity @e[team=] run say hi", ["r team *"]],
+  ['summon pig ~ ~ ~ {Tags:["a"],Passengers:[{id:"pig",Tags:["b"]}]}', ["w tag a", "w tag b"]],
+  ["trigger t", ["w score t"]],
+  ["execute as @a[tag=x] run trigger t set 5", ["r tag x", "w score t"]],
+  ["function demo:a with storage demo:x b", ["r storage demo:x"]],
+  ["return run function demo:a with storage demo:x", ["r storage demo:x"]],
+  ["scoreboard players reset #a", ["w score * #a"]],
+  ["scoreboard players reset *", ["w score *"]],
+  ["scoreboard players reset #a s", ["w score s #a"]],
+  ['tellraw @a ["",{score:{name:"#a",objective:"s"}},{nbt:"v",storage:"demo:x"},{selector:"@e[tag=x]"}]', ["r score s #a", "r storage demo:x", "r tag x"]],
+  ['title @a actionbar {text:"",extra:[{score:{name:"@s",objective:"s"}}]}', ["r score s"]],
 ] as const)("%s の読み書き", (source, expected) => {
   expect(accesses(source).out).toEqual([...expected].sort());
 });
