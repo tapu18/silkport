@@ -1,0 +1,1033 @@
+{
+  "description": "関数タグの結果と、どこで止まるか（#1653）。return run・if function・unless function は最初の return で決まり、普通の呼び出しは全部を動かして int で合計する。空のタグは存在しないタグと同じ。呼ぶ前の値は -5、storage は動いた関数の順",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "scoreboard players set #one r 1",
+    "data modify storage t:tags cur set value []",
+    "summon marker 2 -50 2 {Tags:[\"t_two\"]}",
+    "summon marker 4 -50 2 {Tags:[\"t_two\"]}",
+    "scoreboard players set #call_l1_l2 r -5",
+    "scoreboard players set #call_l1_l2_s r -5",
+    "scoreboard players set #return_l1_l2 r -5",
+    "scoreboard players set #return_l1_l2_s r -5",
+    "scoreboard players set #if_l1_l2 r -5",
+    "scoreboard players set #unless_l1_l2 r -5",
+    "scoreboard players set #call_lf_l2 r -5",
+    "scoreboard players set #call_lf_l2_s r -5",
+    "scoreboard players set #return_lf_l2 r -5",
+    "scoreboard players set #return_lf_l2_s r -5",
+    "scoreboard players set #if_lf_l2 r -5",
+    "scoreboard players set #unless_lf_l2 r -5",
+    "scoreboard players set #call_l0_l2 r -5",
+    "scoreboard players set #call_l0_l2_s r -5",
+    "scoreboard players set #return_l0_l2 r -5",
+    "scoreboard players set #return_l0_l2_s r -5",
+    "scoreboard players set #if_l0_l2 r -5",
+    "scoreboard players set #unless_l0_l2 r -5",
+    "scoreboard players set #call_l0_l1 r -5",
+    "scoreboard players set #call_l0_l1_s r -5",
+    "scoreboard players set #return_l0_l1 r -5",
+    "scoreboard players set #return_l0_l1_s r -5",
+    "scoreboard players set #if_l0_l1 r -5",
+    "scoreboard players set #unless_l0_l1 r -5",
+    "scoreboard players set #call_lf_l1 r -5",
+    "scoreboard players set #call_lf_l1_s r -5",
+    "scoreboard players set #return_lf_l1 r -5",
+    "scoreboard players set #return_lf_l1_s r -5",
+    "scoreboard players set #if_lf_l1 r -5",
+    "scoreboard players set #unless_lf_l1 r -5",
+    "scoreboard players set #call_n_l1_l2 r -5",
+    "scoreboard players set #call_n_l1_l2_s r -5",
+    "scoreboard players set #return_n_l1_l2 r -5",
+    "scoreboard players set #return_n_l1_l2_s r -5",
+    "scoreboard players set #if_n_l1_l2 r -5",
+    "scoreboard players set #unless_n_l1_l2 r -5",
+    "scoreboard players set #call_n_l0_l1 r -5",
+    "scoreboard players set #call_n_l0_l1_s r -5",
+    "scoreboard players set #return_n_l0_l1 r -5",
+    "scoreboard players set #return_n_l0_l1_s r -5",
+    "scoreboard players set #if_n_l0_l1 r -5",
+    "scoreboard players set #unless_n_l0_l1 r -5",
+    "scoreboard players set #call_n_m r -5",
+    "scoreboard players set #call_n_m_s r -5",
+    "scoreboard players set #return_n_m r -5",
+    "scoreboard players set #return_n_m_s r -5",
+    "scoreboard players set #if_n_m r -5",
+    "scoreboard players set #unless_n_m r -5",
+    "scoreboard players set #call_lm_l1 r -5",
+    "scoreboard players set #call_lm_l1_s r -5",
+    "scoreboard players set #return_lm_l1 r -5",
+    "scoreboard players set #return_lm_l1_s r -5",
+    "scoreboard players set #if_lm_l1 r -5",
+    "scoreboard players set #unless_lm_l1 r -5",
+    "scoreboard players set #call_one r -5",
+    "scoreboard players set #call_one_s r -5",
+    "scoreboard players set #return_one r -5",
+    "scoreboard players set #return_one_s r -5",
+    "scoreboard players set #if_one r -5",
+    "scoreboard players set #unless_one r -5",
+    "scoreboard players set #call_empty r -5",
+    "scoreboard players set #call_empty_s r -5",
+    "scoreboard players set #return_empty r -5",
+    "scoreboard players set #return_empty_s r -5",
+    "scoreboard players set #if_empty r -5",
+    "scoreboard players set #unless_empty r -5",
+    "scoreboard players set #call_deep_l2 r -5",
+    "scoreboard players set #call_deep_l2_s r -5",
+    "scoreboard players set #return_deep_l2 r -5",
+    "scoreboard players set #return_deep_l2_s r -5",
+    "scoreboard players set #if_deep_l2 r -5",
+    "scoreboard players set #unless_deep_l2 r -5",
+    "scoreboard players set #call_deep_empty_l2 r -5",
+    "scoreboard players set #call_deep_empty_l2_s r -5",
+    "scoreboard players set #return_deep_empty_l2 r -5",
+    "scoreboard players set #return_deep_empty_l2_s r -5",
+    "scoreboard players set #if_deep_empty_l2 r -5",
+    "scoreboard players set #unless_deep_empty_l2 r -5",
+    "scoreboard players set #call_optional r -5",
+    "scoreboard players set #call_optional_s r -5",
+    "scoreboard players set #return_optional r -5",
+    "scoreboard players set #return_optional_s r -5",
+    "scoreboard players set #if_optional r -5",
+    "scoreboard players set #unless_optional r -5",
+    "scoreboard players set #execute_l1_l2 r -5",
+    "scoreboard players set #execute_l1_l2_s r -5",
+    "scoreboard players set #two_l1_l2 r -5",
+    "scoreboard players set #two_l1_l2_s r -5",
+    "scoreboard players set #execute_lf_l2 r -5",
+    "scoreboard players set #execute_lf_l2_s r -5",
+    "scoreboard players set #two_lf_l2 r -5",
+    "scoreboard players set #two_lf_l2_s r -5",
+    "scoreboard players set #execute_n_l1_l2 r -5",
+    "scoreboard players set #execute_n_l1_l2_s r -5",
+    "scoreboard players set #two_n_l1_l2 r -5",
+    "scoreboard players set #two_n_l1_l2_s r -5",
+    "scoreboard players set #execute_n_m r -5",
+    "scoreboard players set #execute_n_m_s r -5",
+    "scoreboard players set #two_n_m r -5",
+    "scoreboard players set #two_n_m_s r -5",
+    "scoreboard players set #execute_empty r -5",
+    "scoreboard players set #execute_empty_s r -5",
+    "scoreboard players set #two_empty r -5",
+    "scoreboard players set #two_empty_s r -5",
+    "scoreboard players set #twoplain_l1 r -5",
+    "scoreboard players set #twoplain_l1_s r -5",
+    "scoreboard players set #twoplain_n r -5",
+    "scoreboard players set #twoplain_n_s r -5",
+    "scoreboard players set #twoplain_lf r -5",
+    "scoreboard players set #twoplain_lf_s r -5",
+    "scoreboard players set #guarded_l1_l2 r -5",
+    "scoreboard players set #guarded_l1_l2_s r -5",
+    "scoreboard players set #nested_return r -5",
+    "scoreboard players set #nested_return_s r -5",
+    "scoreboard players set #condition_empty r -5",
+    "scoreboard players set #condition_empty_s r -5"
+  ],
+  "datapack": {
+    "functions": {
+      "t:l0": [
+        "data modify storage t:tags cur append value \"l0\"",
+        "return 0"
+      ],
+      "t:l1": [
+        "data modify storage t:tags cur append value \"l1\"",
+        "return 1"
+      ],
+      "t:l2": [
+        "data modify storage t:tags cur append value \"l2\"",
+        "return 2"
+      ],
+      "t:lm": [
+        "data modify storage t:tags cur append value \"lm\"",
+        "return 2147483647"
+      ],
+      "t:lf": [
+        "data modify storage t:tags cur append value \"lf\"",
+        "return fail"
+      ],
+      "t:n": [
+        "data modify storage t:tags cur append value \"n\""
+      ],
+      "t:m": [
+        "data modify storage t:tags cur append value \"m\""
+      ],
+      "t:deep": [
+        "data modify storage t:tags cur append value \"deep\"",
+        "return run function #t:l1_l2"
+      ],
+      "t:deep_empty": [
+        "data modify storage t:tags cur append value \"deep_empty\"",
+        "return run function #t:empty"
+      ],
+      "t:c_return_l1_l2": [
+        "return run function #t:l1_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_lf_l2": [
+        "return run function #t:lf_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_l0_l2": [
+        "return run function #t:l0_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_l0_l1": [
+        "return run function #t:l0_l1",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_lf_l1": [
+        "return run function #t:lf_l1",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_n_l1_l2": [
+        "return run function #t:n_l1_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_n_l0_l1": [
+        "return run function #t:n_l0_l1",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_n_m": [
+        "return run function #t:n_m",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_lm_l1": [
+        "return run function #t:lm_l1",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_one": [
+        "return run function #t:one",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_empty": [
+        "return run function #t:empty",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_deep_l2": [
+        "return run function #t:deep_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_deep_empty_l2": [
+        "return run function #t:deep_empty_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_return_optional": [
+        "return run function #t:optional",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_execute_l1_l2": [
+        "return run execute positioned 0 0 0 run function #t:l1_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_two_l1_l2": [
+        "return run execute as @e[type=marker,tag=t_two] run function #t:l1_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_execute_lf_l2": [
+        "return run execute positioned 0 0 0 run function #t:lf_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_two_lf_l2": [
+        "return run execute as @e[type=marker,tag=t_two] run function #t:lf_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_execute_n_l1_l2": [
+        "return run execute positioned 0 0 0 run function #t:n_l1_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_two_n_l1_l2": [
+        "return run execute as @e[type=marker,tag=t_two] run function #t:n_l1_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_execute_n_m": [
+        "return run execute positioned 0 0 0 run function #t:n_m",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_two_n_m": [
+        "return run execute as @e[type=marker,tag=t_two] run function #t:n_m",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_execute_empty": [
+        "return run execute positioned 0 0 0 run function #t:empty",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_two_empty": [
+        "return run execute as @e[type=marker,tag=t_two] run function #t:empty",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_twoplain_l1": [
+        "return run execute as @e[type=marker,tag=t_two] run function t:l1",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_twoplain_n": [
+        "return run execute as @e[type=marker,tag=t_two] run function t:n",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_twoplain_lf": [
+        "return run execute as @e[type=marker,tag=t_two] run function t:lf",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_guarded_l1_l2": [
+        "execute if score #one r matches 1 run return run function #t:l1_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_nested_return": [
+        "return run return run function #t:l1_l2",
+        "data modify storage t:tags cur append value \"after\""
+      ],
+      "t:c_condition_empty": [
+        "return run execute unless function #t:empty run return 3",
+        "data modify storage t:tags cur append value \"after\""
+      ]
+    },
+    "functionTags": {
+      "t:l1_l2": {
+        "values": [
+          "t:l1",
+          "t:l2"
+        ]
+      },
+      "t:lf_l2": {
+        "values": [
+          "t:lf",
+          "t:l2"
+        ]
+      },
+      "t:l0_l2": {
+        "values": [
+          "t:l0",
+          "t:l2"
+        ]
+      },
+      "t:l0_l1": {
+        "values": [
+          "t:l0",
+          "t:l1"
+        ]
+      },
+      "t:lf_l1": {
+        "values": [
+          "t:lf",
+          "t:l1"
+        ]
+      },
+      "t:n_l1_l2": {
+        "values": [
+          "t:n",
+          "t:l1",
+          "t:l2"
+        ]
+      },
+      "t:n_l0_l1": {
+        "values": [
+          "t:n",
+          "t:l0",
+          "t:l1"
+        ]
+      },
+      "t:n_m": {
+        "values": [
+          "t:n",
+          "t:m"
+        ]
+      },
+      "t:lm_l1": {
+        "values": [
+          "t:lm",
+          "t:l1"
+        ]
+      },
+      "t:one": {
+        "values": [
+          "t:l1"
+        ]
+      },
+      "t:empty": {
+        "values": []
+      },
+      "t:deep_l2": {
+        "values": [
+          "t:deep",
+          "t:l2"
+        ]
+      },
+      "t:deep_empty_l2": {
+        "values": [
+          "t:deep_empty",
+          "t:l2"
+        ]
+      },
+      "t:optional": {
+        "values": [
+          {
+            "id": "t:not_here",
+            "required": false
+          }
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "run": "execute store result score #call_l1_l2 r store success score #call_l1_l2_s r run function #t:l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags call_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_l1_l2 r store success score #return_l1_l2_s r run function t:c_return_l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags return_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:l1_l2 run scoreboard players set #if_l1_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:l1_l2 run scoreboard players set #unless_l1_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_lf_l2 r store success score #call_lf_l2_s r run function #t:lf_l2"
+    },
+    {
+      "run": "data modify storage t:tags call_lf_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_lf_l2 r store success score #return_lf_l2_s r run function t:c_return_lf_l2"
+    },
+    {
+      "run": "data modify storage t:tags return_lf_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:lf_l2 run scoreboard players set #if_lf_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_lf_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:lf_l2 run scoreboard players set #unless_lf_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_lf_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_l0_l2 r store success score #call_l0_l2_s r run function #t:l0_l2"
+    },
+    {
+      "run": "data modify storage t:tags call_l0_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_l0_l2 r store success score #return_l0_l2_s r run function t:c_return_l0_l2"
+    },
+    {
+      "run": "data modify storage t:tags return_l0_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:l0_l2 run scoreboard players set #if_l0_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_l0_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:l0_l2 run scoreboard players set #unless_l0_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_l0_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_l0_l1 r store success score #call_l0_l1_s r run function #t:l0_l1"
+    },
+    {
+      "run": "data modify storage t:tags call_l0_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_l0_l1 r store success score #return_l0_l1_s r run function t:c_return_l0_l1"
+    },
+    {
+      "run": "data modify storage t:tags return_l0_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:l0_l1 run scoreboard players set #if_l0_l1 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_l0_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:l0_l1 run scoreboard players set #unless_l0_l1 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_l0_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_lf_l1 r store success score #call_lf_l1_s r run function #t:lf_l1"
+    },
+    {
+      "run": "data modify storage t:tags call_lf_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_lf_l1 r store success score #return_lf_l1_s r run function t:c_return_lf_l1"
+    },
+    {
+      "run": "data modify storage t:tags return_lf_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:lf_l1 run scoreboard players set #if_lf_l1 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_lf_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:lf_l1 run scoreboard players set #unless_lf_l1 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_lf_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_n_l1_l2 r store success score #call_n_l1_l2_s r run function #t:n_l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags call_n_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_n_l1_l2 r store success score #return_n_l1_l2_s r run function t:c_return_n_l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags return_n_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:n_l1_l2 run scoreboard players set #if_n_l1_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_n_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:n_l1_l2 run scoreboard players set #unless_n_l1_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_n_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_n_l0_l1 r store success score #call_n_l0_l1_s r run function #t:n_l0_l1"
+    },
+    {
+      "run": "data modify storage t:tags call_n_l0_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_n_l0_l1 r store success score #return_n_l0_l1_s r run function t:c_return_n_l0_l1"
+    },
+    {
+      "run": "data modify storage t:tags return_n_l0_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:n_l0_l1 run scoreboard players set #if_n_l0_l1 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_n_l0_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:n_l0_l1 run scoreboard players set #unless_n_l0_l1 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_n_l0_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_n_m r store success score #call_n_m_s r run function #t:n_m"
+    },
+    {
+      "run": "data modify storage t:tags call_n_m set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_n_m r store success score #return_n_m_s r run function t:c_return_n_m"
+    },
+    {
+      "run": "data modify storage t:tags return_n_m set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:n_m run scoreboard players set #if_n_m r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_n_m set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:n_m run scoreboard players set #unless_n_m r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_n_m set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_lm_l1 r store success score #call_lm_l1_s r run function #t:lm_l1"
+    },
+    {
+      "run": "data modify storage t:tags call_lm_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_lm_l1 r store success score #return_lm_l1_s r run function t:c_return_lm_l1"
+    },
+    {
+      "run": "data modify storage t:tags return_lm_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:lm_l1 run scoreboard players set #if_lm_l1 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_lm_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:lm_l1 run scoreboard players set #unless_lm_l1 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_lm_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_one r store success score #call_one_s r run function #t:one"
+    },
+    {
+      "run": "data modify storage t:tags call_one set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_one r store success score #return_one_s r run function t:c_return_one"
+    },
+    {
+      "run": "data modify storage t:tags return_one set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:one run scoreboard players set #if_one r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_one set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:one run scoreboard players set #unless_one r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_one set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_empty r store success score #call_empty_s r run function #t:empty"
+    },
+    {
+      "run": "data modify storage t:tags call_empty set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_empty r store success score #return_empty_s r run function t:c_return_empty"
+    },
+    {
+      "run": "data modify storage t:tags return_empty set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:empty run scoreboard players set #if_empty r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_empty set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:empty run scoreboard players set #unless_empty r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_empty set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_deep_l2 r store success score #call_deep_l2_s r run function #t:deep_l2"
+    },
+    {
+      "run": "data modify storage t:tags call_deep_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_deep_l2 r store success score #return_deep_l2_s r run function t:c_return_deep_l2"
+    },
+    {
+      "run": "data modify storage t:tags return_deep_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:deep_l2 run scoreboard players set #if_deep_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_deep_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:deep_l2 run scoreboard players set #unless_deep_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_deep_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_deep_empty_l2 r store success score #call_deep_empty_l2_s r run function #t:deep_empty_l2"
+    },
+    {
+      "run": "data modify storage t:tags call_deep_empty_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_deep_empty_l2 r store success score #return_deep_empty_l2_s r run function t:c_return_deep_empty_l2"
+    },
+    {
+      "run": "data modify storage t:tags return_deep_empty_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:deep_empty_l2 run scoreboard players set #if_deep_empty_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_deep_empty_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:deep_empty_l2 run scoreboard players set #unless_deep_empty_l2 r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_deep_empty_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #call_optional r store success score #call_optional_s r run function #t:optional"
+    },
+    {
+      "run": "data modify storage t:tags call_optional set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #return_optional r store success score #return_optional_s r run function t:c_return_optional"
+    },
+    {
+      "run": "data modify storage t:tags return_optional set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute if function #t:optional run scoreboard players set #if_optional r 1"
+    },
+    {
+      "run": "data modify storage t:tags if_optional set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute unless function #t:optional run scoreboard players set #unless_optional r 1"
+    },
+    {
+      "run": "data modify storage t:tags unless_optional set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #execute_l1_l2 r store success score #execute_l1_l2_s r run function t:c_execute_l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags execute_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #two_l1_l2 r store success score #two_l1_l2_s r run function t:c_two_l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags two_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #execute_lf_l2 r store success score #execute_lf_l2_s r run function t:c_execute_lf_l2"
+    },
+    {
+      "run": "data modify storage t:tags execute_lf_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #two_lf_l2 r store success score #two_lf_l2_s r run function t:c_two_lf_l2"
+    },
+    {
+      "run": "data modify storage t:tags two_lf_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #execute_n_l1_l2 r store success score #execute_n_l1_l2_s r run function t:c_execute_n_l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags execute_n_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #two_n_l1_l2 r store success score #two_n_l1_l2_s r run function t:c_two_n_l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags two_n_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #execute_n_m r store success score #execute_n_m_s r run function t:c_execute_n_m"
+    },
+    {
+      "run": "data modify storage t:tags execute_n_m set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #two_n_m r store success score #two_n_m_s r run function t:c_two_n_m"
+    },
+    {
+      "run": "data modify storage t:tags two_n_m set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #execute_empty r store success score #execute_empty_s r run function t:c_execute_empty"
+    },
+    {
+      "run": "data modify storage t:tags execute_empty set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #two_empty r store success score #two_empty_s r run function t:c_two_empty"
+    },
+    {
+      "run": "data modify storage t:tags two_empty set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #twoplain_l1 r store success score #twoplain_l1_s r run function t:c_twoplain_l1"
+    },
+    {
+      "run": "data modify storage t:tags twoplain_l1 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #twoplain_n r store success score #twoplain_n_s r run function t:c_twoplain_n"
+    },
+    {
+      "run": "data modify storage t:tags twoplain_n set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #twoplain_lf r store success score #twoplain_lf_s r run function t:c_twoplain_lf"
+    },
+    {
+      "run": "data modify storage t:tags twoplain_lf set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #guarded_l1_l2 r store success score #guarded_l1_l2_s r run function t:c_guarded_l1_l2"
+    },
+    {
+      "run": "data modify storage t:tags guarded_l1_l2 set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #nested_return r store success score #nested_return_s r run function t:c_nested_return"
+    },
+    {
+      "run": "data modify storage t:tags nested_return set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    },
+    {
+      "run": "execute store result score #condition_empty r store success score #condition_empty_s r run function t:c_condition_empty"
+    },
+    {
+      "run": "data modify storage t:tags condition_empty set from storage t:tags cur"
+    },
+    {
+      "run": "data modify storage t:tags cur set value []"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ],
+    "storage": [
+      "t:tags"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.r",
+    "storage.t:tags"
+  ]
+}
