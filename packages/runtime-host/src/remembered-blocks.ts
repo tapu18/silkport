@@ -1,5 +1,5 @@
 import {
-  alsoMatched, BEDROCK_BLOCK_LIMIT, containerLockKey, dimensionId, facings, loadedFacing, lostFacingFilter, rememberedFacing, resolvePosition,
+  alsoMatched, BEDROCK_BLOCK_LIMIT, containerLockKey, dimensionId, facings, loadedFacing, lostFacingFilter, placesWater, rememberedFacing, resolvePosition,
   type Block as JavaBlock, type BlockValue, type CommandIR, type CommandResult, type ExecutionContext, type ExecutionHost, type HorizontalFacing, type Position, type RememberedBlocks,
 } from "@je2be/core/host";
 import { BlockVolume, world, type Block, type BlockPermutation, type Vector3 } from "@minecraft/server";
@@ -81,6 +81,8 @@ export interface RememberedWrite {
   filter?: BlockValue;
   /** The filter names a facing that only the pack knows, so the pack picks the blocks. */
   selects: boolean;
+  /** The command places a waterlogged block. Bedrock's command leaves the water out, so the pack adds it (#2223). */
+  wet?: true;
   /** The Bedrock filter of a `clone` that also matches other types, such as granite for stone (#1547). */
   shared?: State;
   read(at: Position): readonly JavaBlock[] | undefined;
@@ -97,11 +99,12 @@ export function rememberedWrite(command: NonNullable<CommandIR["command"]>, nati
   const placed = value("block"), filter = value("filter");
   const cloneFilter = name === "clone" ? clonedFilter(native) : undefined;
   const shared = cloneFilter && alsoMatched(cloneFilter.id).length ? cloneFilter : undefined;
-  if (!selects && !shared && (!registry || name !== "clone" && !registry.types.has(placed?.id ?? ""))) return {};
+  const wet = placed !== undefined && placesWater(placed);
+  if (!selects && !shared && !wet && (!registry || name !== "clone" && !registry.types.has(placed?.id ?? ""))) return {};
   const positions = nodes.filter(node => node.value?.kind === "coordinates")
     .map(node => resolvePosition(node, source, context, host).map(Math.floor) as Position);
   return {remembered: {
-    name, positions, selects, ...(placed && {placed}), ...(filter && {filter}), ...(shared && {shared}),
+    name, positions, selects, ...(placed && {placed}), ...(filter && {filter}), ...(shared && {shared}), ...(wet && {wet}),
     modes: new Set(nodes.filter(node => node.kind === "literal").map(node => node.name)),
     read: at => {
       const candidates = host.readBlockCandidates?.(context.dimension, at);
@@ -195,8 +198,9 @@ export function writeSelected(dimension: string, write: RememberedWrite, command
       if (!block || !state) throw Error(`unsupported fill: ${command}`);
       const facing = placed && kept?.types.has(placed.id) ? rememberedFacing(placed.id, placed.states) : undefined;
       for (const at of selected) {
-        const same = blockAt(dimension, at)?.matches(state.id, state.states) ?? false;
-        if (same ? kept?.get(dimension, at) === facing : !run(`fill ${at.join(" ")} ${at.join(" ")} ${block}`)) continue;
+        const before = blockAt(dimension, at), same = before?.matches(state.id, state.states) ?? false;
+        if (same ? kept?.get(dimension, at) === facing && (!write.wet || before!.isWaterlogged) : !run(`fill ${at.join(" ")} ${at.join(" ")} ${block}`)) continue;
+        if (write.wet) blockAt(dimension, at)?.setWaterlogged(true);
         count++;
         kept?.set(dimension, at, facing);
       }
@@ -267,6 +271,42 @@ export function watchRemembered(dimension: string, write: RememberedWrite, comma
     };
   });
   return prepared.ok ? prepared.value : undefined;
+}
+
+/**
+ * Put the water into the waterlogged blocks of a `setblock` or `fill` (#2223). Call the result after the command. It
+ * returns how many blocks Java changes, or 0 when nothing was placed. `Block.setWaterlogged` also makes the water flow.
+ */
+export function watchWaterlogged(dimension: string, write: RememberedWrite, command: string): ((applied: boolean) => number) | undefined {
+  if (!write.wet) return;
+  const {modes} = write;
+  const prepared = attempt(() => {
+    const plain = command.replace(/ (?:hollow|outline)$/, "");
+    const state = filledStates(write.name === "fill" ? plain : plain.replace(/^setblock (\S+ \S+ \S+) /, "fill $1 $1 "))?.placed;
+    if (!state) return;
+    const cells = targets(dimension, write, command).map(at => {
+      const block = blockAt(dimension, at), same = block?.matches(state.id, state.states) ?? false;
+      return {at, same, wet: same && block!.isWaterlogged};
+    });
+    // `hollow` also empties the inside.
+    const [from, to] = write.positions, box = modes.has("hollow") && cells.length ? blockBox([from!, to!]) : undefined;
+    const emptied = box ? [...positionsIn(box)].filter(at => at.every((n, axis) => n > box.from[axis]! && n < box.to[axis]!) && blockAt(dimension, at)?.typeId !== AIR).length : 0;
+    return {state, cells, emptied};
+  });
+  if (!prepared.ok || !prepared.value) return;
+  const {state, cells, emptied} = prepared.value;
+  return applied => {
+    let changed = applied ? emptied : 0;
+    for (const {at, same, wet} of cells) {
+      // Bedrock fails where only the water differs. Walls and the like take other states from their neighbors.
+      const block = applied || same ? blockAt(dimension, at) : undefined;
+      if (block?.typeId !== state.id) continue;
+      if (!block.isWaterlogged) block.setWaterlogged(true);
+      // Java breaks the block first with `destroy`, so it places the same one again.
+      if (!wet || modes.has("destroy")) changed++;
+    }
+    return changed;
+  };
 }
 
 /** Take over the facings of a structure that was just placed. */

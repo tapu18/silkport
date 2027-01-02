@@ -205,7 +205,9 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `clone … move` | 移動元と移動先が重なると、BE は何も動かさず失敗する。重なりが変換時にわかれば受け付けず、わからなければ警告する | [実測](../findings/05-コマンドの意味の違い/clone-fill-setblock-387.md) |
 | `clone`・`fill`・`setblock` | ブロックの ID は 28 通りの配置で一致した。`destroy` で落ちるもの・更新の順序・`setblock` の結果値は比べていない | 同上 |
 | `setblock`・`fill`（BE のコマンドで指定できないブロック） | 羊毛・コンクリート・方解石・磨かれた方解石・磨かれた方解石レンガ・氷レンガ・雪レンガの重ねたハーフブロック（`type=double`）、`moving_piston`、`end_gateway`、`test_block`、`test_instance_block` は置けず、行が失敗する。変換レポートが行ごとに「要対応」で示す。条件に書いた `fill … replace`・`clone … filtered` も同じ | [実測](../findings/05-コマンドの意味の違い/2202-unnamed-blocks.md) |
-| `setblock`・`fill`（`waterlogged=true`） | BE では水が入らず、水が流れ出ることもない。変換レポートが警告する（#2223）。水・溶岩そのものを置く命令は Java と同じに流れる | [実測](../findings/05-コマンドの意味の違い/1822-placed-fluids.md) |
+| `setblock`・`fill`（`waterlogged=true`） | ランタイムが置いた後に水を入れ、Java と同じに流れ出る。BE のコマンド 1 個では水が入らないため、コマンドブロックもランタイムへ移す（移せなければ未対応として知らせる）。葉・マングローブの根・銅の格子・バリアは、BE では Java と違って水が漏れるので、水を入れずに置いて警告する。はしごや開いたトラップドアなど、一部の面だけを塞ぐブロックは、BE では塞いだ面からも漏れることがある。看板の文や容器の中身を付けた水没ブロックは未対応 | [実測](../findings/05-コマンドの意味の違い/2223-placed-waterlogged.md) |
+| `setblock`・`fill`（水没したブロックの上） | 空気や、水没できる乾いたブロックを置くと、Java と違って水が残る（#2262） | 同上 |
+| `setblock`・`fill`（水・溶岩） | 水・溶岩そのものを置く命令は Java と同じに流れる | [実測](../findings/05-コマンドの意味の違い/1822-placed-fluids.md) |
 | `fill`（結果の値） | Java の結果は変えたブロックの数、BE は成功すると 1。ランタイムは、BE で実行できるすべての形（`hollow`・`outline` も含む）で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1016-fill-volume.md)、[hollow・outline](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
 | `clone`（結果の値） | Java の結果は写したブロックの数（写す先がすでに同じブロックの分も含む）、BE は成功すると 1。ランタイムは、BE で実行できるすべての形で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
 | `clone`（押されている感圧板） | 上に何も乗らない写し先は、Java では元の感圧板が次に調べる tick に戻り、BE では写した次の tick に戻る。石の感圧板だけを測った | [実測](../findings/06-ブロック-座標/1778-saved-block-tick-differences.md) |
