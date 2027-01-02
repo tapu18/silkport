@@ -12,7 +12,8 @@ import { editLoadBlock, loadBlockRoot, loadBlockType } from "./load-blocks.ts";
 import { awaitsLoot, forgetSavedLoot } from "./saved-loot.ts";
 import { isMovingType, movingPart, movingPartRoot, movingPistonRoot, UnreadableMovingBlock } from "./moving-pistons.ts";
 import { editSign, signRoot } from "./sign-nbt.ts";
-import { emptyPot, potItem, potType, UnreadablePot } from "./decorated-pot.ts";
+import { emptyPot, potItem, potType } from "./decorated-pot.ts";
+import { UnreadableCopy } from "./broken-copies.ts";
 import { bookshelfItems, bookshelfType, writtenBookContent } from "./bookshelf.ts";
 
 const fail = (error: string) => ({success: false as const, error});
@@ -229,7 +230,7 @@ export function blockNbt(itemIds: ReadonlyMap<string, string>) {
   return {virtual, edit, place, count: countItems, read: (dimension: string, position: Position): BlockNbtRead => {
     const block = at(dimension, position);
     try { return block && virtual(block, position); } catch (error) {
-      if (error instanceof UnreadablePot || error instanceof UnreadableMovingBlock) return fail(error.message);
+      if (error instanceof UnreadableCopy || error instanceof UnreadableMovingBlock) return fail(error.message);
       throw error;
     }
   }};

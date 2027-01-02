@@ -1,6 +1,6 @@
 import { BlockPistonState, BlockVolume, system, world, type Block, type Dimension, type Vector3 } from "@minecraft/server";
 import { movingBlockKey, movingPistonOffset, movingStructureId, nbt, type MovingBlockTable, type NbtCompound } from "@je2be/core/host";
-import { isolatedAir } from "./decorated-pot.ts";
+import { isolatedAir } from "./broken-copies.ts";
 
 // The block entity of a block that a piston moves (#1420). A script sees only `moving_block`; its piston tells the direction,
 // and `testforblocks` compares block entities, so a copy of the block is compared with the bundled ones for the same piston,

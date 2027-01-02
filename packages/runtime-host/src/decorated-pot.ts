@@ -1,5 +1,6 @@
 import { BlockVolume, system, world, type Block, type Dimension, type Entity, type ItemStack, type Vector3 } from "@minecraft/server";
 import { BEDROCK_BLOCK_LIMIT, dimensionId, type Position } from "@je2be/core/host";
+import { breakPlaced, cloneTo, copySpot, dropsAt, UnreadableCopy } from "./broken-copies.ts";
 import { breaksBlocks, clonedBounds, contains, placesTemplate, writesBlocks, writtenBounds, type Bounds } from "./block-writes.ts";
 import { blockBox, splitBox, volume } from "./fill-split.ts";
 import { attempt } from "./host-result.ts";
@@ -10,71 +11,23 @@ import { probeHooks } from "./probe-hooks.ts";
 
 export const potType = "minecraft:decorated_pot";
 /** The pot could not be read. It is not the same as an empty pot: conditions on it fail. */
-export class UnreadablePot extends Error {}
+export class UnreadablePot extends UnreadableCopy {}
 
 type Read = {at: Vector3; dimension: string} & Broken;
 /** What this tick's reads found, so that a pot is copied once however many lines read it. */
 const reads = new Map<string, Read>();
 let readTick = -1;
-/** Where the last copy of each chunk was made. */
-const spots = new Map<string, Vector3>();
 const reported = new Set<string>();
 
-/** Columns of a chunk whose neighbors are in the same chunk, and so loaded with the pot. */
-const columns = [[8, 8], [3, 3], [12, 3], [3, 12], [12, 12]] as const;
-const sides = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const;
-
-/** Whether a loaded block is air that touches only air, so that a copy placed there wakes no observer, fluid or redstone. */
-export function isolatedAir(dimension: Dimension, {x, y, z}: Vector3): boolean {
-  const air = (x: number, y: number, z: number) => dimension.getBlock({x, y, z})?.isAir === true;
-  return air(x, y + 1, z) && air(x, y - 1, z) && sides.every(([dx, dz]) => air(x + dx, y, z + dz));
-}
-
-/** A place for the copy of the pot. */
-function emptySpot(pot: Block): Vector3 | undefined {
-  const {dimension} = pot, {min, max} = dimension.heightRange;
-  const air = (x: number, y: number, z: number) => dimension.getBlock({x, y, z})?.isAir === true;
-  const free = (at: Vector3) => isolatedAir(dimension, at);
-  const west = Math.floor(pot.x / 16) * 16, north = Math.floor(pot.z / 16) * 16;
-  const key = `${dimension.id} ${west} ${north}`, last = spots.get(key);
-  if (last && free(last)) return last;
-  for (const [dx, dz] of columns) {
-    const x = west + dx, z = north + dz;
-    // From the top, where most worlds are empty. `run` counts the air blocks above and including y.
-    for (let y = max - 1, run = 0; y > min; y--) {
-      run = air(x, y, z) ? run + 1 : 0;
-      const spot = {x, y: y + 1, z};
-      if (run < 3 || !free(spot)) continue;
-      spots.set(key, spot);
-      return spot;
-    }
-  }
-}
-
-const dropsAt = (dimension: Dimension, {x, y, z}: Vector3): Entity[] =>
-  dimension.getEntities({type: "minecraft:item", location: {x: x + 0.5, y: y + 0.5, z: z + 0.5}, maxDistance: 2});
-const plain = (stack: ItemStack) => stack.nameTag === undefined && !stack.getRawLore().length;
+/** An item of a block without a name or lore. */
+export const plain = (stack: ItemStack) => stack.nameTag === undefined && !stack.getRawLore().length;
 
 /** What a pot dropped. `own` is the pot itself, which keeps its sherds; unknown without the game rule for block drops. */
 type Broken = {own: ItemStack | undefined; stack: ItemStack | undefined};
 
 /** Break the pot that `place` puts at the spot, and take what it drops. */
-function breakAt(dimension: Dimension, spot: Vector3, place: (to: string, spot: Vector3) => void): Broken {
-  const to = `${spot.x} ${spot.y} ${spot.z}`;
-  const before = new Set(dropsAt(dimension, spot).map(entity => entity.id));
-  const stacks: ItemStack[] = [];
-  try {
-    place(to, spot);
-    if (!dimension.runCommand(`setblock ${to} air destroy`).successCount) throw new UnreadablePot("Bedrock did not break the copy");
-  } finally {
-    if (dimension.getBlock(spot)?.typeId === potType) dimension.setBlockType(spot, "minecraft:air");
-    for (const entity of dropsAt(dimension, spot)) {
-      if (before.has(entity.id)) continue;
-      const stack = entity.getComponent("minecraft:item")?.itemStack;
-      if (stack) stacks.push(stack);
-      entity.remove();
-    }
-  }
+function breakAt(dimension: Dimension, spot: Vector3, place: () => void): Broken {
+  const stacks = breakPlaced(dimension, spot, place);
   // Without the game rule the pot drops only its contents.
   let own: ItemStack | undefined;
   if (world.gameRules.doTileDrops) {
@@ -87,19 +40,6 @@ function breakAt(dimension: Dimension, spot: Vector3, place: (to: string, spot: 
   return {own, stack: stacks[0]};
 }
 
-function spotFor(pot: Block): Vector3 {
-  const spot = emptySpot(pot);
-  if (!spot) throw new UnreadablePot("no empty loaded place in the chunk to copy the pot to");
-  return spot;
-}
-
-function copyAndBreak(pot: Block): Broken {
-  const {dimension} = pot, from = `${pot.x} ${pot.y} ${pot.z}`;
-  return breakAt(dimension, spotFor(pot), to => {
-    if (!dimension.runCommand(`clone ${from} ${from} ${to}`).successCount) throw new UnreadablePot("Bedrock did not copy the pot");
-  });
-}
-
 function readPot(pot: Block): Read {
   if (readTick !== system.currentTick) forgetPots();
   readTick = system.currentTick;
@@ -107,11 +47,12 @@ function readPot(pot: Block): Read {
   const known = reads.get(key);
   if (known) return known;
   try {
-    const read = {at, dimension, ...copyAndBreak(pot)};
+    const spot = copySpot(pot);
+    const read = {at, dimension, ...breakAt(pot.dimension, spot, () => cloneTo(pot, spot))};
     reads.set(key, read);
     return read;
   } catch (error) {
-    const reason = error instanceof UnreadablePot ? error.message : String(error);
+    const reason = error instanceof UnreadableCopy ? error.message : String(error);
     if (!reported.has(key)) {
       reported.add(key);
       console.warn(`[je2be] decorated pot at ${key}: cannot read the item: ${reason}`);
@@ -129,7 +70,8 @@ export const potItem = (pot: Block): ItemStack | undefined => readPot(pot).stack
  */
 export function emptyPot(pot: Block): void {
   const {dimension, permutation, isWaterlogged} = pot, read = readPot(pot), at = `${pot.x} ${pot.y} ${pot.z}`;
-  const {own} = breakAt(dimension, spotFor(pot), (from, spot) => {
+  const spot = copySpot(pot), from = `${spot.x} ${spot.y} ${spot.z}`;
+  const {own} = breakAt(dimension, spot, () => {
     dimension.setBlockPermutation(spot, permutation);
     if (!dimension.runCommand(`clone ${from} ${from} ${at}`).successCount) throw new UnreadablePot("Bedrock did not replace the pot");
     // The copy brings the air of its place along.

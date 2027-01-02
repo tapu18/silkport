@@ -1,0 +1,23 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc container copy drops",
+    "description": "中身を読めない容器の複製を壊すPoC（#2280）",
+    "uuid": "5ae3e8e3-59c1-409d-b476-099e7bfb95af",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "b4e7a6fe-4b1a-4156-9493-77b99cfd154b",
+      "version": [0, 1, 0],
+      "entry": "scripts/main.js"
+    },
+    { "type": "data", "uuid": "e43abd29-9fbb-4d4c-b8a6-ece3c2384b3c", "version": [0, 1, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.11.0" }
+  ]
+}

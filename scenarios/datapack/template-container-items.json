@@ -968,16 +968,6 @@
   },
   "bedrockRuntime": "actions",
   "knownDiffs": {
-    "scores.t.crafter_air.data": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.crafter_air.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.crafter_air.stick": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.crafter_stone.data": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.crafter_stone.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.crafter_stone.stick": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.shelf_air.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.shelf_stone.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.bookshelf_air.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
-    "scores.t.bookshelf_stone.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
     "scores.t.large_left.kept": "大きなチェストの片方を置き換えると、BE ではもう片方の中身も消える（#2225）",
     "scores.t.large_right.kept": "大きなチェストの片方を置き換えると、BE ではもう片方の中身も消える（#2225）"
   }

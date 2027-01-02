@@ -1,23 +1,40 @@
 import { world, type Block, type Dimension, type ItemStack, type Vector3 } from "@minecraft/server";
 import type { Position } from "@je2be/core/host";
 import { placesTemplate, writtenBounds } from "./block-writes.ts";
-import { blocksIn, savedWithNbt } from "./decorated-pot.ts";
+import { copiedDrops } from "./broken-copies.ts";
+import { blocksIn, plain, savedWithNbt } from "./decorated-pot.ts";
 import { splitBox } from "./fill-split.ts";
 import { attempt } from "./host-result.ts";
 import { singleContainer } from "./large-chests.ts";
 
 // Java drops what is in a container when a structure template puts a block without a block entity there. Bedrock deletes it
 // (#2252). Shulker boxes drop nothing in Java, campfires drop their food in Bedrock too, and pots are in decorated-pot.ts.
-// No script API shows what is in a crafter, a shelf or a chiseled bookshelf.
+// No script API shows what is in a crafter, a shelf or a chiseled bookshelf, so a copy of them is broken (#2280).
 
-const holders = [
+const hidden = ["crafter", "chiseled_bookshelf",
+  ...["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "poplar", "bamboo", "crimson", "warped"].map(wood => `${wood}_shelf`),
+].map(type => `minecraft:${type}`);
+const holders = [...hidden, ...[
   "chest", "trapped_chest", ...["", "exposed_", "weathered_", "oxidized_"].flatMap(age => [`${age}copper_chest`, `waxed_${age}copper_chest`]),
   "barrel", "hopper", "dispenser", "dropper", "brewing_stand", ...["furnace", "blast_furnace", "smoker"].flatMap(type => [type, `lit_${type}`]),
   "lectern", "jukebox",
-].map(type => `minecraft:${type}`);
+].map(type => `minecraft:${type}`)];
+
+/** The stacks in a block whose contents no script API shows. */
+function hiddenStacks(block: Block): ItemStack[] {
+  const shelf = block.typeId === "minecraft:chiseled_bookshelf";
+  if (shelf && block.permutation.getAllStates()["books_stored"] === 0) return [];
+  const stacks = copiedDrops(block);
+  // Bookshelves do not drop themselves. The others do under the game rule, next to any of their kind inside.
+  if (shelf || !world.gameRules.doTileDrops) return stacks;
+  const own = stacks.findIndex(stack => stack.typeId === block.typeId && stack.amount === 1 && plain(stack));
+  if (own < 0) throw Error("its copy did not drop itself");
+  return stacks.filter((_, index) => index !== own);
+}
 
 /** The stacks that the block itself holds: of a large chest, only those of its half. */
 function stacksIn(block: Block): ItemStack[] {
+  if (hidden.includes(block.typeId)) return hiddenStacks(block);
   const record = block.getComponent("minecraft:record_player")?.getRecord();
   if (record) return [record];
   const whole = block.getComponent("minecraft:inventory")?.container;
