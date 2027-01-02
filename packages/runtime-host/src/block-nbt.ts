@@ -194,6 +194,12 @@ export function blockNbt(itemIds: ReadonlyMap<string, string>) {
       return saved;
     };
     if (placement.mode === "replace" && block.matches(placement.id, placement.states)) {
+      if (block.isWaterlogged) {
+        // For Java this is another state (#2262).
+        block.setWaterlogged(false);
+        forgetSavedLoot(dimension, block.location);
+        return edit(dimension, position, fill, format, placement.bedrockBlocks);
+      }
       // Up to 1.21.4, the last version with JSON text, Java leaves the data of an equal state as it is (poc/container-lock).
       if (format === "json") return fail("could not set the block");
       // Java reloads the block entity of an equal state and succeeds when that changed its data.
@@ -214,6 +220,7 @@ export function blockNbt(itemIds: ReadonlyMap<string, string>) {
     const states = Object.entries(placement.states).map(([key, value]) => `${JSON.stringify(key)}=${JSON.stringify(value)}`);
     const command = `setblock ${position.join(" ")} ${placement.id}${states.length ? ` [${states.join(",")}]` : ""} ${placement.mode}`;
     if (dimensionOf(bedrockDimension(dimension)).runCommand(command).successCount === 0) return fail("could not set the block");
+    if (block.isWaterlogged) block.setWaterlogged(false);
     forgetHalves();
     forgetSavedLoot(dimension, block.location);
     return edit(dimension, position, fill, format, placement.bedrockBlocks);

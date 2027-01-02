@@ -11,6 +11,7 @@ import { prepareWorldCommands } from "./command-rewrite.ts";
 import { fixedJavaDataVersion, fixedJavaVersion } from "./java-grammars.ts";
 import { JavaWorld } from "./java-world.ts";
 import { glowingClearChain, keptGlowing } from "./glowing-clears.ts";
+import { keptWater, waterChain } from "./water-writes.ts";
 import { heldMobChain, movedHeldMob } from "./held-moves.ts";
 import { LecternStructures } from "./lectern-structures.ts";
 import { lostStandPitch, standPitchChain } from "./stand-turns.ts";
@@ -1597,6 +1598,48 @@ it("moves a chain that clears every effect when the world gives the glowing effe
     const native = ["native", false, false, false];
     expect(chainsWith("minecraft:glowing")).toEqual([["runtime", false, true, false], native, ["native", false, false, true], ["runtime", false, false, false]]);
     expect(chainsWith("minecraft:speed")).toEqual([native, native, native, native]);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+it("moves a chain that writes over water, in the saved terrain or from another command, unless a comparator reads it (#2262)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "je2be-water-"));
+  try {
+    mkdirSync(join(dir, "region"));
+    writeFileSync(join(dir, "level.dat"), gzipSync(writeNbt({ name: "", tag: nbt.compound({ Data: nbt.compound({ DataVersion: nbt.int(fixedJavaDataVersion) }) }) }, "java")));
+    const argument = (parser: string, rest: Partial<CommandTreeNode>): CommandTreeNode => ({ type: "argument", parser, ...rest });
+    const pos = (children: Record<string, CommandTreeNode>) => argument("minecraft:block_pos", { children });
+    const filter = argument("minecraft:block_predicate", { executable: true });
+    const tree: CommandTreeNode = { type: "root", children: {
+      setblock: { type: "literal", children: { pos: pos({ block: argument("minecraft:block_state", { executable: true, children: { keep: { type: "literal", executable: true } } }) }) } },
+      fill: { type: "literal", children: { from: pos({ to: pos({ block: argument("minecraft:block_state", { executable: true, children: { replace: { type: "literal", children: { filter } } } }) }) }) } },
+    } };
+    const commandsJson = join(dir, "commands.json"), blocksJson = join(dir, "blocks.json");
+    writeFileSync(commandsJson, JSON.stringify(tree));
+    writeFileSync(blocksJson, "{}");
+    const plain = (id: string) => ({ java: { id: `minecraft:${id}`, states: {} }, bedrock: { id: `minecraft:${id}`, states: {} } });
+    const mappings = new MappingLookup({
+      schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, items: [],
+      blocks: [...["air", "stone", "gold_block", "water"].map(plain), ...["true", "false"].map(waterlogged => ({ ...plain("oak_slab"), java: { id: "minecraft:oak_slab", states: { waterlogged } } }))],
+    });
+    const moved = (command: string, read = false) => {
+      writeRegion(join(dir, "region"), 0, [
+        { x: 1, z: 1, command, facing: "south" },
+        ...(read ? [{ x: 1, z: 0, command: "", facing: undefined, block: { name: "minecraft:comparator", properties: { facing: "south" } }, entity: { id: nbt.string("minecraft:comparator") } }] : []),
+        { x: 7, z: 1, command: "setblock 12 0 9 oak_slab[waterlogged=true]", facing: "south" },
+        { x: 9, z: 9, command: "", facing: undefined, block: { name: "minecraft:oak_slab", properties: { waterlogged: "true" } } },
+        { x: 11, z: 9, command: "", facing: undefined, block: { name: "minecraft:water", properties: {} } },
+      ]);
+      const {report} = prepareWorldCommands(dir, { commandsJson, blocksJson, mappingsJson: "" }, mappings, { datapacks: { schemaVersion: 1, packs: [] }, nativeCommands: [] });
+      const chain = report.chains.find(({head}) => head.pos[0] === 1)!;
+      if (report.commandBlocks.some(({issues}) => issues.some(({message}) => message === keptWater))) return `${chain.status}, warned`;
+      return chain.reason === waterChain ? "moved" : chain.status;
+    };
+    for (const command of ["setblock 9 0 9 air", "setblock ~8 ~ ~8 air", "setblock 9 0 9 oak_slab[waterlogged=false]", "setblock 11 0 9 oak_slab[waterlogged=false]",
+      "fill 8 0 8 10 0 10 air", "fill 8 0 8 10 0 10 air replace oak_slab", "setblock 12 0 9 air"]) expect(moved(command), command).toBe("moved");
+    for (const command of ["setblock 9 0 9 stone", "setblock 9 0 9 air keep", "setblock 8 0 9 air", "setblock 11 0 9 air", "fill 8 0 8 10 0 10 air replace gold_block"]) expect(moved(command), command).toBe("native");
+    expect(moved("setblock 9 0 9 air", true)).toBe("native, warned");
   } finally {
     rmSync(dir, {recursive: true, force: true});
   }
