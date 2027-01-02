@@ -26,7 +26,7 @@ on:
   schedule:
     # 夜間（03:23 JST）：計測専用の PoC と隔離中も含む全件。tools/server-test-plan.ts の nightlyCron と同じ値にする
     - cron: "23 18 * * *"
-    # 定期の全件（3 時間ごと。18 時台は夜間が兼ねる）：計測専用の PoC と隔離中を除く（#1343）
+    # 定期の全件（3 時間ごと。18 時台は夜間が兼ねる）：計測専用の PoC と隔離中（#1343）、シナリオの Java の照合（#2234）を除く
     - cron: "23 0,3,6,9,12,15,21 * * *"
 
 # main の CI（push、定期、手動・管理プログラムの全件）は実行中に取り消さない（#1330、#1343、#1445）。
@@ -181,7 +181,7 @@ jobs:
         env:
           SERVER_TEST_FILES: ${{ toJSON(matrix.files) }}
           JE2BE_SCENARIO_IDS: ${{ matrix.scenarios[0] && toJSON(matrix.scenarios) || '' }}
-          # PR で Java 側の前提が変わらないシナリオは Java の照合を省く。空なら全件流す（#1331）
+          # PR で Java 側の前提が変わらないシナリオ（#1331）と、定期の全件（#2234）は Java の照合を省く。空なら全件流す
           JE2BE_SCENARIO_SKIP_JAVA: ${{ matrix.skipJava[0] && toJSON(matrix.skipJava) || '' }}
           JE2BE_PLAYTEST_IDS: ${{ matrix.playtests[0] && toJSON(matrix.playtests) || '' }}
           JE2BE_RETRY_REPORT: servers/test-retries.jsonl

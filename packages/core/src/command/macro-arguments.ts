@@ -86,7 +86,10 @@ function compoundSnbt(tag: NbtTag): string {
   }
 }
 
-/** Java formats top-level floating-point macro values without an exponent or type suffix. */
+/**
+ * Java formats top-level floating-point macro values without an exponent or type suffix, and without the zero before the
+ * point (`.1`). Java stores -0.0 as 0.0, so only a negative value that rounds to zero becomes `-0` (#1657).
+ */
 function macroDecimal(value: number): string {
   if (!Number.isFinite(value)) return String(value);
   const [mantissa, exponent = "0"] = String(Math.abs(value)).split("e") as [string, string?];
@@ -100,8 +103,9 @@ function macroDecimal(value: number): string {
   const next = decimals[15];
   if (next && (next > "5" || (next === "5" && (/[1-9]/.test(decimals.slice(16)) || units % 2n === 1n)))) units++;
   const tail = (units % scale).toString().padStart(15, "0").replace(/0+$/, "");
-  const sign = value < 0 || Object.is(value, -0) ? "-" : "";
-  return sign + (units / scale) + (tail ? "." + tail : "");
+  const sign = value < 0 ? "-" : "";
+  const shownWhole = units < scale && tail ? "" : String(units / scale);
+  return sign + shownWhole + (tail ? "." + tail : "");
 }
 
 function macroValue(tag: NbtTag): string {
