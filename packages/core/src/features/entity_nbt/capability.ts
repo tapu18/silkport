@@ -27,7 +27,7 @@ const modifications = ["set", "merge", "insert", "prepend", "append"];
 const text = (ir: CommandIR, node?: ParsedNode) => node ? ir.source.slice(node.start, node.end) : "";
 
 /** The Java type of a target, as far as this level of the line says. */
-const typeOf = (ir: CommandIR, target: ParsedNode): string | undefined =>
+export const typeOf = (ir: CommandIR, target: ParsedNode): string | undefined =>
   targetEntityType(target.value, ir.context.reduce<string | undefined>((self, step) => selfTypeAfter(step, self), undefined));
 
 /** Why a compound cannot be merged into the root of an entity of `type`. Only a dropped item takes its stack with other fields (#1497). */
@@ -96,8 +96,8 @@ export function entityNbtForm(ir: CommandIR): EntityNbtForm | undefined {
           } else {
             if (!["storage", "block"].includes(nodes[at]?.name ?? "")) return unsupported("unsupported entity NBT source");
             const sourcePath = nodes[at + 2]?.value;
-            if (sourcePath?.kind !== "nbtPath") return unsupported("a compound source requires a path selecting the supported entity value");
-            const reason = nodes[at]!.name === "block" ? blockPathRejection(sourcePath.path) : undefined;
+            // Without a path the source is the whole storage (#2133).
+            const reason = nodes[at]!.name === "block" ? blockPathRejection(sourcePath?.kind === "nbtPath" ? sourcePath.path : undefined) : undefined;
             if (reason) return unsupported(`block source: ${reason}`);
           }
           return {status: "runtime", write: "modify", target};
