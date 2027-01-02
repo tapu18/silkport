@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayWindows, formatReport, isCounted, isFailedJob, loadFailedJobs, mentions, parseFailedTests, parseSince } from "./flaky-tests.ts";
+import { dayWindows, formatReport, isCounted, isFailedJob, loadFailedJobs, loadIssues, mentions, parseFailedTests, parseSince } from "./flaky-tests.ts";
 import type { FailedJob, FlakyRun } from "./flaky-tests.ts";
 
 const none = { files: {}, scenarios: {} };
@@ -87,6 +87,10 @@ describe("issue titles", () => {
     ["CI: poc/copper-golem/java.servers.test.ts が落ちる", "poc/copper-golem/java.servers.test.ts", true],
     ["CI: poc/copper-golem/java.servers.test.ts が落ちる", "poc/other/java.servers.test.ts", false],
     ["CI: poc/copper-golem/java.servers.test.ts が落ちる", "packages/runtime-host/src/copper-golem.servers.test.ts", false],
+    ["CI の揺れ: potions.servers の Java 1.20.4 の照合", "packages/runtime-host/src/potions.servers.test.ts", true],
+    ["テスト: poc/mob-events が 2 回落ちた", "poc/mob-events/mob-events.servers.test.ts", true],
+    ["テスト: world-generated-structures/load.servers.test.ts の期待値が古い", "poc/world-generated-structures/load.servers.test.ts", true],
+    ["テスト: poc/mob-events-extra が落ちた", "poc/mob-events/mob-events.servers.test.ts", false],
     ["CI: entity-age-extra が落ちる", "poc/entity-age/entity-age.servers.test.ts", false],
   ])("%s / %s", (title, file, expected) => expect(mentions(title, { file, test: "x" })).toBe(expected));
 
@@ -129,6 +133,35 @@ describe("report", () => {
     expect(text).toContain("| 隔離 #1230、Issue #1230 |");
     expect(text).toContain("| 隔離 #1189 |");
     expect(text).not.toContain("追跡なし");
+  });
+
+  it("tells an issue closed after the last failure from one that failed again (#2290)", () => {
+    const closed = (number: number, closedAt: string) => ({ number, title: "decorated-pot が揺れる", closedAt });
+    const old = closed(7, "2026-12-21T02:30:00Z");
+    expect(report(none, [old])).toContain("| **閉じた後に再発** #7（2026-12-21T02:30Z に閉じた） |");
+    const fixed = report(none, [old, closed(8, "2026-12-21T05:00:00Z")]);
+    expect(fixed).toContain("| 対応済み #8（2026-12-21T05:00Z に閉じた） |");
+    expect(fixed).not.toContain("#7");
+    expect(report(none, [closed(8, "2026-12-21T05:00:00Z"), { number: 9, title: "decorated-pot が揺れる" }])).toContain("| Issue #9 |");
+  });
+
+  it("separates what needs action from tracked rows and failures of a single PR (#2290)", () => {
+    const own = run(6, { conclusion: "failure" });
+    const tests = parseFailedTests(" FAIL  tools/own.test.ts > breaks");
+    const text = formatReport(new Date("2026-12-20T15:30:00Z"), [...runs, own], [...jobs, { run: own, job: "check", tests }], none,
+      [{ number: 8, title: "decorated-pot が揺れる", closedAt: "2026-12-21T05:00:00Z" }]);
+    const [, action, tracked, single] = text.split(/^## /m);
+    expect(action).toMatch(/^対応が要る.*：1 件\n[^]*copper-golem/);
+    expect(tracked).toMatch(/^対応済みか追跡中：1 件\n[^]*decorated-pot/);
+    expect(single).toMatch(/^1 本の PR だけ.*：1 件\n[^]*own\.test\.ts/);
+  });
+
+  it("loads open issues and issues closed as completed, without pull requests", async () => {
+    const issue = (number: number, rest = {}) => ({ number, title: `t${number}`, closed_at: null, state_reason: null, ...rest });
+    const closed = { closed_at: "2026-12-21T05:00:00Z", state_reason: "completed" };
+    const api = async (path: string) => JSON.stringify(!path.endsWith("&page=1") ? [] : path.includes("state=open") ? [issue(1), issue(2, { pull_request: {} })]
+      : [issue(3, closed), issue(4, { ...closed, state_reason: "not_planned" }), issue(5, { ...closed, pull_request: {} })]);
+    expect(await loadIssues(api, "o/r", new Date("2026-12-10T00:00:00Z"))).toEqual([{ number: 1, title: "t1" }, { number: 3, title: "t3", closedAt: closed.closed_at }]);
   });
 
   it("marks an isolated playtest by its scenario ID", () => {

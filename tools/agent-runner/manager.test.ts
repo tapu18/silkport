@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { managerConfig, managerDue, managerPrompt, managerReport, managerUrgency } from './manager.ts';
@@ -92,6 +92,17 @@ it('builds the PM prompt with the target, previous report and optional extra ins
   const plain = managerPrompt('o/r', 'main', undefined, '', '/state/manager-latest.md');
   expect(plain).toContain('指定なし');
   expect(plain).not.toContain('追加の指示');
+});
+
+it('tells the PM to run every npm command of the PM section in docs/agent-runner.md (#2290)', async () => {
+  const doc = await readFile(new URL('../../docs/agent-runner.md', import.meta.url), 'utf8');
+  const section = doc.split(/^## /m).find((part) => part.startsWith('PM 巡回\n'))!;
+  const commands = (text: string) => new Set([...text.matchAll(/npm run ([\w:-]+)/g)].map((match) => match[1]!));
+  const documented = commands(section);
+  documented.delete('agents'); // Starts the runner itself; the PM does not run it.
+  expect([...documented]).toEqual(expect.arrayContaining(['decisions', 'flaky', 'known-diffs']));
+  const prompted = commands(managerPrompt('o/r', 'main', undefined, '', '/state/manager-latest.md'));
+  expect([...documented].filter((name) => !prompted.has(name))).toEqual([]);
 });
 
 it('extracts the final PM report from Codex, Claude, and agy logs', async () => {
