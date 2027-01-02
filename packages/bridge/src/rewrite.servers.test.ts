@@ -150,8 +150,6 @@ const UNSUPPORTED = [
 const registries = JSON.parse(readFileSync(join(dirname(paths.blocksReport), "registries.json"), "utf8")) as Record<string, { entries: Record<string, unknown> }>;
 const types = Object.keys(registries["minecraft:entity_type"]!.entries);
 const effects = Object.keys(registries["minecraft:mob_effect"]!.entries);
-/** Java 26.4 added these, and BDS has them, but the converter does not handle them yet (#2191). */
-const unhandled = new Set(["minecraft:frostbite", "minecraft:ice_ball", "minecraft:freezing"]);
 const selectorProbe = (id: string): string => `execute if entity @e[type=${id}]`;
 const effectProbe = (id: string): string => `effect give @e[type=pig] ${id} 20`;
 
@@ -200,7 +198,7 @@ describe("command rewrite against the real grammar and mappings", () => {
         expect(await bds.exec(output.command), output.command).toMatchObject({ ok: true });
       } else {
         expect(output.status, id).toBe("unsupported");
-        expect(await bds.exec(selectorProbe(id.slice("minecraft:".length))), id).toMatchObject({ ok: unhandled.has(id) });
+        expect(await bds.exec(selectorProbe(id.slice("minecraft:".length))), id).toMatchObject({ ok: false });
       }
     }
 
@@ -220,12 +218,11 @@ describe("command rewrite against the real grammar and mappings", () => {
           status: "unsupported",
           issues: expect.arrayContaining([{ severity: "unsupported", message: expect.stringContaining(id) }]),
         });
-        expect((registered.result as string[]).includes(id), id).toBe(unhandled.has(id));
-        expect(await bds.exec(`effect @e[type=pig] ${id.slice("minecraft:".length)} 20`), id).toMatchObject(unhandled.has(id) ? { ok: true }
-          : { ok: false, error: expect.stringContaining("Syntax error") });
+        expect((registered.result as string[]).includes(id), id).toBe(false);
+        expect(await bds.exec(`effect @e[type=pig] ${id.slice("minecraft:".length)} 20`), id).toMatchObject({ ok: false, error: expect.stringContaining("Syntax error") });
       }
     }
-    expect(unsupportedEffects.sort()).toEqual(["minecraft:dolphins_grace", "minecraft:freezing", "minecraft:glowing", "minecraft:luck", "minecraft:unluck"]);
+    expect(unsupportedEffects.sort()).toEqual(["minecraft:dolphins_grace", "minecraft:glowing", "minecraft:luck", "minecraft:unluck"]);
     expect(await bds.exec("effect @e[type=pig] clear village_hero")).toMatchObject({ ok: true, result: { successCount: 1 } });
     expect(await bds.exec("effect @e[type=pig] clear village_hero")).toMatchObject({ ok: true, result: { successCount: 0 } });
     expect(await bds.exec("effect @e[type=pig] clear")).toMatchObject({ ok: true, result: { successCount: 1 } });

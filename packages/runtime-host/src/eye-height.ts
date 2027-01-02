@@ -8,7 +8,7 @@ import { versionRules } from "./version-rules.ts";
 
 type Heights = Readonly<Record<string, readonly [adult: number, baby?: number]>>;
 
-/** Java 26.2 and later. Recorded in poc/eye-height/java-26.3.json. */
+/** Java 26.2 and later. Recorded in poc/eye-height/java-26.3.json and java-26.4.1.json. */
 const heights: Heights = {
   allay: [0.36], area_effect_cloud: [0.425], armadillo: [0.26, 0.21875], armor_stand: [1.7775], arrow: [0.13], axolotl: [0.2751, 0.09375],
   bat: [0.45], bee: [0.3, 0.15], blaze: [1.53], block_display: [0], boat: [0.5625], bogged: [1.74], breeze: [1.3452], breeze_wind_charge: [0],
@@ -17,9 +17,9 @@ const heights: Heights = {
   creeper: [1.445], cushion: [0.2125], dolphin: [0.3, 0.09375], donkey: [1.425, 0.7125], dragon_fireball: [0.85], drowned: [1.74, 0.775],
   egg: [0.2125], elder_guardian: [0.99875], end_crystal: [1.7], ender_pearl: [0.2125], enderman: [2.55], endermite: [0.13], evoker: [1.6575],
   evoker_fangs: [0.68], experience_bottle: [0.2125], experience_orb: [0.425], eye_of_ender: [0.2125], falling_block: [0.833], fireball: [0.85],
-  firework_rocket: [0.2125], fox: [0.4, 0.34375], frog: [0.425], ghast: [2.6], glow_item_frame: [0], glow_squid: [0.4, 0.37],
+  firework_rocket: [0.2125], fox: [0.4, 0.34375], frog: [0.425], frostbite: [1.74, 0.775], ghast: [2.6], glow_item_frame: [0], glow_squid: [0.4, 0.37],
   goat: [1.105, 0.59375], guardian: [0.425], happy_ghast: [2.6, 0.46875], hoglin: [1.19, 0.625], hopper_minecart: [0.595], horse: [1.52, 1.064],
-  husk: [1.74, 0.825], iron_golem: [2.295], item: [0.2125], item_display: [0], item_frame: [0], leash_knot: [0.0625], lingering_potion: [0.2125],
+  husk: [1.74, 0.825], ice_ball: [0.2125], iron_golem: [2.295], item: [0.2125], item_display: [0], item_frame: [0], leash_knot: [0.0625], lingering_potion: [0.2125],
   llama: [1.7765, 0.88825], llama_spit: [0.2125], marker: [0], minecart: [0.595], mooshroom: [1.3, 0.69], mule: [1.52, 0.76],
   nautilus: [0.2751, 0.13755], ocelot: [0.595, 0.34375], ominous_item_spawner: [0.2125], painting: [0.425], panda: [1.0625, 0.28125],
   parched: [1.74], parrot: [0.54], phantom: [0.175], pig: [0.765, 0.40625], piglin: [1.79, 0.78], piglin_brute: [1.79], pillager: [1.6575],

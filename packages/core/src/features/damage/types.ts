@@ -110,7 +110,7 @@ const naturalTypes: Readonly<Record<string, string>> = {
   stalagmite: "stalagmite", starve: "starve", suffocation: "in_wall", temperature: "dry_out", thorns: "thorns", void: "out_of_world", wither: "wither",
 };
 const projectileTypes: Readonly<Record<string, string>> = {
-  arrow: "arrow", spectral_arrow: "arrow", trident: "trident", snowball: "thrown", egg: "thrown", ender_pearl: "thrown", fireball: "fireball",
+  arrow: "arrow", spectral_arrow: "arrow", trident: "trident", snowball: "thrown", ice_ball: "thrown", egg: "thrown", ender_pearl: "thrown", fireball: "fireball",
   small_fireball: "fireball", wither_skull: "wither_skull", llama_spit: "spit", wind_charge: "wind_charge", breeze_wind_charge: "wind_charge",
 };
 /**
