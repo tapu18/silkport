@@ -7,8 +7,8 @@
         "#ball_effect": 0,
         "#left": 1,
         "#named": 2,
+        "#baby_eyes": -593,
         "#ball": 1,
-        "#baby": 1,
         "#frostbite": 2
       }
     },
@@ -16,7 +16,7 @@
       "cold": {
         "minecraft:freezing": {
           "amplifier": 1,
-          "duration": 1185
+          "duration": 1160
         }
       },
       "warm": {

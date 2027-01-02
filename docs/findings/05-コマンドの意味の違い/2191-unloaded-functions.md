@@ -43,13 +43,14 @@
 
 ## 効果のタグ
 
-`effect give @e[tag=target] #t:pair 30 1` は、タグの効果を全部付ける。結果の値は対象の数ではなく、1 体でも 2 になる。
+`effect give @e[tag=target] #t:pair 30 1` は、タグの効果を全部付ける。結果の値は対象の数ではなく、付いたか強くなった効果の数になり、1 体でも 2 になる。1 つも変わらなければ失敗する。
 
 | 続けて実行した命令（対象は 1 体、タグは `speed` と `strength`） | 結果 |
 | --- | ---: |
-| `#t:pair 30 1` を 2 度目に付ける | 2 |
-| `speed 30 2` を付ける | 1 |
-| `#t:pair 30 2` を付ける | 1 |
+| `#t:pair infinite 1` を付ける | 2 |
+| `#t:pair infinite 1` をもう一度付ける | 0（失敗） |
+| `speed infinite 2` を付ける | 1 |
+| `#t:pair infinite 2` を付ける（`speed` は同じ強さ） | 1 |
 | `effect clear` で `#t:pair` を消す | 2 |
 
 バニラには効果のタグがない（`servers/reports-26.4.1` と server.jar の `data/minecraft/tags`）。データパックが定義した場合だけ現れる。BE の `effect` はタグを受け付けないので、変換器は行を未対応としてタグの名前を報告する。

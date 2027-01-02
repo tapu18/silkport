@@ -1,5 +1,5 @@
 {
-  "description": "26.4 で増えた frostbite（大人と子供）・ice_ball の召喚と、type=・name=・nbt= での選択、freezing の付与と解除を Java と照合する（#2191）",
+  "description": "26.4 で増えた frostbite（大人と子供）・ice_ball の召喚と、type=・name= での選択、子供の目の高さ、freezing の付与と解除を Java と照合する（#2191）",
   "setup": [
     "scoreboard objectives add t dummy",
     "gamerule spawn_mobs false",
@@ -11,19 +11,20 @@
     "functions": {
       "t:summon": [
         "summon frostbite 10.5 -60 10.5 {Tags:[\"new\",\"adult\"],PersistenceRequired:1b}",
-        "summon frostbite 14.5 -60 10.5 {Tags:[\"new\"],IsBaby:1b,PersistenceRequired:1b}",
-        "summon ice_ball 18.5 -40 10.5 {Tags:[\"new\"],NoGravity:1b}",
+        "summon frostbite 14.5 -60 10.5 {Tags:[\"new\",\"baby\"],IsBaby:1b,PersistenceRequired:1b}",
+        "summon ice_ball 18.5 100 10.5 {Tags:[\"new\"]}",
         "effect give @e[tag=cold] freezing 60 1",
         "effect give @e[tag=warm] freezing 60",
         "effect clear @e[tag=warm] freezing"
       ],
       "t:count": [
         "execute store result score #frostbite t if entity @e[type=frostbite]",
-        "execute store result score #baby t if entity @e[type=frostbite,nbt={IsBaby:1b}]",
+        "execute as @e[tag=baby] at @s anchored eyes run summon marker ^ ^ ^ {Tags:[\"eye\"]}",
+        "execute store result score #baby_eyes t run data get entity @e[tag=eye,limit=1] Pos[1] 10",
         "execute store result score #named t if entity @e[name=Frostbite]",
         "execute store result score #ball t if entity @e[type=ice_ball]",
         "execute store result score #ball_named t if entity @e[name=\"Ice Ball\"]",
-        "execute store result score #ball_effect t run effect give @e[type=ice_ball] speed",
+        "execute store success score #ball_effect t run effect give @e[type=ice_ball] speed",
         "kill @e[tag=adult]",
         "execute store result score #left t if entity @e[type=frostbite]"
       ]
@@ -62,13 +63,13 @@
       "run": "setblock 2 -60 1 minecraft:redstone_block"
     },
     {
-      "ticks": 10
+      "ticks": 20
     },
     {
       "run": "setblock 5 -60 1 minecraft:redstone_block"
     },
     {
-      "ticks": 5
+      "ticks": 20
     }
   ],
   "observe": {

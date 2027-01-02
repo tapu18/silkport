@@ -65,6 +65,10 @@
    "minecraft:speed",
    "minecraft:strength"
   ],
+  "endless": [
+   2,
+   1
+  ],
   "again": [
    0,
    0

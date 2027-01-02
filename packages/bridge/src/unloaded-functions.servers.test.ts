@@ -32,8 +32,10 @@ it("records which functions Java does not load or cannot call", async () => {
     await java.exec("function #t:with_unloaded");
     const tagRuns = await score("plain") - before[0]!;
     const effects = async () => [...(await java!.exec("data get entity @e[tag=target,limit=1] active_effects")).matchAll(/id: "([^"]+)"/g)].map(match => match[1]!).sort();
-    const pair = { given: await effects(), again: await stored("effect give @e[tag=target] #t:pair 30 1"), stronger: await stored("effect give @e[tag=target] minecraft:speed 30 2"),
-      partly: await stored("effect give @e[tag=target] #t:pair 30 2"), cleared: await stored("effect clear @e[tag=target] #t:pair"), left: await effects() };
+    // Without an end, whether a tick passed between two commands does not matter.
+    const give = (effect: string) => stored(`effect give @e[tag=target] ${effect}`);
+    const pair = { given: await effects(), endless: await give("#t:pair infinite 1"), again: await give("#t:pair infinite 1"), stronger: await give("minecraft:speed infinite 2"),
+      partly: await give("#t:pair infinite 2"), cleared: await stored("effect clear @e[tag=target] #t:pair"), left: await effects() };
     const direct = Object.fromEntries(await Promise.all(["loot replace block 10 -59 8 container.0 loot t:plain", "loot replace block 10 -59 8 container.0 loot t:apply_bonus"].map(async command => [command, await java!.exec(command)])));
     const result = { notRun, tagRuns, effectTag: pair, direct };
     if (process.env.UPDATE_GOLDEN) writeFileSync(golden, `${JSON.stringify(result, null, 1)}\n`);
