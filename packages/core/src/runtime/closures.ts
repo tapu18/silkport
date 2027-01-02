@@ -6,7 +6,7 @@ import { lecternPlacement } from "../features/lectern/placement.ts";
 import { dataGetResult, storageLists } from "../features/storage/runtime.ts";
 import type { NbtTag } from "../nbt/nbt.ts";
 import {
-  budgetStop, compileExecute, ExecutionStop, functionCall, isNoResult, noResult, runCommand, SKIPPED, terminalRoute, writesBlocksOnly,
+  budgetStop, compileExecute, ExecutionStop, functionCall, isNoResult, noResult, returnsFirst, runCommand, SKIPPED, terminalRoute, writesBlocksOnly,
   type Execution, type FunctionClosures, type Outcome, type RuntimeState,
 } from "./command.ts";
 import { dimensionId, entityTarget, findEntity, hasTag, scoreHolder, selectRuntimeEntities, type EntityHint, type ExecutionContext, type ExecutionHost, type FunctionLine, type Position, type Rotation, type RuntimeEntity } from "./context.ts";
@@ -187,8 +187,8 @@ class ClosureRuntime {
   // Commands
 
   /** Interpret a line that has no closure, which counts itself, or the command of one that is already counted. */
-  interpret(ir: CommandIR, context: C, depth: number, origin: FunctionLine, counted: boolean): R {
-    const outcome = runCommand(this.state, ir, this.execution, context, depth, origin, counted);
+  interpret(ir: CommandIR, context: C, depth: number, origin: FunctionLine, counted: boolean, returning = false): R {
+    const outcome = runCommand(this.state, ir, this.execution, context, depth, origin, counted, returning);
     // Without `continueAfterUnknownNative` an unknown result stops the execution.
     if ("status" in outcome) throw Error("unknown native result");
     this.failure = undefined;
@@ -198,8 +198,8 @@ class ClosureRuntime {
     return outcome.abandoned ? null : toR(outcome);
   }
   /** Interpret a line that is already counted, with its steps. */
-  whole(ir: CommandIR, context: C, depth: number, origin: FunctionLine): R {
-    const result = this.interpret(ir, context, depth, origin, true);
+  whole(ir: CommandIR, context: C, depth: number, origin: FunctionLine, returning: boolean): R {
+    const result = this.interpret(ir, context, depth, origin, true, returning);
     this.returned = this.ended;
     return result;
   }
@@ -380,7 +380,7 @@ class Assembler {
 
     const returning = command.name === "return";
     if (returning && (stores.length || wanted)) no("return behind store");
-    const {kind, run, rewards} = returning ? this.returning(command) : this.command(ir);
+    const {kind, run, rewards} = returning ? this.returning(command) : this.command(ir, wanted);
     const terminal = this.finish(run, stores, !!rewards, site);
     const report = (result: R): R => wanted ? result : rt.settle(at, result);
     if (!ir.context.length) return {kind, run: wanted ? terminal as Value : (c, d) => report(terminal(c, d, undefined))};
@@ -395,10 +395,11 @@ class Assembler {
       if (i >= rt.last) { rt.last = i; rt.why = error; }
       return undefined;
     });
+    const first = wanted && returnsFirst(ir);
     // As in Java, every branch passes the steps before the command runs for the first of them.
     return {kind, run: (c, d) => {
       // A condition that Bedrock tests cannot be tested again.
-      if (delegates && rt.chain) return report(rt.whole(ir, c, d, site.origin));
+      if (delegates && rt.chain) return report(rt.whole(ir, c, d, site.origin, wanted));
       const {execution} = rt, {branches} = execution;
       const picked: C[] = rt.picked = [], held: Held[] | undefined = dynamic ? rt.held = [] : undefined;
       rt.last = -1;
@@ -408,14 +409,14 @@ class Assembler {
         if (execution.branches - branches <= 1 && stopped !== TOO_MANY) return report(stopped);
         // The interpreter would have counted the branches of each step before the one that failed, and may have stopped there.
         execution.branches = branches;
-        return report(rt.whole(ir, c, d, site.origin));
+        return report(rt.whole(ir, c, d, site.origin, wanted));
       }
       let total = 0, succeeded = false, last: R = rt.why;
       const count = picked.length;
       for (let i = 0; i < count; i++) {
         if (count > 1) rt.time(site, d);
         last = terminal(picked[i]!, d, held && held[i]);
-        if (rt.returned) return report(last);
+        if (rt.returned || first) return report(last);
         if (typeof last === "number") { total += last; succeeded = true; }
       }
       if (count > 1 && succeeded) { rt.passed = false; return total; }
@@ -449,7 +450,7 @@ class Assembler {
     if (run.command?.name === "function") {
       const target = run.command.nodes[0]?.value;
       const names = target?.kind !== "resource" ? undefined : target.tag ? rt.state.functionTags.get(target.id) : [target.id];
-      if (!names || names.some(name => !rt.state.functions.has(name))) no("return run of a missing function");
+      if (!names?.length || names.some(name => !rt.state.functions.has(name))) no("return run of a missing function");
     }
     const inner = this.site = {origin: at.origin, ir: run, source: run.source, writes: writesBlocksOnly(run)};
     const {kind, run: go} = this.line(run, true);
@@ -646,7 +647,7 @@ class Assembler {
 
   // The command after the steps
 
-  private command(ir: CommandIR): Terminal {
+  private command(ir: CommandIR, wanted: boolean): Terminal {
     const command = ir.command!, {nodes} = command, {rt, site} = this, {origin} = site;
     if (command.name === "function") {
       // Its lines write the stores of this one, and their number is its result (#1666).
@@ -654,7 +655,7 @@ class Assembler {
       const target = nodes[0]?.value;
       if (target?.kind === "resource" && !target.tag && nodes.length === 1 && rt.state.functions.has(target.id)) return {kind: "full", run: this.call(target.id, ir)};
       const terminal = terminalIR(ir);
-      return {kind: "term", run: (c, d) => rt.interpret(terminal, c, d, origin, true)};
+      return {kind: "term", run: (c, d) => rt.interpret(terminal, c, d, origin, true, wanted)};
     }
     const route = terminalRoute(ir);
     if (route.kind === "family") {
