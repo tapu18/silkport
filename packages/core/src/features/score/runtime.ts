@@ -1,4 +1,4 @@
-import { scoreDisplayText } from "./display.ts";
+import { isNumberFormat, scoreDisplayText } from "./display.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import { isSupportedCriterion, type Scoreboard, type ScoreOperation } from "../../runtime/scores.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
@@ -35,6 +35,8 @@ export function executeScoreCommand(scores: Scoreboard, command: NonNullable<Com
       scores.setDisplayName(objective, label);
       return ok(0);
     }
+    // Nothing reads the format back, so only Java's result is kept.
+    if (isNumberFormat(nodes)) return scores.objectives.has(objective) ? ok(0) : fail("unknown objective");
     const criterion = text(nodes, "criteria");
     if (op === "add" && isSupportedCriterion(criterion)) return scores.addObjective(objective, criterion, scoreDisplayText(nodes, "displayName")) ? ok(1) : fail("objective exists");
     if (op === "remove") return scores.removeObjective(objective) ? ok(1) : fail("unknown objective");
