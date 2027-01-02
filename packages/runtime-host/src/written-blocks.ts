@@ -11,6 +11,7 @@ import { attempt } from "./host-result.ts";
 import { forgetHalves } from "./large-chests.ts";
 import { forgetLoadBlock, trackLoadBlocks } from "./load-blocks.ts";
 import { forgetFacing, rememberStructure } from "./remembered-blocks.ts";
+import { watchContainersForCommand } from "./replaced-containers.ts";
 import { forgetSavedLoot, trackSavedLoot } from "./saved-loot.ts";
 import { forgetSignClicks, trackSignClicks } from "./sign-clicks.ts";
 import { forgetSignText, trackSignTexts } from "./sign-nbt.ts";
@@ -34,10 +35,12 @@ export function forgetCopies(): void { forgetPots(); forgetHalves(); }
 export function trackBlockWrite(dimension: string, origin: Position | undefined, command: string): ((applied: boolean) => void) | undefined {
   if (!writesBlocks(command)) return;
   const settlePots = watchPotsForCommand(dimension, origin, command), places = mayPlacePot(dimension, origin, command);
+  const settleContainers = watchContainersForCommand(dimension, origin, command);
   const kept = [trackLockedBlocks, trackSignClicks, trackSignTexts, trackSavedLoot, trackDispensers].map(track => track(dimension, origin, command));
   const settleLoads = trackLoadBlocks(dimension, origin, command);
   return applied => {
     settlePots?.();
+    settleContainers?.();
     forgetHalves();
     forgetPotsForCommand(dimension, origin, command);
     if (places) potsMayBeIn(dimension, writtenBounds(origin, command));
