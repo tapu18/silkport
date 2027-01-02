@@ -1,4 +1,4 @@
-import { scheduledFunctionCalls, type CommandIR } from "@je2be/core/host";
+import { functionCall, scheduledFunctionCalls, type CommandIR } from "@je2be/core/host";
 import type { RuntimeSession } from "./host.ts";
 import type { ExecutionLimits } from "./session.ts";
 import { runAdvancementTick } from "./advancement-triggers.ts";
@@ -17,22 +17,20 @@ export interface Scheduler {
  * failure when the session fails undelegated lines (#353), and so is a function line with an unsupported construct when
  * the session continues on unsupported lines (#679); neither reaches here.
  */
-export function executeOrThrow(runtime: RuntimeSession, ir: CommandIR, limits?: ExecutionLimits): void {
+export function executeOrThrow(runtime: RuntimeSession, ir: CommandIR, limits?: ExecutionLimits, source = ir.source): void {
   const result = runtime.execute(ir, undefined, undefined, limits);
   if (result.status !== "executed" || !result.projection.ok || "status" in result.core) {
-    throw Error(`${ir.source}: ${JSON.stringify(result)}`);
+    throw Error(`${source}: ${JSON.stringify(result)}`);
   }
-  throwOnBudget(ir.source, result.core);
-  if (!result.core.success && result.core.error.startsWith("unsupported")) throw Error(`${ir.source}: ${result.core.error}`);
+  throwOnBudget(source, result.core);
+  if (!result.core.success && result.core.error.startsWith("unsupported")) throw Error(`${source}: ${result.core.error}`);
 }
 
-/** Run `function #<id>` when the tag exists. */
+/** Run the functions of a tag as the game does, when it exists: each is an execution of its own, with its own limits (#2238). */
 export function runFunctionTag(runtime: RuntimeSession, id: string, limits?: ExecutionLimits): void {
-  if (!runtime.state.functionTags.has(id)) return;
-  const source = `function #${id}`;
-  executeOrThrow(runtime, {source, context: [], command: {name: "function", nodes: [
-    {kind: "argument", name: "name", start: 9, end: source.length, value: {kind: "resource", id, tag: true}},
-  ]}}, limits);
+  const names = runtime.state.functionTags.get(id) ?? [];
+  if (names.some(name => !runtime.state.functions.has(name))) return;
+  for (const name of names) executeOrThrow(runtime, functionCall(name), limits, `function #${id}`);
 }
 
 /** Run `#minecraft:load` within the startup limits. `start` is when the script turn began, which the watchdog measures. */

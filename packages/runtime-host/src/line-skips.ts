@@ -1,4 +1,4 @@
-import type { BedrockBlockCheck, CommandIR, EntityHint, ExecutionContext, ExecutionHost, LineObserver, NbtTag, Outcome, RuntimeEntity, RuntimeState } from "@je2be/core/host";
+import type { BedrockBlockCheck, CommandIR, EntityHint, Execution, ExecutionContext, ExecutionHost, LineObserver, NbtTag, Outcome, RuntimeEntity, RuntimeState } from "@je2be/core/host";
 import { itemFields } from "./dropped-item.ts";
 import { usesPosition } from "./line-source.ts";
 import type { DirectReads, PositionWatch } from "./direct-reads.ts";
@@ -122,6 +122,8 @@ class Kept {
   /** Reads noted in the last run, and what running it again would cost with the lines below it, in the unit of `Line.balance`. */
   reads = 0;
   work = 0;
+  /** What Java counted for the line and those below it (#2238). */
+  commands = 0;
   /** Uses since the last run that `Line.balance` does not have yet. A use of a caller is one of the lines it called. */
   uses = 0;
   /** Verification: the outcome it would have had if left out. */
@@ -142,7 +144,7 @@ interface Line {
 }
 const newLine = (positional: boolean, since: number, {trial, pause}: typeof LIMITS): Line => ({positional, kept: new Map(), balance: trial, suspected: false, since, until: 0, pause});
 interface StorageUse { reads: Map<string, Set<string>>; target?: {id: string; keys: string[]; op: string}; stores: Map<string, Set<string>> }
-interface Frame { kept: Kept; ir: CommandIR; caller: Frame | undefined; storage: string[] | undefined; hidden: boolean; start: number; below: number; reason: string }
+interface Frame { kept: Kept; ir: CommandIR; caller: Frame | undefined; storage: string[] | undefined; hidden: boolean; start: number; below: number; reason: string; /** `Execution.commands` before the line. */ commands: number }
 interface Known { type: string; tags: readonly string[]; dimension: string; seen: number }
 /** The cells of one entity. */
 interface EntityCells { exists?: Cell; allTags?: Cell; tags?: Map<string, Cell>; world: Map<string, WorldCell> }
@@ -509,7 +511,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
   get #telling(): Frame | undefined { return this.#following ? this.#frame : undefined; }
   get #following(): boolean { return this.#ticking && this.#writing === 0; }
 
-  enter(ir: CommandIR, context: ExecutionContext, keep: boolean, name: string, number: number): Outcome | undefined {
+  enter(ir: CommandIR, context: ExecutionContext, keep: boolean, name: string, number: number, execution: Execution): Outcome | undefined {
     if (!this.#following) return;
     const caller = this.#frame, line = keep ? this.#line(ir) : undefined;
     // Below a line that is verified, every line is followed.
@@ -517,7 +519,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
     if (replaced || line && line.until > this.counts.ticks && !caller?.hidden) {
       if (!replaced) this.counts.paused++;
       if (caller) caller.kept.quiet = false;
-      this.#frame = {kept: this.#none, ir, caller, storage: undefined, hidden: caller?.hidden ?? false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: replaced ? "replaced executor" : "paused"};
+      this.#frame = {kept: this.#none, ir, caller, storage: undefined, hidden: caller?.hidden ?? false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: replaced ? "replaced executor" : "paused", commands: 0};
       return;
     }
     if (line?.until) { line.until = 0; line.since = this.counts.ticks; }
@@ -526,17 +528,18 @@ export class LineSkips implements LineObserver, SelectionObserver {
     if (!kept || kept.running) {
       this.counts.unkept++;
       kept = caller?.kept ?? this.#none;
-      this.#frame = {kept, ir, caller, storage: undefined, hidden: caller?.hidden ?? false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: ""};
+      this.#frame = {kept, ir, caller, storage: undefined, hidden: caller?.hidden ?? false, start: this.#options.timed ? Date.now() : 0, below: 0, reason: "", commands: 0};
       return;
     }
     let hidden = caller?.hidden ?? false;
     kept.expected = undefined;
-    if (this.#usable(kept)) {
+    // Near the limit the line has to run, to stop where Java does.
+    if (this.#usable(kept) && execution.commands + kept.commands < execution.commandLimit) {
       if (caller) this.#call(caller.kept, kept);
       if (!hidden) { this.counts.skipped++; this.#balance += SAVES * kept.work; }
       kept.uses++;
       if (caller) caller.kept.work += kept.work;
-      if (this.#options.mode === "skip") return kept.outcome;
+      if (this.#options.mode === "skip") { execution.commands += kept.commands; return kept.outcome; }
       this.counts.checked++;
       kept.expected = kept.outcome;
       hidden = true;
@@ -551,7 +554,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
     kept.running = kept.quiet = true;
     kept.changed = false;
     kept.reads = kept.work = 0;
-    this.#frame = {kept, ir, caller, storage: undefined, hidden, start: this.#options.timed ? Date.now() : 0, below: 0, reason: ""};
+    this.#frame = {kept, ir, caller, storage: undefined, hidden, start: this.#options.timed ? Date.now() : 0, below: 0, reason: "", commands: execution.commands};
     this.#place = `${name}:${number}`;
     return;
   }
@@ -559,7 +562,20 @@ export class LineSkips implements LineObserver, SelectionObserver {
   /** Looks at blocks while none changes. */
   #look: ReturnType<DirectReads["blocks"]> | undefined;
 
-  leave(outcome: Outcome): void {
+  mark(): Frame | undefined { return this.#frame; }
+  /** The execution stopped inside the lines that began after `mark`, so nothing is known of them. */
+  unwind(mark: unknown): void {
+    for (; this.#frame && this.#frame !== mark; this.#frame = this.#frame.caller) {
+      const {kept} = this.#frame;
+      if (kept === this.#none) continue;
+      kept.quiet = kept.running = false;
+      this.#drop(kept, "stopped");
+    }
+  }
+  /** What a line does depends on `max_command_forks`, which no line reads. Call while none runs. */
+  forkLimitChanged(): void { for (const kept of this.#all) this.#drop(kept, "fork limit"); }
+
+  leave(outcome: Outcome, execution: Execution): void {
     const frame = this.#frame;
     if (!frame || !this.#following) return;
     const {kept, caller} = frame;
@@ -575,6 +591,7 @@ export class LineSkips implements LineObserver, SelectionObserver {
     }
     if (!kept.running || kept === caller?.kept) return;
     kept.running = false;
+    kept.commands = execution.commands - frame.commands;
     if (caller) this.#call(caller.kept, kept);
     kept.checked = -1;
     const {expected} = kept, cost = RUN + READ * kept.reads;
