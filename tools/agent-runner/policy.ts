@@ -8,7 +8,7 @@ export interface Issue {
   body: string;
   state: string;
   labels: { name: string }[];
-  comments: { body: string; author: { login: string } | null; viewerDidAuthor: boolean }[];
+  comments: { body: string; author: { login: string } | null; viewerDidAuthor: boolean; url?: string }[];
 }
 
 export interface PullRequest {

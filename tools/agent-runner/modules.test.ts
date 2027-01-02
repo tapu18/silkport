@@ -1,10 +1,11 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { createBaseCi } from './base-ci.ts';
 import { validateConfig, workerFor } from './config.ts';
 import type { GitHub } from './github.ts';
+import { publishable } from './launch-failures.ts';
 import { createLimits } from './limits.ts';
 import type { Issue, WorkflowRun } from './policy.ts';
 import { CommandError } from './process.ts';
@@ -54,11 +55,39 @@ it('holds only the CLI that failed, and ignores failures that are not a quota', 
   const limits = createLimits({ config, log: () => {} }, { state, save: async () => { saves++; } });
   expect(await limits.recordLimit('codex', logfile, new CommandError('failed', 1))).toBe(false);
   expect(saves).toBe(0);
-  await limits.holdAfterFailure('codex', 'failed');
+  await limits.holdAfterFailure('codex', 'failed', logfile);
   expect(limits.limited('codex')).toMatchObject({ kind: 'failure', message: 'failed' });
   expect(limits.holdReason('codex')).toBe('起動失敗のため');
   expect(limits.limited('claude')).toBeUndefined();
   expect(saves).toBe(1);
+});
+
+it('counts parallel failures once, and only a launch newer than the last failure ends the streak (#2264)', async () => {
+  const logfile = join(await directory(), '7-1.log');
+  await writeFile(logfile, JSON.stringify({ type: 'error', message: 'authentication failed' }) + '\n');
+  const state = emptyState();
+  const limits = createLimits({ config, log: () => {} }, { state, save: async () => {} });
+  const before = Date.now() - 1000;
+  await Promise.all([limits.holdAfterFailure('codex', 'failed', logfile), limits.holdAfterFailure('codex', 'failed', logfile)]);
+  expect(state.failures?.codex).toMatchObject({ count: 1, message: 'authentication failed', log: '7-1.log' });
+  state.limits!.codex!.until = 0;
+  await limits.holdAfterFailure('codex', 'failed', logfile);
+  expect(state.failures?.codex?.count).toBe(2);
+  await limits.recovered('codex', before); // A worker from before the login expired finishes.
+  expect(state.failures?.codex?.recoveredAt).toBeUndefined();
+  const watch = limits.watchRecovery('codex', Date.now() + 1000);
+  watch(JSON.stringify({ type: 'turn.started' }));
+  expect(state.failures?.codex?.recoveredAt).toBeUndefined();
+  watch(JSON.stringify({ type: 'item.completed', item: { type: 'command_execution' } }));
+  expect(state.failures?.codex?.recoveredAt).toBeTypeOf('number');
+  state.limits!.codex!.until = 0;
+  await limits.holdAfterFailure('codex', 'failed', logfile);
+  expect(state.failures?.codex).toMatchObject({ count: 1 });
+  expect(state.failures?.codex?.recoveredAt).toBeUndefined();
+});
+
+it('removes private details from a message before publishing it', () => {
+  expect(publishable(`Login of me@example.com failed:\n ${homedir()}/x \`run\` sk-proj-ab*c`)).toBe("Login of (メールアドレス) failed: ~/x 'run' (キー)");
 });
 
 it('reruns a red base once, then lets only the repair issue through until reset', async () => {
@@ -105,7 +134,7 @@ it('does not let a vaguer failure of a parallel worker shorten a known hold', as
   expect(await limits.recordLimit('codex', logfile, new CommandError('failed', 1))).toBe(true);
   const until = limits.limited('codex')!.until;
   expect(until).toBeGreaterThan(Date.now() + 3600_000);
-  await limits.holdAfterFailure('codex', 'failed');
+  await limits.holdAfterFailure('codex', 'failed', logfile);
   expect(limits.limited('codex')).toMatchObject({ until, kind: 'quota' });
 });
 
