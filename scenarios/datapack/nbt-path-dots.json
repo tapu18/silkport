@@ -1,0 +1,204 @@
+{
+  "description": "#1659 NBT パスの '.' の後：末尾の '.'（out.・out.a.・out{…}.・{…}.）は読み、'.' の直後の '{'（out.{…}）は拒む。data get・if data・set・remove・execute store と、マクロの穴が空文字列の out.$(k) を Java と照合",
+  "setup": [
+    "data merge storage probe:source {out:{a:7},list:[{b:1},{b:2}]}",
+    "data merge storage probe:edit {keep:{a:1},gone:{a:1,b:1}}"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:get": [
+        "$return run data get storage probe:source $(path)"
+      ],
+      "probe:scaled": [
+        "$return run data get storage probe:source $(path) 2"
+      ],
+      "probe:test": [
+        "$execute if data storage probe:source $(path) run return 1",
+        "return 0"
+      ],
+      "probe:set": [
+        "$return run data modify storage probe:edit $(path) set value 9"
+      ],
+      "probe:copy": [
+        "$return run data modify storage probe:edit copy.$(name) set from storage probe:source $(path)"
+      ],
+      "probe:remove": [
+        "$return run data remove storage probe:edit $(path)"
+      ],
+      "probe:store": [
+        "$execute store result storage probe:edit $(path) int 1 run data get storage probe:source out.a"
+      ],
+      "probe:hole": [
+        "$return run data get storage probe:source out.$(k)"
+      ],
+      "probe:macros": [
+        "data modify storage probe:out get_key set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_key.result int 1 store success storage probe:out get_key.success int 1 run function probe:get {path:'out.'}",
+        "data modify storage probe:out if_key set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_key.result int 1 store success storage probe:out if_key.success int 1 run function probe:test {path:'out.'}",
+        "data modify storage probe:out copy_key set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_key.result int 1 store success storage probe:out copy_key.success int 1 run function probe:copy {name:\"key\",path:'out.'}",
+        "data modify storage probe:out get_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_child.result int 1 store success storage probe:out get_child.success int 1 run function probe:get {path:'out.a.'}",
+        "data modify storage probe:out if_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_child.result int 1 store success storage probe:out if_child.success int 1 run function probe:test {path:'out.a.'}",
+        "data modify storage probe:out copy_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_child.result int 1 store success storage probe:out copy_child.success int 1 run function probe:copy {name:\"child\",path:'out.a.'}",
+        "data modify storage probe:out get_key_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_key_filter.result int 1 store success storage probe:out get_key_filter.success int 1 run function probe:get {path:'out{a:7}.'}",
+        "data modify storage probe:out if_key_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_key_filter.result int 1 store success storage probe:out if_key_filter.success int 1 run function probe:test {path:'out{a:7}.'}",
+        "data modify storage probe:out copy_key_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_key_filter.result int 1 store success storage probe:out copy_key_filter.success int 1 run function probe:copy {name:\"key_filter\",path:'out{a:7}.'}",
+        "data modify storage probe:out get_root_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_root_filter.result int 1 store success storage probe:out get_root_filter.success int 1 run function probe:get {path:'{out:{a:7}}.'}",
+        "data modify storage probe:out if_root_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_root_filter.result int 1 store success storage probe:out if_root_filter.success int 1 run function probe:test {path:'{out:{a:7}}.'}",
+        "data modify storage probe:out copy_root_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_root_filter.result int 1 store success storage probe:out copy_root_filter.success int 1 run function probe:copy {name:\"root_filter\",path:'{out:{a:7}}.'}",
+        "data modify storage probe:out get_dot_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_dot_filter.result int 1 store success storage probe:out get_dot_filter.success int 1 run function probe:get {path:'out.{a:7}'}",
+        "data modify storage probe:out if_dot_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_dot_filter.result int 1 store success storage probe:out if_dot_filter.success int 1 run function probe:test {path:'out.{a:7}'}",
+        "data modify storage probe:out copy_dot_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_dot_filter.result int 1 store success storage probe:out copy_dot_filter.success int 1 run function probe:copy {name:\"dot_filter\",path:'out.{a:7}'}",
+        "data modify storage probe:out get_index set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_index.result int 1 store success storage probe:out get_index.success int 1 run function probe:get {path:'list[0].'}",
+        "data modify storage probe:out if_index set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_index.result int 1 store success storage probe:out if_index.success int 1 run function probe:test {path:'list[0].'}",
+        "data modify storage probe:out copy_index set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_index.result int 1 store success storage probe:out copy_index.success int 1 run function probe:copy {name:\"index\",path:'list[0].'}",
+        "data modify storage probe:out get_all set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_all.result int 1 store success storage probe:out get_all.success int 1 run function probe:get {path:'list[].'}",
+        "data modify storage probe:out if_all set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_all.result int 1 store success storage probe:out if_all.success int 1 run function probe:test {path:'list[].'}",
+        "data modify storage probe:out copy_all set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_all.result int 1 store success storage probe:out copy_all.success int 1 run function probe:copy {name:\"all\",path:'list[].'}",
+        "data modify storage probe:out get_list_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_list_filter.result int 1 store success storage probe:out get_list_filter.success int 1 run function probe:get {path:'list[{b:1}].'}",
+        "data modify storage probe:out if_list_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_list_filter.result int 1 store success storage probe:out if_list_filter.success int 1 run function probe:test {path:'list[{b:1}].'}",
+        "data modify storage probe:out copy_list_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_list_filter.result int 1 store success storage probe:out copy_list_filter.success int 1 run function probe:copy {name:\"list_filter\",path:'list[{b:1}].'}",
+        "data modify storage probe:out get_quoted set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_quoted.result int 1 store success storage probe:out get_quoted.success int 1 run function probe:get {path:'\"out\".'}",
+        "data modify storage probe:out if_quoted set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_quoted.result int 1 store success storage probe:out if_quoted.success int 1 run function probe:test {path:'\"out\".'}",
+        "data modify storage probe:out copy_quoted set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_quoted.result int 1 store success storage probe:out copy_quoted.success int 1 run function probe:copy {name:\"quoted\",path:'\"out\".'}",
+        "data modify storage probe:out get_dot_index set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_dot_index.result int 1 store success storage probe:out get_dot_index.success int 1 run function probe:get {path:'list.[0]'}",
+        "data modify storage probe:out if_dot_index set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_dot_index.result int 1 store success storage probe:out if_dot_index.success int 1 run function probe:test {path:'list.[0]'}",
+        "data modify storage probe:out copy_dot_index set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_dot_index.result int 1 store success storage probe:out copy_dot_index.success int 1 run function probe:copy {name:\"dot_index\",path:'list.[0]'}",
+        "data modify storage probe:out get_dot_index_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_dot_index_dot.result int 1 store success storage probe:out get_dot_index_dot.success int 1 run function probe:get {path:'list.[0].'}",
+        "data modify storage probe:out if_dot_index_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_dot_index_dot.result int 1 store success storage probe:out if_dot_index_dot.success int 1 run function probe:test {path:'list.[0].'}",
+        "data modify storage probe:out copy_dot_index_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_dot_index_dot.result int 1 store success storage probe:out copy_dot_index_dot.success int 1 run function probe:copy {name:\"dot_index_dot\",path:'list.[0].'}",
+        "data modify storage probe:out get_index_dot_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_index_dot_filter.result int 1 store success storage probe:out get_index_dot_filter.success int 1 run function probe:get {path:'list[0].{b:1}'}",
+        "data modify storage probe:out if_index_dot_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_index_dot_filter.result int 1 store success storage probe:out if_index_dot_filter.success int 1 run function probe:test {path:'list[0].{b:1}'}",
+        "data modify storage probe:out copy_index_dot_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_index_dot_filter.result int 1 store success storage probe:out copy_index_dot_filter.success int 1 run function probe:copy {name:\"index_dot_filter\",path:'list[0].{b:1}'}",
+        "data modify storage probe:out get_dot_filter_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_dot_filter_child.result int 1 store success storage probe:out get_dot_filter_child.success int 1 run function probe:get {path:'out.{a:7}.a'}",
+        "data modify storage probe:out if_dot_filter_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_dot_filter_child.result int 1 store success storage probe:out if_dot_filter_child.success int 1 run function probe:test {path:'out.{a:7}.a'}",
+        "data modify storage probe:out copy_dot_filter_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_dot_filter_child.result int 1 store success storage probe:out copy_dot_filter_child.success int 1 run function probe:copy {name:\"dot_filter_child\",path:'out.{a:7}.a'}",
+        "data modify storage probe:out get_dot_filter_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_dot_filter_dot.result int 1 store success storage probe:out get_dot_filter_dot.success int 1 run function probe:get {path:'out.{a:7}.'}",
+        "data modify storage probe:out if_dot_filter_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_dot_filter_dot.result int 1 store success storage probe:out if_dot_filter_dot.success int 1 run function probe:test {path:'out.{a:7}.'}",
+        "data modify storage probe:out copy_dot_filter_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_dot_filter_dot.result int 1 store success storage probe:out copy_dot_filter_dot.success int 1 run function probe:copy {name:\"dot_filter_dot\",path:'out.{a:7}.'}",
+        "data modify storage probe:out get_two_dots set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_two_dots.result int 1 store success storage probe:out get_two_dots.success int 1 run function probe:get {path:'out..'}",
+        "data modify storage probe:out if_two_dots set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_two_dots.result int 1 store success storage probe:out if_two_dots.success int 1 run function probe:test {path:'out..'}",
+        "data modify storage probe:out copy_two_dots set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_two_dots.result int 1 store success storage probe:out copy_two_dots.success int 1 run function probe:copy {name:\"two_dots\",path:'out..'}",
+        "data modify storage probe:out get_two_dots_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_two_dots_child.result int 1 store success storage probe:out get_two_dots_child.success int 1 run function probe:get {path:'out..a'}",
+        "data modify storage probe:out if_two_dots_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_two_dots_child.result int 1 store success storage probe:out if_two_dots_child.success int 1 run function probe:test {path:'out..a'}",
+        "data modify storage probe:out copy_two_dots_child set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_two_dots_child.result int 1 store success storage probe:out copy_two_dots_child.success int 1 run function probe:copy {name:\"two_dots_child\",path:'out..a'}",
+        "data modify storage probe:out get_only_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_only_dot.result int 1 store success storage probe:out get_only_dot.success int 1 run function probe:get {path:'.'}",
+        "data modify storage probe:out if_only_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_only_dot.result int 1 store success storage probe:out if_only_dot.success int 1 run function probe:test {path:'.'}",
+        "data modify storage probe:out copy_only_dot set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_only_dot.result int 1 store success storage probe:out copy_only_dot.success int 1 run function probe:copy {name:\"only_dot\",path:'.'}",
+        "data modify storage probe:out get_root_filter_unmatched set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_root_filter_unmatched.result int 1 store success storage probe:out get_root_filter_unmatched.success int 1 run function probe:get {path:'{out:{a:8}}.'}",
+        "data modify storage probe:out if_root_filter_unmatched set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_root_filter_unmatched.result int 1 store success storage probe:out if_root_filter_unmatched.success int 1 run function probe:test {path:'{out:{a:8}}.'}",
+        "data modify storage probe:out copy_root_filter_unmatched set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_root_filter_unmatched.result int 1 store success storage probe:out copy_root_filter_unmatched.success int 1 run function probe:copy {name:\"root_filter_unmatched\",path:'{out:{a:8}}.'}",
+        "data modify storage probe:out get_missing set value {result:-1,success:-1}",
+        "execute store result storage probe:out get_missing.result int 1 store success storage probe:out get_missing.success int 1 run function probe:get {path:'none.'}",
+        "data modify storage probe:out if_missing set value {result:-1,success:-1}",
+        "execute store result storage probe:out if_missing.result int 1 store success storage probe:out if_missing.success int 1 run function probe:test {path:'none.'}",
+        "data modify storage probe:out copy_missing set value {result:-1,success:-1}",
+        "execute store result storage probe:out copy_missing.result int 1 store success storage probe:out copy_missing.success int 1 run function probe:copy {name:\"missing\",path:'none.'}",
+        "data modify storage probe:out scaled set value {result:-1,success:-1}",
+        "execute store result storage probe:out scaled.result int 1 store success storage probe:out scaled.success int 1 run function probe:scaled {path:\"out.a.\"}",
+        "data modify storage probe:out hole_empty set value {result:-1,success:-1}",
+        "execute store result storage probe:out hole_empty.result int 1 store success storage probe:out hole_empty.success int 1 run function probe:hole {k:\"\"}",
+        "data modify storage probe:out hole_key set value {result:-1,success:-1}",
+        "execute store result storage probe:out hole_key.result int 1 store success storage probe:out hole_key.success int 1 run function probe:hole {k:\"a\"}",
+        "data modify storage probe:out hole_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out hole_filter.result int 1 store success storage probe:out hole_filter.success int 1 run function probe:hole {k:\"{a:7}\"}",
+        "data modify storage probe:out set_key set value {result:-1,success:-1}",
+        "execute store result storage probe:out set_key.result int 1 store success storage probe:out set_key.success int 1 run function probe:set {path:'set.x.'}",
+        "data modify storage probe:out set_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out set_filter.result int 1 store success storage probe:out set_filter.success int 1 run function probe:set {path:'keep{a:1}.'}",
+        "data modify storage probe:out set_dot_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out set_dot_filter.result int 1 store success storage probe:out set_dot_filter.success int 1 run function probe:set {path:'keep.{a:1}'}",
+        "data modify storage probe:out remove_key set value {result:-1,success:-1}",
+        "execute store result storage probe:out remove_key.result int 1 store success storage probe:out remove_key.success int 1 run function probe:remove {path:'gone.a.'}",
+        "data modify storage probe:out remove_dot_filter set value {result:-1,success:-1}",
+        "execute store result storage probe:out remove_dot_filter.result int 1 store success storage probe:out remove_dot_filter.success int 1 run function probe:remove {path:'gone.{b:1}'}",
+        "function probe:store {path:'stored.x.'}",
+        "function probe:store {path:'stored.{x:7}'}"
+      ],
+      "probe:static": [
+        "execute store result storage probe:static key int 1 run data get storage probe:source out.",
+        "execute store result storage probe:static child int 1 run data get storage probe:source out.a.",
+        "execute store result storage probe:static key_filter int 1 run data get storage probe:source out{a:7}.",
+        "execute store result storage probe:static root_filter int 1 run data get storage probe:source {out:{a:7}}.",
+        "data modify storage probe:static written. set value 1",
+        "execute store result storage probe:static stored. int 1 run data get storage probe:source out.a.",
+        "execute if data storage probe:source out{a:7}. run data modify storage probe:static if set value 1",
+        "data modify storage probe:static removed set value 1",
+        "data remove storage probe:static removed."
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "function probe:static"
+    },
+    {
+      "run": "function probe:macros"
+    }
+  ],
+  "observe": {
+    "storage": [
+      "probe:out",
+      "probe:static",
+      "probe:edit"
+    ]
+  },
+  "requiredObservations": [
+    "storage.probe:out",
+    "storage.probe:static",
+    "storage.probe:edit"
+  ],
+  "bedrockRuntime": "actions"
+}
