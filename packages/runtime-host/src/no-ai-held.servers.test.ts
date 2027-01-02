@@ -54,6 +54,8 @@ const lines = ${JSON.stringify(Object.fromEntries(Object.entries(lines).map(([na
 const pens = ${JSON.stringify(pens)}, stopped = ${JSON.stringify(stopped)}, knocked = ${JSON.stringify(knocked)}, ridden = ${JSON.stringify(ridden)}, saved = ${JSON.stringify(tagsOf("s", "c"))};
 const dim = () => world.getDimension("overworld");
 const out = (kind, row) => console.warn("HELD_TEST " + JSON.stringify({kind, ...row}));
+/** What a failure shows: the last place the steps got to. */
+const progress = (at, row) => out("progress", {at, tick: system.currentTick, ...row});
 const run = name => lines[name].map(line => { const {core} = session.execute(deserializeCommandIR(line).document.ir); return core?.success ? core.result : core?.error ?? "not executed"; });
 const one = tag => dim().getEntities({tags: [tag]})[0];
 const round = value => Math.round(value * 1000) / 1000;
@@ -72,9 +74,11 @@ world.afterEvents.entitySpawn.subscribe(({entity}) => {
 world.afterEvents.entityHurt.subscribe(({damageSource: {damagingEntity}}) => { const tag = damagingEntity?.isValid && damagingEntity.getTags()[0]; if (tag) hits[tag] = (hits[tag] ?? 0) + 1; });
 /** The farthest each entity goes from where it is now, in any direction. */
 async function watch(tags, ticks, each) {
+  progress("watch", {ticks});
   const rows = tags.map(tag => { const e = one(tag); return {tag, e, from: e?.location, most: 0}; });
   for (let i = 0; i < ticks; i++) {
     await system.waitTicks(1);
+    if (i % 100 === 99) progress("watched", {ticks: i + 1});
     each?.();
     for (const row of rows) if (row.e?.isValid) { const {x, y, z} = row.e.location; row.most = Math.max(row.most, Math.hypot(x - row.from.x, y - row.from.y, z - row.from.z)); }
   }
@@ -127,7 +131,12 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
   if (id !== "test:held") return;
   (async () => {
     // By the second step, some that are not stopped have blown up or become another mob.
-      while (!session || !(message === "first" ? saved : stopped).every(one)) await system.waitTicks(1);
+    const needed = message === "first" ? saved : stopped;
+    for (let n = 0; !session || !needed.every(one); n++) {
+      if (n % 100 === 0) progress("wait", {session: !!session, missing: needed.filter(tag => !one(tag))});
+      await system.waitTicks(1);
+    }
+    progress("start " + message);
     await ops[message]();
     out("done", {});
   })().catch(error => out("error", {error: String(error) + error.stack}));
@@ -157,7 +166,11 @@ it.each(groups)("keeps each held mob in place and harmless, where a command puts
     const measure = async (step: string) => {
       const from = bds!.log.length;
       bds!.console(`scriptevent test:held ${step}`);
-      await expect.poll(() => bds!.log.slice(from).some(line => /HELD_TEST .*"kind":"(?:done|error)"/.test(line)), {timeout: 120_000, interval: 100}).toBe(true);
+      // Each step has a server of its own. This also ends when the server does, which took the whole time before (#2185).
+      await bds!.waitForLog(line => /HELD_TEST .*"kind":"(?:done|error)"/.test(line), 120_000, `step ${step}`).catch((error: Error) => {
+        const last = bds!.log.slice(from).filter(line => /HELD_TEST .*"kind":"progress"|terminating/.test(line)).slice(-4);
+        throw Error(`${error.message}\n${last.map(line => line.slice(0, 500)).join("\n") || "no progress"}`);
+      });
       const rows = Object.fromEntries(jsonLines<Record<string, any>>(bds!.log.slice(from), "HELD_TEST").map(({kind, ...row}) => [kind, row]));
       console.log(step, JSON.stringify(rows));
       expect(rows.error).toBeUndefined();

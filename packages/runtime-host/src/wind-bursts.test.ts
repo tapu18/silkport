@@ -1,10 +1,10 @@
 import type { WindBurstRules } from "@je2be/core";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const fake = vi.hoisted(() => ({tick: 100, on: {} as Record<string, (event: any) => void>}));
+const fake = vi.hoisted(() => ({tick: 100, on: {} as Record<string, (event: any) => void>, later: [] as (() => void)[], entities: new Map<string, any>()}));
 vi.mock("@minecraft/server", () => {
   const signals = new Proxy({}, {get: (_, name: string) => ({subscribe: (listener: any) => { fake.on[name] = listener; }})});
-  return {system: {get currentTick() { return fake.tick; }}, world: {beforeEvents: signals, afterEvents: signals, getEntity: () => undefined}};
+  return {system: {get currentTick() { return fake.tick; }, run: (callback: () => void) => { fake.later.push(callback); }}, world: {beforeEvents: signals, afterEvents: signals, getEntity: (id: string) => fake.entities.get(id)}};
 });
 const still = vi.hoisted(() => new Set<string>());
 vi.mock("./no-ai.ts", () => ({isStopped: ({id}: {id: string}) => still.has(id)}));
@@ -130,4 +130,22 @@ it("does not move a mob with NoAI, hit or not", () => {
   burst("a", 1);
   settled();
   expect(pig.velocity).toEqual({x: 0.1, y: 0, z: 0});
+});
+
+it("removes the charges that may be touching a player who leaves, after the event", () => {
+  const removed: string[] = [];
+  const charge = (id: string, x: number, dimension = "overworld") => {
+    const entity = {...entityOf(id, "minecraft:breeze_wind_charge_projectile"), location: {x, y: 1, z: 0}, dimension: {id: dimension}, remove() { removed.push(id); }};
+    fake.entities.set(id, entity);
+    fake.on.entitySpawn!({entity});
+  };
+  charge("touching", 0.7);
+  charge("far", 9);
+  charge("elsewhere", 0.7, "nether");
+  fake.on.playerLeave!({player: {location: {x: 0, y: 0, z: 0}, dimension: {id: "overworld"}}});
+  expect(removed).toEqual([]);
+  for (const callback of fake.later.splice(0)) callback();
+  expect(removed).toEqual(["touching"]);
+  fake.entities.clear();
+  tickWindBursts();
 });
