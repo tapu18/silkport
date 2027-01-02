@@ -32,9 +32,9 @@ const dimension = {
     const typeId = fake.blocks.get(`${x} ${y} ${z}`)?.typeId ?? (fake.solid ? "minecraft:stone" : "minecraft:air");
     return {typeId, isAir: typeId === "minecraft:air"};
   },
-  getBlocks({from, to}: {from: Vector3; to: Vector3}) {
+  getBlocks({from, to}: {from: Vector3; to: Vector3}, {includeTypes}: {includeTypes: string[]}) {
     fake.queries++;
-    const inside = [...fake.blocks].filter(([, block]) => block.typeId === "minecraft:decorated_pot").map(([key]) => key.split(" ").map(Number) as [number, number, number])
+    const inside = [...fake.blocks].filter(([, block]) => includeTypes.includes(block.typeId)).map(([key]) => key.split(" ").map(Number) as [number, number, number])
       .filter(([x, y, z]) => x >= from.x && x <= to.x && y >= from.y && y <= to.y && z >= from.z && z <= to.z);
     return {getBlockLocationIterator: () => inside.map(([x, y, z]) => ({x, y, z}))};
   },
@@ -194,6 +194,17 @@ it("keeps the drop where a template has no block entity, as Java does", () => {
   types.forEach((type, x) => replace([x], type));
   settle();
   expect(items.map(item => item.id)).toEqual(["pot0"]);
+});
+
+it("removes the loot that chests and barrels drop under a template, but not under other writes (#2196)", () => {
+  const containers = ["minecraft:chest", "minecraft:barrel", "minecraft:trapped_chest"];
+  const fill = () => containers.forEach((typeId, x) => fake.blocks.set(`${x} 0 1`, {typeId, stack: iron}));
+  fill();
+  expect(watchPotsForCommand("overworld", undefined, "fill 0 0 1 2 0 1 air")).toBeUndefined();
+  const settle = watchPotsForCommand("overworld", undefined, 'structure load "a:b" 0 0 1')!;
+  ["minecraft:chest", "minecraft:stone", "minecraft:barrel"].forEach((type, x) => replace([x], type));
+  settle();
+  expect(items.map(item => item.id)).toEqual(["pot1"]);
 });
 
 /** The lines of a run, each with what the test world does for it. Returns the queries for pots. */
