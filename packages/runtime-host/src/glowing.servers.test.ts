@@ -159,27 +159,29 @@ it("ends the glowing effect of a player where Java does (#2204)", async () => {
 
 // #2256: a totem of undying, what a mob turns into, and chunks where entities do not tick.
 const kinds: Record<string, string> = {
-  plain: "@e[type=cow,tag=plain]", totem: "@e[type=skeleton]", pig: "@e[type=zombified_piglin]", villager: "@e[type=witch]", slime: "@e[type=slime]",
+  plain: "@e[type=cow,tag=plain]", totem: "@e[type=skeleton]", pig: "@e[type=zombified_piglin]", villager: "@e[type=witch]", slime: "@e[type=slime]", cube: "@e[type=sulfur_cube]",
 };
 const places: Record<string, number> = {inside: 56, next: 72};
 /** Fails while a stronger effect acts. It is over before the effect below could come back. */
 const weaker = (name: string, selector: string) => `execute store success score #${name} t run effect give ${selector} minecraft:glowing 1 0 true`;
 const cleared = (name: string, selector: string) => `execute store success score #${name} t run effect clear ${selector} minecraft:glowing`;
-const moveNames = [...Object.keys(kinds).flatMap(kind => [`${kind}_acts`, `${kind}_below`]), "totem_same", "player_same", ...Object.keys(places)];
+const moveNames = [...Object.keys(kinds).flatMap(kind => [`${kind}_acts`, `${kind}_below`]), "drowned_acts", "totem_same", "player_same", ...Object.keys(places)];
 const moveFunctions: Record<string, string[]> = {
   "probe:init": ["scoreboard objectives add t dummy", ...moveNames.map(name => `scoreboard players set #${name} t -1`)],
+  // A mob that walks out of the loaded area would stop there with its effects. The zombie has to stay in the water.
+  "probe:drown": ["fill 0 -61 0 31 -57 31 minecraft:glass outline", "fill 1 -61 25 5 -57 29 minecraft:glass", "fill 2 -60 26 4 -58 28 minecraft:water", "summon zombie 3.5 -60 27.5", "effect give @e[type=zombie] minecraft:glowing 60 2 true"],
+  "probe:drowned": [weaker("drowned_acts", "@e[type=drowned]")],
   "probe:still": Object.entries(places).map(([name, x]) => `summon armor_stand ${x}.0 -60 8.0 {Tags:["${name}"]}`),
   "probe:still_give": Object.keys(places).map(name => `effect give @e[tag=${name}] minecraft:glowing 2 0 true`),
   "probe:still_read": Object.keys(places).map(name => cleared(name, `@e[tag=${name}]`)),
   "probe:summon": [
-    "fill 0 -61 0 31 -61 31 minecraft:stone",
     'summon cow 4.5 -60 4.5 {Tags:["m","plain"]}', 'summon skeleton 10.5 -60 4.5 {Tags:["m"]}', 'summon pig 4.5 -60 14.5 {Tags:["m"]}',
-    'summon villager 14.5 -60 14.5 {Tags:["m"]}', 'summon slime 26.5 -60 26.5 {Size:1,Tags:["m"]}',
+    'summon villager 14.5 -60 14.5 {Tags:["m"]}', 'summon slime 26.5 -60 26.5 {Size:1,Tags:["m"]}', 'summon sulfur_cube 26.5 -60 14.5 {Size:1,Tags:["m"]}',
     "item replace entity @e[type=skeleton] weapon.offhand with minecraft:totem_of_undying",
   ],
   "probe:give": ["effect give @e[tag=m] minecraft:glowing 900 0 true", "effect give @e[tag=m] minecraft:glowing 8 2 true"],
   "probe:strike": [
-    "execute at @e[type=pig] run summon lightning_bolt", "execute at @e[type=villager] run summon lightning_bolt", "kill @e[type=slime]",
+    "execute at @e[type=pig] run summon lightning_bolt", "execute at @e[type=villager] run summon lightning_bolt", "kill @e[type=slime]", "kill @e[type=sulfur_cube]",
     "damage @e[type=skeleton,limit=1] 1000 minecraft:generic", weaker("totem_same", kinds.totem!),
   ],
   "probe:acts": Object.entries(kinds).map(([kind, selector]) => weaker(`${kind}_acts`, selector)),
@@ -190,7 +192,7 @@ const moveFunctions: Record<string, string[]> = {
   ],
 };
 /** The functions of a run with the ticks after each. The player joins only after the chunks were read: one nearby makes them tick. */
-const mobSteps: [string, number][] = [["still", 20], ["still_give", 60], ["still_read", 1], ["summon", 5], ["give", 2], ["strike", 40], ["acts", 130], ["below", 2]];
+const mobSteps: [string, number][] = [["drown", 20], ["still", 20], ["still_give", 60], ["still_read", 1], ["summon", 5], ["give", 2], ["strike", 40], ["acts", 190], ["drowned", 1], ["below", 2]];
 
 it("moves and ends the glowing effect with a totem, a new kind of mob and a still chunk (#2256)", async () => {
   await setupJavaGrammar(javaGrammarSources().find(source => source.version === fixedJavaVersion)!);
@@ -208,7 +210,12 @@ it("moves and ends the glowing effect with a totem, a new kind of mob and a stil
       await server.dump({});
       cpSync(server.worldDirectory, input, {recursive: true});
       await server.exec("tick freeze");
-      for (const [name, ticks] of mobSteps) { await server.exec(`function probe:${name}`); await javaTicks(server, ticks); }
+      for (const [name, ticks] of mobSteps) {
+        await server.exec(`function probe:${name}`);
+        // The wait in the water is another one on Bedrock, so each side starts the change itself.
+        if (name === "drown") await server.exec("data merge entity @e[type=zombie,limit=1] {DrownedConversionTime:100}");
+        await javaTicks(server, ticks);
+      }
       await server.spawnFakePlayer(bot, [8.5, -60, 8.5]);
       await server.exec(`gamemode survival ${bot}`);
       // A player who just joined cannot be hurt for 3 seconds.
@@ -222,7 +229,7 @@ it("moves and ends the glowing effect with a totem, a new kind of mob and a stil
       plain_acts: 0, plain_below: 1,
       totem_acts: 1, totem_below: 0, totem_same: 1, player_same: 1,
       // The new mob has the effect that acted, without the one below it.
-      pig_acts: 0, pig_below: 0, villager_acts: 0, villager_below: 0, slime_acts: 0, slime_below: 0,
+      pig_acts: 0, pig_below: 0, villager_acts: 0, villager_below: 0, slime_acts: 0, slime_below: 0, cube_acts: 0, cube_below: 0, drowned_acts: 0,
       // Nothing ticks beside the loaded area, so 2 seconds are not over after 3.
       inside: 0, next: 1,
     });
@@ -231,6 +238,7 @@ it("moves and ends the glowing effect with a totem, a new kind of mob and a stil
   while (!dim.isChunkLoaded({x: ${places.inside}, y: -60, z: 8})) await system.waitTicks(1);
   for (const [name, ticks] of ${JSON.stringify(mobSteps)}) {
    call(name);
+   if (name === "drown") dim.getEntities({type: "minecraft:zombie"})[0].triggerEvent("minecraft:convert_to_drowned");
    await system.waitTicks(ticks);
   }
   const p = spawnSimulatedPlayer({dimension: dim, ...at}, "${bot}", GameMode.Survival);

@@ -83,15 +83,16 @@ function remember(entity: Entity, layers: EffectLayers): void {
   leftAt = system.currentTick;
   left.push({typeId: entity.typeId, dimension: entity.dimension.id, location: entity.location, layers});
 }
-const splits = new Set(["minecraft:slime", "minecraft:magma_cube"]);
+const splits = new Set(["minecraft:slime", "minecraft:magma_cube", "minecraft:sulfur_cube"]);
 /**
- * A mob that turned into another one, or a part of a slime, takes over the effect that acts. Java loses what it hides (#2256).
+ * A mob that turned into another one, or a part of a slime or cube, takes over the effect that acts. Java loses what it hides (#2256).
  * Bedrock puts the new mob exactly where the old one was, and the parts of a slime up to half a block away on each axis.
+ * The cause is `Event` for a mob that gets an event of its own with the change, such as a drowned.
  */
 function inherit(entity: Entity, cause: EntityInitializationCause): void {
   if (!left.length || leftAt !== system.currentTick) return;
   const part = cause === EntityInitializationCause.Born && splits.has(entity.typeId);
-  if (!part && cause !== EntityInitializationCause.Transformed) return;
+  if (!part && cause !== EntityInitializationCause.Transformed && cause !== EntityInitializationCause.Event) return;
   const {dimension: {id}, location: {x, y, z}} = entity, reach = part ? 1 : 0.01;
   const from = left.find(({typeId, dimension, location: at}) => dimension === id && part === (typeId === entity.typeId)
     && Math.max(Math.abs(at.x - x), Math.abs(at.y - y), Math.abs(at.z - z)) <= reach);

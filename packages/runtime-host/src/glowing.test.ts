@@ -5,7 +5,7 @@ const bedrock = vi.hoisted(() => ({entities: new Map<string, any>(), world: new 
 vi.mock("@minecraft/server", () => {
   const events = (phase: string) => new Proxy({}, {get: (_, name) => ({subscribe: (run: Listener) => { bedrock.on[`${phase}.${String(name)}`] = run; }})});
   return {
-    EntityHealCause: {TotemOfUndying: "TotemOfUndying"}, EntityInitializationCause: {Born: "Born", Transformed: "Transformed"},
+    EntityHealCause: {TotemOfUndying: "TotemOfUndying"}, EntityInitializationCause: {Born: "Born", Event: "Event", Transformed: "Transformed"},
     system: {currentTick: 0, run: (run: () => void) => { bedrock.later.push(run); }},
     world: {
       getEntity: (id: string) => bedrock.entities.get(id), getDimension: () => ({getEntities: () => [...bedrock.entities.values()]}),
@@ -113,6 +113,7 @@ it("moves the acting effect to what the mob turned into, or split into (#2256)",
   };
   const moved = [layer(90, 2)];
   expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed")).toEqual(moved);
+  expect(next("minecraft:zombie", "minecraft:drowned", "Event")).toEqual(moved);
   expect(next("minecraft:slime", "minecraft:slime", "Born", {x: 0.5})).toEqual(moved);
   expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed", {x: 0.5})).toEqual([]);
   expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed", {late: 1})).toEqual([]);
