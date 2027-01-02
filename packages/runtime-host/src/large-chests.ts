@@ -1,5 +1,5 @@
 import { ItemStack, system, world, type Block, type Container, type Dimension, type Vector3 } from "@minecraft/server";
-import { isolatedAir } from "./decorated-pot.ts";
+import { isolatedAir } from "./broken-copies.ts";
 import { attempt } from "./host-result.ts";
 
 // Java keeps the items of each half of a large chest by itself; Bedrock shows both halves one container of 54 slots. Which half

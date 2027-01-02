@@ -4,7 +4,7 @@ type Stack = {typeId: string; amount: number; nameTag?: string; sherds?: string}
 type Item = {id: string; stack: Stack; at: [number, number, number]};
 // A world where a cloned pot drops its contents when it is broken, as measured in poc/block-nbt-keys.
 const fake = vi.hoisted(() => ({
-  tick: 0, tileDrops: true, cloneWorks: true, breakWorks: true, solid: false, nextId: 0,
+  tick: 0, tileDrops: true, cloneWorks: true, breakWorks: true, wet: false, solid: false, nextId: 0,
   blocks: new Map<string, {typeId: string; stack?: unknown; sherds?: string}>(), items: [] as unknown[], commands: [] as string[], queries: 0,
 }));
 vi.mock("@minecraft/server", () => ({
@@ -51,6 +51,7 @@ const dimension = {
     if (!fake.breakWorks) return {successCount: 0};
     const at = tokens.slice(1, 4).join(" "), {sherds} = fake.blocks.get(at)!, stack = fake.blocks.get(at)!.stack as Stack | undefined;
     fake.blocks.delete(at);
+    if (fake.wet) fake.blocks.set(at, {typeId: "minecraft:water"});
     const drop = (stack: Stack) => items.push({id: `i${fake.nextId++}`, stack, at: at.split(" ").map(Number) as Item["at"]});
     if (fake.tileDrops) drop({typeId: "minecraft:decorated_pot", amount: 1, ...(sherds && {sherds})});
     if (stack) drop(stack);
@@ -64,7 +65,7 @@ const copies = () => fake.commands.splice(0).filter(command => command.startsWit
 const iron: Stack = {typeId: "minecraft:iron_ingot", amount: 3, nameTag: "Tablet"};
 
 beforeEach(() => {
-  Object.assign(fake, {tick: fake.tick + 1, tileDrops: true, cloneWorks: true, breakWorks: true, solid: false});
+  Object.assign(fake, {tick: fake.tick + 1, tileDrops: true, cloneWorks: true, breakWorks: true, wet: false, solid: false});
   fake.blocks.clear();
   items.length = fake.commands.length = warnings.length = 0;
   vi.spyOn(console, "warn").mockImplementation(message => { warnings.push(String(message)); });
@@ -80,6 +81,13 @@ it("reads the contents from a broken copy and leaves only the pots behind (#1033
   }
   expect(items.map(item => item.id)).toEqual(["other"]);
   expect([...fake.blocks.keys()]).toEqual(["1 0 1", "2 0 1", "3 0 1"]);
+});
+
+it("removes the water that the copy of a waterlogged pot leaves behind (#2280)", () => {
+  fake.wet = true;
+  put(1, iron);
+  expect(read(1)).toEqual(["minecraft:iron_ingot", 3, "Tablet"]);
+  expect([...fake.blocks.values()].map(block => block.typeId)).toEqual(["minecraft:decorated_pot"]);
 });
 
 it("empties a pot by a copy of an empty one and reports lost sherds (#1921)", () => {
@@ -145,7 +153,7 @@ it("fails and reports once when the pot cannot be copied or broken", () => {
   expect(() => read(4)).toThrow("no empty loaded place in the chunk");
   expect(() => read(4)).toThrow("no empty loaded place in the chunk");
   expect(fake.commands).toEqual([]);
-  expect(warnings).toEqual(["[je2be] decorated pot at overworld 4 0 1: cannot read the item: no empty loaded place in the chunk to copy the pot to"]);
+  expect(warnings).toEqual(["[je2be] decorated pot at overworld 4 0 1: cannot read the item: no empty loaded place in the chunk to copy it to"]);
   fake.solid = fake.cloneWorks = false;
   expect(() => read(4)).toThrow("did not copy");
   fake.cloneWorks = true;
