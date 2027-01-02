@@ -1,0 +1,355 @@
+{
+  "java": "26.4.1",
+  "state": {
+    "scores": {
+      "r": {
+        "#call_empty": 0,
+        "#return_one_s": 1,
+        "#one": 1,
+        "#unless_lf_l1": 1,
+        "#if_l1_l2": 1,
+        "#return_deep_l2_s": 1,
+        "#unless_one": -5,
+        "#return_l0_l1_s": 1,
+        "#unless_optional": -5,
+        "#return_lf_l1_s": 0,
+        "#two_n_m_s": 0,
+        "#call_lf_l2": 2,
+        "#return_l1_l2_s": 1,
+        "#execute_n_m_s": 0,
+        "#twoplain_l1_s": 1,
+        "#return_n_m_s": 0,
+        "#two_l1_l2_s": 1,
+        "#execute_n_l1_l2_s": 1,
+        "#execute_lf_l2_s": 0,
+        "#if_lm_l1": 1,
+        "#unless_l0_l1": 1,
+        "#if_n_l1_l2": 1,
+        "#unless_deep_empty_l2": -5,
+        "#execute_empty": -5,
+        "#if_deep_empty_l2": -5,
+        "#call_optional_s": 0,
+        "#two_empty_s": -5,
+        "#call_l0_l2": 2,
+        "#call_n_l0_l1": 1,
+        "#call_one_s": 1,
+        "#execute_empty_s": -5,
+        "#execute_lf_l2": 0,
+        "#twoplain_n_s": 0,
+        "#unless_n_l0_l1": 1,
+        "#if_empty": -5,
+        "#if_lf_l1": -5,
+        "#call_one": 1,
+        "#return_optional": -5,
+        "#return_deep_empty_l2": -5,
+        "#guarded_l1_l2": 1,
+        "#call_l1_l2": 3,
+        "#two_n_l1_l2_s": 1,
+        "#call_lm_l1": -2147483648,
+        "#call_n_l0_l1_s": 1,
+        "#call_n_l1_l2": 3,
+        "#unless_l0_l2": 1,
+        "#call_l0_l1": 1,
+        "#nested_return": 1,
+        "#return_empty_s": -5,
+        "#if_lf_l2": -5,
+        "#two_lf_l2_s": 0,
+        "#return_l0_l1": 0,
+        "#execute_n_l1_l2": 1,
+        "#return_lf_l2_s": 0,
+        "#return_n_l1_l2_s": 1,
+        "#call_deep_l2": 3,
+        "#call_lm_l1_s": 1,
+        "#call_n_m": -5,
+        "#return_deep_empty_l2_s": -5,
+        "#return_l0_l2": 0,
+        "#call_lf_l1_s": 1,
+        "#unless_lf_l2": 1,
+        "#return_deep_l2": 1,
+        "#call_lf_l2_s": 1,
+        "#return_l1_l2": 1,
+        "#two_l1_l2": 1,
+        "#return_n_l0_l1_s": 1,
+        "#execute_l1_l2": 1,
+        "#call_lf_l1": 1,
+        "#call_l0_l2_s": 1,
+        "#if_optional": -5,
+        "#return_n_l0_l1": 0,
+        "#return_lm_l1": 2147483647,
+        "#return_optional_s": -5,
+        "#if_l0_l1": -5,
+        "#twoplain_n": 0,
+        "#unless_lm_l1": -5,
+        "#return_lm_l1_s": 1,
+        "#unless_n_m": 1,
+        "#twoplain_lf": 0,
+        "#call_empty_s": 0,
+        "#execute_l1_l2_s": 1,
+        "#call_n_l1_l2_s": 1,
+        "#call_deep_empty_l2_s": 1,
+        "#condition_empty": -5,
+        "#call_optional": 0,
+        "#guarded_l1_l2_s": 1,
+        "#return_l0_l2_s": 1,
+        "#nested_return_s": 1,
+        "#unless_l1_l2": -5,
+        "#if_n_m": -5,
+        "#unless_deep_l2": -5,
+        "#call_deep_empty_l2": 2,
+        "#two_lf_l2": 0,
+        "#call_l1_l2_s": 1,
+        "#return_lf_l2": 0,
+        "#call_deep_l2_s": 1,
+        "#if_one": 1,
+        "#return_empty": -5,
+        "#two_empty": -5,
+        "#if_deep_l2": 1,
+        "#two_n_m": 0,
+        "#return_lf_l1": 0,
+        "#two_n_l1_l2": 1,
+        "#call_n_m_s": -5,
+        "#call_l0_l1_s": 1,
+        "#twoplain_lf_s": 0,
+        "#if_l0_l2": -5,
+        "#unless_n_l1_l2": -5,
+        "#return_n_l1_l2": 1,
+        "#execute_n_m": 0,
+        "#twoplain_l1": 1,
+        "#if_n_l0_l1": -5,
+        "#unless_empty": -5,
+        "#return_n_m": 0,
+        "#condition_empty_s": -5,
+        "#return_one": 1
+      }
+    },
+    "storage": {
+      "t:tags": {
+        "call_optional": [],
+        "call_deep_empty_l2": [
+          "deep_empty",
+          "l2"
+        ],
+        "return_empty": [],
+        "return_lf_l2": [
+          "lf"
+        ],
+        "return_l1_l2": [
+          "l1"
+        ],
+        "return_lf_l1": [
+          "lf"
+        ],
+        "call_lm_l1": [
+          "lm",
+          "l1"
+        ],
+        "unless_optional": [],
+        "execute_empty": [],
+        "unless_l1_l2": [
+          "l1"
+        ],
+        "call_l0_l2": [
+          "l0",
+          "l2"
+        ],
+        "execute_lf_l2": [
+          "lf"
+        ],
+        "unless_lf_l2": [
+          "lf"
+        ],
+        "unless_lf_l1": [
+          "lf"
+        ],
+        "unless_deep_empty_l2": [
+          "deep_empty"
+        ],
+        "if_deep_l2": [
+          "deep",
+          "l1"
+        ],
+        "twoplain_n": [
+          "n"
+        ],
+        "return_lm_l1": [
+          "lm"
+        ],
+        "twoplain_l1": [
+          "l1"
+        ],
+        "execute_n_m": [
+          "n",
+          "m"
+        ],
+        "unless_lm_l1": [
+          "lm"
+        ],
+        "if_one": [
+          "l1"
+        ],
+        "return_deep_empty_l2": [
+          "deep_empty"
+        ],
+        "unless_n_l0_l1": [
+          "n",
+          "l0"
+        ],
+        "call_lf_l2": [
+          "lf",
+          "l2"
+        ],
+        "return_n_l0_l1": [
+          "n",
+          "l0"
+        ],
+        "call_lf_l1": [
+          "lf",
+          "l1"
+        ],
+        "call_one": [
+          "l1"
+        ],
+        "cur": [],
+        "call_n_m": [
+          "n",
+          "m"
+        ],
+        "unless_deep_l2": [
+          "deep",
+          "l1"
+        ],
+        "if_l0_l1": [
+          "l0"
+        ],
+        "if_l0_l2": [
+          "l0"
+        ],
+        "unless_n_m": [
+          "n",
+          "m"
+        ],
+        "call_l1_l2": [
+          "l1",
+          "l2"
+        ],
+        "two_n_m": [
+          "n",
+          "m"
+        ],
+        "two_lf_l2": [
+          "lf"
+        ],
+        "call_deep_l2": [
+          "deep",
+          "l1",
+          "l2"
+        ],
+        "if_n_l1_l2": [
+          "n",
+          "l1"
+        ],
+        "if_n_m": [
+          "n",
+          "m"
+        ],
+        "twoplain_lf": [
+          "lf"
+        ],
+        "unless_one": [
+          "l1"
+        ],
+        "return_optional": [],
+        "execute_l1_l2": [
+          "l1"
+        ],
+        "call_n_l1_l2": [
+          "n",
+          "l1",
+          "l2"
+        ],
+        "unless_n_l1_l2": [
+          "n",
+          "l1"
+        ],
+        "return_n_l1_l2": [
+          "n",
+          "l1"
+        ],
+        "return_deep_l2": [
+          "deep",
+          "l1"
+        ],
+        "if_lf_l2": [
+          "lf"
+        ],
+        "if_lf_l1": [
+          "lf"
+        ],
+        "if_empty": [],
+        "if_deep_empty_l2": [
+          "deep_empty"
+        ],
+        "nested_return": [
+          "l1"
+        ],
+        "if_l1_l2": [
+          "l1"
+        ],
+        "unless_empty": [],
+        "condition_empty": [],
+        "call_l0_l1": [
+          "l0",
+          "l1"
+        ],
+        "two_l1_l2": [
+          "l1"
+        ],
+        "if_n_l0_l1": [
+          "n",
+          "l0"
+        ],
+        "return_l0_l1": [
+          "l0"
+        ],
+        "return_one": [
+          "l1"
+        ],
+        "guarded_l1_l2": [
+          "l1"
+        ],
+        "return_l0_l2": [
+          "l0"
+        ],
+        "two_n_l1_l2": [
+          "n",
+          "l1"
+        ],
+        "return_n_m": [
+          "n",
+          "m"
+        ],
+        "unless_l0_l1": [
+          "l0"
+        ],
+        "call_n_l0_l1": [
+          "n",
+          "l0",
+          "l1"
+        ],
+        "if_lm_l1": [
+          "lm"
+        ],
+        "two_empty": [],
+        "if_optional": [],
+        "unless_l0_l2": [
+          "l0"
+        ],
+        "execute_n_l1_l2": [
+          "n",
+          "l1"
+        ],
+        "call_empty": []
+      }
+    }
+  }
+}
