@@ -320,7 +320,7 @@ export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean
   if (command.name === "scoreboard" && nodes[0]?.name === "players") {
     const sub = nodes[1]?.name;
     const objective = wordOf(named(nodes, "objective"));
-    if (objective) add(`score ${objective}`, ["set", "add", "remove", "reset", "enable"].includes(sub ?? ""), holderOf(named(nodes, "targets") ?? named(nodes, "target")));
+    if (objective) add(`score ${objective}`, ["set", "add", "remove", "reset", "enable", "display"].includes(sub ?? ""), holderOf(named(nodes, "targets") ?? named(nodes, "target")));
     const reset = sub === "reset" && !objective ? named(nodes, "targets") : undefined;
     if (reset) add(anyScore, true, holderOf(reset));
     if (sub === "operation") {
