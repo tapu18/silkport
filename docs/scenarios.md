@@ -195,7 +195,7 @@ JE2BE_JAVA_VERSION=1.20.6 JE2BE_RECORD=1 npx vitest run --config vitest.servers.
 
 #### 作品の版で全件を流す
 
-`java` の指定がないシナリオの全件を旧版の Java で流し、固定版の記録との差を見る手順（#2237）。結果は[実測](findings/23-Java-版別シナリオの記録-216/2237-sweep-1-20-4.md)にある。手元で流すと 1 時間を超え、ほかの worker を待たせるので、CI の記録ジョブに分ける。定期の実行には入れない。
+`java` の指定がないシナリオの全件を旧版の Java で流し、固定版の記録との差を見る手順（#2237）。手元で流すと 1 時間を超え、ほかの worker を待たせるので、CI の記録ジョブに分ける。定期の実行には入れない。
 
 ```sh
 gh workflow run version-canary.yml --ref <ブランチ> -f only_fuzz=true -f record=true -f java_version=1.20.4
