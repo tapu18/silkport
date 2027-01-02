@@ -43,8 +43,8 @@ function keyOf(tag: NbtTag | undefined): string | undefined {
     // The length keeps a value from running into the next one.
     case "string": return `${tag.value.length}:${tag.value}`;
     case "byte": case "short": case "int": case "long": return `${tag.value},`;
-    // Java writes -0.0 with its sign, and a float with the digits of a float.
-    case "float": case "double": return `${tag.type === "float" ? "f" : "d"}${Object.is(tag.value, -0) ? "-0" : tag.value},`;
+    // Java writes a float with the digits of a float. -0.0 is written like 0.0 (#1657).
+    case "float": case "double": return `${tag.type === "float" ? "f" : "d"}${tag.value},`;
   }
   return;
 }
