@@ -1569,7 +1569,7 @@ describe("unsafe data packs are rejected before they reach the conversion (#633)
 });
 
 it("compiles loot tables and reports what they and loot lines cannot do (#894)", () => {
-  const world = packWorld([["one", 61, "function", { "a.mcfunction": "loot spawn 1 2 3 loot demo:chest\nloot spawn 1 2 3 loot demo:none\nloot spawn 1 2 3 kill @e\ndata modify block 1 2 3 LootTable set value \"demo:chest\"\ndata modify block 1 2 3 LootTable set value \"minecraft:chests/b\"\n" }]], 4189);
+  const world = packWorld([["one", 61, "function", { "a.mcfunction": "loot spawn 1 2 3 loot demo:chest\nloot spawn 1 2 3 kill @e\ndata modify block 1 2 3 LootTable set value \"demo:chest\"\ndata modify block 1 2 3 LootTable set value \"minecraft:chests/b\"\n", "b.mcfunction": "loot spawn 1 2 3 loot demo:none\n" }]], 4189);
   try {
     const write = (path: string, body: unknown) => {
       const file = join(world, "datapacks", "one", "data", path);
@@ -1588,16 +1588,16 @@ it("compiles loot tables and reports what they and loot lines cannot do (#894)",
     // 1.21 renamed the directory.
     expect(result.report.omitted).toEqual(["loot_tables"]);
     expect(result.report.diagnostics.map(({ path, reason, error }) => [path.replace("data/", ""), reason, error]).sort()).toEqual([
-      ["demo/function/a.mcfunction:2", "loot command unsupported", "ルートテーブル demo:none がデータパックにない"],
-      ["demo/function/a.mcfunction:3", "loot command unsupported", "loot の入力 kill は未対応"],
-      ["demo/function/a.mcfunction:5", "block NBT unsupported", "バニラのルートテーブル minecraft:chests/b は変換後のワールドにない"],
+      ["demo/function/a.mcfunction:2", "loot command unsupported", "loot の入力 kill は未対応"],
+      ["demo/function/a.mcfunction:4", "block NBT unsupported", "バニラのルートテーブル minecraft:chests/b は変換後のワールドにない"],
+      ["demo/function/b.mcfunction:1", "function not loaded by Java", "ルートテーブル demo:none がない"],
       ["demo/loot_table/broken.json", "loot table unsupported", expect.stringContaining("定義を読めない")],
       ["demo/loot_table/chest.json", "loot table unsupported", "アイテム修飾子 minecraft:exploration_map は未対応で、適用しない"],
       ["demo/loot_table/outer.json", "loot table unsupported", "ルートテーブル demo:gone がデータパックにない"],
       ["minecraft/loot_table/chests/a.json", "vanilla loot table override limited", undefined],
     ]);
     const warnings = collectWarnings({ scores: { skipped: [] }, entities: { skipped: [], fields: [] }, storage: { errors: [] }, datapacks: result.report } as unknown as ConvertReport);
-    expect(new Set(warnings.map(w => w.code))).toEqual(new Set(["DP_OMITTED", "DP_LOOT_TABLE", "DP_LOOT_COMMAND", "DP_LOOT_OVERRIDE", "DP_BLOCK_NBT"]));
+    expect(new Set(warnings.map(w => w.code))).toEqual(new Set(["DP_OMITTED", "DP_LOOT_TABLE", "DP_LOOT_COMMAND", "DP_LOOT_OVERRIDE", "DP_BLOCK_NBT", "DP_FUNCTION_UNLOADED"]));
   } finally { rmSync(world, { recursive: true, force: true }); }
 });
 
@@ -1732,15 +1732,15 @@ it("makes structures for the items that lines write into frames (#1417)", () => 
   const named = nbt.compound({id: nbt.string("minecraft:clock"), count: nbt.int(1)}), target = "@e[type=glow_item_frame,limit=1]";
   const saved: PlacedEntity[] = [];
   const made = (...lines: string[]) => {
-    const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}]]);
-    try { return frameStructures(collectDatapacks(world, {mappings: items, blocksJson: ""}), ids, new Map([["a:t", {pools: [{rolls: 1, entries: [{kind: "item", id: "minecraft:emerald"}]}]}]]), saved).map(([id]) => id).sort(); }
+    const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}], ["one", 42, "loot_table", {"t.json": "{}"}]]);
+    try { return frameStructures(collectDatapacks(world, {mappings: items, blocksJson: ""}), ids, new Map([["demo:t", {pools: [{rolls: 1, entries: [{kind: "item", id: "minecraft:emerald"}]}]}]]), saved).map(([id]) => id).sort(); }
     finally { rmSync(world, {recursive: true, force: true}); }
   };
   const shows = (turned: number, ...list: (string | NbtTag)[]) => list.map(item => frameStructureId(true, turned, typeof item === "string" ? plainFrameItem("minecraft:" + item) : item)).sort();
   const frame = "summon glow_item_frame ~ ~ ~ {ItemRotation:2b}", write = `data modify entity ${target} Item`;
   expect(made(frame, `${write} set value {id:"minecraft:clock",count:1}`)).toEqual(shows(2, "clock", named));
   expect(made(frame, `${write}.id set value "minecraft:apple"`, "give @a clock")).toEqual(shows(2, "apple"));
-  expect(made(frame, `loot replace entity ${target} container.0 loot a:t`)).toEqual(shows(2, "emerald"));
+  expect(made(frame, `loot replace entity ${target} container.0 loot demo:t`)).toEqual(shows(2, "emerald"));
   // The type is not known here, so every item that the packs name can appear.
   expect(made(frame, `${write} set from storage a:b c`, "give @a clock", "give @a stick")).toEqual(shows(2, "clock", "stick"));
   // Nothing summons a frame, and dropped items need no structure.

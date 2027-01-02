@@ -57,10 +57,8 @@
 
 ## 変換器の扱い
 
-- レシピと、データパックの表を使う `loot` の分は、作品の版が 26.4 以降なら Java と同じく関数を外す（`packages/converter/src/unloaded-functions.ts`、警告 `DP_FUNCTION_UNLOADED`）。データテスト `packages/bridge/src/unloaded-functions.data.test.ts` が、外す関数を Java の記録と突き合わせる
-- マクロの行は、ランタイムが値を入れた行を調べて呼び出しを失敗させる（`packages/core/src/runtime/load-references.ts`、警告 `DP_MACRO_CALL_REFUSED`）
+- 外す関数の判定と、26.3 以前の版の記録は [2249-unloaded-functions-by-version.md](2249-unloaded-functions-by-version.md)
 - コマンドブロックの `loot` は、そのブロックだけを失敗させる
-- 進捗・predicate・アイテム修飾子・ない表・バニラの表・直接書いた表・効果のタグの分は、関数を残して行だけを報告する（#2249）
 
 ## 26.4 で増えた種類
 

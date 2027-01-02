@@ -44,9 +44,13 @@ export function newCollection() {
     blockedRecipes: new Set<RecipeGroup>(),
     /** Macro `recipe` lines wait for the recipes of every pack. */
     recipeLines: [] as {pack: string; path: string; report: (recipes: ConvertedRecipes["known"]) => void}[],
-    /** Lines whose recipe or loot table decides whether Java loads the function (#2191). */
+    /** Lines that name what decides whether Java loads the function (#2191, #2249). */
     loadSites: [] as LoadSite[],
-    /** What the loot tables, and the predicates and item modifiers that they name, need from the command (#2191). */
+    /** What the packs define of what such lines can name, as `<kind> <id>` (`noteDefinitions`). */
+    definitions: new Set<string>(),
+    /** Enabled packs whose files are not there, such as the game's experiments. */
+    unknownPacks: new Set<string>(),
+    /** What the loot tables and item modifiers need from the command (#2191). */
     lootNeeds: new Map() as LootNeeds,
     /** Every function line offered for delegation, in reading order. */
     pendingNative: [] as {pack: string; context: RewriteContext & {sourceVersion: string}; sites: NativeLine[]}[],

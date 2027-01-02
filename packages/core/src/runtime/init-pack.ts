@@ -152,7 +152,7 @@ export interface InitPackData {
   fallingBlocks?: true;
   /** Recipe IDs the data packs define, and whether this pack has them (#1043). */
   recipes?: RecipeTable;
-  /** What lines of macros may name, when the Java version of the world refuses anything else (#2191). */
+  /** The calls that Java fails for what lines of macros name (#2191, #2249). */
   macroReferences?: MacroReferences;
   /** Recipes whose result the runtime completes (#1640). */
   recipeResults?: RecipeResult[];

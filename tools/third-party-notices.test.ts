@@ -77,10 +77,12 @@ describe("THIRD_PARTY_NOTICES.md (#670)", () => {
     for (const file of [...java, ...bedrock]) expect(existsSync(path(file)), file).toBe(true);
 
     // server.jar を読むモジュールと、BDS の定義から作ったファイルを足したら、表示にも足す。
+    // server-jar.ts は開くだけ、vanilla-files.ts は行の指すものがあるかを判定するだけで、中身を出力に入れない（#2249）。
+    const unused = ["server-jar.ts", "vanilla-files.ts"].map(name => `packages/converter/src/${name}`);
     const readers = readdirSync(path("packages/converter/src"), { recursive: true, encoding: "utf8" })
       .filter(name => name.endsWith(".ts") && !name.endsWith(".test.ts"))
       .map(name => `packages/converter/src/${name}`)
-      .filter(name => /\bvanillaDefinitions\(|new AdmZip\(jar\)/.test(read(name)));
+      .filter(name => !unused.includes(name) && /\bvanillaDefinitions\(|new AdmZip\(jar\)|\bbundledServer\(jar\)/.test(read(name)));
     expect(java).toEqual(expect.arrayContaining(readers));
     expect(bedrock).toEqual(["packages/converter/src/bedrock-recipe-ids.json",
       ...["armor_stand", ...summonableCopies].map(type => `packages/runtime-host/pack/entities/${type}.json`)].sort());

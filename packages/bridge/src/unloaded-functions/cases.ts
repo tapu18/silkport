@@ -1,5 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { isEarlierJavaRelease } from "@je2be/core";
+import { earlierCondition, earlierModifier, earlierTable } from "./earlier.ts";
 
 // Which functions Java 26.4 does not load for what their lines name: loot tables whose parts use what the command lacks,
 // and resources that no pack defines (#2191). Each case is one function `t:<case>` that counts its run, then runs its lines.
@@ -66,8 +68,10 @@ export const lootTables: Record<string, object> = {
 };
 
 const replace = (id: string) => `loot replace block 10 -59 8 container.0 loot ${id}`;
+/** What lines hold themselves, in the form of a version. JSON is also valid in a command. */
+type Inline = { table(definition: object): string; modifier(definition: object): string; condition(definition: object): string };
 /** Other lines, run as they are. */
-export const lines: Record<string, string[]> = {
+const lines = (inline: Inline): Record<string, string[]> => ({
   loot_give: ["loot give @s loot t:apply_bonus"],
   loot_spawn: ["loot spawn 12 -59 8 loot t:apply_bonus"],
   loot_insert: ["loot insert 10 -59 8 loot t:apply_bonus"],
@@ -75,15 +79,40 @@ export const lines: Record<string, string[]> = {
   loot_execute: [`execute if score #never ran matches 99 run ${replace("t:apply_bonus")}`],
   loot_return: [`return run ${replace("t:apply_bonus")}`],
   loot_fish: ["loot replace block 10 -59 8 container.0 fish t:apply_bonus 10 -59 8"],
-  loot_inline: [replace('{pools:[{rolls:1,entries:[{type:"minecraft:item",name:"minecraft:coal",modifier:{type:"minecraft:apply_bonus",enchantment:"minecraft:fortune",formula:"minecraft:ore_drops"}}]}]}')],
+  loot_inline: [replace(inline.table(modified(bonus)))],
+  loot_inline_plain: [replace(inline.table(modified({ type: "minecraft:set_count", count: 2 })))],
+  loot_inline_table: [replace(inline.table(table({ type: "minecraft:loot_table", value: "t:apply_bonus" })))],
+  loot_inline_table_missing: [replace(inline.table(table({ type: "minecraft:loot_table", value: "t:nowhere" })))],
+  loot_inline_modifier: [replace(inline.table(table(reward({ modifier: "t:bonus" }))))],
+  loot_inline_modifier_missing: [replace(inline.table(table(reward({ modifier: "t:nowhere" }))))],
+  loot_inline_condition: [replace(inline.table(table(reward({ condition: "t:tool" }))))],
+  loot_inline_condition_missing: [replace(inline.table(table(reward({ condition: "t:nowhere" }))))],
+  loot_execute_missing: [`execute if score #never ran matches 99 run ${replace("t:nowhere")}`],
+  loot_fish_missing: ["loot replace block 10 -59 8 container.0 fish t:nowhere 10 -59 8"],
+  loot_vanilla_missing: [replace("minecraft:nowhere")],
   loot_missing: [replace("t:nowhere")],
   loot_vanilla_chest: [replace("minecraft:chests/simple_dungeon")],
   loot_vanilla_block: [replace("minecraft:blocks/coal_ore")],
   loot_vanilla_entity: [replace("minecraft:entities/zombie")],
   item_modify: ["item modify block 10 -59 8 container.0 t:bonus"],
   item_modify_missing: ["item modify block 10 -59 8 container.0 t:nowhere"],
+  item_modify_plain: ["item modify block 10 -59 8 container.0 t:double"],
+  item_modify_inline: [`item modify block 10 -59 8 container.0 ${inline.modifier(bonus)}`],
+  item_modify_inline_plain: [`item modify block 10 -59 8 container.0 ${inline.modifier({ type: "minecraft:set_count", count: 2 })}`],
+  item_modify_inline_attacker: [`item modify block 10 -59 8 container.0 ${inline.modifier({ type: "minecraft:set_name", entity: "attacker", name: "x" })}`],
+  item_modify_inline_this: [`item modify block 10 -59 8 container.0 ${inline.modifier({ type: "minecraft:set_name", entity: "this", name: "x" })}`],
+  item_modify_inline_state: [`item modify block 10 -59 8 container.0 ${inline.modifier({ type: "minecraft:copy_state", block: "minecraft:chest", properties: ["facing"] })}`],
+  item_modify_inline_condition: [`item modify block 10 -59 8 container.0 ${inline.modifier({ type: "minecraft:set_count", count: 2, condition: matchTool })}`],
+  item_modify_execute_missing: ["execute if score #never ran matches 99 run item modify entity @s weapon.mainhand t:nowhere"],
+  item_replace_from: ["item replace block 10 -59 8 container.0 from block 10 -59 8 container.0 t:bonus"],
+  item_replace_from_missing: ["item replace block 10 -59 8 container.0 from block 10 -59 8 container.0 t:nowhere"],
   predicate_tool: ["execute if predicate t:tool run say a"],
   predicate_missing: ["execute if predicate t:nowhere run say a"],
+  predicate_later_missing: ["execute if score #never ran matches 99 if predicate t:nowhere run say a"],
+  predicate_return_missing: ["return run execute unless predicate t:nowhere run say a"],
+  predicate_inline: [`execute if predicate ${inline.condition(matchTool)} run say a`],
+  predicate_inline_missing: [`execute if predicate ${inline.condition({ type: "minecraft:inverted", term: "t:nowhere" })} run say a`],
+  predicate_selector_missing: ["execute if entity @a[predicate=t:nowhere] run say a"],
   block_table: ['setblock 14 -59 8 chest{LootTable:"t:apply_bonus"}'],
   block_table_data: ['data modify block 10 -59 8 LootTable set value "t:apply_bonus"'],
   function_missing: ["function t:nowhere"],
@@ -98,10 +127,21 @@ export const lines: Record<string, string[]> = {
   advancement_known: ["advancement grant @a only t:known"],
   advancement_missing: ["advancement grant @a only t:nowhere"],
   advancement_revoke_missing: ["advancement revoke @a only t:nowhere"],
+  advancement_from_missing: ["advancement grant @a from t:nowhere"],
+  advancement_until_missing: ["advancement grant @a until t:nowhere"],
+  advancement_through_missing: ["advancement revoke @a through t:nowhere"],
+  advancement_criterion_missing: ["advancement grant @a only t:known nothing"],
+  advancement_execute_missing: ["execute if score #never ran matches 99 run advancement grant @a only t:nowhere"],
+  advancement_vanilla: ["advancement grant @a only minecraft:story/root"],
+  advancement_vanilla_missing: ["advancement grant @a only minecraft:nowhere"],
+  advancement_selector_missing: ["execute if entity @a[advancements={t:nowhere=true}] run say a"],
   effect_tag: ["effect give @e[tag=target] #t:pair 30 1"],
   effect_tag_missing: ["effect give @e[tag=target] #t:nowhere 30 1"],
+  effect_clear_tag_missing: ["effect clear @e[tag=target] #t:nowhere"],
+  effect_execute_tag_missing: ["execute if score #never ran matches 99 run effect give @e[tag=target] #t:nowhere 30 1"],
+  effect_vanilla_tag_missing: ["effect give @e[tag=target] #minecraft:nowhere 30 1"],
   bossbar_missing: ["bossbar set t:nowhere value 1"],
-};
+});
 
 /** Calls of functions with macro lines. Each counts its run first. */
 export const macros: Record<string, { lines: string[]; values: string }> = {
@@ -110,6 +150,19 @@ export const macros: Record<string, { lines: string[]; values: string }> = {
   macro_loot_fixed: { lines: ["$loot replace block $(x) -59 8 container.0 loot t:apply_bonus"], values: "{x:10}" },
   macro_recipe: { lines: ["$recipe give @a t:$(id)"], values: '{id:"known"}' },
   macro_recipe_missing: { lines: ["$recipe give @a t:$(id)"], values: '{id:"nowhere"}' },
+  macro_loot_missing: { lines: ["$loot replace block 10 -59 8 container.0 loot t:$(id)"], values: '{id:"nowhere"}' },
+  macro_loot_missing_fixed: { lines: ["$loot replace block $(x) -59 8 container.0 loot t:nowhere"], values: "{x:10}" },
+  macro_loot_vanilla: { lines: ["$loot replace block 10 -59 8 container.0 loot minecraft:$(id)"], values: '{id:"blocks/coal_ore"}' },
+  macro_modifier: { lines: ["$item modify block 10 -59 8 container.0 t:$(id)"], values: '{id:"double"}' },
+  macro_modifier_bonus: { lines: ["$item modify block 10 -59 8 container.0 t:$(id)"], values: '{id:"bonus"}' },
+  macro_modifier_missing: { lines: ["$item modify block 10 -59 8 container.0 t:$(id)"], values: '{id:"nowhere"}' },
+  macro_predicate: { lines: ["$execute if predicate t:$(id) run say a"], values: '{id:"tool"}' },
+  macro_predicate_missing: { lines: ["$execute if predicate t:$(id) run say a"], values: '{id:"nowhere"}' },
+  macro_predicate_fixed: { lines: ["$execute if predicate t:nowhere run say $(x)"], values: "{x:1}" },
+  macro_advancement: { lines: ["$advancement grant @a only t:$(id)"], values: '{id:"known"}' },
+  macro_advancement_missing: { lines: ["$advancement grant @a only t:$(id)"], values: '{id:"nowhere"}' },
+  macro_effect_tag: { lines: ["$effect give @e[tag=target] #t:$(id) 30 1"], values: '{id:"pair"}' },
+  macro_effect_tag_missing: { lines: ["$effect give @e[tag=target] #t:$(id) 30 1"], values: '{id:"nowhere"}' },
   macro_recipe_fixed: { lines: ["$recipe $(what) @a t:nowhere"], values: '{what:"give"}' },
 };
 
@@ -118,23 +171,52 @@ const write = (file: string, content: string | object) => {
   writeFileSync(file, typeof content === "string" ? content : JSON.stringify(content));
 };
 
+/** Names of files that are no JSON. From Java 26.3 on, the server does not start with them. */
+const takesBroken = (version?: string) => version !== undefined && isEarlierJavaRelease(version, "26.3");
+const brokenLines: Record<string, string[]> = {
+  loot_broken: [replace("t:broken")],
+  item_modify_broken: ["item modify block 10 -59 8 container.0 t:broken"],
+  predicate_broken: ["execute if predicate t:broken run say a"],
+};
+
+/** The cases are written in the form of the fixed version. */
+const current: Inline = { table: JSON.stringify, modifier: JSON.stringify, condition: JSON.stringify };
+const inlineOf = (version?: string): Inline => version === undefined ? current : {
+  table: definition => JSON.stringify(earlierTable(definition, version)), modifier: definition => JSON.stringify(earlierModifier(definition, version)),
+  condition: definition => JSON.stringify(earlierCondition(definition, version)),
+};
+
+/** The loot tables of an earlier version, without those that have parts it does not know. */
+const tablesOf = (version?: string): Record<string, object> => version === undefined ? lootTables
+  : Object.fromEntries(Object.entries(lootTables).flatMap(([id, definition]) => {
+    const earlier = earlierTable(definition, version);
+    return earlier ? [[id, earlier]] : [];
+  }));
+
 /** The functions under their IDs. */
-export const functions: Record<string, string[]> = Object.fromEntries([
-  ...Object.keys(lootTables).map((id): [string, string[]] => [id, [replace(`t:${id}`)]]),
-  ...Object.entries(lines),
+export const functionsOf = (version?: string): Record<string, string[]> => Object.fromEntries([
+  ...Object.keys(tablesOf(version)).map((id): [string, string[]] => [id, [replace(`t:${id}`)]]),
+  ...Object.entries({ ...lines(inlineOf(version)), ...(takesBroken(version) && brokenLines) }),
   ...Object.entries(macros).map(([id, { lines }]): [string, string[]] => [id, lines]),
 ].map(([id, own]) => [id, [`scoreboard players add ${id} ran 1`, ...own as string[]]]));
 
-export function writeUnloadedPack(pack: string): void {
-  const data = join(pack, "data/t");
-  write(join(pack, "pack.mcmeta"), { pack: { description: "", min_format: 101, max_format: 999 } });
-  for (const [id, definition] of Object.entries(lootTables)) write(join(data, `loot_table/${id}.json`), definition);
-  for (const [id, own] of Object.entries(functions)) write(join(data, `function/${id}.mcfunction`), own.join("\n") + "\n");
-  write(join(data, "item_modifier/bonus.json"), bonus);
-  write(join(data, "predicate/tool.json"), matchTool);
-  write(join(data, "recipe/known.json"), { type: "minecraft:crafting_shapeless", ingredients: ["minecraft:gold_block", "minecraft:flint"], result: { id: "minecraft:clock" } });
-  write(join(data, "advancement/known.json"), { criteria: { never: { trigger: "minecraft:impossible" } } });
+/** Write the pack in the form of Java 26.4, or of an earlier version with its pack format. */
+export function writeUnloadedPack(pack: string, earlier?: { version: string; packFormat: number; packMinor: number }): void {
+  const version = earlier?.version, data = join(pack, "data/t"), before = (release: string) => version !== undefined && isEarlierJavaRelease(version, release);
+  const directory = (name: string) => before("1.21") ? `${name}s` : name;
+  const format = earlier && [earlier.packFormat, earlier.packMinor];
+  write(join(pack, "pack.mcmeta"), { pack: { description: "", ...(earlier && { pack_format: earlier.packFormat }), min_format: format ?? 101, max_format: format ?? 999 } });
+  for (const [id, definition] of Object.entries(tablesOf(version))) write(join(data, directory("loot_table"), `${id}.json`), definition);
+  for (const [id, own] of Object.entries(functionsOf(version))) write(join(data, directory("function"), `${id}.mcfunction`), own.join("\n") + "\n");
+  const modifier = (id: string, definition: object) => write(join(data, directory("item_modifier"), `${id}.json`), version === undefined ? definition : earlierModifier(definition, version)!);
+  modifier("bonus", bonus);
+  modifier("double", { type: "minecraft:set_count", count: 2 });
+  write(join(data, directory("predicate"), "tool.json"), version === undefined ? matchTool : earlierCondition(matchTool, version)!);
+  if (takesBroken(version)) for (const kind of ["loot_table", "item_modifier", "predicate"]) write(join(data, directory(kind), "broken.json"), "{");
+  const ingredient = (item: string) => before("1.21.2") ? { item } : item;
+  write(join(data, directory("recipe"), "known.json"), { type: "minecraft:crafting_shapeless", ingredients: ["minecraft:gold_block", "minecraft:flint"].map(ingredient), result: { [before("1.20.5") ? "item" : "id"]: "minecraft:clock" } });
+  write(join(data, directory("advancement"), "known.json"), { criteria: { never: { trigger: "minecraft:impossible" } } });
   write(join(data, "tags/mob_effect/pair.json"), { values: ["minecraft:speed", "minecraft:strength"] });
   // A tag with a function that is not loaded.
-  write(join(data, "tags/function/with_unloaded.json"), { values: ["t:plain", "t:apply_bonus"] });
+  write(join(data, "tags", directory("function"), "with_unloaded.json"), { values: ["t:plain", "t:apply_bonus"] });
 }

@@ -3,8 +3,11 @@ import { readFileSync, rmSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
+import { javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { JavaServer } from "./java.ts";
-import { functions, macros, writeUnloadedPack } from "./unloaded-functions/cases.ts";
+import { functionsOf, macros, writeUnloadedPack } from "./unloaded-functions/cases.ts";
+import { convertCases, keptFunctions } from "./unloaded-functions/convert.ts";
+import { earlierVersions } from "./unloaded-functions/versions.ts";
 
 const golden = new URL("./unloaded-functions/java.json", import.meta.url);
 
@@ -24,7 +27,7 @@ it("records which functions Java does not load or cannot call", async () => {
     };
     for (const command of ["scoreboard objectives add ran dummy", "setblock 10 -59 8 chest", "summon armor_stand 8 -59 8 {Tags:[self]}", "summon pig 8 -59 12 {Tags:[target],NoAI:1b}"]) await java.exec(command);
     const notRun: string[] = [];
-    for (const id of Object.keys(functions)) {
+    for (const id of Object.keys(functionsOf())) {
       await java.exec(`execute as @e[tag=self] at @s run function t:${id}${macros[id] ? ` ${macros[id].values}` : ""}`);
       if (!await score(id)) notRun.push(id);
     }
@@ -40,6 +43,35 @@ it("records which functions Java does not load or cannot call", async () => {
     const result = { notRun, tagRuns, effectTag: pair, direct };
     if (process.env.UPDATE_GOLDEN) writeFileSync(golden, `${JSON.stringify(result, null, 1)}\n`);
     expect(result).toEqual(JSON.parse(readFileSync(golden, "utf8")));
+  } finally {
+    await java?.stop();
+    rmSync(pack, { recursive: true, force: true });
+  }
+}, 180_000);
+
+const earlier = new URL("./unloaded-functions/java-earlier.json", import.meta.url);
+
+for (const version of earlierVersions) it(`records which functions Java ${version} does not load or cannot call (#2249)`, async () => {
+  const grammar = await setupJavaGrammar(javaGrammarSources().find(source => source.version === version)!);
+  const pack = mkdtempSync(join(tmpdir(), "je2be-unloaded-"));
+  let java: JavaServer | undefined;
+  try {
+    writeUnloadedPack(pack, grammar);
+    java = await JavaServer.start({ datapacks: [pack], runtime: { java: grammar.java, serverDirectory: grammar.serverDirectory } });
+    // A table that the version cannot read would count as a missing one.
+    expect(java.log.filter(line => /Couldn't parse|Parsing error|Couldn't read/.test(line) && !/mob_effect|broken/.test(line))).toEqual([]);
+    for (const command of ["scoreboard objectives add ran dummy", "setblock 10 -59 8 chest", "summon armor_stand 8 -59 8 {Tags:[self]}", "summon pig 8 -59 12 {Tags:[target],NoAI:1b}"]) await java.exec(command);
+    const notRun: string[] = [];
+    for (const id of Object.keys(functionsOf(version))) {
+      await java.exec(`execute as @e[tag=self] at @s run function t:${id}${macros[id] ? ` ${macros[id].values}` : ""}`);
+      if (!/has [1-9]/.test(await java.exec(`scoreboard players get ${id} ran`))) notRun.push(id);
+    }
+    const all = JSON.parse(readFileSync(earlier, "utf8")) as Record<string, unknown>;
+    if (process.env.UPDATE_GOLDEN) writeFileSync(earlier, `${JSON.stringify({ ...all, [version]: notRun }, null, 1)}\n`);
+    else expect(notRun).toEqual(all[version]);
+    // With the grammar and the files of the version itself.
+    const kept = keptFunctions(convertCases(grammar));
+    expect(Object.keys(functionsOf(version)).filter(id => !macros[id] && !kept.includes(id))).toEqual(notRun.filter(id => !macros[id]));
   } finally {
     await java?.stop();
     rmSync(pack, { recursive: true, force: true });

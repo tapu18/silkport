@@ -3,7 +3,7 @@ import type { LecternStructures } from "./lectern-structures.ts";
 import type { References } from "./warning-references.ts";
 import { ChainAssessment, unsupportedChainStep, type ChainDeferral, type Consumer } from "./chain-assessment.ts";
 import {
-  commandBlockBehind, commandBlockLinks, loadReference, normalizeCommandIR, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMovingBlocks, rewriteCommand, serializeCommandIR, setIrTextFormat, toCommandIR,
+  commandBlockBehind, commandBlockLinks, loadReferences, normalizeCommandIR, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareFallingBlocks, prepareItemBlocks, prepareMovingBlocks, rewriteCommand, serializeCommandIR, setIrTextFormat, toCommandIR,
   type CommandBlockInfo, type CommandIR, type RewriteContext, type RuntimeChain, type RuntimeState, type TextFormat,
 } from "@je2be/core";
 
@@ -166,7 +166,8 @@ function prepareLine(source: string, ctx: RewriteContext, grammarVersion: string
   if (!normalized.ok) return { reason: normalized.reason, skippable: false };
   const { ir } = normalized;
   // Java cannot read this line either (#2191).
-  const named = ctx.refusedLootTables && loadReference(ir), refused = named?.kind === "loot" ? ctx.refusedLootTables!.get(named.id) : undefined;
+  const used = ctx.refusedLootTables?.size ? loadReferences(ir, {inline: false, all: true}).find(named => named.kind === "loot_table" && named.limited) : undefined;
+  const refused = used && "id" in used ? ctx.refusedLootTables!.get(used.id) : undefined;
   if (refused !== undefined) return { reason: refused, skippable: true };
   setIrTextFormat(ir, textFormat);
   prepareClickText(ir, ctx);
