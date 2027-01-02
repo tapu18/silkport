@@ -1,6 +1,6 @@
 import {
   packTypeOf,
-  boatSelectorWarnings, checksReferences, loadReference, blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, placesLecterns, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareMacroClickText, storedClickProblems, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
+  boatSelectorWarnings, loadReferences, referenceChecks, blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, placesLecterns, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareMacroClickText, storedClickProblems, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
   type ArgumentValue, type CommandIR,
 } from "@je2be/core";
 import type { FunctionCall, NativeLine, PackReader } from "./datapack-collection.ts";
@@ -84,10 +84,10 @@ function addLine({ grammar }: PackReader, draft: FunctionDraft, ir: CommandIR, n
   draft.numbers.push(number);
 }
 
-/** Note what Java looks up when it reads the line (#2191). */
+/** Note what Java looks up when it reads the line (#2191, #2249). */
 function collectLoads({ grammar }: PackReader, draft: FunctionDraft, ir: CommandIR, { pack, path, command }: LineSite): void {
-  const named = checksReferences(grammar.version) ? loadReference(ir) : undefined;
-  if (named) draft.loads.push({pack, path, command, named, ...(ir.macro && {macro: ir.macro})});
+  const checks = referenceChecks(grammar.version);
+  if (checks) for (const named of loadReferences(ir, checks)) draft.loads.push({pack, path, command, named, version: grammar.version, ...(ir.macro && {macro: ir.macro})});
 }
 
 function diagnoseDimensionConditions({ collection }: PackReader, ir: CommandIR, site: LineSite): void {

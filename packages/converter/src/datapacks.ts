@@ -14,7 +14,7 @@ import { loadGrammarTree, loadJavaGrammars, parseCommandTree } from "./java-gram
 import { applyPackFilter } from "./pack-filter.ts";
 import { convertRecipes, craftedRoutes, craftingRecipe, type ConvertedRecipes } from "./recipes.ts";
 import { TemplateStructures, templatePath } from "./template-structures.ts";
-import { dropUnloadedFunctions, refusedLootTables } from "./unloaded-functions.ts";
+import { dropUnloadedFunctions, noteDefinitions, refusedLootTables } from "./unloaded-functions.ts";
 import { readJavaValidationContext } from "./validation-context.ts";
 import { loadVanillaRecipes } from "./vanilla-recipes.ts";
 import { blocksJsonFor, overriddenGrammarVersion } from "./world-grammar.ts";
@@ -31,13 +31,16 @@ export function collectDatapacks(world: string, rewrite?: DatapackRewrite, imple
   const { packs, diagnostics } = collection;
   const inputs = loadInputs(world, rewrite);
   const { context, templates } = inputs;
-  for (const entry of context.packOrder) if ("builtin" in entry && entry.builtin !== "vanilla") diagnostics.push({ pack: entry.builtin, path: "", reason: "builtin pack not bundled" });
+  for (const entry of context.packOrder) if ("builtin" in entry && entry.builtin !== "vanilla") {
+    diagnostics.push({ pack: entry.builtin, path: "", reason: "builtin pack not bundled" });
+    collection.unknownPacks.add(entry.builtin);
+  }
   for (const path of context.datapacks) readPack(path, inputs, collection);
   templates?.reportPackCollisions();
 
   // Before what the lines name resolves: nothing of a function that Java does not load counts.
   const refusedLoot = refusedLootTables(collection.lootNeeds);
-  const macroReferences = collection.loadSites.length ? dropUnloadedFunctions(collection, refusedLoot, loadVanillaRecipes(), rewrite !== undefined) : undefined;
+  const macroReferences = collection.loadSites.length ? dropUnloadedFunctions(collection, loadVanillaRecipes(), rewrite !== undefined) : undefined;
 
   const converted = rewrite && collection.recipeSources.size ? convertRecipes(collection.recipeSources, collection.itemTags, rewrite.mappings, loadVanillaRecipes(), collection.blockedRecipes) : undefined;
   for (const problem of converted?.problems ?? []) diagnostics.push(problem);
@@ -128,6 +131,7 @@ function readPack(path: string, inputs: Inputs, collection: DatapackCollection):
     if (namespace && path) collection.lowerFiles.push({ namespace, path });
   }
   const reader = openPack(name, metadata, inputs, collection);
+  noteDefinitions(entries, reader?.grammar.source.functionDirectory, collection.definitions);
   if (!reader) { skipPack(name, entries, inputs, collection); return; }
   collection.tagPacks.push({name, entityTypeTags: reader.entityTypeTags, blockTags: reader.blockTags, damageTypes: reader.damageTypes, damageTypeTags: reader.damageTypeTags});
   for (const [key, bytes] of [...entries].sort(([a], [b]) => a.localeCompare(b))) readPackFile(reader, key, bytes);

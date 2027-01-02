@@ -99,7 +99,7 @@ export type { EquippedItem, EquipmentSlotName } from "./runtime/item-predicate.t
 
 export { irTextFormat, setIrTextFormat } from "./command/ir-codec.ts";
 export { itemCommandRejection, itemCommandWarnings, itemConditionRejection, itemRuntime } from "./features/item/command.ts";
-export { lootCommandNeeds, needsKey, readLootNeeds, type LootNeeds } from "./features/loot/needs.ts";
+export { commandNeeds, needsKey, readLootNeeds, type LootFileKind, type LootNeeds } from "./features/loot/needs.ts";
 export { lootCommandRejection, lootCommandTable, lootRuntime } from "./features/loot/command.ts";
 export { missingLootTable, rollLoot } from "./features/loot/evaluate.ts";
 export { drawEnchantments, type LootDice } from "./features/loot/enchant.ts";
@@ -147,7 +147,7 @@ export { isLegacyStack, upgradeSavedStack, type SavedStack } from "./features/it
 export { legacyDisplayItem } from "./command/normalize-1-20-5.ts";
 export { legacyDisplayModelData } from "./command/normalize-1-21-4.ts";
 export { prepareDisplay, displayWarnings, displaySummonInput } from "./features/entity/display.ts";
-export { checksReferences, loadReference, macroReferenceCheck, type LoadReference, type MacroReferences } from "./runtime/load-references.ts";
+export { loadReferences, macroReferenceCheck, referenceChecks, type LoadReference, type MacroReferences, type ReferenceKind } from "./runtime/load-references.ts";
 export { macroRecipePattern, macroRecipes, type RecipeTable } from "./features/recipe/rewrite.ts";
 export { isEarlierJavaRelease, newestJava } from "./command/java-release.ts";
 export { matchesNbt } from "./runtime/nbt-path.ts";

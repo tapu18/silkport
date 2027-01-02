@@ -1,6 +1,6 @@
 # Java が読まない範囲の引数（#1656）
 
-2027-01-03、Java 26.4.1。シナリオ `datapack/range-bounds` と `packages/bridge/src/unloaded-functions/java.json` の記録。ほかの版では流していない。
+2027-01-03、Java 26.4.1。シナリオ `datapack/range-bounds` と `packages/bridge/src/unloaded-functions/java.json` の記録。下の表はこの版の結果。`matches`・`scores`・`distance` を拒むこと、`y_rotation=170..-170` を読むこと、マクロの行の扱いは、1.20.4・1.20.5・1.21.1・1.21.11・26.2・26.3 でも同じだった（同じ場所の `java-earlier.json`、#2249。`level` は流していない）。
 
 | 引数 | int に収まらない数 | 最小が最大より大きい | 負の数 |
 | --- | --- | --- | --- |

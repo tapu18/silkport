@@ -1,4 +1,4 @@
-import { checksReferences, mergeFunctionTags, needsKey, predicateProblems, readAdvancementDefinition, readLootNeeds, readLootTable, readPredicate, testsComponents, type AdvancementDefinition } from "@je2be/core";
+import { mergeFunctionTags, needsKey, predicateProblems, readAdvancementDefinition, readLootNeeds, readLootTable, readPredicate, referenceChecks, testsComponents, type AdvancementDefinition } from "@je2be/core";
 import type { PackReader } from "./datapack-collection.ts";
 import { approximationReason, type Diagnostic } from "./datapack-diagnostics.ts";
 import { blockTagPath } from "./block-tags.ts";
@@ -144,7 +144,7 @@ function readPredicateFile({ name, pack, grammar, rewrite, collection }: PackRea
 
 /** Java reads no function with a `loot` line whose table needs what the command lacks (#2191). */
 function noteLootNeeds({ grammar, collection: { lootNeeds } }: PackReader, kind: "loot_table" | "item_modifier", id: string, raw: unknown): void {
-  if (checksReferences(grammar.version)) lootNeeds.set(needsKey(kind, id), readLootNeeds(raw, kind));
+  if (referenceChecks(grammar.version)?.all) lootNeeds.set(needsKey(kind, id), readLootNeeds(raw, kind));
 }
 
 function readLootTableFile(reader: PackReader, { key, namespace, id, bytes }: ResourceFile): void {
