@@ -157,7 +157,7 @@ export function forgetPotsForCommand(dimension: string, origin: Position | undef
  * Bedrock blocks whose Java block has a block entity, so that a structure template keeps NBT for them. Java deletes the
  * item of a pot under these, but drops it when the template puts air or any other block there (#1167).
  */
-const savedWithNbt = new RegExp(`^minecraft:(?:${[
+export const savedWithNbt = new RegExp(`^minecraft:(?:${[
   "(?:.+_)?chest", "(?:.+_)?shulker_box", "barrel", "hopper", "dispenser", "dropper", "crafter", "(?:lit_)?(?:furnace|blast_furnace|smoker)", "brewing_stand",
   "decorated_pot", "lectern", "jukebox", "chiseled_bookshelf", ".+_shelf", "(?:soul_)?campfire", "(?:.+_)?(?:standing|wall|hanging)_sign", "(?:standing|wall)_banner",
   ".+_(?:skull|head)", "(?:.+_)?command_block", "structure_block", "jigsaw", "(?:mob|trial)_spawner", "vault", "beacon", "conduit", "bell", "enchanting_table",
@@ -175,7 +175,7 @@ const dropsLoot = [potType, "minecraft:chest", "minecraft:trapped_chest", "minec
   ...["", "exposed_", "weathered_", "oxidized_"].flatMap(age => [`minecraft:${age}copper_chest`, `minecraft:waxed_${age}copper_chest`])];
 
 /** The pots, or the blocks of other types, in the boxes. Blocks that are not loaded are left out: Bedrock does not write them now. */
-function potsIn(dimension: Dimension, boxes: readonly Bounds[], types: readonly string[] = [potType]): Vector3[] {
+export function blocksIn(dimension: Dimension, boxes: readonly Bounds[], types: readonly string[] = [potType]): Vector3[] {
   return boxes.flatMap(({from: [x, y, z], to: [x2, y2, z2]}) => {
     if (x === x2 && y === y2 && z === z2) return types.includes(dimension.getBlock({x, y, z})?.typeId ?? "") ? [{x, y, z}] : [];
     const found = dimension.getBlocks(new BlockVolume({x, y, z}, {x: x2, y: y2, z: z2}), {includeTypes: [...types]}, true);
@@ -210,12 +210,12 @@ function noPotsNear(dimension: string, boxes: readonly Bounds[]): boolean {
     const keys = sectionKeys(dimension, sections);
     if (keys.some(key => !known.has(key))) {
       const whole = {from: sections.from.map(n => n * 16) as Position, to: sections.to.map(n => n * 16 + 15) as Position};
-      const pots = attempt(() => potsIn(world.getDimension(dimension), [whole]));
+      const pots = attempt(() => blocksIn(world.getDimension(dimension), [whole]));
       if (!pots.ok) return false;
       for (const key of keys) known.set(key, true);
       for (const {x, y, z} of pots.value) known.set(sectionKeys(dimension, sectionsOf({from: [x, y, z], to: [x, y, z]}))[0]!, false);
     } else if (keys.every(key => known.get(key))) {
-      probeHooks.reuse?.hit("no pots", `${dimension} ${[...box.from, ...box.to].join(" ")}`, true, () => !potsIn(world.getDimension(dimension), [box]).length);
+      probeHooks.reuse?.hit("no pots", `${dimension} ${[...box.from, ...box.to].join(" ")}`, true, () => !blocksIn(world.getDimension(dimension), [box]).length);
     }
     return keys.every(key => known.get(key));
   });
@@ -245,7 +245,7 @@ export function watchPots(dimension: string, boxes: readonly Bounds[], template 
   if (!template && noPotsNear(dimension, boxes)) return;
   const found = attempt(() => {
     const target = world.getDimension(dimension);
-    return (template ? potsIn(target, boxes.flatMap(box => splitBox(box)), dropsLoot) : potsIn(target, boxes)).map(at => ({target, at, before: new Set(dropsAt(target, at).map(entity => entity.id))}));
+    return (template ? blocksIn(target, boxes.flatMap(box => splitBox(box)), dropsLoot) : blocksIn(target, boxes)).map(at => ({target, at, before: new Set(dropsAt(target, at).map(entity => entity.id))}));
   });
   if (!found.ok || !found.value.length) return;
   return () => {
