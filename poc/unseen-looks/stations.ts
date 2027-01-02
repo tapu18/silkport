@@ -2,7 +2,7 @@
 // what the owner is asked (#2104). A new look gets a new number here.
 
 /** The level on which the player stands, the wall behind everything, and the blocks along it. */
-export const FLOOR = -60, WALL = 1, LENGTH = 176, DEPTH = 16;
+export const FLOOR = -60, WALL = 1, LENGTH = 192, DEPTH = 16;
 export const AREA: [number, number, number, number] = [0, 0, LENGTH - 1, DEPTH - 1];
 export const SPAWN = [9, FLOOR, 13] as const;
 export const NAME = "Silkport 見た目の確認 (#2104)";
@@ -135,12 +135,27 @@ const stalls = ([
     entities: [{type: type === "villager" ? "minecraft:villager_v2" : `minecraft:${type}`, at}]};
 });
 
-export const stations: Station[] = [...villagers, ...maps, ...frames, ...boats, ...signs, ...stalls];
+// ---- 71-72: what an armor stand wears ----
+
+const stands = ([["保存済み", "saved", 180], ["`summon`", "made", 185]] as const).map(([route, when, x], i): Station => {
+  const number = 71 + i, at: Point = [x + 0.5, FLOOR, 6.5];
+  return {number, ...column(x), what: `「目印の兜」（損傷 100 のダイヤの兜）を着けた防具立て。${route}`,
+    see: "（1）（2）手に取った兜の名前が「目印の兜」で、耐久のバーが減っている。（3）手元に「目印の兜」が来る。次に取った兜は名前がなく、傷んでもいない。（4）「目印の兜」が、耐久の減ったまま落ちる",
+    ask: "（1）素手で兜を右クリックして取る。名前と損傷が残っているか。（2）その兜を防具立てに戻し、もう一度取る。名前と損傷が残っているか。"
+      + "（3）「目印の兜」を戻し、壁のボタンで名前のない兜を受け取る。それを持って右クリックし、交換する。手元に「目印の兜」が来るか。続けて素手で取った兜に、名前が付いていないか。"
+      + "（4）「目印の兜」を戻し、続けて殴って防具立てを壊す。落ちた兜に名前と損傷が残っているか",
+    [when]: [`summon armor_stand ${at.join(" ")} {Tags:["n${number}"],Rotation:[0f,0f],equipment:{head:${stack("diamond_helmet", `"minecraft:custom_name":"目印の兜","minecraft:damage":100,"minecraft:custom_data":{mark:1b}`)}}}`],
+    press: ["give @p diamond_helmet"], entities: [{type: "minecraft:armor_stand", at}]};
+});
+
+export const stations: Station[] = [...villagers, ...maps, ...frames, ...boats, ...signs, ...stalls, ...stands];
+/** For the test: adds 1 to the score of each armor stand on which the runtime still knows the name, the damage, and the custom data of the helmet. */
+export const WORN = {function: "looks:check_worn", score: (number: number) => `#worn_${number}`} as const;
 
 // ---- The Java world ----
 
 const functionOf = (number: number) => `looks:press_${number}`;
-const modes = [["survival", "サバイバル", 81], ["adventure", "アドベンチャー", 84]] as const;
+const modes = [["survival", "サバイバル", 81], ["adventure", "アドベンチャー", 84], ["survival", "サバイバル", 177]] as const;
 /** A button on the wall, and the command block behind the wall. */
 const button = (x: number, command: string) => [`setblock ${x} ${FLOOR} ${WALL - 1} command_block{Command:${JSON.stringify(command)}}`, `setblock ${x} ${FLOOR} ${WALL + 1} stone_button[face=wall,facing=south]`];
 /** What powers the command block of a button without a player. */
@@ -182,8 +197,13 @@ export const datapack = {
     // Made once, in the ticks after the world was opened for the first time, when all of it is loaded.
     "looks:tick": [`execute if score #made looks matches 0 ${chunks.map(at => `if loaded ${at.join(" ")} `).join("")}run function looks:make`],
     "looks:make": ["scoreboard players set #made looks 1", ...stations.flatMap(({made = []}) => made)],
+    // The test starts it from a command callback, in which native calls are restricted, so the reading waits for the next tick.
+    [WORN.function]: ["schedule function looks:worn 1t"],
+    "looks:worn": stands.map(({number}) => `execute if entity @e[type=armor_stand,tag=n${number},predicate=looks:marked] run scoreboard players add ${WORN.score(number)} looks 1`),
     ...Object.fromEntries(stations.flatMap(({number, press}) => press ? [[functionOf(number), press]] : [])),
   },
+  predicates: {"looks:marked": {type: "minecraft:entity_properties", entity: "this", predicate: {"minecraft:equipment": {head: {items: "minecraft:diamond_helmet",
+    components: {"minecraft:custom_name": "目印の兜"}, predicates: {"minecraft:damage": {damage: 100}, "minecraft:custom_data": "{mark:1b}"}}}}}},
   functionTags: {"minecraft:tick": {values: ["looks:tick"]}},
 };
 
@@ -211,11 +231,12 @@ export function questions(files: string): string {
     "2. 最初に開いたときだけ、数秒遅れて `summon` の区画が現れる",
     "3. Java 版と比べたいときは、ZIP を展開したフォルダを `.minecraft/saves/` に置いて開く。番号と場所は同じ",
     "4. 番号ごとに、答えを一言で書く。おかしくなければ「問題なし」だけでよい。遊んだ機器、操作（マウス・タッチ・コントローラー）、統合版のバージョンも書く", "",
-    "はじめはアドベンチャーモード。16 番と 21 番の間に、サバイバルとアドベンチャーを切り替えるボタンがある。", "",
+    "はじめはアドベンチャーモード。16 番と 21 番の間に、サバイバルとアドベンチャーを切り替えるボタンがある。71 番の左にも、サバイバルにするボタンがある。", "",
     "## 答える表", "",
     ...table("1〜9 番：村人の職業と服装（#2100）", villagers, `どの列も、左から ${order}。`),
     ...table("11〜16 番：額縁の地図（#2087）", maps), ...table("21〜23 番：固定した額縁（#1848）", frames), ...table("31〜41 番：ボート・イカダ（#879）", boats),
     ...table("51〜53 番：書き換える看板（#1141）", signs, "看板の下のボタンを押す。"), ...table("61〜65 番：`NoAI` で止めたモブ（#1306・#2041・#2084）", stalls),
+    ...table("71〜72 番：防具立ての装備を取る（#2192）", stands, "71 番の左の「サバイバル」のボタンを押してから、（1）〜（4）を順に行う。答えにも（1）〜（4）を付ける。"),
     "### 最後に", "", "| 番号 | 問い | 答え |", "| --- | --- | --- |",
     "| 1〜9、12、31〜41 | ワールドを閉じて開き直す。服・絵・木の種類が変わったもの、増えたもの、消えたものはあるか |  |", "",
   ].join("\n");
