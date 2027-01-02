@@ -11,6 +11,8 @@ export function rewriteEffect(nodes: ParsedNode[], head: ParsedNode, ed: EffectE
   const [action, targets, effect] = nodes;
   if (!action) return ed.unsupported("Java 側で effect の操作を指定する");
   if (effect?.value?.kind === "resource") {
+    // Java 26.4 takes tags (#2191). The game itself defines none.
+    if (effect.value.tag) return ed.unsupported(`BE の effect コマンドは効果のタグを受け付けない: #${effect.value.id}。タグに入る効果を1つずつ書く`);
     if (effect.value.id === "minecraft:glowing") return ed.unsupported(action.name === "give" ? glowingDisplayLoss : "発光の effect clear の実行にはランタイムが必要");
     const id = bedrockEffect(effect.value.id);
     if (!id) return ed.unsupported(`BE の effect コマンドに対応するステータス効果がない: ${effect.value.id}`);

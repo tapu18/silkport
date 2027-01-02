@@ -1,7 +1,9 @@
 import type { NbtPathNode, TextFormat } from "../../command/arguments.ts";
+import type { VersionRules } from "../../command/version.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import { irTextFormat } from "../../command/ir-codec.ts";
 import type { NbtCompound, NbtTag } from "../../nbt/nbt.ts";
+import type { RuntimeState } from "../../runtime/command.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
 import { copyNbt, copyPlainNbt, ensureNbtPath, insertNbtPath, mergeNbt, removeNbtPath, setNbtPath, type ListOptions } from "../../runtime/nbt-mutation.ts";
 import { getNbtPath } from "../../runtime/nbt-path.ts";
@@ -16,8 +18,11 @@ const path = (nodes: ParsedNode[], name: string): NbtPathNode[] | undefined => {
 const number = (nodes: ParsedNode[], name: string): number | undefined => { const v = argument(nodes, name); return v?.kind === "number" ? v.value : undefined; };
 const value = (nodes: ParsedNode[], name: string): NbtTag | undefined => { const v = argument(nodes, name); return v?.kind === "nbt" ? v.value : undefined; };
 
-/** Whether NBT lists (storage, block and entity NBT) hold mixed types: since 1.21.5, the version that brought the SNBT text format (#1533, #1577). */
-export const storageLists = (textFormat: TextFormat | undefined): ListOptions => ({mixed: textFormat !== "json"});
+/**
+ * How NBT lists and arrays (storage, block and entity NBT) take values. Lists hold mixed types since 1.21.5, the version that
+ * brought the SNBT text format (#1533, #1577).
+ */
+export const storageLists = (textFormat: TextFormat | undefined, rules: VersionRules = {}): ListOptions => ({mixed: textFormat !== "json", oldFractions: rules.oldArrayFractions});
 
 /** Runtime-owned storage state; missing storage reads as an empty compound. */
 export class StorageState {
@@ -123,7 +128,7 @@ export function editNbt(nodes: ParsedNode[], root: () => NbtCompound, values: Nb
 }
 
 /** Execute supported storage commands, rejecting other sources and operations. */
-export function executeStorageCommand(storage: StorageState, ir: CommandIR, readSource?: SourceReader): ExecutionResult {
+export function executeStorageCommand({storage, versionRules}: Pick<RuntimeState, "storage" | "versionRules">, ir: CommandIR, readSource?: SourceReader): ExecutionResult {
   const command = ir.command!, nodes = command.nodes;
   if (command.name !== "data" || nodes[1]?.name !== "storage") return fail("unsupported data source");
   const id = resource(nodes, "target");
@@ -136,5 +141,5 @@ export function executeStorageCommand(storage: StorageState, ir: CommandIR, read
   }
   const values = op === "modify" ? modificationValues(nodes, storage, readSource) : [];
   if (!Array.isArray(values)) return values;
-  return editNbt(nodes, () => op === "remove" ? storage.get(id) : storage.writable(id), values.map(copyPlainNbt), storageLists(irTextFormat(ir)));
+  return editNbt(nodes, () => op === "remove" ? storage.get(id) : storage.writable(id), values.map(copyPlainNbt), storageLists(irTextFormat(ir), versionRules));
 }
