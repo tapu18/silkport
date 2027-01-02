@@ -501,7 +501,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       itemRestores.push(...placedItemsInChunk(chunk, dimension, dataVersion, placedItems, mappings ?? ctx?.mappings));
       const at = blockEntities(chunk).filter(be => child(be, "id")?.value === "minecraft:dispenser").flatMap(be => ["x", "y", "z"].map(axis => num(child(be, axis))));
       if (at.length) dispensers.push([dimension, at]);
-      savedBlocksInChunk(chunk, dimension, savedBlocks, ctx?.blockDefaults);
+      savedBlocksInChunk(chunk, dimension, savedBlocks);
       if (blockMappings) pendingTicks.push(...savedTicksInChunk(chunk, dimension, blockMappings, ctx?.blockDefaults));
       signTexts.push(...signTextsInChunk(chunk, dimension, ctx, dataVersion, ctx?.blockDefaults));
       const locks = containerLocksInChunk(chunk, dimension, ctx, dataVersion, ctx?.blockDefaults);
