@@ -119,6 +119,11 @@ if (tool === 'git') {
     const open = d.issues.filter(i => i.state === 'OPEN').map(i => ({ number: i.number, body: i.body, labels: i.labels, milestone: i.milestone ?? null }));
     out([open]);
   }
+  else if (args[0] === 'api' && args[1].startsWith('repos/owner/repo/issues/comments/')) {
+    const comment = d.issues.flatMap(i => i.comments).find(c => c.url?.endsWith('#issuecomment-' + args[1].split('/').at(-1)));
+    comment.body = args.at(-1).slice('body='.length);
+    out({});
+  }
   else if (args[0] === 'api' && args[1] === 'graphql') {
     const item = d.issues.find(i => i.number === Number(args.find(arg => arg.startsWith('number=')).slice(7)));
     out({ data: { repository: { issue: { lastEditedAt: item.lastEditedAt ?? null, editor: item.editor ?? null } } } });
@@ -136,9 +141,13 @@ if (tool === 'git') {
     if (args[1] === 'list' && args.includes('--search')) {
       out(d.issues.filter(i => i.title.includes(value('--search').startsWith('"') ? value('--search').split('"')[1] : value('--search').split(' ')[0]) && (value('--state') === 'all' || i.state === 'OPEN')));
     }
-    else if (args[1] === 'list') out(d.issues.filter(i => has(i, 'status:ready') && i.state === 'OPEN' && (!args.includes('--milestone') || i.milestone?.title === value('--milestone'))));
+    else if (args[1] === 'list') out(d.issues.filter(i => has(i, value('--label')) && i.state === 'OPEN' && (!args.includes('--milestone') || i.milestone?.title === value('--milestone'))));
     else if (args[1] === 'view') out(item);
-    else if (args[1] === 'comment') item.comments.push({body: value('--body'), author: { login: 'runner' }, viewerDidAuthor: true});
+    else if (args[1] === 'comment') {
+      const url = 'https://github.com/owner/repo/issues/' + item.number + '#issuecomment-' + item.number + String(item.comments.length).padStart(3, '0');
+      item.comments.push({body: value('--body'), author: { login: 'runner' }, viewerDidAuthor: true, createdAt: new Date().toISOString(), url});
+      out(url);
+    }
     else if (args[1] === 'create') {
       const number = Math.max(...d.issues.map(i => i.number), 0) + 1;
       const labels = args.flatMap((arg, i) => arg === '--label' ? [{name: args[i+1]}] : []);
@@ -1429,6 +1438,90 @@ it('keeps the PM schedule when PM hits a quota and lets workers continue', async
   expect(state.manager).toBeUndefined();
   expect(state.limits.claude.until).toBeGreaterThan(Date.now() + 500_000);
   expect(state.tasks).toHaveLength(1); // The worker claimed in the same tick.
+});
+
+// Shape of a real Claude Code log after its login expired (#2264).
+const loginExpired = [
+  JSON.stringify({ type: 'system', subtype: 'init', session_id: 'test' }),
+  JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Failed to authenticate: this login reached its time limit and cannot be renewed.' }] }, error: 'authentication_failed' }),
+  JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again' }),
+];
+
+/** A claimed #7 on claude with an owner inbox; `again` ends the hold and polls until the next launch is over. */
+async function inboxFixture(manager?: object) {
+  const f = await fixture();
+  await writeFile(f.config, JSON.stringify({ repo: 'owner/repo', agent: 'claude', agentArgs: ['--permission-mode', 'auto'], ...(manager ? { manager } : {}) }));
+  await f.update(d => { d.issues.push({ number: 175, title: '所有者の判断の受付', body: '', state: 'OPEN', labels: [{ name: 'owner-inbox' }], comments: [],
+    author: { login: 'collaborator' }, createdAt: '2026-01-01T00:00:00Z' } as Issue); });
+  const notices = async () => (await f.load()).issues.find(item => item.number === 175)!.comments;
+  const again = async () => {
+    await f.updateState(d => { if (d.limits?.claude) d.limits.claude.until = Date.now() - 1; });
+    return f.run();
+  };
+  return { ...f, notices, again };
+}
+
+it('tells the owner inbox once while launches keep failing before work, and adds the recovery to the same comment (#2264)', async () => {
+  const f = await inboxFixture();
+  await f.run(); // Claim #7.
+  await f.update(d => { d.workerLog = loginExpired; });
+  await f.run();
+  await f.run(); // Held: one failure may be a passing outage.
+  expect((await f.state()).failures.claude).toMatchObject({ count: 1 });
+  expect(await f.notices()).toHaveLength(0);
+  const { since } = (await f.state()).failures.claude;
+  await f.again();
+  await f.run(); // The poll after the second failure writes the notice.
+  const [notice] = await f.notices();
+  for (const text of ['`claude`', new Date(since).toISOString().slice(0, 19), 'this login reached its time limit', '`claude auth login`', 'claude setup-token', '.git/agent-runner/7-']) expect(notice!.body).toContain(text);
+  expect(notice!.body).not.toContain(f.root);
+  expect(notice!.body).not.toContain('復旧：');
+  await f.again();
+  await f.run();
+  expect((await f.state()).failures.claude).toMatchObject({ count: 3 });
+  // A crash between commenting and saving does not repeat it either.
+  await f.updateState(d => { delete d.failures.claude.notified; });
+  await f.run();
+  expect(await f.notices()).toHaveLength(1);
+  await f.update(d => { delete d.workerLog; });
+  await f.again();
+  await f.run();
+  expect(await f.notices()).toHaveLength(1);
+  expect((await f.notices())[0]!.body).toContain('**復旧：');
+  expect((await f.state()).failures).toEqual({});
+});
+
+it('does not write to the owner inbox for quotas, however often they repeat (#2264)', async () => {
+  const f = await inboxFixture();
+  await f.run();
+  await f.update(d => { d.workerLog = claudeQuota; });
+  await f.run();
+  await f.again();
+  await f.again();
+  await f.run();
+  expect((await f.load()).workerPrompts).toHaveLength(3);
+  expect((await f.state()).failures).toBeUndefined();
+  expect(await f.notices()).toHaveLength(0);
+});
+
+it('does not count PM runs that failed before work, and its notice does not trigger PM (#2264)', async () => {
+  const f = await inboxFixture({ enabled: true, agent: 'claude', agentArgs: ['--permission-mode', 'auto'], intervalSeconds: 7200, minIntervalSeconds: 1, runWhenIdle: false });
+  const previous = { day: new Date().toISOString().slice(0, 10), runs: 1, lastStartedAt: Date.now() - 7300_000, lastFinishedAt: Date.now() - 7250_000 };
+  await f.update(d => { d.managerLog = loginExpired; d.issues[0]!.labels = []; });
+  await f.run('--dry-run');
+  await mkdir(join(f.root, '.git', 'agent-runner'), { recursive: true });
+  await writeFile(join(f.root, '.git', 'agent-runner', 'state.json'), JSON.stringify({ version: 1, repo: 'owner/repo', day: '', runs: 0, tasks: [], manager: previous }));
+  expect((await f.run()).stdout).toContain('claude が作業前に失敗');
+  expect((await f.state()).manager).toEqual(previous);
+  await f.again();
+  expect((await f.state()).manager).toEqual(previous);
+  await f.run();
+  expect(await f.notices()).toHaveLength(1);
+  // The runner's own comment is newer than this PM run, but it is no answer from the owner.
+  await f.updateState(d => { d.manager.lastStartedAt = d.manager.lastFinishedAt = Date.now() - 60_000; });
+  await f.update(d => { delete d.managerLog; });
+  await f.again();
+  expect((await f.load()).managerPrompts).toHaveLength(2);
 });
 
 it('runs PM with independent agent/args and report, persists schedule, then resumes worker tasks', async () => {
