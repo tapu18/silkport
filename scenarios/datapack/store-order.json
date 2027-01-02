@@ -1,0 +1,90 @@
+{
+  "description": "#1652。1 行に複数の execute store があり、書き込み先が同じとき、どの値が残るか。score の result と success、storage の型と倍率、間に条件や execute をはさむ形、関数の中、関数を呼ぶ行と呼ばれた行の両方に store がある形を確かめる。呼ぶ前の値は -1",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "scoreboard players set #result_success r -1",
+    "scoreboard players set #success_result r -1",
+    "scoreboard players set #three r -1",
+    "scoreboard players set #apart r -1",
+    "scoreboard players set #condition r -1",
+    "scoreboard players set #nested r -1",
+    "scoreboard players set #function r -1",
+    "scoreboard players set #in_line r -1",
+    "scoreboard players set #callee r -1",
+    "scoreboard players set #callee_result r -1",
+    "data modify storage t:order before set value 1"
+  ],
+  "datapack": {
+    "functions": {
+      "t:five": [
+        "return 5"
+      ],
+      "t:inner": [
+        "execute store success score #callee r run scoreboard players set #b r 5"
+      ],
+      "t:call_callee": [
+        "execute store result score #callee r run function t:inner"
+      ],
+      "t:inner_result": [
+        "execute store result score #callee_result r run scoreboard players set #b r 5"
+      ],
+      "t:call_callee_result": [
+        "execute store success score #callee_result r run function t:inner_result"
+      ],
+      "t:line": [
+        "execute store result score #in_line r store success score #in_line r run scoreboard players set #b r 5"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "run": "execute store result score #result_success r store success score #result_success r run scoreboard players set #b r 5"
+    },
+    {
+      "run": "execute store success score #success_result r store result score #success_result r run scoreboard players set #b r 5"
+    },
+    {
+      "run": "execute store result score #three r store success score #three r store result score #three r run scoreboard players set #b r 5"
+    },
+    {
+      "run": "execute store result storage t:order scaled int 1 store result storage t:order scaled byte 2 run scoreboard players set #b r 5"
+    },
+    {
+      "run": "execute store result storage t:order swapped byte 2 store result storage t:order swapped int 1 run scoreboard players set #b r 5"
+    },
+    {
+      "run": "execute store result score #apart r if score #b r matches 5 store success score #apart r run scoreboard players set #b r 5"
+    },
+    {
+      "run": "execute store result score #condition r store success score #condition r run execute if score #b r matches 5"
+    },
+    {
+      "run": "execute store result score #nested r run execute store success score #nested r run scoreboard players set #b r 5"
+    },
+    {
+      "run": "execute store result score #function r store success score #function r run function t:five"
+    },
+    {
+      "run": "function t:line"
+    },
+    {
+      "run": "function t:call_callee"
+    },
+    {
+      "run": "function t:call_callee_result"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ],
+    "storage": [
+      "t:order"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.r",
+    "storage.t:order"
+  ]
+}

@@ -423,15 +423,14 @@ class Assembler {
     }};
   }
 
-  /** The command with what follows it: the stores, from the last one, and then the functions it earned. */
+  /** The command with what follows it: the stores, from the first one, and then the functions it earned. */
   private finish(run: Value, stores: readonly Store[], rewards: boolean, site: Site): Next {
     const {rt} = this;
     if (!stores.length) return rewards ? (c, d) => { const result = run(c, d); rt.rewards(d, site); return result; } : run;
-    const reversed = [...stores].reverse();
     return (c, d, h) => {
       const result = run(c, d);
       // A function without a result stores nothing.
-      if (result !== undefined && result !== null) for (const {success, write, names, index} of reversed) {
+      if (result !== undefined && result !== null) for (const {success, write, names, index} of stores) {
         write(names ?? h![index]!, typeof result === "number" ? success ? 1 : result : 0);
       }
       if (rewards) rt.rewards(d, site);

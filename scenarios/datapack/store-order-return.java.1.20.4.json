@@ -1,0 +1,35 @@
+{
+  "java": "1.20.4",
+  "state": {
+    "scores": {
+      "r": {
+        "#b": 5,
+        "#twice_caller": 5,
+        "#three": 1,
+        "#outer_success": 5,
+        "#value": 1,
+        "#separate_caller": 5,
+        "#inner_function": 1,
+        "#separate_inner": 1,
+        "#outer_success_caller": 5,
+        "#outer_result": 1,
+        "#failure_caller": 0,
+        "#failure": 0,
+        "#separate": 5,
+        "#outer_result_caller": 5,
+        "#inner_function_caller": 5,
+        "#twice": 1,
+        "#value_caller": 7,
+        "#three_caller": 5,
+        "#storage_caller": 5,
+        "#storage": -1
+      }
+    },
+    "storage": {
+      "t:order": {
+        "scaled": 10,
+        "twice": 5
+      }
+    }
+  }
+}

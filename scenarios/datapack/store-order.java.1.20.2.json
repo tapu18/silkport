@@ -1,0 +1,27 @@
+{
+  "java": "1.20.2",
+  "state": {
+    "scores": {
+      "r": {
+        "#function": 1,
+        "#callee_result": 5,
+        "#callee": 1,
+        "#in_line": 1,
+        "#apart": 1,
+        "#three": 5,
+        "#condition": 1,
+        "#nested": 1,
+        "#result_success": 1,
+        "#b": 5,
+        "#success_result": 5
+      }
+    },
+    "storage": {
+      "t:order": {
+        "scaled": 10,
+        "swapped": 5,
+        "before": 1
+      }
+    }
+  }
+}

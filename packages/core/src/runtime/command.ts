@@ -204,11 +204,11 @@ export type Outcome = ExecutionResult & {
   abandoned?: boolean;
   /** What the functions a line called count as run commands: one for each call, and each of its lines (#1666). */
   calledCommands?: number;
-  /** The stores already have every result of the line: a function called from a function before Java 1.20.3 (#1666). */
+  /** The stores already have every result of the line: a function called from a function before Java 1.20.3 (#1666), or what `return run` ran (#1652). */
   stored?: boolean;
 };
 type NativeRequest = {kind: "native"; command: NonNullable<CommandIR["command"]>; context: ExecutionContext; source: string};
-type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller that also take this line's results (#1666). */ stores?: readonly Store[] | undefined} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
+type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller, or in front of the `return run` of this line, that also take this line's results (#1666, #1652). */ stores?: readonly Store[] | undefined} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
   | {kind: "closures"; id: string; depth: number; context: ExecutionContext; expansion?: Expansion | undefined};
 export type Frame<T = Outcome> = Generator<Request, T, Outcome>;
 /** Called before each delegated command or click display, with the request, so a host can project state the command may read. */
@@ -507,10 +507,12 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
   else if (command.name === "return") {
     const value = command.nodes[0]?.value;
     if (command.run) {
-      const ran = yield {kind: "command", ir: command.run, depth, context};
+      // What runs writes the stores in front of `return run` before its own (#1652).
+      const ran = yield {kind: "command", ir: command.run, depth, context, stores: stores.length ? stores : undefined};
       if (!ran.success && ran.error === UNKNOWN_FUNCTION) outcome = {...ran, returned: true, abandoned: true};
       // Java returns failure when the run command produced no result (#468).
       else outcome = isNoResult(ran) && !ran.abandoned ? {success: false, error: "return fail", returned: true} : {...ran, returned: true};
+      if (stores.length) outcome.stored = true;
     }
     else if (value?.kind === "number") outcome = {success: true, result: value.value, returned: true};
     else if (command.nodes[0]?.name === "fail") outcome = {success: false, error: "return fail", returned: true};
