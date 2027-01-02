@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateConfig } from './config.ts';
 import { createFullCi, fullIntervalMs, fullRunsPerDay } from './full-ci.ts';
 import type { AttemptJob, GitHub } from './github.ts';
-import { activeClaims } from './policy.ts';
+import { activeClaims, wideFullTitle } from './policy.ts';
 import type { State } from './state.ts';
 
-type Run = { databaseId: number; attempt: number; headSha: string; event: string; status: string; conclusion: string | null; createdAt: string };
+type Run = { databaseId: number; attempt: number; headSha: string; event: string; status: string; conclusion: string | null; createdAt: string; displayTitle: string };
 type Item = { number: number; title: string; body: string; state: string; author: { login: string }; createdAt: string; closedAt: string | null; labels: string[]; milestone: { title: string } | null;
   comments: { body: string; author: { login: string }; viewerDidAuthor: boolean }[] };
 const config = validateConfig({ repo: 'owner/repo', milestone: ['段階1', '横断'] });
 const good = 'a'.repeat(40), bad = 'b'.repeat(40), later = 'c'.repeat(40);
 const run = (databaseId: number, rest: Partial<Run> = {}): Run => ({ databaseId, attempt: 2, headSha: bad, event: 'schedule', status: 'completed',
-  conclusion: 'failure', createdAt: `2026-12-24T0${databaseId % 10}:00:00Z`, ...rest });
+  conclusion: 'failure', displayTitle: 'CI', createdAt: `2026-12-24T0${databaseId % 10}:00:00Z`, ...rest });
 const fail = (...tests: string[]) => tests.map(test => `2026-12-24T00:00:00.0000000Z  FAIL  ${test} (initial run, 1st retry)`).join('\n');
 const A = 'poc/a/a.servers.test.ts > works', B = 'packages/bridge/src/b.servers.test.ts > converts';
 const job = (id: number, name: string, conclusion: string | null, html_url = ''): AttemptJob => ({ id, run_id: 0, run_attempt: 2, name, conclusion, html_url });
@@ -165,6 +165,82 @@ describe('scheduled full runs (#1343)', () => {
     w.offline = true;
     await expect(w.fullCi.refresh()).resolves.toBeUndefined();
     expect(w.messages.at(-1)).toContain('自動マージは続けます');
+  });
+});
+
+describe('a nightly run hidden by a later periodic one (#2271)', () => {
+  const J = 'packages/bridge/src/scenario/a.servers.test.ts > a > java matches the golden data';
+  const nightly = (id: number, rest: Partial<Run> = {}) => run(id, { displayTitle: wideFullTitle, ...rest });
+  const green = { attempt: 1, conclusion: 'success', headSha: later };
+  const reruns = (w: ReturnType<typeof setup>) => w.calls.filter(call => call[1] === 'rerun');
+
+  it('reruns and files the nightly failure after the periodic run passed', async () => {
+    const w = setup([run(53, green), nightly(52, { attempt: 1 }), run(51, { conclusion: 'success', headSha: good }), nightly(50, { conclusion: 'success', headSha: 'd'.repeat(40) })], { 52: fail(J) });
+    await w.fullCi.refresh();
+    await w.fullCi.refresh(); // GitHub still reports the first attempt.
+    expect(w.calls).toEqual([['run', 'rerun', '52', '--failed']]);
+    w.runs[1] = nightly(52);
+    await w.fullCi.refresh();
+    await w.fullCi.refresh();
+    expect(w.issues.map(({ title }) => title)).toEqual([`agent-runner full CI run 52: ${J}`]);
+    expect(w.issues[0]!.comments).toEqual([]);
+    expect(w.state.fullRecovery?.[52]?.issues).toEqual([100]);
+    // The last green run was periodic, so the cause may be older.
+    for (const text of [`compare/${good}...${bad}`, `/actions/runs/50（\`${'d'.repeat(40)}\`）`]) expect(w.issues[0]!.body).toContain(text);
+  });
+
+  it('waits to rerun it while another full run is queued or running, but files a finished rerun at once', async () => {
+    const running = { attempt: 1, status: 'in_progress', conclusion: null };
+    const w = setup([run(53, running), nightly(52, { attempt: 1 })], { 52: fail(J) });
+    await w.fullCi.refresh();
+    expect(w.calls).toEqual([]);
+    w.runs[0] = run(53, green);
+    await w.fullCi.refresh();
+    expect(reruns(w)).toEqual([['run', 'rerun', '52', '--failed']]);
+    w.runs = [run(54, running), run(53, green), nightly(52)];
+    await w.fullCi.refresh();
+    expect(w.issues.map(({ title }) => title)).toEqual([`agent-runner full CI run 52: ${J}`]);
+  });
+
+  it('files a test that failed in both runs once', async () => {
+    const w = setup([run(53), nightly(52)], { 52: fail(A, J), 53: fail(A) });
+    await w.fullCi.refresh();
+    await w.fullCi.refresh();
+    expect(w.issues.map(({ title }) => title)).toEqual([`agent-runner full CI run 53: ${A}`, `agent-runner full CI run 52: ${J}`]);
+    expect(w.issues.map(({ comments }) => comments.length)).toEqual([1, 0]);
+    expect(w.issues[0]!.comments[0]!.body).toContain('/actions/runs/52');
+    expect(w.issues[0]!.comments[0]!.body).not.toContain(J);
+  });
+
+  it('does not file again what was filed for the nightly run first or fixed after it began', async () => {
+    const w = setup([nightly(52)], { 52: fail(A), 53: fail(A) });
+    await w.fullCi.refresh();
+    w.runs.unshift(run(53));
+    await w.fullCi.refresh();
+    expect(w.issues.map(({ comments }) => comments.length)).toEqual([1]);
+    Object.assign(w.issues[0]!, { state: 'CLOSED', closedAt: '2026-12-24T04:00:00Z' });
+    w.state.fullRecovery = {};
+    await w.fullCi.refresh();
+    expect(w.issues.map(({ comments }) => comments.length)).toEqual([1]);
+  });
+
+  it('handles the newest run first, one rerun at a time', async () => {
+    const w = setup([run(53, { attempt: 1 }), nightly(52, { attempt: 1 })], { 52: fail(J), 53: fail(A) });
+    await w.fullCi.refresh();
+    await w.fullCi.refresh();
+    expect(reruns(w).map(call => call[2])).toEqual(['53']);
+    w.runs[0] = run(53, { conclusion: 'success' });
+    await w.fullCi.refresh();
+    expect(reruns(w).map(call => call[2])).toEqual(['53', '52']);
+  });
+
+  it.each<[string, Run[]]>([
+    ['a later run with the whole scope passed', [run(54, green), nightly(53, green), nightly(52)]],
+    ['the hidden run was periodic', [run(53, green), run(52)]],
+  ])('leaves an older failure alone when %s', async (_, runs) => {
+    const w = setup(runs, { 52: fail(A) });
+    await w.fullCi.refresh();
+    expect([w.calls, w.issues]).toEqual([[], []]);
   });
 });
 

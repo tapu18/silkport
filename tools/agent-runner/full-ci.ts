@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import { isFailedJob, parseFailedTests } from '../flaky-tests.ts';
-import { dependencies, hasLabel, inertBaseChange, mainlineConclusion, recoveryIssueFor } from './policy.ts';
+import { dependencies, hasLabel, inertBaseChange, mainlineConclusion, recoveryIssueFor, wideFullTitle } from './policy.ts';
 import type { Issue, WorkflowRun } from './policy.ts';
 import type { Context } from './context.ts';
 import { attemptJobs } from './github.ts';
 import type { GitHub } from './github.ts';
 import type { Store } from './state.ts';
 
-type FullRun = WorkflowRun & { databaseId: number; attempt: number; createdAt: string };
+type FullRun = WorkflowRun & { databaseId: number; attempt: number; createdAt: string; displayTitle: string };
 export type Failure = { name: string; job: string; url: string };
 type RecoveryIssue = Issue & { author: { login: string } | null; createdAt: string; closedAt: string | null; milestone?: { title: string } | null };
 
@@ -18,6 +18,8 @@ export const fullIntervalMs = 3 * hour;
 export const fullRunsPerDay = 24 * hour / fullIntervalMs;
 /** GitHub may keep listing the finished first attempt for a while after a rerun request. */
 const rerunLagMs = hour / 4;
+/** Nightly and manual runs. A later periodic run does not repeat all of their tests (#2234). */
+const isWide = (run: FullRun) => run.displayTitle === wideFullTitle;
 const hash = (name: string) => createHash('sha256').update(name).digest('hex').slice(0, 16);
 const testsMarker = (failures: Failure[]) => `<!-- agent-runner-full-ci-tests:${failures.map(({ name }) => hash(name)).join(',')} -->`;
 const markedTests = (text: string) => [...text.matchAll(/<!-- agent-runner-full-ci-tests:([0-9a-f,]*) -->/g)].flatMap(match => match[1]!.split(','));
@@ -104,14 +106,21 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     return found.length ? found : [{ name: `実行の結論 ${run.conclusion}（run ${run.databaseId}）`, job: '不明', url: url(`actions/runs/${run.databaseId}`) }];
   };
 
-  /** Commits since the last green full run, which contain the cause unless the test is flaky. */
+  const lastGreen = async (older: FullRun[]): Promise<FullRun | undefined> => {
+    for (const run of older) if (run.status === 'completed' && await conclusionOf(run) === 'success') return run;
+    return undefined;
+  };
+
+  /** Commits since the last green full run, which contain the cause unless the test is flaky or that run left it out. */
   const rangeOf = async (runs: FullRun[], run: FullRun): Promise<string> => {
-    let good: FullRun | undefined;
-    for (const older of runs.slice(runs.indexOf(run) + 1)) {
-      if (older.status === 'completed' && await conclusionOf(older) === 'success') { good = older; break; }
-    }
+    const before = runs.slice(runs.indexOf(run) + 1);
+    const good = await lastGreen(before);
     if (!good) return `- 最後に成功した全件: 直近 ${runs.length} 件の全件の実行にない`;
-    const head = `- 最後に成功した全件: ${url(`actions/runs/${good.databaseId}`)}（\`${good.headSha}\`）\n`;
+    let head = `- 最後に成功した全件: ${url(`actions/runs/${good.databaseId}`)}（\`${good.headSha}\`）\n`;
+    if (isWide(run) && !isWide(good)) {
+      const wide = await lastGreen(before.filter(isWide));
+      head += `- 上の全件は、シナリオの Java の照合と計測専用の PoC を流していない。それらも流して最後に成功した全件: ${wide ? `${url(`actions/runs/${wide.databaseId}`)}（\`${wide.headSha}\`）` : `直近 ${runs.length} 件の全件の実行にない`}\n`;
+    }
     if (good.headSha === run.headSha) return `${head}- コミットの範囲: なし（同じコミットで成功していた。揺れか環境の変化の可能性がある）`;
     const range = `- コミットの範囲: [\`${good.headSha.slice(0, 8)}...${run.headSha.slice(0, 8)}\`](${url(`compare/${good.headSha}...${run.headSha}`)})`;
     try {
@@ -227,16 +236,17 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
   /** Runs dispatched on the base count too, whether a person or this runner started them. Newest first. */
   const fullRuns = async (): Promise<FullRun[]> => (await Promise.all(['schedule', 'workflow_dispatch'].map(event =>
     json<FullRun[]>(['run', 'list', '--workflow', 'ci.yml', '--branch', config.base, '--event', event, '--limit', '100',
-      '--json', 'databaseId,attempt,headSha,event,status,conclusion,createdAt'])))).flat().sort((a, b) => b.databaseId - a.databaseId);
+      '--json', 'databaseId,attempt,headSha,event,status,conclusion,createdAt,displayTitle'])))).flat().sort((a, b) => b.databaseId - a.databaseId);
 
-  /** Rerun or file the newest full run if it is red. Returns true while a requested rerun may still be starting. */
-  const recover = async (runs: FullRun[]): Promise<boolean> => {
-    const run = runs.find(entry => entry.conclusion !== 'cancelled');
+  /** Rerun or file a full run if it is red. Returns true while a requested rerun may still be starting. */
+  const recoverRun = async (runs: FullRun[], run: FullRun | undefined): Promise<boolean> => {
     if (!run || run.status !== 'completed' || run.conclusion === 'success') return false;
     const id = run.databaseId;
     const recovery = state.fullRecovery?.[id] ?? {};
     if (recovery.issues) return false;
     if (run.attempt === 1 && recovery.rerunRequested) return Date.now() - (recovery.rerunAt ?? 0) < rerunLagMs;
+    // A rerun joins the concurrency group of ci.yml again, where it could replace a waiting run or be replaced.
+    if (run.attempt === 1 && runs.some(entry => entry.status !== 'completed')) return false;
     if (await conclusionOf(run) === 'success') return false;
     (state.fullRecovery ??= {})[id] = recovery;
     if (run.attempt === 1) {
@@ -251,6 +261,13 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     recovery.issues = await report(runs, run);
     await save();
     log(`${config.base} の全件 CI run ${id} が再実行後も失敗。復旧 Issue ${recovery.issues.map(number => `#${number}`).join(' ')}（自動マージは続けます）`);
+    return false;
+  };
+
+  /** The newest run, then the newest one with the whole scope: a periodic run that passed later did not repeat all of it (#2271). */
+  const recover = async (runs: FullRun[]): Promise<boolean> => {
+    const counted = runs.filter(run => run.conclusion !== 'cancelled');
+    for (const run of new Set([counted[0], counted.find(isWide)])) if (await recoverRun(runs, run)) return true;
     return false;
   };
 
@@ -322,7 +339,7 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
   };
 
   return {
-    /** Announce closed recovery issues, handle the newest full run, then start one if cron is late. Failures here are logged and never hold merges. */
+    /** Announce closed recovery issues, handle the newest full runs, then start one if cron is late. Failures here are logged and never hold merges. */
     refresh: async (): Promise<void> => {
       try { await announceClosed(); }
       catch (error) { log(`閉じた復旧 Issue を確認できません（自動マージは続けます）: ${String(error)}`); }
