@@ -1,0 +1,334 @@
+{
+  "java": "1.21.4",
+  "state": {
+    "storage": {
+      "probe:out": {
+        "get_child": {
+          "result": 7,
+          "success": 1
+        },
+        "scaled": {
+          "result": 14,
+          "success": 1
+        },
+        "get_key_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_index": {
+          "result": 1,
+          "success": 1
+        },
+        "if_two_dots_child": {
+          "result": 0,
+          "success": 0
+        },
+        "if_all": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_index_dot_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "copy_all": {
+          "result": 1,
+          "success": 1
+        },
+        "set_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "get_quoted": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_dot_filter_child": {
+          "result": 0,
+          "success": 0
+        },
+        "if_index": {
+          "result": 1,
+          "success": 1
+        },
+        "get_dot_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "get_dot_index_dot": {
+          "result": 1,
+          "success": 1
+        },
+        "if_root_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "set_dot_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "copy_key_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_list_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "if_child": {
+          "result": 1,
+          "success": 1
+        },
+        "get_root_filter_unmatched": {
+          "result": 0,
+          "success": 0
+        },
+        "copy_dot_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "get_all": {
+          "result": 0,
+          "success": 0
+        },
+        "get_missing": {
+          "result": 0,
+          "success": 0
+        },
+        "hole_key": {
+          "result": 7,
+          "success": 1
+        },
+        "remove_dot_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "copy_missing": {
+          "result": 0,
+          "success": 0
+        },
+        "hole_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "copy_root_filter_unmatched": {
+          "result": 0,
+          "success": 0
+        },
+        "hole_empty": {
+          "result": 1,
+          "success": 1
+        },
+        "get_list_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "if_only_dot": {
+          "result": 0,
+          "success": 0
+        },
+        "if_dot_index": {
+          "result": 1,
+          "success": 1
+        },
+        "get_dot_filter_dot": {
+          "result": 0,
+          "success": 0
+        },
+        "if_key_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_key": {
+          "result": 1,
+          "success": 1
+        },
+        "if_root_filter_unmatched": {
+          "result": 0,
+          "success": 1
+        },
+        "if_key": {
+          "result": 1,
+          "success": 1
+        },
+        "get_dot_index": {
+          "result": 1,
+          "success": 1
+        },
+        "if_dot_index_dot": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_only_dot": {
+          "result": 0,
+          "success": 0
+        },
+        "if_dot_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "if_dot_filter_child": {
+          "result": 0,
+          "success": 0
+        },
+        "copy_dot_filter_dot": {
+          "result": 0,
+          "success": 0
+        },
+        "set_key": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_two_dots": {
+          "result": 0,
+          "success": 0
+        },
+        "get_two_dots_child": {
+          "result": 0,
+          "success": 0
+        },
+        "remove_key": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_root_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "get_index": {
+          "result": 1,
+          "success": 1
+        },
+        "if_index_dot_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "copy_quoted": {
+          "result": 1,
+          "success": 1
+        },
+        "if_dot_filter_dot": {
+          "result": 0,
+          "success": 0
+        },
+        "get_two_dots": {
+          "result": 0,
+          "success": 0
+        },
+        "if_list_filter": {
+          "result": 1,
+          "success": 1
+        },
+        "if_two_dots": {
+          "result": 0,
+          "success": 0
+        },
+        "get_index_dot_filter": {
+          "result": 0,
+          "success": 0
+        },
+        "get_only_dot": {
+          "result": 0,
+          "success": 0
+        },
+        "get_dot_filter_child": {
+          "result": 0,
+          "success": 0
+        },
+        "if_missing": {
+          "result": 0,
+          "success": 1
+        },
+        "copy_two_dots_child": {
+          "result": 0,
+          "success": 0
+        },
+        "copy_child": {
+          "result": 1,
+          "success": 1
+        },
+        "if_quoted": {
+          "result": 1,
+          "success": 1
+        },
+        "get_key": {
+          "result": 1,
+          "success": 1
+        },
+        "get_root_filter": {
+          "result": 2,
+          "success": 1
+        },
+        "copy_dot_index": {
+          "result": 1,
+          "success": 1
+        },
+        "copy_dot_index_dot": {
+          "result": 1,
+          "success": 1
+        }
+      },
+      "probe:static": {
+        "key_filter": 1,
+        "stored": 7,
+        "root_filter": 2,
+        "written": 1,
+        "if": 1,
+        "key": 1,
+        "child": 7
+      },
+      "probe:edit": {
+        "set": {
+          "x": 9
+        },
+        "copy": {
+          "all": {
+            "b": 2
+          },
+          "list_filter": {
+            "b": 1
+          },
+          "quoted": {
+            "a": 7
+          },
+          "key_filter": {
+            "a": 7
+          },
+          "dot_index": {
+            "b": 1
+          },
+          "root_filter": {
+            "list": [
+              {
+                "b": 1
+              },
+              {
+                "b": 2
+              }
+            ],
+            "out": {
+              "a": 7
+            }
+          },
+          "index": {
+            "b": 1
+          },
+          "dot_index_dot": {
+            "b": 1
+          },
+          "key": {
+            "a": 7
+          },
+          "child": 7
+        },
+        "keep": 9,
+        "stored": {
+          "x": 7
+        },
+        "gone": {
+          "b": 1
+        }
+      }
+    }
+  }
+}
