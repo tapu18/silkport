@@ -1,4 +1,4 @@
-import { isNumberFormat, scoreDisplayText } from "./display.ts";
+import { scoreDisplayText, scoreSettingLoss } from "./display.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import { isSupportedCriterion, type Scoreboard, type ScoreOperation } from "../../runtime/scores.ts";
 import type { ExecutionResult } from "../../runtime/index.ts";
@@ -35,8 +35,8 @@ export function executeScoreCommand(scores: Scoreboard, command: NonNullable<Com
       scores.setDisplayName(objective, label);
       return ok(0);
     }
-    // Nothing reads the format back, so only Java's result is kept.
-    if (isNumberFormat(nodes)) return scores.objectives.has(objective) ? ok(0) : fail("unknown objective");
+    // Nothing reads the setting back, so only Java's result is kept.
+    if (scoreSettingLoss(nodes) !== undefined) return scores.objectives.has(objective) ? ok(0) : fail("unknown objective");
     const criterion = text(nodes, "criteria");
     if (op === "add" && isSupportedCriterion(criterion)) return scores.addObjective(objective, criterion, scoreDisplayText(nodes, "displayName")) ? ok(1) : fail("objective exists");
     if (op === "remove") return scores.removeObjective(objective) ? ok(1) : fail("unknown objective");
@@ -59,6 +59,12 @@ export function executeScoreCommand(scores: Scoreboard, command: NonNullable<Com
     if (nodes.some(node => node.kind === "argument" && node.name === "name") && label === undefined) return fail("unsupported display name");
     if (scores.get(holder, objective) === undefined) scores.set(holder, objective, 0);
     scores.setPlayerName(holder, objective, label);
+    return ok(1);
+  }
+  if (scoreSettingLoss(nodes) !== undefined) {
+    if (!scores.objectives.has(objective)) return fail("unknown objective");
+    // Java creates the score even when the format is cleared (#2267).
+    if (scores.get(holder, objective) === undefined) scores.set(holder, objective, 0);
     return ok(1);
   }
   if (op === "enable") {
