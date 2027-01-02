@@ -1,3 +1,4 @@
+import { isEarlierJavaRelease } from "@je2be/core";
 import { below, flag, lootTablesFor, predicates as shared, values as sharedValues } from "./cases.ts";
 
 /** The cases of the versions before 1.20.4, and forms that only matter where numbers are booleans or limits are strings. */
@@ -35,8 +36,8 @@ function modernEntity(value: unknown): unknown {
 
 /** The cases as a data pack of that version has them. */
 export function casesFor(version: string): { predicates: Record<string, unknown>; lootTables: Record<string, unknown> } {
-  if (version !== "26.2" && version !== "26.3") return { predicates, lootTables };
-  const renames = version === "26.3";
+  if (isEarlierJavaRelease(version, "26.2")) return { predicates, lootTables };
+  const renames = !isEarlierJavaRelease(version, "26.3");
   // The type is in the name of the field, so it cannot be missing. In 26.3 a string as a score limit names a number
   // provider, and the server does not start without it.
   const known = Object.fromEntries(Object.entries(predicates).filter(([id]) => !/^type_(?:empty|missing)/.test(id) && !(renames && /^(?:score|check)_(?:min_)?string/.test(id))));

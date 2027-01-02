@@ -18,7 +18,7 @@ describe("sound and particle output", () => {
     const mappings = JSON.parse(readFileSync(resources.mappingsJson, "utf8")) as MappingTables;
     const sounds = [...new Set(Object.values(mappings.sounds!))];
     const particles = [...new Set(Object.values(mappings.particles!))];
-    expect([sounds.length, particles.length]).toEqual([1699, 81]);
+    expect([sounds.length, particles.length]).toEqual([1754, 82]);
 
     await withListener(async (bds) => {
       const probes = [

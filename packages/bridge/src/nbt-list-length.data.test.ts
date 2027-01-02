@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { deserializeCommandIR, nbt, normalizeCommandIR, parseSnbt, readNbtPath, serializeCommandIR, StringReader, type ArgumentValue, type CommandIR, type NbtCompound } from "@je2be/core";
 import { getNbtPath, matchesNbt, setNbtPath } from "@je2be/core/host";
+import { fixedJavaVersion } from "@je2be/converter";
 import { repoRoot } from "./paths.ts";
 
 const read = (suffix: string) => JSON.parse(readFileSync(join(repoRoot, `scenarios/datapack/nbt-list-length${suffix}.json`), "utf8"));
@@ -32,7 +33,7 @@ const path = (text: string, version: string) => {
   return value.path;
 };
 
-describe.each([["1.20.4", ".java.1.20.4", true], ["1.20.5", ".java.1.20.5", false], ["26.3", ".java", false]])("list lengths of Java %s", (version, file, loose) => {
+describe.each([["1.20.4", ".java.1.20.4", true], ["1.20.5", ".java.1.20.5", false], [fixedJavaVersion, ".java", false]])("list lengths of Java %s", (version, file, loose) => {
   const golden = read(file);
   const scores: Record<string, number> = golden.state.scores.t;
 

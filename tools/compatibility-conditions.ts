@@ -179,10 +179,13 @@ const lootSource = "only the loot source of /loot; blocks, mobs, fishing and che
 const enchantTests = "packages/bridge/src/loot-enchant.data.test.ts; packages/runtime-host/src/item-command.servers.test.ts";
 const ownerScenario = "scenarios/datapack/loot-player-head.json";
 const lootScenario = "scenarios/datapack/loot.json", lootTest = bedrockScenarioTest;
+/** Java 26.4 loads no function with a table that needs a tool or an attacker, so these are compared with 26.3 (#994). */
+const contextScenario = "scenarios/convert/loot-missing-context-26-3.json";
+const contextFunctions = new Set(["apply_bonus", "explosion_decay", "enchanted_count_increase"]);
 
 /** Ledger verdicts of the loot entries and functions `loot … loot` evaluates (#894). */
 export function lootVerdicts(root: string, java: string, bedrock: string): {entries: Map<string, Verdict>; functions: Map<string, Verdict>} {
-  const scenario = text(root, lootScenario);
+  const scenarios = { [lootScenario]: text(root, lootScenario), [contextScenario]: text(root, contextScenario) };
   verifyBedrockScenarioTest(root);
   const verdict = (name: string, loss: string[]): [string, Verdict] => {
     // set_nbt left the game with 1.20.5, so the scenario, recorded on the fixed version, cannot hold it.
@@ -194,11 +197,12 @@ export function lootVerdicts(root: string, java: string, bedrock: string): {entr
       method: "runtime", implementation: "partial", loss: [...loss, lootSource], issue: 2135,
       evidence: { confidence: "measured", source: `${ownerScenario}; ${lootTest}`, scope: `Java ${java} / BDS ${bedrock}: the owner read from inventories, containers, dropped items and storage matches Java's recorded results` },
     }];
-    if (name !== "set_nbt" && !scenario.includes(`"minecraft:${name}"`)) throw new Error(`${lootScenario} does not use ${name}`);
+    const old = contextFunctions.has(name), file = old ? contextScenario : lootScenario;
+    if (name !== "set_nbt" && !scenarios[file]!.includes(`"minecraft:${name}"`)) throw new Error(`${file} does not use ${name}`);
     return [`minecraft:${name}`, {
       method: "runtime", implementation: "partial", loss: [...loss, lootSource], issue: ["set_written_book_pages", "set_enchantments", "set_damage", "set_custom_model_data", "apply_bonus", "explosion_decay", "enchanted_count_increase"].includes(name) ? 1012 : 894,
-      evidence: { confidence: "measured", source: `${lootScenario}; ${lootTest}`,
-        scope: `Java ${java} / BDS ${bedrock}: loot give, insert, spawn and replace match Java's recorded results; values outside the scenario unverified` },
+      evidence: { confidence: "measured", source: `${file}; ${lootTest}`,
+        scope: `Java ${old ? "26.3" : java} / BDS ${bedrock}: loot give, insert, spawn and replace match Java's recorded results; values outside the scenario unverified` },
     }];
   };
   return {

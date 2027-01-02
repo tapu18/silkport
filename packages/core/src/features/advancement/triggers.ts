@@ -2,7 +2,7 @@ import type { MappingLookup } from "../../mappings/mappings.ts";
 import type { CommandIR } from "../../command/parser.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
 import { defaultExecutionContext, scoreHolder, type Position, type RuntimeEntity } from "../../runtime/context.ts";
-import { isEarlierJavaRelease } from "../../command/java-release.ts";
+import { isEarlierJavaRelease, newestJava } from "../../command/java-release.ts";
 import { predicateProblems, readPredicate, type Predicate } from "../../runtime/predicates.ts";
 import { matchesItem, readItemTest, type EquippedItem, type ItemTest } from "../../runtime/item-predicate.ts";
 import { bounds, inBounds, keys, object, resourceId, resourceIds, type Bounds } from "../../runtime/predicate-json.ts";
@@ -84,7 +84,7 @@ function damageTag(raw: unknown, sourceVersion: string): {types: string[]; expec
   return {types: named ? [`#${resourceId((o.id as string).slice(1))}`] : resourceIds(o.id), expected: o.expected};
 }
 /** Unsupported criteria stay available to manual grant, but never grant naturally. */
-export function readAdvancementTrigger(raw: unknown, mappings?: MappingLookup, sourceVersion = "26.3"): AdvancementTrigger | undefined {
+export function readAdvancementTrigger(raw: unknown, mappings?: MappingLookup, sourceVersion = newestJava): AdvancementTrigger | undefined {
   try {
     const o = object(raw);
     const name = typeof o.trigger === "string" ? o.trigger.replace(/^minecraft:/, "") : "";
@@ -177,7 +177,7 @@ export function readAdvancementTrigger(raw: unknown, mappings?: MappingLookup, s
     }
     if (c.slots !== undefined) {
       const slots = object(c.slots); keys(slots, ["occupied", "empty", "full"]);
-      if (slots.empty !== undefined && sourceVersion !== "26.3") throw Error("empty slot count is only measured for Java 26.3");
+      if (slots.empty !== undefined && isEarlierJavaRelease(sourceVersion, "26.3")) throw Error("empty slot count is only measured since Java 26.3");
       result.slots = Object.fromEntries(Object.entries(slots).map(([k, v]) => [k, bounds(v)]));
     }
     if (trigger === "consume_item") {

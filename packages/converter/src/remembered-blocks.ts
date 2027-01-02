@@ -1,7 +1,7 @@
 // The `facing` of buttons and levers on floors and ceilings (#1341). Bedrock does not have it, so the runtime gets a table
 // of the saved terrain and the structures, for the blocks whose facing a condition of the world tests.
 import {
-  child, facings, normalizeCommandIR, paletteEntry, rememberedFacing, toCommandIR,
+  child, facings, newestJava, normalizeCommandIR, paletteEntry, rememberedFacing, toCommandIR,
   type BlockDefaults, type FacingList, type MappingLookup, type NbtCompound, type RememberedBlocks, type RewriteContext,
 } from "@je2be/core";
 import { lostFacingBlocks } from "./block-reads.ts";
@@ -35,7 +35,7 @@ export function testedFacings(values: readonly unknown[], commands: Iterable<str
   const lines = [...new Set(commands)].flatMap(command => {
     if (!command.includes("facing")) return [];
     const source = command.trim(), parsed = ctx.parser.parse(source);
-    const normalized = parsed.ok ? normalizeCommandIR(toCommandIR(source, parsed.nodes), ctx.sourceVersion ?? "26.3") : undefined;
+    const normalized = parsed.ok ? normalizeCommandIR(toCommandIR(source, parsed.nodes), ctx.sourceVersion ?? newestJava) : undefined;
     return normalized?.ok ? [normalized.ir] : [];
   });
   return lostFacingBlocks([...values, ...lines]);

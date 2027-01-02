@@ -12,7 +12,7 @@ Java 版のワールドを変換するだけなら、開発・検証用の `setu
 
 ```sh
 npm install
-npm run setup:converter -- --accept-mojang-eula          # Java 26.3 のワールド用
+npm run setup:converter -- --accept-mojang-eula          # Java 26.4.1 のワールド用
 npm run setup:converter -- --accept-mojang-eula 1.20.4   # 旧版のワールドは、その版も指定する
 npm run build:runtime-host
 npm run convert:world -- <配布ZIP>

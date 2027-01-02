@@ -1,5 +1,6 @@
 // Lists that hold values of different types (#1533). The expected results are Java's own records of
 // scenarios/datapack/storage-mixed-*.json on both sides of the change (1.21.4 and 1.21.5) and on the fixed version.
+import { fixedJavaVersion } from "@je2be/converter";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -39,8 +40,8 @@ function run(scenario: string, version: string) {
 }
 
 describe.each([
-  ["storage-mixed-lists", "1.21.4", ".java.1.21.4"], ["storage-mixed-lists", "1.21.5", ".java.1.21.5"], ["storage-mixed-lists", "26.3", ".java"],
-  ["storage-mixed-literals", "1.21.5", ".java.1.21.5"], ["storage-mixed-literals", "26.3", ".java"],
+  ["storage-mixed-lists", "1.21.4", ".java.1.21.4"], ["storage-mixed-lists", "1.21.5", ".java.1.21.5"], ["storage-mixed-lists", fixedJavaVersion, ".java"],
+  ["storage-mixed-literals", "1.21.5", ".java.1.21.5"], ["storage-mixed-literals", fixedJavaVersion, ".java"],
 ])("%s of Java %s", (scenario, version, suffix) => {
   it("matches the recorded results, success flags and storage", () => {
     const golden = read(scenario + suffix);
@@ -58,7 +59,7 @@ describe.each([
 });
 
 it("saves a list as Java does: wrapped while mixed, plain when the types agree again", () => {
-  const { state } = run("storage-mixed-lists", "26.3"), value = state.storage.get("t:c").value;
+  const { state } = run("storage-mixed-lists", fixedJavaVersion), value = state.storage.get("t:c").value;
   expect(value.get("append_text")).toEqual({ type: "list", elementType: "compound", value: [
     { type: "compound", value: new Map([["", { type: "int", value: 1 }]]) }, { type: "compound", value: new Map([["", { type: "string", value: "x" }]]) },
   ] });

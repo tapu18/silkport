@@ -36,6 +36,7 @@ export function approximationReason(command: string | undefined, warning: string
   if (losesAdventureUse(warning)) return "summon item adventure use lost";
   if (command === "summon") return "summon NBT approximated";
   if (warning.startsWith("mannequin ")) return "mannequin NBT approximated";
+  if (command === "scoreboard" && warning.startsWith("score criterion ")) return "score criterion approximated";
   if (command === "scoreboard") return "score display approximated";
   if (command === "bossbar") return "bossbar display approximated";
   if (command === "spectate") return "spectator view approximated";

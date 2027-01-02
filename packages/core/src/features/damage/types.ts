@@ -1,5 +1,5 @@
 /**
- * Java's damage types (26.3) and the Bedrock cause that hurts alike (#962). The properties come from the vanilla
+ * Java's damage types (up to 26.3; `changedJavaDamageTypes` has what later versions changed) and the Bedrock cause that hurts alike (#962). The properties come from the vanilla
  * damage type definitions and tags; poc/damage measured both sides, and docs/findings/05-コマンドの意味の違い/962-damage.md has
  * the results.
  */
@@ -14,7 +14,7 @@ export interface DamageType {
   neverScales?: true;
   /** The entity that hits is taken for a projectile. */
   projectile?: true;
-  /** Hurts in full within the cooldown after a hit. Only types of data packs. */
+  /** Hurts in full within the cooldown after a hit. Only types of data packs, and `generic_kill` from 26.4. */
   bypassesCooldown?: true;
   /** An attacker or a position does not push the target. */
   noKnockback?: true;
@@ -90,6 +90,9 @@ const name = (id: string) => id.replace(/^minecraft:/, "");
 
 /** Undefined for types of data packs. */
 export const damageType = (id: string): DamageType | undefined => Object.hasOwn(TYPES, name(id)) ? TYPES[name(id)] : undefined;
+/** Java's own types that a world of `dataVersion` treats unlike the table: 26.4 put `generic_kill` in `bypasses_cooldown` (#994). */
+export const changedJavaDamageTypes = (dataVersion: number | undefined): Record<string, DamageType> =>
+  dataVersion !== undefined && dataVersion >= 5136 ? {"minecraft:generic_kill": {...beyond, bypassesCooldown: true}} : {};
 export const damageTypeIds: readonly string[] = Object.keys(TYPES).map(id => `minecraft:${id}`);
 
 export type Difficulty = "peaceful" | "easy" | "normal" | "hard";

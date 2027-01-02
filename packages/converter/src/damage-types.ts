@@ -1,5 +1,5 @@
 // Damage types that data packs define, and the damage type tags of commands and advancements (#1207).
-import { changedDamageType, damageScalings, mergeTagDefinitions, packDamageType, resolveRegistryTags, type DamageProperties, type DamageType, type FunctionTagEntry } from "@je2be/core";
+import { changedDamageType, changedJavaDamageTypes, damageScalings, mergeTagDefinitions, packDamageType, resolveRegistryTags, type DamageProperties, type DamageType, type FunctionTagEntry } from "@je2be/core";
 import type { Diagnostic } from "./datapack-diagnostics.ts";
 import { javaTagFiles, vanillaDefinitions } from "./entity-type-tags.ts";
 import type { JavaGrammarInstallation } from "./java-grammars.ts";
@@ -21,7 +21,7 @@ export type DamageTypes = { types: Record<string, DamageType>; tags: Record<stri
 
 /** Merge the vanilla and pack definitions in the world's pack order, as Java does, and choose how the runtime deals each type. */
 export function resolveDamageTypes(context: JavaValidationContext, grammar: JavaGrammarInstallation | undefined, packs: readonly PackDefinitions[], namedTags: readonly string[], diagnostics: Diagnostic[]): DamageTypes {
-  const result: DamageTypes = {types: {}, tags: {}};
+  const result: DamageTypes = {types: changedJavaDamageTypes(context.dataVersion), tags: {}};
   const own = packs.flatMap(pack => [...Object.keys(pack.damageTypes), ...Object.keys(pack.damageTypeTags)]);
   if (!own.length && !namedTags.length) return result;
   const files = javaTagFiles(context, grammar);

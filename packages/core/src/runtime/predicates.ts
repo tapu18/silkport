@@ -1,7 +1,7 @@
 import type { CommandIR } from "../command/parser.ts";
 import type { MappingLookup } from "../mappings/mappings.ts";
 import { findEntity, scoreHolder, type ExecutionContext, type ExecutionHost, type Position, type RuntimeEntity } from "./context.ts";
-import { isEarlierJavaRelease } from "../command/java-release.ts";
+import { isEarlierJavaRelease, newestJava } from "../command/java-release.ts";
 import { parseSnbt } from "../command/snbt.ts";
 import { entityFieldValue } from "../features/entity_nbt/fields.ts";
 import { matchesEntityNbt, selectorNbtReadsItems, unsupportedSelectorNbt } from "../features/entity_nbt/selector.ts";
@@ -147,7 +147,7 @@ const offset = (v: unknown) => Math.trunc(number(v ?? 0)) || 0;
 /** Loot conditions the runtime evaluates as predicates; `reference` left the Java registry in 26.3. The compatibility ledger reads this list. */
 export const runtimeConditions = ["all_of", "any_of", "inverted", "reference", "random_chance", "location_check", "entity_scores", "entity_properties", "int_value_check", "time_check"] as const;
 /** Compile only measured projections; unsupported leaves remain failures even under inversion. */
-export function readPredicate(raw: unknown, mappings?: MappingLookup, sourceVersion = "26.3"): Predicate {
+export function readPredicate(raw: unknown, mappings?: MappingLookup, sourceVersion = newestJava): Predicate {
   try {
     if (typeof raw === "string") return {kind: "reference", name: resourceId(raw)};
     if (Array.isArray(raw)) return {kind: "all", terms: raw.map(v => readPredicate(v, mappings, sourceVersion))};
@@ -212,7 +212,7 @@ const javaVersionNbt = new WeakMap<Properties, ReturnType<typeof entityNbt>>();
 /** Definitions are immutable, so the NBT is parsed once. */
 function parsedNbt(props: Properties): ReturnType<typeof entityNbt> {
   let parsed = javaVersionNbt.get(props);
-  if (!parsed) javaVersionNbt.set(props, parsed = entityNbt(props.nbt!, props.nbtVersion ?? "26.3"));
+  if (!parsed) javaVersionNbt.set(props, parsed = entityNbt(props.nbt!, props.nbtVersion ?? newestJava));
   return parsed;
 }
 /** A range matches when any of its slots does. An entity without the slot never matches. */
@@ -408,12 +408,12 @@ export class PredicateState {
       if (!found) return false;
     }
     if (props.nbt) {
-      const {tags, fields} = parsedNbt(props), looseLists = isEarlierJavaRelease(props.nbtVersion ?? "26.3", "1.20.5") || undefined;
+      const {tags, fields} = parsedNbt(props), looseLists = isEarlierJavaRelease(props.nbtVersion ?? newestJava, "1.20.5") || undefined;
       if (tags && !matchesNbt(nbt.compound({Tags: nbt.list("string", e.tags.map(nbt.string))}), nbt.compound({Tags: tags}), looseLists)) return false;
       if (fields.value.size && onlyText(props, fields)) {
         const display = host?.readDisplayNbt?.(e.id);
         if (!display) return "unsupported entity NBT: text is unavailable from the host";
-        const text = entityFieldValue("text", display.value.get("text"), isEarlierJavaRelease(props.nbtVersion ?? "26.3", "1.21.5") ? "json" : "snbt");
+        const text = entityFieldValue("text", display.value.get("text"), isEarlierJavaRelease(props.nbtVersion ?? newestJava, "1.21.5") ? "json" : "snbt");
         return !!text && matchesNbt(text, fields.value.get("text")!, looseLists);
       }
       return matchesEntityNbt(host, e, fields, looseLists);

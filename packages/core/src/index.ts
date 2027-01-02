@@ -36,6 +36,7 @@ export { bedrockMotif, paintingSize, paintingStructures, paintingVariantIds, typ
 export { signClickKey, signSideFacing, type SignClicks, type SignClickTable } from "./features/text/sign-click-table.ts";
 
 export * from "./runtime/scores.ts";
+export { resistedLoss } from "./runtime/damage-criteria.ts";
 export { criterionLoss } from "./runtime/scores.ts";
 export { usedItemTable, usedLoss, type UsedItemTable, type UsedLoss } from "./runtime/used-items.ts";
 export { countedWhenMined, minedBlockTable, type MinedBlockTable } from "./runtime/mined-blocks.ts";
@@ -56,7 +57,7 @@ export { upgradeAttributeList } from "./command/normalize-1-21.ts";
 export { unprefixAttributeList } from "./command/normalize-summoned-attributes.ts";
 export { damageCauseLoss, damageTypeLoss, damageTypeRejection, damageTypeUnsupported, packTypeOf } from "./features/damage/command.ts";
 export { forceloadAreaLoss, forceloadClearLoss } from "./features/forceload/command.ts";
-export { damageType, damageTypeIds, ignoresArmor, ignoresResistance, scaleDamage, unscaleDamage, type DamageType } from "./features/damage/types.ts";
+export { changedJavaDamageTypes, damageType, damageTypeIds, ignoresArmor, ignoresResistance, scaleDamage, unscaleDamage, type DamageType } from "./features/damage/types.ts";
 export { changedDamageType, damageScalings, packDamageType, type DamageProperties } from "./features/damage/pack-types.ts";
 export { isAcceptedGameRule } from "./features/game_rule/command.ts";
 export { isWorldSetting, isWorldSettingQuery } from "./features/world_setting/command.ts";
@@ -142,5 +143,5 @@ export { legacyDisplayItem } from "./command/normalize-1-20-5.ts";
 export { legacyDisplayModelData } from "./command/normalize-1-21-4.ts";
 export { prepareDisplay, displayWarnings, displaySummonInput } from "./features/entity/display.ts";
 export { macroRecipes, type RecipeTable } from "./features/recipe/rewrite.ts";
-export { isEarlierJavaRelease } from "./command/java-release.ts";
+export { isEarlierJavaRelease, newestJava } from "./command/java-release.ts";
 export { matchesNbt } from "./runtime/nbt-path.ts";

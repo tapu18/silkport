@@ -172,13 +172,19 @@ export function soundAdjustments(raw: unknown): Record<string, SoundAdjustment> 
   return sorted(entries);
 }
 
+/**
+ * Geyser が 26.4 の更新（#994）で粒子の ID を外し、自前の処理（`built_in`）にしたものの代替。
+ * 直前の固定版 03224e6 の値を使う。
+ */
+const vanillaParticleFallbacks: Readonly<Record<string, string>> = { "minecraft:enchant": "minecraft:enchanting_table_particle" };
+
 /** バニラのコマンドで参照できる粒子の ID だけを抽出する。 */
-function particleIds(raw: unknown): Record<string, string> {
+export function particleIds(raw: unknown): Record<string, string> {
   const entries: Record<string, string> = {};
   for (const [id, value] of Object.entries(object(raw, "Geyser particles"))) {
     const row = object(value, id);
     if ("level_event" in row || "particle_type" in row) continue;
-    const target = row.bedrock_id;
+    const target = row.bedrock_id ?? vanillaParticleFallbacks[id];
     if (typeof target !== "string" || !target.startsWith("minecraft:")) continue;
     entries[identifier(id.includes(":") ? id : `minecraft:${id}`)] = identifier(target);
   }

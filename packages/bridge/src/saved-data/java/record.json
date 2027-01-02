@@ -452,5 +452,57 @@
    "attribute": 1,
    "scale": 1
   }
+ },
+ "26.4": {
+  "dataVersion": 5136,
+  "omitted": {},
+  "forms": {
+   "gamerule keepInventory": 1,
+   "gamerule doDaylightCycle": 1,
+   "gamerule doWeatherCycle": 1,
+   "gamerule doMobSpawning": 1,
+   "gamerule randomTickSpeed": 1,
+   "gamerule maxCommandChainLength": 1,
+   "gamerule commandModificationBlockLimit": 1,
+   "gamerule doFireTick": 1,
+   "gamerule mobGriefing": 1,
+   "gamerule doImmediateRespawn": 1,
+   "gamerule announceAdvancements": 1,
+   "gamerule spawnRadius": 1,
+   "gamerule commandBlockOutput": 1,
+   "gamerule disableRaids": 1,
+   "block grass": 1,
+   "entity boat": 1,
+   "saddle": 1,
+   "horse armor": 1,
+   "attribute": 1,
+   "scale": 1
+  }
+ },
+ "26.4.1": {
+  "dataVersion": 5141,
+  "omitted": {},
+  "forms": {
+   "gamerule keepInventory": 1,
+   "gamerule doDaylightCycle": 1,
+   "gamerule doWeatherCycle": 1,
+   "gamerule doMobSpawning": 1,
+   "gamerule randomTickSpeed": 1,
+   "gamerule maxCommandChainLength": 1,
+   "gamerule commandModificationBlockLimit": 1,
+   "gamerule doFireTick": 1,
+   "gamerule mobGriefing": 1,
+   "gamerule doImmediateRespawn": 1,
+   "gamerule announceAdvancements": 1,
+   "gamerule spawnRadius": 1,
+   "gamerule commandBlockOutput": 1,
+   "gamerule disableRaids": 1,
+   "block grass": 1,
+   "entity boat": 1,
+   "saddle": 1,
+   "horse armor": 1,
+   "attribute": 1,
+   "scale": 1
+  }
  }
 }

@@ -1,0 +1,88 @@
+{
+  "description": "文脈にない道具・攻撃者を使うルートテーブルの修飾子を、26.3 までの Java と照合する。26.4 はこのテーブルを使う関数を読み込まない（#894、#994）",
+  "java": {
+    "version": "26.3"
+  },
+  "setup": [
+    "scoreboard objectives add n dummy",
+    "setblock 10 -59 8 chest"
+  ],
+  "datapack": {
+    "lootTables": {
+      "probe:no_loot_context": {
+        "pools": [
+          {
+            "rolls": 1,
+            "entries": [
+              {
+                "type": "minecraft:item",
+                "name": "minecraft:coal",
+                "modifier": [
+                  {
+                    "type": "minecraft:set_count",
+                    "count": 3
+                  },
+                  {
+                    "type": "minecraft:apply_bonus",
+                    "enchantment": "minecraft:fortune",
+                    "formula": "minecraft:ore_drops"
+                  },
+                  {
+                    "type": "minecraft:explosion_decay"
+                  },
+                  {
+                    "type": "minecraft:enchanted_count_increase",
+                    "enchantment": "minecraft:looting",
+                    "count": 5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "functions": {
+      "probe:run": [
+        "loot replace block 10 -59 8 container.0 loot probe:no_loot_context",
+        "execute store result score missing_context n if items block 10 -59 8 container.0 coal"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function probe:run",
+          "alwaysActive": false
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "ticks": 5
+    },
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "n"
+    ]
+  },
+  "requiredObservations": [
+    "scores.n"
+  ]
+}

@@ -1,21 +1,21 @@
 # ルートテーブルの `fill_player_head` が書く頭の持ち主（#2135）
 
-2027-01-01、Java 1.20.4・1.20.5・26.3（Carpet の試験プレイヤー）と BDS 1.26.71.1。
+2027-01-01、Java 1.20.4・1.20.5・26.3・26.4.1（Carpet の試験プレイヤー）と BDS 1.26.71.1。
 
 | 根拠 | 版 |
 | --- | --- |
-| `scenarios/datapack/loot-player-head.json` | 26.3 |
+| `scenarios/datapack/loot-player-head.json` | 26.4.1（26.3 の記録は #2135 のコミット `833c18f5`） |
 | `scenarios/convert/loot-player-head-1-20-4.json`・`loot-player-head-1-20-5.json` | 1.20.4・1.20.5 |
 
 ## Java の結果
 
-3 つの版で、置き場所とキーの名前のほかは同じだった。
+置き場所とキーの名前、26.4.1 での `attacker` のほかは、どの版でも同じだった。
 
 | 場面 | 結果 |
 | --- | --- |
 | プレイヤーが実行し、`entity` が `this` | `player_head` に、そのプレイヤーの名前と UUID（`UUID` と同じ 4 つの int の配列）が付く |
 | 防具立てが実行、サーバーが実行 | 付かない |
-| `entity` が `killer`（26.3 では `attacker`） | 付かない。`loot … loot` には相手がいない |
+| `entity` が `killer`（26.3 では `attacker`） | 付かない。`loot … loot` には相手がいない。26.4.1 は、このテーブルを指す関数を読み込まない（#994） |
 | `stick` に使う | 付かない |
 | 先に独自のデータを付けた頭 | 独自のデータは残り、持ち主が加わる |
 | 同じ人に 2 回 `loot give` | 1 つのスタックに重なる |
@@ -23,7 +23,7 @@
 | 版 | 場所 | 名前 | UUID | スキン |
 | --- | --- | --- | --- | --- |
 | 1.20.4 | `tag.SkullOwner` | `Name` | `Id` | `Properties` |
-| 1.20.5・26.3 | `components."minecraft:profile"` | `name` | `id` | `properties` |
+| 1.20.5・26.3・26.4.1 | `components."minecraft:profile"` | `name` | `id` | `properties` |
 
 記録時の持ち主はどの版でも 3 つのキーを持っていた（1 回ずつ）。スキンのデータの有無は、サーバーがプレイヤーの情報を取得できたかで変わり得るため（推定）、シナリオの期待値には入れていない。
 

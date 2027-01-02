@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { BedrockServer, JavaServer, paths } from "@je2be/bridge";
-import { collectWarnings, convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
+import { fixedJavaVersion, collectWarnings, convertWorld, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { SCRIPT_API_VERSION } from "../../packages/converter/src/bedrock-target.ts";
 import { createDataPack, waitBedrockTicks } from "../../packages/bridge/src/poc-kit.ts";
 import { bedrockRecipeIdsFile, readBedrockRecipeIds } from "../../tools/bedrock-recipe-ids.ts";
@@ -136,7 +136,7 @@ it("lists the recipes of the installed BDS", () => {
 });
 
 it("takes away the vanilla recipes and advancements that a filter blocks, as Java does", async () => {
-  await setupJavaGrammar(javaGrammarSources().find(source => source.version === "26.3")!);
+  await setupJavaGrammar(javaGrammarSources().find(source => source.version === fixedJavaVersion)!);
   const work = mkdtempSync(join(tmpdir(), "je2be-filter-"));
   try {
     const open = join(work, "open"), closed = join(work, "closed");
@@ -150,7 +150,7 @@ it("takes away the vanilla recipes and advancements that a filter blocks, as Jav
     const blocked = await runJava(closed);
     expect(blocked.made).toEqual({ ...Object.fromEntries(all.map(([name]) => [name, null])), own: "minecraft:emerald", strength: "minecraft:awkward" });
     expect(blocked.advancements).toEqual([]);
-    expect(blocked.grant).toContain("Unknown advancement");
+    expect(blocked.grant).toContain("Can't find element 'minecraft:story/root' of type 'minecraft:advancement'");
 
     const out = join(work, "bedrock"), input = join(work, "java");
     cpSync(blocked.world, input, { recursive: true });

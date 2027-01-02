@@ -1,4 +1,4 @@
-// recipe give / take を Java 26.3 と固定版の BDS で同じ順に実行し、結果の値を比べる（#896）。
+// recipe give / take を固定版の Java と固定版の BDS で同じ順に実行し、結果の値を比べる（#896）。
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,15 +8,18 @@ import { JavaServer } from "./java.ts";
 import { createSimulatedPlayerPack, spawnSimulatedPlayers } from "./simulated-player.ts";
 
 const players = ["P1", "P2"];
-/** Run in this order in both editions: the command and its result (Java's stored result, BE's success count). */
-const shared: [command: string, result: number][] = [
+/**
+ * Run in this order in both editions: the command and its result (Java's stored result, BE's success count). Since 26.4 Java
+ * does not parse the name of a recipe it lacks, so nothing is stored and the score keeps the -1 from before (#994).
+ */
+const shared: [command: string, result: number, java?: number][] = [
   ["recipe give @a je2be:probe", 2],
   ["recipe give @a je2be:probe", 0],
   ["recipe take P1 je2be:probe", 1],
   ["recipe give @a je2be:probe", 1],
   ["recipe take @a je2be:probe", 2],
   ["recipe take @a je2be:probe", 0],
-  ["recipe give @a je2be:missing", 0],
+  ["recipe give @a je2be:missing", 0, -1],
   ["recipe give @a minecraft:stick", 2],
   ["recipe give @a minecraft:stick", 0],
   ["recipe take @a minecraft:stick", 2],
@@ -40,7 +43,7 @@ it("records Java's results of recipe give and take", async () => {
       return Number(/has (-?\d+)/.exec(await java!.exec("scoreboard players get value result"))?.[1]);
     };
     await run("recipe take @a *");
-    for (const [command, result] of shared) expect(await run(command), command).toBe(result);
+    for (const [command, result, inJava = result] of shared) expect(await run(command), command).toBe(inJava);
     expect(await run("recipe give @a stick")).toBe(2);
     const results: number[] = [];
     for (const command of wildcards) results.push(await run(command));
