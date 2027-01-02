@@ -72,6 +72,6 @@
     "scores.t.#negdiv": "Java の /= は負の無限大方向に切り捨てる（-7 / 2：Java -4、BE -3）。コマンドブロックに残る行には警告 CMD_REWRITE_CHANGED が出る",
     "scores.t.#mod": "Java の %= は割る数と同じ符号（7 % -2 = -1）。BE は割られる数と同じ符号（1）。コマンドブロックに残る行には警告 CMD_REWRITE_CHANGED が出る",
     "scores.t.#negmod": "Java の %= は割る数と同じ符号（-7 % 2：Java 1、BE -1）。コマンドブロックに残る行には警告 CMD_REWRITE_CHANGED が出る",
-    "scores.t.#a": "Java の add は int のあふれで折り返す（7 + 2147483647 = -2147483642）。BE は加算が失敗して値が変わらない。コマンドブロックに残る add には警告が出ず、受け持ちは未定（#2026 の表）"
+    "scores.t.#a": "Java の add は int のあふれで折り返す（7 + 2147483647 = -2147483642）。BE は加算が失敗して値が変わらない。コマンドブロックに残る add には警告が出ない（#2291）。恒久の差：docs/compatibility/commands.md「既知の誤差」"
   }
 }

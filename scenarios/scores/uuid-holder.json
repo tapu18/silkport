@@ -34,6 +34,6 @@
     ]
   },
   "knownDiffs": {
-    "entityDetails.minecraft:armor_stand uuid_probe": "Java では UUID の指定で実体にスコアが付き、BE では同じ文字列を指定しても実体に付かなかった（実測は #140）。警告は出ず、受け持ちは未定（#2026 の表）"
+    "entityDetails.minecraft:armor_stand uuid_probe": "Java では UUID の指定で実体にスコアが付き、BE では同じ文字列を指定しても実体に付かなかった（実測は #140）。コマンドブロックに残る行には警告 CMD_REWRITE_CHANGED が出る。恒久の差：docs/compatibility/commands.md「既知の誤差」"
   }
 }

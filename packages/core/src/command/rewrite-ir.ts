@@ -37,10 +37,11 @@ import { bedrockEntityType } from "./bedrock-command-ids.ts";
 import { isEarlierJavaRelease } from "./java-release.ts";
 import { hasBedrockDimension } from "../runtime/context.ts";
 import type { CommandIR, CommandParser, ParsedNode } from "./parser.ts";
-import { scoreSettingLoss, staticScoreDisplay } from "../features/score/display.ts";
+import { scoreSettingLoss, staticScoreDisplay, uuidHolderLoss } from "../features/score/display.ts";
 import type { PackTexts } from "../features/text/pack-text.ts";
 import { rewriteTextNode, rewriteTitleHead } from "../features/text/rewrite.ts";
 import { CommandSyntaxError, StringReader } from "./reader.ts";
+import { uuidToInts } from "./snbt.ts";
 
 import { placeTemplate, type PlaceTemplate } from "./place-template.ts";
 
@@ -565,6 +566,7 @@ const COMMANDS: Record<string, CommandHandler> = {
       else if (sub === "modify") ed.unsupported("scoreboard objectives modify は BE にない。静的な表示名はランタイムで目的を再作成する (#386)");
       else if (sub !== "remove" && sub !== "list") ed.unsupported(`scoreboard objectives ${sub} は BE にない`);
     } else if (group === "players") {
+      if (nodes.some(({ value }) => value?.kind === "name" && uuidToInts(value.value))) ed.warn(uuidHolderLoss);
       if (sub === "operation") {
         // BE の operation は source の * で値を作らず、両側の * や値のない source で失敗する（BDS 1.26.71.1 で実測、#1163）
         if (nodes.some(({ value }) => value?.kind === "name" && value.value === "*")) {
@@ -572,7 +574,7 @@ const COMMANDS: Record<string, CommandHandler> = {
         }
         const op = arg(nodes, "operation");
         if (op?.value?.kind === "word" && (op.value.value === "/=" || op.value.value === "%=")) {
-          ed.warn(`${op.value.value} は負の数で Java と結果が違う（docs/findings.md）`);
+          ed.warn(`${op.value.value} は負の数で Java と結果が違う（docs/findings.md）${op.value.value === "/=" ? "。0 で割ると Java は失敗するが BE は成功し、条件付きの後続が動く" : ""}`);
         }
       } else if (setting !== undefined) ed.unsupported(setting);
       else if (sub === "display") {

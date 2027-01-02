@@ -127,6 +127,13 @@ function uuidParts(tag: NbtTag | undefined): readonly number[] | null {
   return parts.length === 4 && parts.every(Number.isFinite) ? parts.map(part => part | 0) : null;
 }
 
+/** Why Bedrock cannot hold these tags. Java also accepts empty and longer ones. */
+export const tagsRejection = (tags: readonly string[]): string | undefined =>
+  tags.some(tag => !tag.length || tag.length >= 256) ? "Bedrock tags must be nonempty and shorter than 256 characters" : undefined;
+
+/** The tags in the elements of a `Tags` list. Java 26.3 skips the elements that are not strings (scenarios/datapack/entity-nbt-modify). */
+export const tagStrings = (elements: readonly NbtTag[]): string[] => elements.map(unwrapElement).flatMap(tag => tag.type === "string" ? [tag.value] : []);
+
 export function updateEntityField(
   update: EntityFieldUpdate, key: EntityField, {path, value, edit, oldFractions}: EntityWrite, before: NbtTag | undefined, merge: boolean, textFormat: TextFormat | undefined, entityType: string,
 ): number | string {
@@ -175,10 +182,8 @@ export function updateEntityField(
     update.name = {component, display: converted.rawtext.rawtext.map(part => part.text).join("")};
   } else if (key === "Tags") {
     if (next && next.type !== "list") return "Tags: expected a list of strings";
-    // Java 26.3 skips the elements that are not strings (scenarios/datapack/entity-nbt-modify).
-    const tags = (next?.value ?? []).map(unwrapElement).flatMap(tag => tag.type === "string" ? [tag.value] : []);
-    // Java also accepts empty and longer tags, which Bedrock cannot hold.
-    if (tags.some(tag => !tag.length || tag.length >= 256)) return "unsupported entity NBT: Bedrock tags must be nonempty and shorter than 256 characters";
+    const tags = tagStrings(next?.value ?? []), rejected = tagsRejection(tags);
+    if (rejected) return `unsupported entity NBT: ${rejected}`;
     update.tags = [...new Set(tags)];
     if (update.tags.length > 1024) return "Tags: Java supports at most 1024 distinct tags";
   } else if (key === "Health") {

@@ -1,5 +1,5 @@
 // ConvertReport の全分野からの警告の収集と重大度の判定。
-import { bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, forceloadAreaLoss, forceloadClearLoss, glowingDisplayLoss, isAcceptedGameRule, isItemLoss, losesAdventureUse, losesItemEffect, scoreSettingLosses, spectateViewLoss } from "@je2be/core";
+import { bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, forceloadAreaLoss, forceloadClearLoss, glowingDisplayLoss, isAcceptedGameRule, isItemLoss, losesAdventureUse, losesItemEffect, scoreSettingLosses, spectateViewLoss, uuidHolderLoss } from "@je2be/core";
 import { losesSavedAdventureUse } from "../placed-dropped-items.ts";
 import type { ChainHazard, HazardSite } from "../chain-hazards.ts";
 import type { ConvertReport } from "../convert.ts";
@@ -78,7 +78,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
       for (const issue of block.issues) {
         // 召喚の NBT の近似で変わるのは召喚した個体で、行の結果ではない
         const used = { effectOnly: block.effectOnly, references: block.references, ...(!SUMMON_NBT_KEY.test(issue.message) && { lineReferences: block.lineReferences }) };
-        const severity = isAcceptedGameRule(issue.message) || runtime && ([bossbarDisplayLoss, ...scoreSettingLosses, spectateViewLoss, glowingDisplayLoss, forceloadAreaLoss, forceloadClearLoss].includes(issue.message) || ATTRIBUTE_LOSS.test(issue.message) || issue.message.startsWith(damageCauseLoss) || issue.message.startsWith(damageTypeLoss)) ? "caution" : ITEM_EFFECT_NOTE.test(issue.message) || losesAdventureUse(issue.message) ? "action" : ITEM_APPEARANCE_NOTE.test(issue.message) || SUMMON_NBT_KEY.test(issue.message) || issue.message.startsWith("mannequin ") || DISPLAY_APPEARANCE.test(issue.message) || RECIPE_TAKE.test(issue.message) ? "caution" : runtime && !signRuntime ? "info" : issue.severity === "warning" ? "caution" : runtime ? "info" : "action";
+        const severity = isAcceptedGameRule(issue.message) || runtime && ([bossbarDisplayLoss, ...scoreSettingLosses, uuidHolderLoss, spectateViewLoss, glowingDisplayLoss, forceloadAreaLoss, forceloadClearLoss].includes(issue.message) || ATTRIBUTE_LOSS.test(issue.message) || issue.message.startsWith(damageCauseLoss) || issue.message.startsWith(damageTypeLoss)) ? "caution" : ITEM_EFFECT_NOTE.test(issue.message) || losesAdventureUse(issue.message) ? "action" : ITEM_APPEARANCE_NOTE.test(issue.message) || SUMMON_NBT_KEY.test(issue.message) || issue.message.startsWith("mannequin ") || DISPLAY_APPEARANCE.test(issue.message) || RECIPE_TAKE.test(issue.message) ? "caution" : runtime && !signRuntime ? "info" : issue.severity === "warning" ? "caution" : runtime ? "info" : "action";
         if (issue.severity === "warning") add("command_block", severity, where, issue.message, block.java, rewriteWarningRule(issue.message, "command_block") ?? CMD_REWRITE_CHANGED, used);
         else add("command_block", severity, where, issue.message, block.java, undefined, used);
       }

@@ -111,7 +111,7 @@
     "scores.ok"
   ],
   "knownDiffs": {
-    "players.E.level": "BE のプレイヤーは 24791 レベルまでしか持てない。ランタイムは超える set を unsupported として失敗させる（#550）",
-    "scores.r.E": "BE のプレイヤーは 24791 レベルまでしか持てない。ランタイムは超える set を unsupported として失敗させる（#550）"
+    "players.E.level": "BE のプレイヤーは 24791 レベルまでしか持てない。ランタイムは超える set を unsupported として失敗させる（#550）。警告 DP_RUNTIME_COMMAND。恒久の差：docs/compatibility/commands.md「既知の誤差」",
+    "scores.r.E": "BE のプレイヤーは 24791 レベルまでしか持てない。ランタイムは超える set を unsupported として失敗させる（#550）。警告 DP_RUNTIME_COMMAND。恒久の差：docs/compatibility/commands.md「既知の誤差」"
   }
 }

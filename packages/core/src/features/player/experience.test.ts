@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import { RuntimeState, evaluatesInRuntime, executeCommand } from "../../runtime/command.ts";
+import { runtimeCommandRejection } from "../../runtime/runtime-command.ts";
 import type { RuntimeEntity } from "../../runtime/context.ts";
 import { bedrockMaxLevel, givePoints, javaPoints, pointsToNextLevel, progressOf, type JavaExperience } from "./experience.ts";
 
@@ -55,8 +56,12 @@ it("returns Java's results: the targets changed, the queried value, and failures
 it("fails beyond Bedrock's highest level without writing", () => {
   const {run, held} = world(["E"]);
   expect(run(line("set", "E", bedrockMaxLevel, "levels"))).toEqual({success: true, result: 1});
-  expect(run(line("set", "E", bedrockMaxLevel + 1, "levels"))).toMatchObject({success: false, error: expect.stringMatching(/^unsupported experience/)});
+  expect(run(line("set", "E", bedrockMaxLevel + 1, "levels"))).toMatchObject({success: false, error: `unsupported runtime command: experience: BE keeps at most ${bedrockMaxLevel} levels`});
+  expect(run(line("add", "E", 1, "levels"))).toMatchObject({success: false, error: expect.stringMatching(/^unsupported experience/)});
   expect(held.get("E")).toEqual({level: bedrockMaxLevel, points: 0});
+  // The number of a macro line is a stand-in, so the line is judged when it runs.
+  const macro: CommandIR = {...line("set", "E", bedrockMaxLevel + 1, "levels"), macro: {arguments: []} as unknown as NonNullable<CommandIR["macro"]>};
+  expect(runtimeCommandRejection(macro)).toBeUndefined();
 });
 
 it("selects only players, and the executor only when it is one", () => {

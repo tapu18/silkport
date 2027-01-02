@@ -188,6 +188,6 @@
   ],
   "bedrockRuntime": "actions",
   "knownDiffs": {
-    "storage.probe:result.values.align_xz": "保存済み forceload の復元後、marker の X と Z は一致する。Y は Java の -59.3 に対し BE では単精度へ丸めた -59.29999923706055 になる（#652）。"
+    "storage.probe:result.values.align_xz": "保存済み forceload の復元後、marker の X と Z は一致する。Y は Java の -59.3 に対し BE では単精度へ丸めた -59.29999923706055 になる（#652）。恒久の差：docs/compatibility/commands.md「既知の誤差」。"
   }
 }
