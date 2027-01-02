@@ -39,6 +39,8 @@ export async function javaActor(java: JavaServer, client: ClickClient, bot: stri
   for (const rule of ["block_drops false", "spawn_mobs false", "natural_health_regeneration false", "mob_griefing false"]) await run(`gamerule ${rule}`);
   await run(`attribute ${bot} block_break_speed base set 1024`);
   await run(`attribute ${bot} block_interaction_range base set 16`);
+  // The client does not fall. Java throws out a player who floats where a pearl has landed, but not one without gravity (#2219).
+  await run(`attribute ${bot} gravity base set 0`);
   // A player who has just joined cannot be hurt.
   await ticks(80);
   await run(fast);
