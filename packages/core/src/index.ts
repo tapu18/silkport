@@ -17,7 +17,7 @@ export { containerId } from "./features/block_nbt/placement.ts";
 export { literalItemsRejection, blockItemValueRejection, entityItemValueRejection, blockItemWarnings, signTextWarnings, blockNbtForm, functionBlockArgumentRejection, blockNbtNeedsWritablePhase, blockStepRejection, isBlockDataStep } from "./features/block_nbt/capability.ts";
 export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
 export { vineCandidates, vineGrowth, vinePart } from "./features/block/vine.ts";
-export { facings, loadedFacing, losesFacing, lostFacingFilter, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
+export { facings, loadedFacing, losesFacing, lostFacingFilter, placesWater, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
 export { comparedMovingBlock, movingBlockStates, movingBlockStructures, prepareMovingBlocks } from "./features/block_nbt/moving-piston.ts";
 export { movingBlockKey, type MovingBlockTable } from "./features/block_nbt/moving-piston-keys.ts";
 export { alsoMatched, sharesId } from "./features/block/shared-ids.ts";
@@ -53,6 +53,7 @@ export { profileText, textKind, textKinds, textStyles, type TextKind, type TextP
 export { bedrockGameRule, gameRuleByJavaName, gameRules, unsupportedGameRuleEffect, type GameRuleImpact } from "./features/game_rule/rules.ts";
 export { bossbarDisplayLoss } from "./features/bossbar/command.ts";
 export { bossbarNbt } from "./features/bossbar/state.ts";
+export { numberFormatLoss } from "./features/score/display.ts";
 export { spectateViewLoss } from "./features/spectate/command.ts";
 export { attributeSupport } from "./features/attribute/loss.ts";
 export { upgradeAttributeList } from "./command/normalize-1-21.ts";

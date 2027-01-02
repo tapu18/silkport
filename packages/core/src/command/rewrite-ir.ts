@@ -37,7 +37,7 @@ import { bedrockEntityType } from "./bedrock-command-ids.ts";
 import { isEarlierJavaRelease } from "./java-release.ts";
 import { hasBedrockDimension } from "../runtime/context.ts";
 import type { CommandIR, CommandParser, ParsedNode } from "./parser.ts";
-import { staticScoreDisplay } from "../features/score/display.ts";
+import { isNumberFormat, numberFormatLoss, staticScoreDisplay } from "../features/score/display.ts";
 import type { PackTexts } from "../features/text/pack-text.ts";
 import { rewriteTextNode, rewriteTitleHead } from "../features/text/rewrite.ts";
 import { CommandSyntaxError, StringReader } from "./reader.ts";
@@ -560,7 +560,8 @@ const COMMANDS: Record<string, CommandHandler> = {
         const be = SCOREBOARD_SLOTS[name];
         if (!be) ed.unsupported(`表示場所 ${name} は BE にない`);
         else if (slot) ed.replace(slot.start, slot.end, be);
-      } else if (sub === "modify") ed.unsupported("scoreboard objectives modify は BE にない。静的な表示名はランタイムで目的を再作成し、hearts・数値書式・自動表示名更新は省略する (#386)");
+      } else if (isNumberFormat(nodes)) ed.unsupported(numberFormatLoss);
+      else if (sub === "modify") ed.unsupported("scoreboard objectives modify は BE にない。静的な表示名はランタイムで目的を再作成し、hearts・自動表示名更新は省略する (#386)");
       else if (sub !== "remove" && sub !== "list") ed.unsupported(`scoreboard objectives ${sub} は BE にない`);
     } else if (group === "players") {
       if (sub === "operation") {

@@ -7,7 +7,7 @@ export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
 export { vineCandidates, vineGrowth } from "./features/block/vine.ts";
 export type { BedrockBlockCheck } from "./mappings/mappings.ts";
 export { alsoMatched, sharesId } from "./features/block/shared-ids.ts";
-export { facings, loadedFacing, lostFacingFilter, rememberedFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
+export { facings, loadedFacing, lostFacingFilter, placesWater, rememberedFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
 export { containerLockKey, lockFamily, lockName, lockTest, normalizeLock, opensLockName } from "./features/block_nbt/lock.ts";
 export type { ContainerLock, ContainerLockTable } from "./features/block_nbt/lock.ts";
 export { movingBlockKey, movingPistonOffset, movingStructureId, type MovingBlockTable } from "./features/block_nbt/moving-piston-keys.ts";
