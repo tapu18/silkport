@@ -206,7 +206,7 @@ node tools/version-sweep.ts 1.20.4 "$dir"/*/*.log          # 差のあるシナ�
 
 - 読み込めないシナリオがあるので、記録ジョブは失敗で終わる。記録と失敗の理由は artifact に残る。
 - 差は `版の値 ← 固定版の値` で出る。26.x の書き方を旧版が別の意味で読んだための差（アイテムの `count` など）と、命令の動作の差を分けて読む。
-- 全件の記録はコミットしない。
+- 全件の記録はコミットしない。1.20.4 の結果は[一覧](findings/23-Java-版別シナリオの記録-216/2237-sweep-1-20-4.md)にある。書式と動作の差が混ざるときは、`poc/version-sweep/probe.ts` のように、どちらの版でも読める最小の形で確かめる。
 
 `execute-zero-observations.java*.json` は通常のシナリオ形式ではなく、#220 の保存 NBT とコマンド応答の実測記録である。`JE2BE_JAVA_VERSION=1.20.6 JE2BE_RECORD=1 npx vitest run --config vitest.servers.config.ts packages/bridge/src/execute-zero.servers.test.ts` で版別に記録し、`JE2BE_RECORD` を外して照合する。既定版は `JE2BE_JAVA_VERSION` も省く。旧版には上記 `setup:grammars` が必要。
 
