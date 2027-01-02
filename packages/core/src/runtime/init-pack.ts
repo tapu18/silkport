@@ -20,6 +20,7 @@ import type { SignTextTable } from "../features/block_nbt/sign.ts";
 import type { PackTexts } from "../features/text/pack-text.ts";
 import type { SignClickTable } from "../features/text/sign-click-table.ts";
 import type { BlockReadTable } from "../mappings/block-reads.ts";
+import type { CraftedItems } from "./crafted-items.ts";
 import type { MinedBlockTable } from "./mined-blocks.ts";
 import type { UsedItemTable } from "./used-items.ts";
 import type { RuntimeChain } from "./command-chain.ts";
@@ -144,6 +145,8 @@ export interface InitPackData {
   minedBlocks?: MinedBlockTable;
   /** The Java items that the `minecraft.used` criteria of this world count, where Bedrock names them otherwise (#2054). */
   usedItems?: UsedItemTable;
+  /** What the `minecraft.crafted` criteria of this world count (#2181). */
+  craftedItems?: CraftedItems;
   /** Whether conditions of this world compare the block of falling blocks, which the pack then follows (#1423). */
   fallingBlocks?: true;
   /** Recipe IDs the data packs define, and whether this pack has them (#1043). */
@@ -196,6 +199,7 @@ const initPackKeys = [
   "fallingBlocks",
   "minedBlocks",
   "usedItems",
+  "craftedItems",
   "recipes",
   "recipeResults",
   "savedForceload",

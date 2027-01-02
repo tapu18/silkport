@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { killCounts } from "./kill-criteria.ts";
-import { eventCriterion, isSupportedCriterion, Scoreboard, stateCriteria } from "./scores.ts";
+import { criterionLoss, eventCriterion, isSupportedCriterion, Scoreboard, stateCriteria } from "./scores.ts";
 
 it("変わったキーと、取り出した時点の値だけを watch に記録する (#770, #1365)", () => {
   const scores = new Scoreboard();
@@ -89,6 +89,12 @@ it("keeps commands from writing the criteria that show a player's state, as Java
   scores.removeObjective("hp"); expect([...scores.readOnly]).toEqual(["food"]);
   scores.removeObjective("food"); scores.addObjective("hp");
   expect(scores.assign("x", "hp", 5)).toBe(true);
+});
+
+it("crafted の表記をそろえ、BE で別のアイテムと区別できないものと古い名前は未対応にする (#2181)", () => {
+  expect(eventCriterion("crafted:stick")).toBe("minecraft.crafted:minecraft.stick");
+  expect(["minecraft.crafted:minecraft.arrow", "crafted:hopper_minecart", "crafted:shield"].map(isSupportedCriterion)).toEqual([true, true, true]);
+  expect(["crafted:red_bed", "crafted:spectral_arrow", "crafted:scute"].map(name => [isSupportedCriterion(name), criterionLoss(name)])).toEqual([[false, "shared"], [false, "shared"], [false, "renamed"]]);
 });
 
 it("倒した数の基準の表記をそろえ、BE に相手がいない種類と所属の色の基準は未対応にする (#2053)", () => {

@@ -116,7 +116,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   followFallingBlocks(data.fallingBlocks === true);
   setDispensers(data.dispensers, properties.set);
   setSavedLoot(data.savedLoot ?? [], storedSavedLoot(), properties.set);
-  setRecipeResults(data.recipeResults ?? [], new Map(data.itemIds));
+  setRecipeResults(data.recipeResults ?? [], new Map(data.itemIds), data.craftedItems);
   setLoadBlockRegistry(new LoadBlockRegistry(data.loadBlocks ?? [], data.structureTemplates ?? [], storedLoadBlocks(), properties.set));
   setTemplateContents(data.templateContents ?? [], storedTemplateLoads(), properties.set);
   initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars, initialTeams(data), data.schedules).then(state => {
