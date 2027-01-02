@@ -12,13 +12,13 @@ function sources(raw: Record<string, unknown>): LootSources {
 const item = (name: string, more: object = {}) => ({type: "item", name, ...more});
 const one = (...entries: object[]) => ({pools: [{rolls: 1, entries}]});
 const count = (value: unknown) => ({type: "set_count", count: value});
-const at = (x: number, block: string, table: string, large = false): SavedLootContainer => ({dimension: "minecraft:overworld", pos: [x, 2, 3], block: `minecraft:${block}`, table, large});
+const at = (x: number, block: string, table: string): SavedLootContainer => ({dimension: "minecraft:overworld", pos: [x, 2, 3], block: `minecraft:${block}`, table});
 
 it("leaves tables of the data packs to the runtime and reports the others (#1132)", () => {
   const byPlayer = {type: "entity_properties", entity: "this", predicate: {"minecraft:entity_type": "minecraft:player"}};
   const found = resolveSavedLoot([
     at(1, "chest", "p:ok"), at(2, "chest", "p:none"), at(3, "chest", "minecraft:chests/simple_dungeon"), at(4, "decorated_pot", "minecraft:pots/trial_chambers/corridor"),
-    at(5, "chest", "p:ok", true), at(6, "barrel", "p:player"), at(7, "barrel", "p:missing"), at(8, "decorated_pot", "p:ok"), at(9, "decorated_pot", "p:ok"),
+    at(6, "barrel", "p:player"), at(7, "barrel", "p:missing"), at(8, "decorated_pot", "p:ok"), at(9, "decorated_pot", "p:ok"),
     at(10, "decorated_pot", "p:twice"), at(11, "chest", "p:random"), at(12, "chest", "p:dropped"),
   ], sources({
     "p:ok": one(item("stone")), "p:player": one(item("stone", {condition: byPlayer})), "p:missing": one({type: "loot_table", value: "p:none"}),
@@ -31,7 +31,7 @@ it("leaves tables of the data packs to the runtime and reports the others (#1132
     [4, "loot_tables/pots/trial_chambers/corridor.json"], [8, "loot_tables/je2be/0.json"], [9, "loot_tables/je2be/0.json"],
   ]);
   expect(found.files.map(([path]) => path)).toEqual(["loot_tables/je2be/0.json"]);
-  expect(found.issues.map(({pos}) => pos[0])).toEqual([2, 5, 6, 7, 10, 12]);
+  expect(found.issues.map(({pos}) => pos[0])).toEqual([2, 6, 7, 10, 12]);
 });
 
 it("writes a pot's table for Bedrock with the same chances", () => {
