@@ -1,4 +1,7 @@
 name: CI
+# 定期に含まれない範囲も流す全件（夜間と、periodic を付けない手動実行）の印。実行の一覧からは cron の式も入力もわからないため、
+# 管理プログラムが題で見分ける（#2271）。題は tools/agent-runner/policy.ts の wideFullTitle と同じにする。空なら GitHub の既定の題になる。
+run-name: ${{ (github.event.schedule == '23 18 * * *' || (github.event_name == 'workflow_dispatch' && !inputs.periodic)) && 'CI（定期にない範囲も含む全件）' || '' }}
 
 on:
   pull_request:

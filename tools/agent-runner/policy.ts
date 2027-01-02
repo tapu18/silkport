@@ -115,6 +115,8 @@ export function ownerDependenciesMarker(deps: number[]): string {
 
 /** Same value as `fullLabel` in tools/server-test-plan.ts: the PR must pass every server test before it merges. */
 export const fullPrLabel = 'ci:full';
+/** The title (`run-name` in ci.yml) of full runs that also cover what periodic ones leave out (#2271). */
+export const wideFullTitle = 'CI（定期にない範囲も含む全件）';
 /** The ci.yml job that fails until the runner gives the PR its turn to run every server test (#1689). */
 export const fullQueueJob = '全件の順番待ち';
 /** The commit status that gives the turn. Its description names the one run attempt that may start. */
