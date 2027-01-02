@@ -1,7 +1,9 @@
+import { ARGUMENT_PARSERS } from "./arguments.ts";
 import { isMacroKey, supportsMacroArgument, type MacroArgument, type MacroArgumentProperties } from "./macro-arguments.ts";
 import { itemPredicateMacroProblem } from "./item-predicate-macro.ts";
 import { normalizeCommandIR } from "./normalize-command.ts";
 import { CommandParser, toCommandIR, type CommandIR, type ParsedArgumentGrammar, type ParsedNode } from "./parser.ts";
+import { CommandSyntaxError, StringReader } from "./reader.ts";
 
 /** A successful probe is an example, not proof that all substitutions share its shape. */
 export interface MacroProbe {
@@ -145,6 +147,18 @@ export function compileMacroTemplate(parser: CommandParser, source: string, vers
       const group = slots.get(node) ?? [];
       group.push(position);
       slots.set(node, group);
+    }
+
+    // The sample parse leaves out what the expansion decides. An argument without holes is the same in every
+    // expansion, so a value Java rejects there makes every call fail (#1656).
+    for (const node of parsed.nodes) {
+      if (node.kind === "literal" || slots.has(node)) continue;
+      try {
+        ARGUMENT_PARSERS[node.parser!]!(new StringReader(concrete, node.start), grammar.get(node.start)?.properties, parser.options);
+      } catch (error) {
+        if (!(error instanceof CommandSyntaxError)) throw error;
+        return issue(`invalid argument (${node.parser}): ${error.message}`);
+      }
     }
 
     const ir = toCommandIR(concrete, parsed.nodes);

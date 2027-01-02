@@ -100,6 +100,15 @@ export const lines: Record<string, string[]> = {
   advancement_revoke_missing: ["advancement revoke @a only t:nowhere"],
   effect_tag: ["effect give @e[tag=target] #t:pair 30 1"],
   effect_tag_missing: ["effect give @e[tag=target] #t:nowhere 30 1"],
+  // Ranges: Java reads `range_valid` and `range_rotation_swapped` only (#1656).
+  range_valid: ["execute if score #never ran matches 2..5"],
+  range_over: ["execute if score #never ran matches 2147483648"],
+  range_to_over: ["execute if score #never ran matches ..2147483648"],
+  range_from_under: ["execute if score #never ran matches -2147483649.."],
+  range_swapped: ["execute if score #never ran matches 5..2"],
+  range_scores_swapped: ["execute if entity @e[scores={ran=5..2}]"],
+  range_distance_swapped: ["execute if entity @e[distance=5..2]"],
+  range_rotation_swapped: ["execute if entity @e[y_rotation=170..-170]"],
   bossbar_missing: ["bossbar set t:nowhere value 1"],
 };
 
@@ -111,6 +120,11 @@ export const macros: Record<string, { lines: string[]; values: string }> = {
   macro_recipe: { lines: ["$recipe give @a t:$(id)"], values: '{id:"known"}' },
   macro_recipe_missing: { lines: ["$recipe give @a t:$(id)"], values: '{id:"nowhere"}' },
   macro_recipe_fixed: { lines: ["$recipe $(what) @a t:nowhere"], values: '{what:"give"}' },
+  // Arguments without holes that Java cannot read: the function loads, and no call runs (#1656).
+  macro_range_valid: { lines: ["$execute if score #never ran matches 2..5 run say $(x)"], values: "{x:1}" },
+  macro_range_swapped: { lines: ["$execute if score #never ran matches 5..2 run say $(x)"], values: "{x:1}" },
+  macro_range_over: { lines: ["$execute if entity @e[scores={ran=2147483648..}] run say $(x)"], values: "{x:1}" },
+  macro_text_color: { lines: ['$execute if score $(x) ran matches 1 run tellraw @a {text:"a",color:"nocolor"}'], values: "{x:1}" },
 };
 
 const write = (file: string, content: string | object) => {

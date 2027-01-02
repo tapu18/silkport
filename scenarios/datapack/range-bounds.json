@@ -1,0 +1,131 @@
+{
+  "description": "#1656: 範囲の引数（int_range と、セレクタの scores・distance・x_rotation・y_rotation・level）で、int に収まらない数と、最小が最大より大きい形を Java が拒むか。拒むマクロの行は関数ごと実行されず（静的な行は関数ごと読み込まれず、シナリオに書けないので unloaded-functions で確かめる）。ran.<名前> は関数の1行目が動いた印、got.<名前> は範囲の条件の結果。matches<番号> などの番号は m2:run の行の順",
+  "setup": [
+    "scoreboard objectives add f dummy",
+    "scoreboard players set #a f 3",
+    "scoreboard players set #b f 150",
+    "summon marker 8 -60 11 {Tags:[\"range\"],Rotation:[175f,10f]}",
+    "scoreboard players set @e[type=marker,tag=range] f 3"
+  ],
+  "datapack": {
+    "functions": {
+      "m2:matches": [
+        "$data modify storage m2:range ran.$(k) set value 1b",
+        "$execute store result storage m2:range got.$(k) int 1 if score #a f matches $(r)"
+      ],
+      "m2:scores": [
+        "$data modify storage m2:range ran.$(k) set value 1b",
+        "$execute store result storage m2:range got.$(k) int 1 if entity @e[type=marker,tag=range,scores={f=$(r)}]"
+      ],
+      "m2:distance": [
+        "$data modify storage m2:range ran.$(k) set value 1b",
+        "$execute store result storage m2:range got.$(k) int 1 positioned 8 -60 8 if entity @e[type=marker,tag=range,distance=$(r)]"
+      ],
+      "m2:pitch": [
+        "$data modify storage m2:range ran.$(k) set value 1b",
+        "$execute store result storage m2:range got.$(k) int 1 if entity @e[type=marker,tag=range,x_rotation=$(r)]"
+      ],
+      "m2:yaw": [
+        "$data modify storage m2:range ran.$(k) set value 1b",
+        "$execute store result storage m2:range got.$(k) int 1 if entity @e[type=marker,tag=range,y_rotation=$(r)]"
+      ],
+      "m2:level": [
+        "$data modify storage m2:range ran.$(k) set value 1b",
+        "$execute store result storage m2:range got.$(k) int 1 if entity @a[level=$(r)]"
+      ],
+      "m2:from_100": [
+        "$data modify storage m2:range ran.from_$(k) set value 1b",
+        "$execute store result storage m2:range got.from_$(k) int 1 if score #b f matches 100..$(n)"
+      ],
+      "m2:to_minus": [
+        "$data modify storage m2:range ran.to_$(k) set value 1b",
+        "$execute store result storage m2:range got.to_$(k) int 1 if score #a f matches ..$(n)"
+      ],
+      "m2:both": [
+        "$data modify storage m2:range ran.both_$(k) set value 1b",
+        "$execute store result storage m2:range got.both_$(k) int 1 if score #b f matches $(n)..$(m)"
+      ],
+      "m2:near": [
+        "$data modify storage m2:range ran.near_$(k) set value 1b",
+        "$execute store result storage m2:range got.near_$(k) int 1 positioned 8 -60 8 if entity @e[type=marker,tag=range,distance=100..$(n)]"
+      ],
+      "m2:run": [
+        "execute store result storage m2:range call_result.matches0 int 1 store success storage m2:range call.matches0 int 1 run function m2:matches {k:\"matches0\",r:\"..2147483647\"}",
+        "execute store result storage m2:range call_result.matches1 int 1 store success storage m2:range call.matches1 int 1 run function m2:matches {k:\"matches1\",r:\"2147483647..\"}",
+        "execute store result storage m2:range call_result.matches2 int 1 store success storage m2:range call.matches2 int 1 run function m2:matches {k:\"matches2\",r:\"2147483648\"}",
+        "execute store result storage m2:range call_result.matches3 int 1 store success storage m2:range call.matches3 int 1 run function m2:matches {k:\"matches3\",r:\"..2147483648\"}",
+        "execute store result storage m2:range call_result.matches4 int 1 store success storage m2:range call.matches4 int 1 run function m2:matches {k:\"matches4\",r:\"2147483648..\"}",
+        "execute store result storage m2:range call_result.matches5 int 1 store success storage m2:range call.matches5 int 1 run function m2:matches {k:\"matches5\",r:\"-2147483648\"}",
+        "execute store result storage m2:range call_result.matches6 int 1 store success storage m2:range call.matches6 int 1 run function m2:matches {k:\"matches6\",r:\"-2147483648..\"}",
+        "execute store result storage m2:range call_result.matches7 int 1 store success storage m2:range call.matches7 int 1 run function m2:matches {k:\"matches7\",r:\"-2147483649\"}",
+        "execute store result storage m2:range call_result.matches8 int 1 store success storage m2:range call.matches8 int 1 run function m2:matches {k:\"matches8\",r:\"-2147483649..\"}",
+        "execute store result storage m2:range call_result.matches9 int 1 store success storage m2:range call.matches9 int 1 run function m2:matches {k:\"matches9\",r:\"..-2147483649\"}",
+        "execute store result storage m2:range call_result.matches10 int 1 store success storage m2:range call.matches10 int 1 run function m2:matches {k:\"matches10\",r:\"5..2\"}",
+        "execute store result storage m2:range call_result.matches11 int 1 store success storage m2:range call.matches11 int 1 run function m2:matches {k:\"matches11\",r:\"-1..-2\"}",
+        "execute store result storage m2:range call_result.matches12 int 1 store success storage m2:range call.matches12 int 1 run function m2:matches {k:\"matches12\",r:\"3..3\"}",
+        "execute store result storage m2:range call_result.matches13 int 1 store success storage m2:range call.matches13 int 1 run function m2:matches {k:\"matches13\",r:\"0..-0\"}",
+        "execute store result storage m2:range call_result.matches14 int 1 store success storage m2:range call.matches14 int 1 run function m2:matches {k:\"matches14\",r:\"007\"}",
+        "execute store result storage m2:range call_result.matches15 int 1 store success storage m2:range call.matches15 int 1 run function m2:matches {k:\"matches15\",r:\"1...2\"}",
+        "execute store result storage m2:range call_result.matches16 int 1 store success storage m2:range call.matches16 int 1 run function m2:matches {k:\"matches16\",r:\"1.5\"}",
+        "execute store result storage m2:range call_result.matches17 int 1 store success storage m2:range call.matches17 int 1 run function m2:matches {k:\"matches17\",r:\"-\"}",
+        "execute store result storage m2:range call_result.matches18 int 1 store success storage m2:range call.matches18 int 1 run function m2:matches {k:\"matches18\",r:\"..\"}",
+        "execute store result storage m2:range call_result.matches19 int 1 store success storage m2:range call.matches19 int 1 run function m2:matches {k:\"matches19\",r:\"1..2147483648\"}",
+        "execute store result storage m2:range call_result.matches20 int 1 store success storage m2:range call.matches20 int 1 run function m2:matches {k:\"matches20\",r:\"-2147483649..1\"}",
+        "execute store result storage m2:range call_result.matches21 int 1 store success storage m2:range call.matches21 int 1 run function m2:matches {k:\"matches21\",r:\"99999999999999999999\"}",
+        "execute store result storage m2:range call_result.scores0 int 1 store success storage m2:range call.scores0 int 1 run function m2:scores {k:\"scores0\",r:\"5..2\"}",
+        "execute store result storage m2:range call_result.scores1 int 1 store success storage m2:range call.scores1 int 1 run function m2:scores {k:\"scores1\",r:\"2..5\"}",
+        "execute store result storage m2:range call_result.scores2 int 1 store success storage m2:range call.scores2 int 1 run function m2:scores {k:\"scores2\",r:\"3..7\"}",
+        "execute store result storage m2:range call_result.scores3 int 1 store success storage m2:range call.scores3 int 1 run function m2:scores {k:\"scores3\",r:\"..2147483648\"}",
+        "execute store result storage m2:range call_result.scores4 int 1 store success storage m2:range call.scores4 int 1 run function m2:scores {k:\"scores4\",r:\"-2147483649..\"}",
+        "execute store result storage m2:range call_result.scores5 int 1 store success storage m2:range call.scores5 int 1 run function m2:scores {k:\"scores5\",r:\"1.5\"}",
+        "execute store result storage m2:range call_result.distance0 int 1 store success storage m2:range call.distance0 int 1 run function m2:distance {k:\"distance0\",r:\"5..2\"}",
+        "execute store result storage m2:range call_result.distance1 int 1 store success storage m2:range call.distance1 int 1 run function m2:distance {k:\"distance1\",r:\"2..5\"}",
+        "execute store result storage m2:range call_result.distance2 int 1 store success storage m2:range call.distance2 int 1 run function m2:distance {k:\"distance2\",r:\"3..3\"}",
+        "execute store result storage m2:range call_result.distance3 int 1 store success storage m2:range call.distance3 int 1 run function m2:distance {k:\"distance3\",r:\"1.5..1.4\"}",
+        "execute store result storage m2:range call_result.distance4 int 1 store success storage m2:range call.distance4 int 1 run function m2:distance {k:\"distance4\",r:\"-1..\"}",
+        "execute store result storage m2:range call_result.distance5 int 1 store success storage m2:range call.distance5 int 1 run function m2:distance {k:\"distance5\",r:\"..-1\"}",
+        "execute store result storage m2:range call_result.distance6 int 1 store success storage m2:range call.distance6 int 1 run function m2:distance {k:\"distance6\",r:\"-2..-1\"}",
+        "execute store result storage m2:range call_result.distance7 int 1 store success storage m2:range call.distance7 int 1 run function m2:distance {k:\"distance7\",r:\"2147483648..\"}",
+        "execute store result storage m2:range call_result.distance8 int 1 store success storage m2:range call.distance8 int 1 run function m2:distance {k:\"distance8\",r:\"1...5\"}",
+        "execute store result storage m2:range call_result.distance9 int 1 store success storage m2:range call.distance9 int 1 run function m2:distance {k:\"distance9\",r:\".5..1.\"}",
+        "execute store result storage m2:range call_result.pitch0 int 1 store success storage m2:range call.pitch0 int 1 run function m2:pitch {k:\"pitch0\",r:\"5..2\"}",
+        "execute store result storage m2:range call_result.pitch1 int 1 store success storage m2:range call.pitch1 int 1 run function m2:pitch {k:\"pitch1\",r:\"170..-170\"}",
+        "execute store result storage m2:range call_result.pitch2 int 1 store success storage m2:range call.pitch2 int 1 run function m2:pitch {k:\"pitch2\",r:\"-170..170\"}",
+        "execute store result storage m2:range call_result.pitch3 int 1 store success storage m2:range call.pitch3 int 1 run function m2:pitch {k:\"pitch3\",r:\"200..300\"}",
+        "execute store result storage m2:range call_result.pitch4 int 1 store success storage m2:range call.pitch4 int 1 run function m2:pitch {k:\"pitch4\",r:\"-1..\"}",
+        "execute store result storage m2:range call_result.yaw0 int 1 store success storage m2:range call.yaw0 int 1 run function m2:yaw {k:\"yaw0\",r:\"5..2\"}",
+        "execute store result storage m2:range call_result.yaw1 int 1 store success storage m2:range call.yaw1 int 1 run function m2:yaw {k:\"yaw1\",r:\"170..-170\"}",
+        "execute store result storage m2:range call_result.yaw2 int 1 store success storage m2:range call.yaw2 int 1 run function m2:yaw {k:\"yaw2\",r:\"-170..170\"}",
+        "execute store result storage m2:range call_result.yaw3 int 1 store success storage m2:range call.yaw3 int 1 run function m2:yaw {k:\"yaw3\",r:\"200..300\"}",
+        "execute store result storage m2:range call_result.yaw4 int 1 store success storage m2:range call.yaw4 int 1 run function m2:yaw {k:\"yaw4\",r:\"-1..\"}",
+        "execute store result storage m2:range call_result.level0 int 1 store success storage m2:range call.level0 int 1 run function m2:level {k:\"level0\",r:\"5..2\"}",
+        "execute store result storage m2:range call_result.level1 int 1 store success storage m2:range call.level1 int 1 run function m2:level {k:\"level1\",r:\"2..5\"}",
+        "execute store result storage m2:range call_result.level2 int 1 store success storage m2:range call.level2 int 1 run function m2:level {k:\"level2\",r:\"-1..\"}",
+        "execute store result storage m2:range call_result.level3 int 1 store success storage m2:range call.level3 int 1 run function m2:level {k:\"level3\",r:\"..-1\"}",
+        "execute store result storage m2:range call_result.level4 int 1 store success storage m2:range call.level4 int 1 run function m2:level {k:\"level4\",r:\"2147483648..\"}",
+        "execute store result storage m2:range call_result.to_long int 1 store success storage m2:range call.to_long int 1 run function m2:to_minus {k:\"long\",n:3000000000L}",
+        "execute store result storage m2:range call_result.to_int int 1 store success storage m2:range call.to_int int 1 run function m2:to_minus {k:\"int\",n:3}",
+        "execute store result storage m2:range call_result.from_ok int 1 store success storage m2:range call.from_ok int 1 run function m2:from_100 {k:\"ok\",n:200}",
+        "execute store result storage m2:range call_result.from_swapped int 1 store success storage m2:range call.from_swapped int 1 run function m2:from_100 {k:\"swapped\",n:99}",
+        "execute store result storage m2:range call_result.both_ok int 1 store success storage m2:range call.both_ok int 1 run function m2:both {k:\"ok\",n:100,m:200}",
+        "execute store result storage m2:range call_result.both_swapped int 1 store success storage m2:range call.both_swapped int 1 run function m2:both {k:\"swapped\",n:200,m:100}",
+        "execute store result storage m2:range call_result.near_ok int 1 store success storage m2:range call.near_ok int 1 run function m2:near {k:\"ok\",n:200}",
+        "execute store result storage m2:range call_result.near_swapped int 1 store success storage m2:range call.near_swapped int 1 run function m2:near {k:\"swapped\",n:5}"
+      ]
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "function m2:run"
+    }
+  ],
+  "observe": {
+    "storage": [
+      "m2:range"
+    ]
+  },
+  "requiredObservations": [
+    "storage.m2:range"
+  ]
+}
