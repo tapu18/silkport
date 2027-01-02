@@ -1,10 +1,13 @@
 // 成功した全件 CI のログから、tools/server-test-durations.json のファイル別・ID 別の秒数を更新する。
 // 使い方: node tools/update-server-test-durations.ts <run ID> [<run ID>...]
+// 定期の全件はシナリオの Java の照合を省く（#2234）ので、夜間か、periodic を付けない手動実行の run を渡す。
 // 複数の run を渡すと中央値を使う（ランナーごとの揺れをならす）。GitHub の取得には gh を使う。
 import { execFile } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { loadPlaytestScenarios, loadScenarios } from "../packages/bridge/src/scenario/load.ts";
+import { attemptJobs } from "./agent-runner/github.ts";
+import type { AttemptJob } from "./agent-runner/github.ts";
 import { assign } from "./server-test-groups.ts";
 import { idGroups, type DurationTable } from "./server-test-plan.ts";
 
@@ -93,6 +96,14 @@ export function updateTable<T extends DurationTable>(table: T, files: string[], 
   return { ...table, files: Object.fromEntries([...files].sort().map((path) => [path, { ...table.files[path], seconds: median(path) }])) };
 }
 
+/** 成功した run の URL と、最新の試行で動いた実機テストのジョブ。再実行の後に残る同じ名前の queued（結論なし）はログがないので除く（#2248） */
+export async function loadServerJobs(api: <T>(path: string) => Promise<T>, repo: string, id: string): Promise<{ url: string; jobs: AttemptJob[] }> {
+  const run = await api<{ html_url: string; conclusion: string | null; run_attempt: number }>(`repos/${repo}/actions/runs/${id}`);
+  if (run.conclusion !== "success") throw new Error(`Run ${id} is not successful: ${run.conclusion}`);
+  const jobs = await attemptJobs(api, repo, id, run.run_attempt);
+  return { url: run.html_url, jobs: jobs.filter(({ name, conclusion }) => conclusion !== null && /^servers \/ (?!result$)/.test(name)) };
+}
+
 if (import.meta.main) {
   const ids = process.argv.slice(2);
   if (!ids.length || ids.some((id) => !/^\d+$/.test(id))) {
@@ -117,14 +128,11 @@ if (import.meta.main) {
   const javaPerId: number[] = [];
   const idRuns: IdDurations[] = [];
   for (const id of ids) {
-    const run = JSON.parse(await gh("run", "view", id, "--json", "url,conclusion,jobs")) as
-      { url: string; conclusion: string; jobs: { name: string; databaseId: number }[] };
-    if (run.conclusion !== "success") throw new Error(`Run ${id} is not successful: ${run.conclusion}`);
+    const run = await loadServerJobs(async <T>(path: string) => JSON.parse(await gh("api", path)) as T, "{owner}/{repo}", id);
     const measured = new Map<string, number>();
     const suites = { scenarios: { seconds: 0, ids: 0 }, playtest: { seconds: 0, ids: 0 } };
     // ログの取得が所要時間のほとんどを占めるため、1 つの run のジョブは並行して取得する
-    const logs = await Promise.all(run.jobs.filter(({ name }) => /^servers \/ (?!result$)/.test(name))
-      .map(({ databaseId }) => gh("api", `repos/{owner}/{repo}/actions/jobs/${databaseId}/logs`)));
+    const logs = await Promise.all(run.jobs.map((job) => gh("api", `repos/{owner}/{repo}/actions/jobs/${job.id}/logs`)));
     const java = { seconds: 0, count: 0 };
     const idSeconds: IdDurations = { java: new Map(), bedrock: new Map(), playtest: new Map() };
     for (const log of logs) {
@@ -145,7 +153,7 @@ if (import.meta.main) {
       if (!suites[group].ids) throw new Error(`Run ${id} has no measured ${group} IDs`);
       perId[group].push(suites[group].seconds / suites[group].ids);
     }
-    if (!java.count) throw new Error(`Run ${id} has no measured Java scenario checks`);
+    if (!java.count) throw new Error(`Run ${id} has no measured Java scenario checks (periodic runs skip them; use nightly or manual runs)`);
     javaPerId.push(java.seconds / java.count);
     runs.push(measured);
     idRuns.push(idSeconds);

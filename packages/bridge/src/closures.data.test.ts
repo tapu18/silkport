@@ -252,17 +252,26 @@ const workload: Functions = {
   "t:abandoned": ["say in", "return run function t:none"],
   "t:abandons_too": ["return run function t:abandoned", "say never"],
   "t:returns_term": ["return run execute as @e[tag=few] run say x"],
+  // 関数タグと、return run が最初の関数で終わる形（#1653）。
+  "t:tags": ["execute store result score #tag o run function #t:values", "execute store result score #tag2 o run function t:tag_return", "execute store result score #tag3 o run function t:tag_fan",
+    "execute store result score #tag4 o run function t:tag_steps", "execute store result score #tag5 o run function t:tag_empty", "execute store result score #tag6 o run function t:fan_plain", "execute if function #t:values run say if", "execute unless function #t:empty run say never"],
+  "t:zero": ["scoreboard players add #zeros o 1", "return 0"],
+  "t:tag_return": ["return run function #t:values"],
+  "t:tag_fan": ["return run execute as @e[tag=few] run function #t:values"],
+  "t:tag_steps": ["return run execute as @e[tag=few] if block 99 0 0 minecraft:air run function #t:values"],
+  "t:tag_empty": ["return run function #t:empty"],
+  "t:fan_plain": ["return run execute as @e[tag=few] run function t:leaf"],
 };
-const macros = (state: RuntimeState) => { const source = "scoreboard players set #m o 1"; state.functions.set("t:macro", [{...line(source), macro: {arguments: [], version: "26.3", textFormat: "snbt"}} as unknown as CommandIR]); };
+const macros = (state: RuntimeState) => { state.functionTags.set("t:values", ["t:leaf", "t:zero", "t:give_back", "t:failing"]); state.functionTags.set("t:empty", []); const source = "scoreboard players set #m o 1"; state.functions.set("t:macro", [{...line(source), macro: {arguments: [], version: "26.3", textFormat: "snbt"}} as unknown as CommandIR]); };
 
 it("has the results, reports, changes and budget use of the interpreter", () => {
   for (const id of Object.keys(workload)) for (const chain of [false, true]) for (const observe of [false, true]) {
-    same({functions: workload, id, chain, observe, prepare: macros}, id !== "t:abandoned");
+    same({functions: workload, id, chain, observe, prepare: macros}, !["t:abandoned", "t:tag_empty"].includes(id));
   }
 });
 
 it("answers with the outcome that a line observer kept, and reports it like the interpreter", () => {
-  for (const id of Object.keys(workload)) same({functions: workload, id, observe: true, replay: true, times: 3, prepare: macros}, id !== "t:abandoned");
+  for (const id of Object.keys(workload)) same({functions: workload, id, observe: true, replay: true, times: 3, prepare: macros}, !["t:abandoned", "t:tag_empty"].includes(id));
 });
 
 it("gives the results that functions had before Java 1.20.3 (#1666)", () => {
@@ -282,16 +291,17 @@ it("assembles these lines, and leaves the others to the interpreter", () => {
   expect(closures!.kinds).toMatchInlineSnapshot(`
     {
       "family": 3,
-      "full": 109,
-      "line": 5,
+      "full": 124,
+      "line": 7,
       "native": 13,
-      "term": 18,
+      "term": 22,
     }
   `);
   expect(closures!.reasons).toMatchInlineSnapshot(`
     {
       "execute facing": 1,
       "execute in": 1,
+      "if function": 2,
       "store of say": 3,
     }
   `);
@@ -303,6 +313,10 @@ it("assembles these lines, and leaves the others to the interpreter", () => {
       ],
       [
         "t:abandoned",
+        "return run of a missing function",
+      ],
+      [
+        "t:tag_empty",
         "return run of a missing function",
       ],
     ]
@@ -401,7 +415,7 @@ const macroWork: Functions = {
     "$say $(k) $(n)", "$execute if score #runs o matches 5.. run return $(n)", "$execute facing 0 0 0 run scoreboard players add #$(k) o $(n)", "$function t:$(k)", "$execute as @e[tag=one] run function t:deeper {k:\"$(k)\",n:$(n)}",
   ],
   "t:deeper": ["$scoreboard players add @s o $(n)", "$execute if score @s o matches ..20 run return run function t:deeper {k:\"x$(k)\",n:$(n)}", "$tag @s add $(k)"],
-  // 小数は文字にした形で置き換わる。-0.0 と 0.0 は違う文字になる。
+  // 小数は文字にした形で置き換わる。-0.0 は 0.0 と同じ文字になる（scenarios/datapack/macro-decimals、#1657）。
   "t:decimals": ["{x:0.0d}", "{x:-0.0d}", "{x:-0.0f}", "{x:0}", "{x:0.1f}", "{x:0.1d}", "{x:1e20d}", "{x:\"0\"}", "{x:\"-0\"}"].flatMap(args => [`function t:decimal ${args}`, `function t:decimal ${args}`]),
   "t:decimal": ["$say $(x)", "$data modify storage s:s x set value \"$(x)\""],
   // 値の区切りが動いただけの引数。
@@ -427,7 +441,7 @@ it("reuses expanded macros with the results, reports and budget use of expanding
   const {closures} = run({functions: macroWork, id: "t:calls", prepare: macroTags}, "closures");
   expect(closures!.reasons).toEqual({"execute facing": closures!.reasons["execute facing"]});
   expect(run({functions: macroWork, id: "t:decimals", prepare: macroTags}, "closures").seen.changes.filter(text => / say /.test(text)).map(text => / say (\S+)/.exec(text)![1]))
-    .toEqual(Array.from({length: 2}, () => ["0", "-0", "-0", "0", "0.100000001490116", "0.1", "100000000000000000000", "0", "-0"].flatMap(text => [text, text])).flat());
+    .toEqual(Array.from({length: 2}, () => ["0", "0", "0", "0", ".100000001490116", ".1", "100000000000000000000", "0", "-0"].flatMap(text => [text, text])).flat());
 });
 
 it("stops expanded macros where the interpreter does", () => {

@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { countIds, idTable, parseDurations, parseIdSeconds, parseJavaScenarioSeconds, updateTable } from "./update-server-test-durations.ts";
+import { countIds, idTable, loadServerJobs, parseDurations, parseIdSeconds, parseJavaScenarioSeconds, updateTable } from "./update-server-test-durations.ts";
+
+describe("jobs of a run", () => {
+  const job = (id: number, name: string, conclusion: string | null) => ({ id, name, conclusion });
+  const api = (conclusion: string, jobs: object[]) => async <T>(path: string): Promise<T> => {
+    if (path === "repos/o/r/actions/runs/5") return { html_url: "https://example.test/runs/5", conclusion, run_attempt: 2 } as T;
+    const page = Number(/^repos\/o\/r\/actions\/runs\/5\/attempts\/2\/jobs\?per_page=100&page=(\d+)$/.exec(path)![1]);
+    return { jobs: jobs.slice((page - 1) * 100, page * 100) } as T;
+  };
+
+  it("reads the jobs that ran on every page of the latest attempt, not queued duplicates of a rerun (#2248)", async () => {
+    const queued = Array.from({ length: 120 }, (_, i) => job(900 + i, "servers / mixed-2", null));
+    const { url, jobs } = await loadServerJobs(api("success", [job(1, "check", "success"), job(2, "servers / mixed-1", "success"), ...queued,
+      job(3, "servers / mixed-2", "success"), job(4, "servers / result", "success")]), "o/r", "5");
+    expect([url, jobs.map(({ id }) => id)]).toEqual(["https://example.test/runs/5", [2, 3]]);
+  });
+
+  it("rejects a run that did not succeed", async () => {
+    await expect(loadServerJobs(api("failure", []), "o/r", "5")).rejects.toThrow("Run 5 is not successful: failure");
+  });
+});
 
 describe("server test duration table", () => {
   it("reads per-file results from a CI log, including skipped files", () => {
@@ -32,7 +52,7 @@ describe("server test duration table", () => {
       "2026-12-23T13:54:40.5Z      ✓ java matches the golden data 10926ms",
       "2026-12-23T13:54:40.5Z      ✓ bedrock matches the golden data 15412ms",
       "2026-12-23T13:54:40.5Z      \x1b[33m\x1b[2m✓\x1b[22m\x1b[39m java matches the golden data\x1b[33m 13074\x1b[2mms\x1b[22m\x1b[39m",
-      "2026-12-23T13:54:40.5Z      ↓ java matches the golden data（PR で Java 側の前提が変わらないため省略。#1331）",
+      "2026-12-23T13:54:40.5Z      ↓ java matches the golden data（Java 側の前提が変わらない PR か定期の全件のため省略。#1331、#2234）",
     ].join("\n"))).toEqual({ seconds: 24, count: 2 });
   });
 

@@ -338,7 +338,7 @@ base でも落ちるテストだけで落ちた PR は、直るまで判断す�
 
 ### Converter OS の監視
 
-自動マージが有効な場合は、巡回時に base の `Converter OS`（`.github/workflows/converter-os.yml`）の push 実行と夜間の schedule 実行も確認する（#1296）。最新の完了結果を使い、`cancelled` は、より新しい push または schedule 実行がある場合だけ飛ばす。対象のパスを変えた push でしか流れないため、base の先端のコミットの実行でなくても対象にする。
+自動マージが有効な場合は、巡回時に base の `Converter OS`（`.github/workflows/converter-os.yml`）の push 実行と夜間の schedule 実行も確認する（#1296）。最新の完了結果を使い、`cancelled` は、より新しい push または schedule 実行がある場合だけ飛ばす。対象のパスを変えた push でしか流れないため、base の先端のコミットの実行でなくても対象にする。失敗したジョブは、全件 CI の監視と同じく最新の試行の一覧を全ページ読んで選び、再実行の後に残る結論のない `queued` のジョブは数えない（#2281）。
 
 | 失敗の種類 | 管理プログラムの動き |
 | --- | --- |

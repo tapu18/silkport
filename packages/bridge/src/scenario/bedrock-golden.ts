@@ -16,12 +16,12 @@ import type { Scenario } from "./types.ts";
 export type ScenarioCheck = { kind: "java" } | { kind: "bedrock" } | { kind: "skip"; name: string };
 
 /**
- * シナリオ 1 件で登録する照合。Java の照合は skipJava にあれば skip として報告に残す（#1331）。
+ * シナリオ 1 件で登録する照合。Java の照合は skipJava にあれば skip として報告に残す（#1331、#2234）。
  * BE の照合は skipJava によらず登録する。版別の記録（version）は Java だけ。
  */
 export function scenarioChecks(s: Scenario, skipJava: ReadonlySet<string>, version?: string): ScenarioCheck[] {
   const java: ScenarioCheck = s.id !== undefined && skipJava.has(s.id)
-    ? { kind: "skip", name: "java matches the golden data（PR で Java 側の前提が変わらないため省略。#1331）" }
+    ? { kind: "skip", name: "java matches the golden data（Java 側の前提が変わらない PR か定期の全件のため省略。#1331、#2234）" }
     : { kind: "java" };
   if (version) return [s.java ? { kind: "skip", name: `java ${version} は未実行（作品の版 ${s.java.version} で記録する）` } : java];
   return [java, s.bedrockPending ? { kind: "skip", name: `bedrock 未実行（${s.bedrockPending}）` } : { kind: "bedrock" }];

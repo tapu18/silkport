@@ -379,8 +379,9 @@ export function readNbtPath(r: StringReader, format?: SnbtFormat): NbtPathNode[]
       if (first) throw r.error("パスが '.' で始まっている");
       r.skip();
       const q = r.peek();
-      // `Items.[0]` のように '.' の直後に '[' を書いても Java は読む（実測、#13）
-      if (q === "[" || q === "{") continue;
+      // Java は `Items.[0]` と末尾の '.'（`out.`）を読み、`out.{…}` を拒む（実測、#13・#1659）
+      if (q === "[" || !r.canRead() || q === " ") continue;
+      if (q === "{") throw r.error("フィルタの位置が不正");
       if (q === '"' || q === "'") path.push({ kind: "key", key: readQuotedKey(r) });
       else {
         const key = r.readWhile(isPathKeyChar);

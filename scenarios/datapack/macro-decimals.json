@@ -1,0 +1,97 @@
+{
+  "description": "マクロの穴に入れた小数の文字列：絶対値が 1 未満の小数は先頭の 0 を省く（.1）。-0.0 は 0。小数第 15 位への丸めで 0 や 1 になる値と、execute store の倍率で作った値も見る（#1657）",
+  "setup": [],
+  "datapack": {
+    "functions": {
+      "m2:decimal/text": [
+        "$data modify storage m2:decimal text.$(key) set value \"$(n)\""
+      ],
+      "m2:decimal/number": [
+        "$data modify storage m2:decimal number.$(key) set value $(n)"
+      ]
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "execute store success storage m2:decimal ok.tenth int 1 run function m2:decimal/text {key:\"tenth\",n:0.1d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.neg_half_f int 1 run function m2:decimal/text {key:\"neg_half_f\",n:-0.5f}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.twentieth int 1 run function m2:decimal/text {key:\"twentieth\",n:0.05d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.neg_zero int 1 run function m2:decimal/text {key:\"neg_zero\",n:-0.0d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.neg_zero_f int 1 run function m2:decimal/text {key:\"neg_zero_f\",n:-0.0f}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.one_half int 1 run function m2:decimal/text {key:\"one_half\",n:1.5d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.zero int 1 run function m2:decimal/text {key:\"zero\",n:0.0d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.neg_one_half int 1 run function m2:decimal/text {key:\"neg_one_half\",n:-1.5d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.tenth_f int 1 run function m2:decimal/text {key:\"tenth_f\",n:0.1f}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.last_digit int 1 run function m2:decimal/text {key:\"last_digit\",n:0.000000000000001d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.below_digits int 1 run function m2:decimal/text {key:\"below_digits\",n:0.0000000000000001d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.neg_below_digits int 1 run function m2:decimal/text {key:\"neg_below_digits\",n:-0.0000000000000001d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.rounds_to_one int 1 run function m2:decimal/text {key:\"rounds_to_one\",n:0.9999999999999999d}"
+    },
+    {
+      "run": "execute store success storage m2:decimal ok.neg_rounds_to_one int 1 run function m2:decimal/text {key:\"neg_rounds_to_one\",n:-0.9999999999999999d}"
+    },
+    {
+      "run": "data modify storage m2:decimal args set value {key:\"stored_neg_zero\",n:1}"
+    },
+    {
+      "run": "execute store success storage m2:decimal args.n double -1 if data storage m2:decimal absent"
+    },
+    {
+      "run": "function m2:decimal/text with storage m2:decimal args"
+    },
+    {
+      "run": "data modify storage m2:decimal args set value {key:\"stored_neg_tenth\",n:1}"
+    },
+    {
+      "run": "execute store success storage m2:decimal args.n double -0.1 if data storage m2:decimal args"
+    },
+    {
+      "run": "function m2:decimal/text with storage m2:decimal args"
+    },
+    {
+      "run": "function m2:decimal/number {key:\"tenth\",n:0.1d}"
+    },
+    {
+      "run": "function m2:decimal/number {key:\"neg_half\",n:-0.5f}"
+    },
+    {
+      "run": "function m2:decimal/number {key:\"neg_zero\",n:-0.0d}"
+    },
+    {
+      "run": "function m2:decimal/text {key:\"nested\",n:{a:0.1d,b:[-0.5f]}}"
+    }
+  ],
+  "observe": {
+    "storage": [
+      "m2:decimal"
+    ]
+  },
+  "requiredObservations": [
+    "storage.m2:decimal"
+  ]
+}
