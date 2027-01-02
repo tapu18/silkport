@@ -25,7 +25,7 @@ async function fixture() {
   const bin = join(root, 'bin');
   await mkdir(bin);
   const dataPath = join(root, 'fixture.json');
-  const initial: { issues: (Issue & { milestone?: { title: string } })[]; prs: PullRequest[]; calls: string[][]; tree?: string; branch?: string; baseCode?: string; headCode?: string; checkoutBranch?: string; dirty?: boolean; ffFails?: boolean; lockChanged?: boolean; remoteHead?: string; pushHead?: string; workerFails?: boolean; /** Unfinished or finished workflow_dispatch runs on the PR branch, from any workflow. */ manualRuns?: WorkflowRun[]; /** The worker leaves its PR as a draft and starts a manual run without pushing. */ workerDispatches?: boolean; /** The worker reruns the failed CI jobs of its PR without pushing. */ workerRerunsCi?: boolean; managerLog?: string[]; launchFails?: boolean; managerFails?: boolean; managerPrompts?: string[]; workerPrompts?: string[]; baseRuns?: WorkflowRun[]; fullRuns?: (WorkflowRun & { createdAt: string })[]; /** Converter OS runs on main, and the jobs of a run from the Actions API. */ converterRuns?: WorkflowRun[]; converterJobs?: Record<string, object[]>; jobLogs?: Record<string, string>; baseJobs?: Record<string, { name: string; conclusion: string | null; databaseId?: number; url?: string }[]>; baseDiff?: string[]; workerLog?: string[]; /** Per issue: what its worker does. `hold` waits for release(). */ workers?: Record<number, { hold?: boolean; log?: string[]; launchFails?: boolean }>; running?: number[]; branches?: Record<string, string>; runs?: WorkflowRun[]; /** Actions jobs by ID, with their check-run annotations. */ jobs?: Record<string, JobDetails & { annotations: { message: string }[] }>; actionRuns?: Record<string, { status: string; run_attempt: number }>; /** Jobs of one run attempt from the Actions API, by `run/attempt`. */ attemptJobs?: Record<string, { name: string; conclusion: string | null }[]>; /** Commits on the base missing from the PR head. */ behindBy?: number; /** `gh pr reopen` fails this many times. */ reopenFails?: number; /** Files the PR changes, the quarantine list by commit, and the merge base (default: the base's tip). */ prDiff?: string[]; quarantine?: Record<string, string>; mergeBase?: string } = {
+  const initial: { issues: (Issue & { milestone?: { title: string } })[]; prs: PullRequest[]; calls: string[][]; tree?: string; branch?: string; baseCode?: string; headCode?: string; checkoutBranch?: string; dirty?: boolean; ffFails?: boolean; lockChanged?: boolean; remoteHead?: string; pushHead?: string; workerFails?: boolean; /** Unfinished or finished workflow_dispatch runs on the PR branch, from any workflow. */ manualRuns?: WorkflowRun[]; /** The worker leaves its PR as a draft and starts a manual run without pushing. */ workerDispatches?: boolean; /** The worker reruns the failed CI jobs of its PR without pushing. */ workerRerunsCi?: boolean; managerLog?: string[]; launchFails?: boolean; managerFails?: boolean; managerPrompts?: string[]; workerPrompts?: string[]; baseRuns?: WorkflowRun[]; fullRuns?: (WorkflowRun & { createdAt: string })[]; /** Converter OS runs on main, and the jobs of a run from the Actions API. */ converterRuns?: WorkflowRun[]; converterJobs?: Record<string, object[]>; jobLogs?: Record<string, string>; baseJobs?: Record<string, { name: string; conclusion: string | null; id?: number; html_url?: string }[]>; baseDiff?: string[]; workerLog?: string[]; /** Per issue: what its worker does. `hold` waits for release(). */ workers?: Record<number, { hold?: boolean; log?: string[]; launchFails?: boolean }>; running?: number[]; branches?: Record<string, string>; runs?: WorkflowRun[]; /** Actions jobs by ID, with their check-run annotations. */ jobs?: Record<string, JobDetails & { annotations: { message: string }[] }>; actionRuns?: Record<string, { status: string; run_attempt: number }>; /** Jobs of one run attempt from the Actions API, by `run/attempt`. */ attemptJobs?: Record<string, { name: string; conclusion: string | null; id?: number; html_url?: string }[]>; /** Commits on the base missing from the PR head. */ behindBy?: number; /** `gh pr reopen` fails this many times. */ reopenFails?: number; /** Files the PR changes, the quarantine list by commit, and the merge base (default: the base's tip). */ prDiff?: string[]; quarantine?: Record<string, string>; mergeBase?: string } = {
     issues: [{ number: 7, title: 'Task', body: '### 完了条件\n- [ ] Tested', state: 'OPEN', labels: [{ name: 'status:ready' }], comments: [] }],
     prs: [], calls: [],
   };
@@ -83,7 +83,6 @@ if (tool === 'git') {
   else if (args[0] === 'run' && args[1] === 'list' && value('--workflow') === 'converter-os.yml') out(d.converterRuns ?? []);
   else if (args[0] === 'run' && args[1] === 'list' && value('--event') === 'workflow_dispatch') out(value('--branch') === 'main' ? [] : (d.manualRuns ?? []));
   else if (args[0] === 'run' && args[1] === 'list') out(value('--event') === 'schedule' ? (d.fullRuns ?? [{databaseId:41,attempt:1,headSha:'base',event:'schedule',status:'completed',conclusion:'success',createdAt:new Date().toISOString()}]) : value('--branch') === 'main' ? (d.baseRuns ?? [{databaseId:42,attempt:1,headSha:'base',event:'push',status:'completed',conclusion:'success'}]) : (d.runs ?? [{headSha:'abc',event:'pull_request',status:'completed',conclusion:'success'}]));
-  else if (args[0] === 'run' && args[1] === 'view') out({ jobs: (d.baseJobs ?? {})[args[2]] ?? [] });
   else if (args[0] === 'run' && args[1] === 'rerun') { /* The API may still report the old attempt on the next poll. */ }
   else if (args[0] === 'pr' && args[1] === 'list') out(d.prs.filter(pr => args.includes('--head') ? pr.headRefName === value('--head') : pr.state === 'OPEN'));
   else if (args[0] === 'pr' && args[1] === 'view') out(d.prs.find(pr => pr.number === Number(args[2])));
@@ -107,7 +106,7 @@ if (tool === 'git') {
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+\/jobs\?/.test(args[1])) out({ jobs: d.converterJobs[args[1].split('/').at(-2)] });
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+\/attempts\/\d+\/jobs\?/.test(args[1])) {
     const parts = args[1].split('/');
-    out({ jobs: (d.attemptJobs ?? {})[parts[5] + '/' + parts[7]] ?? [] });
+    out({ jobs: (d.attemptJobs ?? {})[parts[5] + '/' + parts[7]] ?? (d.baseJobs ?? {})[parts[5]] ?? [] });
   }
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+$/.test(args[1])) out(d.actionRuns[args[1].split('/').at(-1)]);
   else if (args[0] === 'api' && /\/actions\/jobs\/\d+\/logs$/.test(args[1])) out((d.jobLogs ?? {})[args[1].split('/').at(-2)] ?? '');
@@ -685,13 +684,12 @@ it('leaves a quarantine PR that waits for its full run to the queue (#1689)', as
 /** A quarantine PR whose full run failed after its turn: the first attempt only waited in the queue. */
 const failedQuarantineFixture = async () => {
   const f = await quarantineFixture();
-  const servers = [{ name: 'servers / mixed-3', conclusion: 'failure', databaseId: 60, url: 'job-url' }, { name: 'servers / result', conclusion: 'failure', databaseId: 61, url: 'result-url' }];
+  const servers = [{ name: 'servers / mixed-3', conclusion: 'failure', id: 60, html_url: 'job-url' }, { name: 'servers / result', conclusion: 'failure', id: 61, html_url: 'result-url' }];
   const fail = (attempt: number, head: { sha: string; run: number } = { sha: 'abc', run: 50 }) => f.update(d => {
     d.prs[0]!.statusCheckRollup = [{ name: 'servers / result', status: 'COMPLETED', conclusion: 'FAILURE' }];
     d.runs = [{ databaseId: head.run, attempt, headSha: head.sha, event: 'pull_request', status: 'completed', conclusion: 'failure' }];
     d.attemptJobs = { [`${head.run}/1`]: [{ name: 'check', conclusion: 'success' }, { name: '全件の順番待ち', conclusion: 'failure' }, { name: 'servers / result', conclusion: 'skipped' }] };
     for (let n = 2; n <= attempt; n++) d.attemptJobs[`${head.run}/${n}`] = servers;
-    d.baseJobs = { [head.run]: servers };
     d.jobLogs = { 60: ' FAIL  poc/x/hanging.servers.test.ts > keeps the frame\n' };
   });
   const count = async (what: string) => (await f.load()).calls.filter(call => call[0] === 'gh' && call[2] === what).length;
@@ -951,7 +949,7 @@ it('keeps merging while a scheduled full run is red, reruns it once and files a 
   const nightly = { ...failedBaseRun, databaseId: 50, event: 'schedule', createdAt: '2026-12-24T00:00:00Z' };
   await f.update(d => {
     d.fullRuns = [nightly];
-    d.baseJobs = { 50: [checkJob, { name: 'servers / mixed-6', conclusion: 'failure', databaseId: 60, url: 'https://github.com/owner/repo/actions/runs/50/job/60' },
+    d.baseJobs = { 50: [checkJob, { name: 'servers / mixed-6', conclusion: 'failure', id: 60, html_url: 'https://github.com/owner/repo/actions/runs/50/job/60' },
       { name: 'servers / result', conclusion: 'failure' }] };
     d.jobLogs = { 60: ' FAIL  poc/a/a.servers.test.ts > keeps working (initial run, 1st retry)\n' };
     d.prs[0]!.statusCheckRollup = greenChecks;

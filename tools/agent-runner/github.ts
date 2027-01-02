@@ -5,6 +5,21 @@ import type { Context } from './context.ts';
 import type { Task } from './state.ts';
 
 export type OpenPullRequest = Pick<PullRequest, 'number' | 'isDraft' | 'baseRefName' | 'headRefOid' | 'mergeStateStatus' | 'labels' | 'statusCheckRollup'>;
+export interface AttemptJob { id: number; run_id: number; run_attempt: number; name: string; conclusion: string | null; html_url: string }
+/**
+ * Every job of one attempt, including those carried over from earlier attempts. Do not read them with
+ * `gh run view --json jobs` or `runs/<id>/jobs`: these list one job per name, and after a rerun that can be a stale
+ * `queued` duplicate instead of the job that ran and failed (#2248).
+ */
+export async function attemptJobs(api: <T>(path: string) => Promise<T>, repo: string, runId: number | string, attempt: number): Promise<AttemptJob[]> {
+  const found: AttemptJob[] = [];
+  for (let page = 1; ; page++) {
+    const { jobs } = await api<{ jobs: AttemptJob[] }>(`repos/${repo}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100&page=${page}`);
+    found.push(...jobs);
+    if (jobs.length < 100) return found;
+  }
+}
+
 export type GitHub = ReturnType<typeof createGitHub>;
 
 /** git / gh access for the configured repository, and who may claim or instruct on its issues. */
