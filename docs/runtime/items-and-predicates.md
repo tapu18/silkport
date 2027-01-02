@@ -35,6 +35,7 @@ BE に置き場のない Java の成分（`custom_data`・`custom_model_data`・
 - **範囲が重なる `clone … filtered`・`masked`**（#1587）：Java は失敗し、BE は写す。`force`・`move` がなければ、解決した座標で重なりを調べて失敗させる（`clone-area.ts` の `refusedOverlap`）。登録簿の有無によらない。
 - **水没の配置**（#2223）：`waterlogged=true` を置く `setblock`・`fill` も同じ経路を通り、BE のコマンドの後で `Block.setWaterlogged` を呼ぶ（`watchWaterlogged`）。結果の数は、水の有無だけが違うブロックも含めて数える。登録簿の有無によらない。
 - **水没したブロックの上への配置**（#2262）：BE のコマンドは第二層の水を残すので、空気と、水没できる乾いたブロックを置いた後に、残った水を消す（`leftover-water.ts` の `watchLeftoverWater`）。`fill … replace <条件>` は、実行の前に条件に合う水没ブロックを探しておく。文つきの看板と中身つきの容器は、それぞれの配置の中で消す。書く範囲に水があるとわかるコマンドブロックは、変換器の `water-writes.ts` がチェーンごとランタイムへ移す。移せなければ `CMD_WATER_KEPT` を警告する。
+- **水没したブロックの上への `clone`**（#2285）：同じ `watchLeftoverWater` が、実行の前に写し先の水を探し、写し元が乾いていて `masked`・`filtered` が選ぶ位置だけを、実行の後に乾かす。`move` は移動元の水も消す。写し先に水がなければ（`move` は移動元にも）、ほかに何もしない。1 個ずつ写す `writeSelected` は、移動元の水をその場で消す。コマンドブロックは `water-writes.ts` が、写し先と `move` の移動元を調べて同じようにランタイムへ移す。
 - **破棄**：プレイヤーの設置と破壊、爆発、ほかのブロックへの置き換えで忘れる（`written-blocks.ts` の `forgetFacing`）。ピストンや支えの喪失で消えたボタンの値は残るが、ブロックの種類が違うので使わない。同じ種類を置き直す経路は、上の更新か破棄を必ず通る。
 - **BE のコマンドブロック**：対象を置くか写すチェーンはランタイムへ移す（`movesFacings`）。移せなければ `CMD_FACING_UNTRACKED` を出す。
 - **保存**：変わった座標だけを動的プロパティ `je2be:facing:<次元 x y z>` に書く。変換時の値を忘れたときは `none` を書き、再起動で戻らないようにする。

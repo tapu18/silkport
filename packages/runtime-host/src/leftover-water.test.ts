@@ -39,7 +39,7 @@ function run(command: string, after: string[], applied = true, waterlogged = fal
   return {count, blocks: [0, 1, 2].map(x => typeAt(`${x} 0 0`).slice(10) + (wet.has(`${x} 0 0`) ? "+" : ""))};
 }
 beforeEach(() => {
-  blocks.clear(); wet.clear(); queries = 0;
+  blocks.clear(); wet.clear(); queries = 0; commands.length = 0;
   for (const x of [0, 1, 2]) blocks.set(`${x} 0 0`, slab);
   for (const x of [0, 1]) wet.add(`${x} 0 0`);
 });
@@ -65,7 +65,7 @@ it("only touches what the filter selects", () => {
 });
 
 it("does not look for water that cannot stay", () => {
-  for (const command of ["setblock 0 0 0 stone", "fill 0 0 0 2 0 0 oak_fence keep", "fill 0 0 0 2 0 0 air replace stone", "fill 0 0 0 2 0 0 air replace water", "setblock 0 0 0 water", "clone 0 0 0 0 0 0 1 0 0", "say setblock 0 0 0 air"]) {
+  for (const command of ["setblock 0 0 0 stone", "fill 0 0 0 2 0 0 oak_fence keep", "fill 0 0 0 2 0 0 air replace stone", "fill 0 0 0 2 0 0 air replace water", "setblock 0 0 0 water", "say setblock 0 0 0 air"]) {
     expect(watchLeftoverWater("overworld", [0, 0, 0], command, false), command).toBeUndefined();
   }
   expect(watchLeftoverWater("overworld", [0, 0, 0], `setblock 0 0 0 ${slab}`, true)).toBeUndefined();
@@ -91,4 +91,43 @@ it("removes many water sources with a second fill", () => {
   for (let x = 0; x < 100; x++) blocks.set(`${x} 0 0`, water);
   expect(settle(true)).toBe(0);
   expect(commands).toEqual(["fill 0 0 0 99 0 0 air"]);
+});
+
+/** Clone x 0 to 2 (a dry fence, air, a waterlogged fence) to x 10 to 12 (waterlogged slabs). `after`: what Bedrock leaves from x 10 and from x 0. */
+function clone(mode: string, after: string[], source: string[] = []) {
+  blocks.clear(); wet.clear();
+  for (const x of [10, 11, 12]) { blocks.set(`${x} 0 0`, slab); wet.add(`${x} 0 0`); }
+  blocks.set("0 0 0", fence).set("2 0 0", fence); wet.add("2 0 0");
+  const settle = watchLeftoverWater("overworld", [0, 0, 0], `clone ~ ~ ~ 2 0 0 10 0 0${mode}`, false);
+  const leave = (x: number, id: string) => { blocks.set(`${x} 0 0`, id); if (id === water) wet.delete(`${x} 0 0`); };
+  after.forEach((id, i) => leave(10 + i, id));
+  source.forEach((id, x) => leave(x, id));
+  expect(settle?.(true)).toBe(0);
+  return [0, 1, 2, 10, 11, 12].map(x => typeAt(`${x} 0 0`).slice(10) + (wet.has(`${x} 0 0`) ? "+" : ""));
+}
+it("removes what a clone leaves of the water, but not the water that it copies or does not reach (#2285)", () => {
+  const air = "minecraft:air", kept = ["oak_fence", "air", "oak_fence+"];
+  expect(clone("", [fence, water, fence])).toEqual([...kept, "oak_fence", "air", "oak_fence+"]);
+  expect(clone(" masked", [fence, slab, fence])).toEqual([...kept, "oak_fence", "oak_slab+", "oak_fence+"]);
+  expect(clone(` filtered normal ${air}`, [slab, water, slab])).toEqual([...kept, "oak_slab+", "air", "oak_slab+"]);
+  expect(clone(" replace move", [fence, water, fence], [air, air, water])).toEqual(["air", "air", "air", "oak_fence", "air", "oak_fence+"]);
+});
+
+it("leaves a clone alone that failed or met no water", () => {
+  blocks.set("10 0 0", slab); wet.add("10 0 0");
+  const settle = watchLeftoverWater("overworld", [0, 0, 0], "clone 2 0 0 2 0 0 10 0 0 masked", false)!;
+  expect(settle(false)).toBe(0);
+  expect(wet.has("10 0 0")).toBe(true);
+  expect(watchLeftoverWater("overworld", [0, 0, 0], "clone 2 0 0 2 0 0 20 0 0", false)).toBeUndefined();
+  expect(watchLeftoverWater("overworld", [0, 0, 0], "clone 2 0 0 2 0 0 20 0 0 replace move", false)).toBeUndefined();
+  expect(watchLeftoverWater("overworld", [0, 0, 0], "clone 0 0 0 0 0 0 10 0 0", false)).toBeUndefined();
+});
+
+it("removes many water sources of a clone with a fill", () => {
+  blocks.clear(); wet.clear();
+  for (let x = 100; x < 200; x++) { blocks.set(`${x} 0 0`, slab); wet.add(`${x} 0 0`); }
+  watchLeftoverWater("overworld", [0, 0, 0], "clone 0 0 0 99 0 0 100 0 0", false)!(true);
+  expect(commands.splice(0)).toEqual(["fill 100 0 0 199 0 0 air replace water"]);
+  watchLeftoverWater("overworld", [0, 0, 0], "clone 100 0 0 199 0 0 0 0 0 replace move", false)!(true);
+  expect(commands).toEqual(["fill 100 0 0 199 0 0 air"]);
 });

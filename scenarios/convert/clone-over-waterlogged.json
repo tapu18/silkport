@@ -1,0 +1,1043 @@
+{
+  "description": "#2285 水没したブロックの上へ clone で空気や乾いたブロックを写すと、水ごと置き換わる。水没ブロックと水を写すと水も写り、move の移動元には水が残らない。masked・filtered が選ばない位置の水は残る。",
+  "setup": [
+    "fill 0 -60 0 8 -59 62 glass",
+    "fill 20 -60 0 28 -59 62 glass",
+    "setblock 2 -59 1 oak_slab[waterlogged=true]",
+    "setblock 4 -59 1 oak_fence[waterlogged=true]",
+    "setblock 6 -59 1 oak_slab[waterlogged=true]",
+    "setblock 22 -59 1 air",
+    "setblock 24 -59 1 air",
+    "setblock 26 -59 1 air",
+    "setblock 2 -59 3 oak_slab[waterlogged=true]",
+    "setblock 4 -59 3 oak_fence[waterlogged=true]",
+    "setblock 6 -59 3 oak_slab[waterlogged=true]",
+    "setblock 22 -59 3 oak_slab",
+    "setblock 24 -59 3 oak_slab",
+    "setblock 26 -59 3 oak_fence",
+    "setblock 2 -59 5 oak_slab[waterlogged=true]",
+    "setblock 4 -59 5 oak_fence[waterlogged=true]",
+    "setblock 6 -59 5 oak_slab[waterlogged=true]",
+    "setblock 22 -59 5 oak_slab",
+    "setblock 24 -59 5 oak_slab",
+    "setblock 26 -59 5 oak_fence",
+    "setblock 2 -59 7 oak_slab[waterlogged=true]",
+    "setblock 4 -59 7 oak_slab[waterlogged=true]",
+    "setblock 6 -59 7 oak_slab[waterlogged=true]",
+    "setblock 22 -59 7 air",
+    "setblock 24 -59 7 oak_slab",
+    "setblock 26 -59 7 air",
+    "setblock 2 -59 9 oak_slab",
+    "setblock 4 -59 9 air",
+    "setblock 6 -59 9 oak_slab[waterlogged=true]",
+    "setblock 22 -59 9 oak_slab[waterlogged=true]",
+    "setblock 24 -59 9 oak_slab[waterlogged=true]",
+    "setblock 26 -59 9 oak_slab[waterlogged=true]",
+    "setblock 2 -59 11 oak_slab",
+    "setblock 4 -59 11 air",
+    "setblock 6 -59 11 oak_fence",
+    "setblock 22 -59 11 oak_slab[waterlogged=true]",
+    "setblock 24 -59 11 oak_slab[waterlogged=true]",
+    "setblock 26 -59 11 oak_fence[waterlogged=true]",
+    "setblock 2 -59 13 oak_slab",
+    "setblock 4 -59 13 air",
+    "setblock 6 -59 13 oak_slab[waterlogged=true]",
+    "setblock 22 -59 13 oak_fence[waterlogged=true]",
+    "setblock 24 -59 13 oak_fence[waterlogged=true]",
+    "setblock 26 -59 13 oak_fence[waterlogged=true]",
+    "setblock 2 -59 15 oak_slab[waterlogged=true]",
+    "setblock 4 -59 15 oak_slab[waterlogged=true]",
+    "setblock 6 -59 15 oak_slab[waterlogged=true]",
+    "setblock 22 -59 15 oak_fence",
+    "setblock 24 -59 15 gold_block",
+    "setblock 26 -59 15 air",
+    "setblock 2 -59 17 oak_slab[waterlogged=true]",
+    "setblock 4 -59 17 oak_slab[waterlogged=true]",
+    "setblock 6 -59 17 oak_slab[waterlogged=true]",
+    "setblock 22 -59 17 air",
+    "setblock 24 -59 17 oak_slab",
+    "setblock 26 -59 17 air",
+    "setblock 2 -59 19 oak_slab",
+    "setblock 4 -59 19 oak_slab[waterlogged=true]",
+    "setblock 6 -59 19 oak_slab[waterlogged=true]",
+    "setblock 22 -59 19 oak_slab[waterlogged=true]",
+    "setblock 24 -59 19 oak_slab",
+    "setblock 26 -59 19 air",
+    "setblock 2 -59 21 oak_slab",
+    "setblock 4 -59 21 oak_slab[waterlogged=true]",
+    "setblock 6 -59 21 oak_slab[waterlogged=true]",
+    "setblock 22 -59 21 oak_slab[waterlogged=true]",
+    "setblock 24 -59 21 oak_slab",
+    "setblock 26 -59 21 air",
+    "setblock 2 -59 23 oak_slab[waterlogged=true]",
+    "setblock 4 -59 23 oak_slab[waterlogged=true]",
+    "setblock 6 -59 23 oak_slab[waterlogged=true]",
+    "setblock 22 -59 23 oak_fence[waterlogged=true]",
+    "setblock 24 -59 23 oak_fence",
+    "setblock 26 -59 23 gold_block",
+    "setblock 2 -59 25 water",
+    "setblock 4 -59 25 water",
+    "setblock 6 -59 25 water",
+    "setblock 22 -59 25 air",
+    "setblock 24 -59 25 oak_slab",
+    "setblock 26 -59 25 stone",
+    "setblock 2 -59 27 water",
+    "setblock 4 -59 27 water",
+    "setblock 6 -59 27 water",
+    "setblock 22 -59 27 air",
+    "setblock 24 -59 27 oak_slab",
+    "setblock 26 -59 27 stone",
+    "setblock 2 -59 29 oak_slab[waterlogged=true]",
+    "setblock 4 -59 29 oak_slab[waterlogged=true]",
+    "setblock 6 -59 29 oak_slab[waterlogged=true]",
+    "setblock 22 -59 29 stone",
+    "setblock 24 -59 29 oak_stairs",
+    "setblock 26 -59 29 oak_sign",
+    "setblock 2 -59 31 oak_slab[waterlogged=true]",
+    "setblock 4 -59 31 oak_slab[waterlogged=true]",
+    "setblock 6 -59 31 oak_slab[waterlogged=true]",
+    "setblock 22 -59 31 stone",
+    "setblock 24 -59 31 oak_stairs",
+    "setblock 26 -59 31 oak_sign",
+    "setblock 2 -59 33 oak_slab",
+    "setblock 4 -59 33 oak_slab[waterlogged=true]",
+    "setblock 6 -59 33 air",
+    "setblock 22 -59 33 water",
+    "setblock 24 -59 33 water",
+    "setblock 26 -59 33 water",
+    "setblock 2 -59 35 oak_slab",
+    "setblock 4 -59 35 oak_slab[waterlogged=true]",
+    "setblock 6 -59 35 air",
+    "setblock 22 -59 35 water",
+    "setblock 24 -59 35 water",
+    "setblock 26 -59 35 water",
+    "setblock 2 -59 37 oak_slab",
+    "setblock 4 -59 37 oak_slab[waterlogged=true]",
+    "setblock 6 -59 37 air",
+    "setblock 22 -59 37 water",
+    "setblock 24 -59 37 oak_slab[waterlogged=true]",
+    "setblock 26 -59 37 oak_fence[waterlogged=true]",
+    "setblock 2 -59 39 oak_slab[waterlogged=true]",
+    "setblock 4 -59 39 oak_slab[waterlogged=true]",
+    "setblock 6 -59 39 oak_slab[waterlogged=true]",
+    "setblock 22 -59 39 oak_slab",
+    "setblock 24 -59 39 oak_slab",
+    "setblock 26 -59 39 oak_slab",
+    "setblock 2 -60 41 sand",
+    "setblock 4 -60 41 sand",
+    "setblock 6 -60 41 sand",
+    "setblock 2 -59 41 seagrass",
+    "setblock 4 -59 41 seagrass",
+    "setblock 6 -59 41 seagrass",
+    "setblock 22 -59 41 air",
+    "setblock 24 -59 41 oak_slab",
+    "setblock 26 -59 41 oak_fence",
+    "setblock 2 -60 43 sand",
+    "setblock 4 -60 43 sand",
+    "setblock 6 -60 43 sand",
+    "setblock 2 -59 43 seagrass",
+    "setblock 4 -59 43 seagrass",
+    "setblock 6 -59 43 seagrass",
+    "setblock 22 -59 43 air",
+    "setblock 24 -59 43 oak_slab",
+    "setblock 26 -59 43 oak_fence",
+    "setblock 2 -59 45 oak_slab[waterlogged=true]",
+    "setblock 4 -59 45 oak_slab[waterlogged=true]",
+    "setblock 6 -59 45 oak_slab[waterlogged=true]",
+    "setblock 22 -59 45 cobblestone_wall[waterlogged=true]",
+    "setblock 24 -59 45 cobblestone_wall",
+    "setblock 26 -59 45 granite_wall",
+    "setblock 2 -59 47 oak_slab[waterlogged=true]",
+    "setblock 4 -59 47 oak_slab[waterlogged=true]",
+    "setblock 6 -59 47 oak_slab[waterlogged=true]",
+    "setblock 22 -59 47 oak_slab[type=double]",
+    "setblock 24 -59 47 oak_slab[type=top]",
+    "setblock 26 -59 47 oak_stairs",
+    "setblock 2 -59 51 oak_slab",
+    "setblock 4 -59 51 oak_slab[waterlogged=true]",
+    "setblock 6 -59 51 air",
+    "setblock 8 -59 51 oak_slab[waterlogged=true]",
+    "setblock 9 -59 51 glass",
+    "setblock 9 -60 51 glass",
+    "setblock 2 -59 53 oak_slab",
+    "setblock 4 -59 53 oak_slab[waterlogged=true]",
+    "setblock 6 -59 53 air",
+    "setblock 8 -59 53 oak_slab[waterlogged=true]",
+    "setblock 9 -59 53 glass",
+    "setblock 9 -60 53 glass",
+    "setblock 2 -59 57 oak_slab[waterlogged=true]",
+    "setblock 22 -59 57 oak_slab",
+    "fill 2 -59 59 6 -59 59 air",
+    "setblock 2 -59 59 oak_slab[waterlogged=true]",
+    "setblock 22 -59 59 chest",
+    "fill 36 -60 10 42 -55 16 glass",
+    "fill 37 -59 11 41 -56 15 oak_slab[waterlogged=true]",
+    "fill 45 -60 10 51 -55 16 glass",
+    "fill 46 -59 11 50 -56 15 air",
+    "fill 36 -60 20 42 -55 26 glass",
+    "fill 37 -59 21 41 -56 25 oak_slab[waterlogged=true]",
+    "fill 45 -60 20 51 -55 26 glass",
+    "fill 46 -59 21 50 -56 25 oak_slab[waterlogged=true]",
+    "fill 36 -60 30 42 -55 36 glass",
+    "fill 37 -59 31 41 -56 35 oak_slab[waterlogged=true]",
+    "fill 45 -60 30 51 -55 36 glass",
+    "fill 46 -59 31 50 -56 35 oak_slab",
+    "fill 36 -60 40 44 -59 46 glass",
+    "setblock 38 -59 41 oak_slab[waterlogged=true]",
+    "setblock 42 -59 41 air",
+    "setblock 38 -59 43 oak_slab[waterlogged=true]",
+    "setblock 42 -59 43 oak_slab",
+    "setblock 38 -59 45 oak_slab",
+    "setblock 42 -59 45 oak_slab[waterlogged=true]",
+    "scoreboard objectives add n dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "t:run": [
+        "execute store result score air n run clone 22 -59 1 26 -59 1 2 -59 1",
+        "execute store result score dry n run clone 22 -59 3 26 -59 3 2 -59 3",
+        "execute store result score dry_masked n run clone 22 -59 5 26 -59 5 2 -59 5 masked",
+        "execute store result score air_masked n run clone 22 -59 7 26 -59 7 2 -59 7 masked",
+        "execute store result score wet n run clone 22 -59 9 26 -59 9 2 -59 9",
+        "execute store result score wet_masked n run clone 22 -59 11 26 -59 11 2 -59 11 masked",
+        "execute store result score wet_filtered n run clone 22 -59 13 26 -59 13 2 -59 13 filtered oak_fence",
+        "execute store result score dry_filtered n run clone 22 -59 15 26 -59 15 2 -59 15 filtered oak_fence",
+        "execute store result score air_filtered n run clone 22 -59 17 26 -59 17 2 -59 17 filtered air",
+        "execute store result score move n run clone 22 -59 19 26 -59 19 2 -59 19 replace move",
+        "execute store result score move_masked n run clone 22 -59 21 26 -59 21 2 -59 21 masked move",
+        "execute store result score move_filtered n run clone 22 -59 23 26 -59 23 2 -59 23 filtered oak_fence move",
+        "execute store result score over_water n run clone 22 -59 25 26 -59 25 2 -59 25",
+        "execute store result score over_water_masked n run clone 22 -59 27 26 -59 27 2 -59 27 masked",
+        "execute store result score solid n run clone 22 -59 29 26 -59 29 2 -59 29",
+        "execute store result score solid_masked n run clone 22 -59 31 26 -59 31 2 -59 31 masked",
+        "execute store result score water n run clone 22 -59 33 26 -59 33 2 -59 33",
+        "execute store result score water_masked n run clone 22 -59 35 26 -59 35 2 -59 35 masked",
+        "execute store result score move_water n run clone 22 -59 37 26 -59 37 2 -59 37 replace move",
+        "execute store result score same n run clone 22 -59 39 26 -59 39 2 -59 39 masked",
+        "execute store result score same_again n run clone 22 -59 39 26 -59 39 2 -59 39 masked",
+        "execute store result score seagrass n run clone 22 -59 41 26 -59 41 2 -59 41",
+        "execute store result score seagrass_masked n run clone 22 -59 43 26 -59 43 2 -59 43 masked",
+        "execute store result score move_shared n run clone 22 -59 45 26 -59 45 2 -59 45 filtered cobblestone_wall move",
+        "execute store result score double n run clone 22 -59 47 26 -59 47 2 -59 47 masked",
+        "execute store result score force n run clone 2 -59 51 6 -59 51 4 -59 51 replace force",
+        "execute store result score masked_force n run clone 2 -59 53 6 -59 53 4 -59 53 masked force",
+        "execute store success score one n run clone 23 -59 57 23 -59 57 6 -59 57",
+        "execute positioned 2 -59 57 store result score relative n run clone ~20 ~ ~ ~20 ~ ~ ~ ~ ~ masked",
+        "execute store result score chest n run clone 22 -59 59 22 -59 59 2 -59 59 masked",
+        "execute store result score many n run clone 46 -59 11 50 -56 15 37 -59 11",
+        "execute store result score many_move n run clone 46 -59 21 50 -56 25 37 -59 21 replace move",
+        "execute store result score many_masked n run clone 46 -59 31 50 -56 35 37 -59 31 masked"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            55,
+            -59,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:run"
+        },
+        {
+          "pos": [
+            55,
+            -59,
+            8
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "clone 42 -59 41 42 -59 41 38 -59 41"
+        },
+        {
+          "pos": [
+            55,
+            -59,
+            14
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "clone 42 -59 43 42 -59 43 38 -59 43 masked"
+        },
+        {
+          "pos": [
+            55,
+            -59,
+            20
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "clone 42 -59 45 42 -59 45 38 -59 45 replace move"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 56 -59 2 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 56 -59 8 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 56 -59 14 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 56 -59 20 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "ticks": 100
+    }
+  ],
+  "observe": {
+    "scores": [
+      "n"
+    ],
+    "blocks": [
+      {
+        "from": [
+          2,
+          -59,
+          1
+        ],
+        "to": [
+          6,
+          -59,
+          1
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          1
+        ],
+        "to": [
+          26,
+          -59,
+          1
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          3
+        ],
+        "to": [
+          6,
+          -59,
+          3
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          3
+        ],
+        "to": [
+          26,
+          -59,
+          3
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          5
+        ],
+        "to": [
+          6,
+          -59,
+          5
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          5
+        ],
+        "to": [
+          26,
+          -59,
+          5
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          7
+        ],
+        "to": [
+          6,
+          -59,
+          7
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          7
+        ],
+        "to": [
+          26,
+          -59,
+          7
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          9
+        ],
+        "to": [
+          6,
+          -59,
+          9
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          9
+        ],
+        "to": [
+          26,
+          -59,
+          9
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          11
+        ],
+        "to": [
+          6,
+          -59,
+          11
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          11
+        ],
+        "to": [
+          26,
+          -59,
+          11
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          13
+        ],
+        "to": [
+          6,
+          -59,
+          13
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          13
+        ],
+        "to": [
+          26,
+          -59,
+          13
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          15
+        ],
+        "to": [
+          6,
+          -59,
+          15
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          15
+        ],
+        "to": [
+          26,
+          -59,
+          15
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          17
+        ],
+        "to": [
+          6,
+          -59,
+          17
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          17
+        ],
+        "to": [
+          26,
+          -59,
+          17
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          19
+        ],
+        "to": [
+          6,
+          -59,
+          19
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          19
+        ],
+        "to": [
+          26,
+          -59,
+          19
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          21
+        ],
+        "to": [
+          6,
+          -59,
+          21
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          21
+        ],
+        "to": [
+          26,
+          -59,
+          21
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          23
+        ],
+        "to": [
+          6,
+          -59,
+          23
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          23
+        ],
+        "to": [
+          26,
+          -59,
+          23
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          25
+        ],
+        "to": [
+          6,
+          -59,
+          25
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          25
+        ],
+        "to": [
+          26,
+          -59,
+          25
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          27
+        ],
+        "to": [
+          6,
+          -59,
+          27
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          27
+        ],
+        "to": [
+          26,
+          -59,
+          27
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          29
+        ],
+        "to": [
+          6,
+          -59,
+          29
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          29
+        ],
+        "to": [
+          26,
+          -59,
+          29
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          31
+        ],
+        "to": [
+          6,
+          -59,
+          31
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          31
+        ],
+        "to": [
+          26,
+          -59,
+          31
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          33
+        ],
+        "to": [
+          6,
+          -59,
+          33
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          33
+        ],
+        "to": [
+          26,
+          -59,
+          33
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          35
+        ],
+        "to": [
+          6,
+          -59,
+          35
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          35
+        ],
+        "to": [
+          26,
+          -59,
+          35
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          37
+        ],
+        "to": [
+          6,
+          -59,
+          37
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          37
+        ],
+        "to": [
+          26,
+          -59,
+          37
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          39
+        ],
+        "to": [
+          6,
+          -59,
+          39
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          39
+        ],
+        "to": [
+          26,
+          -59,
+          39
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          41
+        ],
+        "to": [
+          6,
+          -59,
+          41
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          41
+        ],
+        "to": [
+          26,
+          -59,
+          41
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          43
+        ],
+        "to": [
+          6,
+          -59,
+          43
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          43
+        ],
+        "to": [
+          26,
+          -59,
+          43
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          45
+        ],
+        "to": [
+          26,
+          -59,
+          45
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          47
+        ],
+        "to": [
+          6,
+          -59,
+          47
+        ]
+      },
+      {
+        "from": [
+          22,
+          -59,
+          47
+        ],
+        "to": [
+          26,
+          -59,
+          47
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          51
+        ],
+        "to": [
+          8,
+          -59,
+          51
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          53
+        ],
+        "to": [
+          8,
+          -59,
+          53
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          57
+        ],
+        "to": [
+          6,
+          -59,
+          57
+        ]
+      },
+      {
+        "from": [
+          3,
+          -59,
+          59
+        ],
+        "to": [
+          6,
+          -59,
+          59
+        ]
+      },
+      {
+        "from": [
+          37,
+          -59,
+          11
+        ],
+        "to": [
+          41,
+          -56,
+          15
+        ]
+      },
+      {
+        "from": [
+          46,
+          -59,
+          11
+        ],
+        "to": [
+          50,
+          -56,
+          15
+        ]
+      },
+      {
+        "from": [
+          37,
+          -59,
+          21
+        ],
+        "to": [
+          41,
+          -56,
+          25
+        ]
+      },
+      {
+        "from": [
+          46,
+          -59,
+          21
+        ],
+        "to": [
+          50,
+          -56,
+          25
+        ]
+      },
+      {
+        "from": [
+          37,
+          -59,
+          31
+        ],
+        "to": [
+          41,
+          -56,
+          35
+        ]
+      },
+      {
+        "from": [
+          46,
+          -59,
+          31
+        ],
+        "to": [
+          50,
+          -56,
+          35
+        ]
+      },
+      {
+        "from": [
+          38,
+          -59,
+          41
+        ],
+        "to": [
+          42,
+          -59,
+          41
+        ]
+      },
+      {
+        "from": [
+          38,
+          -59,
+          43
+        ],
+        "to": [
+          42,
+          -59,
+          43
+        ]
+      },
+      {
+        "from": [
+          38,
+          -59,
+          45
+        ],
+        "to": [
+          42,
+          -59,
+          45
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.n",
+    "blocks"
+  ]
+}

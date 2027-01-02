@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayWindows, formatReport, isCounted, isFailedJob, mentions, parseFailedTests, parseSince } from "./flaky-tests.ts";
+import { dayWindows, formatReport, isCounted, isFailedJob, loadFailedJobs, mentions, parseFailedTests, parseSince } from "./flaky-tests.ts";
 import type { FailedJob, FlakyRun } from "./flaky-tests.ts";
 
 const none = { files: {}, scenarios: {} };
@@ -39,6 +39,18 @@ describe("CI log parsing", () => {
 
   it("ignores logs without a Vitest failure line", () => {
     expect(parseFailedTests("2026-12-21T04:20:00.0000000Z ##[error]Process completed with exit code 1.\n2026-12-21T04:20:00.0000000Z the FAIL of x.test.ts")).toEqual([]);
+  });
+});
+
+describe("jobs of an attempt", () => {
+  it("finds a failed job behind more than one page of queued duplicates (#2248)", async () => {
+    const jobs = [...Array.from({ length: 120 }, (_, i) => ({ id: 900 + i, name: "servers / mixed-1", conclusion: null })), { id: 5, name: "servers / mixed-1", conclusion: "failure" }];
+    const api = async (path: string) => {
+      if (path === "repos/o/r/actions/jobs/5/logs") return scenario;
+      const page = Number(/^repos\/o\/r\/actions\/runs\/1\/attempts\/1\/jobs\?per_page=100&page=(\d+)$/.exec(path)![1]);
+      return JSON.stringify({ jobs: jobs.slice((page - 1) * 100, page * 100) });
+    };
+    expect(await loadFailedJobs(api, "o/r", [run(1)])).toEqual([{ run: { ...run(1), failedAttempt: 1 }, job: "servers / mixed-1", tests: parseFailedTests(scenario) }]);
   });
 });
 

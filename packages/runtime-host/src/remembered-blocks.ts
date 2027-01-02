@@ -189,6 +189,8 @@ export function writeSelected(dimension: string, write: RememberedWrite, command
         count++;
         if (modes.has("move") && shift.some(n => n !== 0)) {
           run(`fill ${at.join(" ")} ${at.join(" ")} air`);
+          // Bedrock leaves the water of a waterlogged block (#2285).
+          if (waterlogged) blockAt(dimension, at)?.setType(AIR);
           kept?.set(dimension, at, undefined);
         }
         kept?.set(dimension, to, facing);
