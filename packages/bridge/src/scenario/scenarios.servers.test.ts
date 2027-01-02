@@ -2,6 +2,7 @@
 //
 // - Java：正解データ（<名前>.java.json）と一致するかを確かめる（java-golden.ts）。
 //   PR の CI では、シナリオ・検証基盤・版と、Java 側が使う製品のコードが変わらなければ省く（JE2BE_SCENARIO_SKIP_JAVA、#1331）。
+//   定期の全件でも省き、夜間の全件が流す（#2234）。
 // - BE：正解データと比べる（bedrock-golden.ts）。省く指定があっても常に流し、正解データがなければ失敗する。
 import { describe, it } from "vitest";
 import { checkBedrockGolden, scenarioChecks } from "./bedrock-golden.ts";
