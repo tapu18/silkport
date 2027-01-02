@@ -42,6 +42,6 @@
     ]
   },
   "knownDiffs": {
-    "scores.t.#after": "ゼロ除算の条件付き後続は Java では実行されず、BE では実行された（実測は #140）。成否の違いは警告に出ず、受け持ちは未定（#2026 の表）"
+    "scores.t.#after": "ゼロ除算の条件付き後続は Java では実行されず、BE では実行された（実測は #140）。コマンドブロックに残る行には警告 CMD_REWRITE_CHANGED が出る。恒久の差：docs/compatibility/commands.md「既知の誤差」"
   }
 }

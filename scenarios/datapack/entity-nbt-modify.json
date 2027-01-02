@@ -435,10 +435,10 @@
     "storage.m2:edit.tag_created"
   ],
   "knownDiffs": {
-    "scores.r.#bad_empty": "Java は空と256文字以上のタグを受理する。BE のタグには保持できないため、理由を付けて拒否する（#946）。",
-    "scores.r.#bad_empty_count": "Java は空と256文字以上のタグを受理する。BE のタグには保持できないため、理由を付けて拒否する（#946）。",
-    "scores.r.#bad_long": "Java は空と256文字以上のタグを受理する。BE のタグには保持できないため、理由を付けて拒否する（#946）。",
-    "scores.r.#bad_long_count": "Java は空と256文字以上のタグを受理する。BE のタグには保持できないため、理由を付けて拒否する（#946）。",
+    "scores.r.#bad_empty": "Java は空と256文字以上のタグを受理する。BE のタグには保持できないため、理由を付けて拒否する（#946）。警告 DP_ENTITY_NBT。",
+    "scores.r.#bad_empty_count": "Java は空と256文字以上のタグを受理する。BE のタグには保持できないため、理由を付けて拒否する（#946）。警告 DP_ENTITY_NBT。",
+    "scores.r.#bad_long": "Java は空と256文字以上のタグを受理する。BE のタグには保持できないため、理由を付けて拒否する（#946）。警告 DP_ENTITY_NBT。",
+    "scores.r.#bad_long_count": "Java は空と256文字以上のタグを受理する。BE のタグには保持できないため、理由を付けて拒否する（#946）。警告 DP_ENTITY_NBT。",
     "scores.r.#vector_append": "ベクトルへの append は Java では成功する。座標・向きの要素数を変える操作として、理由を付けて拒否する（#946）。警告 DP_ENTITY_NBT。"
   }
 }

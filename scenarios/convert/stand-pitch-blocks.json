@@ -562,6 +562,6 @@
     "entityPoses.dest_1.pos": "BE の tp は移動先の個体のヨーだけを写し、ピッチを 0 にする。前の角度が 10 度以下だと、ランタイムはその変化も読み取れず前の角度を保つ（警告 CMD_STAND_PITCH）",
     "entityPoses.dest_6.pos": "BE の tp は移動先の個体のヨーだけを写し、ピッチを 0 にする。前の角度が 10 度以下だと、ランタイムはその変化も読み取れず前の角度を保つ（警告 CMD_STAND_PITCH）",
     "entityPoses.dest_40.pos": "BE の tp は移動先の個体のヨーだけを写し、ピッチを 0 にする。前の角度が 10 度以下だと、ランタイムはその変化も読み取れず前の角度を保つ（警告 CMD_STAND_PITCH）",
-    "entityPoses.steep_0.pos": "BE の tp は真下（90 度）を 89 度にする。ランタイムが 90 度へ直すのは同じ tick の最後なので、同じ tick のコマンドブロックだけが 89 度を読む。警告は出ず、受け持ちは未定（#2026 の表）"
+    "entityPoses.steep_0.pos": "BE の tp は真下（90 度）を 89 度にする。ランタイムが 90 度へ直すのは同じ tick の最後なので、同じ tick のコマンドブロックだけが 89 度を読む（#603）。警告は出ない。恒久の差：docs/compatibility/commands.md「既知の誤差」"
   }
 }

@@ -93,9 +93,9 @@
     "storage.probe:rotation"
   ],
   "knownDiffs": {
-    "storage.probe:rotation.restarted.placed_eighth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）",
-    "storage.probe:rotation.restarted.placed_twelfth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）",
-    "storage.probe:rotation.restarted.summoned_eighth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）",
-    "storage.probe:rotation.restarted.summoned_twelfth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）"
+    "storage.probe:rotation.restarted.placed_eighth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）。恒久の差：docs/compatibility/entities.md「代替エンティティの近似」",
+    "storage.probe:rotation.restarted.placed_twelfth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）。恒久の差：docs/compatibility/entities.md「代替エンティティの近似」",
+    "storage.probe:rotation.restarted.summoned_eighth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）。恒久の差：docs/compatibility/entities.md「代替エンティティの近似」",
+    "storage.probe:rotation.restarted.summoned_twelfth": "Java は個体を読み込むたびに回転を float で正規化し、45度・30度などは末尾の桁だけ違う2値の間を往復する。BE は再起動で正規化し直さず、変換・召喚・書き込みの時点の値を保つ（design.md 5.8、#863）。恒久の差：docs/compatibility/entities.md「代替エンティティの近似」"
   }
 }
