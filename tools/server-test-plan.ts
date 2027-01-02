@@ -224,7 +224,7 @@ export const javaScenarioBasis = (path: string) => measurementBasis(path) || jav
 
 /**
  * Java の照合を流すシナリオ ID。undefined は全件。
- * changes が undefined（差分を取得できない、PR 以外）か、Java の前提（javaScenarioBasis）が変わったら全件。
+ * changes が undefined（差分を取得できない、夜間など全件を流す実行）か、Java の前提（javaScenarioBasis）が変わったら全件。
  * それ以外は、定義か正解 JSON が変わったシナリオと、固定版の正解データがないシナリオ（CI で失敗させる）だけ。
  */
 export function javaScenarioRuns(ids: string[], changes: string[] | undefined, goldens: ReadonlySet<string>): Set<string> | undefined {
@@ -232,9 +232,21 @@ export function javaScenarioRuns(ids: string[], changes: string[] | undefined, g
   return new Set(ids.filter((id) => !goldens.has(id) || changes.some((path) => scenarioId(path) === id)));
 }
 
-/** Java の照合の選択に使う変更。差分で省くのは PR だけで、定期・夜間・手動実行と ci:full の PR は全件流す（#1331） */
-export const javaScenarioChanges = (event: string | undefined, diff: string[] | undefined, full = false) =>
-  event === "pull_request" && !full ? diff : undefined;
+/**
+ * Java の照合の選択に使う変更。PR は差分で省き（#1331）、定期の全件は変更によらず省く（#2234）。
+ * 夜間、periodic を付けない手動実行、ci:full の PR は undefined（全件流す）。
+ */
+export const javaScenarioChanges = ({ event, cron, periodic, diff, full = false }: Trigger): string[] | undefined =>
+  isPeriodic({ event, cron, periodic }) ? [] : event === "pull_request" && !full ? diff : undefined;
+
+/** 省いた Java の照合の件数を実行の summary に出す文。省いていなければ undefined */
+export function skippedJavaReport(jobs: ServerJob[], periodic: boolean): string | undefined {
+  const skipped = jobs.reduce((sum, job) => sum + job.skipJava.length, 0);
+  if (!skipped) return undefined;
+  const total = jobs.reduce((sum, job) => sum + job.scenarios.length, 0);
+  const reason = periodic ? "定期の全件では流さず、夜間の全件が流します（#2234）" : "Java 側の前提が変わらないためです（#1331）";
+  return `シナリオ ${total} 件のうち ${skipped} 件で、Java の照合を省きました。${reason}。BE の照合は省きません。`;
+}
 
 /**
  * PR の「全件の順番待ち」ジョブ（ci.yml の queue）に渡す値（#1689）。
@@ -551,10 +563,12 @@ if (import.meta.main) {
   if (queue === "wait") report("実機テストの全件を流すので、順番を待ちます。管理プログラムが空きを見て始めます（#1689）。");
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `queue=${queue}\n`);
   const scenarios = loadScenarios();
-  const javaRuns = javaScenarioRuns(scenarios.map(({ id }) => id), javaScenarioChanges(event, diff, full),
+  const javaRuns = javaScenarioRuns(scenarios.map(({ id }) => id), javaScenarioChanges({ event, cron, periodic, diff, full }),
     new Set(scenarios.filter((s) => readGolden(s)).map(({ id }) => id)));
   const jobs = merge?.skip ? [] : planServerTests(groups, scenarios.map(({ id }) => id), changed, includeQuarantine, quarantine,
     loadPlaytestScenarios().map(({ id }) => id), durations, measurementChanges, javaRuns);
+  const skippedJava = skippedJavaReport(jobs, isPeriodic({ event, cron, periodic }));
+  if (skippedJava) report(skippedJava);
   const matrix = JSON.stringify({ include: jobs });
   console.log(matrix);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${matrix}\nhas_jobs=${jobs.length > 0}\nfull=${full}\n`);

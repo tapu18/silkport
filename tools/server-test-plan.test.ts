@@ -9,7 +9,7 @@ import { assign, MEASUREMENT_TESTS } from "./server-test-groups.ts";
 import { traceImports } from "./import-trace.ts";
 import {
   balance, changedPaths, estimateRunSeconds, estimateSeconds, hasFullLabel, includesQuarantine, jobTimeoutMinutes, JAVA_SCENARIO_SOURCES, javaScenarioBasis, javaScenarioChanges,
-  javaScenarioRuns, lastFullRunHead, maxServerJobs, maxTargetSeconds, nightlyCron, planServerTests, scheduledParallel, selectChanges, setupSeconds, slowRunnerFactor, SMOKE,
+  javaScenarioRuns, lastFullRunHead, maxServerJobs, maxTargetSeconds, nightlyCron, planServerTests, scheduledParallel, selectChanges, setupSeconds, skippedJavaReport, slowRunnerFactor, SMOKE,
   type DurationTable, type Trigger, fullLabel, fullQueue,
 } from "./server-test-plan.ts";
 import { fullPrLabel } from "./agent-runner/policy.ts";
@@ -390,9 +390,14 @@ describe("server-test matrix", () => {
   it("finishes the repository's periodic full run well before the next one, each job within its timeout (#1343)", () => {
     const real = assign();
     const ids = loadPlaytestScenarios().map(({ id }) => id);
-    const scenarios = loadScenarios().map(({ id }) => id);
-    const { changed, measurementChanges } = selectChanges({ event: "schedule", cron: "periodic" });
-    const jobs = planServerTests(real, scenarios, changed, false, empty, ids, undefined, measurementChanges);
+    const loaded = loadScenarios();
+    const scenarios = loaded.map(({ id }) => id);
+    const periodic = { event: "schedule", cron: "periodic" };
+    const { changed, measurementChanges } = selectChanges(periodic);
+    const javaRuns = javaScenarioRuns(scenarios, javaScenarioChanges(periodic), new Set(loaded.filter((s) => readGolden(s)).map(({ id }) => id)));
+    const jobs = planServerTests(real, scenarios, changed, false, empty, ids, undefined, measurementChanges, javaRuns);
+    // 定期は全シナリオの Java の照合を省く（#2234）。BE の照合は省かない
+    expect(jobs.flatMap((job) => job.skipJava).sort()).toEqual([...scenarios].sort());
     expect(jobs.flatMap((job) => job.scenarios).sort()).toEqual([...scenarios].sort());
     expect(jobs.flatMap((job) => job.playtests).sort()).toEqual([...ids].sort());
     expect([...new Set(jobs.flatMap((job) => job.files))].sort()).toEqual(
@@ -515,19 +520,20 @@ describe("server-test matrix", () => {
   });
 });
 
-describe("scenario Java checks on pull requests (#1331)", () => {
+describe("scenario Java checks (#1331, #2234)", () => {
   // a と b はスモークのシナリオ。new は正解データがない
   const [a, b] = SMOKE.scenarios as [string, string];
   const ids = [a, b, "scores/new"].sort();
   const goldens = new Set([a, b]);
   const product = "packages/converter/src/cli.ts";
   /** 選んだシナリオ（BE）と、Java を省く ID */
-  const plan = (event: string, diff: string[] | undefined, full = false) => {
-    const { changed, measurementChanges } = selectChanges({ event, diff, full, cron: "periodic" });
+  const planOf = (trigger: Trigger) => {
+    const { changed, measurementChanges } = selectChanges(trigger);
     const jobs = planServerTests(groups, ids, changed, false, empty, [], estimates, measurementChanges,
-      javaScenarioRuns(ids, javaScenarioChanges(event, diff, full), goldens));
+      javaScenarioRuns(ids, javaScenarioChanges(trigger), goldens));
     return { scenarios: jobs.flatMap(({ scenarios }) => scenarios).sort(), skipJava: jobs.flatMap(({ skipJava }) => skipJava).sort() };
   };
+  const plan = (event: string, diff: string[] | undefined, full = false) => planOf({ event, diff, full });
 
   it("skips Java for unchanged smoke scenarios when only product code outside the Java side changes", () => {
     for (const path of [product, "packages/runtime-host/src/main.ts", "packages/core/src/runtime/command-chain.ts", "scenarios/tier3/bedrock-rewrite.ts", "docs/compatibility.jsonl"]) {
@@ -562,13 +568,29 @@ describe("scenario Java checks on pull requests (#1331)", () => {
     }
   });
 
-  it("runs every Java check when the diff is unavailable, with ci:full, on scheduled and manual runs", () => {
+  it("runs every Java check when the diff is unavailable, with ci:full, on nightly and manual runs", () => {
     expect(plan("pull_request", undefined)).toEqual({ scenarios: ids, skipJava: [] });
     expect(plan("pull_request", [product], true)).toEqual({ scenarios: ids, skipJava: [] });
-    for (const event of ["schedule", "workflow_dispatch"]) {
-      expect(javaScenarioChanges(event, [product]), event).toBeUndefined();
-      expect(plan(event, [product]), event).toEqual({ scenarios: ids, skipJava: [] });
+    for (const trigger of [{ event: "schedule", cron: nightlyCron }, { event: "workflow_dispatch" }, { event: "workflow_dispatch", periodic: "false" }]) {
+      expect(planOf({ ...trigger, diff: [product] }), JSON.stringify(trigger)).toEqual({ scenarios: ids, skipJava: [] });
     }
+  });
+
+  it("skips Java for every scenario with golden data on periodic runs, whatever changed (#2234)", () => {
+    for (const trigger of [{ event: "schedule", cron: "23 0,3,6,9,12,15,21 * * *" }, { event: "workflow_dispatch", periodic: "true" }]) {
+      for (const sinceFull of [undefined, [product], ["tools/servers.json"], [`scenarios/${a}.json`]]) {
+        // 正解データがない scores/new は流して失敗させる
+        expect(planOf({ ...trigger, sinceFull }), JSON.stringify({ trigger, sinceFull })).toEqual({ scenarios: ids, skipJava: [a, b].sort() });
+      }
+    }
+  });
+
+  it("reports the skipped Java checks for the run summary (#2234)", () => {
+    const job = (scenarios: string[], skipJava: string[]) => ({ name: "mixed-1", group: "mixed", files: [], scenarios, skipJava, playtests: [], quarantine: false });
+    expect(skippedJavaReport([job([a], [a]), job([b, "scores/new"], [b])], true)).toMatch(/シナリオ 3 件のうち 2 件.*夜間.*#2234/);
+    expect(skippedJavaReport([job([a, b], [a])], false)).toMatch(/シナリオ 2 件のうち 1 件.*#1331/);
+    expect(skippedJavaReport([job([a], [])], true)).toBeUndefined();
+    expect(skippedJavaReport([], true)).toBeUndefined();
   });
 
   it("covers every product file the Java check imports, so a new dependency fails here", () => {
