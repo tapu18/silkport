@@ -269,6 +269,18 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     return ran;
   };
 
+  /**
+   * The recovery issues of a red run if all of them are closed and one of them has not had its extra run yet (#2239).
+   * A failure after the fix gets another issue, so each issue stands for one failure.
+   */
+  const fixedRecovery = async (run: FullRun): Promise<number[] | undefined> => {
+    const issues = state.fullRecovery?.[run.databaseId]?.issues ?? [];
+    if (run.conclusion === 'success' || issues.every(number => state.fullExtra?.includes(number))) return undefined;
+    for (const number of issues)
+      if ((await json<{ state: string }>(['issue', 'view', String(number), '--json', 'state'])).state === 'OPEN') return undefined;
+    return issues;
+  };
+
   let loggedNext: number | undefined;
   /** Dispatch a full run when cron has not started one for the interval and the base has changed since. */
   const startIfLate = async (runs: FullRun[]): Promise<void> => {
@@ -284,12 +296,15 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
       if (changed.every(inertBaseChange)) return;
     }
     // Late cron runs can bunch up. Never add to a day that already has the planned number of runs, not counting
-    // those that left out the server tests (#1743).
+    // those that left out the server tests (#1743). Runs that began close together all count: each one used the
+    // runners. Only the first check of a fixed failure may go over the limit (#2239).
+    let extra: number[] | undefined;
     const today = started.filter(run => now - Date.parse(run.createdAt) < 24 * hour);
     if (today.length >= fullRunsPerDay) {
       const ran = await Promise.all(today.map(ranServerTests));
       const oldest = today.filter((_, index) => ran[index])[fullRunsPerDay - 1];
-      if (oldest) {
+      if (oldest) extra = await fixedRecovery(last!);
+      if (oldest && !extra) {
         const next = Date.parse(oldest.createdAt) + 24 * hour;
         // Every patrol comes here until then.
         if (loggedNext !== next) log(`${config.base} の全件 CI の起動を見送ります: 直近 24 時間に実機テストを流した全件が上限の ${fullRunsPerDay} 回以上あります（次に起動できる時刻: ${new Date(next).toISOString()}）`);
@@ -299,8 +314,9 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     }
     // Persist first: a lost response can still mean the request was accepted.
     state.fullStart = { at: now };
+    if (extra) state.fullExtra = [...new Set([...state.fullExtra ?? [], ...extra])];
     await save();
-    log(`${config.base} の全件 CI を起動します（最後の開始: ${last?.createdAt ?? 'なし'}）`);
+    log(`${config.base} の全件 CI を起動します（最後の開始: ${last?.createdAt ?? 'なし'}${extra ? `。復旧 Issue ${extra.map(number => `#${number}`).join(' ')} が閉じたので、1 日の上限を超えて 1 回だけ確かめます` : ''}）`);
     await gh(['workflow', 'run', 'ci.yml', '--ref', config.base, '-f', 'periodic=true']);
   };
 

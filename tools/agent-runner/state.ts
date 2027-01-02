@@ -62,6 +62,8 @@ export interface State {
   fullTurns?: Record<string, { pr: number; attempt: number; at: number }>;
   /** When this runner last requested a full run because cron was late (#1445). */
   fullStart?: { at: number };
+  /** Closed recovery issues whose fix already had its one full run over the daily limit (#2239). */
+  fullExtra?: number[];
   /**
    * Recovery of failed Converter OS runs on the base by run ID (#1296): the last rerun request, the attempt
    * whose started steps failed first, and the issue that reports the run.

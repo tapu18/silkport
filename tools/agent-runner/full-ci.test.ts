@@ -324,6 +324,64 @@ describe('full runs that cron does not start (#1445)', () => {
     expect(starts(w)).toEqual([dispatch]);
   });
 
+  describe('at the daily limit after a failure (#2239)', () => {
+    // The runs on main before 2027-01-01T17:23Z. The last cron run began 13 minutes after the one this runner started.
+    const began = ['01-01T11:15', '01-01T11:02', '01-01T08:00', '01-01T04:58', '01-01T01:55', '2026-12-31T23:43', '2026-12-31T19:56', '2026-12-31T17:23']
+      .map(at => `${at.startsWith('2026') ? at : `2027-${at}`}:00Z`);
+    const day = (newest: Partial<Run> = {}) => {
+      const w = setup(began.map((createdAt, i) => run(60 - i, { createdAt, ...(i < 2 ? {} : { conclusion: 'success', headSha: good }), ...(i ? {} : newest) })), { 60: fail(A) });
+      w.issues.push(filedBy('runner', 90, `agent-runner full CI run 59: ${A}`, { createdAt: '2027-01-01T12:00:00Z', body: mark(A), labels: ['status:ready'] }));
+      vi.setSystemTime(Date.parse('2027-01-01T14:15:00Z')); // 3 hours after the last run began.
+      return w;
+    };
+    const close = (w: ReturnType<typeof setup>) => Object.assign(w.issues[0]!, { state: 'CLOSED', closedAt: '2027-01-01T13:08:00Z' });
+
+    it('starts one run, once, when every recovery issue of the newest run is closed', async () => {
+      expect(began).toHaveLength(fullRunsPerDay);
+      const w = day();
+      close(w);
+      await w.fullCi.refresh();
+      expect(w.state.fullRecovery?.[60]?.issues).toEqual([90]);
+      expect(starts(w)).toEqual([dispatch]);
+      expect(w.state.fullExtra).toEqual([90]);
+      expect(w.messages.at(-1)).toMatch(/#90 が閉じたので/);
+      // The interval has passed again, but the same failure does not get a second run over the limit.
+      vi.setSystemTime(Date.parse('2027-01-01T17:22:59Z'));
+      await w.fullCi.refresh();
+      expect(starts(w)).toHaveLength(1);
+      vi.setSystemTime(Date.parse('2027-01-01T17:23:00Z'));
+      await w.fullCi.refresh();
+      expect(starts(w)).toHaveLength(2);
+    });
+
+    it('waits while one of the recovery issues is open, and starts when it closes', async () => {
+      const w = day();
+      w.logs[60] = fail(A, B);
+      close(w);
+      await w.fullCi.refresh(); // Files B.
+      expect(w.state.fullRecovery?.[60]?.issues).toEqual([90, 101]);
+      await w.fullCi.refresh();
+      expect(starts(w)).toEqual([]);
+      expect(w.state.fullExtra).toBeUndefined();
+      expect(w.messages.at(-1)).toMatch(/見送ります.*2027-01-01T17:23:00\.000Z/);
+      Object.assign(w.issues[1]!, { state: 'CLOSED', closedAt: '2027-01-01T14:15:00Z' });
+      await w.fullCi.refresh();
+      expect(starts(w)).toEqual([dispatch]);
+    });
+
+    it.each([
+      ['succeeded', 2, 59],
+      ['succeeded when somebody reran it after it was reported', 3, 60],
+    ])('waits when the newest run %s', async (_, attempt, reported) => {
+      const w = day({ conclusion: 'success', attempt });
+      close(w);
+      w.state.fullRecovery = { [reported]: { issues: [90] } };
+      await w.fullCi.refresh();
+      expect(starts(w)).toEqual([]);
+      expect(w.messages).toEqual([expect.stringMatching(/見送ります/)]);
+    });
+  });
+
   it('does not count a cancelled run as started', async () => {
     const w = setup([green(51, 3600_000, { conclusion: 'cancelled' }), green(50, 9 * 3600_000)], {});
     await w.fullCi.refresh();
