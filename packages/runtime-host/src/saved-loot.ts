@@ -1,7 +1,8 @@
-import { world, type Block, type Vector3 } from "@minecraft/server";
+import { world, type Block, type Container, type Vector3 } from "@minecraft/server";
 import { containerLockKey, dimensionId, rollLoot, type Position, type RuntimeState } from "@je2be/core/host";
 import { followWrite } from "./block-writes.ts";
 import { attempt } from "./host-result.ts";
+import { awaitsOtherHalf, nextHalves, singleContainer } from "./large-chests.ts";
 import { bedrockDimension } from "./native.ts";
 
 // Containers saved with a loot table of a data pack (#1132). Java fills them when something first touches them, and Bedrock
@@ -54,10 +55,10 @@ export function trackSavedLoot(dimension: string, origin: Position | undefined, 
   }, dimension, origin, command);
 }
 
-function fill({dimension, position, table}: Waiting, block: Block, state: RuntimeState): string | undefined {
-  const container = block.getComponent("minecraft:inventory")?.container;
-  // Something replaced the block before its chunk was seen.
-  if (!container) return;
+function fill({dimension, position, table}: Waiting, block: Block, whole: Container, state: RuntimeState): string | undefined {
+  // Java keeps a table for each half of a large chest (#2226).
+  const container = singleContainer(whole, block);
+  if (!container) return "cannot tell the halves of the large chest apart";
   const stacks = rollLoot(state, table, {dimension, position: position.map(n => n + 0.5) as Position, rotation: [0, 0], anchor: "feet"});
   if (typeof stacks === "string") return stacks;
   // A hopper may have put something in since. Java fills the container first and keeps both.
@@ -72,7 +73,10 @@ export function fillSavedLoot(state: RuntimeState): void {
     const [x, y, z] = waiting.position;
     const block = attempt(() => world.getDimension(waiting.dimension).getBlock({x, y, z}));
     if (!block.ok || !block.value) continue;
-    const at = block.value, filled = attempt(() => fill(waiting, at, state));
+    const at = block.value, whole = at.getComponent("minecraft:inventory")?.container;
+    if (whole && awaitsOtherHalf(whole, at)) continue;
+    // Without a container, something replaced the block before its chunk was seen.
+    const filled = attempt(() => whole && fill(waiting, at, whole, state));
     const problem = filled.ok ? filled.value : filled.error.message;
     if (problem) console.warn(`[je2be] loot table ${waiting.table} of the container at ${key}: ${problem}`);
     drop(key);
@@ -84,7 +88,7 @@ export function fillSavedLoot(state: RuntimeState): void {
 export function registerSavedLoot(): void {
   const hold = (event: {block: Block; cancel: boolean}) => {
     if (!pending.size) return;
-    if (awaitsLoot(event.block)) event.cancel = true;
+    if (awaitsLoot(event.block) || nextHalves(event.block).some(at => pending.has(keyAt(event.block.dimension.id, at)))) event.cancel = true;
   };
   world.beforeEvents.playerInteractWithBlock.subscribe(hold);
   world.beforeEvents.playerBreakBlock.subscribe(hold);
