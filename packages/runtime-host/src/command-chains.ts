@@ -1,6 +1,7 @@
 import { system, world } from "@minecraft/server";
-import { deserializeCommandIR, SKIPPED, type CommandIR, type ChainOrder, type RuntimeChain, type RuntimeChainBlock, type ExecutionContext, type Position, type Rotation, type CommandResult } from "@je2be/core/host";
+import { COMMAND_LIMIT_RULE, deserializeCommandIR, SKIPPED, type CommandIR, type ChainOrder, type RuntimeChain, type RuntimeChainBlock, type ExecutionContext, type Position, type Rotation, type CommandResult } from "@je2be/core/host";
 import { bedrockDimension, type RuntimeSession } from "./host.ts";
+import { keptRule } from "./kept-rules.ts";
 import { throwOnBudget, launchDeadline } from "./tick-budget.ts";
 
 type LoadedBlock = Omit<RuntimeChainBlock, "command"> & { ir?: CommandIR };
@@ -58,10 +59,13 @@ export function executeChain(session: RuntimeSession, chain: LoadedChain, launch
   const skipped = {success: false, error: "command block did not run"} as const;
   let previous: CommandResult = skipped;
   let head: CommandResult = skipped;
+  // Java reads the limit once the head has run, and also counts the blocks that do not run (#463, #2238).
+  let most = Infinity;
   for (const [index, block] of chain.blocks.entries()) {
     const {pos: [x, y, z], ir, native} = block;
     if (mode === "writable") session.checkTickTime(`chain block ${chain.dimension} ${block.pos.join(" ")}`);
     if (index > 0) {
+      if (index > most) break;
       if (!dimension.isChunkLoaded({x, y, z})) break;
       const current = dimension.getBlock({x, y, z});
       if (!current || current.typeId !== "minecraft:chain_command_block") break;
@@ -73,7 +77,7 @@ export function executeChain(session: RuntimeSession, chain: LoadedChain, launch
     const position: Position = [x + 0.5, y + 0.5, z + 0.5];
     const context = {...launch, position, rotation: rotations[block.facing]};
     previous = ir ? run(ir, native, context) : skipped;
-    if (index === 0) head = previous;
+    if (index === 0) { head = previous; most = keptRule(COMMAND_LIMIT_RULE)!; }
     if (!("status" in previous) && !previous.success && (previous.error.startsWith("unsupported") || previous.error.startsWith(SKIPPED))) {
       const place = `chain block ${chain.dimension} ${block.pos.join(" ")}: ${previous.error}`;
       session.diagnostics.once(place, `[je2be] ${place}`);

@@ -49,6 +49,10 @@ function mobEvent(legacy: string, name: string): GameRule {
 export const BLOCK_LIMIT_RULE = "max_block_modifications";
 /** ネザーポータルでネザーへ移れるか。ランタイムが値を保持し、移ったプレイヤーを戻す（#2063）。 */
 export const NETHER_PORTAL_RULE = "allow_entering_nether_using_portals";
+/** 1 回の実行が数えるコマンドの上限と、`execute` の 1 行が作る枝の上限（#2238）。ランタイムが値を保持する。 */
+export const COMMAND_LIMIT_RULE = "max_command_sequence_length", FORK_LIMIT_RULE = "max_command_forks";
+/** この 2 つの Java の既定値。 */
+export const JAVA_COMMAND_LIMIT = 65536;
 const NETHER_PORTAL_LOSS = "BE にはポータルでのネザーへの移動だけを止める設定がない。ランタイムが、ネザーに移ったプレイヤーを次の tick に元の位置へ戻すため、画面が一度切り替わることがある";
 
 // 新規ワールドの保存値を実機で確認（#638、#898）。未対応ルールの既定値は変換レポートを抑制する。
@@ -95,10 +99,12 @@ export const gameRules: ReadonlyMap<string, GameRule> = new Map([
   [BLOCK_LIMIT_RULE, unsupported("commandModificationBlockLimit", "integer", 32768, "caution",
     "BE の上限は 32768 ブロックで変えられない。ランタイムはこの値を保持し、それ以下の fill を分割して実行する。32768 を超える clone と、fill の hollow・outline は実行できない。32768 より小さい値は、BE のコマンドブロックに残る fill・clone に効かない",
     { kept: value => value < BEDROCK_BLOCK_LIMIT ? `BE のコマンドブロックに残る fill・clone には、${BEDROCK_BLOCK_LIMIT} より小さい上限が効かない` : undefined })],
-  ["max_command_forks", unsupported("maxCommandForkCount", "integer", 65536, "caution",
-    "execute の分岐数の上限に対応する設定が BE にない。ランタイムは別に 1 回の実行の分岐数を制限する")],
-  ["max_command_sequence_length", unsupported("maxCommandChainLength", "integer", 65536, "caution",
-    "Java はコマンド実行系列ごとの処理数を制限するが、BE の maxCommandChainLength は tick ごとの連鎖コマンド数を制限する。ランタイムは別に 1 回の実行の命令数を制限する")],
+  [FORK_LIMIT_RULE, unsupported("maxCommandForkCount", "integer", JAVA_COMMAND_LIMIT, "caution",
+    "execute の分岐数の上限に対応する設定が BE にない。ランタイムは値を保持し、execute の 1 行が作る枝の上限にする。小さい値は、BE のコマンドブロックに残る execute に効かない",
+    { kept: value => value < JAVA_COMMAND_LIMIT ? "BE のコマンドブロックに残る execute には、この上限が効かない" : undefined })],
+  [COMMAND_LIMIT_RULE, unsupported("maxCommandChainLength", "integer", JAVA_COMMAND_LIMIT, "caution",
+    "ランタイムは値を保持し、1 回の実行が数えるコマンドの上限と、ランタイムで動くチェーンの長さの上限にする。BE の maxCommandChainLength は設定しない。小さい値は、BE のコマンドブロックに残るチェーンに効かない",
+    { kept: value => value < JAVA_COMMAND_LIMIT ? "BE のコマンドブロックに残るチェーンには、この上限が効かない" : undefined })],
   ["max_entity_cramming", unsupported("maxEntityCramming", "integer", 24, "caution",
     "BE にエンティティの詰め込みによるダメージがなく、上限を設定できない", { fixed: 0 })],
   ["max_minecart_speed", unsupported("minecartMaxSpeed", "integer", 8, "action",

@@ -110,7 +110,7 @@ BE のコマンド 1 個で表せるものは書き換え、それ以外は生�
 | `ride`・`teammsg` など | 未対応 | 実行すると失敗する | 段階2 [#179] | [台帳](compatibility-ledger.md) |
 | `reload`・`list`・`seed`・`help`・`version`・`datapack` | 未対応 | 実行すると失敗する。近似の候補だけを決めた（`reload` は `load` の関数の動かし直し） | 段階2 [#2215] | [BE との違い](findings/05-コマンドの意味の違い/389-server-admin-commands.md) |
 | サーバー管理・開発用のコマンド（`ban`・`op`・`stop`・`test` など） | 未対応 | 実行すると失敗する。`ban`・`op` などは Java でも関数とコマンドブロックから使えない。対応する予定はない | — | [BE との違い](findings/05-コマンドの意味の違い/389-server-admin-commands.md) |
-| 実行量の上限 | 一部対応 | 1 tick の処理が 4,000 ms（`load` は 5,000 ms）か、1 回の実行で分岐 10,000 を超えると止まる。大量のエンティティを毎 tick 回すマップは遅くなり、上限を超えると止まる | 段階2 [#1008] | [上限の実測](findings/08-性能/1242-branch-budget.md) |
+| 実行量の上限 | 一部対応 | 1 tick の処理が 4,000 ms（`load` は 5,000 ms）か、1 回の実行で分岐 10,000 を超えると止まる。Java の `max_command_sequence_length`・`max_command_forks` は同じ数え方で効く（#2238）。大量のエンティティを毎 tick 回すマップは遅くなり、上限を超えると止まる | 段階2 [#1008] | [上限の実測](findings/08-性能/1242-branch-budget.md) |
 
 ## 4. エンティティ
 

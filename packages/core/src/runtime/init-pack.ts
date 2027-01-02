@@ -164,6 +164,9 @@ export interface InitPackData {
   teamMembers?: [string, string][];
   /** The saved `max_block_modifications`, unless it is Java's default (#1016). */
   maxBlockModifications?: number;
+  /** The saved `max_command_sequence_length` and `max_command_forks`, unless they are Java's default (#2238). */
+  maxCommandChainLength?: number;
+  maxCommandForkCount?: number;
   /** The world saved `allow_entering_nether_using_portals = false` (#2063). */
   netherPortalsClosed?: true;
   /** How the Java version of the world differs from the newest. Packs without it follow the newest (#2004). */
@@ -208,6 +211,8 @@ const initPackKeys = [
   "teams",
   "teamMembers",
   "maxBlockModifications",
+  "maxCommandChainLength",
+  "maxCommandForkCount",
   "netherPortalsClosed",
   "versionRules",
   "dispensers",

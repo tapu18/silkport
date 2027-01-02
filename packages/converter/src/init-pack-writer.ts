@@ -76,6 +76,8 @@ export interface WriteInitPackOptions {
   /** Tier3 の BE 側の実装（#1152） */
   rewrites?: readonly BedrockRewrite[];
   maxBlockModifications?: number;
+  maxCommandChainLength?: number;
+  maxCommandForkCount?: number;
   netherPortalsClosed?: true;
   /** versionRulesFor の結果。中身は見ずに渡す（#2004） */
   versionRules?: VersionRules;
@@ -109,7 +111,7 @@ const savedStorageValues = (storageData: string) => (JSON.parse(storageData) as 
 export function writeInitPack(worldDir: string, options: WriteInitPackOptions = {}): DisplayModelWarnings {
   const {
     objectives = [], entities = [], datapacks, storageData = "[]", nativeCommands = [], chains = {}, functions = new Map() as PackFunctions, items = [], lecterns, blockStates, macroBlocks, rememberedBlocks, movingBlocks = [], minedBlocks = [],
-    signClicks = [], signTexts = [], savedMaps, savedForceload = [], bossbars = [], schedules = [], teams = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, netherPortalsClosed, versionRules, dispensers = [], savedPotions = false, loot, resources, packTexts,
+    signClicks = [], signTexts = [], savedMaps, savedForceload = [], bossbars = [], schedules = [], teams = [], teamMembers = [], templates, containerLocks = [], loads, recipes, blockedRecipes = [], rewrites = [], maxBlockModifications, maxCommandChainLength, maxCommandForkCount, netherPortalsClosed, versionRules, dispensers = [], savedPotions = false, loot, resources, packTexts,
     usedItems = [], craftedItems,
   } = options;
   // LOAD blocks bring their own entities, with other models and sizes (#1067).
@@ -132,6 +134,8 @@ export function writeInitPack(worldDir: string, options: WriteInitPackOptions = 
     ...(teams.length && {teams}),
     ...(teamMembers.length && {teamMembers}),
     ...(maxBlockModifications !== undefined && {maxBlockModifications}),
+    ...(maxCommandChainLength !== undefined && {maxCommandChainLength}),
+    ...(maxCommandForkCount !== undefined && {maxCommandForkCount}),
     ...(netherPortalsClosed && {netherPortalsClosed}),
     ...(versionRules && {versionRules}),
     ...(customPotions && {dispensers}),

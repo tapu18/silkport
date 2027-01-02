@@ -111,12 +111,12 @@ ID 等の族の「書き換え器の出力行の割合」は、台帳に対応�
 
 ステータス効果の `impossible` も同じ基準で決める。作品で使われている行だけを調べた（#360）。使われていない `max_minecart_speed` と `mob_explosion_drop_decay` は、BE に同名の設定がないことしか確かめていない。
 
-コマンドの実行の上限を変える 2 つのルールは、BE の設定ではなくランタイムの予算（[`ExecutionBudget`](../packages/core/src/runtime/command.ts)）に対応づける。今は値を受け取るだけで、予算は変わらない。
+コマンドの実行の上限を変える 2 つのルールは、BE の設定ではなくランタイムの予算（[`ExecutionBudget`](../packages/core/src/runtime/command.ts)）に対応づける（#2238）。数え方は[実測](findings/05-コマンドの意味の違い/2238-command-limits.md)のとおり。
 
 | ルール | 写す先 | 注意 |
 | --- | --- | --- |
-| `max_command_sequence_length` | `instructions`（今は 100000 で固定）。BE に残るチェーンは `maxCommandChainLength` | チェーンは、上限 3・起点 1 つで両版の結果が一致した（[#463 の実測](findings/05-コマンドの意味の違い/463-chain-join-loop.md)）。関数の行の数え方は未確認 |
-| `max_command_forks` | 対応する予算がない。1 行が作る文脈の数の上限を新しく数える | `branches`（10000）は 1 回の実行の累計で、数える単位が違う（Java の数え方は未確認）。安全のための累計の上限は残す |
+| `max_command_sequence_length` | `commands`。ランタイムで動くチェーンの長さにも使う | BE に残るチェーンには効かない。BE の `maxCommandChainLength` は、上限 3・起点 1 つで Java と一致した（[#463 の実測](findings/05-コマンドの意味の違い/463-chain-join-loop.md)）が、同じ tick の複数のチェーンの数え方を測っていないので設定しない |
+| `max_command_forks` | `forks`（`execute` の 1 行が作る枝の数） | `branches`（10000）は 1 回の実行の累計で、安全のために別に残す。ルールが既定の 65,536 より大きいときは、累計の上限もその値まで上げる |
 
 1.21.11 で `doFireTick` に代わった延焼距離は、`0` をオフ、既定値の `128` をオンとして BE の `doFireTick` に変換する（#865）。ほかの距離と照会は BE の真偽値に対応づけられないため、未対応として報告する。Java のコマンド実行系列の上限と BE の連鎖コマンド上限は、公式仕様に記載された計数対象が異なる。チェーンでは同じ結果になり、関数には BE の上限が効かない（推定）。 [Java 1.21.11](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11#game-rules) · [Java 1.20.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-3) · [BE GameRule](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/gamerule?view=minecraft-bedrock-stable)
 

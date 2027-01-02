@@ -281,7 +281,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     const added = bedrock.filter(id => !datapacks.packs.some(pack => Object.hasOwn(pack.functions, id)));
     if (added.length) datapackData.packs = [{functions: Object.fromEntries(added.map(id => [id, []])), tags: {}}, ...datapackData.packs];
   }
-  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications, netherPortalsClosed, stoppedMobEvents } = collectInitialGameRules(source);
+  const { settings: rules, report: gameRules, stopSpawners, maxBlockModifications, maxCommandChainLength, maxCommandForkCount, netherPortalsClosed, stoppedMobEvents } = collectInitialGameRules(source);
   const initial = collectInitialWorldSettings(source.dir);
   const { storageEntries, storageErrors } = collectInitialStorage(source);
   const { bossbars, report: bossbarReport } = collectInitialBossbars(source);
@@ -445,6 +445,8 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         ...(datapacks.blockedRecipes && {blockedRecipes: datapacks.blockedRecipes}),
         rewrites,
         ...(maxBlockModifications !== undefined && {maxBlockModifications}),
+        ...(maxCommandChainLength !== undefined && {maxCommandChainLength}),
+        ...(maxCommandForkCount !== undefined && {maxCommandForkCount}),
         ...(netherPortalsClosed && {netherPortalsClosed}),
         versionRules: versionRulesFor(version),
         ...(savedLoot && {loot: savedLoot}),

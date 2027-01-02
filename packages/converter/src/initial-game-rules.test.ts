@@ -50,6 +50,17 @@ it("gives the runtime a changed block limit (#1016)", () => {
   expect(convert({ "minecraft:max_block_modifications": nbt.int(100) })).toMatchObject({ maxBlockModifications: 100, report: { issues: [{ severity: "caution" }] } });
 });
 
+it("gives the runtime changed limits of commands and branches (#2238)", () => {
+  for (const [id, legacy, key] of [["max_command_sequence_length", "maxCommandChainLength", "maxCommandChainLength"], ["max_command_forks", "maxCommandForkCount", "maxCommandForkCount"]] as const) {
+    for (const [name, tag] of [[`minecraft:${id}`, nbt.int(1048576)], [legacy, nbt.string("1048576")]] as const) {
+      expect(convert({ [name]: tag })).toMatchObject({ [key]: 1048576, report: { issues: [], covered: [{ name }] } });
+    }
+    expect(convert({ [`minecraft:${id}`]: nbt.int(65536) })).not.toHaveProperty(key);
+    // Command blocks that stay in Bedrock ignore a lower limit.
+    expect(convert({ [`minecraft:${id}`]: nbt.int(10) })).toMatchObject({ [key]: 10, report: { issues: [{ severity: "caution" }] } });
+  }
+});
+
 it("tells the runtime that portals do not lead to the Nether (#2063)", () => {
   for (const [name, value] of [["minecraft:allow_entering_nether_using_portals", off], ["allowEnteringNetherUsingPortals", nbt.string("false")]] as const) {
     expect(convert({ [name]: value })).toMatchObject({ netherPortalsClosed: true, report: { issues: [{ name, severity: "caution" }] } });
