@@ -11,6 +11,7 @@ import { isDisplayType } from "../features/entity/display-schema.ts";
 import { canSummon, noBedrockSummon } from "../features/entity/summon.ts";
 import { spreadPlayersRuntime } from "../features/entity/spread-players.ts";
 import { randomRuntime } from "../features/random/command.ts";
+import { experienceRuntime } from "../features/player/experience.ts";
 import { scheduleRuntime } from "../features/schedule/registration.ts";
 import { scoreRuntime } from "../features/score/registration.ts";
 import { damageRuntime } from "../features/damage/command.ts";
@@ -31,6 +32,7 @@ function owner(ir: CommandIR): {assess: (input: {status: "parsed"; ir: CommandIR
     case "schedule": return scheduleRuntime;
     case "advancement": return advancementRuntime;
     case "bossbar": return bossbarRuntime;
+    case "experience": case "xp": return experienceRuntime.owns(ir) ? experienceRuntime : undefined;
     case "team": return teamRuntime.owns(ir) ? teamRuntime : undefined;
     case "random": return randomRuntime;
     case "spectate": return spectateRuntime;

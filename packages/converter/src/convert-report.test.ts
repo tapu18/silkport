@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { attributeSupport, autoUpdateLoss, bossbarDisplayLoss, CommandParser, compileMacroTemplate, damageCauseLoss, displayWarnings, equipmentReasons, glowingDisplayLoss, initialEntityKeys, initialStateWarning, mannequinReasons, nbt, numberFormatLoss, prepareEntityInitialState, renderTypeLoss, rewriteSelectorString, runtimeCommandRejection, serializeCommandIR, toCommandIR, type CommandTreeNode, type InitialStateIssue, type NbtTag, spectateViewLoss, summonShapeErrors } from "@je2be/core";
+import { attributeSupport, autoUpdateLoss, bossbarDisplayLoss, CommandParser, compileMacroTemplate, damageCauseLoss, displayWarnings, equipmentReasons, glowingDisplayLoss, initialEntityKeys, initialStateWarning, mannequinReasons, nbt, numberFormatLoss, prepareEntityInitialState, renderTypeLoss, rewriteSelectorString, runtimeCommandRejection, serializeCommandIR, toCommandIR, type CommandTreeNode, type InitialStateIssue, type NbtTag, spectateViewLoss, summonShapeErrors, uuidHolderLoss } from "@je2be/core";
 import { describe, expect, it } from "vitest";
 import { classifyReason, collectWarnings, describeScope, HAZARD_RULES, isJapanese, MARKDOWN_ROWS_PER_CODE, remedyKind, reportCodes, renderMarkdownReport, UNDECIDED, type ReportWarning, type WarningArea } from "./convert-report.ts";
 import { describeDetail } from "./convert-report/detail-rules.ts";
@@ -151,6 +151,8 @@ describe("警告コード", () => {
     expect(row("called function omitted", "demo:main/loop")).toContain("（詳細: 呼び出し先 demo:main/loop）");
     expect(row("called function missing", "demo:gone")).toContain("（詳細: 呼び出し先 demo:gone）");
     expect(row("summon NBT approximated", "summon NBT 未対応キー: NoAI (NoAI: Bedrock stops only some walking mobs, by their movement; not minecraft:bee)")).toMatch(/未対応キー: NoAI（AI の停止は[^A-Z]*）/);
+    expect(row(lineRejectionReasons.entityNbt, "unsupported entity NBT: Bedrock tags must be nonempty and shorter than 256 characters")).toContain("（詳細: 空か 256 文字以上のタグは、BE のエンティティに付けられない）");
+    expect(row(lineRejectionReasons.runtimeCommand, "unsupported runtime command: experience: BE keeps at most 24791 levels")).toContain("（詳細: BE のプレイヤーは 24791 レベルまでしか持てない）");
     // 対応づけていない英語の理由は、コードの文だけにする。
     expect(row(lineRejectionReasons.entityNbt, "unsupported entity NBT: brand new reason")).not.toMatch(/brand|詳細/);
   });
@@ -451,6 +453,19 @@ it("classifies the dx/dy/dz touch warning from the selector rewrite (#580)", () 
     chains: [{head: {dimension: "minecraft:overworld", pos: [2, -60, 2]}, blocks: [[2, -60, 2]], status: "native", reason: "test"}],
   }};
   expect(collectWarnings(input).filter(w => w.what === java)).toEqual([expect.objectContaining({code: "CMD_SELECTOR_VOLUME_TOUCH", severity: "caution", what: java})]);
+});
+
+it("reports score lines that Bedrock runs differently, also in the runtime for a UUID holder (#2291)", () => {
+  const java = "scoreboard players set 12345678-1234-1234-1234-123412345678 t 7", head = {dimension: "minecraft:overworld", pos: [2, -60, 2] as [number, number, number]};
+  const codes = (status: "native" | "runtime", message: string) => collectWarnings({...empty, commands: {
+    ...report.commands!, commandBlocks: [{...head, java, status: "unchanged", issues: [{severity: "warning", message}]}],
+    chains: [{head, blocks: [head.pos], status, reason: "test", ...(status === "runtime" && {launcherId: "c0"})}],
+  }} as ConvertReport).filter(w => w.detail === message || w.message === message || w.code === "CMD_REWRITE_CHANGED").map(w => [w.code, w.severity]);
+  expect(codes("native", uuidHolderLoss)).toEqual([["CMD_REWRITE_CHANGED", "caution"]]);
+  expect(codes("runtime", uuidHolderLoss)).toEqual([["CMD_REWRITE_CHANGED", "caution"]]);
+  // The runtime divides as Java does.
+  expect(codes("native", "/= は負の数で")).toEqual([["CMD_REWRITE_CHANGED", "caution"]]);
+  expect(codes("runtime", "/= は負の数で")).toEqual([["CMD_REWRITE_CHANGED", "info"]]);
 });
 
 it("classifies the name= warning from the selector rewrite, for entities other than players (#1210)", () => {

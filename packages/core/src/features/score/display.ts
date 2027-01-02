@@ -29,3 +29,6 @@ export function scoreSettingLoss(nodes: readonly ParsedNode[]): string | undefin
   if (setting.name === "displayautoupdate") return autoUpdateLoss;
   return;
 }
+
+/** A score holder written as a UUID: Java gives the score to the entity with that UUID, Bedrock to a plain name (scenarios/scores/uuid-holder). */
+export const uuidHolderLoss = "UUID で書いたスコアの保持者は、BE では同じ UUID のエンティティを指さず、その文字列の名前の保持者になる";

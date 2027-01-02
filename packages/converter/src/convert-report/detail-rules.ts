@@ -73,6 +73,7 @@ const RULES: DetailRule[] = [
   [/^(\w+): the runtime has no slots to write on (\S+)$/, "$2 の装備（$1）は書き換えられない"],
   [/^(\w+): only one slot can change in a command; /, "$1 の 2 つ以上のスロットを、1 つのコマンドで書き換えている"],
   [/^(\w+): only the id, the count, .+ of a stack can be written$/, "$1 に書き込めるのは、アイテムの id・count と、components の custom_data・custom_model_data・damage だけ"],
+  [/^Bedrock tags must be nonempty and shorter than 256 characters$/, "空か 256 文字以上のタグは、BE のエンティティに付けられない"],
   // ブロック NBT
   [/^reading the whole block NBT is not supported$/, "ブロックの NBT 全体を読んでいる"],
   [/^block key (\S+) is not exposed$/, "ブロックの $1 は読み取れない"],
@@ -122,6 +123,7 @@ const RULES: DetailRule[] = [
   [/^\w+: no generic Bedrock setter for this Java entity state$/, "この状態を設定する方法が BE にない"],
   [/^Bedrock cannot seat (\S+) on a display$/, "$1 は表示エンティティに乗せられない"],
   // ランタイム専用コマンド
+  [/^(?:experience|xp): BE keeps at most (\d+) levels$/, "BE のプレイヤーは $1 レベルまでしか持てない"],
   ...Object.entries(USED_LOSS).map(([loss, reason]): [RegExp, string] => [new RegExp(`^scoreboard: unsupported score form: criterion (\\S+): use ${loss}$`), `判定基準 $1（${reason}）`]),
   [/^score criterion (\S+): full resistance hides the damage$/, "判定基準 $1 は、耐性 V 以上で 0 になった、命令によらないダメージを数えない"],
   [/^scoreboard: unsupported score form: criterion (\S+)$/, "判定基準 $1"],

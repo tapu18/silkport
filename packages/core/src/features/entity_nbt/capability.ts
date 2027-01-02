@@ -9,7 +9,7 @@ import { invalidCapability } from "../capability.ts";
 import type { NbtCompound, NbtTag } from "../../nbt/nbt.ts";
 import { blockPathRejection } from "../block_nbt/capability.ts";
 import { entityTarget } from "../../runtime/context.ts";
-import { isListEditable } from "./fields.ts";
+import { isListEditable, tagsRejection, tagStrings } from "./fields.ts";
 import { selfTypeAfter } from "../../runtime/self-type.ts";
 import { equipmentTargetRejection, isSettledItemKey, itemPathKey, itemType, targetEntityType, unsupportedEntityCondition, unsupportedEntityPath, unsupportedEntityWrite } from "./virtual.ts";
 import { legacyEquipmentSlots, legacyFallDistance, legacyItemFields, probedEquipmentTypes } from "./equipment.ts";
@@ -132,7 +132,15 @@ function equipmentValueRejection(field: string, value: NbtTag, type: string | un
   }
 }
 
-/** A value written in the command that no display and no hand or armor slot can hold. Macro lines have stand-ins there, so they fail when they run. */
+/** The elements that a value written in the command puts into `Tags` (#2291). */
+function writtenTags(key: string | undefined, value: NbtTag, pathLength: number, operation: string | undefined): readonly NbtTag[] {
+  if (key === undefined) value = value.type === "compound" ? value.value.get("Tags") ?? value : value;
+  else if (key !== "Tags") return [];
+  else if (pathLength > 1 || operation !== "set") return [value];
+  return value.type === "list" ? value.value : [];
+}
+
+/** A value written in the command that no display, no tag and no hand or armor slot can hold. Macro lines have stand-ins there, so they fail when they run. */
 function literalRejection(ir: CommandIR): string | undefined {
   const form = entityNbtForm(ir);
   if (ir.macro || form?.status !== "runtime" || !("write" in form) || form.write === "remove") return;
@@ -140,6 +148,8 @@ function literalRejection(ir: CommandIR): string | undefined {
   if (value?.kind !== "nbt") return;
   const path = form.write === "modify" && nodes[3]?.value?.kind === "nbtPath" ? nodes[3].value.path : [];
   const key = path[0]?.kind === "key" ? path[0].key : undefined;
+  const tags = tagsRejection(tagStrings(writtenTags(key, value.value, path.length, nodes[4]?.name)));
+  if (tags) return tags;
   const entries: [string, NbtTag][] = key === undefined ? value.value.type === "compound" ? [...value.value.value] : []
     : (path.length === 1 || path.length === 2 && legacyEquipmentSlots.has(key)) && nodes[4]?.name === "set" ? [[key, value.value]] : [];
   for (const [name, tag] of entries) {

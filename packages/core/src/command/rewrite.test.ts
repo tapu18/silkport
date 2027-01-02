@@ -3,7 +3,7 @@ import type { NbtTag } from "../nbt/nbt.ts";
 import { MappingLookup, type MappingTables } from "../mappings/mappings.ts";
 import { readSelector } from "./arguments.ts";
 import { CommandParser, toCommandIR, type CommandTreeNode } from "./parser.ts";
-import { autoUpdateLoss, numberFormatLoss, renderTypeLoss } from "../features/score/display.ts";
+import { autoUpdateLoss, numberFormatLoss, renderTypeLoss, uuidHolderLoss } from "../features/score/display.ts";
 import { prepareSignPlacement } from "../features/text/prepare-sign.ts";
 import { toRawText } from "../features/text/rawtext.ts";
 import { signFacing } from "../features/text/sign-click.ts";
@@ -476,6 +476,19 @@ describe("command rewrite", () => {
     expect(rw("kill @e[nbt={a:1b}]")).toMatchObject({ status: "unsupported" });
     expect(rw("give @a minecraft:diamond")).toMatchObject({ status: "unsupported" });
     expect(rw("kill @e[")).toMatchObject({ status: "invalid" });
+  });
+
+  it("keeps score lines that Bedrock runs differently, and says how (#2291)", () => {
+    const messages = (source: string) => {
+      const result = rw(source);
+      expect(["unchanged", "rewritten"], source).toContain(result.status);
+      return "issues" in result ? result.issues.map(({ message }) => message) : [];
+    };
+    expect(messages("scoreboard players operation a t /= b t")).toEqual([expect.stringContaining("0 で割ると Java は失敗するが BE は成功し")]);
+    expect(messages("scoreboard players operation a t %= b t")).toEqual([expect.not.stringContaining("0 で割ると")]);
+    const uuid = "12345678-1234-1234-1234-123412345678";
+    for (const source of [`set ${uuid} t 7`, `reset ${uuid} t`, `operation a t += ${uuid} t`]) expect(messages(`scoreboard players ${source}`), source).toEqual([uuidHolderLoss]);
+    for (const source of ["set a-b t 7", "set #12345678-1234-1234-1234-123412345678 t 7", "operation a t += b t"]) expect(messages(`scoreboard players ${source}`), source).toEqual([]);
   });
 
   it("keeps the wildcard of set and reset, and leaves the wildcard of operation to the runtime (#1163)", () => {

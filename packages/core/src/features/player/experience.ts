@@ -99,6 +99,10 @@ function javaExperience(state: RuntimeState, id: string, shown: BedrockExperienc
   return known && known.level === shown.level && known.points === shown.points ? {level: known.level, progress: known.progress} : {level: shown.level, progress: progressOf(shown)};
 }
 
+const overLevel = `BE keeps at most ${bedrockMaxLevel} levels`;
+/** `experience set … levels` with a number that no Bedrock player can hold (#2291). A macro line has a stand-in there. */
+const setsOverLevel = (ir: CommandIR, line: Line): boolean => !ir.macro && line.action === "set" && line.levels && line.amount > bedrockMaxLevel;
+
 const fail = (error: string): ExecutionResult => ({success: false, error});
 
 /**
@@ -107,10 +111,16 @@ const fail = (error: string): ExecutionResult => ({success: false, error});
  * Measured on Java 26.3 and BDS: docs/findings/05-コマンドの意味の違い/550-experience.md.
  */
 export const experienceRuntime = {
+  /** Lines that must not go to BE when the runtime cannot run them. */
+  owns(ir: CommandIR): boolean {
+    const line = readLine(ir);
+    return typeof line !== "string" && setsOverLevel(ir, line);
+  },
   assess(input: CapabilityInput): CapabilityResult {
     if (input.status === "invalid") return invalidCapability(input);
     const line = readLine(input.ir);
     if (typeof line === "string") return {status: "unsupported", reason: line, warnings: [], requiredContext: []};
+    if (setsOverLevel(input.ir, line)) return {status: "unsupported", reason: overLevel, warnings: [], requiredContext: []};
     return {status: "runtime", reason: "experience", warnings: [], requiredContext: []};
   },
   execute(state: RuntimeState, ir: CommandIR, context: ExecutionContext): ExecutionResult {
@@ -138,7 +148,7 @@ export const experienceRuntime = {
         if (line.levels) giveLevels(java, line.amount); else givePoints(java, line.amount);
       } else if (line.levels) java.level = line.amount;
       else if (!setPoints(java, line.amount)) continue;
-      if (java.level > bedrockMaxLevel) return fail(`unsupported experience: BE keeps at most ${bedrockMaxLevel} levels`);
+      if (java.level > bedrockMaxLevel) return fail(`unsupported experience: ${overLevel}`);
       const points = javaPoints(java);
       const written = write(player.id, java.level, points);
       if (!written.success) return written;
