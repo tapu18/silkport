@@ -14,6 +14,10 @@ on:
         description: Re-record the Java goldens with the pinned versions of this branch
         type: boolean
         default: false
+      java_version:
+        description: With record, run the scenarios on this older Java version and write <name>.java.<version>.json
+        type: string
+        default: ''
   pull_request:
     paths:
       - ".github/workflows/version-canary*.yml"
@@ -74,6 +78,7 @@ jobs:
           if-no-files-found: warn
 
   # 版上げのブランチで、固定版の Java の正解データを並列に記録し直す（#994）。only_fuzz と一緒に指定すると候補の比較を省く。
+  # java_version を付けると、版の指定がないシナリオをその版の Java で流す（#2237、docs/scenarios.md「作品の版で全件を流す」）。
   record-plan:
     if: ${{ inputs.record }}
     runs-on: ubuntu-latest
@@ -88,6 +93,8 @@ jobs:
           cache: npm
       - run: npm ci
       - id: plan
+        env:
+          JE2BE_JAVA_VERSION: ${{ inputs.java_version }}
         run: node tools/record-goldens.ts
 
   record-goldens:
@@ -127,8 +134,11 @@ jobs:
           JE2BE_SCENARIO_IDS: ${{ matrix.scenarios[0] && toJSON(matrix.scenarios) || '' }}
           # シナリオは Java だけを流す。BE の照合は、取り込んだ後の PR の CI が行う
           JE2BE_TEST_NAME: ${{ matrix.scenarios[0] && 'java matches' || '' }}
+          JAVA_VERSION: ${{ inputs.java_version }}
         run: |
           set -o pipefail
+          # 空文字を版として読ませないよう、指定があるときだけ渡す
+          if [ -n "$JAVA_VERSION" ]; then export JE2BE_JAVA_VERSION="$JAVA_VERSION"; fi
           mkdir -p servers/record
           node tools/run-server-test-job.ts 2>&1 | tee "servers/record/${{ matrix.name }}.log"
       # 失敗したテストがあっても、書けた記録は残す
