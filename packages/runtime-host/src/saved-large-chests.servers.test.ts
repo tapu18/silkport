@@ -37,10 +37,11 @@ const cases: Case[] = [
   {name: "vanilla both", left: vanilla, right: vanilla},
 ];
 type Pos = [number, number, number];
-/** The left half of a case. The last one lies over the edge of a chunk that the test loads later. */
+/** The left half of a case. */
 const place = (index: number): Pos => [2 + 4 * (index % 4), y, 2 + 4 * Math.floor(index / 4)];
-const edge: Case = {name: "over a chunk edge", left: table("parts"), right: table("full")}, edgeAt: Pos = [63, y, 4];
-const all = [...cases.map((one, index) => ({...one, at: place(index)})), {...edge, at: edgeAt}];
+/** Chests over the edges of chunks. Bedrock also loads some chunks around a ticking area, so one of these has only its left half loaded. */
+const edges = [47, 63, 79, 95].map(x => ({name: `over the chunk edge at ${x}`, left: table("parts"), right: table("full"), at: [x, y, 4] as Pos}));
+const all: (Case & {at: Pos})[] = [...cases.map((one, index) => ({...one, at: place(index)})), ...edges];
 const halves = ({facing = "north", at: [x, y, z]}: {facing?: Facing; at: Pos}): Record<Half, Pos> => {
   const [dx, dz] = clockwise[facing];
   return {left: [x, y, z], right: [x + dx, y, z + dz]};
@@ -62,7 +63,7 @@ it("gives each half of a large chest the loot of its own table", async () => {
     const java: Record<string, Found> = {}, ways: Record<string, [string, string]> = {};
     try {
       await loadScenarioDatapack(server, datapack, []);
-      await server.exec("forceload add 0 0 79 31");
+      await server.exec("forceload add 0 0 111 31");
       const put = async (one: Case, at: Pos) => {
         const both = halves({...one, at}), state = (half: Half) => `minecraft:${one.block ?? "chest"}[facing=${one.facing ?? "north"},type=${half}]`;
         // Without updates, so that the first half does not turn into a single chest.
@@ -144,10 +145,10 @@ const split = ({left, right}) => {
 system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
  if (!id.startsWith("probe:large")) return;
  try {
-  const wanted = message === "all" ? chests : chests.slice(0, -1);
+  const wanted = message === "all" ? chests : chests.slice(0, ${cases.length});
   for (let i = 0; i < 400 && !(main.session && wanted.every(({left, right}) => at(left) && at(right))); i++) await system.waitTicks(1);
   await system.waitTicks(5);
-  const last = chests.at(-1), drained = {}, found = wanted.map(split);
+  const drained = {}, found = wanted.map(split);
   if (message === "all") for (const i of ${JSON.stringify(vanillaCases)}) for (const half of ["left", "right"]) {
    if (!${JSON.stringify(vanillaHalves)}.includes(i + half)) continue;
    const below = chests[i][half].map((n, axis) => axis === 1 ? n - 1 : n);
@@ -156,7 +157,7 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
    drained[i + half] = {whole: list(box(chests[i].left)), hopper: list(box(below))};
    box(below).clearAll(); at(below).setType("minecraft:stone");
   }
-  const result = {found, edge: [!!at(last.left), !!at(last.right), box(last.left)?.size, list(box(last.left))], drained};
+  const result = {found, edges: chests.slice(${cases.length}).map(({left, right}) => ({left: !!at(left), right: !!at(right), size: box(left)?.size, items: list(box(left))})), drained};
   if (id === "probe:large_clear") for (const {left} of chests) box(left).clearAll();
   console.warn("LARGE_RESULT "+message+" "+JSON.stringify(result));
  } catch (e) { console.warn("LARGE_ERROR "+e+e.stack); }
@@ -168,13 +169,15 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id, message}) => {
         bds.console(`scriptevent ${event} ${message}`);
         const line = await bds.waitForLog(l => l.includes(`LARGE_RESULT ${message} `) || l.includes("LARGE_ERROR"), 90_000, event + message);
         expect(line).not.toContain("LARGE_ERROR");
-        return JSON.parse(line.split(`LARGE_RESULT ${message} `)[1]!) as {found: Found[]; edge: unknown[]; drained: Record<string, {whole: Slots; hopper: Slots}>};
+        return JSON.parse(line.split(`LARGE_RESULT ${message} `)[1]!) as {found: Found[]; edges: {left: boolean; right: boolean; size?: number; items?: Slots}[]; drained: Record<string, {whole: Slots; hopper: Slots}>};
       };
       await bds.exec("tickingarea add 0 0 0 31 0 31 large_probe");
       const first = await result("probe:large", "near");
-      // Bedrock shows all 54 slots although only one half is loaded. Nothing is filled yet.
-      expect(first.edge).toEqual([true, false, 54, []]);
-      await bds.exec("tickingarea add 64 0 0 79 0 15 large_edge");
+      // With only one half loaded, Bedrock shows 54 slots or 27. In the 54 the halves are filled together or not yet, in the 27 only its own.
+      const partly = first.edges.filter(({left, right}) => left && !right), parts = {redstone_torch: 6, quartz: 2};
+      console.log(`half loaded: ${partly.map(({size, items}) => `${size} slots, ${items!.length} stacks`).join()}`);
+      for (const {size, items} of partly) expect([{}, size === 27 ? parts : {...parts, iron_sword: 27}]).toContainEqual(ids(items!));
+      await bds.exec("tickingarea add 48 0 0 111 0 15 large_edge");
       const second = await result("probe:large_clear", "all");
       for (const [index, {name}] of all.entries()) for (const half of ["left", "right"] as const) if (all[index]![half] !== vanilla) {
         expect.soft(comparable(second.found[index]![half]), `${name}: ${half}`).toEqual(comparable(java[name]![half]));
