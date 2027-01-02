@@ -26,6 +26,7 @@ export const MEASUREMENT_TESTS = [
   "poc/block-nbt-keys/java.servers.test.ts",
   "poc/block-values/block-values.servers.test.ts",
   "poc/chiseled-bookshelf/java.servers.test.ts",
+  "poc/command-block-ids/command-block-ids.servers.test.ts",
   "poc/command-forms/command-forms.servers.test.ts",
   "poc/container-lock/java.servers.test.ts",
   "poc/container-lock/legacy.servers.test.ts",

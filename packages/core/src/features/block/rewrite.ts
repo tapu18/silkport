@@ -31,6 +31,30 @@ const beStates = (states: Record<string, string | number | boolean>): string => 
   return entries.length ? ` [${entries.map(([k, v]) => `${JSON.stringify(k)}=${typeof v === "string" ? JSON.stringify(v) : String(v)}`).join(",")}]` : "";
 };
 
+/**
+ * Blocks that the BE command parser rejects wherever a command names one, although the game has them (BDS 1.26.71.1, #1422,
+ * #994, #2202). Measured by poc/command-block-ids.
+ */
+const unnamedInCommands = /^minecraft:(?:moving_block|end_gateway|unknown|(?:\w+_(?:wool|concrete)|(?:polished_)?calcite|(?:polished_calcite|packed_ice|snow)_brick)_double_slab)$/;
+
+const unnamedReason = (java: string, id: string): string | undefined =>
+  unnamedInCommands.test(id) ? `${java} に当たる BE のブロック ${id} は、BE のコマンドで指定できない` : undefined;
+
+/** Reports a block that no BE command can name. Written anyway, it would be a syntax error in the game (#2202). */
+function rejectUnnamed(java: string, id: string, ed: BlockEditor): boolean {
+  const reason = unnamedReason(java, id);
+  if (reason) ed.unsupported(reason);
+  return !!reason;
+}
+
+/** Why BE cannot place the block of this `setblock` or `fill`, for the report of a chain that the runtime runs (#2202). */
+export function unnamedPlacement(nodes: ParsedNode[], ctx: Pick<RewriteContext, "mappings" | "blockDefaults">): string | undefined {
+  const block = arg(nodes, "block")?.value;
+  if (block?.kind !== "block") return;
+  const mapped = ctx.mappings.block(block.id, { ...(ctx.blockDefaults(block.id) ?? {}), ...block.states });
+  return mapped.status === "mapped" ? unnamedReason(block.id, mapped.target.id) : undefined;
+}
+
 export function rewriteBlockState(v: Value<"block">, ctx: RewriteContext, ed: BlockEditor): string | undefined {
   if (v.nbt) return ed.unsupported(`ブロックの NBT（${v.id}{...}）はランタイムで扱う（未実装）`), undefined;
   const props = ctx.mappings.blockProperties(v.id);
@@ -38,6 +62,7 @@ export function rewriteBlockState(v: Value<"block">, ctx: RewriteContext, ed: Bl
   const states = { ...(ctx.blockDefaults(v.id) ?? {}), ...v.states };
   const m = ctx.mappings.block(v.id, states);
   if (m.status !== "mapped") return ed.unsupported(`ブロックの状態を BE に対応させられない（${v.id}、${m.status}）`), undefined;
+  if (rejectUnnamed(v.id, m.target.id, ed)) return;
   if (m.waterlogged) ed.warn(`水没（${v.id}[waterlogged=true]）は BE では別の層で、この書き換えでは水が入らない`);
   return m.target.id + beStates(m.target.states);
 }
@@ -66,6 +91,7 @@ export function rewriteBlockPredicate(v: Value<"block">, ctx: RewriteContext, ed
     return ed.unsupported(`ブロックの条件 ${v.id}${JSON.stringify(v.states)} を BE では同じ範囲に書けない（${reason}）`), undefined;
   }
   if (m.status !== "mapped") return ed.unsupported(`ブロックの条件を BE に対応させられない（${v.id}、${m.status}）`), undefined;
+  if (rejectUnnamed(v.id, m.target.id, ed)) return;
   return m.target.id + beStates(m.target.states);
 }
 
@@ -89,6 +115,7 @@ export function rewriteBlockCondition(kind: "if" | "unless", position: string, v
     const mapped = ctx.mappings.blockPredicate(v.id, v.states);
     if (mapped.status === "inexact" && mapped.reason === "other-blocks") {
       const {id, states} = mapped.target;
+      if (rejectUnnamed(v.id, id, ed)) return;
       return id + beStates(states) + mapped.except.map(other => ` unless block ${position} ${id}${beStates(other)}`).join("");
     }
   }
@@ -106,9 +133,6 @@ export interface BlockTagSource {
   /** Why `members` has no answer. */
   absence(id: string): string;
 }
-
-/** Blocks that the BE command parser rejects, although the game has them (BDS 1.26.71.1, #1422, #994). One would fail the whole fill. */
-const unnamedInCommands = /^minecraft:(?:moving_block|end_gateway|unknown|(?:\w+_(?:wool|concrete)|(?:polished_)?calcite|(?:polished_calcite|packed_ice|snow)_brick)_double_slab)$/;
 
 /** The BE predicates of a tag filter, with what they lose, or why there are none (#1422). */
 function tagTargets(v: Value<"block">, ctx: RewriteContext, ed: BlockEditor): BedrockBlockState[] | undefined {
@@ -215,7 +239,9 @@ export function rewriteClone(nodes: ParsedNode[], ctx: RewriteContext, ed: Block
     if (overlap) return ed.unsupported("BE の clone move はコピー元とコピー先が重なると移動しない。重なる領域の移動は変換できない");
     if (overlap === undefined) ed.warn("BE の clone move はコピー元とコピー先が重なると移動しない。実行時に領域が重ならないことを確認する必要がある");
   }
-  if (cloneFilters(nodes, ctx)) {
+  const filters = cloneFilters(nodes, ctx), filtered = arg(nodes, "filter")?.value;
+  if (filters) {
+    if (filtered?.kind === "block" && filters.some(text => rejectUnnamed(filtered.id, text.split(" ")[0]!, ed))) return;
     // The filters run one after another, so an earlier copy must not land on what a later one reads. Without `force`, the
     // runtime refuses areas that overlap (#1587).
     if (!lits.includes("force")) return;

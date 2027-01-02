@@ -1,0 +1,35 @@
+{
+  "description": "変換を通す：BE のコマンドで指定できない重ねたハーフブロックの条件（#2202）。BE のコマンドに書かず、ランタイムがワールドに残るブロックで判定する。1 枚のハーフブロックは置ける",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "setblock 12 -58 2 red_wool_slab[type=double]",
+    "setblock 13 -58 2 red_wool_slab[type=bottom]",
+    "setblock 14 -58 2 calcite_slab[type=double]",
+    "setblock 15 -58 2 white_concrete_slab[type=double]",
+    "setblock 16 -58 2 stone"
+  ],
+  "actions": [
+    {
+      "commandBlocks": [
+        { "pos": [2, -58, 2], "kind": "impulse", "facing": "south", "alwaysActive": false, "command": "execute if block 12 -58 2 red_wool_slab[type=double] run scoreboard players set wool r 1" },
+        { "pos": [2, -58, 3], "kind": "chain", "facing": "south", "command": "execute if block 13 -58 2 red_wool_slab[type=double] run scoreboard players set single r 1" },
+        { "pos": [2, -58, 4], "kind": "chain", "facing": "south", "command": "execute unless block 13 -58 2 red_wool_slab[type=double] run scoreboard players set not_single r 1" },
+        { "pos": [2, -58, 5], "kind": "chain", "facing": "south", "command": "execute unless block 12 -58 2 red_wool_slab[type=double] run scoreboard players set not_wool r 1" },
+        { "pos": [2, -58, 6], "kind": "chain", "facing": "south", "command": "execute if block 14 -58 2 calcite_slab[type=double] run scoreboard players set calcite r 1" },
+        { "pos": [2, -58, 7], "kind": "chain", "facing": "south", "command": "execute if block 15 -58 2 white_concrete_slab[type=double] run scoreboard players set concrete r 1" },
+        { "pos": [2, -58, 8], "kind": "chain", "facing": "south", "command": "execute if block 15 -58 2 red_wool_slab[type=double] run scoreboard players set other r 1" },
+        { "pos": [2, -58, 9], "kind": "chain", "facing": "south", "command": "setblock 16 -58 2 red_wool_slab[type=top]" }
+      ]
+    }
+  ],
+  "play": [
+    { "run": "setblock 2 -58 1 minecraft:redstone_block" },
+    { "ticks": 10 }
+  ],
+  "chainRoute": "runtime",
+  "observe": {
+    "scores": ["r"],
+    "blocks": [{ "from": [12, -58, 2], "to": [16, -58, 2] }]
+  },
+  "requiredObservations": ["scores.r", "blocks"]
+}

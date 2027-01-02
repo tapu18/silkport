@@ -204,6 +204,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | 小数の引数（座標、向き、音量・音の高さなど） | Java が読む `.5` と `1.` を BE は構文エラーにするため、`0.5` と `1.0` に直して渡す。成否と位置は Java と一致した | [実測](../findings/11-コマンドの書き換え-Java-26-3-BDS-1-26-63-1/1758-number-tokens.md) |
 | `clone … move` | 移動元と移動先が重なると、BE は何も動かさず失敗する。重なりが変換時にわかれば受け付けず、わからなければ警告する | [実測](../findings/05-コマンドの意味の違い/clone-fill-setblock-387.md) |
 | `clone`・`fill`・`setblock` | ブロックの ID は 28 通りの配置で一致した。`destroy` で落ちるもの・更新の順序・`setblock` の結果値は比べていない | 同上 |
+| `setblock`・`fill`（BE のコマンドで指定できないブロック） | 羊毛・コンクリート・方解石・磨かれた方解石・磨かれた方解石レンガ・氷レンガ・雪レンガの重ねたハーフブロック（`type=double`）、`moving_piston`、`end_gateway`、`test_block`、`test_instance_block` は置けず、行が失敗する。変換レポートが行ごとに「要対応」で示す。条件に書いた `fill … replace`・`clone … filtered` も同じ | [実測](../findings/05-コマンドの意味の違い/2202-unnamed-blocks.md) |
 | `setblock`・`fill`（`waterlogged=true`） | BE では水が入らず、水が流れ出ることもない。変換レポートが警告する（#2223）。水・溶岩そのものを置く命令は Java と同じに流れる | [実測](../findings/05-コマンドの意味の違い/1822-placed-fluids.md) |
 | `fill`（結果の値） | Java の結果は変えたブロックの数、BE は成功すると 1。ランタイムは、BE で実行できるすべての形（`hollow`・`outline` も含む）で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1016-fill-volume.md)、[hollow・outline](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
 | `clone`（結果の値） | Java の結果は写したブロックの数（写す先がすでに同じブロックの分も含む）、BE は成功すると 1。ランタイムは、BE で実行できるすべての形で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
