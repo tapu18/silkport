@@ -14,7 +14,7 @@ import { ambiguousBlock, blockCandidates, blockPosition, compareBlockRegions, na
 import { getNbtPath, matchesNbt } from "./nbt-path.ts";
 import { setNbtPath } from "./nbt-mutation.ts";
 import { storageLists } from "../features/storage/runtime.ts";
-import { isNoResult, UNKNOWN_FUNCTION, type Frame, type Outcome, type RuntimeState } from "./command.ts";
+import { EMPTY_TAG, isNoResult, UNKNOWN_FUNCTION, type Frame, type Outcome, type RuntimeState } from "./command.ts";
 import type { ExecutionResult } from "./index.ts";
 import type { NbtTag } from "../nbt/nbt.ts";
 import { equipmentTargetRejection, matchVirtualEntityPath, targetEntityType, unsupportedEntityCondition, unsupportedEntityWrite, writeVirtualEntity } from "../features/entity_nbt/virtual.ts";
@@ -214,11 +214,14 @@ const conditions = new Map<string, Compile>([
     return condition(step, function* (state, context, depth, source) {
       const names = target.tag ? state.functionTags.get(target.id) : [target.id];
       if (!names || names.some(name => !state.functions.has(name))) return {success: false, error: UNKNOWN_FUNCTION, unreported: true};
+      // As for a missing function, neither `if` nor `unless` goes on.
+      if (!names.length) return {success: false, error: EMPTY_TAG, unreported: true};
       for (const id of names) {
         const ir = {source, context: [], command: {name: "function", nodes: [{...node, value: {...target, id, tag: false}}]}};
         const result = yield {kind: "command", ir, depth, context};
         if (!result.success && result.error.startsWith("unsupported")) return result;
-        if (result.success && result.explicitReturn === true && result.result !== 0) return true;
+        // The first function that returned decides, even with 0 or `return fail` (#1653).
+        if (result.explicitReturn) return result.success && result.result !== 0;
         // Java drops the rest of the test with the function: no other function runs, and neither `if` nor `unless` goes on.
         if (result.abandoned) return {success: false, error: "condition failed"};
       }

@@ -2,7 +2,7 @@
 
 2027-01-03 に、公式サーバー 26.4.1・1.21.1・1.20.6・1.20.4 で同じシナリオを実行した。store 先は事前に 7 を入れ、書かれたかどうかを区別した。「書かない」は 7 のまま。`store result` と `store success` は、書くかどうかが同じだった。
 
-`r0`・`r1` は `return 0`・`return 1`、`no` は `return` のない関数、`none` は存在しない関数、`gone` は `return run function none` だけの関数。
+`r0`・`r1` は `return 0`・`return 1`、`no` は `return` のない関数、`none` は存在しない関数、`gone` は `return run function none` だけの関数、`#empty` は関数のないタグ。
 
 ## 条件の前の store
 
@@ -11,6 +11,7 @@
 | `if function r0 run …`、`unless function r1 run …` | 書かない |
 | `if function` に `no`・`return fail` の関数・`no` と `r0` のタグ | 書かない |
 | `if function none run …`、`if function gone run …` | 書かない |
+| `if function #empty run …`、`unless function #empty run …` | 書かない |
 | `if function r1 if score …（不成立） run …` | 書かない |
 | `if score …（不成立） run …` | 書かない |
 | `if score …（不成立）` で行が終わる | 0 |
@@ -28,8 +29,9 @@
 | `return run return run` の後に、上の 1・2 行目の形 | 書かない | 0 |
 | `return run execute if score …（不成立）` で行が終わる | 0 | 0 |
 | `return run function none`（タグ、`return run` を 2 つ重ねた形、成立した条件の後も同じ） | 0 | 書かない |
+| `return run function #empty` | 0 | 書かない |
 | `return run function gone` | 書かない | 書かない |
-| `return run execute if function none run return 3` | 書かない | 書かない |
+| `return run execute if function none run return 3`、`return run execute if function #empty run return 3` | 書かない | 書かない |
 | `return fail`、失敗する `return run scoreboard players get` | 0 | 0 |
 
 - まとめると、store は「その行の命令が結果を報告したとき」だけ書く。命令まで届かない行は何も報告しない。関数の呼び出し元への失敗は、それとは別に伝わる

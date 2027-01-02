@@ -89,6 +89,18 @@
     "scoreboard players set #ret_value_s r 7",
     "scoreboard players set #ret_value_caller r 7",
     "scoreboard players set #ret_value_caller_s r 7",
+    "scoreboard players set #if_empty r 7",
+    "scoreboard players set #if_empty_s r 7",
+    "scoreboard players set #unless_empty r 7",
+    "scoreboard players set #unless_empty_s r 7",
+    "scoreboard players set #ret_empty r 7",
+    "scoreboard players set #ret_empty_s r 7",
+    "scoreboard players set #ret_empty_caller r 7",
+    "scoreboard players set #ret_empty_caller_s r 7",
+    "scoreboard players set #ret_if_empty r 7",
+    "scoreboard players set #ret_if_empty_s r 7",
+    "scoreboard players set #ret_if_empty_caller r 7",
+    "scoreboard players set #ret_if_empty_caller_s r 7",
     "data modify storage t:unreported if_zero set value 7"
   ],
   "datapack": {
@@ -171,6 +183,14 @@
       "t:ret_value": [
         "execute store result score #ret_value r store success score #ret_value_s r run return run function t:r1",
         "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_empty": [
+        "execute store result score #ret_empty r store success score #ret_empty_s r run return run function #t:empty",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_if_empty": [
+        "execute store result score #ret_if_empty r store success score #ret_if_empty_s r run return run execute if function #t:empty run return 3",
+        "scoreboard players add #past_return r 1"
       ]
     },
     "functionTags": {
@@ -179,6 +199,9 @@
           "t:no",
           "t:r0"
         ]
+      },
+      "t:empty": {
+        "values": []
       }
     }
   },
@@ -263,6 +286,18 @@
     },
     {
       "run": "execute store result score #ret_value_caller r store success score #ret_value_caller_s r run function t:ret_value"
+    },
+    {
+      "run": "execute store result score #if_empty r store success score #if_empty_s r if function #t:empty run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #unless_empty r store success score #unless_empty_s r unless function #t:empty run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #ret_empty_caller r store success score #ret_empty_caller_s r run function t:ret_empty"
+    },
+    {
+      "run": "execute store result score #ret_if_empty_caller r store success score #ret_if_empty_caller_s r run function t:ret_if_empty"
     },
     {
       "run": "execute store result storage t:unreported if_zero int 1 if function t:r0 run say no"
