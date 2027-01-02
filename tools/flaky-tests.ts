@@ -9,6 +9,8 @@ import { fullQueueJob, isQuarantineJob } from "./agent-runner/policy.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const defaultSinceDays = 3;
+/** 閉じた Issue を探す範囲。数える期間の始まりから、さらにこの日数だけ前まで（閉じた後の再発を見つけるため） */
+const closedIssueDays = 14;
 
 export type FailedTest = { file: string; test: string; scenario?: string };
 export type FlakyRun = { id: number; url: string; createdAt: string; event: string; branch: string; attempt: number; conclusion: string;
@@ -17,7 +19,8 @@ export type FlakyRun = { id: number; url: string; createdAt: string; event: stri
 /** 1 回目の attempt（順番待ちなら次の attempt も）で落ちたジョブ。tests が空なら、理由を note に書く */
 export type FailedJob = { run: FlakyRun; job: string; tests: FailedTest[]; note?: string };
 export type Quarantine = { files: Record<string, number>; scenarios: Record<string, number>; playtests?: Record<string, number> };
-export type OpenIssue = { number: number; title: string };
+/** closedAt は対応済みとして閉じた日時。開いていれば undefined */
+export type TrackingIssue = { number: number; title: string; closedAt?: string };
 
 /** --since の値（日数か日時）を日時にする */
 export function parseSince(args: string[], now = new Date()): Date {
@@ -61,12 +64,16 @@ export function parseFailedTests(log: string): FailedTest[] {
 /**
  * 題がテストのファイル名（かシナリオ ID）を含むか。題では .servers.test.ts を略すことが多いので、
  * ハイフンを含む名前は拡張子なしでも一致とする。java や bedrock のような一般的な名前は、拡張子かパスを要る。
+ * potions.servers のような .test.ts だけの省略と、poc/mob-events のような PoC のディレクトリ、poc/ を省いたパスも一致とする（#2290）。
  */
 export function mentions(title: string, { file, scenario }: FailedTest): boolean {
   const base = (path: string) => path.slice(path.lastIndexOf("/") + 1);
   const stem = (path: string) => path.replace(/(\.servers|\.data)?\.test\.ts$/, "");
   const target = scenario ?? stem(file);
   const names = scenario ? [scenario] : [file, target, base(file)];
+  if (!scenario && /\.(servers|data)\.test\.ts$/.test(file)) names.push(base(file).replace(/\.test\.ts$/, ""));
+  const poc = scenario ? undefined : /^poc\/[^/]+(?=\/)/.exec(file)?.[0];
+  if (poc) names.push(poc, file.slice("poc/".length));
   if (base(target).includes("-")) names.push(base(target));
   return names.some((name) => new RegExp(`(?<![\\w./-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w/-]|\\.\\w)`).test(title));
 }
@@ -74,19 +81,28 @@ export function mentions(title: string, { file, scenario }: FailedTest): boolean
 /** プレイテストの失敗なら、そのシナリオ ID */
 export const playtestOf = (test: FailedTest) => test.file.endsWith("/playtest.servers.test.ts") ? /^playtest maps > (\S+): /.exec(test.test)?.[1] : undefined;
 
-function tracking(test: FailedTest, quarantine: Quarantine, issues: OpenIssue[]): string {
+type Tracking = { text: string; state: "tracked" | "recurred" | "none" };
+
+/** 追跡の欄。隔離と開いた Issue がなければ、最後に閉じた Issue を、最後の失敗との前後で対応済みか再発に分ける */
+function tracking(test: FailedTest, last: string, quarantine: Quarantine, issues: TrackingIssue[]): Tracking {
   const playtest = playtestOf(test);
   const isolated = (test.scenario ? quarantine.scenarios[test.scenario] : undefined)
     ?? (playtest ? quarantine.playtests?.[playtest] : undefined) ?? quarantine.files[test.file];
-  const open = issues.filter(({ title }) => mentions(title, test)).map(({ number }) => `#${number}`);
-  return [...(isolated ? [`隔離 #${isolated}`] : []), ...(open.length ? [`Issue ${open.join(" ")}`] : [])].join("、") || "**追跡なし**";
+  const found = issues.filter(({ title }) => mentions(title, test) || (playtest !== undefined && mentions(title, { ...test, scenario: playtest })));
+  const open = found.filter(({ closedAt }) => !closedAt).map(({ number }) => `#${number}`);
+  const text = [...(isolated ? [`隔離 #${isolated}`] : []), ...(open.length ? [`Issue ${open.join(" ")}`] : [])].join("、");
+  if (text) return { text, state: "tracked" };
+  const closed = found.sort((a, b) => b.closedAt!.localeCompare(a.closedAt!))[0];
+  if (!closed) return { text: "**追跡なし**", state: "none" };
+  const label = `#${closed.number}（${minute(closed.closedAt!)} に閉じた）`;
+  return Date.parse(last) > Date.parse(closed.closedAt!) ? { text: `**閉じた後に再発** ${label}`, state: "recurred" } : { text: `対応済み ${label}`, state: "tracked" };
 }
 
 const cell = (text: string) => text.replaceAll("|", "\\|");
 const minute = (time: string) => time.slice(0, 16) + "Z";
 const link = (run: FlakyRun) => `[${run.id}](${run.url}/attempts/${run.failedAttempt ?? 1})`;
 
-export function formatReport(since: Date, runs: FlakyRun[], jobs: FailedJob[], quarantine: Quarantine, issues: OpenIssue[]): string {
+export function formatReport(since: Date, runs: FlakyRun[], jobs: FailedJob[], quarantine: Quarantine, issues: TrackingIssue[]): string {
   const rows = new Map<string, { test: FailedTest; runs: FlakyRun[] }>();
   for (const job of jobs) for (const test of job.tests) {
     const key = `${test.file}\n${test.test}`;
@@ -97,18 +113,28 @@ export function formatReport(since: Date, runs: FlakyRun[], jobs: FailedJob[], q
   const counted = runs.filter(isCounted);
   const passed = (list: FlakyRun[]) => list.filter(({ conclusion }) => conclusion === "success").length;
   const lines = [`${minute(since.toISOString())} 以降に完了した CI ${runs.length} 件のうち、再実行で通った ${passed(counted)} 件と失敗で終わった ${counted.length - passed(counted)} 件の、1 回目の attempt を数えた。`, ""];
-  if (rows.size) {
-    lines.push("| テスト | 落ちたジョブ | うち再実行で通過 | PR の数 | PR 以外 | 最初 | 最後 | 追跡 | 実行 |", "| --- | ---: | ---: | ---: | ---: | --- | --- | --- | --- |");
-    const sorted = [...rows.values()].sort((a, b) => b.runs.length - a.runs.length || passed(b.runs) - passed(a.runs) || a.test.file.localeCompare(b.test.file));
-    for (const { test, runs: hit } of sorted) {
-      hit.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-      const prs = hit.filter(({ event }) => event === "pull_request");
-      const name = test.scenario ? `シナリオ \`${test.scenario}\`: ${test.test.replace(/^scenario \S+ > /, "")}` : `\`${test.file}\`: ${test.test}`;
-      // PR ごとにブランチを分ける運用なので、ブランチの数を PR の数とする（完了した PR の番号は実行の API に残らない）
-      lines.push(`| ${[cell(name), hit.length, passed(hit), new Set(prs.map(({ branch }) => branch)).size, hit.length - prs.length,
-        minute(hit[0]!.createdAt), minute(hit.at(-1)!.createdAt), tracking(test, quarantine, issues), hit.map(link).join(" ")].join(" | ")} |`);
-    }
-  } else lines.push("落ちたテストはない。");
+  const sections = [
+    { title: "対応が要る（追跡がないか、閉じた後に再発した）", rows: [] as string[] },
+    { title: "対応済みか追跡中", rows: [] as string[] },
+    { title: "1 本の PR だけで落ち、再実行で通っていない（その PR の変更による失敗の見込み）", rows: [] as string[] },
+  ] as const;
+  const sorted = [...rows.values()].sort((a, b) => b.runs.length - a.runs.length || passed(b.runs) - passed(a.runs) || a.test.file.localeCompare(b.test.file));
+  for (const { test, runs: hit } of sorted) {
+    hit.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const prs = hit.filter(({ event }) => event === "pull_request");
+    // PR ごとにブランチを分ける運用なので、ブランチの数を PR の数とする（完了した PR の番号は実行の API に残らない）
+    const prCount = new Set(prs.map(({ branch }) => branch)).size;
+    const name = test.scenario ? `シナリオ \`${test.scenario}\`: ${test.test.replace(/^scenario \S+ > /, "")}` : `\`${test.file}\`: ${test.test}`;
+    const { text, state } = tracking(test, hit.at(-1)!.createdAt, quarantine, issues);
+    const ownFailure = state === "none" && !passed(hit) && prCount === 1 && prs.length === hit.length;
+    sections[state === "tracked" ? 1 : ownFailure ? 2 : 0].rows.push(`| ${[cell(name), hit.length, passed(hit), prCount, hit.length - prs.length,
+      minute(hit[0]!.createdAt), minute(hit.at(-1)!.createdAt), text, hit.map(link).join(" ")].join(" | ")} |`);
+  }
+  if (!rows.size) lines.push("落ちたテストはない。");
+  else for (const [index, section] of sections.entries()) {
+    lines.push(...(index ? [""] : []), `## ${section.title}：${section.rows.length} 件`);
+    if (section.rows.length) lines.push("", "| テスト | 落ちたジョブ | うち再実行で通過 | PR の数 | PR 以外 | 最初 | 最後 | 追跡 | 実行 |", "| --- | ---: | ---: | ---: | ---: | --- | --- | --- | --- |", ...section.rows);
+  }
   const unknown = jobs.filter(({ tests }) => !tests.length);
   if (unknown.length) lines.push("", "落ちたテストを特定できなかったジョブ：", "",
     ...unknown.map(({ run, job, note }) => `- ${link(run)} ${job}（${note ?? "ログに Vitest の FAIL 行がない"}）`));
@@ -168,13 +194,23 @@ async function loadRuns(api: Api, repository: string, since: Date, now: Date): P
   return [...runs.values()];
 }
 
-async function loadOpenIssues(api: Api, repository: string): Promise<OpenIssue[]> {
-  const found: OpenIssue[] = [];
-  for (let page = 1; ; page++) {
-    const data = JSON.parse(await api(`repos/${repository}/issues?state=open&per_page=100&page=${page}`)) as (OpenIssue & { pull_request?: unknown })[];
-    found.push(...data.filter((issue) => !issue.pull_request));
-    if (data.length < 100) return found;
-  }
+type ApiIssue = { number: number; title: string; closed_at: string | null; state_reason: string | null; pull_request?: unknown };
+
+/** 開いた Issue と、closedSince 以降に更新された閉じた Issue。見送り・重複で閉じたものは直した根拠にならないので除く */
+export async function loadIssues(api: Api, repository: string, closedSince: Date): Promise<TrackingIssue[]> {
+  const load = async (query: string) => {
+    const found: ApiIssue[] = [];
+    // 閉じた側は PR も混ざって数十ページになるので、8 ページずつ同時に読む
+    for (let first = 1; ; first += 8) {
+      const pages = await Promise.all(Array.from({ length: 8 }, async (_, index) =>
+        JSON.parse(await api(`repos/${repository}/issues?${query}&per_page=100&page=${first + index}`)) as ApiIssue[]));
+      found.push(...pages.flat());
+      if (pages.some((page) => page.length < 100)) return found;
+    }
+  };
+  const [open, closed] = await Promise.all([load("state=open"), load(`state=closed&since=${closedSince.toISOString()}`)]);
+  return [...open, ...closed.filter((issue) => issue.state_reason === "completed")].filter((issue) => !issue.pull_request)
+    .map(({ number, title, closed_at }) => ({ number, title, ...(closed_at ? { closedAt: closed_at } : {}) }));
 }
 
 const reason = (error: unknown) => error instanceof HttpError ? error.message : "通信の失敗";
@@ -221,6 +257,10 @@ if (import.meta.main) {
   const repository = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/.exec(run("git", "remote", "get-url", "origin"))?.[1];
   if (!repository) throw new Error("origin が GitHub のリポジトリではない");
   const api = createApi(run("gh", "auth", "token"));
-  const [runs, issues] = await Promise.all([loadRuns(api, repository, since, now), loadOpenIssues(api, repository)]);
-  process.stdout.write(formatReport(since, runs, await loadFailedJobs(api, repository, runs.filter(isCounted)), quarantine, issues));
+  const loadJobs = async () => {
+    const runs = await loadRuns(api, repository, since, now);
+    return { runs, jobs: await loadFailedJobs(api, repository, runs.filter(isCounted)) };
+  };
+  const [{ runs, jobs }, issues] = await Promise.all([loadJobs(), loadIssues(api, repository, new Date(since.getTime() - closedIssueDays * DAY))]);
+  process.stdout.write(formatReport(since, runs, jobs, quarantine, issues));
 }
