@@ -224,6 +224,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `forceload` | コマンドで追加した領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した。Java で保存済みのチャンクの解除は、ランタイムが実行するときだけ効く | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md)、[保存済みの解除](../findings/05-コマンドの意味の違い/1960-saved-forceload-remove.md) |
 | `scoreboard objectives add`・`modify … displayname`（色・書式） | 固定の文字の色・書式は `§` コードにして表示名に入れる。16 進の色は 16 色のうち近い色にし、取り消し線・下線は落とす（警告あり）。画面での見た目は確かめていない | [実測](../findings/05-コマンドの意味の違い/787-styled-objective-name.md) |
 | `scoreboard objectives modify … numberformat` | 成否と結果の値は Java と同じ。BE のスコアボードに書式がないため、`blank`・`fixed`・`styled` のどれでも数値をそのまま表示する（警告あり） | [実測](../findings/05-コマンドの意味の違い/810-objective-number-format.md) |
+| `scoreboard objectives modify … rendertype`・`… displayautoupdate`、`scoreboard players display numberformat` | 成否と結果の値は Java と同じで、`numberformat` は Java と同じくスコアのない保持者に 0 を作る。BE に設定がないため、ハートや書式にせず数値をそのまま表示する（警告あり） | [実測](../findings/05-コマンドの意味の違い/2267-score-draw-settings.md) |
 | `scoreboard players display name` | 別名は保存するが、画面には元の保持者名が出る | [実測](../findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | `scoreboard objectives add`（統計の基準） | [対応する評価基準](#スコアの評価基準)だけ。ほかの基準の目的は作れず、行が失敗する | [実測](../findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) |
 | `scoreboard players operation` | 割り算と余りの丸め方、桁あふれは BE のコマンドと Java で違うが、ランタイムが Java の結果に合わせる。`*` を使う行はコマンドブロックでもランタイムで動かす。`*` の並び順は再現しない | [実測](../findings/05-コマンドの意味の違い/01-コマンドの意味の違い.md) |
@@ -876,16 +877,16 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | `scoreboard objectives add <objective> <criteria>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`。受け付けない理由: この評価基準に未対応 |
 | `scoreboard objectives add <objective> <criteria> <displayName>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`、`{storage:"a:b",nbt:"c"}`。受け付けない理由: この評価基準に未対応／スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives list` | × | スコアボードの表示設定のこの形に未対応 |
-| `scoreboard objectives modify <objective> displayautoupdate <value>` | × | スコアボードの表示設定のこの形に未対応 |
+| `scoreboard objectives modify <objective> displayautoupdate <value>` | ○ | ランタイム |
 | `scoreboard objectives modify <objective> displayname <displayName>` | △ | 受け付けない値の例: `{storage:"a:b",nbt:"c"}`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives modify <objective> numberformat …` | ○ | ランタイム |
-| `scoreboard objectives modify <objective> rendertype (hearts\|integer)` | × | スコアボードの表示設定のこの形に未対応 |
+| `scoreboard objectives modify <objective> rendertype (hearts\|integer)` | ○ | ランタイム |
 | `scoreboard objectives remove <objective>` | ○ | ランタイム |
 | `scoreboard objectives setdisplay <slot> …` | △ | 受け付けない値の例: `sidebar.team.red`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |
 | `scoreboard players (add\|remove\|set) <targets> <objective> <score>` | ○ | ランタイム |
 | `scoreboard players display name <targets> <objective>` | ○ | ランタイム |
 | `scoreboard players display name <targets> <objective> <name>` | △ | 受け付けない値の例: `{storage:"a:b",nbt:"c"}`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |
-| `scoreboard players display numberformat <targets> <objective> …` | × | スコアボードの表示設定のこの形に未対応 |
+| `scoreboard players display numberformat <targets> <objective> …` | ○ | ランタイム |
 | `scoreboard players enable <targets> <objective>` | ○ | ランタイム |
 | `scoreboard players get <target> <objective>` | ○ | ランタイム |
 | `scoreboard players list …` | × | スコアボードのこの形に未対応 |

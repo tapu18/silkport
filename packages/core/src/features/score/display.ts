@@ -11,8 +11,21 @@ export const scoreDisplayText = (nodes: ParsedNode[], name: string): string | un
 
 export const staticScoreDisplay = (value: NbtTag): {text: string; notes: string[]} | undefined => styledText(value, false);
 
-export const scoreDisplayLoss = "BE keeps numeric scores and holder identities; per-score display names, hearts, number formats and team-colored sidebars cannot be projected by the scoreboard API (#386).";
+export const scoreDisplayLoss = "BE keeps numeric scores and holder identities; per-score display names, dynamic display names and team-colored sidebars cannot be projected by the scoreboard API (#386).";
 
-/** `numberformat` changes only how Java draws the scores, which BE always shows as plain numbers (#810). */
+/** Settings that change only how Java draws the scores. BE always shows plain numbers, so a line runs with Java's result and this warning (#810, #2267). */
 export const numberFormatLoss = "scoreboard: BE に数値の書式（numberformat）がないため、書式を付けずに数値をそのまま表示する";
-export const isNumberFormat = (nodes: readonly ParsedNode[]): boolean => nodes[1]?.name === "modify" && nodes.some(node => node.kind === "literal" && node.name === "numberformat");
+export const renderTypeLoss = "scoreboard: BE にスコアの描画方法（rendertype）の設定がないため、ハートにせず数値をそのまま表示する";
+export const autoUpdateLoss = "scoreboard: BE に表示の自動更新（displayautoupdate）の設定がないため、設定しても表示は変わらない";
+export const scoreSettingLosses: readonly string[] = [numberFormatLoss, renderTypeLoss, autoUpdateLoss];
+
+/** What BE does not show of a line that only sets how scores are drawn; undefined for other lines. */
+export function scoreSettingLoss(nodes: readonly ParsedNode[]): string | undefined {
+  const [group, op] = [nodes[0]?.name, nodes[1]?.name];
+  const setting = group === "objectives" && op === "modify" ? nodes[3] : group === "players" && op === "display" ? nodes[2] : undefined;
+  if (setting?.kind !== "literal") return;
+  if (setting.name === "numberformat") return numberFormatLoss;
+  if (setting.name === "rendertype") return renderTypeLoss;
+  if (setting.name === "displayautoupdate") return autoUpdateLoss;
+  return;
+}

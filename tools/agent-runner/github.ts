@@ -5,7 +5,7 @@ import type { Context } from './context.ts';
 import type { Task } from './state.ts';
 
 export type OpenPullRequest = Pick<PullRequest, 'number' | 'isDraft' | 'baseRefName' | 'headRefOid' | 'mergeStateStatus' | 'labels' | 'statusCheckRollup'>;
-export interface AttemptJob { id: number; run_id: number; run_attempt: number; name: string; conclusion: string | null; html_url: string }
+export interface AttemptJob { id: number; run_id: number; run_attempt: number; name: string; conclusion: string | null; html_url: string; steps?: unknown[] }
 /**
  * Every job of one attempt, including those carried over from earlier attempts. Do not read them with
  * `gh run view --json jobs` or `runs/<id>/jobs`: these list one job per name, and after a rerun that can be a stale

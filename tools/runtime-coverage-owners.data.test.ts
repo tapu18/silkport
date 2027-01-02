@@ -70,7 +70,7 @@ describe.skipIf(!existsSync(paths.commandsReport))("runtime coverage reasons and
     expect(reason("scoreboard objectives modify side displayname {\"selector\":\"@p\"}", ctx)).toBe("scoreDisplay");
     // Forms #385/#386/#787 implemented stay handled.
     for (const source of ["scoreboard objectives add side dummy {\"text\":\"x\",\"color\":\"gold\"}", "scoreboard objectives modify side displayname {\"text\":\"x\",\"color\":\"gold\",\"bold\":true}",
-      "scoreboard objectives modify side numberformat blank", "scoreboard objectives modify side numberformat", "scoreboard objectives add hp health", "scoreboard objectives add u minecraft.used:minecraft.carrot_on_a_stick", "scoreboard objectives add taken custom:damage_taken",
+      "scoreboard objectives modify side numberformat blank", "scoreboard objectives modify side numberformat", "scoreboard objectives modify side rendertype hearts", "scoreboard objectives modify side displayautoupdate true", "scoreboard players display numberformat a side blank", "scoreboard players display numberformat * side", "scoreboard objectives add hp health", "scoreboard objectives add u minecraft.used:minecraft.carrot_on_a_stick", "scoreboard objectives add taken custom:damage_taken",
       "scoreboard objectives add a dummy", "scoreboard objectives add d deathCount", "scoreboard objectives add t trigger \"x\"",
       "scoreboard players reset * obj", "scoreboard players operation * obj += #a obj", "scoreboard players operation #a obj > * obj"]) {
       expect(reason(source, ctx), source).toBe("core");
