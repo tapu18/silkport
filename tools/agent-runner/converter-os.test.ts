@@ -10,7 +10,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 // Shape observed on run 51499133634: the run is `failure`, its unassigned macOS job is `cancelled` without steps.
 const failedRun: WorkflowRun = { databaseId: 600, attempt: 1, headSha: 'older', event: 'push', status: 'completed', conclusion: 'failure' };
-const job = (os: string, conclusion: string, steps: number) => ({ id: os === 'macos' ? 1 : 2, name: `convert / ${os}-latest`, conclusion,
+const job = (os: string, conclusion: string | null, steps: number) => ({ id: os === 'macos' ? 1 : 2, name: `convert / ${os}-latest`, conclusion,
   html_url: `https://github.com/owner/repo/actions/runs/600/job/${os}`, steps: Array.from({ length: steps }, () => ({})) });
 const unacquired = [job('windows', 'success', 24), job('macos', 'cancelled', 0)];
 const broken = [job('windows', 'success', 24), job('macos', 'failure', 9)];
@@ -25,7 +25,12 @@ function setup() {
   };
   const github = {
     converterRuns: async () => world.runs,
-    api: async (path: string) => path.includes('/annotations') ? [{ message: world.note }] : { jobs: world.jobs },
+    api: async (path: string) => {
+      if (path.includes('/annotations')) return [{ message: world.note }];
+      const [, attempt, page] = /\/actions\/runs\/\d+\/attempts\/(\d+)\/jobs\?per_page=100&page=(\d+)$/.exec(path)!;
+      expect(Number(attempt)).toBe(world.runs[0]!.attempt);
+      return { jobs: world.jobs.slice((Number(page) - 1) * 100, Number(page) * 100) };
+    },
     json: async (args: string[]) => {
       const query = args[args.indexOf('--search') + 1]!.replace(' in:title', '').replaceAll('"', '');
       return world.issues.filter(item => item.title.includes(query));
@@ -99,6 +104,24 @@ it('treats a missing runner beside a step failure as a step failure', async () =
   world.jobs = [job('windows', 'failure', 9), job('macos', 'cancelled', 0)];
   await poll();
   expect(state.converterRecovery?.[600]?.failedAttempt).toBe(1);
+});
+
+// A rerun can leave queued jobs of the same name beside the one that ran (#2248).
+it.each([['on the first page', 11], ['on the second page', 120]])('ignores queued duplicates of a failed job %s', async (_, count) => {
+  const queued = Array.from({ length: count }, () => job('macos', null, 0));
+  const { state, world, poll } = setup();
+  world.jobs = [...queued, ...unacquired, ...queued.slice(0, 1)];
+  world.runs = [{ ...failedRun, attempt: 2 }];
+  await poll();
+  expect(state.converterRecovery?.[600]).toMatchObject({ requested: { attempt: 2 } });
+  expect(state.converterRecovery?.[600]?.failedAttempt).toBeUndefined();
+
+  world.jobs = [...queued, ...broken, ...queued.slice(0, 1)];
+  for (const attempt of [3, 4]) { world.runs = [{ ...failedRun, attempt }]; await poll(); }
+  expect(world.reruns).toEqual(['600', '600']);
+  expect(world.created).toHaveLength(1);
+  const body = world.created[0]!.join('\n');
+  expect(body.match(/^- ジョブ: .*$/gm)).toEqual(['- ジョブ: convert / macos-latest（failure）https://github.com/owner/repo/actions/runs/600/job/macos']);
 });
 
 it('waits for a newer or rerunning run and ignores failures older than a success', async () => {

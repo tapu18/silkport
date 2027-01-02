@@ -3,6 +3,7 @@ import type { NbtTag } from "../nbt/nbt.ts";
 import { MappingLookup, type MappingTables } from "../mappings/mappings.ts";
 import { readSelector } from "./arguments.ts";
 import { CommandParser, toCommandIR, type CommandTreeNode } from "./parser.ts";
+import { autoUpdateLoss, numberFormatLoss, renderTypeLoss } from "../features/score/display.ts";
 import { prepareSignPlacement } from "../features/text/prepare-sign.ts";
 import { toRawText } from "../features/text/rawtext.ts";
 import { signFacing } from "../features/text/sign-click.ts";
@@ -157,10 +158,16 @@ const tree: CommandTreeNode = {
         objectives: lit({
           children: {
             add: lit({ children: { objective: arg("brigadier:string", { children: { criteria: arg("minecraft:objective_criteria", { executable: true, children: { displayName: arg("minecraft:component", { executable: true }) } }) } }) } }),
+            modify: lit({ children: { objective: arg("minecraft:objective", { children: {
+              numberformat: lit({ children: { blank: lit({ executable: true }) } }),
+              rendertype: lit({ children: { hearts: lit({ executable: true }) } }),
+              displayautoupdate: lit({ children: { value: arg("brigadier:bool", { executable: true }) } }),
+            } }) } }),
           },
         }),
         players: lit({
           children: {
+            display: lit({ children: { numberformat: lit({ children: { targets: holder({ children: { objective: arg("minecraft:objective", { executable: true, children: { blank: lit({ executable: true }) } }) } }) } }) } }),
             reset: lit({ children: { targets: holder({ executable: true, children: { objective: arg("minecraft:objective", { executable: true }) } }) } }),
             set: lit({ children: { targets: holder({ children: { objective: arg("minecraft:objective", { children: { score: arg("brigadier:integer", { executable: true }) } }) } }) } }),
             operation: lit({ children: { targets: holder({ children: { targetObjective: arg("minecraft:objective", { children: { operation: arg("minecraft:operation", {
@@ -449,6 +456,16 @@ describe("command rewrite", () => {
     expect(rw("tp @e[tag=a] 1 2 3 facing entity @e[tag=b,limit=1]")).toMatchObject({ status: "rewritten", command: "tp @e[tag=a] 1 2 3 facing @e[tag=b,c=1]" });
     expect(rw("teleport @s 1 2 3 facing entity @e[tag=b,limit=1] feet")).toMatchObject({ command: "teleport @s 1 2 3 facing @e[tag=b,c=1]" });
     expect(rw("tp @s 1 2 3 facing entity @e[tag=b,limit=1] eyes")).toMatchObject({ status: "unsupported", issues: [{ message: expect.stringContaining("eyes") }] });
+  });
+
+  it.each([
+    ["scoreboard objectives modify t numberformat blank", numberFormatLoss],
+    ["scoreboard objectives modify t rendertype hearts", renderTypeLoss],
+    ["scoreboard objectives modify t displayautoupdate true", autoUpdateLoss],
+    ["scoreboard players display numberformat a t blank", numberFormatLoss],
+    ["scoreboard players display numberformat a t", numberFormatLoss],
+  ])("leaves %s to the runtime and names what BE does not show (#2267)", (source, message) => {
+    expect(rw(source)).toMatchObject({ status: "unsupported", issues: [{ severity: "unsupported", message }] });
   });
 
   it("reports commands that need the runtime or have no BE form", () => {
