@@ -201,15 +201,18 @@ it("still stops the tick loop when a budget is exceeded", () => {
 
 it.each([
   ["depth", {"test:tick": ["scoreboard players add #before clock 1", "function test:loop"], "test:loop": ["function test:loop"]}, {},
-    "depth budget exceeded at test:loop line 1 (function test:loop): 1 branches, 131 instructions, depth 129"],
-  ["branch", {"test:tick": ["function #test:many"], "test:noop": []}, {"test:many": Array<string>(defaultExecutionBudget.branches).fill("test:noop")},
+    "depth budget exceeded at test:loop line 1 (function test:loop): 0 branches, 131 instructions, depth 129"],
+  ["branch", {"test:tick": ["function #test:many"], "test:noop": []}, {"test:many": Array<string>(defaultExecutionBudget.branches + 1).fill("test:noop")},
     `branch budget exceeded at test:tick line 1 (function #test:many): ${defaultExecutionBudget.branches + 1} branches, 2 instructions, depth 1`],
-  ["instruction", {"test:tick": ["function #test:many"], "test:wide": Array<string>(1000).fill("scoreboard players add #wide clock 1")},
+  ["instruction", {"test:tick": ["function #test:many"], "test:wide": Array<string>(1400).fill("function test:missing")},
     {"test:many": Array<string>(101).fill("test:wide")},
-    "instruction budget exceeded at test:wide line 999 (scoreboard players add #wide clock 1): 101 branches, 100001 instructions, depth 2"],
+    "instruction budget exceeded at test:wide line 871 (function test:missing): 94 branches, 131073 instructions, depth 2"],
 ] as const)("names the function line, counts and tick time when the %s budget stops the loop (#681)", (_, functions, tags, detail) => {
   let time = 975;
+  // A line that is left out takes no instruction.
+  probeHooks.skips = false;
   const {runtime, warnings, tick, running} = start({...functions}, undefined, {...tags}, () => (time = Math.min(time + 25, 1025)));
+  delete probeHooks.skips;
   tick(1);
   expect(running()).toBe(false);
   expect(runtime.isConsistent).toBe(false);
@@ -228,7 +231,7 @@ it("uses the same deadline for queued work and function lines, and skips commit 
   expect(score("#after")).toBeUndefined();
   expect(commit).not.toHaveBeenCalled();
   expect(warnings).toEqual([
-    `[je2be] tick stopped: Error: function #minecraft:tick: time budget exceeded at test:tick line 2 (scoreboard players add #after clock 1): 1 branches, 2 instructions, depth 1 (tick ran ${tickTimeBudgetMs} ms)`,
+    `[je2be] tick stopped: Error: function #minecraft:tick: time budget exceeded at test:tick line 2 (scoreboard players add #after clock 1): 0 branches, 2 instructions, depth 1 (tick ran ${tickTimeBudgetMs} ms)`,
   ]);
 });
 
@@ -305,13 +308,12 @@ const manyInLoad = (count: number) => [{"test:load": ["function #test:many", "sc
 
 it("lets load fan out up to the branch limit (#873, #1364)", () => {
   const {branches} = defaultExecutionBudget;
-  // The tag `#minecraft:load` spends one branch on its function.
-  const {tick, score, running, warnings} = start(...manyInLoad(branches - 1));
+  const {tick, score, running, warnings} = start(...manyInLoad(branches));
   tick(2);
   expect(running()).toBe(true);
   expect([score("#loaded"), score("#tick")]).toEqual([1, 2]);
   expect(warnings).toEqual([]);
-  expect(() => start(...manyInLoad(branches))).toThrow(
+  expect(() => start(...manyInLoad(branches + 1))).toThrow(
     `branch budget exceeded at test:load line 1 (function #test:many): ${branches + 1} branches`);
 });
 

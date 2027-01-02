@@ -245,7 +245,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `damage` | 標準の種別の成否・量・無敵時間・難易度の補正・ノックバックは一致した。`generic`（種別の省略を含む）・`in_wall`・`cramming`・`dragon_breath`・`outside_border` は死亡メッセージが変わる（警告 `DP_DAMAGE_CAUSE`）。データパックの種別は、性質の近い BE の原因で与える。量・成否は一致し、死亡メッセージ・被弾の音は引き継がない（注意 `DP_DAMAGE_TYPE`）。定義のない種別は行が失敗する | [実測](../findings/05-コマンドの意味の違い/962-damage.md)、[データパックの種別](../findings/05-コマンドの意味の違い/1207-damage-types-of-packs.md) |
 | `spectate` | 視点は、対象の目の位置と向きに毎 tick 合わせるカメラで近似する。成否・追従・解除の条件は一致した。クリーパーなどモブ固有の画面効果、プレイヤーの操作による観戦対象の切り替えは再現しない。目の高さは Java の値を使う（小さい防具立てなどを除く。[実測](../findings/05-コマンドの意味の違い/801-eye-heights.md)） | [実測](../findings/05-コマンドの意味の違い/1137-spectate.md) |
 | `trigger`（プレイヤーの入力） | BE では `/je2be:trigger <名前>` と入力する（警告 `SCORE_TRIGGER_INPUT`） | [実測](../findings/04-Script-API/724-player-trigger-input.md) |
-| 大量の分岐 | 1 回の実行で分岐 10,000、命令 100,000、入れ子 128 を超えた処理と、1 tick で 4,000 ms（`load` は 5,000 ms）を超えた処理は止まる | [実測](../findings/08-性能/1242-branch-budget.md) |
+| 大量の分岐 | 1 回の実行で分岐 10,000、入れ子 128 を超えた処理と、1 tick で 4,000 ms（`load` は 5,000 ms）を超えた処理は止まる | [実測](../findings/08-性能/1242-branch-budget.md) |
 
 ## BE のブロックに残らない状態
 
@@ -486,6 +486,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 保存済みのワールドでは、値が Java の既定値と違うときだけ警告する（`GAME_RULE_UNSUPPORTED`）。
 `fire_spread_radius_around_player` は、`0` と `128` だけを BE の `doFireTick`（`false`・`true`）に移す。
 `max_block_modifications` と `allow_entering_nether_using_portals` は、変更も照会も Java と同じ結果になり、ランタイムが代わりに働く。`allow_entering_nether_using_portals = false` では、ネザーポータルでネザーに移ったプレイヤーを次の tick に元の位置へ戻す。実際のクライアントで画面が切り替わって見えるかは未確認。BE のコマンドブロックに残る `tp` でも、ポータルの中に長くいる人（クリエイティブでは中にいる人）をネザーへ送ると戻すことがある（推定）。
+`max_command_sequence_length` と `max_command_forks` も、変更と照会が Java と同じ結果になり、ランタイムが Java と同じ数え方で実行を止める（[実測](../findings/05-コマンドの意味の違い/2238-command-limits.md)）。BE のコマンドブロックに残るチェーンと `execute` には効かない。大きい値にしても、1 tick の時間の上限を超えた処理は先に止まる。
 次の表にない旧ルール `spawnChunkRadius`（Java 1.20.5〜1.21.8、既定値 `2`）も、常に読み込むスポーンチャンクの範囲の設定が BE にないため受け付けない。
 
 <!-- generated:gamerules-unsupported -->
@@ -502,8 +503,8 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | `lava_source_conversion` | `lavaSourceConversion` | `false` | 流れる溶岩を溶岩源にする設定が BE にない |
 | `log_admin_commands` | `logAdminCommands` | `true` | 管理者のコマンドを Java サーバーのログに書くかの設定で、BE に対応する設定がない。遊びには影響しない |
 | `max_block_modifications` | `commandModificationBlockLimit` | `32768` | BE の上限は 32768 ブロックで変えられない。ランタイムはこの値を保持し、それ以下の fill を分割して実行する。32768 を超える clone と、fill の hollow・outline は実行できない。32768 より小さい値は、BE のコマンドブロックに残る fill・clone に効かない |
-| `max_command_forks` | `maxCommandForkCount` | `65536` | execute の分岐数の上限に対応する設定が BE にない。ランタイムは別に 1 回の実行の分岐数を制限する |
-| `max_command_sequence_length` | `maxCommandChainLength` | `65536` | Java はコマンド実行系列ごとの処理数を制限するが、BE の maxCommandChainLength は tick ごとの連鎖コマンド数を制限する。ランタイムは別に 1 回の実行の命令数を制限する |
+| `max_command_forks` | `maxCommandForkCount` | `65536` | execute の分岐数の上限に対応する設定が BE にない。ランタイムは値を保持し、execute の 1 行が作る枝の上限にする。小さい値は、BE のコマンドブロックに残る execute に効かない |
+| `max_command_sequence_length` | `maxCommandChainLength` | `65536` | ランタイムは値を保持し、1 回の実行が数えるコマンドの上限と、ランタイムで動くチェーンの長さの上限にする。BE の maxCommandChainLength は設定しない。小さい値は、BE のコマンドブロックに残るチェーンに効かない |
 | `max_entity_cramming` | `maxEntityCramming` | `24` | BE にエンティティの詰め込みによるダメージがなく、上限を設定できない |
 | `max_minecart_speed` | `minecartMaxSpeed` | `8` | トロッコの最高速度の設定が BE にない |
 | `max_snow_accumulation_height` | `snowAccumulationHeight` | `1` | 降雪で積もる雪の高さの設定が BE にない |

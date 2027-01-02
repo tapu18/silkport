@@ -35,6 +35,7 @@ vi.mock("@minecraft/server", () => ({
 }));
 import type { Player } from "@minecraft/server";
 import { defaultExecutionBudget, functionCall, RuntimeState } from "../../core/src/runtime/command.ts";
+import { changeKeptRule, javaBudget, keptRule, restoreKeptRules, saveKeptRules } from "./kept-rules.ts";
 import { dispatchAdvancement } from "./advancement-triggers.ts";
 import { ClickForms } from "./click-forms.ts";
 import { executeChain, loadChains } from "./command-chains.ts";
@@ -58,7 +59,7 @@ const player = {id: "p", typeId: "minecraft:player", name: "Probe", isValid: tru
 const entity = {id: "p", type: "minecraft:player", name: "Probe", tags: [], position: [0, 0, 0] as [number, number, number],
   rotation: [0, 0] as [number, number], dimension: "minecraft:overworld", eyeHeight: 1.62};
 
-const {instructions, branches} = defaultExecutionBudget;
+const {branches} = defaultExecutionBudget, {instructions, commands} = javaBudget();
 /** A function that stops halfway through each limit, after it wrote a score. */
 const overruns = [
   ["branch", `#test:many`, /branch budget exceeded at test:over line 2 \(function #test:many\): 10001 branches/],
@@ -73,16 +74,19 @@ beforeEach(() => {
   fake.players = [];
   warn.mockReset().mockImplementation(() => {});
   player.sendMessage.mockClear();
+  restoreKeptRules({get: () => undefined, set: () => {}});
 });
 
 function setup(callee: string) {
-  const state = new RuntimeState({entities: () => [entity], readBlock: () => undefined});
+  const state = new RuntimeState({entities: () => [entity], readBlock: () => undefined, gameRule: keptRule, keepGameRule: changeKeptRule});
   state.scores.addObjective("n");
   fake.objectives.set("n", new Objective("n"));
   const functions: Record<string, string[]> = {
     "test:over": ["scoreboard players set #partial n 1", `function ${callee}`, "scoreboard players set #done n 1"],
     "test:noop": [], "test:loop": ["function test:loop"],
-    "test:wide": Array<string>(Math.ceil(instructions / 100)).fill("scoreboard players add #wide n 1"),
+    // Java does not count the call of a missing function, so its own limit does not end this first (#2238).
+    "test:wide": Array<string>(Math.ceil(instructions / 100)).fill("function test:missing"),
+    "test:full": Array<string>(commands!).fill("scoreboard players add #full n 1"),
   };
   for (const [id, lines] of Object.entries(functions)) state.functions.set(id, lines.map(parse));
   state.functionTags.set("test:many", Array<string>(branches).fill("test:noop").concat("test:noop"));
@@ -327,4 +331,92 @@ it("stops a click form choice at its own deadline", async () => {
   session.execute = (...args) => { late = launchTimeBudgetMs; return execute(...args); };
   try { await choose(session); } finally { clock.mockRestore(); }
   expect(warnings()).toEqual([expect.stringMatching(/click form: function test:over: time budget exceeded/)]);
+});
+
+const chainRule = "max_command_sequence_length", forkRule = "max_command_forks";
+
+it("ends only the execution at Java's command limit, and goes on with the chain and the tick (#2238)", () => {
+  const {session, commit, stopped, ticking, score} = setup("test:full");
+  const {tick, running} = ticking();
+  session.queueChain(() => { executeChain(session, chain("function test:over", "scoreboard players set #next n 1"), launch, "writable"); });
+  tick();
+  expect(stopped).toEqual([]);
+  // The calls of both functions and the line before the second one.
+  expect([score("#partial"), score("#full"), score("#done"), score("#next")]).toEqual([1, commands! - 3, undefined, 1]);
+  expect(commit).toHaveBeenCalledTimes(1);
+  expect([running(), session.isConsistent]).toEqual([true, true]);
+  const warned = [`[je2be] function test:over: stopped after ${commands} commands, as Java does (max_command_sequence_length)`];
+  expect(warnings()).toEqual(warned);
+  // Once for each command that stops.
+  expect(runFunction(session, "test:over", launch)).toEqual({success: false, error: "stopped at the command limit"});
+  expect(warnings()).toEqual(warned);
+});
+
+it("follows the game rules beyond Java's defaults, with the safety limits above them (#2238)", () => {
+  changeKeptRule(chainRule, 200_000);
+  const {session, score, state} = setup("test:full");
+  state.functions.set("test:many_full", Array<string>(3).fill("function test:full").concat("scoreboard players set #all n 1").map(parse));
+  // More commands than the instructions that the safety limit allows without the rule.
+  expect(commands! * 3).toBeGreaterThan(defaultExecutionBudget.instructions);
+  const execute = (id: string) => session.execute(functionCall(id), undefined, undefined, {timeExpired: () => false});
+  expect(execute("test:many_full")).toMatchObject({status: "executed", core: {error: "no result"}});
+  expect([score("#full"), score("#all")]).toEqual([commands! * 3, 1]);
+  expect(execute("test:many")).not.toHaveProperty("core.budget");
+  expect(javaBudget()).toMatchObject({commands: 200_000, instructions: 400_000, branches});
+  // As many branches as the rule allows also pass the safety limit.
+  changeKeptRule(forkRule, 1_048_576);
+  expect(javaBudget()).toMatchObject({forks: 1_048_576, branches: 1_048_576});
+  expect(runFunction(session, "test:noop", launch)).not.toHaveProperty("budget");
+  state.functions.set("test:tagged", ["function #test:many", "scoreboard players set #tagged n 1"].map(parse));
+  execute("test:tagged");
+  expect(score("#tagged")).toBe(1);
+  expect(warnings()).toEqual([]);
+});
+
+it("reports the time limit when that stops an execution before a raised command limit (#2238)", () => {
+  changeKeptRule(chainRule, 1_048_576);
+  const {session, commit, stopped, ticking} = setup("test:full");
+  let looks = 0;
+  const clock = vi.spyOn(Date, "now").mockImplementation(() => looks++ / 10);
+  try {
+    const {tick} = ticking();
+    session.state.functionTags.set("minecraft:tick", ["test:over"]);
+    tick();
+  } finally { clock.mockRestore(); }
+  expect(stopped).toEqual([expect.stringMatching(/tick stopped: Error: function #minecraft:tick: time budget exceeded at test:full line \d+ /)]);
+  expect(commit).not.toHaveBeenCalled();
+});
+
+it("applies a change from the next execution, and counts each function of the tick tag and each schedule by itself (#2238)", () => {
+  const {session, stopped, ticking, score, state} = setup("test:noop");
+  const adds = (holder: string) => Array<string>(9).fill(`scoreboard players add ${holder} n 1`).map(parse);
+  for (const id of ["a", "b", "c"]) state.functions.set(`test:${id}`, adds(`#${id}`));
+  state.functions.set("test:set", [parse(`gamerule ${chainRule} 4`), ...adds("#set")]);
+  state.functions.set("test:later", [parse("schedule function test:c 1t")]);
+  state.functionTags.set("minecraft:tick", ["test:set", "test:a", "test:b"]);
+  runFunction(session, "test:later", launch);
+  const {tick} = ticking();
+  tick();
+  expect([score("#set"), score("#a"), score("#b"), score("#c")]).toEqual([9, 3, 3, 3]);
+  expect(stopped).toEqual([]);
+});
+
+it.each(["writable", "restricted"] as const)("stops a %s chain after as many blocks as Java (#463, #2238)", mode => {
+  const counts = [-1, 0, 1, 3, 9].map(limit => {
+    changeKeptRule(chainRule, limit);
+    const {session, score} = setup("test:noop");
+    executeChain(session, chain(...Array<string>(6).fill("scoreboard players add #ran n 1")), launch, mode);
+    return score("#ran");
+  });
+  expect(counts).toEqual([1, 1, 2, 4, 6]);
+});
+
+it("keeps the limits of the converted world and what the map changes (#2238)", () => {
+  const values = new Map<string, string>(), properties = {get: (key: string) => values.get(key), set: (key: string, value?: string) => { values.set(key, value!); }};
+  restoreKeptRules(properties, {[chainRule]: 1_048_576, [forkRule]: 7});
+  expect(javaBudget()).toMatchObject({commands: 1_048_576, forks: 7});
+  changeKeptRule(chainRule, -5);
+  saveKeptRules(properties);
+  restoreKeptRules(properties, {[chainRule]: 1_048_576, [forkRule]: 7});
+  expect(javaBudget()).toMatchObject({commands: 1, forks: 7});
 });

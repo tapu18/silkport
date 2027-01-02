@@ -2,9 +2,18 @@
 
 [ランタイムの構成](../runtime-architecture.md) の一部。
 
-明示的なフレームと実行キューで関数呼び出し、return、分岐を表す。起動ごとの命令数・深さ・分岐数に予算を持たせ、超過やエラーを成功扱いせず診断する。再帰的な直接呼び出しは深さと中断の制御が難しいため採らない。Java の正確な上限、順序、エラー伝播は未確認。方式 A はハンドラ内で同期実行し、保留書き込みを後で反映する。
+明示的なフレームと実行キューで関数呼び出し、return、分岐を表す。起動ごとの命令数・深さ・分岐数に予算を持たせ、超過やエラーを成功扱いせず診断する。再帰的な直接呼び出しは深さと中断の制御が難しいため採らない。Java の上限は下のとおり別に数える。方式 A はハンドラ内で同期実行し、保留書き込みを後で反映する。
 
-現在の `executeCommand` は中断したジェネレーターを明示フレームとして LIFO の実行キューで進める。既定予算は命令 100,000、関数深さ 128、分岐 10,000 で、呼び出しごとにリセットする。`#minecraft:load` も同じ値を使う（#1364）。分岐の上限は暴走の歯止めで、遅い処理は時間の上限が止める。分岐の上限が 250 だったときは、Java と一致して動く処理を止めていた（[実測](../findings/08-性能/1242-branch-budget.md)）。命令は入れ子の `return run` と関数条件の内部呼び出しも数える。分岐はファンアウトが作るコンテキストごとに1回数える（#681）。`as`・`at`・`on` は選んだエンティティごとに数え、`@s` は受け取った枝をそのまま通すので数えない。関数タグは要素の関数ごとに数え、タグでない関数呼び出しと `if`・`unless` の条件は受け取った枝を続けるだけなので数えない。以前は1行の各ステップがそれぞれ数えたため、`execute as @e[tag=m] at @s if block ... run ...` が1体あたり3分岐を使っていた。この行は1体あたり1分岐になる（`packages/bridge/src/runtime-branch-budget.data.test.ts`）。超過時は直ちに診断して残りの処理と保留中の store を実行しないが、既に行った書き込みは戻さない。超過の結果は `error`（`... budget exceeded`）に加えて `budget` を持つ。`budget` には超えた上限、最内の関数の行（`origin`）、その時点で実行中の行の本文、消費した命令数・分岐数、深さが入る。ホストの tick ループはこれを `[je2be] tick stopped: Error: function #minecraft:tick: branch budget exceeded at <関数> line <行> (<本文>): <分岐> branches, <命令> instructions, depth <深さ> (tick ran <ms> ms)` の形で出し、セッションを止める（`loop.data.test.ts`）。この値と超過時の伝播はランタイム独自の安全策であり、Java の上限やエラー伝播との一致は未確認。
+現在の `executeCommand` は中断したジェネレーターを明示フレームとして LIFO の実行キューで進める。既定予算は命令 100,000（製品では下のとおり 131,072 以上）、関数深さ 128、分岐 10,000 で、呼び出しごとにリセットする。`#minecraft:load` も同じ値を使う（#1364）。分岐の上限は暴走の歯止めで、遅い処理は時間の上限が止める。分岐の上限が 250 だったときは、Java と一致して動く処理を止めていた（[実測](../findings/08-性能/1242-branch-budget.md)）。命令は入れ子の `return run` と関数条件の内部呼び出しも数える。分岐はファンアウトが作るコンテキストごとに1回数える（#681）。`as`・`at`・`on` は選んだエンティティごとに数え、`@s` は受け取った枝をそのまま通すので数えない。関数タグは要素の関数ごとに数え、タグでない関数呼び出しと `if`・`unless` の条件は受け取った枝を続けるだけなので数えない。以前は1行の各ステップがそれぞれ数えたため、`execute as @e[tag=m] at @s if block ... run ...` が1体あたり3分岐を使っていた。この行は1体あたり1分岐になる（`packages/bridge/src/runtime-branch-budget.data.test.ts`）。超過時は直ちに診断して残りの処理と保留中の store を実行しないが、既に行った書き込みは戻さない。超過の結果は `error`（`... budget exceeded`）に加えて `budget` を持つ。`budget` には超えた上限、最内の関数の行（`origin`）、その時点で実行中の行の本文、消費した命令数・分岐数、深さが入る。ホストの tick ループはこれを `[je2be] tick stopped: Error: function #minecraft:tick: branch budget exceeded at <関数> line <行> (<本文>): <分岐> branches, <命令> instructions, depth <深さ> (tick ran <ms> ms)` の形で出し、セッションを止める（`loop.data.test.ts`）。この値と超過時の伝播はランタイム独自の安全策で、Java にはない。
+
+Java の上限は、これらの安全のための予算とは別に数える（#2238、[数え方の実測](../findings/05-コマンドの意味の違い/2238-command-limits.md)）。`kept-rules.ts` が `max_command_sequence_length` と `max_command_forks` の値を保持し（動的プロパティ `je2be:<ルール>`、保存値が既定と違えば初期化パックの `maxCommandChainLength`・`maxCommandForkCount`）、`javaBudget()` が実行の始めに `ExecutionBudget` の `commands`・`forks` に写す。
+
+- `commands` に達すると、Java と同じくその実行だけが静かに終わる。tick・チェーンの次のブロック・状態の確定は続く。結果は `stopped at the command limit` の失敗で、`[je2be] <コマンド>: stopped after <数> commands, as Java does (max_command_sequence_length)` をコマンドごとに 1 回だけ出す
+- `forks` 以上の枝を作った行は、1 つも動かずに失敗する。`store` は書かない
+- 安全のための命令の上限は、100,000 と `commands` の 2 倍の大きい方。Java が数えない `return` の分があっても、Java の上限より先に止めないため。分岐の累計の上限は、`max_command_forks` が既定より大きいときだけ、その値まで上げる。時間の上限は変えない
+- `#minecraft:load`・`#minecraft:tick` の関数は、Java と同じく 1 つずつ別の実行として動かす。分岐・命令の予算も関数ごとに数え直す
+- 変化のない行を省くとき（`line-skips.ts`）は、覚えた数を足す。上限に届きそうなら省かずに動かし、同じ所で止める
+- ランタイムで動くチェーンは、先頭の後に `max_command_sequence_length` 個まで進む。動かなかったブロックも数える（#463）
 
 予算超過の扱いは経路ごとに次のとおり（#873、`loop.data.test.ts`・`budget-paths.data.test.ts`）。時間の値は `packages/runtime-host/src/tick-budget.ts`、分岐・命令・深さの値は `packages/core/src/runtime/command.ts` の `defaultExecutionBudget` に置く。
 

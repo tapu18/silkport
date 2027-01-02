@@ -5,6 +5,7 @@ import { probeHooks, session, usesPosition } from "../main.js";
 import { closureCounts } from "./closure-counts.ts";
 import { exclusiveTime, type ExclusiveTime } from "./exclusive-time.ts";
 import { lineShape } from "./line-shape.ts";
+import type { Execution } from "@je2be/core/host";
 import type { LineSkips, SkipCounts } from "../line-skips.ts";
 import { lineTracer, type LineTracer } from "./unchanged-lines.ts";
 
@@ -340,7 +341,8 @@ function skipSteps(skips: LineSkips): Record<string, number> {
   };
   scores.addObjective(objective);
   skips.begin();
-  const run = (reads: number) => { if (!skips.enter(line, context, true, "probe", 1)) { for (let k = 0; k <= reads; k++) scores.get(names[k]!, objective); skips.leave(done); } };
+  const execution = {commands: 0, commandLimit: Infinity} as Execution;
+  const run = (reads: number) => { if (!skips.enter(line, context, true, "probe", 1, execution)) { for (let k = 0; k <= reads; k++) scores.get(names[k]!, objective); skips.leave(done, execution); } };
   run(0);
   each("line left out", () => run(0));
   each("write that nothing read", i => { scores.set("#none", objective, i); });
