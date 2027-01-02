@@ -26,12 +26,15 @@ describe.skipIf(!existsSync(paths.commandsReport) || !existsSync(paths.mappings)
 
   it("accepts the whole NBT of a target that the line names as a dropped item (#1497)", () => {
     for (const line of [`data get entity ${item}`, "execute if entity @s[type=item] run data modify storage a:b c set from entity @s",
-      "execute as @e[type=item] at @s run data modify storage a:b c set from entity @s", `data modify entity ${item} {} merge from entity ${item}`]) {
+      "execute as @e[type=item] at @s run data modify storage a:b c set from entity @s", `data modify entity ${item} {} merge from entity ${item}`,
+      `data modify block 0 0 0 Items[0].components."minecraft:custom_data" set from entity ${item}`,
+      "execute as @e[type=item] run data modify block 0 0 0 Items[0].components.\"minecraft:custom_data\" set from entity @s"]) {
       expect(rejection(line), line).toBeUndefined();
       expect(wholeItemReadWarnings(parse(line)), line).toEqual([wholeItemRead]);
     }
     for (const line of ["data get entity @s", "data get entity @e[limit=1]", "data get entity @e[type=zombie,limit=1]", "data get entity @p",
-      "execute as @e[type=item] on origin run data get entity @s", "execute unless entity @s[type=item] run data get entity @s"]) {
+      "execute as @e[type=item] on origin run data get entity @s", "execute unless entity @s[type=item] run data get entity @s",
+      "data modify block 0 0 0 Items[0].components.\"minecraft:custom_data\" set from entity @s"]) {
       expect(rejection(line), line).toContain("whole NBT is not supported");
       expect(wholeItemReadWarnings(parse(line)), line).toEqual([]);
     }

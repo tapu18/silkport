@@ -283,7 +283,7 @@ BE のエンティティには Java の NBT がないため、ランタイムが
 
 ## 落下アイテムの NBT 全体
 
-パスのない `data get entity` と `data modify … from entity` は、対象が落下アイテムだと同じ行からわかるとき（`@e[type=item,…]`、`if entity @s[type=item]` の後の `@s` など）だけ使える。`data modify entity <落下アイテム> {} merge from …` で別の落下アイテムへ写せる（[実測](../findings/38-エンティティの装備-インベントリ-アイテムの-NBT-382/1497-dropped-item-whole-nbt.md)）。
+パスのない `data get entity` と `data modify … from entity` は、対象が落下アイテムだと同じ行からわかるとき（`@e[type=item,…]`、`if entity @s[type=item]` の後の `@s` など）だけ使える。`data modify entity <落下アイテム> {} merge from …` で別の落下アイテムへ写せる（[実測](../findings/38-エンティティの装備-インベントリ-アイテムの-NBT-382/1497-dropped-item-whole-nbt.md)）。写す先は storage・エンティティ・ブロックのどれでもよい（[パスのない写す元](commands.md#パスのない写す元)）。
 
 | 項目 | 扱い |
 | --- | --- |
