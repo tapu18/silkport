@@ -166,6 +166,14 @@ export class ClickClient {
     }
   }
 
+  /** Report a position as the client does each tick. */
+  move([x, y, z]: readonly [number, number, number], onGround: boolean) {
+    if (this.error) throw this.error;
+    const position = Buffer.alloc(24);
+    [x, y, z].forEach((v, i) => position.writeDoubleBE(v, i * 8));
+    this.send("move_player_pos", position, Buffer.from([onGround ? 1 : 0]));
+  }
+
   /** Leave the death screen. */
   respawn() {
     if (this.error) throw this.error;

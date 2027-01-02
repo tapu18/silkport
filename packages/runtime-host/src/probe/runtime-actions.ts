@@ -70,7 +70,7 @@ const probe = system.runInterval(() => {
         session.syncScores();
         commitState({get: key => world.getDynamicProperty(key), set: (key, value) => world.setDynamicProperty(key, value)}, session.state);
         world.setDynamicProperty(config.stepProperty, step + 1);
-        session.recordScoreTick = () => { throw Error("scenario restart"); };
+        session.beginTick = () => { throw Error("scenario restart"); };
         console.warn(config.restartMark + JSON.stringify({step, unsupported}));
         return;
       } else {

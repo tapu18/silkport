@@ -1,0 +1,23 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "je2be poc command block ids",
+    "description": "コマンドで指定できないブロック ID の PoC（#2202）",
+    "uuid": "cf035f9f-73cb-4e74-8d4d-d0746d87f26e",
+    "version": [0, 1, 0],
+    "min_engine_version": [1, 26, 70]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "de95b71e-37e5-428d-b933-483b6d1f4d38",
+      "version": [0, 1, 0],
+      "entry": "scripts/main.js"
+    },
+    { "type": "data", "uuid": "a8e946fe-4843-46d7-b7fe-552366c3e7ce", "version": [0, 1, 0] }
+  ],
+  "dependencies": [
+    { "module_name": "@minecraft/server", "version": "2.11.0" }
+  ]
+}

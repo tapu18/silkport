@@ -97,6 +97,7 @@ Tier3 の検証のコマンド（`npm run verify:rewrite`、#978、[設計 5.12]
 }
 ```
 
+- 全保持者 `*` を source にする `=` や `><` など、並び順で結果が決まる `operation` は、source の値を全員同じにするか、順によらない演算（`+=`・`>` など）にする。Java の `*` の並びは保持者の名前で決まり、エンティティの名前は乱数の UUID なので、`summon` したエンティティがいると結果が実行ごとに揺れる（#2184）
 - プレイヤーを使い、種類を絞らずにエンティティを探す（`looking_at: {}` など）シナリオは、`setup` の先頭で `gamerule spawn_mobs false` にする。平坦ワールドでは 100 tick ほどでスライムが数十匹湧き、結果が揺れる（#1874）
 - 試験プレイヤーを数百 tick 待たせるシナリオや、落ちているアイテムを種類だけで選ぶシナリオも、同じく湧きを止める。モブに倒されたプレイヤーの操作は通らず、モブが落としたアイテムは取り違える（#2199、`docs/findings/04-Script-API/2199-golem-handoff-failures.md`）
 - 座標は x・z とも 0〜63 の範囲に置く。Java は `forceload`、BDS は ticking area でこの範囲だけを読み込む。範囲外への移動は、BDS の `Entity.tryTeleport` がチャンクの読み込み状態によって失敗し、実行ごとに結果が揺れる（#521、`docs/findings/04-Script-API/521-teleport-outside-loaded-area.md`）。

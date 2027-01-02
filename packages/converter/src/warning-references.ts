@@ -144,7 +144,7 @@ export function markReferences(report: ConvertReport, { datapacks, functionSites
   const state = new RuntimeState();
   try { loadDatapacks(state, datapacks); } catch { /* 関数タグの循環は別に報告する。述語と種別タグは読めている。 */ }
   const { scores } = report;
-  const objectives = [...new Set([...scores.skipped.map(({ objective }) => objective), ...(scores.unsupported ?? []).map(({ objective }) => objective), ...scores.triggers ?? []])];
+  const objectives = [...new Set([...scores.skipped.map(({ objective }) => objective), ...(scores.unsupported ?? []).map(({ objective }) => objective), ...scores.triggers ?? [], ...scores.jumps ?? []])];
   const warned = new Map([...warnedLines(report, datapacks, functionSites, worldLines)].map(([where, lines]) =>
     [where, { lines, effects: lines.map(({ ir, dimension }) => lineEffects(ir, dimension, state)) }]));
   const effects = [...warned.values()].flatMap(line => line.effects);
@@ -262,7 +262,7 @@ export function markReferences(report: ConvertReport, { datapacks, functionSites
     const references = reading(entry.objective, entry.participant === DISPLAY_SETTINGS ? undefined : entry.participant);
     if (references) entry.references = references;
   }
-  const references = [...new Set([...(scores.unsupported ?? []).map(({ objective }) => objective), ...scores.triggers ?? []])].flatMap(objective => {
+  const references = [...new Set([...(scores.unsupported ?? []).map(({ objective }) => objective), ...scores.triggers ?? [], ...scores.jumps ?? []])].flatMap(objective => {
     const read = reading(objective);
     return read ? [{ objective, ...read }] : [];
   });

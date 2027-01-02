@@ -1,7 +1,7 @@
 import { BlockVolume, system, world, type Block, type Dimension, type Entity, type ItemStack, type Vector3 } from "@minecraft/server";
 import { BEDROCK_BLOCK_LIMIT, dimensionId, type Position } from "@je2be/core/host";
 import { breaksBlocks, clonedBounds, contains, placesTemplate, writesBlocks, writtenBounds, type Bounds } from "./block-writes.ts";
-import { blockBox, volume } from "./fill-split.ts";
+import { blockBox, splitBox, volume } from "./fill-split.ts";
 import { attempt } from "./host-result.ts";
 import { probeHooks } from "./probe-hooks.ts";
 
@@ -167,11 +167,18 @@ const savedWithNbt = new RegExp(`^minecraft:(?:${[
 
 const inBlock = ({location: {x, y, z}}: Entity, at: Vector3) => Math.floor(x) === at.x && Math.floor(y) === at.y && Math.floor(z) === at.z;
 
-/** The pots in the boxes. Blocks that are not loaded are left out: Bedrock does not write them now. */
-function potsIn(dimension: Dimension, boxes: readonly Bounds[]): Vector3[] {
+/**
+ * Besides pots, the containers that drop their unopened loot table when a structure replaces them (#2196). They do so under
+ * every block, even the same one. The other containers, and items that are already there, just vanish.
+ */
+const dropsLoot = [potType, "minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel",
+  ...["", "exposed_", "weathered_", "oxidized_"].flatMap(age => [`minecraft:${age}copper_chest`, `minecraft:waxed_${age}copper_chest`])];
+
+/** The pots, or the blocks of other types, in the boxes. Blocks that are not loaded are left out: Bedrock does not write them now. */
+function potsIn(dimension: Dimension, boxes: readonly Bounds[], types: readonly string[] = [potType]): Vector3[] {
   return boxes.flatMap(({from: [x, y, z], to: [x2, y2, z2]}) => {
-    if (x === x2 && y === y2 && z === z2) return dimension.getBlock({x, y, z})?.typeId === potType ? [{x, y, z}] : [];
-    const found = dimension.getBlocks(new BlockVolume({x, y, z}, {x: x2, y: y2, z: z2}), {includeTypes: [potType]}, true);
+    if (x === x2 && y === y2 && z === z2) return types.includes(dimension.getBlock({x, y, z})?.typeId ?? "") ? [{x, y, z}] : [];
+    const found = dimension.getBlocks(new BlockVolume({x, y, z}, {x: x2, y: y2, z: z2}), {includeTypes: [...types]}, true);
     return [...found.getBlockLocationIterator()];
   });
 }
@@ -232,13 +239,13 @@ export function mayPlacePot(dimension: string, origin: Position | undefined, com
 /**
  * Java deletes the item of a pot that another block replaces; Bedrock drops it (#1167). It appears in the block of the pot
  * during the write, while what neighbors drop comes in a later tick (poc/pot-replace). Call the result right after the write.
- * `template`: a structure template wrote the blocks.
+ * `template`: a structure template wrote the blocks. Then the loot of chests and barrels is watched too (#2196).
  */
 export function watchPots(dimension: string, boxes: readonly Bounds[], template = false): (() => void) | undefined {
-  if (noPotsNear(dimension, boxes)) return;
+  if (!template && noPotsNear(dimension, boxes)) return;
   const found = attempt(() => {
     const target = world.getDimension(dimension);
-    return potsIn(target, boxes).map(at => ({target, at, before: new Set(dropsAt(target, at).map(entity => entity.id))}));
+    return (template ? potsIn(target, boxes.flatMap(box => splitBox(box)), dropsLoot) : potsIn(target, boxes)).map(at => ({target, at, before: new Set(dropsAt(target, at).map(entity => entity.id))}));
   });
   if (!found.ok || !found.value.length) return;
   return () => {
