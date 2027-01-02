@@ -197,7 +197,7 @@ export const datapack = {
     // Made once, in the ticks after the world was opened for the first time, when all of it is loaded.
     "looks:tick": [`execute if score #made looks matches 0 ${chunks.map(at => `if loaded ${at.join(" ")} `).join("")}run function looks:make`],
     "looks:make": ["scoreboard players set #made looks 1", ...stations.flatMap(({made = []}) => made)],
-    // Started from a command callback, which cannot run the commands that read equipment.
+    // The test starts it from a command callback, in which native calls are restricted, so the reading waits for the next tick.
     [WORN.function]: ["schedule function looks:worn 1t"],
     "looks:worn": stands.map(({number}) => `execute if entity @e[type=armor_stand,tag=n${number},predicate=looks:marked] run scoreboard players add ${WORN.score(number)} looks 1`),
     ...Object.fromEntries(stations.flatMap(({number, press}) => press ? [[functionOf(number), press]] : [])),
