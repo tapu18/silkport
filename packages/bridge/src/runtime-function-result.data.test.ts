@@ -69,6 +69,18 @@ describe.each([["1.20.2", "1.20.2"], ["1.20.3", "1.20.3"], [fixedJavaVersion, un
   });
 });
 
+// Before 1.20.3 there is neither `if function` nor `return run`.
+it.each([["1.20.4", "1.20.4"], ["1.20.6", "1.20.6"], ["1.21.1", "1.21.1"], [fixedJavaVersion, undefined]])("keeps the values of stores in front of lines without a result in Java %s (#1651)", (version, recorded) => {
+  const s = scenario("datapack/store-without-result");
+  const { state, run } = load(s, version);
+  for (const action of s.actions) if ("run" in action) run(action.run);
+  // In 1.20.4 the caller's `store success` takes 1 from a function that failed, which the runtime does not follow yet (#2292).
+  const compared = (scores: Record<string, number>) => Object.fromEntries(Object.entries(scores).filter(([name]) => version !== "1.20.4" || !name.endsWith("_caller_s")));
+  const expected = readGolden(s, undefined, recorded)!.state;
+  expect(compared(Object.fromEntries(state.scores.objectives.get("r")!))).toEqual(compared(expected.scores!.r!));
+  expect(nbtToPlain(state.storage.get("t:unreported"))).toEqual(expected.storage!["t:unreported"]);
+});
+
 it.each([["1.20.2", []], ["1.20.3", [true, false]]])("keeps lines that report to the caller's stores out of block write runs in Java %s (#1692)", (version, expected) => {
   const runs: boolean[] = [];
   const state = new RuntimeState({ entities: () => [], blockWriteRun: open => { runs.push(open); } } as Partial<ExecutionHost> as ExecutionHost);
