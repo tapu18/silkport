@@ -3,11 +3,11 @@ import { isFailedJob, parseFailedTests } from '../flaky-tests.ts';
 import { dependencies, hasLabel, inertBaseChange, mainlineConclusion, recoveryIssueFor } from './policy.ts';
 import type { Issue, WorkflowRun } from './policy.ts';
 import type { Context } from './context.ts';
+import { attemptJobs } from './github.ts';
 import type { GitHub } from './github.ts';
 import type { Store } from './state.ts';
 
 type FullRun = WorkflowRun & { databaseId: number; attempt: number; createdAt: string };
-type Job = { databaseId: number; name: string; conclusion: string | null; url: string };
 export type Failure = { name: string; job: string; url: string };
 type RecoveryIssue = Issue & { author: { login: string } | null; createdAt: string; closedAt: string | null; milestone?: { title: string } | null };
 
@@ -72,16 +72,16 @@ export async function openRecoveries(github: Pick<GitHub, 'json' | 'isTrusted'>)
   return recoveries.sort((a, b) => a.number - b.number);
 }
 
-/** The tests that failed in the latest attempt of a run, from the job logs. Empty if no job failed. */
-export async function failedTestsOf({ log }: Pick<Context, 'log'>, { jobLog, json }: Pick<GitHub, 'jobLog' | 'json'>, runId: number): Promise<Failure[]> {
-  const { jobs } = await json<{ jobs: Job[] }>(['run', 'view', String(runId), '--json', 'jobs']);
+/** The tests that failed in an attempt of a run, from the job logs. Empty if no job failed. */
+export async function failedTestsOf({ config, log }: Pick<Context, 'config' | 'log'>, { api, jobLog }: Pick<GitHub, 'api' | 'jobLog'>, runId: number, attempt: number): Promise<Failure[]> {
+  const jobs = await attemptJobs(api, config.repo, runId, attempt);
   const found = new Map<string, Failure>();
   for (const job of jobs.filter(isFailedJob)) {
     let names: string[] = [];
-    try { names = testNames(await jobLog(job.databaseId)); }
+    try { names = testNames(await jobLog(job.id)); }
     catch (error) { log(`ジョブ ${job.name} のログを読めません: ${String(error)}`); }
     // Setup failures and timeouts have no Vitest failure line. Shard numbers move, so this name is only a fallback.
-    for (const name of names.length ? names : [`ジョブ ${job.name}`]) if (!found.has(name)) found.set(name, { name, job: job.name, url: job.url });
+    for (const name of names.length ? names : [`ジョブ ${job.name}`]) if (!found.has(name)) found.set(name, { name, job: job.name, url: job.html_url });
   }
   return [...found.values()];
 }
@@ -92,15 +92,16 @@ export async function failedTestsOf({ log }: Pick<Context, 'log'>, { jobLog, jso
  * recovery issue. It never stops merges: only the base's push CI does (base-ci.ts).
  */
 export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, github: GitHub, { state, save }: Pick<Store, 'state' | 'save'>) {
-  const { claimsOf, comment, gh, git, hasMarker, json } = github;
+  const { api, claimsOf, comment, gh, git, hasMarker, json } = github;
   const url = (path: string) => `https://github.com/${config.repo}/${path}`;
-  const jobsOf = async (run: FullRun) => (await json<{ jobs: Job[] }>(['run', 'view', String(run.databaseId), '--json', 'jobs'])).jobs;
+  const jobsOf = (run: FullRun) => attemptJobs(api, config.repo, run.databaseId, run.attempt);
   // quarantine-* failures alone do not make a full run red (#1086).
   const conclusionOf = async (run: FullRun) => run.conclusion === 'failure' ? mainlineConclusion(await jobsOf(run)) : run.conclusion;
 
   const failuresOf = async (run: FullRun): Promise<Failure[]> => {
-    const found = await failedTestsOf({ log }, github, run.databaseId);
-    return found.length ? found : [{ name: `実行の結論 ${run.conclusion}`, job: '不明', url: url(`actions/runs/${run.databaseId}`) }];
+    const found = await failedTestsOf({ config, log }, github, run.databaseId, run.attempt);
+    // The cause is unknown, so the name has the run ID: another run must not be taken for the same failure (#2248).
+    return found.length ? found : [{ name: `実行の結論 ${run.conclusion}（run ${run.databaseId}）`, job: '不明', url: url(`actions/runs/${run.databaseId}`) }];
   };
 
   /** Commits since the last green full run, which contain the cause unless the test is flaky. */
