@@ -109,7 +109,7 @@ export function progressMessages(line: string): string[] {
 }
 
 /** Observe the same append-only log used by command(), without changing child stdio. */
-export async function followProgress(path: string, emit: (message: string) => void) {
+export async function followProgress(path: string, emit: (message: string) => void, onLine?: (line: string) => void) {
   const file = await open(path, 'a+', 0o600);
   let offset = (await file.stat()).size;
   let pending = '';
@@ -118,6 +118,7 @@ export async function followProgress(path: string, emit: (message: string) => vo
   let latest = 'AI の応答待ち';
   const format = createProgressFormatter();
   const report = (line: string) => {
+    onLine?.(line);
     for (const message of format(line)) { latest = message; emit(message); }
   };
   const read = async () => {

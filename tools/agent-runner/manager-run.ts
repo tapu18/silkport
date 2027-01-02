@@ -1,6 +1,6 @@
 import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { agentInput, AgentLaunchError } from './agent.ts';
+import { agentInput, AgentLaunchError, failedBeforeWork } from './agent.ts';
 import { managerArguments } from './config.ts';
 import { managerDue, managerPrompt, managerReport, managerUrgency, urgencyCandidate } from './manager.ts';
 import type { ManagerState, UrgencyIssue } from './manager.ts';
@@ -10,6 +10,7 @@ import { command, CommandError } from './process.ts';
 import { followProgress } from './progress.ts';
 import type { Context } from './context.ts';
 import type { GitHub } from './github.ts';
+import { launchFailureMarker } from './launch-failures.ts';
 import type { Limits } from './limits.ts';
 import type { Store } from './state.ts';
 
@@ -30,7 +31,8 @@ export async function urgencyReasons({ config }: Pick<Context, 'config'>, { api,
     const times: number[] = [];
     if (await isTrusted({ body: '', author: detail.author, viewerDidAuthor: false })) times.push(Date.parse(detail.createdAt));
     if (edit.lastEditedAt && await isTrusted({ body: '', author: edit.editor, viewerDidAuthor: false })) times.push(Date.parse(edit.lastEditedAt));
-    for (const comment of detail.comments) if (Date.parse(comment.createdAt) > since && await isTrusted(comment)) times.push(Date.parse(comment.createdAt));
+    // The runner's own notice in the owner inbox asks nothing of PM.
+    for (const comment of detail.comments) if (!comment.body.startsWith(launchFailureMarker) && Date.parse(comment.createdAt) > since && await isTrusted(comment)) times.push(Date.parse(comment.createdAt));
     items.push({ number: detail.number, body: detail.body, labels: detail.labels, milestone,
       trustedActivityAt: times.length ? Math.max(...times) : undefined, claimed: (await claimsOf(detail)).length > 0 });
   }
@@ -41,7 +43,7 @@ export async function urgencyReasons({ config }: Pick<Context, 'config'>, { api,
  * Returns a function that runs PM when it is due; it resolves to whether PM ran.
  * With `busy` workers PM never starts; 'waiting' tells the caller to let them finish first.
  */
-export function createManagerRun(context: Context, github: GitHub, { state, save }: Store, { holdReason, limited, recordLimit }: Limits) {
+export function createManagerRun(context: Context, github: GitHub, { state, save }: Store, { holdAfterFailure, holdReason, limited, recordLimit, recovered, watchRecovery }: Limits) {
   const { config, log, root, signal, stateDir } = context;
   const managerArgs = managerArguments(config);
   return async (idle: boolean, busy = 0): Promise<boolean | 'waiting'> => {
@@ -65,7 +67,7 @@ export function createManagerRun(context: Context, github: GitHub, { state, save
     const logfile = join(stateDir, `manager-${manager.lastStartedAt}.log`);
     log(`[PM] ${reasons.length ? `前倒し（${reasons.join('、')}）` : idle ? '着手可能な作業なし' : '定期巡回'}: ${config.manager.agent} 起動（本日 ${manager.runs}/${config.manager.maxRunsPerDay}）、log=${logfile}`);
     const stuck = [...stuckPrs(state.tasks), ...(state.quarantineStuck ?? [])];
-    const progress = await followProgress(logfile, message => log(`[PM] ${message}`));
+    const progress = await followProgress(logfile, message => log(`[PM] ${message}`), watchRecovery(config.manager.agent, manager.lastStartedAt));
     try {
       await command(config.manager.agent, managerArgs, {
         onSpawn: pid => { manager.pid = pid; save().catch(error => log(`状態の保存に失敗: ${String(error)}`)); },
@@ -74,6 +76,7 @@ export function createManagerRun(context: Context, github: GitHub, { state, save
           (reasons.length ? `\n\n## 今回の前倒しの理由\n${reasons.map(reason => `- ${reason}`).join('\n')}` : '') +
           (stuck.length ? `\n\n## 止まっている PR\n管理プログラムでは復旧できません。報告の「止まっている PR」に載せてください。\n${stuck.map(line => `- ${line}`).join('\n')}` : '') + (state.codeWarning ? `\n\n${state.codeWarning}` : '')),
       });
+      await recovered(config.manager.agent, manager.lastStartedAt);
       const report = await managerReport(logfile);
       const document = `# PM 巡回報告\n\n${new Date().toISOString()} / ${config.manager.agent}\n\n${report}\n`;
       await writeFile(logfile.replace(/\.log$/, '.md'), document, { mode: 0o600 });
@@ -88,6 +91,7 @@ export function createManagerRun(context: Context, github: GitHub, { state, save
         // Not a PM run: keep the previous schedule so PM runs once the quota resets.
         if (previous) state.manager = previous;
         else delete state.manager;
+        await recovered(config.manager.agent, manager.lastStartedAt); // The service answered, so the login works.
         await save();
         return false;
       }
@@ -98,6 +102,13 @@ export function createManagerRun(context: Context, github: GitHub, { state, save
         else delete state.manager;
         await save();
         throw new AgentLaunchError(`PM CLI could not start. Fix manager configuration and restart.\n${manager.error}`);
+      }
+      if (error instanceof CommandError && error.exitCode !== null && await failedBeforeWork(logfile)) {
+        // Not a PM run either (#2264): refund it and hold the CLI, as for workers.
+        if (previous) state.manager = previous;
+        else delete state.manager;
+        await holdAfterFailure(config.manager.agent, manager.error, logfile);
+        return false;
       }
     } finally {
       await progress.close();

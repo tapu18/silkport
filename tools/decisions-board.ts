@@ -1,7 +1,10 @@
 // 所有者の判断の受付（ピン留めの Issue）の本文を、開いている Issue から組み立てる。
 // 役割と運用は docs/roles.md の「判断の受付」。
+import type { Agent } from './agent-runner/agent.ts';
 import { activeClaims, blockedReasons, dependencies, hasLabel } from './agent-runner/policy.ts';
 import type { Issue } from './agent-runner/policy.ts';
+import { isoSeconds, launchRecovery, ongoing } from './agent-runner/launch-failures.ts';
+import type { LaunchFailure } from './agent-runner/launch-failures.ts';
 import { recoverySteps } from './agent-runner/self-update.ts';
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -108,6 +111,29 @@ export function runnerHoldNotice(hold: RunnerHold | undefined): string[] {
   ];
 }
 
+/** CLIs whose launches keep failing before work, from the runner's state file. Empty when it is missing or unreadable. */
+export function readLaunchFailures(statePath: string): [Agent, LaunchFailure][] {
+  if (!existsSync(statePath)) return [];
+  try {
+    const { failures } = JSON.parse(readFileSync(statePath, 'utf8')) as { failures?: Partial<Record<Agent, LaunchFailure>> };
+    return (Object.entries(failures ?? {}) as [Agent, LaunchFailure][]).filter(([, failure]) => ongoing(failure));
+  } catch { return []; }
+}
+
+export const launchFailureHeading = '**注意：AI の CLI の起動が続けて失敗しています**';
+
+/** Notice placed at the top of the board while launches keep failing (#2264). */
+export function launchFailureNotice(failures: [Agent, LaunchFailure][]): string[] {
+  return failures.flatMap(([agent, failure]) => [
+    `> ${launchFailureHeading}（\`${agent}\`、${isoSeconds(failure.since)} から ${failure.count} 回、最後は ${isoSeconds(failure.lastAt)}。管理プログラムの状態ファイルより）`,
+    `> 失敗の文面：\`${failure.message}\``,
+    `> ログ：\`.git/agent-runner/${failure.log}\``,
+    `> 対処：${launchRecovery(agent, failure.message)}`,
+    '> 復旧すると、次の `npm run decisions -- --update` でこの欄は消えます。',
+    '',
+  ]);
+}
+
 /**
  * A claimed worker's hold without approval. Workers often add status:blocked without
  * removing status:in-progress (#820), so tolerate that one extra status label (#1070).
@@ -117,7 +143,7 @@ function isClaimedWorkerHold(issue: BoardIssue): boolean {
     issue.labels.every(l => !l.name.startsWith('status:') || l.name === 'status:blocked' || l.name === 'status:in-progress');
 }
 
-export function buildBoard(open: BoardIssue[], generatedAt: string, previousBody = '', hold?: RunnerHold): string {
+export function buildBoard(open: BoardIssue[], generatedAt: string, previousBody = '', hold?: RunnerHold, failures: [Agent, LaunchFailure][] = []): string {
   const answers = parseOwnerAnswers(previousBody);
   const openNumbers = new Set(open.map(issue => issue.number));
   const blockedBy = new Map<number, number[]>();
@@ -152,6 +178,7 @@ export function buildBoard(open: BoardIssue[], generatedAt: string, previousBody
   const out: string[] = [
     '所有者が判断すること・すべきことの一覧です。PM が `npm run decisions -- --update` で更新します。「所有者の回答」欄以外は自動更新で上書きされます。',
     '',
+    ...launchFailureNotice(failures),
     ...runnerHoldNotice(hold),
     '**答え方**：表の「所有者の回答」欄を直接編集して埋めるか、従来どおりこのIssueに `#番号: 答え` の形でコメントしてください（例：`#119: 案2。ただし…`）。自由な文章でも、チャットでも構いません。回答内の改行は `<br>`、パイプ文字は `\\|` と書けます。PM が判断のIssueに記録し、コメントで受けた回答には「記録しました」と返信します。',
     '',
