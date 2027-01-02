@@ -191,6 +191,23 @@ JE2BE_JAVA_VERSION=1.20.6 JE2BE_RECORD=1 npx vitest run --config vitest.servers.
 
 1つのシナリオだけなら `JE2BE_JAVA_VERSION=1.20.6 JE2BE_SCENARIO_IDS='["scores/arithmetic"]' npm run scenarios:record` を使う。Vitest を直接呼ぶとき、`JE2BE_RECORD` を省くとその版の記録と照合する。既定版の記録と BE の比較は従来の `.java.json` を使う。版別実行では Java のテストだけを選ぶ。作品の版で記録して BE とも照合するときは、シナリオの `java` を使う。
 
+版別の実行では、ゲームルールの名前だけを、1.21.11 より前の名前に直して流す（`packages/bridge/src/scenario/legacy-game-rules.ts`、#2237）。アイテムのコンポーネントなど、ほかの新しい書き方は直さないので、その版が読めないシナリオは失敗する。
+
+#### 作品の版で全件を流す
+
+`java` の指定がないシナリオの全件を旧版の Java で流し、固定版の記録との差を見る手順（#2237）。結果は[実測](findings/23-Java-版別シナリオの記録-216/2237-sweep-1-20-4.md)にある。手元で流すと 1 時間を超え、ほかの worker を待たせるので、CI の記録ジョブに分ける。定期の実行には入れない。
+
+```sh
+gh workflow run version-canary.yml --ref <ブランチ> -f only_fuzz=true -f record=true -f java_version=1.20.4
+dir=$(mktemp -d) && gh run download <run ID> --pattern 'record-*' --dir "$dir"
+cat "$dir"/*/*.patch | git apply                          # 読み込めた分の <名前>.java.1.20.4.json
+node tools/version-sweep.ts 1.20.4 "$dir"/*/*.log          # 差のあるシナリオと、失敗の理由の一覧
+```
+
+- 読み込めないシナリオがあるので、記録ジョブは失敗で終わる。記録と失敗の理由は artifact に残る。
+- 差は `版の値 ← 固定版の値` で出る。26.x の書き方を旧版が別の意味で読んだための差（アイテムの `count` など）と、命令の動作の差を分けて読む。
+- 全件の記録はコミットしない。
+
 `execute-zero-observations.java*.json` は通常のシナリオ形式ではなく、#220 の保存 NBT とコマンド応答の実測記録である。`JE2BE_JAVA_VERSION=1.20.6 JE2BE_RECORD=1 npx vitest run --config vitest.servers.config.ts packages/bridge/src/execute-zero.servers.test.ts` で版別に記録し、`JE2BE_RECORD` を外して照合する。既定版は `JE2BE_JAVA_VERSION` も省く。旧版には上記 `setup:grammars` が必要。
 
 ### 試験プレイヤーとワールドのスポーン（#358）
