@@ -9,7 +9,7 @@ import { INIT_LOG_MARK, SCRIPT_API_VERSION, type ConvertReport } from "@je2be/co
 import { nbtToPlain, readNbt } from "@je2be/core";
 import { readSavedStructure } from "../../packages/bridge/src/saved-structure.ts";
 import { extractWorldZip } from "../../packages/converter/src/world-zip.ts";
-import { AREA, colorOf, FLOOR, powerAt, stations } from "./stations.ts";
+import { AREA, colorOf, FLOOR, powerAt, stations, WORN } from "./stations.ts";
 import { buildWorld, FILES } from "./world.ts";
 
 /** Without the two lines in which the runtime tells that it started without errors. */
@@ -17,6 +17,7 @@ const started = /\[je2be\] (?:initialized .* 0 entity errors,|datapacks loaded: 
 const contentErrors = (log: readonly string[]) => log.filter(line => !started.test(line)).filter(line => /^\[[^\]]+ (ERROR|WARN)\]\s+\[[^\]]+\]/.test(line) || /^\[[^\]]+\]\s*\[(error|warning)\]/i.test(line));
 const all = stations.flatMap(({number, entities = []}) => entities.map(entity => ({number, ...entity})));
 const buttons = stations.filter(({press}) => press), texts = stations.flatMap(({number, text}) => text ? [{number, ...text}] : []), frames = stations.flatMap(({number, frame}) => frame ? [{number, ...frame}] : []);
+const stands = all.filter(({type}) => type === "minecraft:armor_stand");
 const boats = all.filter(({type}) => type.endsWith("boat"));
 
 const script = `
@@ -74,6 +75,15 @@ it("loads as handed over, with what every number asks about in its place, over t
       expect(signs.slice(0, stations.length), step).toEqual(stations.map(({number}) => expect.stringContaining(`${number} 番`)));
       expect(floors, step).toEqual(stations.map(station => Array(2).fill(`minecraft:${colorOf(station)[0]}_concrete`)));
     };
+    /** The runtime reads the name, the damage, and the custom data of each helmet. Every call adds 1. */
+    const expectWorn = async (times: number) => {
+      await bds.exec(`je2be:run "${WORN.function}" 0 0 0 0 0 1 overworld`);
+      await expect.poll(async () => {
+        const {result} = await bds.request<{objective: string; scores: {participant: string; score: number}[]}[]>("scores");
+        const scores = new Map(result?.find(({objective}) => objective === "looks")?.scores.map(({participant, score}) => [participant, score]));
+        return stands.map(({number}) => scores.get(WORN.score(number)));
+      }, {timeout: 10_000}).toEqual(stands.map(() => times));
+    };
     const signText = ({signs}: Report) => signs.slice(stations.length).map(text => [...text!.split("\n"), "", "", "", ""].slice(0, 4));
     const saveStructure = async (name: string, from: readonly number[], to: readonly number[], entities: boolean) =>
       expect((await bds.exec(`structure save looks:${name} ${from.join(" ")} ${to.join(" ")} ${entities} disk ${!entities}`)).result?.successCount).toBe(1);
@@ -95,6 +105,7 @@ it("loads as handed over, with what every number asks about in its place, over t
     const first = await observe("first");
     inPlace(first);
     expect(signText(first)).toEqual(texts.map(({lines}) => lines));
+    await expectWorn(1);
     await saveFrames("before");
     const xs = boats.map(({at: [x]}) => Math.floor(x));
     await saveStructure("boats", [Math.min(...xs) - 1, FLOOR, 3], [Math.max(...xs) + 1, FLOOR + 2, 11], true);
@@ -125,6 +136,7 @@ it("loads as handed over, with what every number asks about in its place, over t
     const again = await observe("again");
     inPlace(again);
     expect(signText(again)).toEqual(texts.map(one => one.pressed));
+    await expectWorn(2);
     expect(contentErrors(bds.log)).toEqual([]);
   } finally { await bds.stop(); }
 });
