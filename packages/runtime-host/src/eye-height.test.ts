@@ -26,7 +26,7 @@ function entity(typeId: string, {baby = false, head, variant, ...rest}: {baby?: 
 }
 beforeEach(() => setVersionRules({}));
 
-const dataVersions = {"1.20.4": 3700, "1.20.6": 3839, "1.21.1": 3955, "1.21.4": 4189, "1.21.11": 4671, "26.1": 4786, "26.2": 4903, "26.3": 5023};
+const dataVersions = {"1.20.4": 3700, "1.20.6": 3839, "1.21.1": 3955, "1.21.4": 4189, "1.21.11": 4671, "26.1": 4786, "26.2": 4903, "26.3": 5023, "26.4.1": 5141};
 it.each(Object.entries(dataVersions))("has the eye heights that Java %s recorded (#801)", (version, dataVersion) => {
   setVersionRules(versionRulesFor(dataVersion));
   const {heights} = poc(`java-${version}.json`) as {heights: Record<string, Record<string, number>>};

@@ -32,6 +32,12 @@ export const summonTeamOnlyLiving = (dataVersion: number | undefined): boolean =
 export const uncountedWaterPlants = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 5136;
 
 /**
+ * Whether fractions written into byte arrays wrap instead of stopping at the ends of the range, and floats written into
+ * long arrays are truncated, not floored: up to Java 26.3 (#2191, scenarios/datapack/storage-arrays).
+ */
+export const oldArrayFractions = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 5136;
+
+/**
  * Whether the eyes of an interaction stay at its feet whatever its size: up to Java 1.21.1 (#1738,
  * docs/findings/55-interaction-のクリックと当たり判定-490/1738-eye-height.md).
  */
@@ -103,6 +109,7 @@ export const versionRuleTable = {
   teamLeaveCountsAll,
   summonTeamOnlyLiving,
   uncountedWaterPlants,
+  oldArrayFractions,
   lowInteractionEyes,
   singleBoatType,
   locksByName,

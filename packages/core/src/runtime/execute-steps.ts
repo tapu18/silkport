@@ -313,9 +313,9 @@ function reportStoreFailure(host: ExecutionHost, result: ExecutionResult) {
 }
 
 /** The command can have moved, rotated, or removed the target since the store was registered. */
-export function storeInEntity(host: ExecutionHost, id: string, path: NbtPathNode[], value: NbtTag, textFormat: TextFormat | undefined): void {
+export function storeInEntity(host: ExecutionHost, id: string, path: NbtPathNode[], value: NbtTag, textFormat: TextFormat | undefined, oldFractions: boolean | undefined): void {
   const entity = findEntity(host, id);
-  if (entity) reportStoreFailure(host, writeVirtualEntity(host, entity, [{path, value}], false, textFormat));
+  if (entity) reportStoreFailure(host, writeVirtualEntity(host, entity, [{path, value, oldFractions}], false, textFormat));
 }
 
 /** `execute in` a dimension BE does not have. The line fails before any host call receives the unknown ID (#656). */
@@ -397,11 +397,11 @@ const stores = new Map<string, Compile>([
     };
   }],
   ["storage", (step, _host, textFormat) => {
-    const lists = storageLists(textFormat);
     const id = step.nodes[2]?.value;
     const store = numericStore(step);
     if (id?.kind !== "resource" || !store) return;
     return function* (state, branch) {
+      const lists = storageLists(textFormat, state.versionRules);
       const apply: Store = outcome => { setNbtPath(state.storage.writable(id.id), store.path, store.value(outcome), lists); };
       return [{...branch, stores: [...branch.stores, apply]}];
     };
@@ -416,7 +416,7 @@ const stores = new Map<string, Compile>([
       if (!Array.isArray(entities)) return entities;
       if (entities.length !== 1) return {success: false, error: entities.length ? "only one entity is allowed" : "no entity was found"};
       const id = entities[0]!.id;
-      const apply: Store = outcome => { storeInEntity(host, id, store.path, store.value(outcome), textFormat); };
+      const apply: Store = outcome => { storeInEntity(host, id, store.path, store.value(outcome), textFormat, state.versionRules.oldArrayFractions); };
       return [{...branch, stores: [...branch.stores, apply]}];
     };
   }],
@@ -435,7 +435,7 @@ const stores = new Map<string, Compile>([
         const legacy = endsAtLegacyCount(store.path);
         const value: typeof store.value = outcome => legacy ? writtenLegacyCount(store.value(outcome)) : store.value(outcome);
         const apply: Store = outcome => reportStoreFailure(host, editBlock(state, dimension, target, edited =>
-          setNbtPath(edited, store.path, value(outcome), storageLists(textFormat)) ? {success: true, result: 1} : {success: false, error: "nothing changed"}, textFormat ?? "snbt", store.path));
+          setNbtPath(edited, store.path, value(outcome), storageLists(textFormat, state.versionRules)) ? {success: true, result: 1} : {success: false, error: "nothing changed"}, textFormat ?? "snbt", store.path));
         return [{...branch, stores: [...branch.stores, apply]}];
       }
       const write = host.blockNbtStore!(dimension, target, store.path);

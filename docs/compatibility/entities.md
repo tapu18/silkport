@@ -12,7 +12,7 @@
 | BE の `summon` は拒むが、ランタイムが別の方法で召喚する（[制限](#ランタイムが別の方法で召喚する種類)）。保存済みの個体は、`item` を同じ方法で再配置し、額縁と絵画を地形変換器に渡し、残りは再配置しない | `area_effect_cloud`、`breeze_wind_charge`、`dragon_fireball`、`ender_pearl`、`eye_of_ender`、`falling_block`、`fireball`、`glow_item_frame`、`item`、`item_frame`、`lingering_potion`、`llama_spit`、`painting`、`shulker_bullet`、`small_fireball`、`trident`、`wither_skull` |
 | 同じ木の BE のボートになる。セレクタの `type=` は木の種類まで見分ける。プレイヤーやディスペンサーが置いたボートはオークとして扱う（警告 `CHAIN_BOAT_SELECTOR`・`DP_BOAT_SELECTOR`） | `acacia_boat`、`acacia_chest_boat`、`bamboo_chest_raft`、`bamboo_raft`、`birch_boat`、`birch_chest_boat`、`cherry_boat`、`cherry_chest_boat`、`dark_oak_boat`、`dark_oak_chest_boat`、`jungle_boat`、`jungle_chest_boat`、`mangrove_boat`、`mangrove_chest_boat`、`oak_boat`、`oak_chest_boat`、`pale_oak_boat`、`pale_oak_chest_boat`、`poplar_boat`、`poplar_chest_boat`、`spruce_boat`、`spruce_chest_boat` |
 | BE に種類はあるが、`summon` で召喚できない | `fishing_bobber`、`ominous_item_spawner`、`player` |
-| BE に対応する種類がない（セレクタの `type=` にも使えない） | `frostbite`、`furnace_minecart`、`giant`、`ice_ball`、`illusioner`、`spawner_minecart`、`spectral_arrow` |
+| BE に対応する種類がない（セレクタの `type=` にも使えない） | `furnace_minecart`、`giant`、`illusioner`、`spawner_minecart`、`spectral_arrow` |
 | 召喚できる | 上記以外 |
 
 <!-- /generated -->
