@@ -84,10 +84,10 @@ it("uses Chunker's primary states for placement and exact block conditions", asy
         issues: [{ severity: "unsupported", message: expect.stringContaining(reason) }],
       });
     }
-    expect(rewritten.get(wetPlacement)).toMatchObject({
-      status: "rewritten",
-      issues: [{ severity: "warning", message: expect.stringContaining("水が入らない") }],
-    });
+    // One Bedrock command cannot add the water, so the runtime runs the block (#2223).
+    const wetEntry = rewritten.get(wetPlacement)!;
+    expect(report.commands?.chains.find(c => c.head.dimension === wetEntry.dimension && c.head.pos.every((v, i) => v === wetEntry.pos[i])))
+      .toMatchObject({ status: "runtime" });
 
     const bds = await BedrockServer.start({ world, tickingArea: [0, 0, 15, 15] });
     try {
@@ -97,7 +97,9 @@ it("uses Chunker's primary states for placement and exact block conditions", asy
       await exec("gamerule randomtickspeed 0", 1);
       await exec("scoreboard players set probe checks 0", 1);
       for (const java of placement) await exec(bedrock(java), 1);
-      await exec(bedrock(wetPlacement), 1);
+      // The launcher defers the placement to the writable phase, where it cannot report a success any more.
+      expect(await bds.exec(bedrock(wetPlacement))).toMatchObject({ ok: true });
+      await expect.poll(async () => (await bds.request("blockWaterlogged", { pos: [12, -59, 10] })).result, { timeout: 10_000 }).toBe(true);
       let total = 0;
       for (const [java, expected] of checks) {
         const entry = rewritten.get(java)!;
@@ -118,7 +120,7 @@ it("uses Chunker's primary states for placement and exact block conditions", asy
       for (const x of [2, 4, 6, 8]) {
         await exec(`execute if block ${x} -59 6 ${mushroom} ["huge_mushroom_bits"=14] run say same`, 1);
       }
-      for (const [x, waterlogged] of [[2, true], [8, false], [12, false]] as const) {
+      for (const [x, waterlogged] of [[2, true], [8, false], [12, true]] as const) {
         expect(await bds.request("blockWaterlogged", { pos: [x, -59, 10] })).toMatchObject({ ok: true, result: waterlogged });
         await exec(`execute if block ${x} -59 10 minecraft:water run say layer`, 0);
       }

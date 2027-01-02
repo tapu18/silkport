@@ -4,7 +4,7 @@
 //
 // どのグループにも当てはまらないテストは "misc" に入る。新しいテストが割り当て漏れで実行されないことはない。
 // CI の動的な matrix は tools/server-test-plan.ts で作る。
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,76 +13,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /**
  * Java 版・BDS そのものの挙動や負荷を測るだけで、製品のコード（core・converter・runtime-host）を動かさない PoC（#1215）。
  * 製品の変更では結果が変わらないので、選ぶ条件を server-test-plan.ts で分ける。
+ * 一覧は server-test-measurements.json。ロジックと分け、一覧への追加だけの PR で全件を流さない（#2233）。
  * 載せてよいかは server-test-plan.test.ts が確かめる。載せていない PoC は通常の全件に入る。
  * パックの依存に書く SCRIPT_API_VERSION（@je2be/converter の固定版の定数）だけは読んでよい。版の変更は計測の前提として扱う（#1278）。
  */
-export const MEASUREMENT_TESTS = [
-  "poc/advancement-triggers/bedrock.servers.test.ts",
-  "poc/advancement-triggers/java.servers.test.ts",
-  "poc/advancement-triggers/projectile-stress.servers.test.ts",
-  "poc/advancement-triggers/use-cooldown.servers.test.ts",
-  "poc/armor-stand-invulnerable/armor-stand-invulnerable.servers.test.ts",
-  "poc/attribute-command/bedrock.servers.test.ts",
-  "poc/attribute-command/java.servers.test.ts",
-  "poc/attribute-nbt/bedrock.servers.test.ts",
-  "poc/attribute/bedrock.servers.test.ts",
-  "poc/block-nbt-keys/java.servers.test.ts",
-  "poc/block-values/block-values.servers.test.ts",
-  "poc/chiseled-bookshelf/java.servers.test.ts",
-  "poc/command-block-ids/command-block-ids.servers.test.ts",
-  "poc/command-forms/command-forms.servers.test.ts",
-  "poc/container-lock/java.servers.test.ts",
-  "poc/container-lock/legacy.servers.test.ts",
-  "poc/container-loot-table/java.servers.test.ts",
-  "poc/coordinates/coordinates.servers.test.ts",
-  "poc/copper-golem/bedrock.servers.test.ts",
-  "poc/copper-golem/equipment.servers.test.ts",
-  "poc/copper-golem/initial-weather.servers.test.ts",
-  "poc/copper-golem/java.servers.test.ts",
-  "poc/damage/damage.servers.test.ts",
-  "poc/damage/java.servers.test.ts",
-  "poc/dispensed-projectiles/dispensed-projectiles.servers.test.ts",
-  "poc/dynamic-properties/dynamic-properties.servers.test.ts",
-  "poc/entity-age/entity-age.servers.test.ts",
-  "poc/entity-data-fields/entity-data-fields.servers.test.ts",
-  "poc/entity-end/entity-end.servers.test.ts",
-  "poc/execute-conditions/execute-conditions.servers.test.ts",
-  "poc/experience/experience.servers.test.ts",
-  "poc/falling-block-kind/bedrock.servers.test.ts",
-  "poc/give-light/give-light.servers.test.ts",
-  "poc/heightmaps/java.servers.test.ts",
-  "poc/interaction/java.servers.test.ts",
-  "poc/item-frame/fixed.servers.test.ts",
-  "poc/item-frame/guard.servers.test.ts",
-  "poc/item-frame/insert.servers.test.ts",
-  "poc/item-merge/item-merge.servers.test.ts",
-  "poc/item-thrower/java.servers.test.ts",
-  "poc/large-chest/bedrock.servers.test.ts",
-  "poc/low-frequency-commands/bedrock.servers.test.ts",
-  "poc/low-frequency-commands/java.servers.test.ts",
-  "poc/mannequin/mannequin.servers.test.ts",
-  "poc/mob-pitch/mob-pitch.servers.test.ts",
-  "poc/molang-detect/molang-detect.servers.test.ts",
-  "poc/navigation-path/navigation-path.servers.test.ts",
-  "poc/player-criteria/java.servers.test.ts",
-  "poc/player-criteria/player-criteria.servers.test.ts",
-  "poc/repeat-density/density.servers.test.ts",
-  "poc/repeat-performance/performance.servers.test.ts",
-  "poc/score-statistics/bedrock.servers.test.ts",
-  "poc/score-statistics/java.servers.test.ts",
-  "poc/server-admin-commands/bedrock.servers.test.ts",
-  "poc/server-admin-commands/java.servers.test.ts",
-  "poc/spreadplayers/blocks.servers.test.ts",
-  "poc/spreadplayers/java.servers.test.ts",
-  "poc/stand-equipment/stand-equipment.servers.test.ts",
-  "poc/structure-block/java.servers.test.ts",
-  "poc/summon-nbt/summon-nbt.servers.test.ts",
-  "poc/teleport-chunks/teleport-chunks.servers.test.ts",
-  "poc/tellraw-click/bedrock.servers.test.ts",
-  "poc/terrain-states/terrain-states.servers.test.ts",
-  "poc/used-items/java.servers.test.ts",
-  "poc/watchdog-hang/watchdog-hang.servers.test.ts",
-];
+export const MEASUREMENT_TESTS = JSON.parse(readFileSync(new URL("./server-test-measurements.json", import.meta.url), "utf8")) as string[];
 
 /** グループ名 → 対象のパス（先頭一致、上が優先）。ジョブへの割り当ては server-test-plan.ts が所要時間で決め、grammar だけ別のジョブに分ける */
 export const GROUPS: Record<string, string[]> = {

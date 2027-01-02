@@ -17,7 +17,7 @@ import { noteActionBar, yieldActionBar } from "./bossbars.ts";
 import { movesEntities, watchPlaces } from "./no-ai.ts";
 import { spawnPending } from "./pending-markers.ts";
 import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
-import { mixesSharedIds, watchRemembered, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
+import { mixesSharedIds, watchRemembered, watchWaterlogged, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
 import { keepMovedPlayers } from "./nether-portals.ts";
 import { watchSpectators } from "./spectators.ts";
 import { watchTurns } from "./stand-pitch.ts";
@@ -41,7 +41,7 @@ export type NativeCommand = {
   reached?: number;
   /** A block write with `^` coordinates: the same command with the resolved ones, to know what it writes. */
   written?: string;
-  /** A write that places, moves or selects blocks whose facing the pack remembers (#1341), or a `clone` with an inexact filter (#1547). */
+  /** A write that places, moves or selects blocks whose facing the pack remembers (#1341), a write of waterlogged blocks (#2223), or a `clone` with an inexact filter (#1547). */
   remembered?: RememberedWrite;
   /** A `title … actionbar` while there are boss bars: who reads what (#1847). */
   actionBar?: {texts: readonly ActionBarText[]; /** One of them sees a boss bar, so the display sends the texts together with the bars. */ withBars: boolean};
@@ -126,6 +126,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   const held = clear && attempt(heldTotal);
   const settleBlocks = trackBlockWrite(dimension, context.position, native.written ?? native.command);
   const settleRemembered = remembered && watchRemembered(dimension, remembered, native.command);
+  const settleWater = remembered && watchWaterlogged(dimension, remembered, native.written ?? native.command);
   const settleSpectators = watchSpectators();
   const follow = native.follow?.();
   const settleTurns = watchTurns(native.command, () => context.executor === undefined ? undefined : currentEntity(context.executor));
@@ -147,6 +148,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   settleBlocks?.(applied);
   // Bedrock changes nothing, and fails, where only the facing that it does not have differs.
   const turned = settleRemembered?.(applied) ?? 0;
+  const watered = settleWater?.(applied) ?? 0;
   if (applied && /(?:^|\brun )(?:tp|teleport) /.test(native.command)) {
     keepMovedPlayers();
     if (hasFrames()) settleFrames();
@@ -157,6 +159,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   else yieldActionBar(native.command);
   if (!result.ok) return {success: false, error: result.error.message};
   if (result.value.status === "unknown") return result.value;
+  if (watered) return {success: true, result: watered};
   if (turned) return {success: true, result: remembered!.name === "clone" ? count || result.value.successCount || turned : turned};
   const left = held?.ok && result.value.successCount > 0 ? attempt(heldTotal) : undefined;
   const removed = held?.ok && left?.ok ? held.value - left.value : undefined;
