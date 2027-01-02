@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { CommandParser, compileMacroTemplate, executeCommand, nbtToPlain, RuntimeState, toCommandIR, type CommandTreeNode } from "@je2be/core";
-import { fixedJavaVersion } from "@je2be/converter";
+import { CommandParser, compileMacroTemplate, executeCommand, nbtToPlain, RuntimeState, toCommandIR, versionRulesFor, type CommandTreeNode } from "@je2be/core";
+import { fixedJavaVersion, javaGrammarSources } from "@je2be/converter";
 import { paths } from "./paths.ts";
 
 it.each([
   ["storage-forms", fixedJavaVersion, "snbt"], ["storage-filter-paths", fixedJavaVersion, "snbt"],
-  // 26.4 converts fractions to array elements differently, which the runtime does not follow yet (#2191).
-  ["storage-arrays", "26.3", "snbt"],
+  // 26.4 converts fractions to array elements differently (#2191).
+  ["storage-arrays", fixedJavaVersion, "snbt"], ["storage-arrays", "26.3", "snbt"],
   ["snbt-unsigned", fixedJavaVersion, "snbt"], ["storage-number-strings", fixedJavaVersion, "snbt"],
   // Java before 1.21.5 reads the numbers that later versions reject as strings (#1539).
   ["snbt-number-syntax", fixedJavaVersion, "snbt"], ["snbt-number-syntax", "1.21.4", "json"],
@@ -16,6 +16,7 @@ it.each([
   const scenario = JSON.parse(readFileSync(new URL(`../../../scenarios/datapack/${name}.json`, import.meta.url), "utf8"));
   const expected = JSON.parse(readFileSync(new URL(`../../../scenarios/datapack/${name}.java${version === fixedJavaVersion ? "" : `.${version}`}.json`, import.meta.url), "utf8"));
   const state = new RuntimeState();
+  state.versionRules = versionRulesFor(javaGrammarSources().find(source => source.version === version)!.dataVersion);
   const parse = (line: string) => {
     if (line.startsWith("$")) {
       const compiled = compileMacroTemplate(parser, line, version);

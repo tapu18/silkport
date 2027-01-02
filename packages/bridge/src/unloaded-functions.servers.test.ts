@@ -1,0 +1,46 @@
+// 26.4 で関数が読み込まれなくなる条件と、効果のタグを、固定版の Java で記録する（#2191）。
+import { readFileSync, rmSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { JavaServer } from "./java.ts";
+import { functions, macros, writeUnloadedPack } from "./unloaded-functions/cases.ts";
+
+const golden = new URL("./unloaded-functions/java.json", import.meta.url);
+
+it("records which functions Java does not load or cannot call", async () => {
+  const pack = mkdtempSync(join(tmpdir(), "je2be-unloaded-"));
+  let java: JavaServer | undefined;
+  try {
+    writeUnloadedPack(pack);
+    java = await JavaServer.start({ datapacks: [pack] });
+    const score = async (holder: string) => Number(/has (-?\d+)/.exec(await java!.exec(`scoreboard players get ${holder} ran`))?.[1] ?? 0);
+    /** What a command stores as its result and success, -1 where it stores nothing. */
+    const stored = async (command: string) => {
+      await java!.exec("scoreboard players set #r ran -1");
+      await java!.exec("scoreboard players set #s ran -1");
+      await java!.exec(`execute store result score #r ran store success score #s ran run ${command}`);
+      return [await score("#r"), await score("#s")];
+    };
+    for (const command of ["scoreboard objectives add ran dummy", "setblock 10 -59 8 chest", "summon armor_stand 8 -59 8 {Tags:[self]}", "summon pig 8 -59 12 {Tags:[target],NoAI:1b}"]) await java.exec(command);
+    const notRun: string[] = [];
+    for (const id of Object.keys(functions)) {
+      await java.exec(`execute as @e[tag=self] at @s run function t:${id}${macros[id] ? ` ${macros[id].values}` : ""}`);
+      if (!await score(id)) notRun.push(id);
+    }
+    const before = [await score("plain")];
+    await java.exec("function #t:with_unloaded");
+    const tagRuns = await score("plain") - before[0]!;
+    const effects = async () => [...(await java!.exec("data get entity @e[tag=target,limit=1] active_effects")).matchAll(/id: "([^"]+)"/g)].map(match => match[1]!).sort();
+    const pair = { given: await effects(), again: await stored("effect give @e[tag=target] #t:pair 30 1"), stronger: await stored("effect give @e[tag=target] minecraft:speed 30 2"),
+      partly: await stored("effect give @e[tag=target] #t:pair 30 2"), cleared: await stored("effect clear @e[tag=target] #t:pair"), left: await effects() };
+    const direct = Object.fromEntries(await Promise.all(["loot replace block 10 -59 8 container.0 loot t:plain", "loot replace block 10 -59 8 container.0 loot t:apply_bonus"].map(async command => [command, await java!.exec(command)])));
+    const result = { notRun, tagRuns, effectTag: pair, direct };
+    if (process.env.UPDATE_GOLDEN) writeFileSync(golden, `${JSON.stringify(result, null, 1)}\n`);
+    if (process.env.UPDATE_GOLDEN) writeFileSync("/tmp/je2be-2191-log.txt", java.log.join("\n"));
+    expect(result).toEqual(JSON.parse(readFileSync(golden, "utf8")));
+  } finally {
+    await java?.stop();
+    rmSync(pack, { recursive: true, force: true });
+  }
+}, 180_000);

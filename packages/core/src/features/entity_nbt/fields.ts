@@ -30,6 +30,8 @@ export interface EntityWrite {
   edit?: (root: NbtCompound) => number | string;
   /** The Bedrock blocks of `can_break` and `can_place_on` in `value`. */
   blocks?: ItemBlocks | undefined;
+  /** How arrays in `data` take `value` (`ListOptions`). */
+  oldFractions?: boolean | undefined;
 }
 
 export interface EntityFieldUpdate {
@@ -126,7 +128,7 @@ function uuidParts(tag: NbtTag | undefined): readonly number[] | null {
 }
 
 export function updateEntityField(
-  update: EntityFieldUpdate, key: EntityField, {path, value, edit}: EntityWrite, before: NbtTag | undefined, merge: boolean, textFormat: TextFormat | undefined, entityType: string,
+  update: EntityFieldUpdate, key: EntityField, {path, value, edit, oldFractions}: EntityWrite, before: NbtTag | undefined, merge: boolean, textFormat: TextFormat | undefined, entityType: string,
 ): number | string {
   const rejection = entityFieldRejection(key, true);
   if (rejection) return rejection;
@@ -138,7 +140,7 @@ export function updateEntityField(
   if (edit) changed = edit(root);
   else if (!value) changed = removeNbtPath(root, path);
   else if (merge && current?.type === "compound" && value.type === "compound") changed = Number(mergeNbt(current, value));
-  else changed = setNbtPath(root, path, value, storageLists(textFormat));
+  else changed = setNbtPath(root, path, value, {...storageLists(textFormat), oldFractions});
   if (typeof changed === "string" || !changed) return changed;
   const next = root.value.get(key);
   if (["interaction", "attack", "width", "height", "response"].includes(key)) {
