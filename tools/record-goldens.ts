@@ -2,6 +2,7 @@
 // 使い方: node tools/record-goldens.ts   → GITHUB_OUTPUT に matrix を書く（なければ表示する）
 //
 // シナリオは、記録の版（java）が固定版と違うものだけを選ぶ。途中まで取り込んだ後の再実行は、残りだけになる。
+// JE2BE_JAVA_VERSION（旧版）があれば、java の指定がないシナリオを全部選び、ほかのテストは選ばない（#2237）。
 // ほかのテストは JE2BE_RECORD を読むもの全部。結果の差分は作業者が確かめてから取り込む。
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,13 +24,19 @@ export function recordJobs(suite: string, scenarios: string[], files: string[], 
   ];
 }
 
+/** 旧版の Java で流すシナリオ。java を書いたシナリオは自分の版でしか流さないので外す */
+export function versionJobs(suite: string, scenarios: { id: string; java?: unknown }[]): RecordJob[] {
+  return recordJobs(suite, scenarios.filter((s) => !s.java).map(({ id }) => id), []);
+}
+
 if (import.meta.main) {
   const { java } = JSON.parse(readFileSync(join(repoRoot, "tools/servers.json"), "utf8")) as { java: { version: string } };
   const groups = assign(), suite = groups.scenarios![0]!;
-  const stale = loadScenarios().filter((s) => !s.java && readGolden(s)?.java !== java.version).map(({ id }) => id);
+  const scenarios = loadScenarios(), version = process.env.JE2BE_JAVA_VERSION;
+  const stale = scenarios.filter((s) => !s.java && readGolden(s)?.java !== java.version).map(({ id }) => id);
   const recording = Object.entries(groups).filter(([group]) => group !== "scenarios" && group !== "playtest").flatMap(([, paths]) => paths)
     .filter((path) => /JE2BE_RECORD|room-recording/.test(readFileSync(join(repoRoot, path), "utf8")));
-  const matrix = JSON.stringify({ include: recordJobs(suite, stale, recording) });
+  const matrix = JSON.stringify({ include: version ? versionJobs(suite, scenarios) : recordJobs(suite, stale, recording) });
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${matrix}\n`);
   else console.log(matrix);
 }
