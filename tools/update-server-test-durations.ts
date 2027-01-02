@@ -1,5 +1,6 @@
 // 成功した全件 CI のログから、tools/server-test-durations.json のファイル別・ID 別の秒数を更新する。
 // 使い方: node tools/update-server-test-durations.ts <run ID> [<run ID>...]
+// 定期の全件はシナリオの Java の照合を省く（#2234）ので、夜間か、periodic を付けない手動実行の run を渡す。
 // 複数の run を渡すと中央値を使う（ランナーごとの揺れをならす）。GitHub の取得には gh を使う。
 import { execFile } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -145,7 +146,7 @@ if (import.meta.main) {
       if (!suites[group].ids) throw new Error(`Run ${id} has no measured ${group} IDs`);
       perId[group].push(suites[group].seconds / suites[group].ids);
     }
-    if (!java.count) throw new Error(`Run ${id} has no measured Java scenario checks`);
+    if (!java.count) throw new Error(`Run ${id} has no measured Java scenario checks (periodic runs skip them; use nightly or manual runs)`);
     javaPerId.push(java.seconds / java.count);
     runs.push(measured);
     idRuns.push(idSeconds);
