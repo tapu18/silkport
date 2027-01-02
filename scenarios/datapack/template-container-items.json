@@ -1,0 +1,984 @@
+{
+  "description": "place template と LOAD ストラクチャーブロックで、中身の入った容器の上に空気・石・空の樽を置き、同じ tick に各マスへ落ちたアイテムの個数を種類ごとに数える。大きなチェストは両方と片方だけを置き換える（#2252）",
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "setblock 2 -60 4 chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 2 -60 8 chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 2 -60 12 chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 5 -60 4 trapped_chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 5 -60 8 trapped_chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 5 -60 12 trapped_chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 8 -60 4 copper_chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 8 -60 8 copper_chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 8 -60 12 copper_chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 11 -60 4 barrel[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 11 -60 8 barrel[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 11 -60 12 barrel[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 14 -60 4 hopper[facing=down,enabled=false]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 14 -60 8 hopper[facing=down,enabled=false]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 14 -60 12 hopper[facing=down,enabled=false]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 17 -60 4 dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 17 -60 8 dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 17 -60 12 dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 20 -60 4 dropper[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 20 -60 8 dropper[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 20 -60 12 dropper[facing=up]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 23 -60 4 crafter{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 23 -60 8 crafter{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 23 -60 12 crafter{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 26 -60 4 shulker_box{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 26 -60 8 shulker_box{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 26 -60 12 shulker_box{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 29 -60 4 red_shulker_box{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 29 -60 8 red_shulker_box{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 29 -60 12 red_shulker_box{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 32 -60 4 furnace{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:2b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 32 -60 8 furnace{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:2b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 32 -60 12 furnace{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:2b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 35 -60 4 smoker{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 35 -60 8 smoker{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 35 -60 12 smoker{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 38 -60 4 blast_furnace{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 38 -60 8 blast_furnace{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 38 -60 12 blast_furnace{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 41 -60 4 brewing_stand{Items:[{Slot:3b,id:\"minecraft:nether_wart\",count:5}]}",
+    "setblock 41 -60 8 brewing_stand{Items:[{Slot:3b,id:\"minecraft:nether_wart\",count:5}]}",
+    "setblock 41 -60 12 brewing_stand{Items:[{Slot:3b,id:\"minecraft:nether_wart\",count:5}]}",
+    "setblock 44 -60 4 jukebox[has_record=true]{RecordItem:{id:\"minecraft:music_disc_cat\",count:1}}",
+    "setblock 44 -60 8 jukebox[has_record=true]{RecordItem:{id:\"minecraft:music_disc_cat\",count:1}}",
+    "setblock 44 -60 12 jukebox[has_record=true]{RecordItem:{id:\"minecraft:music_disc_cat\",count:1}}",
+    "setblock 47 -60 4 lectern[has_book=true]{Book:{id:\"minecraft:written_book\",count:1,components:{\"minecraft:written_book_content\":{title:\"t\",author:\"a\",pages:[\"x\"]}}}}",
+    "setblock 47 -60 8 lectern[has_book=true]{Book:{id:\"minecraft:written_book\",count:1,components:{\"minecraft:written_book_content\":{title:\"t\",author:\"a\",pages:[\"x\"]}}}}",
+    "setblock 47 -60 12 lectern[has_book=true]{Book:{id:\"minecraft:written_book\",count:1,components:{\"minecraft:written_book_content\":{title:\"t\",author:\"a\",pages:[\"x\"]}}}}",
+    "setblock 50 -60 4 campfire[lit=false]{Items:[{Slot:0b,id:\"minecraft:beef\",count:1}]}",
+    "setblock 50 -60 8 campfire[lit=false]{Items:[{Slot:0b,id:\"minecraft:beef\",count:1}]}",
+    "setblock 50 -60 12 campfire[lit=false]{Items:[{Slot:0b,id:\"minecraft:beef\",count:1}]}",
+    "setblock 53 -60 4 chiseled_bookshelf[slot_0_occupied=true]{Items:[{Slot:0b,id:\"minecraft:book\",count:1}]}",
+    "setblock 53 -60 8 chiseled_bookshelf[slot_0_occupied=true]{Items:[{Slot:0b,id:\"minecraft:book\",count:1}]}",
+    "setblock 53 -60 12 chiseled_bookshelf[slot_0_occupied=true]{Items:[{Slot:0b,id:\"minecraft:book\",count:1}]}",
+    "setblock 56 -60 4 oak_shelf{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 56 -60 8 oak_shelf{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 56 -60 12 oak_shelf{Items:[{Slot:0b,id:\"minecraft:apple\",count:5}]}",
+    "setblock 4 -60 26 chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 6 -60 26 structure_block[mode=load]{mode:\"LOAD\",name:\"probe:air\",posX:-2,posY:0,posZ:0,sizeX:1,sizeY:1,sizeZ:1,rotation:\"NONE\",mirror:\"NONE\",ignoreEntities:1b}",
+    "setblock 10 -60 26 chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 12 -60 26 structure_block[mode=load]{mode:\"LOAD\",name:\"probe:stone\",posX:-2,posY:0,posZ:0,sizeX:1,sizeY:1,sizeZ:1,rotation:\"NONE\",mirror:\"NONE\",ignoreEntities:1b}",
+    "setblock 16 -60 26 barrel{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 18 -60 26 structure_block[mode=load]{mode:\"LOAD\",name:\"probe:air\",posX:-2,posY:0,posZ:0,sizeX:1,sizeY:1,sizeZ:1,rotation:\"NONE\",mirror:\"NONE\",ignoreEntities:1b}",
+    "setblock 22 -60 26 barrel{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 24 -60 26 structure_block[mode=load]{mode:\"LOAD\",name:\"probe:stone\",posX:-2,posY:0,posZ:0,sizeX:1,sizeY:1,sizeZ:1,rotation:\"NONE\",mirror:\"NONE\",ignoreEntities:1b}",
+    "setblock 28 -60 26 chest{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:1b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 30 -60 26 structure_block[mode=load]{mode:\"LOAD\",name:\"probe:barrel\",posX:-2,posY:0,posZ:0,sizeX:1,sizeY:1,sizeZ:1,rotation:\"NONE\",mirror:\"NONE\",ignoreEntities:1b}",
+    "setblock 4 -60 20 chest[facing=south,type=right]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:26b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 5 -60 20 chest[facing=south,type=left]{Items:[{Slot:3b,id:\"minecraft:apple\",count:7}]}",
+    "setblock 10 -60 20 chest[facing=south,type=right]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:26b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 11 -60 20 chest[facing=south,type=left]{Items:[{Slot:3b,id:\"minecraft:apple\",count:7}]}",
+    "setblock 16 -60 20 chest[facing=south,type=right]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:26b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 17 -60 20 chest[facing=south,type=left]{Items:[{Slot:3b,id:\"minecraft:apple\",count:7}]}",
+    "setblock 22 -60 20 chest[facing=south,type=right]{Items:[{Slot:0b,id:\"minecraft:apple\",count:5},{Slot:26b,id:\"minecraft:stick\",count:40,components:{\"minecraft:custom_data\":{k:1}}}]}",
+    "setblock 23 -60 20 chest[facing=south,type=left]{Items:[{Slot:3b,id:\"minecraft:apple\",count:7}]}"
+  ],
+  "datapack": {
+    "functions": {
+      "t:count": [
+        "execute store result score #c t run data get entity @s Item.count",
+        "execute if data entity @s Item{id:\"minecraft:stick\"} run scoreboard players operation #stick t += #c t",
+        "execute unless data entity @s Item{id:\"minecraft:stick\"} run scoreboard players operation #other t += #c t",
+        "execute if data entity @s Item.components.\"minecraft:custom_data\"{k:1} run scoreboard players operation #data t += #c t"
+      ],
+      "t:room/chest_air": [
+        "place template probe:air 2 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 1.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation chest_air.stick t = #stick t",
+        "scoreboard players operation chest_air.other t = #other t",
+        "scoreboard players operation chest_air.data t = #data t"
+      ],
+      "t:room/chest_stone": [
+        "place template probe:stone 2 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 1.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation chest_stone.stick t = #stick t",
+        "scoreboard players operation chest_stone.other t = #other t",
+        "scoreboard players operation chest_stone.data t = #data t"
+      ],
+      "t:room/chest_barrel": [
+        "place template probe:barrel 2 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 1.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation chest_barrel.stick t = #stick t",
+        "scoreboard players operation chest_barrel.other t = #other t",
+        "scoreboard players operation chest_barrel.data t = #data t"
+      ],
+      "t:room/trapped_air": [
+        "place template probe:air 5 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 4.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation trapped_air.stick t = #stick t",
+        "scoreboard players operation trapped_air.other t = #other t",
+        "scoreboard players operation trapped_air.data t = #data t"
+      ],
+      "t:room/trapped_stone": [
+        "place template probe:stone 5 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 4.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation trapped_stone.stick t = #stick t",
+        "scoreboard players operation trapped_stone.other t = #other t",
+        "scoreboard players operation trapped_stone.data t = #data t"
+      ],
+      "t:room/trapped_barrel": [
+        "place template probe:barrel 5 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 4.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation trapped_barrel.stick t = #stick t",
+        "scoreboard players operation trapped_barrel.other t = #other t",
+        "scoreboard players operation trapped_barrel.data t = #data t"
+      ],
+      "t:room/copper_air": [
+        "place template probe:air 8 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 7.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation copper_air.stick t = #stick t",
+        "scoreboard players operation copper_air.other t = #other t",
+        "scoreboard players operation copper_air.data t = #data t"
+      ],
+      "t:room/copper_stone": [
+        "place template probe:stone 8 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 7.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation copper_stone.stick t = #stick t",
+        "scoreboard players operation copper_stone.other t = #other t",
+        "scoreboard players operation copper_stone.data t = #data t"
+      ],
+      "t:room/copper_barrel": [
+        "place template probe:barrel 8 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 7.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation copper_barrel.stick t = #stick t",
+        "scoreboard players operation copper_barrel.other t = #other t",
+        "scoreboard players operation copper_barrel.data t = #data t"
+      ],
+      "t:room/barrel_air": [
+        "place template probe:air 11 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 10.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation barrel_air.stick t = #stick t",
+        "scoreboard players operation barrel_air.other t = #other t",
+        "scoreboard players operation barrel_air.data t = #data t"
+      ],
+      "t:room/barrel_stone": [
+        "place template probe:stone 11 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 10.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation barrel_stone.stick t = #stick t",
+        "scoreboard players operation barrel_stone.other t = #other t",
+        "scoreboard players operation barrel_stone.data t = #data t"
+      ],
+      "t:room/barrel_barrel": [
+        "place template probe:barrel 11 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 10.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation barrel_barrel.stick t = #stick t",
+        "scoreboard players operation barrel_barrel.other t = #other t",
+        "scoreboard players operation barrel_barrel.data t = #data t"
+      ],
+      "t:room/hopper_air": [
+        "place template probe:air 14 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 13.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation hopper_air.stick t = #stick t",
+        "scoreboard players operation hopper_air.other t = #other t",
+        "scoreboard players operation hopper_air.data t = #data t"
+      ],
+      "t:room/hopper_stone": [
+        "place template probe:stone 14 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 13.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation hopper_stone.stick t = #stick t",
+        "scoreboard players operation hopper_stone.other t = #other t",
+        "scoreboard players operation hopper_stone.data t = #data t"
+      ],
+      "t:room/hopper_barrel": [
+        "place template probe:barrel 14 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 13.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation hopper_barrel.stick t = #stick t",
+        "scoreboard players operation hopper_barrel.other t = #other t",
+        "scoreboard players operation hopper_barrel.data t = #data t"
+      ],
+      "t:room/dispenser_air": [
+        "place template probe:air 17 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 16.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation dispenser_air.stick t = #stick t",
+        "scoreboard players operation dispenser_air.other t = #other t",
+        "scoreboard players operation dispenser_air.data t = #data t"
+      ],
+      "t:room/dispenser_stone": [
+        "place template probe:stone 17 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 16.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation dispenser_stone.stick t = #stick t",
+        "scoreboard players operation dispenser_stone.other t = #other t",
+        "scoreboard players operation dispenser_stone.data t = #data t"
+      ],
+      "t:room/dispenser_barrel": [
+        "place template probe:barrel 17 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 16.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation dispenser_barrel.stick t = #stick t",
+        "scoreboard players operation dispenser_barrel.other t = #other t",
+        "scoreboard players operation dispenser_barrel.data t = #data t"
+      ],
+      "t:room/dropper_air": [
+        "place template probe:air 20 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 19.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation dropper_air.stick t = #stick t",
+        "scoreboard players operation dropper_air.other t = #other t",
+        "scoreboard players operation dropper_air.data t = #data t"
+      ],
+      "t:room/dropper_stone": [
+        "place template probe:stone 20 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 19.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation dropper_stone.stick t = #stick t",
+        "scoreboard players operation dropper_stone.other t = #other t",
+        "scoreboard players operation dropper_stone.data t = #data t"
+      ],
+      "t:room/dropper_barrel": [
+        "place template probe:barrel 20 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 19.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation dropper_barrel.stick t = #stick t",
+        "scoreboard players operation dropper_barrel.other t = #other t",
+        "scoreboard players operation dropper_barrel.data t = #data t"
+      ],
+      "t:room/crafter_air": [
+        "place template probe:air 23 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 22.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation crafter_air.stick t = #stick t",
+        "scoreboard players operation crafter_air.other t = #other t",
+        "scoreboard players operation crafter_air.data t = #data t"
+      ],
+      "t:room/crafter_stone": [
+        "place template probe:stone 23 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 22.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation crafter_stone.stick t = #stick t",
+        "scoreboard players operation crafter_stone.other t = #other t",
+        "scoreboard players operation crafter_stone.data t = #data t"
+      ],
+      "t:room/crafter_barrel": [
+        "place template probe:barrel 23 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 22.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation crafter_barrel.stick t = #stick t",
+        "scoreboard players operation crafter_barrel.other t = #other t",
+        "scoreboard players operation crafter_barrel.data t = #data t"
+      ],
+      "t:room/shulker_air": [
+        "place template probe:air 26 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 25.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation shulker_air.stick t = #stick t",
+        "scoreboard players operation shulker_air.other t = #other t",
+        "scoreboard players operation shulker_air.data t = #data t"
+      ],
+      "t:room/shulker_stone": [
+        "place template probe:stone 26 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 25.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation shulker_stone.stick t = #stick t",
+        "scoreboard players operation shulker_stone.other t = #other t",
+        "scoreboard players operation shulker_stone.data t = #data t"
+      ],
+      "t:room/shulker_barrel": [
+        "place template probe:barrel 26 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 25.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation shulker_barrel.stick t = #stick t",
+        "scoreboard players operation shulker_barrel.other t = #other t",
+        "scoreboard players operation shulker_barrel.data t = #data t"
+      ],
+      "t:room/red_shulker_air": [
+        "place template probe:air 29 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 28.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation red_shulker_air.stick t = #stick t",
+        "scoreboard players operation red_shulker_air.other t = #other t",
+        "scoreboard players operation red_shulker_air.data t = #data t"
+      ],
+      "t:room/red_shulker_stone": [
+        "place template probe:stone 29 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 28.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation red_shulker_stone.stick t = #stick t",
+        "scoreboard players operation red_shulker_stone.other t = #other t",
+        "scoreboard players operation red_shulker_stone.data t = #data t"
+      ],
+      "t:room/red_shulker_barrel": [
+        "place template probe:barrel 29 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 28.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation red_shulker_barrel.stick t = #stick t",
+        "scoreboard players operation red_shulker_barrel.other t = #other t",
+        "scoreboard players operation red_shulker_barrel.data t = #data t"
+      ],
+      "t:room/furnace_air": [
+        "place template probe:air 32 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 31.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation furnace_air.stick t = #stick t",
+        "scoreboard players operation furnace_air.other t = #other t",
+        "scoreboard players operation furnace_air.data t = #data t"
+      ],
+      "t:room/furnace_stone": [
+        "place template probe:stone 32 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 31.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation furnace_stone.stick t = #stick t",
+        "scoreboard players operation furnace_stone.other t = #other t",
+        "scoreboard players operation furnace_stone.data t = #data t"
+      ],
+      "t:room/furnace_barrel": [
+        "place template probe:barrel 32 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 31.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation furnace_barrel.stick t = #stick t",
+        "scoreboard players operation furnace_barrel.other t = #other t",
+        "scoreboard players operation furnace_barrel.data t = #data t"
+      ],
+      "t:room/smoker_air": [
+        "place template probe:air 35 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 34.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation smoker_air.stick t = #stick t",
+        "scoreboard players operation smoker_air.other t = #other t",
+        "scoreboard players operation smoker_air.data t = #data t"
+      ],
+      "t:room/smoker_stone": [
+        "place template probe:stone 35 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 34.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation smoker_stone.stick t = #stick t",
+        "scoreboard players operation smoker_stone.other t = #other t",
+        "scoreboard players operation smoker_stone.data t = #data t"
+      ],
+      "t:room/smoker_barrel": [
+        "place template probe:barrel 35 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 34.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation smoker_barrel.stick t = #stick t",
+        "scoreboard players operation smoker_barrel.other t = #other t",
+        "scoreboard players operation smoker_barrel.data t = #data t"
+      ],
+      "t:room/blast_air": [
+        "place template probe:air 38 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 37.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation blast_air.stick t = #stick t",
+        "scoreboard players operation blast_air.other t = #other t",
+        "scoreboard players operation blast_air.data t = #data t"
+      ],
+      "t:room/blast_stone": [
+        "place template probe:stone 38 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 37.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation blast_stone.stick t = #stick t",
+        "scoreboard players operation blast_stone.other t = #other t",
+        "scoreboard players operation blast_stone.data t = #data t"
+      ],
+      "t:room/blast_barrel": [
+        "place template probe:barrel 38 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 37.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation blast_barrel.stick t = #stick t",
+        "scoreboard players operation blast_barrel.other t = #other t",
+        "scoreboard players operation blast_barrel.data t = #data t"
+      ],
+      "t:room/brewing_air": [
+        "place template probe:air 41 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 40.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation brewing_air.stick t = #stick t",
+        "scoreboard players operation brewing_air.other t = #other t",
+        "scoreboard players operation brewing_air.data t = #data t"
+      ],
+      "t:room/brewing_stone": [
+        "place template probe:stone 41 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 40.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation brewing_stone.stick t = #stick t",
+        "scoreboard players operation brewing_stone.other t = #other t",
+        "scoreboard players operation brewing_stone.data t = #data t"
+      ],
+      "t:room/brewing_barrel": [
+        "place template probe:barrel 41 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 40.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation brewing_barrel.stick t = #stick t",
+        "scoreboard players operation brewing_barrel.other t = #other t",
+        "scoreboard players operation brewing_barrel.data t = #data t"
+      ],
+      "t:room/jukebox_air": [
+        "place template probe:air 44 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 43.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation jukebox_air.stick t = #stick t",
+        "scoreboard players operation jukebox_air.other t = #other t",
+        "scoreboard players operation jukebox_air.data t = #data t"
+      ],
+      "t:room/jukebox_stone": [
+        "place template probe:stone 44 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 43.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation jukebox_stone.stick t = #stick t",
+        "scoreboard players operation jukebox_stone.other t = #other t",
+        "scoreboard players operation jukebox_stone.data t = #data t"
+      ],
+      "t:room/jukebox_barrel": [
+        "place template probe:barrel 44 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 43.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation jukebox_barrel.stick t = #stick t",
+        "scoreboard players operation jukebox_barrel.other t = #other t",
+        "scoreboard players operation jukebox_barrel.data t = #data t"
+      ],
+      "t:room/lectern_air": [
+        "place template probe:air 47 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 46.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation lectern_air.stick t = #stick t",
+        "scoreboard players operation lectern_air.other t = #other t",
+        "scoreboard players operation lectern_air.data t = #data t"
+      ],
+      "t:room/lectern_stone": [
+        "place template probe:stone 47 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 46.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation lectern_stone.stick t = #stick t",
+        "scoreboard players operation lectern_stone.other t = #other t",
+        "scoreboard players operation lectern_stone.data t = #data t"
+      ],
+      "t:room/lectern_barrel": [
+        "place template probe:barrel 47 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 46.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation lectern_barrel.stick t = #stick t",
+        "scoreboard players operation lectern_barrel.other t = #other t",
+        "scoreboard players operation lectern_barrel.data t = #data t"
+      ],
+      "t:room/campfire_air": [
+        "place template probe:air 50 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 49.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation campfire_air.stick t = #stick t",
+        "scoreboard players operation campfire_air.other t = #other t",
+        "scoreboard players operation campfire_air.data t = #data t"
+      ],
+      "t:room/campfire_stone": [
+        "place template probe:stone 50 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 49.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation campfire_stone.stick t = #stick t",
+        "scoreboard players operation campfire_stone.other t = #other t",
+        "scoreboard players operation campfire_stone.data t = #data t"
+      ],
+      "t:room/campfire_barrel": [
+        "place template probe:barrel 50 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 49.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation campfire_barrel.stick t = #stick t",
+        "scoreboard players operation campfire_barrel.other t = #other t",
+        "scoreboard players operation campfire_barrel.data t = #data t"
+      ],
+      "t:room/bookshelf_air": [
+        "place template probe:air 53 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 52.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation bookshelf_air.stick t = #stick t",
+        "scoreboard players operation bookshelf_air.other t = #other t",
+        "scoreboard players operation bookshelf_air.data t = #data t"
+      ],
+      "t:room/bookshelf_stone": [
+        "place template probe:stone 53 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 52.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation bookshelf_stone.stick t = #stick t",
+        "scoreboard players operation bookshelf_stone.other t = #other t",
+        "scoreboard players operation bookshelf_stone.data t = #data t"
+      ],
+      "t:room/bookshelf_barrel": [
+        "place template probe:barrel 53 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 52.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation bookshelf_barrel.stick t = #stick t",
+        "scoreboard players operation bookshelf_barrel.other t = #other t",
+        "scoreboard players operation bookshelf_barrel.data t = #data t"
+      ],
+      "t:room/shelf_air": [
+        "place template probe:air 56 -60 4",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 55.5 -61 3.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation shelf_air.stick t = #stick t",
+        "scoreboard players operation shelf_air.other t = #other t",
+        "scoreboard players operation shelf_air.data t = #data t"
+      ],
+      "t:room/shelf_stone": [
+        "place template probe:stone 56 -60 8",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 55.5 -61 7.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation shelf_stone.stick t = #stick t",
+        "scoreboard players operation shelf_stone.other t = #other t",
+        "scoreboard players operation shelf_stone.data t = #data t"
+      ],
+      "t:room/shelf_barrel": [
+        "place template probe:barrel 56 -60 12",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 55.5 -61 11.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation shelf_barrel.stick t = #stick t",
+        "scoreboard players operation shelf_barrel.other t = #other t",
+        "scoreboard players operation shelf_barrel.data t = #data t"
+      ],
+      "t:room/load_chest_air": [
+        "setblock 7 -60 26 redstone_block",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 3.5 -61 25.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation load_chest_air.stick t = #stick t",
+        "scoreboard players operation load_chest_air.other t = #other t",
+        "scoreboard players operation load_chest_air.data t = #data t"
+      ],
+      "t:room/load_chest_stone": [
+        "setblock 13 -60 26 redstone_block",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 9.5 -61 25.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation load_chest_stone.stick t = #stick t",
+        "scoreboard players operation load_chest_stone.other t = #other t",
+        "scoreboard players operation load_chest_stone.data t = #data t"
+      ],
+      "t:room/load_barrel_air": [
+        "setblock 19 -60 26 redstone_block",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 15.5 -61 25.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation load_barrel_air.stick t = #stick t",
+        "scoreboard players operation load_barrel_air.other t = #other t",
+        "scoreboard players operation load_barrel_air.data t = #data t"
+      ],
+      "t:room/load_barrel_stone": [
+        "setblock 25 -60 26 redstone_block",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 21.5 -61 25.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation load_barrel_stone.stick t = #stick t",
+        "scoreboard players operation load_barrel_stone.other t = #other t",
+        "scoreboard players operation load_barrel_stone.data t = #data t"
+      ],
+      "t:room/load_chest_barrel": [
+        "setblock 31 -60 26 redstone_block",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 27.5 -61 25.5 as @e[type=item,dx=1,dy=2,dz=1] run function t:count",
+        "scoreboard players operation load_chest_barrel.stick t = #stick t",
+        "scoreboard players operation load_chest_barrel.other t = #other t",
+        "scoreboard players operation load_chest_barrel.data t = #data t"
+      ],
+      "t:room/large_air": [
+        "place template probe:air2 4 -60 20",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 3.5 -61 19.5 as @e[type=item,dx=2,dy=2,dz=1] run function t:count",
+        "scoreboard players operation large_air.stick t = #stick t",
+        "scoreboard players operation large_air.other t = #other t",
+        "scoreboard players operation large_air.data t = #data t"
+      ],
+      "t:room/large_stone": [
+        "place template probe:stone2 10 -60 20",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 9.5 -61 19.5 as @e[type=item,dx=2,dy=2,dz=1] run function t:count",
+        "scoreboard players operation large_stone.stick t = #stick t",
+        "scoreboard players operation large_stone.other t = #other t",
+        "scoreboard players operation large_stone.data t = #data t"
+      ],
+      "t:room/large_left": [
+        "place template probe:stone 16 -60 20",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 15.5 -61 19.5 as @e[type=item,dx=2,dy=2,dz=1] run function t:count",
+        "scoreboard players operation large_left.stick t = #stick t",
+        "scoreboard players operation large_left.other t = #other t",
+        "scoreboard players operation large_left.data t = #data t"
+      ],
+      "t:room/large_right": [
+        "place template probe:stone 23 -60 20",
+        "scoreboard players set #stick t 0",
+        "scoreboard players set #other t 0",
+        "scoreboard players set #data t 0",
+        "execute positioned 21.5 -61 19.5 as @e[type=item,dx=2,dy=2,dz=1] run function t:count",
+        "scoreboard players operation large_right.stick t = #stick t",
+        "scoreboard players operation large_right.other t = #other t",
+        "scoreboard players operation large_right.data t = #data t"
+      ]
+    },
+    "structures": {
+      "probe:air": "{DataVersion:5023,size:[1,1,1],palette:[{id:\"minecraft:air\"}],blocks:[{pos:[0,0,0],state:0}],entities:[]}",
+      "probe:stone": "{DataVersion:5023,size:[1,1,1],palette:[{id:\"minecraft:stone\"}],blocks:[{pos:[0,0,0],state:0}],entities:[]}",
+      "probe:air2": "{DataVersion:5023,size:[2,1,1],palette:[{id:\"minecraft:air\"}],blocks:[{pos:[0,0,0],state:0},{pos:[1,0,0],state:0}],entities:[]}",
+      "probe:stone2": "{DataVersion:5023,size:[2,1,1],palette:[{id:\"minecraft:stone\"}],blocks:[{pos:[0,0,0],state:0},{pos:[1,0,0],state:0}],entities:[]}",
+      "probe:barrel": "{DataVersion:5023,size:[1,1,1],palette:[{id:\"minecraft:barrel\",properties:{facing:\"up\",open:\"false\"}}],blocks:[{pos:[0,0,0],state:0,nbt:{id:\"minecraft:barrel\"}}],entities:[]}"
+    }
+  },
+  "actions": [
+    {
+      "run": "function t:room/chest_air"
+    },
+    {
+      "run": "function t:room/chest_stone"
+    },
+    {
+      "run": "function t:room/chest_barrel"
+    },
+    {
+      "run": "function t:room/trapped_air"
+    },
+    {
+      "run": "function t:room/trapped_stone"
+    },
+    {
+      "run": "function t:room/trapped_barrel"
+    },
+    {
+      "run": "function t:room/copper_air"
+    },
+    {
+      "run": "function t:room/copper_stone"
+    },
+    {
+      "run": "function t:room/copper_barrel"
+    },
+    {
+      "run": "function t:room/barrel_air"
+    },
+    {
+      "run": "function t:room/barrel_stone"
+    },
+    {
+      "run": "function t:room/barrel_barrel"
+    },
+    {
+      "run": "function t:room/hopper_air"
+    },
+    {
+      "run": "function t:room/hopper_stone"
+    },
+    {
+      "run": "function t:room/hopper_barrel"
+    },
+    {
+      "run": "function t:room/dispenser_air"
+    },
+    {
+      "run": "function t:room/dispenser_stone"
+    },
+    {
+      "run": "function t:room/dispenser_barrel"
+    },
+    {
+      "run": "function t:room/dropper_air"
+    },
+    {
+      "run": "function t:room/dropper_stone"
+    },
+    {
+      "run": "function t:room/dropper_barrel"
+    },
+    {
+      "run": "function t:room/crafter_air"
+    },
+    {
+      "run": "function t:room/crafter_stone"
+    },
+    {
+      "run": "function t:room/crafter_barrel"
+    },
+    {
+      "run": "function t:room/shulker_air"
+    },
+    {
+      "run": "function t:room/shulker_stone"
+    },
+    {
+      "run": "function t:room/shulker_barrel"
+    },
+    {
+      "run": "function t:room/red_shulker_air"
+    },
+    {
+      "run": "function t:room/red_shulker_stone"
+    },
+    {
+      "run": "function t:room/red_shulker_barrel"
+    },
+    {
+      "run": "function t:room/furnace_air"
+    },
+    {
+      "run": "function t:room/furnace_stone"
+    },
+    {
+      "run": "function t:room/furnace_barrel"
+    },
+    {
+      "run": "function t:room/smoker_air"
+    },
+    {
+      "run": "function t:room/smoker_stone"
+    },
+    {
+      "run": "function t:room/smoker_barrel"
+    },
+    {
+      "run": "function t:room/blast_air"
+    },
+    {
+      "run": "function t:room/blast_stone"
+    },
+    {
+      "run": "function t:room/blast_barrel"
+    },
+    {
+      "run": "function t:room/brewing_air"
+    },
+    {
+      "run": "function t:room/brewing_stone"
+    },
+    {
+      "run": "function t:room/brewing_barrel"
+    },
+    {
+      "run": "function t:room/jukebox_air"
+    },
+    {
+      "run": "function t:room/jukebox_stone"
+    },
+    {
+      "run": "function t:room/jukebox_barrel"
+    },
+    {
+      "run": "function t:room/lectern_air"
+    },
+    {
+      "run": "function t:room/lectern_stone"
+    },
+    {
+      "run": "function t:room/lectern_barrel"
+    },
+    {
+      "run": "function t:room/campfire_air"
+    },
+    {
+      "run": "function t:room/campfire_stone"
+    },
+    {
+      "run": "function t:room/campfire_barrel"
+    },
+    {
+      "run": "function t:room/bookshelf_air"
+    },
+    {
+      "run": "function t:room/bookshelf_stone"
+    },
+    {
+      "run": "function t:room/bookshelf_barrel"
+    },
+    {
+      "run": "function t:room/shelf_air"
+    },
+    {
+      "run": "function t:room/shelf_stone"
+    },
+    {
+      "run": "function t:room/shelf_barrel"
+    },
+    {
+      "run": "function t:room/load_chest_air"
+    },
+    {
+      "run": "function t:room/load_chest_stone"
+    },
+    {
+      "run": "function t:room/load_barrel_air"
+    },
+    {
+      "run": "function t:room/load_barrel_stone"
+    },
+    {
+      "run": "function t:room/load_chest_barrel"
+    },
+    {
+      "run": "function t:room/large_air"
+    },
+    {
+      "run": "function t:room/large_stone"
+    },
+    {
+      "run": "function t:room/large_left"
+    },
+    {
+      "run": "execute store result score large_left.kept t run data get block 17 -60 20 Items[0].count"
+    },
+    {
+      "run": "function t:room/large_right"
+    },
+    {
+      "run": "execute store result score large_right.kept t run data get block 22 -60 20 Items[0].count"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "knownDiffs": {
+    "scores.t.crafter_air.data": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.crafter_air.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.crafter_air.stick": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.crafter_stone.data": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.crafter_stone.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.crafter_stone.stick": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.shelf_air.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.shelf_stone.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.bookshelf_air.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.bookshelf_stone.other": "クラフター・棚・飾り本棚の中身を読む Script API がなく、BE では消える（#2280）",
+    "scores.t.large_left.kept": "大きなチェストの片方を置き換えると、BE ではもう片方の中身も消える（#2225）",
+    "scores.t.large_right.kept": "大きなチェストの片方を置き換えると、BE ではもう片方の中身も消える（#2225）"
+  }
+}

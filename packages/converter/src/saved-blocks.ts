@@ -1,6 +1,6 @@
 // Block entity data that Chunker 1.21.0 does not carry over as it is (#952): the open page of lecterns and the loot tables of containers.
 // Measured with BDS in poc/terrain-converter/saved-blocks.servers.test.ts.
-import { blockAt, blockEntities, child, nbt, type BlockDefaults, type NbtCompound } from "@je2be/core";
+import { blockEntities, child, nbt, type NbtCompound } from "@je2be/core";
 
 export interface SavedBlockIssue {
   /** lectern_page: the comparator output may differ. loot_table: the container arrives without its loot, or with other loot. */
@@ -17,8 +17,6 @@ export interface SavedLootContainer {
   pos: [number, number, number];
   block: string;
   table: string;
-  /** Half of a large chest. */
-  large: boolean;
 }
 export interface SavedBlocks { issues: SavedBlockIssue[]; loot: SavedLootContainer[] }
 
@@ -49,7 +47,7 @@ export const bedrockContainerTables: ReadonlySet<string> = new Set(Object.entrie
 /** Block entities whose items come from `LootTable`. */
 const lootable = /^minecraft:(?:chest|trapped_chest|copper_chest|barrel|hopper|dispenser|dropper|shulker_box|crafter|decorated_pot)$/;
 
-export function savedBlocksInChunk(chunk: NbtCompound, dimension: string, found: SavedBlocks, defaults?: BlockDefaults): void {
+export function savedBlocksInChunk(chunk: NbtCompound, dimension: string, found: SavedBlocks): void {
   for (const be of blockEntities(chunk)) {
     const block = child(be, "id")?.value;
     if (typeof block !== "string") continue;
@@ -60,8 +58,7 @@ export function savedBlocksInChunk(chunk: NbtCompound, dimension: string, found:
     }
     const table = child(be, "LootTable")?.value;
     if (!lootable.test(block) || typeof table !== "string" || !table) continue;
-    const type = blockAt(chunk, ...pos, defaults)?.properties?.type;
-    found.loot.push({dimension, pos, block, table: table.includes(":") ? table : `minecraft:${table}`, large: type === "left" || type === "right"});
+    found.loot.push({dimension, pos, block, table: table.includes(":") ? table : `minecraft:${table}`});
   }
 }
 

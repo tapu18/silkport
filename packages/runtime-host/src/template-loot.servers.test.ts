@@ -137,9 +137,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id}) => {
       for (const room of rooms) drops[room.name] = Object.fromEntries(Object.entries(room.spots).map(([spot, [x, y, z]]) => [spot,
         items.some(at => at[1] === y - 58 && at[2] === room.z + z && (at[0] === room.x + x || spot === "large" && at[0] === room.x + x + 1))]));
       if (process.env.JE2BE_LOOT_DUMP) console.log("BEDROCK", JSON.stringify({drops, blocks}, null, 1));
-      // Bedrock deletes the items that are already in a container, where Java drops them (#2252).
-      const lostItems = Object.fromEntries(rooms.filter(({over}) => over === "stone" || over === "air").map(({name}) => [name, {...expected[name], filled: false, filledBarrel: false}]));
-      expect(drops).toEqual({...expected, ...lostItems});
+      expect(drops).toEqual(expected);
     } finally { await bds.stop(); }
   } finally { rmSync(work, {recursive: true, force: true}); }
 }, 300_000);

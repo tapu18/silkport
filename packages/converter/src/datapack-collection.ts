@@ -1,10 +1,11 @@
-import type { AdvancementDefinition, BlockDefaults, CommandIR, CommandParser, LineJumps, LootTable, MappingLookup, PackTexts, Predicate, RewriteContext } from "@je2be/core";
+import type { AdvancementDefinition, BlockDefaults, CommandIR, CommandParser, LineJumps, LootNeeds, LootTable, MappingLookup, PackTexts, Predicate, RewriteContext } from "@je2be/core";
 import type { RecipeGroup } from "./blocked-recipes.ts";
 import type { Diagnostic } from "./datapack-diagnostics.ts";
 import type { EffectOnly } from "./effect-only.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import type { ConvertedRecipes, RecipeSource } from "./recipes.ts";
 import type { TemplateStructures } from "./template-structures.ts";
+import type { LoadSite } from "./unloaded-functions.ts";
 import type { GrammarOverrides, GrammarVersion } from "./world-grammar.ts";
 
 export type DatapackRewrite = {mappings: MappingLookup; blocksJson: string; overrides?: GrammarOverrides; lecterns?: LecternStructures; templates?: TemplateStructures; savedMaps?: ReadonlySet<number>; packTexts?: PackTexts};
@@ -42,7 +43,11 @@ export function newCollection() {
     /** Vanilla recipes that a filter blocks. The output pack takes them away from BE (#1719). */
     blockedRecipes: new Set<RecipeGroup>(),
     /** Macro `recipe` lines wait for the recipes of every pack. */
-    recipeLines: [] as ((recipes: ConvertedRecipes["known"]) => void)[],
+    recipeLines: [] as {pack: string; path: string; report: (recipes: ConvertedRecipes["known"]) => void}[],
+    /** Lines whose recipe or loot table decides whether Java loads the function (#2191). */
+    loadSites: [] as LoadSite[],
+    /** What the loot tables, and the predicates and item modifiers that they name, need from the command (#2191). */
+    lootNeeds: new Map() as LootNeeds,
     /** Every function line offered for delegation, in reading order. */
     pendingNative: [] as {pack: string; context: RewriteContext & {sourceVersion: string}; sites: NativeLine[]}[],
     /**

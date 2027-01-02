@@ -3,11 +3,11 @@ import { isFailedJob, parseFailedTests } from '../flaky-tests.ts';
 import { dependencies, hasLabel, inertBaseChange, mainlineConclusion, recoveryIssueFor } from './policy.ts';
 import type { Issue, WorkflowRun } from './policy.ts';
 import type { Context } from './context.ts';
+import { attemptJobs } from './github.ts';
 import type { GitHub } from './github.ts';
 import type { Store } from './state.ts';
 
 type FullRun = WorkflowRun & { databaseId: number; attempt: number; createdAt: string };
-type Job = { databaseId: number; name: string; conclusion: string | null; url: string };
 export type Failure = { name: string; job: string; url: string };
 type RecoveryIssue = Issue & { author: { login: string } | null; createdAt: string; closedAt: string | null; milestone?: { title: string } | null };
 
@@ -72,16 +72,16 @@ export async function openRecoveries(github: Pick<GitHub, 'json' | 'isTrusted'>)
   return recoveries.sort((a, b) => a.number - b.number);
 }
 
-/** The tests that failed in the latest attempt of a run, from the job logs. Empty if no job failed. */
-export async function failedTestsOf({ log }: Pick<Context, 'log'>, { jobLog, json }: Pick<GitHub, 'jobLog' | 'json'>, runId: number): Promise<Failure[]> {
-  const { jobs } = await json<{ jobs: Job[] }>(['run', 'view', String(runId), '--json', 'jobs']);
+/** The tests that failed in an attempt of a run, from the job logs. Empty if no job failed. */
+export async function failedTestsOf({ config, log }: Pick<Context, 'config' | 'log'>, { api, jobLog }: Pick<GitHub, 'api' | 'jobLog'>, runId: number, attempt: number): Promise<Failure[]> {
+  const jobs = await attemptJobs(api, config.repo, runId, attempt);
   const found = new Map<string, Failure>();
   for (const job of jobs.filter(isFailedJob)) {
     let names: string[] = [];
-    try { names = testNames(await jobLog(job.databaseId)); }
+    try { names = testNames(await jobLog(job.id)); }
     catch (error) { log(`ジョブ ${job.name} のログを読めません: ${String(error)}`); }
     // Setup failures and timeouts have no Vitest failure line. Shard numbers move, so this name is only a fallback.
-    for (const name of names.length ? names : [`ジョブ ${job.name}`]) if (!found.has(name)) found.set(name, { name, job: job.name, url: job.url });
+    for (const name of names.length ? names : [`ジョブ ${job.name}`]) if (!found.has(name)) found.set(name, { name, job: job.name, url: job.html_url });
   }
   return [...found.values()];
 }
@@ -92,15 +92,16 @@ export async function failedTestsOf({ log }: Pick<Context, 'log'>, { jobLog, jso
  * recovery issue. It never stops merges: only the base's push CI does (base-ci.ts).
  */
 export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, github: GitHub, { state, save }: Pick<Store, 'state' | 'save'>) {
-  const { claimsOf, comment, gh, git, hasMarker, json } = github;
+  const { api, claimsOf, comment, gh, git, hasMarker, json } = github;
   const url = (path: string) => `https://github.com/${config.repo}/${path}`;
-  const jobsOf = async (run: FullRun) => (await json<{ jobs: Job[] }>(['run', 'view', String(run.databaseId), '--json', 'jobs'])).jobs;
+  const jobsOf = (run: FullRun) => attemptJobs(api, config.repo, run.databaseId, run.attempt);
   // quarantine-* failures alone do not make a full run red (#1086).
   const conclusionOf = async (run: FullRun) => run.conclusion === 'failure' ? mainlineConclusion(await jobsOf(run)) : run.conclusion;
 
   const failuresOf = async (run: FullRun): Promise<Failure[]> => {
-    const found = await failedTestsOf({ log }, github, run.databaseId);
-    return found.length ? found : [{ name: `実行の結論 ${run.conclusion}`, job: '不明', url: url(`actions/runs/${run.databaseId}`) }];
+    const found = await failedTestsOf({ config, log }, github, run.databaseId, run.attempt);
+    // The cause is unknown, so the name has the run ID: another run must not be taken for the same failure (#2248).
+    return found.length ? found : [{ name: `実行の結論 ${run.conclusion}（run ${run.databaseId}）`, job: '不明', url: url(`actions/runs/${run.databaseId}`) }];
   };
 
   /** Commits since the last green full run, which contain the cause unless the test is flaky. */
@@ -269,6 +270,18 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     return ran;
   };
 
+  /**
+   * The recovery issues of a red run if all of them are closed and one of them has not had its extra run yet (#2239).
+   * A failure after the fix gets another issue, so each issue stands for one failure.
+   */
+  const fixedRecovery = async (run: FullRun): Promise<number[] | undefined> => {
+    const issues = state.fullRecovery?.[run.databaseId]?.issues ?? [];
+    if (run.conclusion === 'success' || issues.every(number => state.fullExtra?.includes(number))) return undefined;
+    for (const number of issues)
+      if ((await json<{ state: string }>(['issue', 'view', String(number), '--json', 'state'])).state === 'OPEN') return undefined;
+    return issues;
+  };
+
   let loggedNext: number | undefined;
   /** Dispatch a full run when cron has not started one for the interval and the base has changed since. */
   const startIfLate = async (runs: FullRun[]): Promise<void> => {
@@ -284,12 +297,15 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
       if (changed.every(inertBaseChange)) return;
     }
     // Late cron runs can bunch up. Never add to a day that already has the planned number of runs, not counting
-    // those that left out the server tests (#1743).
+    // those that left out the server tests (#1743). Runs that began close together all count: each one used the
+    // runners. Only the first check of a fixed failure may go over the limit (#2239).
+    let extra: number[] | undefined;
     const today = started.filter(run => now - Date.parse(run.createdAt) < 24 * hour);
     if (today.length >= fullRunsPerDay) {
       const ran = await Promise.all(today.map(ranServerTests));
       const oldest = today.filter((_, index) => ran[index])[fullRunsPerDay - 1];
-      if (oldest) {
+      if (oldest) extra = await fixedRecovery(last!);
+      if (oldest && !extra) {
         const next = Date.parse(oldest.createdAt) + 24 * hour;
         // Every patrol comes here until then.
         if (loggedNext !== next) log(`${config.base} の全件 CI の起動を見送ります: 直近 24 時間に実機テストを流した全件が上限の ${fullRunsPerDay} 回以上あります（次に起動できる時刻: ${new Date(next).toISOString()}）`);
@@ -299,8 +315,9 @@ export function createFullCi({ config, log }: Pick<Context, 'config' | 'log'>, g
     }
     // Persist first: a lost response can still mean the request was accepted.
     state.fullStart = { at: now };
+    if (extra) state.fullExtra = [...new Set([...state.fullExtra ?? [], ...extra])];
     await save();
-    log(`${config.base} の全件 CI を起動します（最後の開始: ${last?.createdAt ?? 'なし'}）`);
+    log(`${config.base} の全件 CI を起動します（最後の開始: ${last?.createdAt ?? 'なし'}${extra ? `。復旧 Issue ${extra.map(number => `#${number}`).join(' ')} が閉じたので、1 日の上限を超えて 1 回だけ確かめます` : ''}）`);
     await gh(['workflow', 'run', 'ci.yml', '--ref', config.base, '-f', 'periodic=true']);
   };
 
