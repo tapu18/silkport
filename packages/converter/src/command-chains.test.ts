@@ -1539,3 +1539,23 @@ it("moves a chain that moves or turns a mob that the runtime stops, unless a com
     rmSync(dir, {recursive: true, force: true});
   }
 });
+
+it("fails only the block whose loot table Java does not let it use (#2191)", () => {
+  const parser = new CommandParser({type: "root", children: {
+    say: {type: "literal", executable: true},
+    loot: {type: "literal", children: {spawn: {type: "literal", children: {targetPos: {type: "argument", parser: "minecraft:vec3", children: {
+      loot: {type: "literal", children: {loot_table: {type: "argument", parser: "minecraft:loot_table", executable: true}}},
+    }}}}}},
+  }}, {textFormat: "snbt"});
+  const mappings = new MappingLookup({
+    schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [], items: [],
+  });
+  const ctx = {parser, mappings, blockDefaults: () => undefined, refusedLootTables: new Map([["t:bonus", "道具を使う"]])};
+  const compile = (...commands: string[]) => compileRuntimeChain(commands.map((command, index) => ({
+    command, dimension: "minecraft:overworld", pos: [0, 0, index] as [number, number, number], kind: index ? "chain" as const : "impulse" as const, facing: "south" as const,
+    auto: true, conditional: false, trackOutput: false,
+  })) as Parameters<typeof compileRuntimeChain>[0], ctx, fixedJavaVersion, "snbt", new RuntimeState(), new Map());
+  const result = compile("say", "loot spawn 1 2 3 loot t:bonus");
+  expect(result).toMatchObject({skipped: [{at: {pos: [0, 0, 1]}, reason: "道具を使う"}]});
+  if ("chain" in result) expect(result.chain.blocks[1]).not.toHaveProperty("command");
+});

@@ -1,4 +1,4 @@
-import { mergeFunctionTags, predicateProblems, readAdvancementDefinition, readLootTable, readPredicate, testsComponents, type AdvancementDefinition } from "@je2be/core";
+import { checksReferences, mergeFunctionTags, needsKey, predicateProblems, readAdvancementDefinition, readLootNeeds, readLootTable, readPredicate, testsComponents, type AdvancementDefinition } from "@je2be/core";
 import type { PackReader } from "./datapack-collection.ts";
 import { approximationReason, type Diagnostic } from "./datapack-diagnostics.ts";
 import { blockTagPath } from "./block-tags.ts";
@@ -58,6 +58,8 @@ export function readPackFile(reader: PackReader, key: string, bytes: Buffer): vo
     return;
   }
   if (readFunctionFile(reader, key, bytes)) return;
+  const modifier = /^data\/([a-z0-9_.-]+)\/item_modifier\/([a-z0-9_./-]*)\.json$/.exec(key);
+  if (modifier) noteLootNeeds(reader, "item_modifier", `${modifier[1]}:${modifier[2]}`, parseJson(bytes));
   const directory = unreadResourceDirectory(key);
   if (directory) omitted.add(directory);
 }
@@ -140,9 +142,16 @@ function readPredicateFile({ name, pack, grammar, rewrite, collection }: PackRea
   for (const reason of predicateProblems(definition)) collection.diagnostics.push({pack: name, path: key, reason: "predicate unsupported", error: reason});
 }
 
-function readLootTableFile({ name, pack, grammar, rewrite, collection: { diagnostics, lootSites, lootProblems } }: PackReader, { key, namespace, id, bytes }: ResourceFile): void {
+/** Java reads no function with a `loot` line whose table needs what the command lacks (#2191). */
+function noteLootNeeds({ grammar, collection: { lootNeeds } }: PackReader, kind: "loot_table" | "item_modifier", id: string, raw: unknown): void {
+  if (checksReferences(grammar.version)) lootNeeds.set(needsKey(kind, id), readLootNeeds(raw, kind));
+}
+
+function readLootTableFile(reader: PackReader, { key, namespace, id, bytes }: ResourceFile): void {
+  const { name, pack, grammar, rewrite, collection: { diagnostics, lootSites, lootProblems } } = reader, raw = parseJson(bytes);
+  noteLootNeeds(reader, "loot_table", id, raw);
   // The reader reports invalid JSON.
-  const reading = readLootTable(parseJson(bytes), rewrite?.mappings, grammar.version);
+  const reading = readLootTable(raw, rewrite?.mappings, grammar.version);
   if (reading.table) (pack.lootTables ??= {})[id] = reading.table;
   lootProblems.set(id, reading.problems);
   if (reading.problems.length) diagnostics.push({pack: name, path: key, reason: "loot table unsupported", error: reading.problems.join(" / ")});

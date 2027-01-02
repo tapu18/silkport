@@ -259,6 +259,8 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "DP_ENTITY_TYPE_TAG_UNLOADED", pattern: /^entity type tag (?:not loaded|cycle)$/, message: "エンティティ種別タグに読み込めない参照がある", remedy: "Java 側でタグの必須参照と入れ子を確認する" },
     { code: "DP_FUNCTION_OMITTED", pattern: /^called function omitted$/, message: "関数の行が、変換から除外した関数を呼ぶ。Java では動く場合があるが、変換後はこの行だけが失敗し、関数の残りは動く", remedy: "JSON レポートの error で呼び出し先を確認し、その関数の除外理由（関数の行の警告）を解消する" },
     { code: "DP_FUNCTION_MISSING", pattern: /^called function missing$/, message: "関数の行が、どのデータパックにもない関数を呼ぶ。Java と同じく、この行だけが失敗し、関数の残りは動く", remedy: "元の作品で使っていない行なら不要。必要なら、JSON レポートの error の関数を Java 側で用意する" },
+    { code: "DP_FUNCTION_UNLOADED", pattern: /^function not loaded by Java$/, message: "Java 26.4 以降は、ないレシピを recipe で指す行か、道具・攻撃者などの情報を使うルートテーブルを loot で使う行がある関数を読み込まない。変換後も Java と同じく、この関数は動かない", remedy: "元の作品で動いていない関数なら不要。動かすなら、JSON レポートの error のレシピを Java 側で用意するか、ルートテーブルから error の情報を使う修飾子を外す" },
+    { code: "DP_MACRO_CALL_REFUSED", pattern: /^function call refused by Java$/, message: "Java 26.4 以降は、マクロの行がないレシピか、道具・攻撃者などの情報を使うルートテーブルを指すと、関数の呼び出しごと失敗する。変換後も Java と同じく失敗する", remedy: "元の作品で失敗している呼び出しなら不要。動かすなら、JSON レポートの error のレシピを Java 側で用意するか、ルートテーブルから error の情報を使う修飾子を外す" },
     { code: "DP_TAG_ENTRY_OMITTED", pattern: /^function tag entry omitted$/, message: "関数タグが変換から除外した関数を含む。変換後はその関数を除いたタグの残りだけを呼ぶ", remedy: "同じパックの除外理由（関数の行の警告）を解消する" },
     { code: "DP_TAG_NOT_LOADED", pattern: /^function tag not loaded$/, message: "関数タグが存在しない関数・タグを必須で参照しており、Java と同じくこのタグを読み込まない", remedy: "Java 側で参照先の関数を用意するか、参照を {\"id\": …, \"required\": false} にする" },
     { code: "DP_TAG_CYCLE", pattern: /^function tag cycle$/, message: "関数タグが循環して参照しており、ランタイムを初期化できない", remedy: "Java 側でタグの循環を解く" },

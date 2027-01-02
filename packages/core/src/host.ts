@@ -125,4 +125,5 @@ export { damageCounts, isDamageCriterion, protectionFactor, resistedPart, type D
 export { killCounts } from "./runtime/kill-criteria.ts";
 export { scoreboardView } from "./runtime/scoreboard-view.ts";
 export type { EventCriterion, StateCriterion, ScoreChanges, ScoreWatch } from "./runtime/scores.ts";
+export { macroReferenceCheck } from "./runtime/load-references.ts";
 export { recipeArgument, type RecipeTable } from "./features/recipe/rewrite.ts";

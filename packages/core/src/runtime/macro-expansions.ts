@@ -71,6 +71,8 @@ function argumentsKey(names: readonly string[], args: NbtCompound | undefined): 
 export class MacroExpansions {
   /** Compares a kept expansion with a new one (#1517). Absent in converted worlds. */
   verify: ((id: string, kept: readonly CommandIR[], again: () => unknown) => void) | undefined;
+  /** Why Java does not read a macro line with its values although its form is right (`load-references.ts`). */
+  refuses: ((line: CommandIR) => string | undefined) | undefined;
   /** For tests and measurements. 0 keeps nothing. */
   limit = GENERATION_LINES;
   doubt = DOUBT;
@@ -112,10 +114,10 @@ export class MacroExpansions {
       const news = this.news.get(id);
       if (news) this.news.set(id, news - 1);
       this.counts.reused++;
-      this.verify?.(id, known.lines, () => instantiate(stored, numbers, args));
+      this.verify?.(id, known.lines, () => this.instantiate(stored, numbers, args));
       return known;
     }
-    const lines = instantiate(stored, numbers, args);
+    const lines = this.instantiate(stored, numbers, args);
     if ("error" in lines) return lines;
     this.counts.made++;
     let kept = key !== undefined;
@@ -150,16 +152,20 @@ export class MacroExpansions {
     this.youngLines = this.oldLines = 0;
     this.news.clear();
   }
-}
 
-/** Java instantiates all macro lines before the function can have side effects. */
-function instantiate(stored: readonly CommandIR[], numbers: readonly number[] | undefined, args: NbtCompound | undefined): CommandIR[] | {error: string} {
-  const lines: CommandIR[] = [];
-  for (const [index, line] of stored.entries()) {
-    const result = expandMacro(line, args);
-    if (!result.ok) return {error: `${result.reason} (line ${numbers?.[index] ?? index + 1})`};
-    if (result.ir !== line) setIrTextFormat(result.ir, irTextFormat(line));
-    lines.push(result.ir);
+  /** Java instantiates all macro lines before the function can have side effects. */
+  private instantiate(stored: readonly CommandIR[], numbers: readonly number[] | undefined, args: NbtCompound | undefined): CommandIR[] | {error: string} {
+    const lines: CommandIR[] = [];
+    for (const [index, line] of stored.entries()) {
+      const result = expandMacro(line, args);
+      if (!result.ok) return {error: `${result.reason} (line ${numbers?.[index] ?? index + 1})`};
+      if (result.ir !== line) {
+        const reason = this.refuses?.(result.ir);
+        if (reason) return {error: `${reason} (line ${numbers?.[index] ?? index + 1})`};
+        setIrTextFormat(result.ir, irTextFormat(line));
+      }
+      lines.push(result.ir);
+    }
+    return lines;
   }
-  return lines;
 }

@@ -61,7 +61,6 @@ export const lootTables: Record<string, object> = {
   pool_condition: table(reward(), { condition: matchTool }),
   table_modifier: table(reward(), {}, { modifier: bonus }),
   typed_block: { ...modified(bonus), type: "minecraft:block" },
-  typed_chest: { ...modified(bonus), type: "minecraft:chest" },
   typed_entity: { ...modified(increase), type: "minecraft:entity" },
   typed_plain_block: { ...table(reward()), type: "minecraft:block" },
 };
@@ -108,7 +107,7 @@ export const lines: Record<string, string[]> = {
 export const macros: Record<string, { lines: string[]; values: string }> = {
   macro_loot: { lines: ["$loot replace block 10 -59 8 container.0 loot t:$(id)"], values: '{id:"plain"}' },
   macro_loot_bonus: { lines: ["$loot replace block 10 -59 8 container.0 loot t:$(id)"], values: '{id:"apply_bonus"}' },
-  macro_loot_fixed: { lines: ["$loot replace block 10 -59 8 container.$(slot) loot t:apply_bonus"], values: "{slot:0}" },
+  macro_loot_fixed: { lines: ["$loot replace block $(x) -59 8 container.0 loot t:apply_bonus"], values: "{x:10}" },
   macro_recipe: { lines: ["$recipe give @a t:$(id)"], values: '{id:"known"}' },
   macro_recipe_missing: { lines: ["$recipe give @a t:$(id)"], values: '{id:"nowhere"}' },
   macro_recipe_fixed: { lines: ["$recipe $(what) @a t:nowhere"], values: '{what:"give"}' },

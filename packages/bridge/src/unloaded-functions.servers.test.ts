@@ -37,7 +37,6 @@ it("records which functions Java does not load or cannot call", async () => {
     const direct = Object.fromEntries(await Promise.all(["loot replace block 10 -59 8 container.0 loot t:plain", "loot replace block 10 -59 8 container.0 loot t:apply_bonus"].map(async command => [command, await java!.exec(command)])));
     const result = { notRun, tagRuns, effectTag: pair, direct };
     if (process.env.UPDATE_GOLDEN) writeFileSync(golden, `${JSON.stringify(result, null, 1)}\n`);
-    if (process.env.UPDATE_GOLDEN) writeFileSync("/tmp/je2be-2191-log.txt", java.log.join("\n"));
     expect(result).toEqual(JSON.parse(readFileSync(golden, "utf8")));
   } finally {
     await java?.stop();

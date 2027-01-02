@@ -428,6 +428,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   recipes?: RecipeTable;
   savedMaps?: ReadonlySet<number>;
   packTexts?: PackTexts;
+  refusedLootTables?: ReadonlyMap<string, string>;
   functionSites?: FunctionSites;
   omittedFunctions?: ReadonlySet<string>;
   /** What the saved `schedule` entries run (#1830). */
@@ -444,6 +445,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   if (ctx && runtime?.recipes) ctx.recipes = runtime.recipes;
   if (ctx && runtime?.savedMaps) ctx.savedMaps = runtime.savedMaps;
   if (ctx && runtime?.packTexts) ctx.packTexts = runtime.packTexts;
+  if (ctx && runtime?.refusedLootTables) ctx.refusedLootTables = runtime.refusedLootTables;
   if (ctx && runtime?.blockTags) ctx.blockTags = runtime.blockTags;
   const unavailable: RewriteResult = {
     status: "unsupported",

@@ -3,6 +3,7 @@
 import type { BoatWood } from "../features/entity/boat.ts";
 import type { RecipeResult } from "../features/advancement/crafting.ts";
 import type { VersionRules } from "../command/version.ts";
+import type { MacroReferences } from "./load-references.ts";
 import type { RecipeTable } from "../features/recipe/rewrite.ts";
 import type { SavedFrame } from "../features/entity/frame.ts";
 import type { EquipmentItem } from "../features/entity/initial-equipment.ts";
@@ -148,6 +149,8 @@ export interface InitPackData {
   fallingBlocks?: true;
   /** Recipe IDs the data packs define, and whether this pack has them (#1043). */
   recipes?: RecipeTable;
+  /** What lines of macros may name, when the Java version of the world refuses anything else (#2191). */
+  macroReferences?: MacroReferences;
   /** Recipes whose result the runtime completes (#1640). */
   recipeResults?: RecipeResult[];
   savedForceload?: SavedForceloadArea[];
@@ -197,6 +200,7 @@ const initPackKeys = [
   "minedBlocks",
   "usedItems",
   "recipes",
+  "macroReferences",
   "recipeResults",
   "savedForceload",
   "bossbars",
