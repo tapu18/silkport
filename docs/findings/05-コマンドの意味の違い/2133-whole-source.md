@@ -1,6 +1,6 @@
 # パスのない写す元（`data modify … from <写す元>`、#2133）
 
-Java 26.3、BDS 1.26.71.1 で 2027-01-02 に測った。
+Java 26.3、BDS 1.26.71.1 で 2027-01-02 に測った。Java 26.4.1 でも記録し直し、値は 26.3 と同じだった。
 
 - **シナリオ**：[`datapack/nbt-whole-source`](../../../scenarios/datapack/nbt-whole-source.json) と [Java の記録](../../../scenarios/datapack/nbt-whole-source.java.json)。BE の結果は、下の「BE で拒否する写す元」を除いて 3 回とも一致した
 

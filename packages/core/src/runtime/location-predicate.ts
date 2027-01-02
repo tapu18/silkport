@@ -1,4 +1,4 @@
-import { isEarlierJavaRelease } from "../command/java-release.ts";
+import { isEarlierJavaRelease, newestJava } from "../command/java-release.ts";
 import { currentId } from "../command/renamed-ids.ts";
 import { vinePart } from "../features/block/vine.ts";
 import type { BedrockBlockState, MappingLookup } from "../mappings/mappings.ts";
@@ -24,10 +24,13 @@ export function ranges(v: unknown, allowed: string[]): Record<string, Bounds> {
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, bounds(v)]));
 }
 
-function fluidId(v: unknown): string {
+function fluidIds(v: unknown, sourceVersion: string): string[] {
   const id = resourceId(v);
   if (!fluids.has(id)) throw Error(`unsupported fluid ${id}`);
-  return id;
+  if (isEarlierJavaRelease(sourceVersion, "26.4")) return [id];
+  // Java 26.4 has one ID for the source and the flow (#994, scenarios/datapack/predicate-location-state).
+  if (id.startsWith("minecraft:flowing_")) throw Error(`unsupported fluid ${id}`);
+  return fluidTags[id] ?? [id];
 }
 function fluidTag(v: unknown): string[] {
   const id = resourceId(v);
@@ -37,13 +40,13 @@ function fluidTag(v: unknown): string[] {
 function fluid(v: unknown, sourceVersion: string): NonNullable<LocationTest["fluid"]> {
   const o = object(v); keys(o, ["fluid", "tag", "fluids"], "fluid field");
   if (isEarlierJavaRelease(sourceVersion, "1.20.5")) {
-    const ids = o.fluid === undefined ? undefined : [fluidId(o.fluid)], tag = o.tag === undefined ? undefined : fluidTag(o.tag);
+    const ids = o.fluid === undefined ? undefined : fluidIds(o.fluid, sourceVersion), tag = o.tag === undefined ? undefined : fluidTag(o.tag);
     const both = ids && tag ? ids.filter(id => tag.includes(id)) : ids ?? tag;
     return both ? {ids: both} : {};
   }
   if (o.fluids === undefined) return {};
   if (typeof o.fluids === "string" && o.fluids.startsWith("#")) return {ids: fluidTag(o.fluids.slice(1))};
-  return {ids: (Array.isArray(o.fluids) ? o.fluids : [o.fluids]).map(fluidId)};
+  return {ids: (Array.isArray(o.fluids) ? o.fluids : [o.fluids]).flatMap(id => fluidIds(id, sourceVersion))};
 }
 
 /** The integer values that a block's property has within the limits. Undefined when all of them are. */
@@ -63,7 +66,7 @@ function valuesWithin(id: string, name: string, range: Record<string, unknown>, 
   return within.length === values.length ? undefined : within;
 }
 
-export function readLocation(v: unknown, mappings?: MappingLookup, sourceVersion = "26.3"): LocationTest {
+export function readLocation(v: unknown, mappings?: MappingLookup, sourceVersion = newestJava): LocationTest {
   const o = object(v); keys(o, ["position", "dimension", "block", "fluid"]);
   const result: LocationTest = {};
   if (o.position !== undefined) result.position = ranges(o.position, ["x", "y", "z"]);

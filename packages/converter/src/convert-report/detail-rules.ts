@@ -103,6 +103,7 @@ const RULES: DetailRule[] = [
   [/^ambiguous block state: (\S+) \((.+)\)$/, "$1 の状態 $2 が、BE のブロックに残らない"],
   [/^unsupported selector argument: (.+) \((.+)\)$/, "$2 のセレクタの引数 $1"],
   [/^unsupported execute step: (.+)$/, "$1"],
+  [/^unsupported fluid (\S+)$/, "$1 は、作品の版の Java にない流体の ID"],
   [/^(?:unsupported|ambiguous) block tag: (.+)$/, "ブロックタグ $1"],
   [/^missing predicate (.+)$/, "predicate $1 が、どのデータパックにもない"],
   // 注意（動くが、差が残る）
@@ -122,6 +123,7 @@ const RULES: DetailRule[] = [
   [/^Bedrock cannot seat (\S+) on a display$/, "$1 は表示エンティティに乗せられない"],
   // ランタイム専用コマンド
   ...Object.entries(USED_LOSS).map(([loss, reason]): [RegExp, string] => [new RegExp(`^scoreboard: unsupported score form: criterion (\\S+): use ${loss}$`), `判定基準 $1（${reason}）`]),
+  [/^score criterion (\S+): full resistance hides the damage$/, "判定基準 $1 は、耐性 V 以上で 0 になった、命令によらないダメージを数えない"],
   [/^scoreboard: unsupported score form: criterion (\S+)$/, "判定基準 $1"],
 ];
 

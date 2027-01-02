@@ -6,7 +6,7 @@ import { BedrockServer, JavaServer, jsonLines, paths, rewriteResources } from "@
 import { burstPush, knockedBack, newestWindBurstRules, struckPoint, type WindBurstRules } from "../../core/src/features/entity/wind-burst.ts";
 import { windBurstRules } from "../../core/src/command/version.ts";
 import { CommandParser, serializeCommandIR, toCommandIR, type CommandTreeNode } from "@je2be/core";
-import { convertWorld, INIT_LOG_MARK } from "@je2be/converter";
+import { fixedJavaDataVersion, fixedJavaVersion, convertWorld, INIT_LOG_MARK } from "@je2be/converter";
 import { loadScenarioDatapack, startScenarioJava } from "../../bridge/src/scenario/datapack.ts";
 import { scenarioJavaVersion } from "../../bridge/src/scenario/java-version.ts";
 
@@ -14,8 +14,8 @@ import { scenarioJavaVersion } from "../../bridge/src/scenario/java-version.ts";
 // a target is the velocity that the burst gave it.
 const chunkerJar = join(paths.servers, "tools", `chunker-cli-${(JSON.parse(readFileSync(new URL("../../../tools/servers.json", import.meta.url), "utf8")) as {chunker: {version: string}}).chunker.version}.jar`);
 type Place = [x: number, y: number, z: number];
-const versions = {"1.20.4": 3700, "1.20.5": 3837, "1.21.1": 3955, "26.3": 5023};
-type Version = keyof typeof versions;
+const versions = {"1.20.4": 3700, "1.20.5": 3837, "1.21.1": 3955, [fixedJavaVersion]: fixedJavaDataVersion} as Record<string, number>;
+type Version = string;
 const ROUNDS = 3, WATCHED = 40, SIZE = 47, DEPTH = 92;
 interface Target { type: string; at: Place; noAi?: true; resistance?: number }
 const targets: Record<string, Target> = {}, winds: Record<string, {at: Place; motion: Place; breeze?: true; owner?: Place}> = {};
@@ -88,7 +88,7 @@ function firstMove(track: Track): {first: number; rise: number} {
   return step < 0 ? {first: 0, rise: 0} : {first: Math.hypot(track[step]![0] - x0, track[step]![2] - z0), rise: track[step]![1] - y0};
 }
 function summarize(rounds: Round[], version: Version): Summary {
-  const summary: Summary = {power: {}, targets: {}}, rules = windBurstRules(versions[version]) ?? newestWindBurstRules;
+  const summary: Summary = {power: {}, targets: {}}, rules = windBurstRules(versions[version]!) ?? newestWindBurstRules;
   for (const tracks of rounds) for (const [station, {at: [x, , z], breeze}] of Object.entries(winds)) {
     const names = Object.keys(targets).filter(name => name.startsWith(`${station}.`) && tracks[name]), reference = `${station}.${references[station]}`;
     const from: Place = [x, rules.origin === "hit" ? -59.75 : -60, z], scale = breeze ? 1 : rules.scale;
@@ -126,7 +126,7 @@ function thrown(name: string, rules: WindBurstRules, power: number): {first: num
 }
 
 async function runJava(version: Version, input: string): Promise<{rounds: Round[]; java: string}> {
-  const data = versions[version], runtime = version === "26.3" ? undefined : await scenarioJavaVersion({version, ...(data < 3953 && {enabledPacks: ["update_1_21"]})}, true);
+  const data = versions[version]!, runtime = version === fixedJavaVersion ? undefined : await scenarioJavaVersion({version, ...(data < 3953 && {enabledPacks: ["update_1_21"]})}, true);
   const at = (place: Place) => place.map(n => n.toFixed(2)).join(" "), plain = {functions: {"probe:nothing": ["say nothing"]}};
   const pack = {functions: {
     "probe:place": [
@@ -281,7 +281,7 @@ it.each(Object.keys(versions) as Version[])("throws mobs and players by wind bur
     if (out) writeFileSync(`${out}-${version}${raw ? "-raw" : ""}.json`, JSON.stringify({java, bedrock}));
     if (raw) return;
 
-    const rules = windBurstRules(versions[version]) ?? newestWindBurstRules, expected = read()[version]!, fixed = rules.power[0] === rules.power[1];
+    const rules = windBurstRules(versions[version]!) ?? newestWindBurstRules, expected = read()[version]!, fixed = rules.power[0] === rules.power[1];
     for (const [edition, {power, targets: seen}] of Object.entries({java, bedrock})) {
       expect(Object.keys(seen).sort(), edition).toEqual(Object.keys(expected.targets).filter(name => edition === "java" || !name.startsWith("shot.")).sort());
       for (const [station, values] of Object.entries(power)) {

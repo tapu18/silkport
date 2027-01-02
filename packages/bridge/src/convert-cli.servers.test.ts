@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { homedir } from "node:os";
 import { join, relative } from "node:path";
 import { expect, it } from "vitest";
-import { INIT_LOG_MARK, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
+import { fixedJavaVersion, INIT_LOG_MARK, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { writeWorldZip } from "@je2be/converter/zip";
 import { BedrockServer } from "./bedrock.ts";
 import { JavaServer } from "./java.ts";
@@ -23,7 +23,7 @@ function digest(dir: string): string {
 }
 
 it("converts a world directory and a distribution ZIP through the CLI without changing its source", async () => {
-  await setupJavaGrammar(javaGrammarSources().find(s => s.version === "26.3")!);
+  await setupJavaGrammar(javaGrammarSources().find(s => s.version === fixedJavaVersion)!);
   const java = await JavaServer.start();
   try {
     await java.exec("scoreboard objectives add t dummy");

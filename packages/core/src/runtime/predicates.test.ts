@@ -1,3 +1,4 @@
+import { readLocation } from "./location-predicate.ts";
 import { expect, it } from "vitest";
 import { defaultExecutionContext, selectEntities, type ExecutionHost } from "./context.ts";
 import { PredicateState, predicateProblems, readPredicate } from "./predicates.ts";
@@ -126,6 +127,12 @@ it("rejects the forms of the conditions added in #914 that it cannot evaluate", 
   expect(entity({type_specific: {type: "player", gamemode: "spectator"}}, "1.21")).toEqual([]);
   for (const range of ["container.54", "hotbar.9", "enderchest.0", "armor.body", "container.x"]) expect(entity({slots: {[range]: {}}})).toEqual([`slots: unsupported slot range ${range}`]);
   expect(at({fluid: {fluids: "#probe:liquid"}})).toEqual(["unsupported fluid tag probe:liquid"]);
+  // Java 26.4 has no IDs for what flows, and water is both (#994).
+  const fluids = (ids: unknown, version: string) => readLocation({fluid: {fluids: ids}}, undefined, version).fluid?.ids;
+  expect(fluids("minecraft:water", "26.3")).toEqual(["minecraft:water"]);
+  expect(fluids(["minecraft:water", "minecraft:empty"], "26.4")).toEqual(["minecraft:water", "minecraft:flowing_water", "minecraft:empty"]);
+  expect(fluids("minecraft:flowing_lava", "26.3")).toEqual(["minecraft:flowing_lava"]);
+  expect(() => fluids("minecraft:flowing_lava", "26.4.1")).toThrow("unsupported fluid minecraft:flowing_lava");
   expect(at({fluid: {fluids: "minecraft:water", state: {}}})).toEqual(["unsupported fluid field state"]);
   // Only the text of a text_display is compared, and the type must be fixed.
   expect(entity({nbt: '{text:"a"}'})[0]).toContain("cannot read text");

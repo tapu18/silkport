@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { basename, join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { MappingTables } from "@je2be/core";
-import { INIT_LOG_MARK, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
+import { fixedJavaVersion, INIT_LOG_MARK, javaGrammarSources, setupJavaGrammar } from "@je2be/converter";
 import { createSimulatedPlayerPack, spawnSimulatedPlayers } from "./simulated-player.ts";
 import { BedrockServer } from "./bedrock.ts";
 import { JavaServer } from "./java.ts";
@@ -117,7 +117,7 @@ describe("playtest maps", () => {
     const tables = JSON.parse(readFileSync(mappingsJson, "utf8")) as MappingTables;
     const geyser = geyserBlockMapper(tables);
     mapBlock = (type, states) => minimalBlockMapper(type, states) ?? geyser(type, states);
-    await setupJavaGrammar(javaGrammarSources().find((g) => g.version === "26.3")!);
+    await setupJavaGrammar(javaGrammarSources().find((g) => g.version === fixedJavaVersion)!);
   }, 600_000);
   if (fixtures) it("execute-conditions comparison fixtures survive random ticks", async () => {
     const java = await JavaServer.start();
