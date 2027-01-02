@@ -50,6 +50,14 @@ it("knows with which actions Java counts each used item (#2054)", async () => {
         }
       }
       for (const [name, trial] of Object.entries(special(items, consumables))) if (!only || only.includes(name)) await measure(name, trial, trial.items!);
+      // #2219: a pearl that lands before the next item must not kill the bot whom the totem has just saved.
+      const {totem, egg_block} = special(items, consumables), nothing = async () => {};
+      const health = async () => Number(/: ([\d.]+)f/.exec(await run(`data get entity ${bot} Health`))![1]);
+      await act("totem_of_undying", totem!, nothing);
+      expect(await health()).toBeLessThanOrEqual(5);
+      await act("ender_pearl", egg_block!, nothing);
+      await expect.poll(health, {timeout: 5000}).toBe(15);
+      await act("carrot_on_a_stick", egg_block!, nothing);
     });
   } finally { await java.stop(); }
   const recorded = () => JSON.parse(readFileSync(golden, "utf8")) as Record<string, string>;
