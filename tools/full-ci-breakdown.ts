@@ -3,13 +3,15 @@
 //           実機テストのログから、ファイル・シナリオの ID ごとの秒数（run の中央値）と、前後の差を出す
 //         node tools/full-ci-breakdown.ts parallel <run ID,...> [--cache <dir>]
 //           実機ジョブの経過の間、リポジトリ全体で同時に動いていたジョブの本数を出す
+//         node tools/full-ci-breakdown.ts queue <開始の日時> <終了の日時> [--cache <dir>]
+//           その間に始まった CI から、全件を流した PR の本数と順番待ちを数え、並列数と同時件数を変えたときを試算する（#2235）
 // 接続を張り直す gh api では数百件の取得に時間がかかるため、gh のトークンで fetch を使い、接続を使い回す。
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseDurations, parseIdSeconds } from "./update-server-test-durations.ts";
 
-export type Job = { id: number; run_id: number; name: string; created_at: string; started_at: string | null; completed_at: string | null; conclusion: string | null; runner_name: string | null };
+export type Job = { id: number; run_id: number; name: string; created_at: string; started_at: string | null; completed_at: string | null; conclusion: string | null; runner_name: string | null; run_attempt?: number };
 /** ログから読んだ 1 つの run の秒数。キーは「種類 名前」（java・bedrock・playtest は ID、file はパス） */
 export type Seconds = Map<string, number>;
 
@@ -63,6 +65,55 @@ export function ranJobs(jobs: Job[]): (Job & { start: number; end: number })[] {
 /** time の時点で動いているジョブの本数 */
 export const running = (jobs: { start: number; end: number }[], time: number): number => jobs.filter(({ start, end }) => start <= time && time < end).length;
 
+/** 1 回の全件。at は順番を待ち始めた時刻（main は始まった時刻）、jobs は実機ジョブの長さ。時間はどれもミリ秒 */
+export type Full = { main: boolean; at: number; jobs: number[] };
+/** parallel は PR の全件の max-parallel、limit は同時に流す PR の件数、besideMain は main の全件の実行中の件数 */
+export type Form = { parallel: number; limit: number; besideMain: number };
+/**
+ * 同じ全件を別の形で流したときの開始と終了を試算する。枠は 20、main の全件は 12 本まで。
+ * 枠は、流せるようになった順にジョブへ渡す（GitHub の渡す順は未確認）。others は全件以外のジョブで、実際の時刻のまま枠を使う。
+ */
+export function simulate(fulls: Full[], others: { start: number; end: number }[], form: Form, slots = 20): { start: number; end: number }[] {
+  const order = fulls.map((_, index) => index).sort((a, b) => fulls[a]!.at - fulls[b]!.at);
+  const out = fulls.map(() => ({ start: NaN, end: NaN }));
+  const next = fulls.map(() => 0);
+  const active: number[] = [];
+  const busy: { full: number; end: number }[] = [];
+  const ready: { full: number; length: number }[] = [];
+  const edges = [...new Set([...fulls.map(({ at }) => at), ...others.flatMap(({ start, end }) => [start, end])])].sort((a, b) => a - b);
+  let edge = 0;
+  while (order.length || active.length) {
+    const now = Math.min(edges[edge] ?? Infinity, ...busy.map(({ end }) => end));
+    if (edges[edge] === now) edge++;
+    for (let index = busy.length - 1; index >= 0; index--) if (busy[index]!.end <= now) busy.splice(index, 1);
+    for (let index = active.length - 1; index >= 0; index--) {
+      const full = active[index]!;
+      if (next[full] === fulls[full]!.jobs.length && ![...busy, ...ready].some((job) => job.full === full)) {
+        out[full]!.end = now;
+        active.splice(index, 1);
+      }
+    }
+    for (const main of [true, false]) for (let index = 0; index < order.length && fulls[order[index]!]!.at <= now;) {
+      const full = order[index]!;
+      const limit = active.some((other) => fulls[other]!.main) ? form.besideMain : form.limit;
+      if (fulls[full]!.main !== main || !main && active.filter((other) => !fulls[other]!.main).length >= limit) { index++; continue; }
+      order.splice(index, 1);
+      active.push(full);
+      out[full]!.start = now;
+    }
+    for (const full of active) {
+      const { main, jobs } = fulls[full]!;
+      let held = [...busy, ...ready].filter((job) => job.full === full).length;
+      for (; held < (main ? 12 : form.parallel) && next[full]! < jobs.length; held++) ready.push({ full, length: jobs[next[full]!++]! });
+    }
+    for (let free = slots - busy.length - running(others, now); free > 0 && ready.length; free--) {
+      const { full, length } = ready.shift()!;
+      busy.push({ full, end: now + length });
+    }
+  }
+  return out;
+}
+
 const mean = (values: number[]) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
 const fixed = (value: number | undefined) => value === undefined ? "-" : value.toFixed(1);
 
@@ -72,8 +123,10 @@ if (import.meta.main) {
   const cache = at >= 0 ? args.splice(at, 2)[1] : undefined;
   const [mode, ...lists] = args;
   const runIds = lists.map((list) => list.split(","));
-  if (!(mode === "tests" && lists.length === 2 || mode === "parallel" && lists.length === 1) || runIds.flat().some((id) => !/^\d+$/.test(id))) {
-    console.error("usage: node tools/full-ci-breakdown.ts tests <run ID,...> <run ID,...> | parallel <run ID,...>  [--cache <dir>]");
+  const [since, until] = lists.map((time) => Date.parse(time)) as [number, number];
+  if (!(mode === "queue" ? lists.length === 2 && since < until
+    : (mode === "tests" && lists.length === 2 || mode === "parallel" && lists.length === 1) && runIds.flat().every((id) => /^\d+$/.test(id)))) {
+    console.error("usage: node tools/full-ci-breakdown.ts tests <run ID,...> <run ID,...> | parallel <run ID,...> | queue <from> <to>  [--cache <dir>]");
     process.exit(2);
   }
   if (cache) mkdirSync(cache, { recursive: true });
@@ -107,11 +160,10 @@ if (import.meta.main) {
       if (items.length < 100) return out;
     }
   };
-  /** 同時に 8 件ずつ */
-  const each = async <T, R>(items: T[], work: (item: T) => Promise<R>): Promise<R[]> => {
+  const each = async <T, R>(items: T[], work: (item: T) => Promise<R>, parallel = 8): Promise<R[]> => {
     const out: R[] = [];
     let next = 0;
-    await Promise.all(Array.from({ length: 8 }, async () => {
+    await Promise.all(Array.from({ length: parallel }, async () => {
       while (next < items.length) { const index = next++; out[index] = await work(items[index]!); }
     }));
     return out;
@@ -119,7 +171,52 @@ if (import.meta.main) {
   // 全試行のジョブ。完了した run だけを渡す前提で保存する
   const jobsOf = async (run: string) => JSON.parse(await cached(`${run}.json`, async () => JSON.stringify(await pages<Job>(`runs/${run}/jobs?filter=all`, "jobs")))) as Job[];
 
-  if (mode === "tests") {
+  if (mode === "queue") {
+    type Run = { id: number; name: string; event: string; status: string; head_branch: string };
+    // 検索は 1 回 1,000 件までなので、6 時間ずつに分ける
+    const step = 6 * 3600_000;
+    const iso = (time: number) => new Date(time).toISOString().slice(0, 19) + "Z";
+    const windows = Array.from({ length: Math.ceil((until - since) / step) }, (_, index) => since + index * step);
+    const runs = (await each(windows, (from) => pages<Run>(`runs?created=${iso(from)}..${iso(Math.min(from + step, until) - 1000)}`, "workflow_runs"))).flat();
+    const done = runs.filter(({ status }) => status === "completed");
+    const fulls: (Full & { branch: string; start: number; end: number; cancelled: boolean })[] = [];
+    const others: { start: number; end: number }[] = [];
+    await each(done, async (run) => {
+      const jobs = await jobsOf(String(run.id));
+      const turns = jobs.filter(({ name }) => name === "全件の順番待ち");
+      const turn = turns.filter(({ conclusion }) => conclusion === "success").sort((a, b) => a.run_attempt! - b.run_attempt!)[0];
+      const pr = run.event === "pull_request";
+      const attempt = pr ? turn?.run_attempt : 1;
+      const ran = ranJobs(jobs);
+      // 全件の最初の試行だけを 1 回と数える。落ちたジョブの再実行は、ほかのジョブとして枠だけ使う
+      const own = run.name === "CI" && (pr ? turn : run.event !== "push") ? ran.filter((job) => isServerJob(job) && job.run_attempt === attempt) : [];
+      others.push(...ran.filter((job) => !own.includes(job)));
+      if (!own.length) return;
+      const start = Math.min(...own.map((job) => job.start));
+      const waited = turns.filter(({ conclusion, completed_at }) => conclusion === "failure" && completed_at).map(({ completed_at }) => Date.parse(completed_at!));
+      fulls.push({
+        main: !pr, branch: run.head_branch, start, end: Math.max(...own.map((job) => job.end)), cancelled: own.some(({ conclusion }) => conclusion === "cancelled"),
+        at: pr ? Math.min(Date.parse(turn!.completed_at!), ...waited) : start, jobs: own.sort((a, b) => a.start - b.start).map((job) => job.end - job.start),
+      });
+    }, 24);
+    const prs = fulls.filter(({ main }) => !main);
+    const days = (until - since) / 86_400_000;
+    console.log(`CI などの実行 ${runs.length} 件（未完了で除いた ${runs.length - done.length} 件）。全件を流した PR の実行 ${prs.length} 件（1 日 ${fixed(prs.length / days)} 件、ブランチ ${new Set(prs.map(({ branch }) => branch)).size} 本、途中で取り消し ${prs.filter(({ cancelled }) => cancelled).length} 件）、main の全件 ${fulls.length - prs.length} 件。`);
+    const spread = (values: number[]) => {
+      const sorted = values.map((value) => value / 60_000).sort((a, b) => a - b);
+      return [0.5, 0.9, 1].map((part) => sorted.length ? sorted[Math.ceil(sorted.length * part) - 1]!.toFixed(0) : "-").join("・");
+    };
+    console.log("\n分。中央値・90% 点・最大。経過は、途中で取り消した実行を除く\n\n| 形（PR の並列・同時件数・main の実行中の件数） | PR の順番待ち | PR の全件の経過 | PR の待ちと経過の計 | main の全件の経過 |\n| --- | ---: | ---: | ---: | ---: |");
+    const row = (name: string, times: { start: number; end: number }[]) => {
+      const pick = (main: boolean, value: (time: { start: number; end: number }, full: Full) => number, whole = true) =>
+        spread(fulls.flatMap((full, index) => full.main === main && !(whole && full.cancelled) ? [value(times[index]!, full)] : []));
+      console.log(`| ${name} | ${pick(false, ({ start }, { at }) => start - at, false)} | ${pick(false, ({ start, end }) => end - start)} | ${pick(false, ({ end }, { at }) => end - at)} | ${pick(true, ({ start, end }) => end - start)} |`);
+    };
+    row("実測", fulls);
+    for (const [parallel, limit, besideMain] of [[20, 2, 2], [8, 2, 1], [8, 2, 2], [20, 2, 1], [12, 2, 1]] as const) {
+      row(`試算 ${parallel}・${limit}・${besideMain}`, simulate(fulls, others, { parallel, limit, besideMain }));
+    }
+  } else if (mode === "tests") {
     const [before, after] = await Promise.all(runIds.map((ids) => Promise.all(ids.map(async (run) => {
       const jobs = (await jobsOf(run)).filter((job) => isServerJob(job) && job.conclusion === "success");
       return readSeconds(await each(jobs, ({ id }) => cached(`${id}.log`, () => get(`jobs/${id}/logs`))));

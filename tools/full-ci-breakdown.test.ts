@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compare, median, ranJobs, readSeconds, running, type Job } from "./full-ci-breakdown.ts";
+import { compare, median, ranJobs, readSeconds, running, simulate, type Job } from "./full-ci-breakdown.ts";
 
 const job = (over: Partial<Job>): Job => ({
   id: 1, run_id: 1, name: "servers / mixed-1", created_at: "2027-01-01T00:00:00Z", started_at: "2027-01-01T00:01:00Z",
@@ -35,5 +35,18 @@ describe("full CI breakdown (#2180)", () => {
     expect(ran.map(({ id }) => id)).toEqual([1]);
     const at = (time: string) => running(ran, Date.parse(time));
     expect([at("2027-01-01T00:00:30Z"), at("2027-01-01T00:01:00Z"), at("2027-01-01T00:11:00Z")]).toEqual([0, 1, 0]);
+  });
+
+  it("replays full runs in another form (#2235)", () => {
+    const pr = (at: number, count: number) => ({ main: false, at, jobs: Array<number>(count).fill(10) });
+    const form = { parallel: 20, limit: 2, besideMain: 2 };
+    // 3 件目は、先の 2 件のどちらかが終わるまで待つ
+    expect(simulate([pr(0, 10), pr(1, 10), pr(2, 10)], [], form)).toEqual([{ start: 0, end: 10 }, { start: 1, end: 11 }, { start: 10, end: 20 }]);
+    expect(simulate([pr(0, 20)], [], { ...form, parallel: 8 })).toEqual([{ start: 0, end: 30 }]);
+    // 全件以外のジョブが枠を使う間は、残りの枠だけで流す
+    expect(simulate([pr(0, 20)], Array.from({ length: 10 }, () => ({ start: 0, end: 15 })), form)).toEqual([{ start: 0, end: 20 }]);
+    // main の全件は順番を待たず 12 本まで。その間の PR は besideMain 件まで
+    const main = { main: true, at: 0, jobs: Array<number>(24).fill(10) };
+    expect(simulate([main, pr(0, 8), pr(0, 8)], [], { parallel: 8, limit: 2, besideMain: 1 })).toEqual([{ start: 0, end: 20 }, { start: 0, end: 10 }, { start: 10, end: 20 }]);
   });
 });
