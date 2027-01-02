@@ -106,6 +106,9 @@ export function balance(items: Item[], table: DurationTable): Item[][] {
   }
   return [...ordered.filter(isSolo).map(({ item }) => [item]), ...bins.map((bin) => bin.items)];
 }
+/** 登録のデータの差分で選ぶテスト（#2233）。files はテストのファイル、scenarios と playtests は ID */
+export type RegisteredTests = { files: string[]; scenarios: string[]; playtests: string[] };
+const noRegisteredTests: RegisteredTests = { files: [], scenarios: [], playtests: [] };
 /** scenarios と playtests は同じ ID でも別々に隔離する（#1441） */
 type Quarantine = { files: Record<string, number>; scenarios: Record<string, number>; playtests?: Record<string, number> };
 /** skipJava は scenarios のうち Java の照合を省く ID（JE2BE_SCENARIO_SKIP_JAVA）。BE の照合は scenarios の全件 */
@@ -114,12 +117,20 @@ export type ServerJob = { name: string; group: string; files: string[]; scenario
 const scenarioId = (path: string) => /^scenarios\/(.+?)(?:\.java(?:\.\d+\.\d+(?:\.\d+)?)?)?\.json$/.exec(path)?.[1];
 const pocFamily = (path: string) => /^poc\/([^/]+)\//.exec(path)?.[1];
 
+const quarantineData = "tools/server-test-quarantine.json";
+const measurementData = "tools/server-test-measurements.json";
+/**
+ * テストを登録するだけのデータ（所要時間表・隔離の表・計測専用の一覧）。テストの中身も割り当てのロジックも変えないので、
+ * 変わっても全件もスモークも流さない（#2233）。隔離から外したテストと、計測専用の一覧で変わったテストだけを選ぶ（registeredTests）。
+ */
+const registrationData = ["tools/server-test-durations.json", quarantineData, measurementData];
+
 /**
  * 計測専用の PoC の前提（サーバーの版と検証基盤）。変わったら、過去の計測が今も成り立つかを確かめる（#1215）。
  * PR ではこれが変わったときも全件を流す（#1343）。テストのファイル自身は前提ではなく、変わったテストだけを流す。
  * bedrock-target.ts は出力先 BE の固定版（SCRIPT_API_VERSION など）で、計測が読んでよい唯一の製品の定数（#1278）
  */
-const measurementBasis = (path: string) => !path.endsWith(".test.ts") && (path === "tools/servers.json" || path === ".github/workflows/ci.yml"
+const measurementBasis = (path: string) => !path.endsWith(".test.ts") && !registrationData.includes(path) && (path === "tools/servers.json" || path === ".github/workflows/ci.yml"
   || path === "packages/converter/src/bedrock-target.ts"
   || ["packages/bridge/", "packages/bridge-pack/", "tools/server-test-"].some((prefix) => path.startsWith(prefix)));
 
@@ -284,6 +295,7 @@ export function estimateRunSeconds(jobs: ServerJob[], parallel: number, table: D
  * 差分で選ぶときは、変わったシナリオ・PoC・実機テストのファイル自身と、対応づけられない変更（製品や共有のコード）があればスモーク。
  * サーバーの版と検証基盤（measurementBasis）と、PoC 間の共有の変更は全件。
  * javaRuns はシナリオの Java の照合を流す ID（javaScenarioRuns）。undefined は全件で、BE の照合はこれによらず流す。
+ * registered は登録のデータの差分で選ぶテスト（registeredTests）。シナリオは Java の照合も流す。
  */
 export function planServerTests(
   groups: Record<string, string[]>,
@@ -295,6 +307,7 @@ export function planServerTests(
   estimates: DurationTable = durations,
   measurementChanges: string[] | undefined = changed,
   javaRuns: ReadonlySet<string> | undefined = undefined,
+  registered: RegisteredTests = noRegisteredTests,
 ): ServerJob[] {
   const scenarioFiles = groups.scenarios;
   if (scenarioFiles?.length !== 1) throw new Error("Expected one scenario suite");
@@ -323,13 +336,13 @@ export function planServerTests(
   const allMeasurements = measurementChanges === undefined || measurementChanges.some(fullBasis(groups));
   // 明示的に対応づけられない変更は共有コードとして扱い、スモークを流す。
   // docs/ のデータ（compatibility.jsonl など）は実機テストが読むため、省くのは Markdown だけ（#822）。
-  const smoke = !all && changed.some((path) => !inertBaseChange(path) && !scenarioId(path) && !knownFamily(path) && !knownTest(path));
+  const smoke = !all && changed.some((path) => !inertBaseChange(path) && !registrationData.includes(path) && !scenarioId(path) && !knownFamily(path) && !knownTest(path));
   const smokeItem = ({ path, id }: Item) => smoke && (path === scenarioFiles[0] ? SMOKE.scenarios.includes(id!)
     : id !== undefined ? SMOKE.playtests.includes(id) : SMOKE.files.includes(path));
   const selected = (group: string, path: string) => {
     const [every, edits] = group === "measurement" ? [allMeasurements, measurementChanges] : [all, changed];
     const family = pocFamily(path);
-    return every || edits!.includes(path) || (family !== undefined && edits!.some((edit) => pocFamily(edit) === family));
+    return every || registered.files.includes(path) || edits!.includes(path) || (family !== undefined && edits!.some((edit) => pocFamily(edit) === family));
   };
   const jobOf = (name: string, group: string, shard: Item[], isolated: boolean): ServerJob => {
     const idsOf = (suite: IdGroup, skipJava = false) => shard.flatMap((item) => item.group === suite && (!skipJava || item.skipJava) ? item.id! : []).sort();
@@ -343,10 +356,12 @@ export function planServerTests(
       .flatMap((path): Item[] => group === "playtest" ? playtests.map((id) => ({ group, path, id })) : [{ group, path }]))
       .filter(({ path, id }) => (Object.hasOwn(quarantine.files, path) || (id !== undefined && Object.hasOwn(isolatedPlaytests, id))) === isolated);
     candidates.push(...scenarios.filter((id) => Object.hasOwn(quarantine.scenarios, id) === isolated)
-      .map((id) => ({ group: "scenarios", path: scenarioFiles[0]!, id, skipJava: javaRuns !== undefined && !javaRuns.has(id) })));
+      .map((id) => ({ group: "scenarios", path: scenarioFiles[0]!, id, skipJava: javaRuns !== undefined && !javaRuns.has(id) && !registered.scenarios.includes(id) })));
     const smokeItems = isolated ? [] : candidates.filter(smokeItem);
     const items = candidates.filter((item) => !smokeItems.includes(item)
-      && (selected(item.group, item.path) || (item.group === "scenarios" && changed?.some((path) => scenarioId(path) === item.id))));
+      && (selected(item.group, item.path)
+        || (item.group === "scenarios" && (registered.scenarios.includes(item.id!) || changed?.some((path) => scenarioId(path) === item.id)))
+        || (item.group === "playtest" && registered.playtests.includes(item.id!))));
     // 版別文法は専用のキャッシュを使うため分ける。複数のジョブに散らすと、一部の版だけのキャッシュが保存される。
     return [...(smokeItems.length ? [jobOf("smoke", "smoke", smokeItems, false)] : []), ...["mixed", "grammar"].flatMap((group) =>
       balance(items.filter((item) => (item.group === "grammar") === (group === "grammar")), table)
@@ -370,6 +385,28 @@ export function changedPaths(base: string | undefined, cwd = repoRoot): string[]
       .split("\0").filter(Boolean);
   } catch {
     console.warn("差分を取得できなかったため、実機テストをすべて選択します。");
+    return undefined;
+  }
+}
+
+/**
+ * 差分（changedPaths の結果）の登録のデータから、この PR で選ぶテストを返す（#2233）。
+ * 隔離から外したテストと、計測専用の一覧に足したか外したテスト。変更前後の内容を読めなければ undefined で、全件を流す。
+ */
+export function registeredTests(base: string | undefined, diff: string[], cwd = repoRoot): RegisteredTests | undefined {
+  const versions = <T>(path: string, missing: T): [T, T] => {
+    if (!diff.includes(path)) return [missing, missing];
+    const at = (commit: string) => JSON.parse(execFileSync("git", ["show", `${commit}:${path}`], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })) as T;
+    return [at(base!), at("HEAD")];
+  };
+  try {
+    const [before, after] = versions<Quarantine>(quarantineData, { files: {}, scenarios: {} });
+    const released = (column: keyof Quarantine) => Object.keys(before[column] ?? {}).filter((key) => !Object.hasOwn(after[column] ?? {}, key));
+    const [listed, lists] = versions<string[]>(measurementData, []);
+    const relisted = [...lists.filter((path) => !listed.includes(path)), ...listed.filter((path) => !lists.includes(path))];
+    return { files: [...released("files"), ...relisted], scenarios: released("scenarios"), playtests: released("playtests") };
+  } catch (error) {
+    console.warn(`隔離の表か計測専用の一覧の変更前後を読めなかったため、実機テストをすべて選択します。${error}`);
     return undefined;
   }
 }
@@ -530,7 +567,9 @@ if (import.meta.main) {
   const base = process.env.BASE_SHA;
   const cron = process.env.SCHEDULE;
   const pullRequest = event === "pull_request";
-  const diff = pullRequest ? changedPaths(base) : undefined;
+  const paths = pullRequest ? changedPaths(base) : undefined;
+  const registered = paths && registeredTests(base, paths);
+  const diff = registered && paths;
   const full = pullRequest && await hasFullLabel(process.env.PR_NUMBER);
   const periodic = process.env.PERIODIC;
   const lastFull = isPeriodic({ event, cron, periodic }) ? await lastFullRunHead() : undefined;
@@ -566,7 +605,7 @@ if (import.meta.main) {
   const javaRuns = javaScenarioRuns(scenarios.map(({ id }) => id), javaScenarioChanges({ event, cron, periodic, diff, full }),
     new Set(scenarios.filter((s) => readGolden(s)).map(({ id }) => id)));
   const jobs = merge?.skip ? [] : planServerTests(groups, scenarios.map(({ id }) => id), changed, includeQuarantine, quarantine,
-    loadPlaytestScenarios().map(({ id }) => id), durations, measurementChanges, javaRuns);
+    loadPlaytestScenarios().map(({ id }) => id), durations, measurementChanges, javaRuns, registered);
   const skippedJava = skippedJavaReport(jobs, isPeriodic({ event, cron, periodic }));
   if (skippedJava) report(skippedJava);
   const matrix = JSON.stringify({ include: jobs });

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { watchEffectGive } from "./give-result.ts";
+import { watchEffect } from "./give-result.ts";
 import { RuntimeState } from "../../runtime/command.ts";
 import { defaultExecutionContext, type RuntimeEntity } from "../../runtime/context.ts";
 import type { EntitySelector } from "../../command/arguments.ts";
@@ -19,7 +19,7 @@ function give(selector: EntitySelector, before: Record<string, Effect | undefine
   });
   const node = (name: string, value?: object) => ({kind: value ? "argument" : "literal", name, start: 0, end: 0, ...(value && {value})}) as never;
   const command = {name: "effect", nodes: [node("give"), node("targets", {kind: "selector", selector}), node("effect", {kind: "resource", id: options.effect ?? "minecraft:speed", tag: false})]};
-  const settle = watchEffectGive(state, command, options.source ?? "execute store success score #a r run effect give", defaultExecutionContext());
+  const settle = watchEffect(state, command, options.source ?? "execute store success score #a r run effect give", defaultExecutionContext());
   for (const [id, effect] of Object.entries(given)) effects.set(id, effect);
   return settle?.({success: true, result: 1});
 }

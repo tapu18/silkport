@@ -2,7 +2,7 @@
 import type { ArgumentValue, Coordinate } from "../../command/arguments.ts";
 import type { CommandIR, ParsedNode } from "../../command/parser.ts";
 import { rewriteRuntimeNative } from "../../command/runtime-native.ts";
-import { watchEffectGive } from "../effect/give-result.ts";
+import { watchEffect } from "../effect/give-result.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
 import type { Frame, RuntimeState } from "../../runtime/command.ts";
 import { dimensionId, entityTarget, findEntity, resolvePosition, selectRuntimeEntities, type ExecutionContext, type Position, type Rotation, type RuntimeEntity } from "../../runtime/context.ts";
@@ -169,7 +169,7 @@ export const nativeTargetsRuntime = {
     for (const executor of ids) {
       const {delegate, rotation} = prepared.build(executor);
       const request = {kind: "native" as const, ...delegate, context: {...prepared.context, executor}};
-      const settle = watchEffectGive(state, request.command, ir.source, request.context);
+      const settle = watchEffect(state, request.command, ir.source, request.context);
       last = yield request;
       if (settle) last = settle(last);
       if (last.success) {

@@ -342,7 +342,9 @@ describe("command rewrite", () => {
   it("maps blocks with Java defaults, block predicates, items and dimensions", () => {
     expect(rw("setblock 1 2 3 minecraft:oak_stairs[facing=west]")).toMatchObject({ command: 'setblock 1 2 3 minecraft:oak_stairs ["weirdo_direction"=1]' });
     expect(rw("setblock 1 2 3 oak_stairs")).toMatchObject({ command: 'setblock 1 2 3 minecraft:oak_stairs ["weirdo_direction"=0]' });
-    expect(rw("setblock 1 2 3 oak_stairs[waterlogged=true]")).toMatchObject({ status: "rewritten", issues: [{ severity: "warning", message: expect.stringContaining("水没") }] });
+    expect(rw("setblock 1 2 3 oak_stairs[waterlogged=true]")).toMatchObject({ status: "unsupported", issues: [{ message: expect.stringContaining("水没") }] });
+    // The runtime adds the water itself (#2223).
+    expect(rewriteNativeCommand("setblock 1 2 3 oak_stairs[waterlogged=true]", ctx)).toMatchObject({ command: 'setblock 1 2 3 minecraft:oak_stairs ["weirdo_direction"=0]', issues: [] });
     expect(rw("execute if block ~ ~ ~ oak_stairs[facing=west] run kill @s")).toMatchObject({ command: 'execute if block ~ ~ ~ minecraft:oak_stairs ["weirdo_direction"=1] run kill @s' });
     expect(rw("execute if block ~ ~ ~ oak_stairs[waterlogged=true] run kill @s")).toMatchObject({ status: "unsupported" });
     expect(rw("execute in minecraft:the_nether run kill @s")).toMatchObject({ command: "execute in nether run kill @s" });

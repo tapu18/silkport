@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { bedrockEffect, bedrockEntityType, rewriteCommand, summonedBabyChance, type RewriteContext } from "@je2be/core";
+import { bedrockEffect, bedrockEntityType, glowingDisplayLoss, rewriteCommand, summonedBabyChance, type RewriteContext } from "@je2be/core";
 import { javaGrammarSources, loadRewriteContext, rewriteWorldCommands, setupJavaGrammar } from "@je2be/converter";
 import { BedrockServer, JavaServer, checkJavaSyntax, rewriteResources } from "./index.ts";
 import { paths } from "./paths.ts";
@@ -216,9 +216,11 @@ describe("command rewrite against the real grammar and mappings", () => {
         expect(await bds.exec(output.command), output.command).toMatchObject({ ok: true, result: { successCount: 1 } });
       } else {
         unsupportedEffects.push(id);
+        // 発光は対象と残り時間をランタイムが持つので、効果がない理由ではなく、表示されないことを伝える（#2204）。
+        const message = id === "minecraft:glowing" ? glowingDisplayLoss : expect.stringContaining(id);
         expect(output, id).toMatchObject({
           status: "unsupported",
-          issues: expect.arrayContaining([{ severity: "unsupported", message: expect.stringContaining(id) }]),
+          issues: expect.arrayContaining([{ severity: "unsupported", message }]),
         });
         expect((registered.result as string[]).includes(id), id).toBe(unhandled.has(id));
         expect(await bds.exec(`effect @e[type=pig] ${id.slice("minecraft:".length)} 20`), id).toMatchObject(unhandled.has(id) ? { ok: true }

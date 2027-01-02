@@ -10,7 +10,7 @@ import { traceImports } from "./import-trace.ts";
 import {
   balance, changedPaths, estimateRunSeconds, estimateSeconds, hasFullLabel, includesQuarantine, jobTimeoutMinutes, JAVA_SCENARIO_SOURCES, javaScenarioBasis, javaScenarioChanges,
   javaScenarioRuns, lastFullRunHead, maxServerJobs, maxTargetSeconds, nightlyCron, planServerTests, scheduledParallel, selectChanges, setupSeconds, skippedJavaReport, slowRunnerFactor, SMOKE,
-  type DurationTable, type Trigger, fullLabel, fullQueue,
+  type DurationTable, type RegisteredTests, type Trigger, fullLabel, fullQueue, registeredTests,
 } from "./server-test-plan.ts";
 import { fullPrLabel } from "./agent-runner/policy.ts";
 
@@ -149,6 +149,81 @@ describe("server-test matrix", () => {
       // Java の照合を省けない場合の見積もりでも収める
       expect(setupSeconds + estimateSeconds(jobs[0]!)).toBeLessThanOrEqual(5 * 60);
     });
+  });
+
+  describe("registration-only changes (#2233)", () => {
+    const playtest = "packages/bridge/src/playtest.servers.test.ts";
+    const measured = "poc/vanilla/a.servers.test.ts", sibling = "poc/vanilla/b.servers.test.ts";
+    const testGroups = { scenarios: [scenarioSuite], playtest: [playtest], bridge: [bridge, ...SMOKE.files], misc: [launcher], measurement: [measured, sibling] };
+    const ids = ["scores/a", "scores/b"], playtests = ["scores/a", "convert/b"];
+    const durationData = "tools/server-test-durations.json", quarantineData = "tools/server-test-quarantine.json", measurementData = "tools/server-test-measurements.json";
+    const none: RegisteredTests = { files: [], scenarios: [], playtests: [] };
+    const plan = (changed: string[], registered: Partial<RegisteredTests> = {}) =>
+      planServerTests(testGroups, ids, changed, false, empty, playtests, estimates, changed, new Set(), { ...none, ...registered });
+    const picked = (jobs: ReturnType<typeof plan>) => ({
+      files: jobs.flatMap(({ files }) => files).sort(), scenarios: jobs.flatMap(({ scenarios }) => scenarios), playtests: jobs.flatMap(({ playtests }) => playtests),
+    });
+
+    it("runs no server tests for the duration table, the quarantine list and the measurement list alone", () => {
+      for (const changed of [[durationData], [quarantineData], [measurementData], [durationData, quarantineData, measurementData, "docs/workflow.md"]]) {
+        expect(plan(changed), changed.join()).toEqual([]);
+        expect(fullQueue(testGroups, changed, false, false), changed.join()).toBe("");
+        expect(changed.some(javaScenarioBasis), changed.join()).toBe(false);
+      }
+      // ほかの変更と一緒なら、その変更の分を流す
+      expect(plan([durationData, "packages/core/src/index.ts"]).map(({ name }) => name)).toEqual(["smoke"]);
+    });
+
+    it("runs just the tests added to the measurement list or released from quarantine", () => {
+      expect(picked(plan([measurementData], { files: [measured] }))).toEqual({ files: [measured], scenarios: [], playtests: [] });
+      expect(picked(plan([quarantineData], { files: [bridge] }))).toEqual({ files: [bridge], scenarios: [], playtests: [] });
+      const scenario = plan([quarantineData], { scenarios: ["scores/a"] });
+      expect(picked(scenario)).toEqual({ files: [scenarioSuite], scenarios: ["scores/a"], playtests: [] });
+      expect(scenario[0]!.skipJava).toEqual([]);
+      expect(picked(plan([quarantineData], { playtests: ["scores/a"] }))).toEqual({ files: [playtest], scenarios: [], playtests: ["scores/a"] });
+      // 一覧から消えたテストのファイルがなくなっていても止まらない
+      expect(plan([measurementData], { files: ["poc/deleted/a.servers.test.ts"] })).toEqual([]);
+    });
+
+    it("still runs everything when the assignment logic changes too", () => {
+      for (const path of ["tools/server-test-groups.ts", "tools/server-test-plan.ts"]) {
+        const changed = [path, durationData, quarantineData, measurementData];
+        expect(picked(plan(changed)).files.filter((file, i, all) => all.indexOf(file) === i), path).toEqual(Object.values(testGroups).flat().sort());
+        expect(fullQueue(testGroups, changed, false, false), path).toBe("wait");
+      }
+    });
+
+    it("reads the released and newly listed tests from both sides of the diff, and gives up when it cannot", () => {
+      const dir = mkdtempSync(join(tmpdir(), "server-plan-"));
+      const git = (...args: string[]) => execFileSync("git", ["-c", "user.email=test@example.com", "-c", "user.name=Test", ...args], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+      const commit = (files: Record<string, unknown>) => {
+        for (const [path, value] of Object.entries(files)) writeFileSync(join(dir, path), typeof value === "string" ? value : JSON.stringify(value));
+        git("add", ".");
+        git("commit", "-m", "change");
+        return git("rev-parse", "HEAD");
+      };
+      const read = (base: string) => registeredTests(base, changedPaths(base, dir)!, dir);
+      try {
+        mkdirSync(join(dir, "tools"));
+        git("init");
+        const start = commit({ [durationData]: {} });
+        const base = commit({
+          [quarantineData]: { files: { [bridge]: 1, [launcher]: 1 }, scenarios: { "scores/a": 1, "scores/b": 1 }, playtests: { "scores/a": 1 } },
+          [measurementData]: [sibling, performance],
+        });
+        // 番号の変更と登録の追加では選ばない
+        commit({ [quarantineData]: { files: { [bridge]: 2, [launcher]: 1, [dimension]: 3 }, scenarios: { "scores/a": 1, "scores/b": 1 }, playtests: { "scores/a": 1 } }, [durationData]: { a: 1 } });
+        expect(read(base)).toEqual(none);
+        commit({ [quarantineData]: { files: { [launcher]: 1 }, scenarios: { "scores/b": 1 } }, [measurementData]: [measured, sibling] });
+        expect(read(base)).toEqual({ files: [bridge, measured, performance], scenarios: ["scores/a"], playtests: ["scores/a"] });
+        // 変更前に表がない
+        expect(read(start)).toBeUndefined();
+        commit({ [measurementData]: "{" });
+        expect(read(base)).toBeUndefined();
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }, 60_000);
   });
 
   describe("triggers (#1343)", () => {

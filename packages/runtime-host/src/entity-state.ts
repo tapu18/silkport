@@ -1,5 +1,6 @@
 import { EntityDamageCause, GameMode, world, type Entity, type Player } from "@minecraft/server";
 import { javaEntityType, nbt, type EntityField, type EntityFieldUpdate, type NbtTag } from "@je2be/core/host";
+import { tickGlowing, trackGlowing } from "./glowing.ts";
 import { trackCopperGolems } from "./copper-golem.ts";
 import { tickClouds, trackClouds } from "./clouds.ts";
 import { forgetCredit } from "./advancement-events.ts";
@@ -183,6 +184,7 @@ export function tickEntityAges(session: RuntimeSession): void {
   tickItems(session);
   tickMobs();
   tickClouds();
+  tickGlowing();
 }
 
 export function trackEntityState(): void {
@@ -191,6 +193,7 @@ export function trackEntityState(): void {
   trackMobAge();
   trackTraderLlamas();
   trackClouds();
+  trackGlowing();
   trackCopperGolems();
   world.beforeEvents.entityHurt.subscribe(event => {
     if (event.hurtEntity.getDynamicProperty(invulnerableProperty) !== true) return;

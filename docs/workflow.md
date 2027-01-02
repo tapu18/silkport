@@ -153,7 +153,7 @@ claim があり、worker が `status:blocked` にした Issue に限り、PM は
 | トリガー | 予算 | 実行範囲 |
 | --- | --- | --- |
 | PR | 15 分 | `npm run check` と、変更したシナリオ・PoC・実機テストのファイル自身、製品や共有のコードを変えたときのスモーク 1 ジョブ（準備込み 5 分以内）。main を取り込んだだけの更新は `check` だけ（下記） |
-| PR（全件。同時に 2 件まで） | 30 分（[順番待ち](#全件の順番待ち)を除く） | サーバーの版か検証基盤（`measurementBasis`。下記）を変えたとき、`ci:full` ラベルを付けたとき、差分を取得できなかったとき。隔離中を除く全実機テスト |
+| PR（全件。同時に 2 件まで） | 30 分（[順番待ち](#全件の順番待ち)を除く） | サーバーの版か検証基盤（`measurementBasis`。下記）を変えたとき、`ci:full` ラベルを付けたとき、差分（登録のデータの変更前後の内容を含む）を取得できなかったとき。隔離中を除く全実機テスト |
 | main への push | 10 分 | `npm run check` だけ |
 | main の定期（3 時間ごと。cron が遅れたら管理プログラムが補う。下記） | 90 分 | `npm run check` と、計測専用の PoC（下記）と隔離中を除く全実機テスト。シナリオの Java の照合は省き、夜間に流す（下記、#2234）。前回成功した全件から Markdown 以外の変更がなければ実機テストを省く。シナリオの BE の照合と代表マップの通しは、[使い回しの検証モード](runtime/reuse.md#使い回しの検証モード1517)で流す |
 | 手動実行 | 90 分 | `npm run check` と、計測専用の PoC とシナリオの Java の照合を含み、隔離中を除く全実機テスト。`-f periodic=true` を付けると定期と同じ範囲 |
@@ -205,16 +205,21 @@ PR の実機テストはマージ結果と base SHA の差分から `tools/serve
 - テストがある `poc/<名前>/` の変更では、グループをまたいで同じディレクトリの実機テストを選ぶ。
 - `docs/` 配下とルートの Markdown だけなら実機テストを省略する。`docs/compatibility.jsonl` など Markdown 以外のファイルは実機テストが読むことがあるため、共有のパスとして扱う。
 - `packages/` の実機テスト（`*.servers.test.ts`）の変更では、そのファイルを流す。`scenarios.servers.test.ts` と `playtest.servers.test.ts` の変更では、その ID をすべて流す。
+- テストを登録するだけのデータの変更では、全件もスモークも流さない（#2233）。テストの中身も割り当てのロジックも変わらず、割り当ての崩れは `tools/server-test-plan.test.ts`（`check`）が確かめるため。次のテストだけを選ぶ。
+  - `tools/server-test-durations.json`（所要時間表）：なし
+  - `tools/server-test-quarantine.json`（隔離の表）：登録を外したファイルとシナリオ・ボタン操作の ID（シナリオは Java の照合も流す）。登録の追加では選ばない
+  - `tools/server-test-measurements.json`（計測専用の PoC の一覧）：足したか外したテスト
 - 製品のコード、`tools/` など、上のどれにも対応づけられない変更ではスモークを流す（#1343）。一覧は `tools/server-test-plan.ts` の `SMOKE` で、変換の CLI、代表マップの小さな通し、BDS でのランタイムの起動・保存と再起動、シナリオ 3 件、ボタン操作 1 件。見積もりが準備込みで 5 分以内であることを `tools/server-test-plan.test.ts` が確かめる。手元でどこまで流すかは「[手元で流す実機テストの範囲](#手元で流す実機テストの範囲)」に従う。
 - サーバーの版と検証基盤（下の計測専用の PoC の `measurementBasis`）、PoC 間で共有する `poc/` のファイルの変更と、差分を取得できなかった場合は、計測専用の PoC を含み隔離中を除く全実機テストを選ぶ。
 
 計測専用の PoC は、Java 版・BDS そのものの挙動や負荷を測り、製品のコード（core・converter・runtime-host）を動かさない実機テスト（#1215）。製品の変更では結果が変わらないため、次のときだけ選ぶ。
 
 - 同じ `poc/<名前>/`、または PoC 間で共有する `poc/` のファイルの変更
-- サーバーの版と検証基盤の変更（`tools/servers.json`、`packages/bridge/`、`packages/bridge-pack/`、`tools/server-test-*`、`packages/converter/src/bedrock-target.ts`、`.github/workflows/ci.yml`。テストのファイル `*.test.ts` 自身は除く）
+- サーバーの版と検証基盤の変更（`tools/servers.json`、`packages/bridge/`、`packages/bridge-pack/`、`tools/server-test-*`、`packages/converter/src/bedrock-target.ts`、`.github/workflows/ci.yml`。テストのファイル `*.test.ts` 自身と、上の登録のデータは除く）
+- 一覧への追加か、一覧からの削除（そのテストだけ）
 - 夜間と手動実行、差分を取得できなかったとき
 
-一覧は `tools/server-test-groups.ts` の `MEASUREMENT_TESTS`。載せていない PoC は通常の全件に入る。`tools/server-test-plan.test.ts` が、載せたテストと、そこから参照する `probe.ts` などが製品のコードを使わないことを確かめる。例外は、core の NBT の補助でワールドを組み立てるだけの `poc/repeat-density` と `poc/repeat-performance`。PoC の `probe.ts` が製品のコードを束ねる場合（`poc/state-commit-cost` など）は製品の回帰を見ているので、一覧に入れない。
+一覧は `tools/server-test-measurements.json`（`tools/server-test-groups.ts` が `MEASUREMENT_TESTS` として読む）。載せていない PoC は通常の全件に入る。`tools/server-test-plan.test.ts` が、載せたテストと、そこから参照する `probe.ts` などが製品のコードを使わないことを確かめる。例外は、core の NBT の補助でワールドを組み立てるだけの `poc/repeat-density` と `poc/repeat-performance`。PoC の `probe.ts` が製品のコードを束ねる場合（`poc/state-commit-cost` など）は製品の回帰を見ているので、一覧に入れない。
 
 実機ファイルのグループは `tools/server-test-groups.ts` が割り当て、`tools/server-test-plan.ts` が `tools/server-test-durations.json` の見積もりで独立したランナーに分ける。
 
@@ -301,7 +306,7 @@ gh run rerun <run ID> --failed
   - 追跡の欄は、隔離に登録済みなら `隔離 #番号`、題にテストのファイル名（シナリオは ID）を含む開いた Issue があれば `Issue #番号` を出す。`追跡なし` で「うち再実行で通過」が 1 件以上あれば、閉じた Issue も `gh issue list --state all --search` で探す。最後の日時が修正のマージより後なら起票するか再び開き、PR を 2 回落としていれば上の目安で隔離する。
   - 「うち再実行で通過」が 0 件の行は、その PR の変更による失敗を含む。実行 URL のログで見分ける。
   - Vitest の再試行で通ったケースは数えない（`test-retries.jsonl` を見る）。
-- **隔離の解除は、追跡 Issue の完了条件にする。** 原因を直した PR で登録を外し、その PR の CI で通ることを確かめる（登録の変更は検証基盤の変更なので全件が流れる）。新しい実機テストと同じく、手元で 3 回流してから外す。隔離中も夜間の `quarantine-*` ジョブで動き続けるので、その結果も解除の根拠に使える。
+- **隔離の解除は、追跡 Issue の完了条件にする。** 原因を直した PR で登録を外し、その PR の CI で通ることを確かめる（登録を外したテストは、その PR で選ばれる。#2233）。新しい実機テストと同じく、手元で 3 回流してから外す。隔離中も夜間の `quarantine-*` ジョブで動き続けるので、その結果も解除の根拠に使える。
 
 ### 定期実行の確認と手動代替
 

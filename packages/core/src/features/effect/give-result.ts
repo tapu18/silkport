@@ -1,6 +1,7 @@
 // 委譲した effect give の結果値（#917）。BE は対象の数や、効果が変わったかによらず成功数 1 を返す。
 import type { EntitySelector } from "../../command/arguments.ts";
 import type { CommandIR } from "../../command/parser.ts";
+import { clearGlowing, clearsAllEffects } from "./glowing.ts";
 import { isLivingType } from "../entity/living.ts";
 import type { RuntimeState } from "../../runtime/command.ts";
 import { entityTarget, selectRuntimeEntities, type ExecutionContext } from "../../runtime/context.ts";
@@ -8,7 +9,7 @@ import type { ExecutionResult } from "../../runtime/index.ts";
 
 type Command = NonNullable<CommandIR["command"]>;
 /** Turns Bedrock's report of the delegated command into Java's result. */
-export type EffectGiveResult = (reported: ExecutionResult) => ExecutionResult;
+export type EffectResult = (reported: ExecutionResult) => ExecutionResult;
 
 const instant = new Set(["minecraft:instant_health", "minecraft:instant_damage", "minecraft:saturation"]);
 
@@ -33,9 +34,11 @@ function candidates(selector: EntitySelector): EntitySelector {
  * Call before delegating `effect give`. Java counts the targets whose effect changed and fails when none did: an equal
  * or lower level that does not last longer, and any weaker effect, change nothing. Bedrock leaves the same effects
  * behind, so the effects before and after the command tell the count. Undefined when nothing reads the result or the
- * targets cannot be read; Bedrock's report is then used as it is.
+ * targets cannot be read; Bedrock's report is then used as it is. An `effect clear` of every effect also ends the glow,
+ * which the runtime keeps (#2204), and counts the entities that had an effect.
  */
-export function watchEffectGive(state: RuntimeState, command: Command, source: string, context: ExecutionContext): EffectGiveResult | undefined {
+export function watchEffect(state: RuntimeState, command: Command, source: string, context: ExecutionContext): EffectResult | undefined {
+  if (clearsAllEffects(command)) return clearGlowing(state, command, context, observed(state, source));
   if (command.name !== "effect" || command.nodes[0]?.name !== "give" || !observed(state, source)) return;
   const read = state.host?.readEntityEffect;
   const target = entityTarget(command.nodes.find(node => node.name === "targets")?.value);

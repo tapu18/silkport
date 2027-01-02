@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { facings, loadedFacing, lostFacingFilter, rememberedFacing, testsLostFacing, type BlockValue } from "./remembered.ts";
+import { facings, loadedFacing, lostFacingFilter, placesWater, rememberedFacing, testsLostFacing, type BlockValue } from "./remembered.ts";
 
 const block = (id: string, states: Record<string, string> = {}, more: Partial<BlockValue> = {}) =>
   ({kind: "block", id: `minecraft:${id}`, tag: false, states, ...more}) as BlockValue;
@@ -37,4 +37,12 @@ it("turns and mirrors facings with the structure", () => {
   expect(load("0_degrees", "z")).toEqual({at: [2, 1, 4], facing: "north"});
   // Four quarter turns of one block visit each facing once.
   expect(new Set(["0", "90", "180", "270"].map(turn => load(`${turn}_degrees`).facing))).toEqual(new Set(facings));
+});
+
+it("places water only in blocks that let it out in Java too (#2223)", () => {
+  const wet = {waterlogged: "true"};
+  expect(["oak_slab", "chest", "copper_bars"].map(id => placesWater(block(id, wet)))).toEqual([true, true, true]);
+  expect(["oak_leaves", "mangrove_roots", "copper_grate", "waxed_exposed_copper_grate", "barrier"].filter(id => placesWater(block(id, wet)))).toEqual([]);
+  expect(placesWater(block("oak_slab", {waterlogged: "false"}))).toBe(false);
+  expect(placesWater(block("oak_slab"))).toBe(false);
 });
