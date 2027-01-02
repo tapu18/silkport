@@ -1,0 +1,20 @@
+{
+  "java": "26.4.1",
+  "state": {
+    "scores": {
+      "r": {
+        "concrete": 1,
+        "not_single": 1,
+        "wool": 1,
+        "calcite": 1
+      }
+    },
+    "blocks": {
+      "12,-58,2": "minecraft:red_wool_slab[type=double,waterlogged=false]",
+      "13,-58,2": "minecraft:red_wool_slab[type=bottom,waterlogged=false]",
+      "14,-58,2": "minecraft:calcite_slab[type=double,waterlogged=false]",
+      "15,-58,2": "minecraft:white_concrete_slab[type=double,waterlogged=false]",
+      "16,-58,2": "minecraft:red_wool_slab[type=top,waterlogged=false]"
+    }
+  }
+}
