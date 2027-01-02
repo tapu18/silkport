@@ -9,8 +9,10 @@ import { writeUnloadedPack } from "./cases.ts";
 
 const mappings = new MappingLookup({ schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, blocks: [], items: [] });
 
+type Result = ReturnType<typeof collectDatapacks>;
+
 /** Convert the pack of the cases in a world of the fixed version, or of an earlier one. With `commandsJson`, lines are read with that grammar. */
-export function convertCases(earlier?: { version: string; dataVersion: number; packFormat: number; packMinor: number }, commandsJson?: string, builtin: string[] = []) {
+export function convertCases(earlier?: { version: string; dataVersion: number; packFormat: number; packMinor: number }, commandsJson?: string, builtin: string[] = []): Result {
   const world = mkdtempSync(join(tmpdir(), "je2be-unloaded-")), pack = join(world, "datapacks/probe");
   try {
     const enabled = ["vanilla", ...builtin, "file/probe"].map(id => nbt.string(id));
@@ -21,7 +23,6 @@ export function convertCases(earlier?: { version: string; dataVersion: number; p
     return collectDatapacks(world, { mappings, blocksJson: paths.blocksReport, ...(commandsJson !== undefined && { overrides: { commandsJson } }) });
   } finally { rmSync(world, { recursive: true, force: true }); }
 }
-type Result = ReturnType<typeof convertCases>;
 
 /** The cases that the converter reports with this reason. */
 export const reported = (result: Result, reason: string): string[] =>
