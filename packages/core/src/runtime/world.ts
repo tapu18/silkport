@@ -1,4 +1,4 @@
-import { watchEffectGive } from "../features/effect/give-result.ts";
+import { watchEffect } from "../features/effect/give-result.ts";
 import { lecternPlacement, placesLecterns } from "../features/lectern/placement.ts";
 import { isAirId } from "../mappings/mappings.ts";
 import type { TextFormat } from "../command/arguments.ts";
@@ -96,7 +96,7 @@ export function* executeWorldCommand(state: RuntimeState, command: NonNullable<C
     if (value?.kind === "block") return state.host.writeBlock(context.dimension, blockPosition(position!, source, context, state.host), value);
   }
   if (state.host?.runNative) {
-    const settle = watchEffectGive(state, command, source, context);
+    const settle = watchEffect(state, command, source, context);
     const reported = yield {kind: "native", command, context, source};
     return settle ? settle(reported) : reported;
   }

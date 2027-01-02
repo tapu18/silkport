@@ -2,7 +2,7 @@
 // 振り分け（command-chains.ts）の後に、チェーンどうし・比較器との関係から、BE で動きが変わり得る箇所を探す。
 // 直し方は Java 側の修正として書く（#117）。検出は保守的で、実行時に同じ tick に動くかまでは確かめない。
 import {
-  achievableAdvancements, blockAt, blockEntities, child, displayTextStorages, lootCommandTable, lootConditions, lootTexts, predicateReferences, commandBlockBehind, readAdvancementCommand, selectorNbtReadsItems, toCommandIR,
+  achievableAdvancements, blockAt, clearsAllEffects, isGlowingCommand, blockEntities, child, displayTextStorages, lootCommandTable, lootConditions, lootTexts, predicateReferences, commandBlockBehind, readAdvancementCommand, selectorNbtReadsItems, toCommandIR,
   type BlockDefaults, type CommandBlockInfo, type CommandIR, type ChainOrder, type CommandParser, type EntitySelector, type JavaFacing, type NbtCompound, type NbtTag, type RuntimeState,
 } from "@je2be/core";
 import type { ChainDecision } from "./command-chains.ts";
@@ -114,6 +114,9 @@ export const anyTeam = "team *";
 
 /** 目的を省いた `scoreboard players reset`。すべての `score <目的>` と重なる（#2058） */
 export const anyScore = "score *";
+
+/** 発光の効果。`effect clear`（全部）も消す（#2204） */
+export const glowingState = "effect minecraft:glowing";
 
 /** 何を読み書きするか静的にわからない関数（Tier3 の BE 側実装）。すべての状態と重なる（#1173） */
 export const anyState = "*（BE 側実装）";
@@ -360,6 +363,8 @@ export function stateAccesses(ir: CommandIR, add: (state: string, write: boolean
   }
   if (command.name === "bossbar" && nodes[1]?.value?.kind === "resource") add(`bossbar ${nodes[1].value.id}`, nodes[0]?.name !== "get");
   if (command.name === "setblock" && nodes.some(managedBlockNbt)) add("items", true);
+  // ほかの効果は BE が持ち、どの行からも同じものが見える。発光だけはランタイムが持つ（#2204）
+  if (isGlowingCommand(command) || clearsAllEffects(command)) add(glowingState, true);
 }
 
 // ---- コマンドブロックの書き換え ----

@@ -1,7 +1,7 @@
 // Block arguments and placement commands (#387, #179). Server evidence: block-placement.servers.test.ts.
 import { lecternPlacement, lecternVersionReason, placesLecterns } from "../lectern/placement.ts";
 import { isPistonBlock } from "./piston.ts";
-import { testsLostFacing } from "./remembered.ts";
+import { keepsWaterIn, testsLostFacing } from "./remembered.ts";
 import { alsoMatched } from "./shared-ids.ts";
 import { vinePart } from "./vine.ts";
 import type { ArgumentValue } from "../../command/arguments.ts";
@@ -63,7 +63,12 @@ export function rewriteBlockState(v: Value<"block">, ctx: RewriteContext, ed: Bl
   const m = ctx.mappings.block(v.id, states);
   if (m.status !== "mapped") return ed.unsupported(`ブロックの状態を BE に対応させられない（${v.id}、${m.status}）`), undefined;
   if (rejectUnnamed(v.id, m.target.id, ed)) return;
-  if (m.waterlogged) ed.warn(`水没（${v.id}[waterlogged=true]）は BE では別の層で、この書き換えでは水が入らない`);
+  if (m.waterlogged && keepsWaterIn(v.id)) {
+    ed.warn(`水没（${v.id}[waterlogged=true]）は、BE では水が周りへ流れ出るため、水を入れずに置く`);
+    return m.target.id + beStates(m.target.states);
+  }
+  // The runtime adds the water after the command (#2223). A command block that stays in Bedrock cannot.
+  if (m.waterlogged && !ctx.delegated) return ed.unsupported(`水没（${v.id}[waterlogged=true]）は BE では別の層で、BE のコマンド1個では水が入らない。ランタイムで水を入れる`), undefined;
   return m.target.id + beStates(m.target.states);
 }
 

@@ -1,6 +1,7 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Agent } from './agent.ts';
+import type { LaunchFailure } from './launch-failures.ts';
 import type { ManagerState } from './manager.ts';
 
 export interface Task {
@@ -48,6 +49,8 @@ export interface State {
   manager?: ManagerState;
   /** Holds per CLI: launches of that CLI wait until `until`. A `failure` hold is a launch that failed before work. */
   limits?: Partial<Record<Agent, { until: number; message: string; kind?: 'quota' | 'failure' }>>;
+  /** Launches per CLI that keep failing before work, for the notice to the owner (#2264). */
+  failures?: Partial<Record<Agent, LaunchFailure>>;
   codeWarning?: string;
   startupCode?: string[];
   baseRecovery?: Record<number, { rerunRequested?: true; issue?: number }>;

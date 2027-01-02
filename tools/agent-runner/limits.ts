@@ -1,5 +1,7 @@
-import { limitResetAt, usageLimit } from './agent.ts';
+import { basename } from 'node:path';
+import { isWorkLine, lastFailure, limitResetAt, usageLimit } from './agent.ts';
 import type { Agent } from './agent.ts';
+import { publishable } from './launch-failures.ts';
 import { CommandError } from './process.ts';
 import type { Context } from './context.ts';
 import type { Store } from './state.ts';
@@ -35,11 +37,32 @@ export function createLimits({ config, log }: Pick<Context, 'config' | 'log'>, {
   };
   // An unrecognized failure before work may be an unknown quota message or an outage:
   // wait instead of exiting, so the runner survives until the condition clears.
-  const holdAfterFailure = async (agent: Agent, message: string) => {
+  const holdAfterFailure = async (agent: Agent, message: string, logfile: string) => {
+    const said = publishable(await lastFailure(logfile) ?? '') || '（文面なし）';
+    // Workers running in parallel fail together; whatever fails during a hold is not another attempt.
+    if (!limited(agent)) {
+      const streak = state.failures?.[agent];
+      const now = Date.now();
+      const latest = { lastAt: now, message: said, log: basename(logfile) };
+      (state.failures ??= {})[agent] = streak && streak.recoveredAt === undefined
+        ? Object.assign(streak, latest, { count: streak.count + 1 }) : { since: now, count: 1, ...latest };
+    }
     const until = hold(agent, { until: Date.now() + config.limitWaitSeconds * 1000, message: message.slice(0, 500), kind: 'failure' });
     await save();
     log(`${agent} が作業前に失敗: ${new Date(until).toISOString()} まで ${agent} の起動を見送ります。続く場合は設定とログを確認してください`);
   };
+  /** A launch started at `startedAt` reached the service. One older than the last failure proves nothing about new launches. */
+  const recovered = async (agent: Agent, startedAt: number) => {
+    const streak = state.failures?.[agent];
+    if (!streak || streak.recoveredAt !== undefined || startedAt <= streak.lastAt) return;
+    streak.recoveredAt = Date.now();
+    await save();
+    log(`${agent} の起動失敗から復旧しました`);
+  };
+  /** Watches a running CLI's log, so that recovery shows at its first work instead of when it exits. */
+  const watchRecovery = (agent: Agent, startedAt: number) => (line: string) => {
+    if (state.failures?.[agent] && isWorkLine(line)) recovered(agent, startedAt).catch(error => log(`状態の保存に失敗: ${String(error)}`));
+  };
   const holdReason = (agent: Agent) => limited(agent)?.kind === 'failure' ? '起動失敗のため' : '使用量の上限で';
-  return { limited, recordLimit, holdAfterFailure, holdReason };
+  return { limited, recordLimit, holdAfterFailure, holdReason, recovered, watchRecovery };
 }

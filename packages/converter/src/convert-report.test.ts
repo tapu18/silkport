@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { attributeSupport, bossbarDisplayLoss, CommandParser, compileMacroTemplate, damageCauseLoss, displayWarnings, equipmentReasons, initialEntityKeys, initialStateWarning, mannequinReasons, nbt, prepareEntityInitialState, rewriteSelectorString, runtimeCommandRejection, serializeCommandIR, toCommandIR, type CommandTreeNode, type InitialStateIssue, type NbtTag, spectateViewLoss, summonShapeErrors } from "@je2be/core";
+import { attributeSupport, bossbarDisplayLoss, CommandParser, compileMacroTemplate, damageCauseLoss, displayWarnings, equipmentReasons, glowingDisplayLoss, initialEntityKeys, initialStateWarning, mannequinReasons, nbt, numberFormatLoss, prepareEntityInitialState, rewriteSelectorString, runtimeCommandRejection, serializeCommandIR, toCommandIR, type CommandTreeNode, type InitialStateIssue, type NbtTag, spectateViewLoss, summonShapeErrors } from "@je2be/core";
 import { describe, expect, it } from "vitest";
 import { classifyReason, collectWarnings, describeScope, HAZARD_RULES, isJapanese, MARKDOWN_ROWS_PER_CODE, remedyKind, reportCodes, renderMarkdownReport, UNDECIDED, type ReportWarning, type WarningArea } from "./convert-report.ts";
 import { describeDetail } from "./convert-report/detail-rules.ts";
@@ -69,7 +69,7 @@ describe("警告コード", () => {
     scoreboard: { type: "literal", children: {
       objectives: { type: "literal", children: {
         add: { type: "literal", children: { objective: { type: "argument", parser: "minecraft:objective", children: { criteria: { type: "argument", parser: "minecraft:objective_criteria", executable: true, children: { displayName: { type: "argument", parser: "minecraft:component", executable: true } } } } } } },
-        modify: { type: "literal", children: { objective: { type: "argument", parser: "minecraft:objective", children: { numberformat: { type: "literal", children: { blank: { type: "literal", executable: true } } } } } } },
+        modify: { type: "literal", children: { objective: { type: "argument", parser: "minecraft:objective", children: { rendertype: { type: "literal", children: { hearts: { type: "literal", executable: true } } } } } } },
       } },
       players: { type: "literal", children: {
         reset: { type: "literal", children: { targets: { type: "argument", parser: "minecraft:score_holder", properties: { amount: "multiple" }, executable: true, children: { objective: { type: "argument", parser: "minecraft:objective", executable: true } } } } },
@@ -85,7 +85,7 @@ describe("警告コード", () => {
     return runtimeCommandRejection(toCommandIR(line, parsed.nodes))!;
   };
   it.each([
-    ["scoreboard objectives modify obj numberformat blank", "SCORE_DISPLAY", "numberformat"],
+    ["scoreboard objectives modify obj rendertype hearts", "SCORE_DISPLAY", "ハート表示"],
     ["scoreboard objectives add obj minecraft.custom:minecraft.crouch_one_cm", "SCORE_CRITERION", "判定基準"],
     ["scoreboard objectives add obj dummy {selector:\"@p\"}", "SCORE_OBJECTIVE_NAME", "表示名"],
     ["tellraw @a {nbt:\"Brain\",entity:\"@s\"}", "TEXT_NBT", "nbt 成分"],
@@ -470,8 +470,10 @@ it("classifies the name= warning from the selector rewrite, for entities other t
 
 it.each([
   ["boss bar's approximated display (#949)", 'bossbar add a:b "x"', bossbarDisplayLoss, "CMD_BOSSBAR_DISPLAY"],
+  ["number format of an objective (#810)", "scoreboard objectives modify a numberformat blank", numberFormatLoss, "CMD_SCORE_NUMBER_FORMAT"],
   ["changed cause of a damage (#962)", "damage @p 4", `${damageCauseLoss}minecraft:generic`, "CMD_DAMAGE_CAUSE"],
   ["approximated view of spectate (#1137)", "spectate @e[limit=1] @p", spectateViewLoss, "CMD_SPECTATE_VIEW"],
+  ["glow that BE does not show (#2204)", "effect give @s glowing", glowingDisplayLoss, "CMD_GLOWING_DISPLAY"],
   ["attribute that BE does not show (#961)", "attribute @s gravity base set 0", `attribute gravity: ${(attributeSupport.gravity as {reason: string}).reason}`, "CMD_ATTRIBUTE"],
 ])("keeps the %s as a caution when its chain runs in the runtime", (_label, java, message, code) => {
   const input = (status: "runtime" | "unsupported"): ConvertReport => ({...empty, commands: {

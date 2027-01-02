@@ -6,7 +6,7 @@ import { writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { boardLabel, buildBoard, readRunnerHold } from './decisions-board.ts';
+import { boardLabel, buildBoard, readLaunchFailures, readRunnerHold } from './decisions-board.ts';
 import type { BoardIssue } from './decisions-board.ts';
 
 const { values } = parseArgs({ options: { update: { type: 'boolean', default: false } } });
@@ -25,7 +25,7 @@ try {
   statePath = join(resolve(git(['rev-parse', '--git-common-dir'])), 'agent-runner', 'state.json');
 } catch { statePath = undefined; }
 const hold = statePath ? readRunnerHold(statePath) : undefined;
-const body = buildBoard(open, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), boards[0]?.body, hold);
+const body = buildBoard(open, new Date().toISOString().replace(/\.\d+Z$/, 'Z'), boards[0]?.body, hold, statePath ? readLaunchFailures(statePath) : []);
 
 if (!values.update) {
   process.stdout.write(body);

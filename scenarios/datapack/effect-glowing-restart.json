@@ -1,0 +1,84 @@
+{
+  "description": "発光の残り時間・強さ・下に隠れた効果が、保存と再起動の後も残る（#2204）",
+  "setup": [
+    "gamerule spawn_mobs false",
+    "time set midnight",
+    "scoreboard objectives add r dummy",
+    "scoreboard objectives add ok dummy",
+    "summon cow 4.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"g\",\"finite\"]}",
+    "summon cow 10.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"g\",\"endless\"]}",
+    "summon cow 16.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"g\",\"stacked\"]}",
+    "summon cow 22.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"g\",\"cleared\"]}",
+    "summon cow 28.5 -60 8.5 {NoAI:1b,PersistenceRequired:1b,Tags:[\"g\",\"short\"]}"
+  ],
+  "datapack": {
+    "functions": {
+      "probe:before": [
+        "effect give @e[tag=finite] minecraft:glowing 600 1 true",
+        "effect give @e[tag=endless] minecraft:glowing infinite 0 true",
+        "effect give @e[tag=stacked] minecraft:glowing 900 0 true",
+        "effect give @e[tag=stacked] minecraft:glowing 1 2 true",
+        "effect give @e[tag=cleared] minecraft:glowing 600 0 true",
+        "effect give @e[tag=short] minecraft:glowing 1 0 true",
+        "effect clear @e[tag=cleared]"
+      ],
+      "probe:after": [
+        "scoreboard players set #finite_shorter r -99",
+        "scoreboard players set #finite_shorter ok -99",
+        "execute store success score #finite_shorter ok store result score #finite_shorter r run effect give @e[tag=finite] minecraft:glowing 300 1 true",
+        "scoreboard players set #finite_weaker r -99",
+        "scoreboard players set #finite_weaker ok -99",
+        "execute store success score #finite_weaker ok store result score #finite_weaker r run effect give @e[tag=finite] minecraft:glowing 900 0 true",
+        "scoreboard players set #finite_longer r -99",
+        "scoreboard players set #finite_longer ok -99",
+        "execute store success score #finite_longer ok store result score #finite_longer r run effect give @e[tag=finite] minecraft:glowing 601 1 true",
+        "scoreboard players set #endless r -99",
+        "scoreboard players set #endless ok -99",
+        "execute store success score #endless ok store result score #endless r run effect give @e[tag=endless] minecraft:glowing 1000000 0 true",
+        "scoreboard players set #stacked_same r -99",
+        "scoreboard players set #stacked_same ok -99",
+        "execute store success score #stacked_same ok store result score #stacked_same r run effect give @e[tag=stacked] minecraft:glowing 600 0 true",
+        "scoreboard players set #stacked_stronger r -99",
+        "scoreboard players set #stacked_stronger ok -99",
+        "execute store success score #stacked_stronger ok store result score #stacked_stronger r run effect give @e[tag=stacked] minecraft:glowing 1 1 true",
+        "scoreboard players set #cleared r -99",
+        "scoreboard players set #cleared ok -99",
+        "execute store success score #cleared ok store result score #cleared r run effect give @e[tag=cleared] minecraft:glowing 1 0 true",
+        "scoreboard players set #short r -99",
+        "scoreboard players set #short ok -99",
+        "execute store success score #short ok store result score #short r run effect clear @e[tag=short] minecraft:glowing",
+        "scoreboard players set #all r -99",
+        "scoreboard players set #all ok -99",
+        "execute store success score #all ok store result score #all r run effect clear @e[tag=g]"
+      ]
+    }
+  },
+  "bedrockRuntime": "actions",
+  "actions": [
+    {
+      "run": "function probe:before"
+    },
+    {
+      "ticks": 30
+    },
+    {
+      "restart": true
+    },
+    {
+      "ticks": 2
+    },
+    {
+      "run": "function probe:after"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r",
+      "ok"
+    ]
+  },
+  "requiredObservations": [
+    "scores.r",
+    "scores.ok"
+  ]
+}

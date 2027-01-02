@@ -47,6 +47,17 @@ BE にチームはなく、ランタイムの状態（`Scoreboard.teams`、中�
 - **版差**：`team leave` の結果値は、26.2 以前のワールドでは対象の数、26.3 では外れた数。[版の規則](command-ir.md#変換元の-java-の版の規則2004)の `teamLeaveCountsAll` で渡す。召喚の `Team` は、26.2 以前では生物だけが読む（`summonTeamOnlyLiving`）
 - **行を飛ばす仕組み**：所属全体を1つの読み取りとして数え、変わったときだけ、読んだ行を動かし直す
 
+## 発光の効果（#2204）
+
+BE に `glowing` はなく、`effect give … glowing` と `effect clear … glowing` は中核（`features/effect/glowing.ts`）が実行する。輪郭の光は表示しない。成否と消え方の実測は[こちら](../findings/05-コマンドの意味の違い/2204-effect-glowing.md)。
+
+- **重ねがけ**：`features/effect/layers.ts` が、働いている効果と、その下に隠れた弱く長い効果を、Java と同じ規則で持つ
+- **残り時間**：ホスト（`runtime-host/src/glowing.ts`）が `ageClock` で数える。エンティティの残り時間は関数の後に減るので、付けた tick のコマンドからは減っていない値が見える
+- **保存**：エンティティの動的プロパティ `je2be:glowing` に `[強さ, 残り tick（無期限は -1）, 粒子を出すか][]` の JSON で持つ。変えた tick の終わりと 200 tick ごと、読み込みが外れるときと停止するときに書く。コマンドのコールバックの中ではメモリだけを変えるので、チェーンを後に回さない
+- **消えるとき**：時間切れ、`effect clear`、牛乳、プレイヤーの死亡（リスポーンしたとき）。モブは個体と一緒に消える
+- **チェーン**：効果の名前を書かない `effect clear` は BE のコマンドだけで動くが、それでは発光が残る。ワールドのどこかに `effect give … glowing` があれば、そのチェーンをランタイムで実行する（変換器の `glowing-clears.ts`）。比較器が読むチェーンは移さず、`CMD_GLOWING_KEPT` を警告する
+- **行を飛ばす仕組み**：`readGlowing` はエンティティの読み取りとして数え、次の tick に読み直して比べる
+
 ## forceload（#684）
 
 `forceload add|remove` は、中核（`features/forceload/command.ts`）が実行位置で絶対座標に直し、1領域に収まる部分ごとの `forceload` として委譲する。結果は追加・解除した領域のチャンク数。Java の上限（256 チャンク）とワールドの範囲の外は失敗にする。ホスト（`forced-areas.ts`）は、委譲された `tickingarea` のうち、同じ tick に解除した領域の作り直しに別の名前を付け、同じ tick の2回目の解除を失敗にする。名前の対応は保存せず、再起動後は候補の名前を順に試す。解除は、復元した保存済みのチャンク（`saved-forceload.ts`、#1960）にも効き、残りの範囲を動的プロパティ `je2be:saved_forceload` に保存する。
