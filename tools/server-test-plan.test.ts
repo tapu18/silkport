@@ -12,7 +12,7 @@ import {
   javaScenarioRuns, lastFullRunHead, maxServerJobs, maxTargetSeconds, nightlyCron, planServerTests, scheduledParallel, selectChanges, setupSeconds, skippedJavaReport, slowRunnerFactor, SMOKE,
   type DurationTable, type RegisteredTests, type Trigger, fullLabel, fullQueue, registeredTests,
 } from "./server-test-plan.ts";
-import { fullPrLabel } from "./agent-runner/policy.ts";
+import { fullPrLabel, wideFullTitle } from "./agent-runner/policy.ts";
 
 const scenarioSuite = "packages/bridge/src/scenario/scenarios.servers.test.ts";
 const bridge = "packages/bridge/src/bridge.servers.test.ts";
@@ -276,6 +276,8 @@ describe("server-test matrix", () => {
       expect([...workflow.matchAll(/- cron: "(.+)"/g)].map(([, cron]) => cron)).toEqual([nightlyCron, periodic]);
       expect(workflow).toContain(`max-parallel: \${{ (github.event_name == 'schedule' || inputs.periodic) && ${scheduledParallel} || 20 }}`);
       expect(/^ {4}name: servers \/ \$\{\{[\s\S]*?^ {4}timeout-minutes: (\d+)$/m.exec(workflow)?.[1]).toBe(String(jobTimeoutMinutes));
+      // 管理プログラムは、定期にない範囲も流した全件を題で見分ける（#2271）
+      expect(workflow).toContain(`\nrun-name: \${{ (github.event.schedule == '${nightlyCron}' || (github.event_name == 'workflow_dispatch' && !inputs.periodic)) && '${wideFullTitle}' || '' }}\n`);
       expect(workflow).toContain("SCHEDULE: ${{ github.event.schedule }}");
       expect(workflow).toContain("PERIODIC: ${{ inputs.periodic }}");
       // 使い回しの検証モード（#1517）は定期だけ。夜間は製品と同じ動きで流す
