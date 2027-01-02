@@ -97,6 +97,7 @@ Tier3 の検証のコマンド（`npm run verify:rewrite`、#978、[設計 5.12]
 }
 ```
 
+- 全保持者 `*` を source にする `=` や `><` など、並び順で結果が決まる `operation` は、source の値を全員同じにするか、順によらない演算（`+=`・`>` など）にする。Java の `*` の並びは保持者の名前で決まり、エンティティの名前は乱数の UUID なので、`summon` したエンティティがいると結果が実行ごとに揺れる（#2184）
 - プレイヤーを使い、種類を絞らずにエンティティを探す（`looking_at: {}` など）シナリオは、`setup` の先頭で `gamerule spawn_mobs false` にする。平坦ワールドでは 100 tick ほどでスライムが数十匹湧き、結果が揺れる（#1874）
 - 座標は x・z とも 0〜63 の範囲に置く。Java は `forceload`、BDS は ticking area でこの範囲だけを読み込む。範囲外への移動は、BDS の `Entity.tryTeleport` がチャンクの読み込み状態によって失敗し、実行ごとに結果が揺れる（#521、`docs/findings/04-Script-API/521-teleport-outside-loaded-area.md`）。
   - 範囲外の座標そのものを確かめるシナリオは例外とし、理由を `description` に書く。エンティティを置く場合は `setup` の `forceload` でそのチャンクを読み込む。2026-12-13 の洗い出し（#728）で残した範囲外の座標と、その後に足したものは次のとおりで、エンティティを置くのは `execute-extra` だけ。
