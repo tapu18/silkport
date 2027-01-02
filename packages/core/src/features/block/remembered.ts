@@ -32,6 +32,15 @@ export function lostFacingFilter(command: NonNullable<CommandIR["command"]>): Bl
   return filter?.kind === "block" && testsLostFacing(filter) ? filter : undefined;
 }
 
+/**
+ * Full blocks that Java can waterlog. There the water never leaves them, but in Bedrock it flows out on all sides (#2223).
+ * So they are placed without it.
+ */
+export const keepsWaterIn = (id: string): boolean => /^minecraft:(?:\w+_leaves|mangrove_roots|(?:\w+_)?copper_grate|barrier)$/.test(id);
+
+/** Whether a command places a block that the runtime puts water into. */
+export const placesWater = (block: BlockValue): boolean => block.states.waterlogged === "true" && !keepsWaterIn(block.id);
+
 /** Remembered blocks of a dimension or structure: x, y, z and the index in `facings`, one after another. */
 export type FacingList = number[];
 

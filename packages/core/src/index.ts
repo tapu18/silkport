@@ -17,7 +17,7 @@ export { containerId } from "./features/block_nbt/placement.ts";
 export { literalItemsRejection, blockItemValueRejection, entityItemValueRejection, blockItemWarnings, signTextWarnings, blockNbtForm, functionBlockArgumentRejection, blockNbtNeedsWritablePhase, blockStepRejection, isBlockDataStep } from "./features/block_nbt/capability.ts";
 export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
 export { vineCandidates, vineGrowth, vinePart } from "./features/block/vine.ts";
-export { facings, loadedFacing, losesFacing, lostFacingFilter, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
+export { facings, loadedFacing, losesFacing, lostFacingFilter, placesWater, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
 export { comparedMovingBlock, movingBlockStates, movingBlockStructures, prepareMovingBlocks } from "./features/block_nbt/moving-piston.ts";
 export { movingBlockKey, type MovingBlockTable } from "./features/block_nbt/moving-piston-keys.ts";
 export { alsoMatched, sharesId } from "./features/block/shared-ids.ts";
