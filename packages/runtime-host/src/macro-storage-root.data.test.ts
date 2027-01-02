@@ -9,9 +9,10 @@ import { loadScenarios, readGolden } from "../../bridge/src/scenario/load.ts";
 
 const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});
 
-// `function … with storage <source>` without a path passes the storage's root compound (#606).
-it("storage-macro-root matches the Java golden state", () => {
-  const scenario = loadScenarios().find(s => s.id === "datapack/storage-macro-root")!;
+// storage-macro-root: `function … with storage <source>` without a path passes the storage's root compound (#606).
+// macro-decimals: the text of decimals below 1, of -0.0 and of values that round at the 15th decimal place (#1657).
+it.each(["storage-macro-root", "macro-decimals"])("%s matches the Java golden state", id => {
+  const scenario = loadScenarios().find(s => s.id === `datapack/${id}`)!;
   const golden = readGolden(scenario)!;
   const state = new RuntimeState({entities: () => [], readBlock: () => undefined});
   const parse = (source: string) => {

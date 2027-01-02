@@ -347,6 +347,22 @@ it("stops at every number of instructions and branches where the interpreter doe
     expect(stops(closures)[0]?.limit).toBe(n < all[i]! ? limit : undefined);
   }
 });
+it("stops at every number of Java's commands where the interpreter does, and goes on after it (#2238)", () => {
+  for (const [functions, id] of [[limits, "t:wide"], [workload, "t:variety"], [workload, "t:back"], [workload, "t:failures"], [workload, "t:entity_stores"]] as const) {
+    const all = run({functions, id, times: 1, prepare: macros}, "interpreted").seen.used[0]![2]!;
+    expect(all).toBeGreaterThan(50);
+    for (let commands = 1; commands <= all + 1; commands += functions === limits || commands < 60 ? 1 : 7) {
+      const {seen} = same({functions, id, budget: {commands}, prepare: macros, observe: commands % 2 === 0}, commands > 1);
+      if (commands < all) expect(seen.results[0]).toEqual({success: false, error: "stopped at the command limit"});
+      expect(seen.used[0]![2]).toBeGreaterThanOrEqual(Math.min(commands, all));
+    }
+  }
+});
+it("fails the lines with too many branches that the interpreter does (#2238)", () => {
+  for (const id of [...Object.keys(workload), "t:wide"]) for (let forks = 0; forks <= 8; forks++) for (const chain of [false, true]) {
+    same({functions: {...workload, ...limits}, id, budget: {forks}, chain, prepare: macros, observe: forks % 2 === 0}, false);
+  }
+});
 it("stops at the time limit where the interpreter does, whatever operation took the time", () => {
   for (const chain of [false, true]) for (const slowReads of [false, true]) for (let slowAfter = 0, stopped = true; stopped; slowAfter++) {
     const closures = same({functions: limits, id: "t:wide", times: 1, slowAfter, slowReads, chain}, slowAfter > 0);
@@ -415,7 +431,7 @@ const macroWork: Functions = {
     "$say $(k) $(n)", "$execute if score #runs o matches 5.. run return $(n)", "$execute facing 0 0 0 run scoreboard players add #$(k) o $(n)", "$function t:$(k)", "$execute as @e[tag=one] run function t:deeper {k:\"$(k)\",n:$(n)}",
   ],
   "t:deeper": ["$scoreboard players add @s o $(n)", "$execute if score @s o matches ..20 run return run function t:deeper {k:\"x$(k)\",n:$(n)}", "$tag @s add $(k)"],
-  // 小数は文字にした形で置き換わる。-0.0 と 0.0 は違う文字になる。
+  // 小数は文字にした形で置き換わる。-0.0 は 0.0 と同じ文字になる（scenarios/datapack/macro-decimals、#1657）。
   "t:decimals": ["{x:0.0d}", "{x:-0.0d}", "{x:-0.0f}", "{x:0}", "{x:0.1f}", "{x:0.1d}", "{x:1e20d}", "{x:\"0\"}", "{x:\"-0\"}"].flatMap(args => [`function t:decimal ${args}`, `function t:decimal ${args}`]),
   "t:decimal": ["$say $(x)", "$data modify storage s:s x set value \"$(x)\""],
   // 値の区切りが動いただけの引数。
@@ -441,7 +457,7 @@ it("reuses expanded macros with the results, reports and budget use of expanding
   const {closures} = run({functions: macroWork, id: "t:calls", prepare: macroTags}, "closures");
   expect(closures!.reasons).toEqual({"execute facing": closures!.reasons["execute facing"]});
   expect(run({functions: macroWork, id: "t:decimals", prepare: macroTags}, "closures").seen.changes.filter(text => / say /.test(text)).map(text => / say (\S+)/.exec(text)![1]))
-    .toEqual(Array.from({length: 2}, () => ["0", "-0", "-0", "0", "0.100000001490116", "0.1", "100000000000000000000", "0", "-0"].flatMap(text => [text, text])).flat());
+    .toEqual(Array.from({length: 2}, () => ["0", "0", "0", "0", ".100000001490116", ".1", "100000000000000000000", "0", "-0"].flatMap(text => [text, text])).flat());
 });
 
 it("stops expanded macros where the interpreter does", () => {

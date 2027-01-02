@@ -63,3 +63,27 @@ it("expands holes inside score holder selectors and keeps single holders single 
     expect(expand("$get $(v) votes", value), value).toMatchObject({ok: false, reason: expect.stringContaining("only one score holder")});
   }
 });
+
+it("leaves the size of a range with a hole to the expansion, and rejects a fixed range that Java cannot read (#1656)", () => {
+  const ranges = new CommandParser({type: "root", children: {
+    check: {type: "literal", children: {range: {type: "argument", parser: "minecraft:int_range", children: {
+      targets: {type: "argument", parser: "minecraft:entity", executable: true},
+    }}}},
+  }}, {version: "26.3", textFormat: "snbt"});
+  const expand = (line: string, value: string) => {
+    const result = compileMacroTemplate(ranges, line, "26.3");
+    if (!result.ok) throw Error(result.reason);
+    return expandMacro(result.ir, nbt.compound({v: nbt.string(value)})).ok;
+  };
+  // No sample of a hole reaches 100, or stays below -100.
+  expect(expand("$check 100..$(v) @s", "200")).toBe(true);
+  expect(expand("$check 100..$(v) @s", "99")).toBe(false);
+  expect(expand("$check $(v)..-100 @s", "-200")).toBe(true);
+  expect(expand("$check ..$(v) @s", "2147483647")).toBe(true);
+  expect(expand("$check ..$(v) @s", "2147483648")).toBe(false);
+  expect(expand("$check 1 @e[distance=100..$(v)]", "200")).toBe(true);
+  expect(expand("$check 1 @e[distance=100..$(v)]", "5")).toBe(false);
+  for (const line of ["$check 5..2 @e[tag=$(v)]", "$check 2147483648 @e[tag=$(v)]"]) {
+    expect(compileMacroTemplate(ranges, line, "26.3"), line).toMatchObject({ok: false, reason: expect.stringContaining("invalid argument (minecraft:int_range)")});
+  }
+});

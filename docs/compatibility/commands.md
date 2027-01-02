@@ -206,7 +206,8 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `clone`・`fill`・`setblock` | ブロックの ID は 28 通りの配置で一致した。`destroy` で落ちるもの・更新の順序・`setblock` の結果値は比べていない | 同上 |
 | `setblock`・`fill`（BE のコマンドで指定できないブロック） | 羊毛・コンクリート・方解石・磨かれた方解石・磨かれた方解石レンガ・氷レンガ・雪レンガの重ねたハーフブロック（`type=double`）、`moving_piston`、`end_gateway`、`test_block`、`test_instance_block` は置けず、行が失敗する。変換レポートが行ごとに「要対応」で示す。条件に書いた `fill … replace`・`clone … filtered` も同じ | [実測](../findings/05-コマンドの意味の違い/2202-unnamed-blocks.md) |
 | `setblock`・`fill`（`waterlogged=true`） | ランタイムが置いた後に水を入れ、Java と同じに流れ出る。BE のコマンド 1 個では水が入らないため、コマンドブロックもランタイムへ移す（移せなければ未対応として知らせる）。葉・マングローブの根・銅の格子・バリアは、BE では Java と違って水が漏れるので、水を入れずに置いて警告する。はしごや開いたトラップドアなど、一部の面だけを塞ぐブロックは、BE では塞いだ面からも漏れることがある。看板の文や容器の中身を付けた水没ブロックは未対応 | [実測](../findings/05-コマンドの意味の違い/2223-placed-waterlogged.md) |
-| `setblock`・`fill`（水没したブロックの上） | 空気や、水没できる乾いたブロックを置くと、Java と違って水が残る（#2262） | 同上 |
+| `setblock`・`fill`（水没したブロックか水の上） | ランタイムは、空気や乾いたブロックを置いた後に残る水を消し、Java と同じにする。BE のコマンドのまま残るコマンドブロックでは水が残るので、書く範囲の保存地形に水があるか、ほかのコマンドがそこへ水没ブロックを置くときは、チェーンごとランタイムへ移す。移せないとき（比較器が成否を読むなど）は `CMD_WATER_KEPT` を警告する。プレイ中に流れてきた水、実行位置が変わる相対座標、マクロで置いた水は変換時にわからず、警告なしで水が残る | [実測](../findings/05-コマンドの意味の違い/2262-over-waterlogged.md) |
+| `clone`（水没したブロックの上、水没したブロックの移動） | BE のコマンドは、水没したブロックへ空気を写すか `masked` で乾いたブロックを写したときの写し先と、水没したブロックを `move` した後の移動元に水を残す。ランタイムは残った水を消し、Java と同じにする。写し元の水没と水はそのまま写る。BE のコマンドのまま残るコマンドブロックは、写し先か `move` の移動元の保存地形に水没したブロックがあるか、ほかのコマンドがそこへ水没したブロックを置く・写すときに、チェーンごとランタイムへ移す。写すものが空気かどうかは変換時に見ないので、水が残らない `clone` も移すことがある。移せないとき（比較器が成否を読むなど）は `CMD_WATER_KEPT` を警告する。プレイ中に水没したブロックと、実行位置が変わる相対座標は変換時にわからず、警告なしで水が残る | [実測](../findings/05-コマンドの意味の違い/2285-clone-over-waterlogged.md) |
 | `setblock`・`fill`（水・溶岩） | 水・溶岩そのものを置く命令は Java と同じに流れる | [実測](../findings/05-コマンドの意味の違い/1822-placed-fluids.md) |
 | `fill`（結果の値） | Java の結果は変えたブロックの数、BE は成功すると 1。ランタイムは、BE で実行できるすべての形（`hollow`・`outline` も含む）で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1016-fill-volume.md)、[hollow・outline](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
 | `clone`（結果の値） | Java の結果は写したブロックの数（写す先がすでに同じブロックの分も含む）、BE は成功すると 1。ランタイムは、BE で実行できるすべての形で数え直して Java に合わせる | [実測](../findings/05-コマンドの意味の違い/1102-clone-shell-count.md) |
@@ -223,6 +224,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `forceload` | コマンドで追加した領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した。Java で保存済みのチャンクの解除は、ランタイムが実行するときだけ効く | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md)、[保存済みの解除](../findings/05-コマンドの意味の違い/1960-saved-forceload-remove.md) |
 | `scoreboard objectives add`・`modify … displayname`（色・書式） | 固定の文字の色・書式は `§` コードにして表示名に入れる。16 進の色は 16 色のうち近い色にし、取り消し線・下線は落とす（警告あり）。画面での見た目は確かめていない | [実測](../findings/05-コマンドの意味の違い/787-styled-objective-name.md) |
 | `scoreboard objectives modify … numberformat` | 成否と結果の値は Java と同じ。BE のスコアボードに書式がないため、`blank`・`fixed`・`styled` のどれでも数値をそのまま表示する（警告あり） | [実測](../findings/05-コマンドの意味の違い/810-objective-number-format.md) |
+| `scoreboard objectives modify … rendertype`・`… displayautoupdate`、`scoreboard players display numberformat` | 成否と結果の値は Java と同じで、`numberformat` は Java と同じくスコアのない保持者に 0 を作る。BE に設定がないため、ハートや書式にせず数値をそのまま表示する（警告あり） | [実測](../findings/05-コマンドの意味の違い/2267-score-draw-settings.md) |
 | `scoreboard players display name` | 別名は保存するが、画面には元の保持者名が出る | [実測](../findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | `scoreboard objectives add`（統計の基準） | [対応する評価基準](#スコアの評価基準)だけ。ほかの基準の目的は作れず、行が失敗する | [実測](../findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) |
 | `scoreboard players operation` | 割り算と余りの丸め方、桁あふれは BE のコマンドと Java で違うが、ランタイムが Java の結果に合わせる。`*` を使う行はコマンドブロックでもランタイムで動かす。`*` の並び順は再現しない | [実測](../findings/05-コマンドの意味の違い/01-コマンドの意味の違い.md) |
@@ -243,7 +245,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `damage` | 標準の種別の成否・量・無敵時間・難易度の補正・ノックバックは一致した。`generic`（種別の省略を含む）・`in_wall`・`cramming`・`dragon_breath`・`outside_border` は死亡メッセージが変わる（警告 `DP_DAMAGE_CAUSE`）。データパックの種別は、性質の近い BE の原因で与える。量・成否は一致し、死亡メッセージ・被弾の音は引き継がない（注意 `DP_DAMAGE_TYPE`）。定義のない種別は行が失敗する | [実測](../findings/05-コマンドの意味の違い/962-damage.md)、[データパックの種別](../findings/05-コマンドの意味の違い/1207-damage-types-of-packs.md) |
 | `spectate` | 視点は、対象の目の位置と向きに毎 tick 合わせるカメラで近似する。成否・追従・解除の条件は一致した。クリーパーなどモブ固有の画面効果、プレイヤーの操作による観戦対象の切り替えは再現しない。目の高さは Java の値を使う（小さい防具立てなどを除く。[実測](../findings/05-コマンドの意味の違い/801-eye-heights.md)） | [実測](../findings/05-コマンドの意味の違い/1137-spectate.md) |
 | `trigger`（プレイヤーの入力） | BE では `/je2be:trigger <名前>` と入力する（警告 `SCORE_TRIGGER_INPUT`） | [実測](../findings/04-Script-API/724-player-trigger-input.md) |
-| 大量の分岐 | 1 回の実行で分岐 10,000、命令 100,000、入れ子 128 を超えた処理と、1 tick で 4,000 ms（`load` は 5,000 ms）を超えた処理は止まる | [実測](../findings/08-性能/1242-branch-budget.md) |
+| 大量の分岐 | 1 回の実行で分岐 10,000、入れ子 128 を超えた処理と、1 tick で 4,000 ms（`load` は 5,000 ms）を超えた処理は止まる | [実測](../findings/08-性能/1242-branch-budget.md) |
 
 ## BE のブロックに残らない状態
 
@@ -484,6 +486,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 保存済みのワールドでは、値が Java の既定値と違うときだけ警告する（`GAME_RULE_UNSUPPORTED`）。
 `fire_spread_radius_around_player` は、`0` と `128` だけを BE の `doFireTick`（`false`・`true`）に移す。
 `max_block_modifications` と `allow_entering_nether_using_portals` は、変更も照会も Java と同じ結果になり、ランタイムが代わりに働く。`allow_entering_nether_using_portals = false` では、ネザーポータルでネザーに移ったプレイヤーを次の tick に元の位置へ戻す。実際のクライアントで画面が切り替わって見えるかは未確認。BE のコマンドブロックに残る `tp` でも、ポータルの中に長くいる人（クリエイティブでは中にいる人）をネザーへ送ると戻すことがある（推定）。
+`max_command_sequence_length` と `max_command_forks` も、変更と照会が Java と同じ結果になり、ランタイムが Java と同じ数え方で実行を止める（[実測](../findings/05-コマンドの意味の違い/2238-command-limits.md)）。BE のコマンドブロックに残るチェーンと `execute` には効かない。大きい値にしても、1 tick の時間の上限を超えた処理は先に止まる。
 次の表にない旧ルール `spawnChunkRadius`（Java 1.20.5〜1.21.8、既定値 `2`）も、常に読み込むスポーンチャンクの範囲の設定が BE にないため受け付けない。
 
 <!-- generated:gamerules-unsupported -->
@@ -500,8 +503,8 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | `lava_source_conversion` | `lavaSourceConversion` | `false` | 流れる溶岩を溶岩源にする設定が BE にない |
 | `log_admin_commands` | `logAdminCommands` | `true` | 管理者のコマンドを Java サーバーのログに書くかの設定で、BE に対応する設定がない。遊びには影響しない |
 | `max_block_modifications` | `commandModificationBlockLimit` | `32768` | BE の上限は 32768 ブロックで変えられない。ランタイムはこの値を保持し、それ以下の fill を分割して実行する。32768 を超える clone と、fill の hollow・outline は実行できない。32768 より小さい値は、BE のコマンドブロックに残る fill・clone に効かない |
-| `max_command_forks` | `maxCommandForkCount` | `65536` | execute の分岐数の上限に対応する設定が BE にない。ランタイムは別に 1 回の実行の分岐数を制限する |
-| `max_command_sequence_length` | `maxCommandChainLength` | `65536` | Java はコマンド実行系列ごとの処理数を制限するが、BE の maxCommandChainLength は tick ごとの連鎖コマンド数を制限する。ランタイムは別に 1 回の実行の命令数を制限する |
+| `max_command_forks` | `maxCommandForkCount` | `65536` | execute の分岐数の上限に対応する設定が BE にない。ランタイムは値を保持し、execute の 1 行が作る枝の上限にする。小さい値は、BE のコマンドブロックに残る execute に効かない |
+| `max_command_sequence_length` | `maxCommandChainLength` | `65536` | ランタイムは値を保持し、1 回の実行が数えるコマンドの上限と、ランタイムで動くチェーンの長さの上限にする。BE の maxCommandChainLength は設定しない。小さい値は、BE のコマンドブロックに残るチェーンに効かない |
 | `max_entity_cramming` | `maxEntityCramming` | `24` | BE にエンティティの詰め込みによるダメージがなく、上限を設定できない |
 | `max_minecart_speed` | `minecartMaxSpeed` | `8` | トロッコの最高速度の設定が BE にない |
 | `max_snow_accumulation_height` | `snowAccumulationHeight` | `1` | 降雪で積もる雪の高さの設定が BE にない |
@@ -875,16 +878,16 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | `scoreboard objectives add <objective> <criteria>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`。受け付けない理由: この評価基準に未対応 |
 | `scoreboard objectives add <objective> <criteria> <displayName>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`、`{storage:"a:b",nbt:"c"}`。受け付けない理由: この評価基準に未対応／スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives list` | × | スコアボードの表示設定のこの形に未対応 |
-| `scoreboard objectives modify <objective> displayautoupdate <value>` | × | スコアボードの表示設定のこの形に未対応 |
+| `scoreboard objectives modify <objective> displayautoupdate <value>` | ○ | ランタイム |
 | `scoreboard objectives modify <objective> displayname <displayName>` | △ | 受け付けない値の例: `{storage:"a:b",nbt:"c"}`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives modify <objective> numberformat …` | ○ | ランタイム |
-| `scoreboard objectives modify <objective> rendertype (hearts\|integer)` | × | スコアボードの表示設定のこの形に未対応 |
+| `scoreboard objectives modify <objective> rendertype (hearts\|integer)` | ○ | ランタイム |
 | `scoreboard objectives remove <objective>` | ○ | ランタイム |
 | `scoreboard objectives setdisplay <slot> …` | △ | 受け付けない値の例: `sidebar.team.red`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |
 | `scoreboard players (add\|remove\|set) <targets> <objective> <score>` | ○ | ランタイム |
 | `scoreboard players display name <targets> <objective>` | ○ | ランタイム |
 | `scoreboard players display name <targets> <objective> <name>` | △ | 受け付けない値の例: `{storage:"a:b",nbt:"c"}`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |
-| `scoreboard players display numberformat <targets> <objective> …` | × | スコアボードの表示設定のこの形に未対応 |
+| `scoreboard players display numberformat <targets> <objective> …` | ○ | ランタイム |
 | `scoreboard players enable <targets> <objective>` | ○ | ランタイム |
 | `scoreboard players get <target> <objective>` | ○ | ランタイム |
 | `scoreboard players list …` | × | スコアボードのこの形に未対応 |

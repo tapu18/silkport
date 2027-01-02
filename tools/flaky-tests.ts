@@ -4,6 +4,7 @@
 // GitHub は変更しない（隔離の登録や Issue の起票はしない）。認証には gh を使う。
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { attemptJobs } from "./agent-runner/github.ts";
 import { fullQueueJob, isQuarantineJob } from "./agent-runner/policy.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -120,11 +121,11 @@ class HttpError extends Error {}
  * GitHub の API を読む。1 件ごとに gh を起動すると毎回つなぎ直しになり、接続が落ちやすい環境で数分かかったため、
  * 認証だけ gh から受け取り、fetch の接続を使い回す。読み取りだけなので、通信の失敗と 5xx はやり直す。
  */
-function createApi(repository: string, token: string): (path: string) => Promise<string> {
+function createApi(token: string): (path: string) => Promise<string> {
   return async (path) => {
     for (let retries = 5; ; retries--) {
       try {
-        const response = await fetch(`https://api.github.com/repos/${repository}/${path}`, {
+        const response = await fetch(`https://api.github.com/${path}`, {
           headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(10_000),
         });
         if (response.ok) return await response.text();
@@ -152,11 +153,11 @@ async function mapLimit<T, R>(items: T[], limit: number, run: (item: T) => Promi
 
 type ApiRun = { id: number; html_url: string; created_at: string; event: string; head_branch: string; run_attempt: number; conclusion: string };
 
-async function loadRuns(api: Api, since: Date, now: Date): Promise<FlakyRun[]> {
+async function loadRuns(api: Api, repository: string, since: Date, now: Date): Promise<FlakyRun[]> {
   const pages = await mapLimit(dayWindows(since, now), 8, async ([from, to]) => {
     const found: ApiRun[] = [];
     for (let page = 1; ; page++) {
-      const data = JSON.parse(await api(`actions/workflows/ci.yml/runs?status=completed&created=${from}..${to}&per_page=100&page=${page}`)) as { total_count: number; workflow_runs: ApiRun[] };
+      const data = JSON.parse(await api(`repos/${repository}/actions/workflows/ci.yml/runs?status=completed&created=${from}..${to}&per_page=100&page=${page}`)) as { total_count: number; workflow_runs: ApiRun[] };
       if (data.total_count > 1000) throw new Error(`${from} からの 1 日の実行が 1,000 件を超え、全部は取れない`);
       found.push(...data.workflow_runs);
       if (data.workflow_runs.length < 100) return found;
@@ -167,10 +168,10 @@ async function loadRuns(api: Api, since: Date, now: Date): Promise<FlakyRun[]> {
   return [...runs.values()];
 }
 
-async function loadOpenIssues(api: Api): Promise<OpenIssue[]> {
+async function loadOpenIssues(api: Api, repository: string): Promise<OpenIssue[]> {
   const found: OpenIssue[] = [];
   for (let page = 1; ; page++) {
-    const data = JSON.parse(await api(`issues?state=open&per_page=100&page=${page}`)) as (OpenIssue & { pull_request?: unknown })[];
+    const data = JSON.parse(await api(`repos/${repository}/issues?state=open&per_page=100&page=${page}`)) as (OpenIssue & { pull_request?: unknown })[];
     found.push(...data.filter((issue) => !issue.pull_request));
     if (data.length < 100) return found;
   }
@@ -178,16 +179,16 @@ async function loadOpenIssues(api: Api): Promise<OpenIssue[]> {
 
 const reason = (error: unknown) => error instanceof HttpError ? error.message : "通信の失敗";
 
-async function loadFailedJobs(api: Api, runs: FlakyRun[]): Promise<FailedJob[]> {
+/** 数える attempt のジョブは全ページ読む。再実行の後に残る同じ名前の queued で 100 件を超えることがある（#2248） */
+export async function loadFailedJobs(api: Api, repository: string, runs: FlakyRun[]): Promise<FailedJob[]> {
   const jobs = await mapLimit(runs, 8, async (run): Promise<{ run: FlakyRun; job: string; id?: number; note?: string }[]> => {
     try {
       const failed: { run: FlakyRun; job: string; id: number }[] = [];
       for (let attempt = 1; ; attempt++) {
-        const data = JSON.parse(await api(`actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`)) as
-          { jobs: { id: number; name: string; conclusion: string | null }[] };
-        failed.push(...data.jobs.filter(isFailedJob).map(({ id, name }) => ({ run: { ...run, failedAttempt: attempt }, job: name, id })));
+        const jobs = await attemptJobs(async <T>(path: string) => JSON.parse(await api(path)) as T, repository, run.id, attempt);
+        failed.push(...jobs.filter(isFailedJob).map(({ id, name }) => ({ run: { ...run, failedAttempt: attempt }, job: name, id })));
         // 全件の順番待ちで終わった attempt の実機テストは、次の attempt で初めて流れる（#1689）
-        if (!data.jobs.some(({ name, conclusion }) => name === fullQueueJob && conclusion === "failure")) break;
+        if (!jobs.some(({ name, conclusion }) => name === fullQueueJob && conclusion === "failure")) break;
         if (attempt >= run.attempt) return failed;
       }
       return failed.length ? failed : [{ run, job: "（なし）", note: "1 回目の attempt に、数える対象の失敗ジョブがない" }];
@@ -199,7 +200,7 @@ async function loadFailedJobs(api: Api, runs: FlakyRun[]): Promise<FailedJob[]> 
   return mapLimit(jobs.flat(), 8, async ({ run, job, id, note }): Promise<FailedJob> => {
     if (id === undefined) return { run, job, tests: [], ...(note ? { note } : {}) };
     try {
-      return { run, job, tests: parseFailedTests(await api(`actions/jobs/${id}/logs`)) };
+      return { run, job, tests: parseFailedTests(await api(`repos/${repository}/actions/jobs/${id}/logs`)) };
     } catch (error) {
       return { run, job, tests: [], note: `ログを取得できない: ${reason(error)}` };
     }
@@ -219,7 +220,7 @@ if (import.meta.main) {
   const run = (file: string, ...args: string[]) => execFileSync(file, args, { encoding: "utf8" }).trim();
   const repository = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/.exec(run("git", "remote", "get-url", "origin"))?.[1];
   if (!repository) throw new Error("origin が GitHub のリポジトリではない");
-  const api = createApi(repository, run("gh", "auth", "token"));
-  const [runs, issues] = await Promise.all([loadRuns(api, since, now), loadOpenIssues(api)]);
-  process.stdout.write(formatReport(since, runs, await loadFailedJobs(api, runs.filter(isCounted)), quarantine, issues));
+  const api = createApi(run("gh", "auth", "token"));
+  const [runs, issues] = await Promise.all([loadRuns(api, repository, since, now), loadOpenIssues(api, repository)]);
+  process.stdout.write(formatReport(since, runs, await loadFailedJobs(api, repository, runs.filter(isCounted)), quarantine, issues));
 }

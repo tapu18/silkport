@@ -49,7 +49,7 @@ export function scoreValue(response: string): number | undefined {
 
 /**
  * 比べるための文字列。キーの順は見ない。-0 と 0 も区別しない。Java は -0.0 を 0.0 として持つ（実測）が、
- * 中核に残る符号は、比較・`string`・`data get` のどれからも読めない（マクロの穴からは読める。#1657）。
+ * 中核に残る符号は、比較・`string`・`data get`・マクロの穴（#1657）のどれからも読めない。
  * 絵文字の片割れは、RCON の応答では `?` になる（実測）。
  */
 export function show(tag: NbtTag): string {

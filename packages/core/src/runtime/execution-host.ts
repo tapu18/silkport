@@ -278,7 +278,7 @@ export interface ExecutionHost {
    */
   functionFailure?(id: string, line: number, error: string, source?: string): void;
   /** Measurement observer: what one `executeCommand` charged to its budget. Absent in converted worlds (#1135). */
-  executionCharged?(instructions: number, branches: number): void;
+  executionCharged?(instructions: number, branches: number, commands: number): void;
   /** Measurement observer: a function (or a function of a tag) is about to run. Absent in converted worlds (#1300). */
   functionStarted?(id: string): void;
 }

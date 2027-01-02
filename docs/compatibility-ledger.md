@@ -111,12 +111,12 @@ ID 等の族の「書き換え器の出力行の割合」は、台帳に対応�
 
 ステータス効果の `impossible` も同じ基準で決める。作品で使われている行だけを調べた（#360）。使われていない `max_minecart_speed` と `mob_explosion_drop_decay` は、BE に同名の設定がないことしか確かめていない。
 
-コマンドの実行の上限を変える 2 つのルールは、BE の設定ではなくランタイムの予算（[`ExecutionBudget`](../packages/core/src/runtime/command.ts)）に対応づける。今は値を受け取るだけで、予算は変わらない。
+コマンドの実行の上限を変える 2 つのルールは、BE の設定ではなくランタイムの予算（[`ExecutionBudget`](../packages/core/src/runtime/command.ts)）に対応づける（#2238）。数え方は[実測](findings/05-コマンドの意味の違い/2238-command-limits.md)のとおり。
 
 | ルール | 写す先 | 注意 |
 | --- | --- | --- |
-| `max_command_sequence_length` | `instructions`（今は 100000 で固定）。BE に残るチェーンは `maxCommandChainLength` | チェーンは、上限 3・起点 1 つで両版の結果が一致した（[#463 の実測](findings/05-コマンドの意味の違い/463-chain-join-loop.md)）。関数の行の数え方は未確認 |
-| `max_command_forks` | 対応する予算がない。1 行が作る文脈の数の上限を新しく数える | `branches`（10000）は 1 回の実行の累計で、数える単位が違う（Java の数え方は未確認）。安全のための累計の上限は残す |
+| `max_command_sequence_length` | `commands`。ランタイムで動くチェーンの長さにも使う | BE に残るチェーンには効かない。BE の `maxCommandChainLength` は、上限 3・起点 1 つで Java と一致した（[#463 の実測](findings/05-コマンドの意味の違い/463-chain-join-loop.md)）が、同じ tick の複数のチェーンの数え方を測っていないので設定しない |
+| `max_command_forks` | `forks`（`execute` の 1 行が作る枝の数） | `branches`（10000）は 1 回の実行の累計で、安全のために別に残す。ルールが既定の 65,536 より大きいときは、累計の上限もその値まで上げる |
 
 1.21.11 で `doFireTick` に代わった延焼距離は、`0` をオフ、既定値の `128` をオンとして BE の `doFireTick` に変換する（#865）。ほかの距離と照会は BE の真偽値に対応づけられないため、未対応として報告する。Java のコマンド実行系列の上限と BE の連鎖コマンド上限は、公式仕様に記載された計数対象が異なる。チェーンでは同じ結果になり、関数には BE の上限が効かない（推定）。 [Java 1.21.11](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11#game-rules) · [Java 1.20.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-3) · [BE GameRule](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/gamerule?view=minecraft-bedrock-stable)
 
@@ -161,7 +161,7 @@ JSONL の `command` 行は文法の形ごとに集計する。次の表は `scor
 
 静的な目的表示名、通常3表示スロット、`players display name` の別名は中核に保持し、値・trigger 状態と同じ確定世代へ保存する。目的の表示名は、identity を退避用の目的へ一時保持してから削除・再作成し、スコアとスロットを戻す。Java の保存データ・戻り値・成否との照合、BDS でのエンティティ／オフラインプレイヤーの identity・値の保持と再起動後の復元を実測した。
 
-保持者の別名は中核に保存できるが、BDS の `ScoreboardIdentity.displayName` への代入は拒否される。BE の表示には元の保持者名を使い、台帳では近似とする。静的な表示名の色・書式は `§` コードにして保持し、16 進の色は近い色に寄せ、取り消し線・下線は落として警告を出す（#787）。動的な表示名は未対応として理由を出す。`sidebar.team.*`、hearts、`players display numberformat`、displayautoupdate は専用の描画を実装せず省略し、通常の数値表示を残す近似とする。構文拒否だけで全方式が不可能だとは判定していない。PM #564 の範囲に従い、これらの表示書式の実装は完了条件に含めない。画面描画は比較していない。目的の numberformat は、表示を変えずに Java と同じ成否・結果で実行し、警告を出す（#810）。
+保持者の別名は中核に保存できるが、BDS の `ScoreboardIdentity.displayName` への代入は拒否される。BE の表示には元の保持者名を使い、台帳では近似とする。静的な表示名の色・書式は `§` コードにして保持し、16 進の色は近い色に寄せ、取り消し線・下線は落として警告を出す（#787）。動的な表示名は未対応として理由を出す。`sidebar.team.*` は専用の描画を実装せず省略し、通常の数値表示を残す近似とする。構文拒否だけで全方式が不可能だとは判定していない。PM #564 の範囲に従い、これらの表示書式の実装は完了条件に含めない。画面描画は比較していない。numberformat（目的と保持者ごと）・rendertype・displayautoupdate は、表示を変えずに Java と同じ成否・結果で実行し、警告を出す（#810、#2267）。
 
 `players enable` は #446 の Java 正解との中核／BDS 照合を引き継ぐ。表示の再作成・再起動時にも trigger の値と有効化状態を保持する。[初回の直接書き換え実測](findings/05-コマンドの意味の違い/scoreboard-の表示設定-386.md)、[中核と投影の実測](findings/05-コマンドの意味の違い/386-score-display-runtime.md)を参照。
 

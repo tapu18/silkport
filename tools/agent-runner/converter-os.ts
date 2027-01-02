@@ -1,10 +1,9 @@
 import { latestBaseRun, recoveryIssueFor, runnerNotAcquired, unacquiredRunnerMaxAttempt } from './policy.ts';
-import type { Issue, JobDetails, WorkflowRun } from './policy.ts';
+import type { Issue, WorkflowRun } from './policy.ts';
 import type { Context } from './context.ts';
-import type { GitHub } from './github.ts';
+import { attemptJobs } from './github.ts';
+import type { AttemptJob, GitHub } from './github.ts';
 import type { Store } from './state.ts';
-
-interface RunJob extends JobDetails { id: number; name: string; html_url: string }
 
 const passed = ['success', 'skipped', 'neutral'];
 // Unlike ci.yml (isBaseEvent), the nightly run counts too: it runs the same jobs as a push.
@@ -18,9 +17,10 @@ const titlePrefix = { failure: 'agent-runner Converter OS run', unacquired: 'age
 export function createConverterOs({ config, log }: Pick<Context, 'config' | 'log'>, github: GitHub, { state, save }: Pick<Store, 'state' | 'save'>) {
   const { api, comment, converterRuns, gh, hasMarker, issue, json } = github;
 
-  const failedJobs = async (runId: number) => {
-    const { jobs } = await api<{ jobs: RunJob[] }>(`repos/${config.repo}/actions/runs/${runId}/jobs?per_page=100`);
-    const failed = jobs.filter(job => !passed.includes(job.conclusion ?? ''));
+  const failedJobs = async (runId: number, attempt: number) => {
+    // The run is completed, so a job without a conclusion is a stale duplicate left by a rerun (#2248), not a failure.
+    const failed = (await attemptJobs(api, config.repo, runId, attempt))
+      .filter(job => job.conclusion !== null && !passed.includes(job.conclusion));
     let unacquired = failed.length > 0;
     for (const job of failed) {
       // Annotations matter only for a job without steps, so ask for them only then.
@@ -30,7 +30,7 @@ export function createConverterOs({ config, log }: Pick<Context, 'config' | 'log
     return { failed, kind: unacquired ? 'unacquired' as const : 'failure' as const };
   };
 
-  const fileIssue = async (run: WorkflowRun, id: number, kind: keyof typeof titlePrefix, failed: RunJob[]): Promise<number> => {
+  const fileIssue = async (run: WorkflowRun, id: number, kind: keyof typeof titlePrefix, failed: AttemptJob[]): Promise<number> => {
     const summary = `${config.base} の ${run.event} の Converter OS が、` + (kind === 'unacquired'
       ? `試行 ${run.attempt} までランナーを割り当てられずに失敗しました。コードの失敗ではありません。` : '再実行後も失敗しています。') +
       `\n\n- Run: https://github.com/${config.repo}/actions/runs/${id}\n- Commit: \`${run.headSha}\`\n- 試行: ${run.attempt}\n` +
@@ -74,7 +74,7 @@ export function createConverterOs({ config, log }: Pick<Context, 'config' | 'log
     // The API may report the old attempt for a while after a request; ask again only after 15 minutes.
     if (recovery.requested?.attempt === attempt && Date.now() - recovery.requested.at < 15 * 60_000) return;
 
-    const { failed, kind } = await failedJobs(id);
+    const { failed, kind } = await failedJobs(id, attempt);
     // A failure that ran steps gets one rerun, whichever attempt it first appears in.
     const giveUp = kind === 'unacquired' ? attempt >= unacquiredRunnerMaxAttempt
       : recovery.failedAttempt !== undefined && attempt > recovery.failedAttempt;

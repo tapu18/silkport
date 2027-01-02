@@ -62,6 +62,18 @@ it("keeps the block limit, which BE lacks, for the runtime's fills (#1016)", () 
   expect(rules).toEqual({ max_block_modifications: 100 });
 });
 
+it("keeps the limits of commands and branches (#2238)", () => {
+  const rules: Record<string, number> = { max_command_sequence_length: 65536, max_command_forks: 65536 };
+  const state = new RuntimeState({ entities: () => [], gameRule: (name: string) => rules[name], keepGameRule: (name: string, value: number) => { rules[name] = value; } } as unknown as ExecutionHost);
+  const run = (...args: Parameters<typeof parse>) => executeCommand(state, parse(...args));
+  for (const [id, legacy] of [["max_command_sequence_length", "maxCommandChainLength"], ["max_command_forks", "maxCommandForkCount"]] as const) {
+    expect(run(legacy, 1048576, "1.20.4")).toEqual({ success: true, result: 1048576 });
+    expect(run(id)).toEqual({ success: true, result: 1048576 });
+    const warnings = (value: number) => gameRuleRuntime.assess({ status: "parsed", ir: parse(id, value) }).warnings;
+    expect([warnings(1048576), warnings(65536), warnings(10)]).toEqual([[], [], [expect.stringContaining("この上限が効かない")]]);
+  }
+});
+
 it("keeps whether portals lead to the Nether (#2063)", () => {
   const rules: Record<string, number> = { allow_entering_nether_using_portals: 1 };
   const state = new RuntimeState({ entities: () => [], gameRule: (name: string) => rules[name], keepGameRule: (name: string, value: number) => { rules[name] = value; } } as unknown as ExecutionHost);
