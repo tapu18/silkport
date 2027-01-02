@@ -70,7 +70,6 @@ const RULES: DetailRule[] = [
   [/^copying entity NBT into data (.+) is not supported$/, "エンティティの NBT を data $1 で写すことはできない"],
   [/^data modify storage \.\.\. (\w*) from entity is not supported$/, "エンティティの NBT を storage へ写す、この書き方（$1）には対応していない"],
   [/^unsupported entity NBT source$/, "値の取得元がエンティティ・ブロック・storage のどれでもない"],
-  [/^a compound source requires a path selecting the supported entity value$/, "値の取得元に、写す値を選ぶパスがない"],
   [/^(\w+): the runtime has no slots to write on (\S+)$/, "$2 の装備（$1）は書き換えられない"],
   [/^(\w+): only one slot can change in a command; /, "$1 の 2 つ以上のスロットを、1 つのコマンドで書き換えている"],
   [/^(\w+): only the id, the count, .+ of a stack can be written$/, "$1 に書き込めるのは、アイテムの id・count と、components の custom_data・custom_model_data・damage だけ"],

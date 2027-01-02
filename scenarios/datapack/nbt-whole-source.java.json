@@ -1,0 +1,452 @@
+{
+  "java": "26.4.1",
+  "state": {
+    "scores": {
+      "r": {
+        "#item_to_store": 1,
+        "#data_same": 0,
+        "#marker_to_store": 1,
+        "#block_to_data.ok": 1,
+        "#display_item.ok": 1,
+        "#item_to_data": 1,
+        "#root_merge": 1,
+        "#items_merge.ok": 1,
+        "#block_data.ok": 1,
+        "#items_append.ok": 1,
+        "#text_set": 1,
+        "#box_missing": 1,
+        "#item_to_block_merge.ok": 1,
+        "#list_append": 1,
+        "#sign_merge.ok": 1,
+        "#name_set.ok": 1,
+        "#store_set": 1,
+        "#sign_set.ok": 1,
+        "#block_to_block": 1,
+        "#marker_to_block": 1,
+        "#item_set": 1,
+        "#root_miss.ok": 0,
+        "#item_to_merge": 1,
+        "#store_merge.ok": 1,
+        "#data_same.ok": 0,
+        "#items_merge": 1,
+        "#marker_to_data.ok": 1,
+        "#item_data.ok": 1,
+        "#item_to_store_merge.ok": 1,
+        "#block_to_data": 1,
+        "#display_item": 1,
+        "#merge_missing.ok": 0,
+        "#store_self": 1,
+        "#box_merge.ok": 1,
+        "#list_insert.ok": 1,
+        "#item_to_block": 1,
+        "#block_custom": 1,
+        "#block_to_store": 1,
+        "#data_merge": 1,
+        "#merge_missing": 0,
+        "#item_to_data.ok": 1,
+        "#list_append.ok": 1,
+        "#item_merge.ok": 1,
+        "#sign_merge": 1,
+        "#list_insert": 1,
+        "#item_data": 1,
+        "#block_to_block.ok": 1,
+        "#marker_to_block.ok": 1,
+        "#sign_set": 1,
+        "#root_merge.ok": 1,
+        "#item_to_block.ok": 1,
+        "#item_to_block_merge": 1,
+        "#marker_to_store.ok": 1,
+        "#block_root": 1,
+        "#list_prepend": 1,
+        "#block_custom.ok": 1,
+        "#data_set.ok": 1,
+        "#item_set.ok": 1,
+        "#store_merge": 1,
+        "#string_root": 0,
+        "#store_set.ok": 1,
+        "#box_set": 1,
+        "#box_missing.ok": 1,
+        "#items_append": 1,
+        "#string_root.ok": 0,
+        "#item_merge": 1,
+        "#marker_to_data": 1,
+        "#block_to_store.ok": 1,
+        "#data_merge.ok": 1,
+        "#store_self.ok": 1,
+        "#box_merge": 1,
+        "#display_merge": 1,
+        "#block_root.ok": 1,
+        "#item_to_store.ok": 1,
+        "#data_set": 1,
+        "#block_data": 1,
+        "#name_set": 1,
+        "#item_to_store_merge": 1,
+        "#text_set.ok": 1,
+        "#list_prepend.ok": 1,
+        "#box_set.ok": 1,
+        "#root_miss": 0,
+        "#display_merge.ok": 1,
+        "#item_to_merge.ok": 1
+      }
+    },
+    "storage": {
+      "w:o": {
+        "item_set": {
+          "count": 2,
+          "id": "minecraft:diamond"
+        },
+        "display_merge": {
+          "left_rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "translation": [
+            0,
+            1,
+            0
+          ],
+          "right_rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "item_to_block": {
+          "count": 3,
+          "id": "minecraft:apple"
+        },
+        "item_merge": {
+          "count": 5,
+          "id": "minecraft:diamond"
+        },
+        "box_merge": {
+          "in": {
+            "x": 1,
+            "y": 2
+          },
+          "list": [
+            1,
+            2
+          ],
+          "n": 2
+        },
+        "data_merge": {
+          "in": {
+            "x": 1,
+            "y": 2
+          },
+          "list": [
+            1,
+            2
+          ],
+          "n": 2
+        },
+        "block_custom": {
+          "minecraft:custom_data": {
+            "n": 3
+          }
+        },
+        "merge_missing": {
+          "in": {
+            "x": 1,
+            "y": 2
+          },
+          "list": [
+            1,
+            2
+          ],
+          "n": 2
+        },
+        "store_merge": {
+          "in": {
+            "x": 1,
+            "y": 2
+          },
+          "list": [
+            1,
+            2
+          ],
+          "n": 2
+        },
+        "item_data": {
+          "components": {
+            "minecraft:custom_data": {
+              "in": {
+                "x": 1
+              },
+              "list": [
+                1,
+                2
+              ],
+              "n": 1
+            }
+          },
+          "count": 5,
+          "id": "minecraft:diamond"
+        },
+        "block_to_store": "minecraft:chest",
+        "item_to_data": {
+          "a": {
+            "count": 3,
+            "id": "minecraft:apple"
+          },
+          "b": [
+            "src"
+          ]
+        },
+        "name_set": {
+          "color": "red",
+          "text": "Whole"
+        },
+        "items_merge": [
+          {
+            "count": 5,
+            "Slot": 3,
+            "id": "minecraft:apple"
+          }
+        ],
+        "sign_merge": {
+          "has_glowing_text": 1,
+          "color": "red",
+          "messages": [
+            "one",
+            "two",
+            "",
+            ""
+          ]
+        },
+        "store_self": {
+          "in": {
+            "x": 1
+          },
+          "list": [
+            1,
+            2
+          ],
+          "n": 1
+        },
+        "item_to_store_merge": {
+          "a": {
+            "count": 3,
+            "id": "minecraft:apple"
+          },
+          "b": 2
+        },
+        "store_set": {
+          "in": {
+            "x": 1
+          },
+          "list": [
+            1,
+            2
+          ],
+          "n": 1
+        },
+        "text_set": {
+          "color": "red",
+          "text": "Whole"
+        },
+        "string_root": {
+          "in": {
+            "x": 1,
+            "y": 2
+          },
+          "box": {
+            "in": {
+              "x": 1,
+              "y": 2
+            },
+            "list": [
+              1,
+              2
+            ],
+            "n": 2
+          },
+          "none": {},
+          "list": [
+            1,
+            2
+          ],
+          "rows": [
+            {
+              "n": 3
+            },
+            {
+              "n": 3
+            },
+            {
+              "in": {
+                "y": 2
+              },
+              "n": 2
+            }
+          ],
+          "n": 2
+        },
+        "item_to_merge": {
+          "a": {
+            "count": 3,
+            "id": "minecraft:apple"
+          },
+          "b": 2
+        },
+        "data_set": {
+          "in": {
+            "x": 1
+          },
+          "list": [
+            1,
+            2
+          ],
+          "n": 1
+        },
+        "item_to_store": {
+          "count": 3,
+          "id": "minecraft:apple"
+        },
+        "list_append": [
+          {
+            "in": {
+              "y": 2
+            },
+            "n": 2
+          }
+        ],
+        "items_append": [
+          {
+            "count": 4,
+            "Slot": 3,
+            "id": "minecraft:apple"
+          }
+        ],
+        "display_item": {
+          "count": 2,
+          "id": "minecraft:diamond"
+        },
+        "sign_set": {
+          "has_glowing_text": 0,
+          "color": "red",
+          "messages": [
+            "one",
+            "two",
+            "",
+            ""
+          ]
+        },
+        "box_missing": {},
+        "block_to_block": "minecraft:stick",
+        "list_prepend": [
+          {
+            "n": 3
+          },
+          {
+            "in": {
+              "y": 2
+            },
+            "n": 2
+          }
+        ],
+        "box_set": {
+          "in": {
+            "x": 1
+          },
+          "list": [
+            1,
+            2
+          ],
+          "n": 1
+        },
+        "root_merge": {
+          "in": {
+            "x": 1,
+            "y": 2
+          },
+          "root": 1,
+          "box": {
+            "in": {
+              "x": 1,
+              "y": 2
+            },
+            "list": [
+              1,
+              2
+            ],
+            "n": 2
+          },
+          "none": {},
+          "list": [
+            1,
+            2
+          ],
+          "rows": [
+            {
+              "n": 3
+            },
+            {
+              "n": 3
+            },
+            {
+              "in": {
+                "y": 2
+              },
+              "n": 2
+            }
+          ],
+          "n": 2
+        },
+        "block_root": [
+          {
+            "count": 7,
+            "Slot": 1,
+            "id": "minecraft:stick"
+          }
+        ],
+        "item_to_block_merge": {
+          "count": 3,
+          "id": "minecraft:apple"
+        },
+        "list_insert": [
+          {
+            "n": 3
+          },
+          {
+            "n": 3
+          },
+          {
+            "in": {
+              "y": 2
+            },
+            "n": 2
+          }
+        ],
+        "block_data": [
+          {
+            "components": {
+              "minecraft:custom_data": {
+                "in": {
+                  "x": 1
+                },
+                "list": [
+                  1,
+                  2
+                ],
+                "n": 1
+              }
+            },
+            "count": 5,
+            "Slot": 3,
+            "id": "minecraft:apple"
+          }
+        ]
+      }
+    }
+  }
+}

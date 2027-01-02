@@ -4,6 +4,7 @@
 // test.result().errors に失敗した試行のエラーが残る（vitest-retry-reporter.test.ts で確認）。
 import { appendFileSync } from "node:fs";
 import { relative } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import type { Reporter, TestCase } from "vitest/node";
 
 export interface RetryEntry {
@@ -11,7 +12,7 @@ export interface RetryEntry {
   test: string;
   retries: number;
   result: string;
-  /** 失敗した試行のエラー。1件ごとに「名前: メッセージ（発生箇所）」を先頭数行に整形する */
+  /** 失敗した試行のエラー。1件ごとに、メッセージの先頭・差分の変わった行・発生箇所に整形する */
   errors: string[];
 }
 
@@ -19,17 +20,68 @@ interface ErrorLike {
   name?: string;
   message?: string;
   diff?: string;
+  /** 差分の左辺を整形した文字列。差分が省いた親の行を補うのに使う */
+  expected?: unknown;
   stack?: string;
   stacks?: { file: string; line: number; column: number }[];
 }
 
 const MAX_LINES = 8;
+/** 差分はメッセージと別の枠で残す。長い応答がメッセージに入っても、違った値を読めるようにする（#2184） */
+const MAX_DIFF_LINES = 80;
 const MAX_LINE_LENGTH = 300;
 
-function clip(lines: string[]): string[] {
-  const out = lines.slice(0, MAX_LINES).map((line) => line.length > MAX_LINE_LENGTH ? line.slice(0, MAX_LINE_LENGTH) + "…" : line);
-  if (lines.length > MAX_LINES) out.push(`…（ほか ${lines.length - MAX_LINES} 行）`);
+function clip(lines: string[], max = MAX_LINES): string[] {
+  const out = lines.slice(0, max).map((line) => line.length > MAX_LINE_LENGTH ? line.slice(0, MAX_LINE_LENGTH) + "…" : line);
+  if (lines.length > max) out.push(`…（ほか ${lines.length - max} 行）`);
   return out;
+}
+
+const indent = (line: string): number => line.search(/\S/);
+
+/**
+ * 差分を、変わった行とその親の行（`"scores": {` など）だけにする。
+ * Vitest の差分は変わった行の前後5行だけで、親の行が入らないことがあるため、塊の行番号（@@）から expected の中の親をたどる。
+ */
+function diffLines(error: ErrorLike): string[] {
+  if (!error.diff) return [];
+  const lines = stripVTControlCharacters(error.diff).split("\n");
+  // 塊に分かれていない差分は、全体が入っているのでそのまま使う
+  if (!lines.some((line) => line.startsWith("@@ "))) return clip(lines, MAX_DIFF_LINES);
+  const expected = typeof error.expected === "string" ? error.expected.split("\n") : [];
+  const out: string[] = [];
+  let parents: string[] = [];
+  let shown: string[] = [];
+  let inHunk = false;
+  /** 字下げが浅くなったら、抜けた親を外す */
+  const leave = (depth: number): void => { parents = parents.filter((parent) => indent(parent) < depth); };
+  for (const line of lines) {
+    const hunk = /^@@ -(\d+)/.exec(line);
+    if (hunk) {
+      inHunk = true;
+      parents = [];
+      for (const before of expected.slice(0, Number(hunk[1]) - 1)) {
+        if (indent(before) < 0) continue;
+        leave(indent(before));
+        parents.push(before);
+      }
+      continue;
+    }
+    if (!inHunk) {
+      if (line) out.push(line);
+      continue;
+    }
+    const text = line.slice(2);
+    if (indent(text) < 0) continue;
+    leave(indent(text));
+    if (/^[-+]/.test(line)) {
+      const from = parents.findIndex((parent, i) => shown[i] !== parent);
+      if (from >= 0) out.push(...parents.slice(from).map((parent) => `  ${parent}`));
+      shown = [...parents];
+      out.push(line);
+    } else parents.push(text);
+  }
+  return clip(out, MAX_DIFF_LINES);
 }
 
 function location(error: ErrorLike, root: string): string | undefined {
@@ -39,10 +91,10 @@ function location(error: ErrorLike, root: string): string | undefined {
   return error.stack?.split("\n").find((line) => /^\s+at /.test(line))?.trim().replace(/^at /, "");
 }
 
-/** 1件のエラーを、メッセージ・差分の先頭と発生箇所に整形する */
+/** 1件のエラーを、メッセージの先頭・差分の変わった行・発生箇所に整形する */
 export function formatTestError(error: ErrorLike, root = process.cwd()): string {
   const head = `${error.name ?? "Error"}: ${error.message ?? ""}`;
-  const lines = clip([...head.split("\n"), ...(error.diff ? error.diff.split("\n") : [])]);
+  const lines = [...clip(head.split("\n")), ...diffLines(error)];
   const at = location(error, root);
   if (at) lines.push(`    at ${at}`);
   return lines.join("\n");

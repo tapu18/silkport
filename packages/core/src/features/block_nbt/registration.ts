@@ -58,11 +58,11 @@ function sourceReader(state: RuntimeState, ir: CommandIR, context: ExecutionCont
       return "success" in root ? root : path ? readBlockPath(root, path) : [root];
     }
     const target = kind === "entity" ? entityTarget(node.value) : undefined;
-    if (!target || !path) return fail("unsupported block NBT: unsupported value source");
+    if (!target) return fail("unsupported block NBT: unsupported value source");
     const entities = selectRuntimeEntities(state, context, target);
     if (!Array.isArray(entities)) return entities;
     if (entities.length !== 1) return fail(entities.length ? "only one entity is allowed" : "no entity was found");
-    const matches = matchVirtualEntityPath(state.host, entities[0]!, path, irTextFormat(ir));
+    const matches = matchVirtualEntityPath(state.host, entities[0]!, path ?? [], irTextFormat(ir));
     return matches.ok ? matches.values : fail(matches.error);
   };
 }
