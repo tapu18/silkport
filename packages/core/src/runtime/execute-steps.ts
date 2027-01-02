@@ -26,7 +26,7 @@ export interface ExecuteBranch {
   conditionOutcome?: ExecutionResult;
 }
 
-type StepResult = Iterable<ExecuteBranch> | (Extract<ExecutionResult, {success: false}> & {skipStores?: boolean});
+type StepResult = Iterable<ExecuteBranch> | (Extract<ExecutionResult, {success: false}> & {unreported?: boolean});
 type Modifier = (state: RuntimeState, branch: ExecuteBranch, depth: number, source: string, terminal: boolean) => Frame<StepResult>;
 type Compile = (step: ExecuteStep, host?: ExecutionHost, textFormat?: TextFormat) => Modifier | undefined;
 type Test = (state: RuntimeState, context: ExecutionContext, depth: number, source: string) => Frame<boolean | number | Extract<Outcome, {success: false}>>;
@@ -41,8 +41,7 @@ function condition(step: ExecuteStep, test: Test, terminalResult = false): Modif
       const conditionOutcome: ExecutionResult = passed ? {success: true, result: typeof matched === "number" ? matched : 1} : failure;
       return [{...branch, conditionOutcome}];
     }
-    // A failed redirect does not run a command or call its result consumer.
-    return passed ? [branch] : {...failure, skipStores: terminalResult};
+    return passed ? [branch] : failure;
   };
 }
 
@@ -58,7 +57,7 @@ function nativeBlockCondition(step: ExecuteStep): Modifier {
   return function* (_state, branch, _depth, source) {
     const result = yield {kind: "native", command: {name: "gamerule", nodes: []}, context: branch.context,
       source: nativeBlockConditionSource(step, source)};
-    return result.success ? [branch] : {success: false, error: "condition failed", skipStores: true};
+    return result.success ? [branch] : {success: false, error: "condition failed"};
   };
 }
 
@@ -214,7 +213,7 @@ const conditions = new Map<string, Compile>([
     if (!node || target?.kind !== "resource") return;
     return condition(step, function* (state, context, depth, source) {
       const names = target.tag ? state.functionTags.get(target.id) : [target.id];
-      if (!names || names.some(name => !state.functions.has(name))) return {success: false, error: UNKNOWN_FUNCTION};
+      if (!names || names.some(name => !state.functions.has(name))) return {success: false, error: UNKNOWN_FUNCTION, unreported: true};
       for (const id of names) {
         const ir = {source, context: [], command: {name: "function", nodes: [{...node, value: {...target, id, tag: false}}]}};
         const result = yield {kind: "command", ir, depth, context};
@@ -577,6 +576,6 @@ export function compileModifier(step: ExecuteStep, host?: ExecutionHost, textFor
 }
 
 export function applyStores(branch: Pick<ExecuteBranch, "stores">, outcome: Outcome): void {
-  if (isNoResult(outcome) || outcome.abandoned) return;
+  if (isNoResult(outcome) || outcome.unreported) return;
   for (let i = branch.stores.length - 1; i >= 0; i--) branch.stores[i]!(outcome);
 }

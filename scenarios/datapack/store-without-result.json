@@ -1,0 +1,284 @@
+{
+  "description": "#1651。同じ行の先が結果を返さないときの execute store。不成立の if・unless function の前、結果のない return run の前に store を置き、その行の store（#名前）と、関数を呼んだ行の store（#名前_caller）が値を書くかを確かめる。_s は store success。呼ぶ前の値は 7",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "scoreboard players set #b r 1",
+    "scoreboard players set #if_zero r 7",
+    "scoreboard players set #if_zero_s r 7",
+    "scoreboard players set #unless_one r 7",
+    "scoreboard players set #unless_one_s r 7",
+    "scoreboard players set #if_no_return r 7",
+    "scoreboard players set #if_no_return_s r 7",
+    "scoreboard players set #if_fail r 7",
+    "scoreboard players set #if_fail_s r 7",
+    "scoreboard players set #if_tag r 7",
+    "scoreboard players set #if_tag_s r 7",
+    "scoreboard players set #if_missing r 7",
+    "scoreboard players set #if_missing_s r 7",
+    "scoreboard players set #if_abandoned r 7",
+    "scoreboard players set #if_abandoned_s r 7",
+    "scoreboard players set #score_false r 7",
+    "scoreboard players set #score_false_s r 7",
+    "scoreboard players set #score_false_end r 7",
+    "scoreboard players set #score_false_end_s r 7",
+    "scoreboard players set #if_then_false r 7",
+    "scoreboard players set #if_then_false_s r 7",
+    "scoreboard players set #if_passes r 7",
+    "scoreboard players set #if_passes_s r 7",
+    "scoreboard players set #ret_no_return r 7",
+    "scoreboard players set #ret_no_return_s r 7",
+    "scoreboard players set #ret_no_return_caller r 7",
+    "scoreboard players set #ret_no_return_caller_s r 7",
+    "scoreboard players set #ret_false r 7",
+    "scoreboard players set #ret_false_s r 7",
+    "scoreboard players set #ret_false_caller r 7",
+    "scoreboard players set #ret_false_caller_s r 7",
+    "scoreboard players set #ret_false_end r 7",
+    "scoreboard players set #ret_false_end_s r 7",
+    "scoreboard players set #ret_false_end_caller r 7",
+    "scoreboard players set #ret_false_end_caller_s r 7",
+    "scoreboard players set #ret_missing r 7",
+    "scoreboard players set #ret_missing_s r 7",
+    "scoreboard players set #ret_missing_caller r 7",
+    "scoreboard players set #ret_missing_caller_s r 7",
+    "scoreboard players set #ret_missing_tag r 7",
+    "scoreboard players set #ret_missing_tag_s r 7",
+    "scoreboard players set #ret_missing_tag_caller r 7",
+    "scoreboard players set #ret_missing_tag_caller_s r 7",
+    "scoreboard players set #ret_abandoned r 7",
+    "scoreboard players set #ret_abandoned_s r 7",
+    "scoreboard players set #ret_abandoned_caller r 7",
+    "scoreboard players set #ret_abandoned_caller_s r 7",
+    "scoreboard players set #ret_if_zero r 7",
+    "scoreboard players set #ret_if_zero_s r 7",
+    "scoreboard players set #ret_if_zero_caller r 7",
+    "scoreboard players set #ret_if_zero_caller_s r 7",
+    "scoreboard players set #ret_if_missing r 7",
+    "scoreboard players set #ret_if_missing_s r 7",
+    "scoreboard players set #ret_if_missing_caller r 7",
+    "scoreboard players set #ret_if_missing_caller_s r 7",
+    "scoreboard players set #ret_no_target r 7",
+    "scoreboard players set #ret_no_target_s r 7",
+    "scoreboard players set #ret_no_target_caller r 7",
+    "scoreboard players set #ret_no_target_caller_s r 7",
+    "scoreboard players set #ret_twice_no_return r 7",
+    "scoreboard players set #ret_twice_no_return_s r 7",
+    "scoreboard players set #ret_twice_no_return_caller r 7",
+    "scoreboard players set #ret_twice_no_return_caller_s r 7",
+    "scoreboard players set #ret_twice_false r 7",
+    "scoreboard players set #ret_twice_false_s r 7",
+    "scoreboard players set #ret_twice_false_caller r 7",
+    "scoreboard players set #ret_twice_false_caller_s r 7",
+    "scoreboard players set #ret_twice_missing r 7",
+    "scoreboard players set #ret_twice_missing_s r 7",
+    "scoreboard players set #ret_twice_missing_caller r 7",
+    "scoreboard players set #ret_twice_missing_caller_s r 7",
+    "scoreboard players set #ret_execute_missing r 7",
+    "scoreboard players set #ret_execute_missing_s r 7",
+    "scoreboard players set #ret_execute_missing_caller r 7",
+    "scoreboard players set #ret_execute_missing_caller_s r 7",
+    "scoreboard players set #ret_failure r 7",
+    "scoreboard players set #ret_failure_s r 7",
+    "scoreboard players set #ret_failure_caller r 7",
+    "scoreboard players set #ret_failure_caller_s r 7",
+    "scoreboard players set #ret_fail r 7",
+    "scoreboard players set #ret_fail_s r 7",
+    "scoreboard players set #ret_fail_caller r 7",
+    "scoreboard players set #ret_fail_caller_s r 7",
+    "scoreboard players set #ret_value r 7",
+    "scoreboard players set #ret_value_s r 7",
+    "scoreboard players set #ret_value_caller r 7",
+    "scoreboard players set #ret_value_caller_s r 7",
+    "data modify storage t:unreported if_zero set value 7"
+  ],
+  "datapack": {
+    "functions": {
+      "t:r0": [
+        "return 0"
+      ],
+      "t:r1": [
+        "return 1"
+      ],
+      "t:no": [
+        "scoreboard players add #no r 1"
+      ],
+      "t:fail": [
+        "return fail"
+      ],
+      "t:to_missing": [
+        "return run function t:none"
+      ],
+      "t:ret_no_return": [
+        "execute store result score #ret_no_return r store success score #ret_no_return_s r run return run function t:no",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_false": [
+        "execute store result score #ret_false r store success score #ret_false_s r run return run execute if score #b r matches 0 run return 3",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_false_end": [
+        "execute store result score #ret_false_end r store success score #ret_false_end_s r run return run execute if score #b r matches 0",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_missing": [
+        "execute store result score #ret_missing r store success score #ret_missing_s r run return run function t:none",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_missing_tag": [
+        "execute store result score #ret_missing_tag r store success score #ret_missing_tag_s r run return run function #t:none",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_abandoned": [
+        "execute store result score #ret_abandoned r store success score #ret_abandoned_s r run return run function t:to_missing",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_if_zero": [
+        "execute store result score #ret_if_zero r store success score #ret_if_zero_s r run return run execute if function t:r0 run return 3",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_if_missing": [
+        "execute store result score #ret_if_missing r store success score #ret_if_missing_s r run return run execute if function t:none run return 3",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_no_target": [
+        "execute store result score #ret_no_target r store success score #ret_no_target_s r run return run execute as @e[tag=nobody] run return 3",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_twice_no_return": [
+        "execute store result score #ret_twice_no_return r store success score #ret_twice_no_return_s r run return run return run function t:no",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_twice_false": [
+        "execute store result score #ret_twice_false r store success score #ret_twice_false_s r run return run return run execute if score #b r matches 0 run return 3",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_twice_missing": [
+        "execute store result score #ret_twice_missing r store success score #ret_twice_missing_s r run return run return run function t:none",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_execute_missing": [
+        "execute store result score #ret_execute_missing r store success score #ret_execute_missing_s r run return run execute if score #b r matches 1 run function t:none",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_failure": [
+        "execute store result score #ret_failure r store success score #ret_failure_s r run return run scoreboard players get #nobody r",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_fail": [
+        "execute store result score #ret_fail r store success score #ret_fail_s r run return fail",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:ret_value": [
+        "execute store result score #ret_value r store success score #ret_value_s r run return run function t:r1",
+        "scoreboard players add #past_return r 1"
+      ]
+    },
+    "functionTags": {
+      "t:zeros": {
+        "values": [
+          "t:no",
+          "t:r0"
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "run": "execute store result score #if_zero r store success score #if_zero_s r if function t:r0 run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #unless_one r store success score #unless_one_s r unless function t:r1 run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #if_no_return r store success score #if_no_return_s r if function t:no run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #if_fail r store success score #if_fail_s r if function t:fail run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #if_tag r store success score #if_tag_s r if function #t:zeros run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #if_missing r store success score #if_missing_s r if function t:none run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #if_abandoned r store success score #if_abandoned_s r if function t:to_missing run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #score_false r store success score #score_false_s r if score #b r matches 0 run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #score_false_end r store success score #score_false_end_s r if score #b r matches 0"
+    },
+    {
+      "run": "execute store result score #if_then_false r store success score #if_then_false_s r if function t:r1 if score #b r matches 0 run scoreboard players add #ran r 1"
+    },
+    {
+      "run": "execute store result score #if_passes r store success score #if_passes_s r if function t:r1 run scoreboard players get #b r"
+    },
+    {
+      "run": "execute store result score #ret_no_return_caller r store success score #ret_no_return_caller_s r run function t:ret_no_return"
+    },
+    {
+      "run": "execute store result score #ret_false_caller r store success score #ret_false_caller_s r run function t:ret_false"
+    },
+    {
+      "run": "execute store result score #ret_false_end_caller r store success score #ret_false_end_caller_s r run function t:ret_false_end"
+    },
+    {
+      "run": "execute store result score #ret_missing_caller r store success score #ret_missing_caller_s r run function t:ret_missing"
+    },
+    {
+      "run": "execute store result score #ret_missing_tag_caller r store success score #ret_missing_tag_caller_s r run function t:ret_missing_tag"
+    },
+    {
+      "run": "execute store result score #ret_abandoned_caller r store success score #ret_abandoned_caller_s r run function t:ret_abandoned"
+    },
+    {
+      "run": "execute store result score #ret_if_zero_caller r store success score #ret_if_zero_caller_s r run function t:ret_if_zero"
+    },
+    {
+      "run": "execute store result score #ret_if_missing_caller r store success score #ret_if_missing_caller_s r run function t:ret_if_missing"
+    },
+    {
+      "run": "execute store result score #ret_no_target_caller r store success score #ret_no_target_caller_s r run function t:ret_no_target"
+    },
+    {
+      "run": "execute store result score #ret_twice_no_return_caller r store success score #ret_twice_no_return_caller_s r run function t:ret_twice_no_return"
+    },
+    {
+      "run": "execute store result score #ret_twice_false_caller r store success score #ret_twice_false_caller_s r run function t:ret_twice_false"
+    },
+    {
+      "run": "execute store result score #ret_twice_missing_caller r store success score #ret_twice_missing_caller_s r run function t:ret_twice_missing"
+    },
+    {
+      "run": "execute store result score #ret_execute_missing_caller r store success score #ret_execute_missing_caller_s r run function t:ret_execute_missing"
+    },
+    {
+      "run": "execute store result score #ret_failure_caller r store success score #ret_failure_caller_s r run function t:ret_failure"
+    },
+    {
+      "run": "execute store result score #ret_fail_caller r store success score #ret_fail_caller_s r run function t:ret_fail"
+    },
+    {
+      "run": "execute store result score #ret_value_caller r store success score #ret_value_caller_s r run function t:ret_value"
+    },
+    {
+      "run": "execute store result storage t:unreported if_zero int 1 if function t:r0 run say no"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ],
+    "storage": [
+      "t:unreported"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.r",
+    "storage.t:unreported"
+  ]
+}

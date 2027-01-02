@@ -15,6 +15,8 @@ type Snapshot = { scores: NonNullable<NormalizedState["scores"]>; storage: Recor
 /** Diagnostics for lines that stay bundled, including lines that fail at run time (#353, #354). */
 const BUNDLED_LINE_REASONS = new Set(["native rewrite unsupported", "native rewrite changed", "native rewrite differs across grammar versions", "entity NBT selector unsupported", "summon NBT approximated", "summon item adventure use lost", "mannequin NBT approximated",
   "advancement trigger approximated", "advancement item components approximated", "item appearance approximated", "item effect lost", "game rule without effect", "game rule approximated",
+  // The line fails at run time as in Java (#1379).
+  "called function missing",
   // Lines the runtime rejects stay bundled and fail at run time (#624).
   "entity NBT unsupported", "block NBT unsupported", "entity equipment target unchecked", "selector name unchecked", "selector boat unchecked", "selector frame unchecked", "frame item type limited", "dropped item replaced", "dropped item NBT partial", "execute step unsupported", "runtime command unsupported",
   "block tag condition ambiguous", "loot command unsupported", "bossbar display approximated", "glowing not shown", "spectator view approximated", "copper golem stop approximated", "attribute without effect", "damage cause approximated", "damage type approximated", "advancement damage approximated", "sign text approximated"]);

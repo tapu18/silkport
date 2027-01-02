@@ -206,6 +206,8 @@ export type Outcome = ExecutionResult & {
   calledCommands?: number;
   /** The stores already have every result of the line: a function called from a function before Java 1.20.3 (#1666). */
   stored?: boolean;
+  /** No command of the line reported a result, though its function fails with this one: the stores before it keep their values (#1651). */
+  unreported?: boolean;
 };
 type NativeRequest = {kind: "native"; command: NonNullable<CommandIR["command"]>; context: ExecutionContext; source: string};
 type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller that also take this line's results (#1666). */ stores?: readonly Store[] | undefined} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
@@ -378,7 +380,6 @@ function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: Ex
       const result = yield* modifier!(state, branch, depth, ir.source, terminal);
       if ("success" in result) {
         if (result.error !== "condition failed") return result;
-        if (!result.skipStores) applyStores(branch, result);
         failure = result;
       } else {
         for (const child of result) next.push(child);
@@ -387,6 +388,8 @@ function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: Ex
     branches = next;
   }
 
+  // Without a branch no command runs, so a `return run` in front has nothing to give its stores.
+  if (!branches.length) return {...failure, unreported: true};
   if (!ir.command && branches.some(branch => branch.conditionOutcome === undefined)) {
     // A rejected macro has source for diagnostics but no executable IR.
     return fail(ir.context.length === 0 && ir.source.startsWith("$") ? SKIPPED + "unsupported macro template" : "missing command");
@@ -510,7 +513,7 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
       const ran = yield {kind: "command", ir: command.run, depth, context};
       if (!ran.success && ran.error === UNKNOWN_FUNCTION) outcome = {...ran, returned: true, abandoned: true};
       // Java returns failure when the run command produced no result (#468).
-      else outcome = isNoResult(ran) && !ran.abandoned ? {success: false, error: "return fail", returned: true} : {...ran, returned: true};
+      else outcome = isNoResult(ran) && !ran.abandoned ? {success: false, error: "return fail", returned: true, unreported: true} : {...ran, returned: true};
     }
     else if (value?.kind === "number") outcome = {success: true, result: value.value, returned: true};
     else if (command.nodes[0]?.name === "fail") outcome = {success: false, error: "return fail", returned: true};
