@@ -34,7 +34,15 @@ describe("a world of Java 26.4.1", () => {
     const unloaded = java.notRun.filter(id => !macros[id]);
     expect(Object.keys(functions).filter(id => !kept.includes(id)).sort()).toEqual(unloaded.filter(id => !keptAnyway.includes(id)).sort());
     expect(keptAnyway.filter(id => !unloaded.includes(id))).toEqual([]);
-    expect([...new Set(reasons("function not loaded by Java"))].sort()).toEqual(unloaded.filter(id => !keptAnyway.includes(id)).sort());
+    const unreadable = reasons("command parse failed");
+    expect(unreadable.sort()).toEqual(unloaded.filter(id => id.startsWith("range_")).sort());
+    expect([...new Set(reasons("function not loaded by Java"))].sort()).toEqual(unloaded.filter(id => !keptAnyway.includes(id) && !unreadable.includes(id)).sort());
+  });
+
+  it("reports macro lines that fail for every value because of an argument without holes (#1656)", () => {
+    const invalid = result.report.diagnostics.filter(one => one.reason.startsWith("invalid argument")).map(one => /function\/(.*)\.mcfunction/.exec(one.path)![1]!);
+    expect(invalid.sort()).toEqual(java.notRun.filter(id => /^macro_(range|text)_/.test(id)).sort());
+    expect(invalid).toHaveLength(3);
   });
 
   it("does not load a tag with such a function, as Java", () => {
