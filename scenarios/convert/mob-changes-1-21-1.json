@@ -1,0 +1,271 @@
+{
+  "description": "Java 1.21.1 以前では、変わったモブと分裂した個体が引き継ぐのは名前だけで、タグ・チーム・発光・スコアは失われる（#2286）",
+  "java": {
+    "version": "1.21.1"
+  },
+  "setup": [
+    "scoreboard objectives add t dummy",
+    "scoreboard objectives add kept dummy",
+    "team add kept",
+    "difficulty hard",
+    "time set midnight"
+  ],
+  "datapack": {
+    "functions": {
+      "t:summon": [
+        "fill 3 -61 9 9 -56 15 minecraft:glass hollow",
+        "scoreboard players set #gap.pig t 0",
+        "summon pig 6.5 -60 12.5 {PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"pig\"]}",
+        "fill 17 -61 9 23 -56 15 minecraft:glass hollow",
+        "scoreboard players set #gap.villager t 0",
+        "summon villager 20.5 -60 12.5 {PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"villager\"]}",
+        "fill 31 -61 9 37 -56 15 minecraft:glass hollow",
+        "scoreboard players set #gap.slime t 0",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "summon slime 34.5 -60 12.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"slime\"]}",
+        "fill 3 -61 23 9 -56 29 minecraft:glass hollow",
+        "scoreboard players set #gap.magma_cube t 0",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "summon magma_cube 6.5 -60 26.5 {Size:1,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"magma_cube\"]}",
+        "fill 32 -61 25 35 -57 27 minecraft:glass",
+        "fill 33 -60 26 34 -58 26 minecraft:air",
+        "scoreboard players set #gap.infected t 0",
+        "scoreboard players set #block_gap.villager t 0",
+        "scoreboard players set #block_gap.slime t 0",
+        "summon villager 33.5 -60 26.5 {Health:1f,PersistenceRequired:1b,CustomName:'\"Keeper\"',Tags:[\"m\",\"infected\"]}",
+        "scoreboard players set @e[tag=m] kept 7",
+        "team join kept @e[tag=m]",
+        "effect give @e[tag=m] glowing 900 2 true"
+      ],
+      "t:change": [
+        "difficulty hard",
+        "execute at @e[tag=pig] run summon lightning_bolt",
+        "execute at @e[tag=villager] run summon lightning_bolt",
+        "kill @e[tag=slime]",
+        "kill @e[tag=magma_cube]",
+        "summon zombie 34.5 -60 26.5 {PersistenceRequired:1b,Tags:[\"biter\"]}"
+      ],
+      "t:tick": [
+        "execute if entity @e[type=zombified_piglin,tag=!pig] run scoreboard players set #gap.pig t 1",
+        "execute if entity @e[type=witch,tag=!villager] run scoreboard players set #gap.villager t 1",
+        "execute if entity @e[type=slime,tag=!slime] run scoreboard players set #gap.slime t 1",
+        "execute if entity @e[type=magma_cube,tag=!magma_cube] run scoreboard players set #gap.magma_cube t 1",
+        "execute if entity @e[type=zombie_villager,tag=!infected] run scoreboard players set #gap.infected t 1"
+      ],
+      "t:read": [
+        "execute store success score #pig.tagged t if entity @e[type=zombified_piglin,tag=pig]",
+        "execute store success score #pig.untagged t if entity @e[type=zombified_piglin,tag=!pig]",
+        "execute store success score #pig.team t if entity @e[type=zombified_piglin,team=kept]",
+        "execute store success score #pig.teamless t if entity @e[type=zombified_piglin,team=!kept]",
+        "execute store success score #pig.name t if entity @e[type=zombified_piglin,name=Keeper]",
+        "execute store success score #pig.nameless t if entity @e[type=zombified_piglin,name=!Keeper]",
+        "execute store success score #pig.score t if entity @e[type=zombified_piglin,scores={kept=7}]",
+        "execute store success score #pig.weaker_glow t run effect give @e[type=zombified_piglin] glowing 60 0 true",
+        "execute store success score #villager.tagged t if entity @e[type=witch,tag=villager]",
+        "execute store success score #villager.untagged t if entity @e[type=witch,tag=!villager]",
+        "execute store success score #villager.team t if entity @e[type=witch,team=kept]",
+        "execute store success score #villager.teamless t if entity @e[type=witch,team=!kept]",
+        "execute store success score #villager.name t if entity @e[type=witch,name=Keeper]",
+        "execute store success score #villager.nameless t if entity @e[type=witch,name=!Keeper]",
+        "execute store success score #villager.score t if entity @e[type=witch,scores={kept=7}]",
+        "execute store success score #villager.weaker_glow t run effect give @e[type=witch] glowing 60 0 true",
+        "execute store success score #slime.tagged t if entity @e[type=slime,tag=slime]",
+        "execute store success score #slime.untagged t if entity @e[type=slime,tag=!slime]",
+        "execute store success score #slime.team t if entity @e[type=slime,team=kept]",
+        "execute store success score #slime.teamless t if entity @e[type=slime,team=!kept]",
+        "execute store success score #slime.name t if entity @e[type=slime,name=Keeper]",
+        "execute store success score #slime.nameless t if entity @e[type=slime,name=!Keeper]",
+        "execute store success score #slime.score t if entity @e[type=slime,scores={kept=7}]",
+        "execute store success score #slime.weaker_glow t run effect give @e[type=slime] glowing 60 0 true",
+        "execute store success score #magma_cube.tagged t if entity @e[type=magma_cube,tag=magma_cube]",
+        "execute store success score #magma_cube.untagged t if entity @e[type=magma_cube,tag=!magma_cube]",
+        "execute store success score #magma_cube.team t if entity @e[type=magma_cube,team=kept]",
+        "execute store success score #magma_cube.teamless t if entity @e[type=magma_cube,team=!kept]",
+        "execute store success score #magma_cube.name t if entity @e[type=magma_cube,name=Keeper]",
+        "execute store success score #magma_cube.nameless t if entity @e[type=magma_cube,name=!Keeper]",
+        "execute store success score #magma_cube.score t if entity @e[type=magma_cube,scores={kept=7}]",
+        "execute store success score #magma_cube.weaker_glow t run effect give @e[type=magma_cube] glowing 60 0 true",
+        "execute store success score #infected.tagged t if entity @e[type=zombie_villager,tag=infected]",
+        "execute store success score #infected.untagged t if entity @e[type=zombie_villager,tag=!infected]",
+        "execute store success score #infected.team t if entity @e[type=zombie_villager,team=kept]",
+        "execute store success score #infected.teamless t if entity @e[type=zombie_villager,team=!kept]",
+        "execute store success score #infected.name t if entity @e[type=zombie_villager,name=Keeper]",
+        "execute store success score #infected.nameless t if entity @e[type=zombie_villager,name=!Keeper]",
+        "execute store success score #infected.score t if entity @e[type=zombie_villager,scores={kept=7}]",
+        "execute store success score #infected.weaker_glow t run effect give @e[type=zombie_villager] glowing 60 0 true"
+      ],
+      "t:end": [
+        "kill @e[type=!player]"
+      ],
+      "t:left": [
+        "execute store result score #members t run team empty kept"
+      ]
+    },
+    "functionTags": {
+      "minecraft:tick": {
+        "values": [
+          "t:tick"
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            6,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:summon",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            10,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:change",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            14,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:read",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            18,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:end",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            22,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:left",
+          "alwaysActive": false
+        },
+        {
+          "pos": [
+            30,
+            -58,
+            2
+          ],
+          "kind": "repeat",
+          "facing": "south",
+          "command": "execute if entity @e[type=witch,tag=!villager] run scoreboard players set #block_gap.villager t 1"
+        },
+        {
+          "pos": [
+            34,
+            -58,
+            2
+          ],
+          "kind": "repeat",
+          "facing": "south",
+          "command": "execute if entity @e[type=slime,tag=!slime] run scoreboard players set #block_gap.slime t 1"
+        },
+        {
+          "pos": [
+            38,
+            -58,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:end",
+          "alwaysActive": false
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 6 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 10 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 100
+    },
+    {
+      "run": "setblock 14 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 18 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 50
+    },
+    {
+      "run": "setblock 38 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 50
+    },
+    {
+      "run": "setblock 22 -58 1 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    }
+  ],
+  "observe": {
+    "scores": [
+      "t"
+    ]
+  },
+  "requiredObservations": [
+    "scores.t.#pig.tagged",
+    "scores.t.#slime.team",
+    "scores.t.#gap.villager",
+    "scores.t.#block_gap.villager",
+    "scores.t.#infected.name",
+    "scores.t.#members"
+  ]
+}

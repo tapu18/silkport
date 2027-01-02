@@ -142,6 +142,12 @@ export function setEntityName(entity: Entity, display: string, stored?: string):
   entity.setDynamicProperty(nameProperty, stored);
 }
 
+/** Reads the name now and gives what writes it to another entity. Undefined without one. */
+export function copyEntityName(from: Entity): ((to: Entity) => void) | undefined {
+  const {nameTag} = from, stored = from.getDynamicProperty(nameProperty);
+  return nameTag ? to => setEntityName(to, nameTag, typeof stored === "string" ? stored : undefined) : undefined;
+}
+
 export function readEntityField(entity: Entity, key: EntityField): FieldRead {
   if (isStateField(key)) return readStateField(entity, key);
   if (isDisplayType(entity.typeId) && (isDisplayField(key) || key === "width" || key === "height")) {
@@ -448,10 +454,10 @@ export function settleCustomData(entity: Entity): void {
   delete known.text;
   unwritten.delete(known);
 }
-/** `to` takes over from a marker that waited for its spawn. */
-export function copyCustomData(from: Entity, to: Entity): void {
+/** Reads the `data` now and gives what writes it to another entity. Undefined without any. */
+export function copyCustomData(from: Entity): ((to: Entity) => void) | undefined {
   const data = readCustomData(from);
-  if (data.value.size) writeCustomData(to, data);
+  return data.value.size ? to => writeCustomData(to, data) : undefined;
 }
 /** Parts of at most 7,000 UTF-16 units, each up to 3 bytes in UTF-8, without splitting a surrogate pair. */
 export function dataChunks(text: string): string[] {
