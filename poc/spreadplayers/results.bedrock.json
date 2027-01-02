@@ -323,7 +323,7 @@
    "ok": 0
   },
   "distance 3 range 5 pigs 10": {
-   "ok": 10,
+   "ok": "sometimes",
    "apart": true
   },
   "distance 3 range 5 pigs 20": {

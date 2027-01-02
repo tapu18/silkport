@@ -1,0 +1,24 @@
+{
+ "times": 5000,
+ "ok": {
+  "distance 0 range 1 pigs 3": 5000,
+  "distance 0 range 1.5 pigs 3": 5000,
+  "distance 1 range 1 pigs 3": 0,
+  "distance 0.5 range 1 pigs 3": 0,
+  "distance 1 range 2 pigs 3": 5000,
+  "distance 1.5 range 2 pigs 3": 0,
+  "distance 4 range 5 pigs 3": 5000,
+  "distance 4.5 range 5 pigs 3": 0,
+  "distance 5 range 5 pigs 3": 0,
+  "distance 6 range 5 pigs 3": 0,
+  "distance 9 range 10 pigs 3": 5000,
+  "distance 10 range 10 pigs 3": 0,
+  "distance 20 range 10 pigs 2": 0,
+  "distance 30 range 10 pigs 2": 0,
+  "distance 3 range 5 pigs 10": 4988,
+  "distance 3 range 5 pigs 20": 0,
+  "distance 5 range 5 pigs 50": 0,
+  "distance 5 range 5 pigs 1": 0,
+  "distance 50 range 10 pigs 1": 0
+ }
+}
