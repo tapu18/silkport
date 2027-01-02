@@ -632,6 +632,15 @@ describe("表示エンティティの召喚の理由（#714）", () => {
   });
 });
 
+describe("jump の数え方の注意（#2183）", () => {
+  it("jump の目的変数ごとに、Java より少なく数える場合を知らせる", async () => {
+    const { jumpObjectives } = await import("./convert.ts");
+    expect(jumpObjectives([{ objective: "saved", criterion: "minecraft.custom:minecraft.jump", scores: [] }, { objective: "other", criterion: "minecraft.custom:minecraft.play_time", scores: [] }],
+      [], ["scoreboard objectives add short custom:jump", "execute as @a run scoreboard objectives add long minecraft.custom:minecraft.jump", "scoreboard objectives add jump dummy", "say scoreboard objectives add said custom:jump"])).toEqual(["long", "saved", "short"]);
+    expect(collectWarnings({ ...empty, scores: { ...empty.scores, jumps: ["hops"] } })).toMatchObject([{ code: "SCORE_JUMP_INPUT", severity: "caution", area: "score", where: "スコア hops" }]);
+  });
+});
+
 describe("trigger の入力の案内（#724）", () => {
   it("trigger の目的変数があれば /je2be:trigger の入力を案内する", async () => {
     const { triggerObjectives } = await import("./convert.ts");

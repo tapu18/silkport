@@ -46,13 +46,13 @@ export function runTick(runtime: RuntimeSession, timeExpired?: () => boolean, ti
   // (#93 decision 2), before the tick tag and schedule.
   runtime.beginTick(timeExpired);
   try {
-    runtime.recordScoreTick();
     tickEnded();
     runtime.syncScores();
     runtime.checkTickTime("score synchronization");
     runtime.runQueuedChains();
     runtime.checkTickTime("queued command-block chains");
     runtime.recordQueuedScoreEvents();
+    runtime.recordScoreTick();
     runtime.recordPlayerStates();
     if (runtime.state.functionTags.get("minecraft:tick")?.length) tickTag?.();
     runFunctionTag(runtime, "minecraft:tick");
