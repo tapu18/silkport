@@ -9,7 +9,7 @@ const aged = new Set(ids(`armadillo axolotl bee camel cat chicken cow dolphin do
   mooshroom mule nautilus ocelot panda pig polar_bear rabbit sheep skeleton_horse sniffer squid strider sulfur_cube trader_llama
   turtle villager wolf zombie_horse`));
 /** Types that keep `IsBaby` instead and never grow up. */
-const flagged = new Set(ids("drowned husk piglin zoglin zombie zombie_villager zombified_piglin"));
+const flagged = new Set(ids("drowned frostbite husk piglin zoglin zombie zombie_villager zombified_piglin"));
 /** Bedrock has no baby wandering trader, and a Java tadpole counts its `Age` up to the frog. */
 const ageless = new Set(ids("tadpole wandering_trader"));
 

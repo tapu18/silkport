@@ -33,6 +33,12 @@ const sides = [{x: 1, z: 0}, {x: 0, z: 1}, {x: -1, z: 0}, {x: 0, z: -1}] as cons
 const structure = "je2be:large_chest";
 const chestAt = (dimension: Dimension, at: Vector3): Container | undefined => dimension.getBlock(at)?.getComponent("minecraft:inventory")?.container;
 
+/** Undefined also where no chunk is loaded. */
+function sizeAt(dimension: Dimension, at: Vector3): number | undefined {
+  const size = attempt(() => chestAt(dimension, at)?.size);
+  return size.ok ? size.value : undefined;
+}
+
 /** Places for a copy of both halves, the lower corner first. From the top, where most worlds are empty. */
 function emptySpots(dimension: Dimension, {x, z}: Vector3, by: {x: number; z: number}): [Vector3, Vector3] | undefined {
   const {min, max} = dimension.heightRange;
@@ -66,29 +72,53 @@ function leads(dimension: Dimension, from: Vector3, to: Vector3): boolean | unde
   }
 }
 
-/** The place of a half of a large chest among the 54 slots. Undefined when no copy can be made. */
-function halfOf({dimension, location: at}: Block): Half | undefined {
+/** The place of a half of a large chest among the 54 slots. Undefined when its other half is not loaded. */
+function findHalf({dimension, location: at}: Block): Half | undefined {
   if (readTick !== system.currentTick) forgetHalves();
   readTick = system.currentTick;
   const key = keyOf(dimension, at), known = halves.get(key);
   if (known) return known;
+  for (const {x, z} of sides) {
+    const other = {x: at.x + x, y: at.y, z: at.z + z};
+    if (sizeAt(dimension, other) !== 2 * HALF) continue;
+    const first = x + z > 0, lead = first ? leads(dimension, at, other) : leads(dimension, other, at);
+    if (lead === undefined) continue;
+    halves.set(key, lead === first ? "first" : "second");
+    halves.set(keyOf(dimension, other), lead === first ? "second" : "first");
+    return halves.get(key)!;
+  }
+}
+
+/** The same. Undefined also when no copy can be made, and says why. */
+function halfOf(block: Block): Half | undefined {
   const found = attempt(() => {
-    for (const {x, z} of sides) {
-      const other = {x: at.x + x, y: at.y, z: at.z + z};
-      if (chestAt(dimension, other)?.size !== 2 * HALF) continue;
-      const first = x + z > 0, lead = first ? leads(dimension, at, other) : leads(dimension, other, at);
-      if (lead === undefined) continue;
-      halves.set(key, lead === first ? "first" : "second");
-      halves.set(keyOf(dimension, other), lead === first ? "second" : "first");
-      return halves.get(key)!;
-    }
-    throw Error("its other half is not loaded");
+    const half = findHalf(block);
+    if (!half) throw Error("its other half is not loaded");
+    return half;
   });
   if (found.ok) return found.value;
+  const key = keyOf(block.dimension, block.location);
   if (!reported.has(key)) {
     reported.add(key);
     console.warn(`[je2be] large chest at ${key}: cannot tell its halves apart: ${found.error.message}`);
   }
+}
+
+const besides = ({location: {x, y, z}}: Block): Vector3[] => sides.map(side => ({x: x + side.x, y, z: z + side.z}));
+
+/** Whether the half of a large chest can only be told after a chunk next to it is loaded. */
+export function awaitsOtherHalf(container: Container, block: Block): boolean {
+  if (container.size !== 2 * HALF) return false;
+  const loaded = (at: Vector3) => { const found = attempt(() => block.dimension.getBlock(at)); return found.ok && !!found.value; };
+  if (besides(block).every(loaded)) return false;
+  const half = attempt(() => findHalf(block));
+  return half.ok && !half.value;
+}
+
+/** The large chests next to a large chest. One of them is its other half. */
+export function nextHalves(block: Block): Vector3[] {
+  if (sizeAt(block.dimension, block.location) !== 2 * HALF) return [];
+  return besides(block).filter(at => sizeAt(block.dimension, at) === 2 * HALF);
 }
 
 /** The container of one Java block: the whole container, or its half of a large chest. Undefined for an unknown half. */

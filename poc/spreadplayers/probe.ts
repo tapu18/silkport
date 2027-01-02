@@ -2,7 +2,7 @@
 import { system, world, type Entity } from "@minecraft/server";
 import { spreadPoints } from "../../packages/core/src/features/entity/spread-players.ts";
 import { landingOf } from "../../packages/runtime-host/src/landing.ts";
-import { groups, summarize, type At, type Case } from "./cases.ts";
+import { groups, summarize, tight, type At, type Case } from "./cases.ts";
 
 const dim = () => world.getDimension("overworld");
 const run = (command: string): number | string => {
@@ -29,7 +29,8 @@ function* probe(): Generator<void, void> {
         const ok = run(`spreadplayers ${cx} ${cz} ${test.distance} ${test.range} @e[tag=spread]${test.under === undefined ? "" : ` ${test.under}`}`);
         return { ok, at: used.map(({ location: { x, y, z } }): At => [x, y, z]) };
       });
-      out[test.key] = summarize(test, runs);
+      const summary = summarize(test, runs) as { ok: number };
+      out[test.key] = test.bedrockMayFail ? { ...summary, ok: summary.ok > 0 ? "sometimes" : 0 } : summary;
       for (const pig of used) pig.teleport({ x: 4.5, y: -60, z: 4.5 });
       if (test.layers) { run("fill 12 -60 12 52 -50 52 air"); run("fill 12 -61 12 52 -61 52 grass_block"); }
       yield;
@@ -57,4 +58,22 @@ function* probe(): Generator<void, void> {
   console.log(`TIMED ${JSON.stringify(time)}`);
   console.log("SPREAD_DONE");
 }
-system.afterEvents.scriptEventReceive.subscribe(({ id }) => { if (id === "probe:run") system.runJob(probe()); });
+/** 間隔と範囲の各組を `times` 回散らし、成功した回数を数える（#2259） */
+function* rates(times: number): Generator<void, void> {
+  const pigs = Array.from({ length: 50 }, () => dim().spawnEntity("minecraft:pig", { x: 4.5, y: -60, z: 4.5 }));
+  for (const { key, distance, range, pigs: count } of tight) {
+    for (const [i, pig] of pigs.entries()) { pig.removeTag("spread"); if (i < count) pig.addTag("spread"); }
+    let ok = 0;
+    for (let i = 0; i < times; i++) {
+      const result = run(`spreadplayers 32 32 ${distance} ${range} @e[tag=spread]`);
+      if (typeof result === "number" && result > 0) ok++;
+      yield;
+    }
+    say(key, ok);
+  }
+  console.log("SPREAD_DONE");
+}
+system.afterEvents.scriptEventReceive.subscribe(({ id, message }) => {
+  if (id === "probe:run") system.runJob(probe());
+  if (id === "probe:rates") system.runJob(rates(Number(message)));
+});

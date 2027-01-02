@@ -14,6 +14,7 @@ import { loadGrammarTree, loadJavaGrammars, parseCommandTree } from "./java-gram
 import { applyPackFilter } from "./pack-filter.ts";
 import { convertRecipes, craftedRoutes, craftingRecipe, type ConvertedRecipes } from "./recipes.ts";
 import { TemplateStructures, templatePath } from "./template-structures.ts";
+import { dropUnloadedFunctions, refusedLootTables } from "./unloaded-functions.ts";
 import { readJavaValidationContext } from "./validation-context.ts";
 import { loadVanillaRecipes } from "./vanilla-recipes.ts";
 import { blocksJsonFor, overriddenGrammarVersion } from "./world-grammar.ts";
@@ -34,11 +35,15 @@ export function collectDatapacks(world: string, rewrite?: DatapackRewrite, imple
   for (const path of context.datapacks) readPack(path, inputs, collection);
   templates?.reportPackCollisions();
 
+  // Before what the lines name resolves: nothing of a function that Java does not load counts.
+  const refusedLoot = refusedLootTables(collection.lootNeeds);
+  const macroReferences = collection.loadSites.length ? dropUnloadedFunctions(collection, refusedLoot, loadVanillaRecipes(), rewrite !== undefined) : undefined;
+
   const converted = rewrite && collection.recipeSources.size ? convertRecipes(collection.recipeSources, collection.itemTags, rewrite.mappings, loadVanillaRecipes(), collection.blockedRecipes) : undefined;
   for (const problem of converted?.problems ?? []) diagnostics.push(problem);
   if (rewrite) resolveCrafts(collection, converted?.recipes.known ?? {}, rewrite);
   resolveUnlocks(collection, rewrite && (converted?.recipes.known ?? {}));
-  for (const report of collection.recipeLines) report(converted?.recipes.known ?? {});
+  for (const { report } of collection.recipeLines) report(converted?.recipes.known ?? {});
   const blockTags = new BlockTags(() => readBlockTags(context, inputs.worldGrammar, collection.tagPacks), rewrite?.mappings);
   const native = resolveNativeDelegation(collection, blockTags, converted?.recipes.known);
   settleFunctionTags(collection);
@@ -55,6 +60,7 @@ export function collectDatapacks(world: string, rewrite?: DatapackRewrite, imple
     packs, templates, blockTags, functionSites: collection.functionSites, omittedFunctions: omittedFunctions(collection), lootProblems: collection.lootProblems, ...(converted && {recipes: converted.recipes}), ...(collection.blockedRecipes.size && {blockedRecipes: [...collection.blockedRecipes]}),
     ...((entityTypeTags || Object.keys(damage.tags).length) && {registryTags: {...(entityTypeTags && {entity_type: entityTypeTags}), ...(Object.keys(damage.tags).length && {damage_type: {tags: damage.tags}})}}),
     ...(Object.keys(damage.types).length && {damageTypes: damage.types}),
+    ...(macroReferences && {macroReferences}), ...(refusedLoot.size && {refusedLootTables: refusedLoot}),
     ...(rewrite && {craftedRoutes: (needs: ReadonlySet<string> | "all") => craftedRoutes(needs, { sources: collection.recipeSources, known: converted?.recipes.known ?? {}, blocked: collection.blockedRecipes, mappings: rewrite.mappings, vanilla: loadVanillaRecipes() })}),
     nativeCommands: [...native.commands].filter((entry): entry is [string, string] => entry[1] !== null),
     ...(rewrite && macroBlocks.size ? { macroBlocks: runtimeBlockTable(macroBlocks.keys(), rewrite.mappings, id => macroBlocks.get(id)?.(id)) } : {}),

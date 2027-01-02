@@ -224,7 +224,7 @@
 
 <!-- generated:missing-effects -->
 
-`dolphins_grace`、`freezing`、`glowing`、`luck`、`unluck`
+`dolphins_grace`、`glowing`、`luck`、`unluck`
 
 <!-- /generated -->
 

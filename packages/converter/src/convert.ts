@@ -330,7 +330,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       if (hasEntitiesToRemove) new JavaWorld(input).removeEntitiesFromChunkerCopy(legacy);
       if (stopSpawners) new JavaWorld(input).stopSpawnersInChunkerCopy();
       if (opts.rewrite) {
-        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, scheduled: scheduledCalls(schedules), savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.templates && {templateSigns: datapacks.templates.signClicks.bind(datapacks.templates)}), ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
+        const prepared = prepareWorldCommands(input, opts.rewrite, mappings, { datapacks: datapackData, nativeCommands: datapacks.nativeCommands, lecterns, blockTags: datapacks.blockTags, savedMaps, ...(resources.models && {packTexts: resources.models.texts.table}), functionSites: datapacks.functionSites, omittedFunctions: datapacks.omittedFunctions, ...(datapacks.refusedLootTables && {refusedLootTables: datapacks.refusedLootTables}), scheduled: scheduledCalls(schedules), savedEntities: () => [...placed.entities, ...placed.frames.map(({entity}) => entity), ...datapacks.templates?.entities() ?? []], placeTemplate: datapacks.templates?.rewrite, ...(datapacks.templates && {templateSigns: datapacks.templates.signClicks.bind(datapacks.templates)}), ...(datapacks.recipes && {recipes: datapacks.recipes.known}) });
         commands = prepared.report;
         datapacks.report.diagnostics.push(...prepared.executorLines);
         runtimeChains = prepared.runtimeChains;
@@ -442,6 +442,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         savedPotions: restoresPotion(itemRestores.map(({item}) => item)),
         ...(loadBlocks.length && {loads: {loadBlocks, structureTemplates, ...(templateContents.length && {templateContents})}}),
         ...(datapacks.recipes && {recipes: datapacks.recipes}),
+        ...(datapacks.macroReferences && {macroReferences: datapacks.macroReferences}),
         ...(datapacks.blockedRecipes && {blockedRecipes: datapacks.blockedRecipes}),
         rewrites,
         ...(maxBlockModifications !== undefined && {maxBlockModifications}),

@@ -1,0 +1,94 @@
+{
+ "notRun": [
+  "apply_bonus",
+  "enchanted_count_increase",
+  "set_name_attacker",
+  "set_name_direct_attacker",
+  "set_name_attacking_player",
+  "set_name_target_entity",
+  "set_name_interacting_entity",
+  "set_lore_attacker",
+  "set_lore_direct_attacker",
+  "set_lore_attacking_player",
+  "set_lore_target_entity",
+  "set_lore_interacting_entity",
+  "fill_player_head_attacker",
+  "fill_player_head_direct_attacker",
+  "fill_player_head_attacking_player",
+  "fill_player_head_target_entity",
+  "fill_player_head_interacting_entity",
+  "copy_name_attacker",
+  "copy_name_block",
+  "copy_data_attacker",
+  "copy_state",
+  "copy_components_tool",
+  "count_score_attacker",
+  "sequence_bonus",
+  "modifier_reference",
+  "conditioned_bonus",
+  "nested_table",
+  "nested_twice",
+  "nested_inline",
+  "in_alternatives",
+  "pool_modifier",
+  "table_modifier",
+  "typed_block",
+  "typed_entity",
+  "loot_give",
+  "loot_spawn",
+  "loot_insert",
+  "loot_replace_entity",
+  "loot_execute",
+  "loot_return",
+  "loot_inline",
+  "loot_missing",
+  "loot_vanilla_block",
+  "loot_vanilla_entity",
+  "item_modify",
+  "item_modify_missing",
+  "predicate_missing",
+  "recipe_missing",
+  "recipe_take_missing",
+  "recipe_vanilla_missing",
+  "recipe_execute_missing",
+  "advancement_missing",
+  "advancement_revoke_missing",
+  "effect_tag_missing",
+  "macro_loot_bonus",
+  "macro_loot_fixed",
+  "macro_recipe_missing",
+  "macro_recipe_fixed"
+ ],
+ "tagRuns": 0,
+ "effectTag": {
+  "given": [
+   "minecraft:speed",
+   "minecraft:strength"
+  ],
+  "endless": [
+   2,
+   1
+  ],
+  "again": [
+   0,
+   0
+  ],
+  "stronger": [
+   1,
+   1
+  ],
+  "partly": [
+   1,
+   1
+  ],
+  "cleared": [
+   2,
+   1
+  ],
+  "left": []
+ },
+ "direct": {
+  "loot replace block 10 -59 8 container.0 loot t:plain": "Dropped 2 [Coal]",
+  "loot replace block 10 -59 8 container.0 loot t:apply_bonus": "Argument validation failed, see log file for details"
+ }
+}

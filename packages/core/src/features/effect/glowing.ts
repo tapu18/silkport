@@ -20,7 +20,8 @@ const takesEffects = ({type}: RuntimeEntity): boolean => isLivingType(type) && t
 /** Whether the command gives or clears the glow by name. */
 export function isGlowingCommand(command: Command | undefined): command is Command {
   const effect = command?.name === "effect" ? argument(command, "effect") : undefined;
-  return effect?.kind === "resource" && effect.id === GLOWING;
+  // A tag may have the same name (#2191).
+  return effect?.kind === "resource" && !effect.tag && effect.id === GLOWING;
 }
 export const givesGlowing = (command: Command | undefined): boolean => isGlowingCommand(command) && command.nodes[0]?.name === "give";
 /** Whether the command clears every effect, the glow among them. */
