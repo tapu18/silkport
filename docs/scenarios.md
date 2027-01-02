@@ -33,7 +33,7 @@ Java版サーバーで実行した結果を正解として記録し、BE で実�
 - `commandBlocks`：コマンドブロックを置く。`kind` は `impulse` / `chain` / `repeat`、`facing` は Java の向きの名前。`alwaysActive` の既定は true。
 - `ticks`：tick を進める。Java は `/tick freeze` の状態から `/tick step` で決定的に進む。BE は実時間で待つ（止められない）。
 - `input: {player, command}`：`players` の試験プレイヤーが入力するコマンド（#724）。`play` 専用。Java は `execute store success storage je2be_scenario:input ok byte 1 as <player> at @s run <command>` で実行して成否を取り、BE は変換後の入口（`trigger` は `/je2be:trigger`）をプレイヤー本人の `Entity.runCommand` で実行し、`successCount` が 1 以上なら成功とする。GameTest の `chat` ではコマンドが実行されないため。`observe.inputs: true` で各入力の成否を実行順に `inputs.<番号>` として比べる。プレイヤーの権限レベルとチャット UI は確かめない（#421）。例は `convert/trigger-input`
-- `interact: {player, tag}`：`players` の試験プレイヤーが、タグで1体に決まるエンティティを今の手持ちで右クリックする（#1182）。`play` 専用。Java は Carpet の偽プレイヤーがエンティティの位置から 0.5 上を見て `use once`、BE は GameTest の `interactWithEntity` で行う。届く位置へは先に `run` の `tp` で動かす。結果はスコアやプレイヤーの所持品で観測する。例は `tier3/copper-golem-held-item`
+- `interact: {player, tag}`：`players` の試験プレイヤーが、タグで1体に決まるエンティティを今の手持ちで右クリックする（#1182）。`play` 専用。Java は Carpet の偽プレイヤーがエンティティの位置から 0.5 上を見て `use once`、BE は GameTest の `interactWithEntity` で行う。届く位置へは先に `run` の `tp` で動かす。結果はスコアやプレイヤーの所持品で観測する。例は `tier3/copper-golem-held-item`。BE の照合が必須の観測で落ちると、戻り値と、前後のプレイヤー・対象・落ちているアイテム・近くのモブの様子が失敗の文に出る（#2199）
 - `useOn: {player, block, face}`：`players` の試験プレイヤーが、ブロックの位置にある薄いもの（額縁、ボタンなど）を今の手持ちで右クリックする（#1222）。`play` 専用。`face` は表の向き（床に置いた額縁なら `up`）。Java は支えの面のすぐ手前を見て `use once`、BE は GameTest の `useItemInSlotOnBlock` で行う。BE は続けて使うと受け付けないので、間を 10 tick 以上空ける。例は `convert/item-frame-puzzle`
 - `drop: {player}`：`players` の試験プレイヤーが、手に持った 1 スタックを捨てるキーで投げる（#1796）。`play` 専用。Java は Carpet の `dropStack once`（次の tick に投げる）、BE は GameTest の `dropSelectedItem` で行う。例は `convert/item-thrower`
 - `restart: true`：Java を保存・停止して同じワールドを再起動し、再び tick を停止する。起動から停止までには tick が進み得るため、境界時刻の期待値には使わない。`bedrockPending` か `bedrockRuntime: "actions"` の `actions` 専用（BE の扱いは下の `bedrockRuntime: "actions"` を参照）。
@@ -99,6 +99,7 @@ Tier3 の検証のコマンド（`npm run verify:rewrite`、#978、[設計 5.12]
 
 - 全保持者 `*` を source にする `=` や `><` など、並び順で結果が決まる `operation` は、source の値を全員同じにするか、順によらない演算（`+=`・`>` など）にする。Java の `*` の並びは保持者の名前で決まり、エンティティの名前は乱数の UUID なので、`summon` したエンティティがいると結果が実行ごとに揺れる（#2184）
 - プレイヤーを使い、種類を絞らずにエンティティを探す（`looking_at: {}` など）シナリオは、`setup` の先頭で `gamerule spawn_mobs false` にする。平坦ワールドでは 100 tick ほどでスライムが数十匹湧き、結果が揺れる（#1874）
+- 試験プレイヤーを数百 tick 待たせるシナリオや、落ちているアイテムを種類だけで選ぶシナリオも、同じく湧きを止める。モブに倒されたプレイヤーの操作は通らず、モブが落としたアイテムは取り違える（#2199、`docs/findings/04-Script-API/2199-golem-handoff-failures.md`）
 - 座標は x・z とも 0〜63 の範囲に置く。Java は `forceload`、BDS は ticking area でこの範囲だけを読み込む。範囲外への移動は、BDS の `Entity.tryTeleport` がチャンクの読み込み状態によって失敗し、実行ごとに結果が揺れる（#521、`docs/findings/04-Script-API/521-teleport-outside-loaded-area.md`）。
   - 範囲外の座標そのものを確かめるシナリオは例外とし、理由を `description` に書く。エンティティを置く場合は `setup` の `forceload` でそのチャンクを読み込む。2026-12-13 の洗い出し（#728）で残した範囲外の座標と、その後に足したものは次のとおりで、エンティティを置くのは `execute-extra` だけ。
     - `datapack/execute-extra`：`align` の負座標の切り下げを見るため marker を x=-2 に置く。チャンク [-1, 0] は `setup` の `forceload` で読み込み、変換後も復元される（#652）。`if loaded` は未読み込みの座標を読む。

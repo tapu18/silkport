@@ -1,6 +1,7 @@
 {
   "description": "Tier3 の BE 側の実装: 銅ゴーレムが箱から取った紙の custom_data を調べ、元の箱から5ブロック以上離れたら NoAI で止める関数を、手持ちの種類の判定に置き換える。止まったゴーレムを素手で右クリックし、投げ渡された紙を拾う（拾えずに落ちていれば、その位置へ動く）。棒を運ぶゴーレムは止まらない（#1182）",
   "setup": [
+    "gamerule spawn_mobs false",
     "scoreboard objectives add t dummy",
     "fill 2 -60 18 15 -57 26 minecraft:barrier",
     "fill 3 -60 19 14 -58 25 minecraft:air",

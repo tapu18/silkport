@@ -34,6 +34,12 @@ const chunkerJar = (): string => {
   return join(paths.servers, "tools", `chunker-cli-${servers.chunker.version}.jar`);
 };
 
+/** 右クリックの前後の様子をログに残す行の先頭 */
+const AROUND = "around";
+
+/** BE のログのうち、右クリックと前後の様子の行（#2199）。右クリックがなければ空 */
+export const clickLog = (log: readonly string[]): string[] => log.filter((line) => line.startsWith(`${AROUND} `) || /^> \S+ interact with \S+\n/.test(line));
+
 /** 変換する前に、保存した Java ワールドを書き直す処理。取り込む BE 側の実装を返す */
 export type WorldRewriter = (world: string, version?: ScenarioJavaVersion) => BedrockRewrite[];
 
@@ -162,6 +168,11 @@ export async function runBedrock(s: Scenario, mapBlock?: BedrockBlockMapper, rew
     };
     for (const c of setup) await run(c);
     const inputs: boolean[] = [];
+    // 右クリックの前と、その後の操作ごとの様子。クリックが通らなかったのか、渡された物を拾えなかったのかを見分ける（#2199）
+    let clicked: { player: string; tag: string } | undefined;
+    const logAround = async (when: string): Promise<void> => {
+      if (clicked) log.push(`${AROUND} ${when}: ${JSON.stringify(await simulatedInput(bds, { op: "around", name: clicked.player, tag: clicked.tag }))}`);
+    };
     for (const a of actions) {
       if ("input" in a) {
         // The player is the command's source, as when typed in chat. GameTest chat does not run commands (#724).
@@ -171,6 +182,8 @@ export async function runBedrock(s: Scenario, mapBlock?: BedrockBlockMapper, rew
         log.push(`> ${a.input.player}: /${command}\n${JSON.stringify(count)}`);
         inputs.push(typeof count === "number" && count > 0);
       } else if ("interact" in a) {
+        clicked = a.interact;
+        await logAround("before interact");
         const accepted = await simulatedInput(bds, { op: "interact", name: a.interact.player, tag: a.interact.tag });
         log.push(`> ${a.interact.player} interact with ${a.interact.tag}\n${JSON.stringify(accepted)}`);
       } else if ("useOn" in a) {
@@ -190,6 +203,7 @@ export async function runBedrock(s: Scenario, mapBlock?: BedrockBlockMapper, rew
         log.push(`> structure load ${load.id}\n${JSON.stringify(res)}`);
         if (res.result?.successCount !== 1) throw new ScenarioError(`bedrock: structure load ${load.id}: ${JSON.stringify(res)}`);
       }
+      await logAround(`after ${Object.keys(a)[0]}`);
     }
     const state = await observeBedrock(bds, s.observe, mapBlock);
     if (s.observe.inputs) state.inputs = inputs;

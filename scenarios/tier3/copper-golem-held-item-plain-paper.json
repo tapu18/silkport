@@ -1,6 +1,7 @@
 {
   "description": "Tier3 の BE 側の実装（copper-golem-held-item）の既知の違い: 元の箱とは別の箱から、独自データのない紙を運ぶゴーレムは、Java では止まらず納品するが、種類だけで判定する書き直しでは止まる（#1182）",
   "setup": [
+    "gamerule spawn_mobs false",
     "scoreboard objectives add t dummy",
     "fill 2 -60 18 15 -57 26 minecraft:barrier",
     "fill 3 -60 19 14 -58 25 minecraft:air",
