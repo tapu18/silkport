@@ -34,4 +34,5 @@ export const displayModels: InitPackData["displayModels"];
 export const itemModels: InitPackData["itemModels"];
 export const packTexts: InitPackData["packTexts"];
 export const recipes: InitPackData["recipes"];
+export const macroReferences: InitPackData["macroReferences"];
 export const recipeResults: InitPackData["recipeResults"];

@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 // A world where a clone joins two halves, and a structure placed over them shows them apart, as measured in poc/large-chest.
 type Slots = (string | undefined)[];
-const fake = vi.hoisted(() => ({tick: 1, floor: false, clones: 0, boxes: new Map<string, {slots: unknown[]; from: number; size: number}>()}));
+const fake = vi.hoisted(() => ({tick: 1, floor: false, clones: 0, unloaded: new Set<string>(), boxes: new Map<string, {slots: unknown[]; from: number; size: number}>()}));
 vi.mock("@minecraft/server", () => ({
   ItemStack: class {}, BlockVolume: class {},
   system: {get currentTick() { return fake.tick; }},
@@ -16,7 +16,7 @@ vi.mock("@minecraft/server", () => ({
   }},
 }));
 import type { Block, Container } from "@minecraft/server";
-import { forgetHalves, inHalf, singleContainer } from "./large-chests.ts";
+import { awaitsOtherHalf, forgetHalves, inHalf, nextHalves, singleContainer } from "./large-chests.ts";
 
 type At = {x: number; y: number; z: number};
 const key = ({x, y, z}: At) => `${x} ${y} ${z}`;
@@ -28,7 +28,7 @@ const containerAt = (at: At) => {
 };
 const dimension = {
   id: "minecraft:overworld", heightRange: {min: -64, max: 320},
-  getBlock: (at: At) => ({isAir: !fake.floor && !fake.boxes.has(key(at)), getComponent: () => ({container: containerAt(at)})}),
+  getBlock: (at: At) => fake.unloaded.has(key(at)) ? undefined : ({isAir: !fake.floor && !fake.boxes.has(key(at)), getComponent: () => ({container: containerAt(at)})}),
   setBlockType: (at: At) => { fake.boxes.delete(key(at)); },
   runCommand: (command: string) => {
     fake.clones++;
@@ -52,7 +52,7 @@ const at = (x: number, z = 0): At => ({x, y: 0, z});
 const half = (place: At) => singleContainer(containerAt(place)!, {dimension, location: place} as unknown as Block);
 const used = (slots: Slots) => slots.flatMap((item, slot) => item ? [[slot, item]] : []);
 
-beforeEach(() => { Object.assign(fake, {tick: fake.tick + 1, floor: false, clones: 0}); fake.boxes.clear(); });
+beforeEach(() => { Object.assign(fake, {tick: fake.tick + 1, floor: false, clones: 0}); fake.boxes.clear(); fake.unloaded.clear(); });
 
 it("tells the halves apart by a copy, which leaves nothing behind", () => {
   for (const [first, second] of [[at(0), at(1)], [at(1), at(0)], [at(0), at(0, 1)], [at(0, 1), at(0)]] as const) {
@@ -93,4 +93,17 @@ it("gives no half without room for the copy, and the chosen one without a copy (
   expect(used(slots)).toEqual([[28, "chosen"]]);
   const single = {size: 27} as Container;
   expect(singleContainer(single, {} as Block)).toBe(single);
+});
+
+it("waits for a half in a chunk that is not loaded, but not for other chunks (#2226)", () => {
+  join(at(0), at(1));
+  const block = (place: At) => ({dimension, location: place}) as unknown as Block;
+  const waits = (place: At) => awaitsOtherHalf(containerAt(place)!, block(place));
+  expect([waits(at(0)), nextHalves(block(at(0))), nextHalves(block(at(3)))]).toEqual([false, [at(1)], []]);
+  fake.unloaded.add(key(at(-1)));
+  expect(waits(at(0))).toBe(false);
+  forgetHalves();
+  fake.unloaded.add(key(at(1)));
+  expect([waits(at(0)), nextHalves(block(at(0)))]).toEqual([true, []]);
+  expect(awaitsOtherHalf({size: 27} as Container, block(at(0)))).toBe(false);
 });

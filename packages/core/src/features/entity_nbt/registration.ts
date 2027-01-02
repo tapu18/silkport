@@ -65,9 +65,9 @@ function executeWrite(state: RuntimeState, ir: CommandIR, context: ExecutionCont
   if (write === "remove") return apply([{path: target.path}]);
   const values = modificationValues(nodes, state.storage, sourceReader(state, ir, context));
   if (!Array.isArray(values)) return values;
-  const last = values.at(-1);
+  const last = values.at(-1), oldFractions = state.versionRules.oldArrayFractions;
   if (!last) return fail("source path missing");
-  if (nodes[4]!.name === "set") return apply([{path: target.path, value: last, blocks}]);
+  if (nodes[4]!.name === "set") return apply([{path: target.path, value: last, blocks, oldFractions}]);
   if (target.path[0]?.kind !== "filter") {
     const first = target.path[0];
     // Lists of mixed types came with the SNBT text format in 1.21.5. Display NBT is normalized afterwards, but for the data of an item.
@@ -75,7 +75,7 @@ function executeWrite(state: RuntimeState, ir: CommandIR, context: ExecutionCont
     return apply([{path: target.path, value: last, blocks, edit: root => {
       const problem = targetProblem(nodes, getNbtPath(root, target.path));
       if (problem) return problem;
-      const result = editNbt(nodes, () => root, values, {mixed});
+      const result = editNbt(nodes, () => root, values, {mixed, oldFractions});
       return result.success ? result.result : result.error === "nothing changed" ? 0 : result.error;
     }}]);
   }
@@ -112,7 +112,7 @@ export const entityNbtRuntime = {
       const scale = nodes[4]?.value?.kind === "number" ? nodes[4].value.value : undefined;
       return value.values.length === 1 ? dataGetResult(value.values[0]!, scale) : fail("expected one value");
     }
-    return executeStorageCommand(state.storage, ir, () => value.values);
+    return executeStorageCommand(state, ir, () => value.values);
   },
 };
 

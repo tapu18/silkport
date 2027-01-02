@@ -1,0 +1,27 @@
+{
+  "java": "26.4.1",
+  "state": {
+    "scores": {
+      "t": {
+        "#ball_named": 1,
+        "#ball_effect": 0,
+        "#left": 1,
+        "#named": 2,
+        "#baby_eyes": -593,
+        "#ball": 1,
+        "#frostbite": 2
+      }
+    },
+    "entityEffects": {
+      "cold": {
+        "minecraft:freezing": {
+          "amplifier": 1,
+          "duration": 1160
+        }
+      },
+      "warm": {
+        "minecraft:freezing": null
+      }
+    }
+  }
+}

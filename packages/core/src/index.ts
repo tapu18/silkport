@@ -17,7 +17,7 @@ export { containerId } from "./features/block_nbt/placement.ts";
 export { literalItemsRejection, blockItemValueRejection, entityItemValueRejection, blockItemWarnings, signTextWarnings, blockNbtForm, functionBlockArgumentRejection, blockNbtNeedsWritablePhase, blockStepRejection, isBlockDataStep } from "./features/block_nbt/capability.ts";
 export { pistonCandidates, type PistonState } from "./features/block/piston.ts";
 export { vineCandidates, vineGrowth, vinePart } from "./features/block/vine.ts";
-export { facings, loadedFacing, losesFacing, lostFacingFilter, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
+export { facings, loadedFacing, losesFacing, lostFacingFilter, placesWater, rememberedFacing, testsLostFacing, type BlockValue, type HorizontalFacing, type FacingList, type RememberedBlocks } from "./features/block/remembered.ts";
 export { comparedMovingBlock, movingBlockStates, movingBlockStructures, prepareMovingBlocks } from "./features/block_nbt/moving-piston.ts";
 export { movingBlockKey, type MovingBlockTable } from "./features/block_nbt/moving-piston-keys.ts";
 export { alsoMatched, sharesId } from "./features/block/shared-ids.ts";
@@ -99,6 +99,7 @@ export type { EquippedItem, EquipmentSlotName } from "./runtime/item-predicate.t
 
 export { irTextFormat, setIrTextFormat } from "./command/ir-codec.ts";
 export { itemCommandRejection, itemCommandWarnings, itemConditionRejection, itemRuntime } from "./features/item/command.ts";
+export { lootCommandNeeds, needsKey, readLootNeeds, type LootNeeds } from "./features/loot/needs.ts";
 export { lootCommandRejection, lootCommandTable, lootRuntime } from "./features/loot/command.ts";
 export { missingLootTable, rollLoot } from "./features/loot/evaluate.ts";
 export { drawEnchantments, type LootDice } from "./features/loot/enchant.ts";
@@ -146,6 +147,7 @@ export { isLegacyStack, upgradeSavedStack, type SavedStack } from "./features/it
 export { legacyDisplayItem } from "./command/normalize-1-20-5.ts";
 export { legacyDisplayModelData } from "./command/normalize-1-21-4.ts";
 export { prepareDisplay, displayWarnings, displaySummonInput } from "./features/entity/display.ts";
-export { macroRecipes, type RecipeTable } from "./features/recipe/rewrite.ts";
+export { checksReferences, loadReference, macroReferenceCheck, type LoadReference, type MacroReferences } from "./runtime/load-references.ts";
+export { macroRecipePattern, macroRecipes, type RecipeTable } from "./features/recipe/rewrite.ts";
 export { isEarlierJavaRelease, newestJava } from "./command/java-release.ts";
 export { matchesNbt } from "./runtime/nbt-path.ts";

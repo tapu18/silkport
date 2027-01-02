@@ -6,8 +6,8 @@ const ENTITY_TYPES = new Set(`
   allay area_effect_cloud armadillo armor_stand arrow axolotl bat bee blaze boat bogged breeze camel
   camel_husk cat cave_spider chest_boat chest_minecart chicken cod command_block_minecart copper_golem cow
   creaking creeper cushion dolphin donkey dragon_fireball drowned egg elder_guardian ender_dragon
-  ender_pearl enderman endermite falling_block fireball fox frog ghast glow_squid goat guardian
-  happy_ghast hoglin hopper_minecart horse husk iron_golem item leash_knot lightning_bolt
+  ender_pearl enderman endermite falling_block fireball fox frog frostbite ghast glow_squid goat guardian
+  happy_ghast hoglin hopper_minecart horse husk ice_ball iron_golem item leash_knot lightning_bolt
   lingering_potion llama llama_spit magma_cube minecart mooshroom mule nautilus ocelot
   ominous_item_spawner painting panda parched parrot phantom pig piglin piglin_brute pillager player
   polar_bear pufferfish rabbit ravager salmon sheep shulker shulker_bullet silverfish skeleton

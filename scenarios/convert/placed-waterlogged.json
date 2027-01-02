@@ -1,0 +1,366 @@
+{
+  "description": "#2223 setblock・fill・マクロ・コマンドブロックで置いた waterlogged=true のブロックに水が入り、溝を流れる。水だけが違う配置は成功し、同じ配置は失敗する。 葉からは流れ出ない。",
+  "setup": [
+    "fill 0 -60 0 13 -59 2 glass",
+    "fill 2 -59 1 12 -59 1 air",
+    "fill 0 -60 3 13 -59 5 glass",
+    "fill 2 -59 4 12 -59 4 air",
+    "fill 0 -60 6 13 -59 8 glass",
+    "fill 2 -59 7 12 -59 7 air",
+    "fill 0 -60 9 13 -59 11 glass",
+    "fill 2 -59 10 12 -59 10 air",
+    "fill 0 -60 12 13 -59 14 glass",
+    "fill 2 -59 13 12 -59 13 air",
+    "fill 0 -60 15 13 -59 17 glass",
+    "fill 2 -59 16 12 -59 16 air",
+    "fill 0 -60 18 13 -59 20 glass",
+    "fill 2 -59 19 12 -59 19 air",
+    "fill 0 -60 21 13 -59 23 glass",
+    "fill 2 -59 22 12 -59 22 air",
+    "fill 0 -60 24 13 -59 26 glass",
+    "fill 2 -59 25 12 -59 25 air",
+    "fill 0 -60 27 13 -59 29 glass",
+    "fill 2 -59 28 12 -59 28 air",
+    "fill 0 -60 30 13 -59 32 glass",
+    "fill 2 -59 31 12 -59 31 air",
+    "fill 0 -60 33 13 -59 35 glass",
+    "fill 2 -59 34 12 -59 34 air",
+    "fill 0 -60 36 13 -59 38 glass",
+    "fill 2 -59 37 12 -59 37 air",
+    "fill 0 -60 39 13 -59 41 glass",
+    "fill 2 -59 40 12 -59 40 air",
+    "setblock 2 -59 10 oak_slab",
+    "setblock 3 -59 10 oak_slab",
+    "setblock 2 -59 13 stone",
+    "setblock 2 -59 16 gold_block",
+    "setblock 2 -59 31 stone",
+    "fill 30 -60 2 34 -56 6 glass",
+    "fill 31 -59 3 33 -57 5 stone",
+    "scoreboard objectives add n dummy"
+  ],
+  "datapack": {
+    "functions": {
+      "t:run": [
+        "execute store success score set n run setblock 2 -59 1 oak_slab[waterlogged=true]",
+        "execute store success score set_again n run setblock 2 -59 1 oak_slab[waterlogged=true]",
+        "execute if block 2 -59 1 oak_slab[waterlogged=true] run scoreboard players set is_wet n 1",
+        "execute if block 2 -59 1 oak_slab[waterlogged=false] run scoreboard players set is_dry n 1",
+        "execute store result score fill n run fill 2 -59 4 3 -59 4 oak_slab[waterlogged=true]",
+        "setblock 2 -59 7 oak_slab[waterlogged=true]",
+        "execute store result score fill_partly n run fill 2 -59 7 4 -59 7 oak_slab[waterlogged=true]",
+        "execute store result score fill_same n run fill 2 -59 7 4 -59 7 oak_slab[waterlogged=true]",
+        "execute store success score dry_set n run setblock 2 -59 10 oak_slab[waterlogged=true]",
+        "execute store result score dry_fill n run fill 2 -59 10 3 -59 10 oak_slab[waterlogged=true]",
+        "execute store success score keep_set n run setblock 2 -59 13 oak_slab[waterlogged=true] keep",
+        "execute store result score keep_fill n run fill 2 -59 13 3 -59 13 oak_slab[waterlogged=true] keep",
+        "execute store result score replace n run fill 2 -59 16 4 -59 16 oak_slab[waterlogged=true] replace gold_block",
+        "execute store result score hollow n run fill 31 -59 3 33 -57 5 oak_slab[type=double] hollow",
+        "execute store result score hollow_wet n run fill 31 -59 3 33 -57 5 oak_slab[waterlogged=true] hollow",
+        "execute store result score outline_same n run fill 31 -59 3 33 -57 5 oak_slab[waterlogged=true] outline",
+        "function t:macro {x:2,z:19,from:22}",
+        "setblock 2 -59 25 cobblestone_wall[waterlogged=true]",
+        "setblock 2 -59 28 oak_leaves[persistent=true,waterlogged=true]",
+        "execute store success score destroy n run setblock 2 -59 31 oak_slab[waterlogged=true] destroy",
+        "execute store success score destroy_again n run setblock 2 -59 31 oak_slab[waterlogged=true] destroy"
+      ],
+      "t:macro": [
+        "$setblock $(x) -59 $(z) oak_slab[waterlogged=true]",
+        "$execute store result score macro n run fill $(x) -59 $(from) 3 -59 $(from) oak_slab[waterlogged=true]"
+      ]
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            20,
+            -59,
+            2
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "function t:run"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            8
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "setblock 2 -59 34 oak_slab[waterlogged=true]"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            14
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "fill 2 -59 37 3 -59 37 oak_slab[waterlogged=true]"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            20
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "setblock 2 -59 40 oak_slab[waterlogged=true]"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            21
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players add chain n 1"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            26
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "alwaysActive": false,
+          "command": "setblock 2 -59 40 oak_slab[waterlogged=true]"
+        },
+        {
+          "pos": [
+            20,
+            -59,
+            27
+          ],
+          "kind": "chain",
+          "facing": "south",
+          "conditional": true,
+          "command": "scoreboard players add chain n 10"
+        }
+      ]
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 21 -59 2 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 21 -59 8 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 21 -59 14 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 21 -59 20 minecraft:redstone_block"
+    },
+    {
+      "ticks": 10
+    },
+    {
+      "run": "setblock 21 -59 26 minecraft:redstone_block"
+    },
+    {
+      "ticks": 200
+    }
+  ],
+  "observe": {
+    "scores": [
+      "n"
+    ],
+    "blocks": [
+      {
+        "from": [
+          2,
+          -59,
+          1
+        ],
+        "to": [
+          12,
+          -59,
+          1
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          4
+        ],
+        "to": [
+          12,
+          -59,
+          4
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          7
+        ],
+        "to": [
+          12,
+          -59,
+          7
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          10
+        ],
+        "to": [
+          12,
+          -59,
+          10
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          13
+        ],
+        "to": [
+          12,
+          -59,
+          13
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          16
+        ],
+        "to": [
+          12,
+          -59,
+          16
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          19
+        ],
+        "to": [
+          12,
+          -59,
+          19
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          22
+        ],
+        "to": [
+          12,
+          -59,
+          22
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          25
+        ],
+        "to": [
+          12,
+          -59,
+          25
+        ]
+      },
+      {
+        "from": [
+          3,
+          -59,
+          28
+        ],
+        "to": [
+          12,
+          -59,
+          28
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          31
+        ],
+        "to": [
+          12,
+          -59,
+          31
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          34
+        ],
+        "to": [
+          12,
+          -59,
+          34
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          37
+        ],
+        "to": [
+          12,
+          -59,
+          37
+        ]
+      },
+      {
+        "from": [
+          2,
+          -59,
+          40
+        ],
+        "to": [
+          12,
+          -59,
+          40
+        ]
+      }
+    ]
+  },
+  "requiredObservations": [
+    "scores.n",
+    "blocks"
+  ]
+}

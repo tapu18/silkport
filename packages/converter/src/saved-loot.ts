@@ -117,7 +117,7 @@ export function resolveSavedLoot(containers: readonly SavedLootContainer[], sour
     }
     return known;
   };
-  for (const {dimension, pos, block, table, large} of containers) {
+  for (const {dimension, pos, block, table} of containers) {
     const site: Site = {dimension, pos, block};
     const report = (reason: string) => { found.issues.push({kind: "loot_table", ...site, detail: `${table}（${reason}）`}); };
     const pot = block === "minecraft:decorated_pot";
@@ -126,7 +126,6 @@ export function resolveSavedLoot(containers: readonly SavedLootContainer[], sour
       else if (pot) found.pots.push({...site, table: `loot_tables/${table.slice("minecraft:".length)}.json`});
       continue;
     }
-    if (large) { report("大きなチェストの片側の中身は入れられない"); continue; }
     const problems = earlyLootProblems(table, sources);
     if (pot) {
       const {path, problem} = potTable(table);

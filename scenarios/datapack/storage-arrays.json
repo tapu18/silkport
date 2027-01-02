@@ -213,11 +213,5 @@
       "t:out"
     ]
   },
-  "bedrockRuntime": "actions",
-  "knownDiffs": {
-    "storage.t:out.append_byte_double": "26.4 から、byte の配列に入れる小数は折り返さず、範囲の端の値になる。ランタイムは 26.3 までの値にする（#2191）",
-    "storage.t:out.append_byte_float": "26.4 から、byte の配列に入れる小数は折り返さず、範囲の端の値になる。ランタイムは 26.3 までの値にする（#2191）",
-    "storage.t:out.append_byte_big": "26.4 から、byte の配列に入れる小数は折り返さず、範囲の端の値になる。ランタイムは 26.3 までの値にする（#2191）",
-    "storage.t:out.append_long_float": "26.4 から、long の配列に入れる float は切り捨てでなく小さい方へ丸める。ランタイムは 26.3 までの値にする（#2191）"
-  }
+  "bedrockRuntime": "actions"
 }

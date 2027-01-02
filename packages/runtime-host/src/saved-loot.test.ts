@@ -1,15 +1,19 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const fake = vi.hoisted(() => ({
-  loaded: new Set<number>(), empty: 27, container: true, listeners: [] as ((event: unknown) => void)[], operations: [] as {kind: string; position: number[]}[],
+  loaded: new Set<number>(), halfUnloaded: new Set<number>(), empty: 27, container: true, listeners: [] as ((event: unknown) => void)[], operations: [] as {kind: string; position: number[]}[],
 }));
 vi.mock("@minecraft/server", () => {
   const signal = {subscribe: (listener: (event: unknown) => void) => { fake.listeners.push(listener); }};
   return {world: {
     beforeEvents: {playerInteractWithBlock: signal, playerBreakBlock: signal},
-    getDimension: () => ({getBlock: ({x}: {x: number}) => fake.loaded.has(x) ? {getComponent: () => fake.container ? {container: {size: 27, emptySlotsCount: fake.empty}} : undefined} : undefined}),
+    getDimension: () => ({getBlock: ({x}: {x: number}) => fake.loaded.has(x) ? {location: {x, y: 2, z: 3}, getComponent: () => fake.container ? {container: {size: 27, emptySlotsCount: fake.empty}} : undefined} : undefined}),
   }};
 });
+vi.mock("./large-chests.ts", () => ({
+  singleContainer: (container: unknown) => container, awaitsOtherHalf: (_: unknown, {location}: {location: {x: number}}) => fake.halfUnloaded.has(location.x),
+  nextHalves: ({location}: {location: {x: number}}) => location.x === 11 ? [{...location, x: 10}] : [],
+}));
 vi.mock("./native.ts", () => ({bedrockDimension: (id: string) => id.replace("minecraft:", "")}));
 import type { RuntimeState } from "@je2be/core/host";
 import { fillSavedLoot, registerSavedLoot, releaseSavedLoot, setSavedLoot } from "./saved-loot.ts";
@@ -27,7 +31,7 @@ const cancelled = (x: number) => {
   return event.cancel;
 };
 beforeEach(() => {
-  Object.assign(fake, {loaded: new Set(), empty: 27, container: true, listeners: [], operations: []});
+  Object.assign(fake, {loaded: new Set(), halfUnloaded: new Set(), empty: 27, container: true, listeners: [], operations: []});
   saved.length = 0;
 });
 
@@ -64,4 +68,17 @@ it("does not hold containers back after the runtime stopped", () => {
   use([1]);
   releaseSavedLoot();
   expect(cancelled(1)).toBe(false);
+});
+
+it("holds both halves of a large chest back until the other half is loaded (#2226)", () => {
+  registerSavedLoot();
+  use([10]);
+  fake.loaded.add(10);
+  fake.halfUnloaded.add(10);
+  fillSavedLoot(state);
+  expect([fake.operations, saved, cancelled(10), cancelled(11)]).toEqual([[], [], true, true]);
+  fake.halfUnloaded.clear();
+  fillSavedLoot(state);
+  expect(fake.operations).toMatchObject([{kind: "lootFill", position: [10, 2, 3]}]);
+  expect([cancelled(10), cancelled(11)]).toEqual([false, false]);
 });

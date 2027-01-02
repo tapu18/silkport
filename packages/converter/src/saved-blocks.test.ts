@@ -26,7 +26,7 @@ it("finds open lectern pages (#952) and containers that were not opened yet (#11
     loot: [
       [4, "chest", "item:garage"], [5, "chest", "minecraft:chests/simple_dungeon"], [6, "barrel", "minecraft:chests/village/village_fisher"],
       [7, "decorated_pot", "item:garage"], [8, "decorated_pot", "minecraft:pots/trial_chambers/corridor"],
-    ].map(([x, block, table]) => ({dimension: "minecraft:overworld", pos: [x, 2, 3], block: `minecraft:${block}`, table, large: false})),
+    ].map(([x, block, table]) => ({dimension: "minecraft:overworld", pos: [x, 2, 3], block: `minecraft:${block}`, table})),
   });
 });
 
