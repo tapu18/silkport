@@ -1,8 +1,9 @@
-import type { Position } from "@je2be/core/host";
+import { BEDROCK_BLOCK_LIMIT, nativeCommandLines, type Position } from "@je2be/core/host";
 import { BlockPermutation, LiquidType, world, type Block } from "@minecraft/server";
 import { position } from "./block-writes.ts";
-import { filledStates, type State } from "./fill-count.ts";
-import { blockBox, fillBox, splitBox } from "./fill-split.ts";
+import { cloneArea } from "./clone-area.ts";
+import { clonedFilter, filledStates, type State } from "./fill-count.ts";
+import { blockBox, fillBox, splitBox, volume } from "./fill-split.ts";
 import { attempt } from "./host-result.ts";
 import { find } from "./remembered-blocks.ts";
 
@@ -43,12 +44,66 @@ function placement(command: string): Placement | undefined {
   return value;
 }
 
+const is = (block: Block | undefined, {id, states}: State) => block?.typeId === id && block.matches(id, states);
+/** Above this many blocks, a `fill` removes the water sources faster than one write each. */
+const MANY = 64;
+
 /**
- * Remove the water that Bedrock leaves behind a `setblock` or `fill`. Call the result after a command that Bedrock ran,
+ * Remove the water that Bedrock's `clone` leaves where it copies air or a dry block over water, and where `move` takes a
+ * waterlogged block away (#2285). It copies the water of the source itself, and that stays.
+ */
+function watchClonedWater(dimension: string, origin: Position, command: string): ((applied: boolean) => number) | undefined {
+  const lines = nativeCommandLines(command), tokens = lines[0]!.split(" ");
+  const corners = [1, 4, 7].map(first => position(tokens.slice(first), origin));
+  if (!corners.every(corner => corner !== undefined)) return;
+  const {box, to, shift} = cloneArea(corners), masked = tokens[10] === "masked", move = tokens.includes("move", 10);
+  if (volume(box) > BEDROCK_BLOCK_LIMIT || shift.every(n => n === 0)) return;
+  const filters = lines.flatMap(line => clonedFilter(line) ?? []), whole = !masked && tokens[10] !== "filtered";
+  const target = world.getDimension(dimension), blockAt = ([x, y, z]: Position) => target.getBlock({x, y, z});
+  const before = attempt(() => {
+    const over = find(dimension, to, WATER);
+    if (!over.length && !move) return;
+    const sources = find(dimension, box, WATER), wet = new Set(sources.map(String));
+    const copied = (block: Block | undefined) => whole || (masked ? block?.typeId !== AIR : filters.some(filter => is(block, filter)));
+    const covered = over.flatMap(at => {
+      const from = at.map((n, axis) => n - shift[axis]!) as Position;
+      if (wet.has(String(from))) return [];
+      const block = blockAt(from);
+      return copied(block) ? [{at, air: block?.typeId === AIR}] : [];
+    });
+    return {covered, emptied: move ? sources.filter(at => copied(blockAt(at))) : [], drySource: !sources.length};
+  });
+  if (!before.ok || !before.value) return;
+  const {covered, emptied, drySource} = before.value;
+  if (!covered.length && !emptied.length) return;
+  const empty = (found: readonly Position[], fill: string | undefined) => {
+    if (fill && found.length > MANY) { target.runCommand(fill); return; }
+    for (const at of found) {
+      const block = blockAt(at);
+      if (block && WATER.includes(block.typeId)) block.setType(AIR);
+    }
+  };
+  return applied => {
+    if (applied) attempt(() => {
+      for (const {at, air} of covered) {
+        const block = air ? undefined : blockAt(at);
+        if (block?.isWaterlogged) block.setWaterlogged(false);
+      }
+      // Every block was copied and none had water, so all the water that is left there has to go.
+      empty(covered.flatMap(({at, air}) => air ? [at] : []), whole && drySource ? fillBox("fill 0 0 0 0 0 0 air replace water", to) : undefined);
+      empty(emptied, whole ? fillBox("fill 0 0 0 0 0 0 air", box) : undefined);
+    });
+    return 0;
+  };
+}
+
+/**
+ * Remove the water that Bedrock leaves behind a `setblock`, `fill` or `clone`. Call the result after a command that Bedrock ran,
  * with whether it wrote anything. It returns how many blocks Java changes that Bedrock and `countFill` do not count: those
  * that already were the placed block, but for the water. `wet`: the command places a waterlogged block.
  */
 export function watchLeftoverWater(dimension: string, origin: Position, command: string, wet: boolean): ((applied: boolean) => number) | undefined {
+  if (command.startsWith("clone ")) return watchClonedWater(dimension, origin, command);
   if (!/^(?:setblock|fill) /.test(command)) return;
   const write = placement(command);
   if (!write) return;
@@ -59,7 +114,6 @@ export function watchLeftoverWater(dimension: string, origin: Position, command:
   if (!from || !to) return;
   const box = blockBox([from, to]);
   const blockAt = ([x, y, z]: Position) => world.getDimension(dimension).getBlock({x, y, z});
-  const is = (block: Block | undefined, {id, states}: State) => block?.typeId === id && block.matches(id, states);
   const dry = (at: Position, air: boolean): boolean => {
     const block = blockAt(at);
     if (air) {
@@ -86,7 +140,7 @@ export function watchLeftoverWater(dimension: string, origin: Position, command:
     const settled = attempt(() => {
       const found = find(dimension, box, WATER);
       // The blocks are water sources now, so the same fill removes them, faster than one by one.
-      if (placed.id === AIR && !shell && found.length > 64) {
+      if (placed.id === AIR && !shell && found.length > MANY) {
         for (const part of splitBox(box)) world.getDimension(dimension).runCommand(fillBox("fill 0 0 0 0 0 0 air", part));
         return 0;
       }
