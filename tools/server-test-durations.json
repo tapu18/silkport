@@ -813,6 +813,9 @@
     "poc/world-generated-structures/load.servers.test.ts": {
       "seconds": 34
     },
+    "packages/runtime-host/src/tick-statistics.servers.test.ts": {
+      "seconds": 165
+    },
     "packages/runtime-host/src/player-criteria.servers.test.ts": {
       "seconds": 90
     },

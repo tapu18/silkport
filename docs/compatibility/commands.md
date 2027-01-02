@@ -311,7 +311,7 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 
 <!-- generated:score-criteria -->
 
-対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.damage_absorbed`、`minecraft.custom:minecraft.damage_dealt`、`minecraft.custom:minecraft.damage_dealt_absorbed`、`minecraft.custom:minecraft.damage_dealt_resisted`、`minecraft.custom:minecraft.damage_resisted`、`minecraft.custom:minecraft.damage_taken`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sneak_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.crafted:minecraft.<アイテム>`（下に挙げるアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
+対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.damage_absorbed`、`minecraft.custom:minecraft.damage_dealt`、`minecraft.custom:minecraft.damage_dealt_absorbed`、`minecraft.custom:minecraft.damage_dealt_resisted`、`minecraft.custom:minecraft.damage_resisted`、`minecraft.custom:minecraft.damage_taken`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.jump`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sleep_in_bed`、`minecraft.custom:minecraft.sleep_in_straw_bed`、`minecraft.custom:minecraft.sneak_time`、`minecraft.custom:minecraft.time_since_death`、`minecraft.custom:minecraft.time_since_rest`、`minecraft.custom:minecraft.total_world_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.crafted:minecraft.<アイテム>`（下に挙げるアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
 
 <!-- /generated -->
 
@@ -331,6 +331,14 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 | `xp` | Java の累計は、レベルを直接増やしても変わらない。BE の `getTotalXp()` は今のレベルから計算した値で、別のものになる |
 
 [実測](../findings/05-コマンドの意味の違い/2052-player-state-criteria.md)
+
+プレイヤーを毎 tick 読んで数える統計は、Java と同じく、次の tick 関数が最初に読む。
+
+- `play_time`・`total_world_time`・`sneak_time`・`time_since_death`・`time_since_rest` は、参加している間だけ増える。`time_since_death` は死ぬと 0 に戻り、復活するまで増えない。`time_since_rest` は死ぬか寝始めると 0 に戻り、寝ている間は増えない。
+- `sleep_in_bed`・`sleep_in_straw_bed` は、寝始めたときに、ベッドの種類に合う方だけが増える。
+- `jump` は、跳ぶ操作をして、水の外で地面から離れたときに増える。Java のサーバーは、水中や浮遊の効果などで地面から上へ離れたときも数えることがあり、その分は増えない（警告 `SCORE_JUMP_INPUT`）。実クライアントでは確かめていない。
+
+[実測](../findings/05-コマンドの意味の違い/2183-tick-statistics.md)
 
 `minecraft.mined:minecraft.<ブロック>` は、サバイバルかアドベンチャーのプレイヤーがブロックを壊した回数を数える。
 
