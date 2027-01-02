@@ -10,6 +10,7 @@ import { anyState } from "./chain-hazards.ts";
 import { prepareWorldCommands } from "./command-rewrite.ts";
 import { fixedJavaDataVersion, fixedJavaVersion } from "./java-grammars.ts";
 import { JavaWorld } from "./java-world.ts";
+import { glowingClearChain, keptGlowing } from "./glowing-clears.ts";
 import { heldMobChain, movedHeldMob } from "./held-moves.ts";
 import { LecternStructures } from "./lectern-structures.ts";
 import { lostStandPitch, standPitchChain } from "./stand-turns.ts";
@@ -1558,4 +1559,45 @@ it("fails only the block whose loot table Java does not let it use (#2191)", () 
   const result = compile("say", "loot spawn 1 2 3 loot t:bonus");
   expect(result).toMatchObject({skipped: [{at: {pos: [0, 0, 1]}, reason: "道具を使う"}]});
   if ("chain" in result) expect(result.chain.blocks[1]).not.toHaveProperty("command");
+});
+
+it("moves a chain that clears every effect when the world gives the glowing effect, unless a comparator reads it (#2204)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "je2be-chains-"));
+  try {
+    const region = join(dir, "region");
+    mkdirSync(region);
+    writeFileSync(join(dir, "level.dat"), gzipSync(writeNbt({ name: "", tag: nbt.compound({
+      Data: nbt.compound({ DataVersion: nbt.int(fixedJavaDataVersion) }),
+    }) }, "java")));
+    const effect: CommandTreeNode = { type: "argument", parser: "minecraft:resource", properties: { registry: "minecraft:mob_effect" }, executable: true };
+    const tree: CommandTreeNode = { type: "root", children: { ...readTree.children, effect: { type: "literal", children: {
+      clear: { type: "literal", executable: true, children: { targets: { ...entities("multiple"), executable: true, children: { effect } } } },
+      give: { type: "literal", children: { targets: { ...entities("multiple"), children: { effect } } } },
+    } } } };
+    const commandsJson = join(dir, "commands.json"), blocksJson = join(dir, "blocks.json");
+    writeFileSync(commandsJson, JSON.stringify(tree));
+    writeFileSync(blocksJson, "{}");
+    const mappings = new MappingLookup({
+      schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, blocks: [], items: [],
+    });
+    const chainsWith = (given: string) => {
+      writeRegion(region, 0, [
+        { x: 1, z: 1, command: "effect clear @e[tag=a]", facing: "south" }, { x: 3, z: 1, command: "effect clear @e[tag=a] minecraft:speed", facing: "south" },
+        { x: 5, z: 5, command: "effect clear @e[tag=a]", facing: "south" }, { x: 7, z: 1, command: `effect give @e[tag=a] ${given}`, facing: "south" },
+        { x: 5, z: 4, command: "", facing: undefined, block: { name: "minecraft:comparator", properties: { facing: "south" } }, entity: { id: nbt.string("minecraft:comparator") } },
+      ]);
+      const {report} = prepareWorldCommands(dir, { commandsJson, blocksJson, mappingsJson: "" }, mappings, {
+        datapacks: { schemaVersion: 1, packs: [] }, nativeCommands: [],
+      });
+      return [1, 3, 5, 7].map(x => {
+        const chain = report.chains.find(({head}) => head.pos[0] === x)!;
+        return [chain.status, chain.deferred ?? false, chain.reason === glowingClearChain, report.commandBlocks.some(({pos, issues}) => pos[0] === x && issues.some(({message}) => message === keptGlowing))];
+      });
+    };
+    const native = ["native", false, false, false];
+    expect(chainsWith("minecraft:glowing")).toEqual([["runtime", false, true, false], native, ["native", false, false, true], ["runtime", false, false, false]]);
+    expect(chainsWith("minecraft:speed")).toEqual([native, native, native, native]);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
 });

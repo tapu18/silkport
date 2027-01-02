@@ -262,7 +262,7 @@ function collectTerminal({ rewrite, grammar, nativeContext, collection: { diagno
   if (loot !== undefined) lootSites.push({...site, id: loot, ...(command?.name === "data" && {block: true})});
   for (const error of [...itemCommandWarnings(terminal), ...blockItemWarnings(terminal)]) diagnostics.push({...site, reason: approximationReason("item", error), error});
   for (const error of signTextWarnings(terminal)) diagnostics.push({...site, reason: "sign text approximated", error});
-  if (["scoreboard", "summon", "gamerule", "bossbar", "spectate", "attribute", "damage", "data", "forceload"].includes(command?.name ?? "")) {
+  if (["scoreboard", "summon", "gamerule", "bossbar", "spectate", "attribute", "damage", "effect", "data", "forceload"].includes(command?.name ?? "")) {
     const warnings = runtimeFamilies.flatMap(family => family.assess({status: "parsed", ir: terminal}).warnings)
       // `data` lines report only the mannequin approximations here; their other differences have their own checks (#1053).
       .filter(warning => command?.name !== "data" || warning.startsWith("mannequin "));

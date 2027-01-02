@@ -65,6 +65,16 @@ vi.mock("./java-grammars.ts", async (importOriginal) => ({
       add: {type: "literal", children: {id: {type: "argument", parser: "minecraft:resource_location", children: {name: {type: "argument", parser: "minecraft:component", executable: true}}}}},
       set: {type: "literal", children: {id: {type: "argument", parser: "minecraft:resource_location", children: {value: {type: "literal", children: {value: {type: "argument", parser: "brigadier:integer", executable: true}}}}}}},
     }},
+    effect: {type: "literal", children: {
+      give: {type: "literal", children: {targets: {type: "argument", parser: "minecraft:entity", properties: {type: "entities", amount: "multiple"}, children: {
+        effect: {type: "argument", parser: "minecraft:resource", properties: {registry: "minecraft:mob_effect"}, executable: true, children: {seconds: {type: "argument", parser: "brigadier:integer", executable: true, children: {
+          amplifier: {type: "argument", parser: "brigadier:integer", executable: true, children: {hideParticles: {type: "argument", parser: "brigadier:bool", executable: true}}},
+        }}}},
+      }}}},
+      clear: {type: "literal", executable: true, children: {targets: {type: "argument", parser: "minecraft:entity", properties: {type: "entities", amount: "multiple"}, executable: true, children: {
+        effect: {type: "argument", parser: "minecraft:resource", properties: {registry: "minecraft:mob_effect"}, executable: true},
+      }}}},
+    }},
     team: {type: "literal", children: {list: {type: "literal", children: {team: {type: "argument", parser: "minecraft:team", executable: true}}}}},
     setblock: {type: "literal", children: {pos: {type: "argument", parser: "minecraft:block_pos", children: {block: {type: "argument", parser: "minecraft:block_state", executable: true}}}}},
     data: {type: "literal", children: {merge: {type: "literal", children: {entity: {type: "literal", children: {target: {type: "argument", parser: "minecraft:entity", properties: {type: "entities", amount: "single"}, children: {
@@ -1104,6 +1114,18 @@ it("reports where a boss bar is added as an approximated display, in fixed and m
     expect(reported.map(d => d.path)).toEqual(["data/demo/function/a.mcfunction:1", "data/demo/function/a.mcfunction:3"]);
     expect(result.report.diagnostics).toHaveLength(2);
     expect(classifyReason("datapack", reported[0]!.reason)).toMatchObject({code: "DP_BOSSBAR_DISPLAY"});
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
+it("reports where the glowing effect is given as not shown, in fixed and macro lines (#2204)", () => {
+  const lines = ["effect give @s minecraft:glowing 3 255 true", "effect clear @s minecraft:glowing", "$effect give @s minecraft:glowing $(time)", "$effect give @s minecraft:$(effect) 3"];
+  const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}]]);
+  try {
+    const {packs, nativeCommands, report: {diagnostics}} = collectDatapacks(world, {mappings, blocksJson: ""});
+    expect(packs[0]!.functions["demo:a"]).toHaveLength(4);
+    expect(nativeCommands).toEqual([]);
+    expect(diagnostics.filter(d => d.reason === "glowing not shown").map(d => d.path)).toEqual([1, 3].map(n => `data/demo/function/a.mcfunction:${n}`));
+    expect(classifyReason("datapack", "glowing not shown")).toMatchObject({code: "DP_GLOWING_DISPLAY"});
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 

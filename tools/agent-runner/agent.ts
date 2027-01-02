@@ -64,6 +64,19 @@ export function validateWorkerArgs(args: string[]): void {
   }
 }
 
+type CliEvent = { type?: string; event?: string; item?: { type: string }; message?: { content?: { type: string }[] }; step_update?: { step_type?: string } };
+
+const showsWork = (event: CliEvent): boolean =>
+  (event.type === 'item.completed' && ['command_execution', 'file_change', 'mcp_tool_call'].includes(event.item?.type ?? '')) ||
+  (event.type === 'assistant' && Boolean(event.message?.content?.some(block => block.type === 'tool_use'))) ||
+  (event.event === 'step_update' && event.step_update?.step_type === 'tool');
+
+/** Whether a log line shows the CLI working: a command, a file change or a tool call. */
+export function isWorkLine(line: string): boolean {
+  try { return showsWork(JSON.parse(line)); }
+  catch { return false; } // CLI diagnostics can be plain text.
+}
+
 // Only classify structured failures before observable work; incomplete or unparseable
 // logs and interrupted processes remain ordinary failures to avoid refunding work.
 export async function failedBeforeWork(logfile: string): Promise<boolean> {
@@ -75,9 +88,7 @@ export async function failedBeforeWork(logfile: string): Promise<boolean> {
       const event = JSON.parse(line);
       if (event.type === 'turn.failed' || event.type === 'error' || (event.type === 'result' && event.is_error)) failed = true;
       if (event.event === 'result' && event.result?.status && event.result.status !== 'SUCCESS') failed = true;
-      if (event.type === 'item.completed' && ['command_execution', 'file_change', 'mcp_tool_call'].includes(event.item?.type)) worked = true;
-      if (event.type === 'assistant' && event.message?.content?.some((block: { type: string }) => block.type === 'tool_use')) worked = true;
-      if (event.event === 'step_update' && event.step_update?.step_type === 'tool') worked = true;
+      if (showsWork(event)) worked = true;
     } catch { /* CLI diagnostics can be plain text. */ }
   }
   return failed && !worked;
@@ -88,6 +99,27 @@ export async function failedBeforeWork(logfile: string): Promise<boolean> {
 // or "You've hit your 5-hour limit · resets 3:50am".
 // Antigravity / Gemini: "RESOURCE_EXHAUSTED", "quota exceeded", "exhausted your capacity".
 const limitPattern = /usage limit|hit your (?:[\w-]+ )?limit|limit reached|rate limit|resource_exhausted|quota (?:exceeded|exhausted|limit)|out of quota|insufficient quota|exhausted your (?:capacity|quota)/i;
+
+// What a CLI's own failure event says.
+function failureText(event: any): unknown {
+  return event.type === 'error' ? event.message
+    : event.type === 'turn.failed' ? event.error?.message
+    : event.type === 'result' && event.is_error ? event.result
+    : event.event === 'result' && event.result?.status && event.result.status !== 'SUCCESS' ? event.result.error
+    : undefined;
+}
+
+/** The last failure a CLI reported in its log, without the rest of the log. */
+export async function lastFailure(logfile: string): Promise<string | undefined> {
+  let found: string | undefined;
+  for await (const line of createInterface({ input: createReadStream(logfile), crlfDelay: Infinity })) {
+    try {
+      const text = failureText(JSON.parse(line));
+      if (typeof text === 'string' && text.trim()) found = text;
+    } catch { /* CLI diagnostics can be plain text. */ }
+  }
+  return found;
+}
 
 type LimitEvent = { message?: string; resetsAt?: number };
 
@@ -102,11 +134,7 @@ function limitEvent(line: string): LimitEvent | undefined {
     return info?.status === 'rejected' && typeof info.resetsAt === 'number' ? { resetsAt: info.resetsAt } : undefined;
   }
   // Only the CLI's own failure events: tool output and agent text may mention limits harmlessly.
-  const text = event.type === 'error' ? event.message
-    : event.type === 'turn.failed' ? event.error?.message
-    : event.type === 'result' && event.is_error ? event.result
-    : event.event === 'result' && event.result?.status && event.result.status !== 'SUCCESS' ? event.result.error
-    : undefined;
+  const text = failureText(event);
   if (typeof text !== 'string') return undefined;
   if (event.type === 'result' && (event.api_error === 'usage_limit_reached' || event.error === 'rate_limit')) return { message: text };
   return limitPattern.test(text) ? { message: text } : undefined;
