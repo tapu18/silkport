@@ -148,7 +148,16 @@ function readTagOrId(r: StringReader): { id: string; tag: boolean } {
   return { id: readResourceLocation(r), tag };
 }
 
-function readRange(r: StringReader, integer: boolean): Range {
+interface RangeRules {
+  integer?: boolean;
+  /** 最小が最大より大きくてもよい。向きの範囲（x_rotation・y_rotation）は ±180 をまたぐ */
+  wraps?: boolean;
+  /** 負の数を拒む（distance・level） */
+  nonNegative?: boolean;
+}
+
+/** 数の大きさは、マクロの見本（macroSample）では確かめない。展開した値で決まる（#1656） */
+function readRange(r: StringReader, { integer, wraps, nonNegative }: RangeRules, macroSample?: boolean): Range {
   const start = r.cursor;
   const text = r.readWhile((c) => (c >= "0" && c <= "9") || c === "." || c === "-" || c === "+");
   // "1..2" の "1." を小数として読まないよう、".." の位置で分ける
@@ -164,6 +173,13 @@ function readRange(r: StringReader, integer: boolean): Range {
   if (lo) out.min = num(lo);
   if (dots < 0) out.max = out.min as number;
   else if (hi) out.max = num(hi);
+  if (macroSample) return out;
+  for (const n of [out.min, out.max]) {
+    if (n === undefined) continue;
+    if (integer && (n > 2147483647 || n < -2147483648)) throw r.error(`整数の範囲外 '${text}'`, start);
+    if (nonNegative && n < 0) throw r.error(`負の数は使えない '${text}'`, start);
+  }
+  if (!wraps && out.min !== undefined && out.max !== undefined && out.min > out.max) throw r.error(`最小が最大より大きい '${text}'`, start);
   return out;
 }
 
@@ -197,14 +213,15 @@ function readCoordinates(r: StringReader, count: number, opts: { integer: boolea
 
 const SELECTOR_VARIABLES = new Set(["p", "a", "r", "s", "e", "n"]);
 
-function readSelectorValue(r: StringReader, key: string, format: SnbtFormat): SelectorValue {
+function readSelectorValue(r: StringReader, key: string, format: SnbtFormat, macroSample?: boolean): SelectorValue {
   switch (key) {
     case "distance":
+      return { kind: "range", range: readRange(r, { nonNegative: true }, macroSample) };
     case "x_rotation":
     case "y_rotation":
-      return { kind: "range", range: readRange(r, false) };
+      return { kind: "range", range: readRange(r, { wraps: true }, macroSample) };
     case "level":
-      return { kind: "range", range: readRange(r, true) };
+      return { kind: "range", range: readRange(r, { integer: true, nonNegative: true }, macroSample) };
     case "x":
     case "y":
     case "z":
@@ -234,7 +251,7 @@ function readSelectorValue(r: StringReader, key: string, format: SnbtFormat): Se
         r.skipWhitespace();
         r.expect("=");
         r.skipWhitespace();
-        scores.set(name, readRange(r, true));
+        scores.set(name, readRange(r, { integer: true }, macroSample));
         r.skipWhitespace();
         if (r.peek() === ",") {
           r.skip();
@@ -295,7 +312,7 @@ function readSelectorValue(r: StringReader, key: string, format: SnbtFormat): Se
 
 const NEGATABLE = new Set(["name", "type", "tag", "team", "gamemode", "nbt", "predicate"]);
 
-export function readSelector(r: StringReader, format?: SnbtFormat): EntitySelector {
+export function readSelector(r: StringReader, format?: SnbtFormat, macroSample?: boolean): EntitySelector {
   const start = r.cursor;
   r.expect("@");
   const variable = r.read();
@@ -317,7 +334,7 @@ export function readSelector(r: StringReader, format?: SnbtFormat): EntitySelect
         r.skip();
         r.skipWhitespace();
       }
-      args.push({ key, negated, value: readSelectorValue(r, key, format) });
+      args.push({ key, negated, value: readSelectorValue(r, key, format, macroSample) });
       r.skipWhitespace();
       if (r.peek() === ",") {
         r.skip();
@@ -577,7 +594,7 @@ const checkBounds = (r: StringReader, start: number, n: number, properties: Reco
 const entity: ArgumentParser = (r, properties, options) => {
   const start = r.cursor;
   if (r.peek() === "@") {
-    const selector = readSelector(r, options.textFormat);
+    const selector = readSelector(r, options.textFormat, options.macroSample);
     const single = properties?.["amount"] === "single";
     const players = properties?.["type"] === "players";
     const limit = selector.arguments.find((a) => a.key === "limit");
@@ -596,7 +613,7 @@ const entity: ArgumentParser = (r, properties, options) => {
 };
 
 const scoreHolder: ArgumentParser = (r, _properties, options) => {
-  if (r.peek() === "@") return { kind: "selector", selector: readSelector(r, options.textFormat) };
+  if (r.peek() === "@") return { kind: "selector", selector: readSelector(r, options.textFormat, options.macroSample) };
   const start = r.cursor;
   const value = r.readUntilSpace();
   if (!value) throw r.error("スコアの保持者が必要", start);
@@ -824,8 +841,8 @@ export const ARGUMENT_PARSERS: Record<string, ArgumentParser> = {
     if (!OPERATIONS.has(value)) throw r.error(`不明な演算子 '${value}'`, start);
     return { kind: "word", value };
   },
-  "minecraft:int_range": (r) => ({ kind: "range", range: readRange(r, true) }),
-  "minecraft:float_range": (r) => ({ kind: "range", range: readRange(r, false) }),
+  "minecraft:int_range": (r, _properties, { macroSample }) => ({ kind: "range", range: readRange(r, { integer: true }, macroSample) }),
+  "minecraft:float_range": (r, _properties, { macroSample }) => ({ kind: "range", range: readRange(r, {}, macroSample) }),
   "minecraft:time": (r, p) => {
     const start = r.cursor;
     const n = r.readDouble();
