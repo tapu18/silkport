@@ -347,6 +347,22 @@ it("stops at every number of instructions and branches where the interpreter doe
     expect(stops(closures)[0]?.limit).toBe(n < all[i]! ? limit : undefined);
   }
 });
+it("stops at every number of Java's commands where the interpreter does, and goes on after it (#2238)", () => {
+  for (const [functions, id] of [[limits, "t:wide"], [workload, "t:variety"], [workload, "t:back"], [workload, "t:failures"], [workload, "t:entity_stores"]] as const) {
+    const all = run({functions, id, times: 1, prepare: macros}, "interpreted").seen.used[0]![2]!;
+    expect(all).toBeGreaterThan(50);
+    for (let commands = 1; commands <= all + 1; commands += functions === limits || commands < 60 ? 1 : 7) {
+      const {seen} = same({functions, id, budget: {commands}, prepare: macros, observe: commands % 2 === 0}, commands > 1);
+      if (commands < all) expect(seen.results[0]).toEqual({success: false, error: "stopped at the command limit"});
+      expect(seen.used[0]![2]).toBeGreaterThanOrEqual(Math.min(commands, all));
+    }
+  }
+});
+it("fails the lines with too many branches that the interpreter does (#2238)", () => {
+  for (const id of [...Object.keys(workload), "t:wide"]) for (let forks = 0; forks <= 8; forks++) for (const chain of [false, true]) {
+    same({functions: {...workload, ...limits}, id, budget: {forks}, chain, prepare: macros, observe: forks % 2 === 0}, false);
+  }
+});
 it("stops at the time limit where the interpreter does, whatever operation took the time", () => {
   for (const chain of [false, true]) for (const slowReads of [false, true]) for (let slowAfter = 0, stopped = true; stopped; slowAfter++) {
     const closures = same({functions: limits, id: "t:wide", times: 1, slowAfter, slowReads, chain}, slowAfter > 0);
