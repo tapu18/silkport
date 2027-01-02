@@ -14,6 +14,7 @@ import type { Context } from './agent-runner/context.ts';
 import { createGitHub } from './agent-runner/github.ts';
 import type { GitHub } from './agent-runner/github.ts';
 import { dryRun, printReport } from './agent-runner/inspect.ts';
+import { createLaunchFailures } from './agent-runner/launch-failures.ts';
 import { createLimits } from './agent-runner/limits.ts';
 import { createManagerRun } from './agent-runner/manager-run.ts';
 import { dependencies, hasLabel, isWorkerDependencyBlocked } from './agent-runner/policy.ts';
@@ -102,6 +103,7 @@ function createTick(context: Context, github: GitHub, store: Store, startupCode:
   const { state, save } = store;
   const limits = createLimits(context, store);
   const { limited } = limits;
+  const reportLaunchFailures = createLaunchFailures(context, github, store);
   const baseCi = createBaseCi(context, github, store);
   const fullCi = createFullCi(context, github, store);
   const converterOs = createConverterOs(context, github, store);
@@ -126,6 +128,7 @@ function createTick(context: Context, github: GitHub, store: Store, startupCode:
     await save();
     const day = new Date().toISOString().slice(0, 10);
     if (day !== state.day) { state.day = day; state.runs = 0; await save(); }
+    await reportLaunchFailures();
     await unblockUnclaimed(context, github, state);
     if (config.autoMerge) { await baseCi.refresh(); await fullCi.refresh(); await converterOs.refresh(); await quarantine.refresh(); }
     await fullQueue.refresh();

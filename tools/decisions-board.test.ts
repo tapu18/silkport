@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildBoard, parseOwnerAnswers, readRunnerHold, runnerHoldHeading, sectionFirstLine } from './decisions-board.ts';
+import { buildBoard, launchFailureHeading, parseOwnerAnswers, readLaunchFailures, readRunnerHold, runnerHoldHeading, sectionFirstLine } from './decisions-board.ts';
 import type { BoardIssue } from './decisions-board.ts';
 
 const issue = (number: number, labels: string[], body = '', title = `Issue ${number}`): BoardIssue =>
@@ -136,6 +136,25 @@ describe('decisions board', () => {
     expect(tasks).toContain('| #10 | Issue 10 | 実クライアントでの確認結果待ち |');
     expect(tasks).toContain('| #17 | Issue 17 | 実クライアントでの確認結果待ち |');
     expect(tasks).toContain('| #18 | Issue 18 | 実クライアントでの確認結果待ち |');
+  });
+
+  it('shows launches that keep failing at the top until they recover (#2264)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'je2be-board-'));
+    try {
+      const path = join(dir, 'state.json');
+      const read = (failure: object) => {
+        writeFileSync(path, JSON.stringify({ failures: { claude: { since: Date.UTC(2027, 0, 1, 21, 27), lastAt: Date.UTC(2027, 0, 1, 22), message: 'Failed to authenticate', log: '7-1.log', ...failure } } }));
+        return readLaunchFailures(path);
+      };
+      expect(readLaunchFailures(path)).toEqual([]);
+      expect(read({ count: 1 })).toEqual([]);
+      expect(read({ count: 3, recoveredAt: 1 })).toEqual([]);
+      const board = buildBoard([], 'now', '', undefined, read({ count: 3 }));
+      expect(board.indexOf(launchFailureHeading)).toBeGreaterThan(0);
+      expect(board.indexOf(launchFailureHeading)).toBeLessThan(board.indexOf('## 1. '));
+      for (const text of ['2027-01-01T21:27:00Z から 3 回', '`Failed to authenticate`', '`claude auth login`', '`.git/agent-runner/7-1.log`']) expect(board).toContain(text);
+      expect(buildBoard([], 'now')).not.toContain(launchFailureHeading);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   describe('runner self-update hold (#614)', () => {

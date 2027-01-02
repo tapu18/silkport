@@ -17,7 +17,7 @@ export type Worker = ReturnType<typeof createWorker>;
 /** Launches worker CLIs in their own worktrees, counts attempts and holds tasks that cannot continue. */
 export function createWorker(context: Context, { ciRuns, comment, git, manualRuns, prs, status }: GitHub, { state, save }: Store, limits: Limits) {
   const { config, log, root, signal, stateDir } = context;
-  const { holdAfterFailure, holdReason, limited, recordLimit } = limits;
+  const { holdAfterFailure, holdReason, limited, recordLimit, recovered, watchRecovery } = limits;
   const stopTask = async (task: Task, message: string) => {
     task.phase = 'blocked';
     task.error = message;
@@ -67,7 +67,7 @@ export function createWorker(context: Context, { ciRuns, comment, git, manualRun
     agent: Agent; args: string[]; launch: NonNullable<Task['launches']>[number]; logfile: string; prompt: string;
     before: string | undefined; day: string; remoteHead: () => Promise<string | undefined>;
   }): Promise<void> => {
-    const progress = await followProgress(logfile, message => log(`#${task.issue} ${message}`));
+    const progress = await followProgress(logfile, message => log(`#${task.issue} ${message}`), watchRecovery(agent, launch.startedAt));
     let refunded = false;
     // The launch did no work: take it back from the task and from the day it was counted on.
     const refund = () => {
@@ -81,12 +81,14 @@ export function createWorker(context: Context, { ciRuns, comment, git, manualRun
       await command(agent, args,
       { onSpawn: pid => { launch.pid = pid; save().catch(error => log(`状態の保存に失敗: ${String(error)}`)); }, cwd: task.worktree, timeoutMs: config.timeoutSeconds * 1000, signal, log: logfile, input: agentInput(agent, prompt) });
       delete task.error;
+      await recovered(agent, launch.startedAt);
     } catch (error) {
       task.error = String(error);
       log(task.error);
       if (await recordLimit(agent, logfile, error)) {
         refund();
         launch.limited = true;
+        await recovered(agent, launch.startedAt); // The service answered, so the login works.
       } else if ((error instanceof CommandError && error.exitCode === 2) ||
           ['ENOENT', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) {
         // Invalid invocation / missing executable is infrastructure failure, not work.
@@ -96,7 +98,7 @@ export function createWorker(context: Context, { ciRuns, comment, git, manualRun
       } else if (error instanceof CommandError && error.exitCode !== null && await failedBeforeWork(logfile)) {
         // Not work either: refund, then hold this CLI instead of stopping the runner.
         refund();
-        await holdAfterFailure(agent, task.error);
+        await holdAfterFailure(agent, task.error, logfile);
       }
     } finally { launch.finishedAt = Date.now(); await progress.close(); await save(); }
     if (before && !refunded) { // A refunded launch did no work.
