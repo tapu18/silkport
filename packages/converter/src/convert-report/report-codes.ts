@@ -3,7 +3,7 @@ import { deferredBedrock, deferredMacro, deferredNbt, deferredRepeatOrder, defer
 import {
   CHAIN_BLOCK_SKIPPED, CMD_DISPLAY_MODEL, CMD_INVALID, CMD_REWRITE_CHANGED, DP_SELECTOR_NAME_RULE, DP_VOLUME_TOUCH_RULE,
   functionDirectoryRule, GAME_RULE_SUMMARIES, GENERATED_STRUCTURE_RULES, HAZARD_RULES, ITEM_CONTAINER_LOCK,
-  ITEM_RULES, LOAD_BLOCK_RULES, omittedRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_MEMBER_MISSING, SCORE_TEAM_UNSUPPORTED,
+  ITEM_RULES, LOAD_BLOCK_RULES, omittedRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_CRAFTED_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_MEMBER_MISSING, SCORE_TEAM_UNSUPPORTED,
   SCORE_JUMP_INPUT, SCORE_TRIGGER_INPUT, SELECTOR_NAME_RULE, FACING_UNTRACKED_RULE, STAND_PITCH_RULE, TIER3_BEDROCK, TIER3_REJECTED, VOLUME_TOUCH_RULE, WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_SCHEDULE_MISSING, WORLD_SCHEDULE_OMITTED, WORLD_SCHEDULE_UNREADABLE, WORLD_CUSTOM_DIMENSION,
   WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_TEXT, WORLD_RESOURCE_PACK_UNREADABLE, WORLD_SPAWN_DIMENSION, WORLD_SPAWN_RAISED,
 } from "./fixed-rules.ts";
@@ -28,7 +28,7 @@ export function reportCodes(): ReportCode[] {
   for (const [kind, rule] of Object.entries(HAZARD_RULES)) if (kind !== "command_block_write") add("chain", rule);
   add("chain", CHAIN_BLOCK_SKIPPED);
   for (const rule of [functionDirectoryRule("<ディレクトリ>"), omittedRule("<ディレクトリ>"), CMD_DISPLAY_MODEL, DP_VOLUME_TOUCH_RULE, DP_SELECTOR_NAME_RULE]) add("datapack", rule);
-  for (const { severity: _severity, ...rule } of Object.values(SCORE_OBJECTIVE_RULES)) add("score", rule);
+  for (const { severity: _severity, ...rule } of [...Object.values(SCORE_OBJECTIVE_RULES), ...Object.values(SCORE_CRAFTED_RULES)]) add("score", rule);
   for (const rule of [SCORE_TRIGGER_INPUT, SCORE_JUMP_INPUT, SCORE_TEAM_UNSUPPORTED, SCORE_TEAM_MEMBER_MISSING]) add("score", rule);
   for (const [code, message] of Object.entries(GAME_RULE_SUMMARIES)) add("game_rule", { code, message });
   for (const { severity: _severity, ...rule } of Object.values(ITEM_RULES)) add("item", rule);

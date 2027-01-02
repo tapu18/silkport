@@ -90,7 +90,10 @@ export const minedBlockNeeds = (criteria: Iterable<string | undefined>, values: 
 /** The same for the items of `minecraft.used`, without a namespace (#2054). */
 export const usedItemNeeds = (criteria: Iterable<string | undefined>, values: readonly unknown[]): Set<string> | "all" => statisticNeeds("used", criteria, values);
 
-function statisticNeeds(statistic: "mined" | "used", criteria: Iterable<string | undefined>, values: readonly unknown[]): Set<string> | "all" {
+/** The items of `minecraft.crafted` (#2181). */
+export const craftedItemNeeds = (criteria: Iterable<string | undefined>, values: readonly unknown[]): Set<string> | "all" => statisticNeeds("crafted", criteria, values);
+
+function statisticNeeds(statistic: "mined" | "used" | "crafted", criteria: Iterable<string | undefined>, values: readonly unknown[]): Set<string> | "all" {
   const ids = new Set<string>();
   let all = false;
   const add = (criterion: string | undefined) => {

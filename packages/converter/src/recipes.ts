@@ -1,7 +1,7 @@
 // データパックの定形・不定形レシピを、BE のビヘイビアーパックのレシピにする（#1043）。
 // 対応範囲の根拠は docs/findings/05-コマンドの意味の違い/1043-recipe-conversion.md。
-import { currentId, isEarlierJavaRelease, readItemComponents, type CraftingRecipe, type LootTable, type MappingLookup, type RecipeResult } from "@je2be/core";
-import type { RecipeGroup } from "./blocked-recipes.ts";
+import { currentId, isEarlierJavaRelease, readItemComponents, type CraftedItems, type CraftingRecipe, type LootTable, type MappingLookup, type RecipeResult } from "@je2be/core";
+import { recipeGroup, recipeLockItem, type RecipeGroup } from "./blocked-recipes.ts";
 import type { VanillaRecipes } from "./vanilla-recipes.ts";
 
 /** The definition Java uses: the one of the top-most enabled pack. */
@@ -26,12 +26,6 @@ export interface ConvertedRecipes {
 
 export interface RecipeProblem { pack: string; path: string; reason: "recipe unsupported" | "recipe overlap unchecked" | "recipe result approximated"; error: string }
 
-/**
- * An item no player gets, defined in the output pack. BE needs an unlock condition, and `recipe give` changes nothing
- * for a recipe whose condition is `None`. Java never unlocks a pack recipe by itself.
- */
-export const recipeLockItem = "je2be:recipe_lock";
-
 /** Item tags with the same members in Java and BE, mapped (converted-world.servers.test.ts). */
 export const equalItemTags = ["coals", "crimson_stems", "logs", "logs_that_burn", "mangrove_logs", "metal_nuggets", "planks",
   "soul_fire_base_blocks", "stone_bricks", "stone_crafting_materials", "stone_tool_materials", "warped_stems", "wooden_slabs", "wool"];
@@ -41,6 +35,8 @@ const remainders = new Set(["water_bucket", "lava_bucket", "milk_bucket", "honey
 /** Java keeps the variant in components, which an ingredient ignores and a result without components lacks. BE keeps it in the data value. */
 const variants = new Set(["potion", "splash_potion", "lingering_potion", "tipped_arrow", "goat_horn", "suspicious_stew", "firework_star",
   "firework_rocket", "filled_map", "ominous_bottle", "enchanted_book", "written_book"].map(id => `minecraft:${id}`));
+
+export { recipeLockItem };
 
 class Unsupported extends Error {}
 const fail = (message: string): never => { throw new Unsupported(message); };
@@ -341,7 +337,7 @@ export function convertRecipes(sources: ReadonlyMap<string, RecipeSource>, packT
  * What a recipe takes and makes, in the item IDs Bedrock scripts read, for the detection of `recipe_crafted` (#1633).
  * A string is the reason why the players of the converted world cannot craft it in a way the runtime sees.
  */
-export function craftingRecipe(id: string, sources: ReadonlyMap<string, RecipeSource>, known: ConvertedRecipes["known"], mappings: MappingLookup, vanilla: VanillaRecipes | undefined): CraftingRecipe | string {
+export function craftingRecipe(id: string, sources: ReadonlyMap<string, RecipeSource>, known: ConvertedRecipes["known"], mappings: MappingLookup, vanilla: VanillaRecipes | undefined, sets = new Vanilla(vanilla ?? { recipes: new Map(), itemTags: new Map() })): CraftingRecipe | string {
   const source = sources.get(id);
   if (source && !known[id]) return `recipe ${id} is not converted`;
   const raw = source ? source.raw : id.startsWith("minecraft:") ? vanilla?.recipes.get(id.slice("minecraft:".length)) : undefined;
@@ -349,7 +345,6 @@ export function craftingRecipe(id: string, sources: ReadonlyMap<string, RecipeSo
   try {
     const version = source?.version ?? "999", grid = readGrid(raw, version);
     if (!grid) return `recipe ${id}: only shaped and shapeless crafting is detected, not ${String(raw.type)}`;
-    const sets = new Vanilla(vanilla ?? { recipes: new Map(), itemTags: new Map() });
     const cells = grid.cells.flatMap(cell => cell ? [[...new Set([...sets.set(cell)].flatMap(one => mappings.scriptItem(one) ?? []))]] : []);
     if (cells.some(cell => !cell.length)) return `recipe ${id}: an ingredient has no item ID of its own on Bedrock`;
     const { id: item, item: legacy, count } = raw.result as { id?: unknown; item?: unknown; count?: unknown };
@@ -360,4 +355,70 @@ export function craftingRecipe(id: string, sources: ReadonlyMap<string, RecipeSo
     if (!(error instanceof Unsupported)) throw error;
     return `recipe ${id}: ${error.message}`;
   }
+}
+
+/** The ways to make an item that Java counts in `minecraft.crafted` and the runtime does not see. Trading always is one (#2181). */
+export interface CraftedRoutes {
+  /** Without a namespace. Undefined stands for every item, when a macro names the criterion. */
+  item?: string;
+  /** Whether the runtime counts some recipe for the item. */
+  counted: boolean;
+  /** The recipes it does not see, by the block that uses them. */
+  missed: Partial<Record<Exclude<RecipeGroup, "brewing">, string[]>>;
+  /** Without server.jar, the vanilla recipes are unknown. */
+  unread?: true;
+}
+
+/** The recipes of the named items: what the runtime needs to count their crafts, and what it misses. */
+export function craftedRoutes(needs: ReadonlySet<string> | "all", { sources, known, blocked, mappings, vanilla }: {
+  sources: ReadonlyMap<string, RecipeSource>; known: ConvertedRecipes["known"]; blocked: ReadonlySet<RecipeGroup>; mappings: MappingLookup; vanilla: VanillaRecipes | undefined;
+}): { table: CraftedItems; routes: CraftedRoutes[] } {
+  const table: CraftedItems = { items: [], recipes: [] }, routes = new Map<string, CraftedRoutes>();
+  if (needs !== "all" && !needs.size) return { table, routes: [] };
+  const route = (item: string): CraftedRoutes => {
+    const key = needs === "all" ? "" : item;
+    let found = routes.get(key);
+    if (!found) routes.set(key, found = { ...(key && { item: key }), counted: false, missed: {}, ...(!vanilla && { unread: true as const }) });
+    return found;
+  };
+  if (needs === "all") route("");
+  else for (const item of [...needs].sort()) route(item);
+  const game = new Vanilla(vanilla ?? { recipes: new Map(), itemTags: new Map() });
+  /** Trims, repairs and map extending return the item that was put in. */
+  const made = (raw: Record<string, unknown>, version: string): string[] => {
+    // Cooking and stonecutting recipes named only the item before 1.20.5.
+    const id = typeof raw.result === "string" ? currentId(resource(raw.result) ?? "", version) : resultOf(raw, version).id;
+    if (id) return [id];
+    const type = resource(raw.type);
+    if (type === "minecraft:crafting_special_repairitem") return [...game.tag("enchantable/durability")];
+    if (type === "minecraft:crafting_special_mapextending") return ["minecraft:filled_map"];
+    try { return type === "minecraft:smithing_trim" ? [...game.set(readIngredient(raw.base, version))] : []; } catch (error) { if (error instanceof Unsupported) return []; throw error; }
+  };
+  const recipes: [id: string, raw: unknown, version: string][] = [
+    ...[...vanilla?.recipes ?? []].map(([name, raw]): [string, unknown, string] => [`minecraft:${name}`, raw, "999"]).filter(([id, raw]) => {
+      const group = isObject(raw) ? recipeGroup(String(raw.type)) : undefined;
+      return !sources.has(id) && !(group && blocked.has(group));
+    }),
+    ...[...sources].map(([id, { raw, version }]): [string, unknown, string] => [id, raw, version]),
+  ];
+  const items = new Map<string, string>();
+  for (const [id, raw, version] of recipes.sort(([a], [b]) => a < b ? -1 : 1)) {
+    if (!isObject(raw)) continue;
+    const type = resource(raw.type) ?? "", group = recipeGroup(type);
+    // Campfires drop what they cook, and Java counts nothing that is picked up.
+    if (!group || group === "brewing" || type === "minecraft:campfire_cooking") continue;
+    const names = made(raw, version).map(one => one.replace(/^minecraft:/, "")).filter(one => needs === "all" || needs.has(one));
+    if (!names.length) continue;
+    const craft = group === "crafting" ? craftingRecipe(id, sources, known, mappings, vanilla, game) : undefined;
+    if (craft && typeof craft !== "string") {
+      table.recipes.push([id, craft]);
+      items.set(craft.result.id, names[0]!);
+      route(names[0]!).counted = true;
+    } else for (const name of names) {
+      const { missed } = route(name), list = missed[group] ??= [];
+      if (!list.includes(id)) list.push(id);
+    }
+  }
+  table.items = [...items];
+  return { table, routes: [...routes.values()] };
 }

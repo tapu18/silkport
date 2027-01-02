@@ -1,4 +1,5 @@
 import { TeamState } from "../features/team/state.ts";
+import { craftedLoss, type CraftedCriterion } from "./crafted-items.ts";
 import { damageCriteria } from "./damage-criteria.ts";
 import { countedKillType, type TypedKillCriterion } from "./kill-criteria.ts";
 import { countedWhenMined } from "./mined-blocks.ts";
@@ -45,7 +46,7 @@ export type StateCriterion = typeof stateCriteria[number];
 const isStateCriterion = (criterion: string | undefined): criterion is StateCriterion => (stateCriteria as readonly (string | undefined)[]).includes(criterion);
 
 export type MinedCriterion = `minecraft.mined:minecraft.${string}`;
-export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | UsedCriterion | TypedKillCriterion | StateCriterion;
+export type EventCriterion = typeof eventCriteria[keyof typeof eventCriteria] | MinedCriterion | UsedCriterion | CraftedCriterion | TypedKillCriterion | StateCriterion;
 
 export function eventCriterion(criterion: string | undefined): EventCriterion | undefined {
   if (criterion === undefined || isStateCriterion(criterion)) return criterion;
@@ -58,15 +59,19 @@ export function eventCriterion(criterion: string | undefined): EventCriterion | 
     const item = key.slice("used:".length);
     return usedLoss(item) ? undefined : `minecraft.used:minecraft.${item}`;
   }
+  if (key.startsWith("crafted:")) {
+    const item = key.slice("crafted:".length);
+    return craftedLoss(item) ? undefined : `minecraft.crafted:minecraft.${item}`;
+  }
   const kill = /^(killed|killed_by):(.+)$/.exec(key);
   if (kill) return countedKillType(kill[2]!) ? `minecraft.${kill[1] as "killed" | "killed_by"}:minecraft.${kill[2]!}` : undefined;
   return Object.hasOwn(eventCriteria, key) ? eventCriteria[key as keyof typeof eventCriteria] : undefined;
 }
 
-/** Why a criterion that counts uses of an item is unsupported. Other unsupported criteria have no particular reason. */
+/** Why a criterion that counts uses or crafts of an item is unsupported. Other unsupported criteria have no particular reason. */
 export function criterionLoss(criterion: string): UsedLoss | undefined {
-  const item = /^(?:minecraft\.)?used:(?:minecraft\.)?(.+)$/.exec(criterion)?.[1];
-  return item === undefined ? undefined : usedLoss(item);
+  const [, statistic, item] = /^(?:minecraft\.)?(used|crafted):(?:minecraft\.)?(.+)$/.exec(criterion) ?? [];
+  return item === undefined ? undefined : statistic === "used" ? usedLoss(item) : craftedLoss(item);
 }
 
 /** Whether the runtime keeps this objective criterion working as Java does. Commands and saved objectives share this check (#855). */

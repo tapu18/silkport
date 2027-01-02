@@ -7,13 +7,13 @@ import type { PlacedItemIssue } from "../placed-items.ts";
 import {
   CMD_DISPLAY_MODEL, CMD_INVALID, CMD_REWRITE_CHANGED, functionDirectoryRule,
   GENERATED_STRUCTURE_RULES, HAZARD_RULES, ITEM_CONTAINER_LOCK, ITEM_RULES, LOAD_BLOCK_RULES, omittedRule,
-  recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_MEMBER_MISSING, SCORE_TEAM_UNSUPPORTED,
+  recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_CRAFTED_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_MEMBER_MISSING, SCORE_TEAM_UNSUPPORTED,
   SCORE_JUMP_INPUT, SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
   WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_SCHEDULE_MISSING, WORLD_SCHEDULE_OMITTED, WORLD_SCHEDULE_UNREADABLE, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_DIMENSION, WORLD_SPAWN_RAISED,
   WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_TEXT, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
 import { ATTRIBUTE_LOSS, classifyReason, RECIPE_TAKE } from "./reason-rules.ts";
-import { criterionLabel } from "./used-loss.ts";
+import { craftedDetail, criterionLabel } from "./used-loss.ts";
 import { warningEffect, type EffectSource } from "./effects.ts";
 import { FUNCTION_DIRECTORY, reportSite, UNDECIDED } from "./text.ts";
 import type { References } from "../warning-references.ts";
@@ -158,6 +158,10 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
   for (const { objective, kind, value } of report.scores.unsupported ?? []) {
     const { severity, ...rule } = SCORE_OBJECTIVE_RULES[kind];
     add("score", severity, `スコア ${objective}`, "", kind !== "render_type" ? criterionLabel(value) : `描画の種類 ${value}`, rule, { references: readers.get(objective) });
+  }
+  for (const route of report.craftedRoutes ?? []) {
+    const { severity, ...rule } = SCORE_CRAFTED_RULES[route.counted ? "partly" : "never"];
+    add("score", severity, `判定基準 minecraft.crafted:${route.item === undefined ? "<マクロ>" : `minecraft.${route.item}`}`, "", craftedDetail(route), rule);
   }
   for (const objective of report.scores.triggers ?? []) add("score", "caution", `スコア ${objective}`, "", `/trigger ${objective}`, SCORE_TRIGGER_INPUT, { references: readers.get(objective) });
   for (const objective of report.scores.jumps ?? []) add("score", "caution", `スコア ${objective}`, "", criterionLabel("minecraft.custom:minecraft.jump"), SCORE_JUMP_INPUT, { references: readers.get(objective) });

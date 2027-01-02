@@ -118,6 +118,7 @@ export { getNbtPath, matchesNbt } from "./runtime/nbt-path.ts";
 export { matchesItem } from "./runtime/item-predicate.ts";
 export type { EquippedItem, ItemTest } from "./runtime/item-predicate.ts";
 export { countsInAir, countsOnBlock, countsWhenEaten, countsWhenHitting, countsWhenMining, countsWhenReleased, type UsedItemTable } from "./runtime/used-items.ts";
+export type { CraftedItems } from "./runtime/crafted-items.ts";
 export { countsWithTool, minedJavaBlock, type MinedBlockTable } from "./runtime/mined-blocks.ts";
 export { eventCriterion, isTickCriterion, restartedCriteria, stateCriteria } from "./runtime/scores.ts";
 export { isLivingType } from "./features/entity/living.ts";
