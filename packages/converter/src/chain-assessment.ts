@@ -3,6 +3,7 @@ import { frameMapWarnings } from "./frame-maps.ts";
 import type { LecternStructures } from "./lectern-structures.ts";
 import {
   achievableAdvancements, boatSelectorWarnings, blockItemValueRejection, entityItemValueRejection, itemWriteWarnings, blockNbtNeedsWritablePhase, equipmentReadWarnings, chainHostProfile, clickRelationError, countsBlocks, damageTypeRejection, delegatedResultKnown, entityNbtNeedsWritablePhase, frameSelectorWarnings, executorAfter, executorKinds, followExecutor, isWorldSetting, irGrammarVersion, irTextFormat, isBlockDataStep, isWorldSettingQuery, isItemCondition, itemCommandRejection, itemRuntime, lecternPlacement, lecternVersionReason, lootCommandRejection, lostStateWarnings, noAiLineRejection, nativeBlockConditionSource, nbtTextRuntime, ownedTerminalRejection, placesLecterns, predicateReferences, profileText, profileHost, readAdvancementCommand, rewriteCommand, rewriteNativeCommand, rewritesAtRunTime, runtimeFamilies, selectorNameWarnings, staticExecuteRejection, terminalRoute, uncompilableStep, unconvertedOutcomes, wholeItemReadWarnings,
+  unnamedPlacement,
   volumeIssue,
   type CommandIR, type ExecutorKinds, type RewriteContext, type RuntimeState,
 } from "@je2be/core";
@@ -416,7 +417,10 @@ export class ChainAssessment {
     const native = this.nativeCommand(ir.source, frame.origin);
     const volume = volumeIssue(command, true);
     if (volume?.severity === "unsupported") return this.skip(volume.message, frame);
-    if (native === undefined) return this.skip(`ランタイム実行・BE への委譲ともに未対応: ${command.name}`, frame);
+    if (native === undefined) {
+      const unnamed = unnamedPlacement(command.nodes, this.options.ctx);
+      return this.skip(unnamed ?? `ランタイム実行・BE への委譲ともに未対応: ${command.name}`, frame);
+    }
     // The runtime knows the result of a world setting once BE accepts it (#898, #1942), and counts the blocks of fills and clones (#1085, #1102) and cleared items (#1316).
     if (frame.consumes === "result" && !isWorldSetting(command) && !countsBlocks(command) && command.name !== "clear") return delegatedResult;
     // A reward can delegate without making the grant's own result unknown.

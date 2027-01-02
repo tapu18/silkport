@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { checkBedrockGolden, scenarioChecks } from "./bedrock-golden.ts";
 import { loadScenarios, selectScenarios } from "./load.ts";
+import { clickLog } from "./run.ts";
 import type { Scenario } from "./types.ts";
 
 const scenario = (id: string, extra: Partial<Scenario> = {}) => ({ id, setup: [], actions: [], observe: {}, ...extra }) as Scenario & { id: string };
@@ -57,4 +58,10 @@ it("fails the BE check of a scenario without golden data before starting a serve
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it("keeps the click and what was around it for the failure message (#2199)", () => {
+  const around = ['around before interact: {"health":0}', "> bot interact with golem\nfalse", 'around after ticks: {"health":0}'];
+  expect(clickLog(["convert: {}", "> say a\n{}", around[0]!, around[1]!, "> say bot interact with\n{}", around[2]!])).toEqual(around);
+  expect(clickLog(["convert: {}", "> say a\n{}"])).toEqual([]);
 });
