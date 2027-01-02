@@ -3,6 +3,7 @@ import { RESISTED_CRITERION, RESISTED_REMEDY } from "./used-loss.ts";
 import type { HazardKind } from "../chain-hazards.ts";
 import { deferredBedrock, deferredMacro, deferredNbt, deferredRepeatOrder, deferredReward, deferredSuccess, deferredTrigger, sharedStatePrefix, type ChainDecision } from "../command-chains.ts";
 import { keptGlowing } from "../glowing-clears.ts";
+import { keptWater } from "../water-writes.ts";
 import { lostStandPitch } from "../stand-turns.ts";
 import type { ConvertReport, UnsupportedObjective } from "../convert.ts";
 import type { LoadBlockIssue } from "../load-blocks.ts";
@@ -100,9 +101,15 @@ export const GLOWING_KEPT_RULE: FixedRule = {
   message: "effect clear が BE のコマンドブロックに残り、effect give … glowing で付けた発光の効果が消えない。その後の glowing の成否が Java と変わる場合がある",
   remedy: "Java 側でこのコマンドをデータパックの関数に移す",
 };
+/** water-writes.ts の keptWater（#2262） */
+export const WATER_KEPT_RULE: FixedRule = {
+  code: "CMD_WATER_KEPT",
+  message: "水没したブロックか水の上へ、空気か乾いたブロックを置くコマンドが BE のコマンドブロックに残り、水が残って流れる場合がある",
+  remedy: "Java 側でこのコマンドをデータパックの関数に移す",
+};
 /** core の書き換えの警告のうち、専用のコードを持つもの */
 export const rewriteWarningRule = (message: string, area: "command_block" | "datapack"): FixedRule | undefined =>
-  message === lostStandPitch ? STAND_PITCH_RULE : message === keptGlowing ? GLOWING_KEPT_RULE : FACING_UNTRACKED.test(message) ? FACING_UNTRACKED_RULE : VOLUME_TOUCH.test(message) ? area === "datapack" ? DP_VOLUME_TOUCH_RULE : VOLUME_TOUCH_RULE
+  message === lostStandPitch ? STAND_PITCH_RULE : message === keptGlowing ? GLOWING_KEPT_RULE : message === keptWater ? WATER_KEPT_RULE : FACING_UNTRACKED.test(message) ? FACING_UNTRACKED_RULE : VOLUME_TOUCH.test(message) ? area === "datapack" ? DP_VOLUME_TOUCH_RULE : VOLUME_TOUCH_RULE
     : SELECTOR_NAME.test(message) ? area === "datapack" ? DP_SELECTOR_NAME_RULE : SELECTOR_NAME_RULE : undefined;
 
 export const CMD_INVALID: FixedRule = { code: "CMD_INVALID", message: "ワールドの版の Java コマンドとして読めない", remedy: "Java 側でこのコマンドが動くか確かめる" };

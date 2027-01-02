@@ -2,6 +2,7 @@ import { assessEntityNbt } from "@je2be/core";
 import type { LecternStructures } from "./lectern-structures.ts";
 import { heldMobChain, movesStoppedMob, movedHeldMob, worldStopsMobs } from "./held-moves.ts";
 import { clearsGlowing, glowingClearChain, keptGlowing, worldGlows } from "./glowing-clears.ts";
+import { keptWater, waterChain, writesOverWater } from "./water-writes.ts";
 import { losesStandPitch, lostStandPitch, standPitchChain } from "./stand-turns.ts";
 import { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
 import { signTextsInChunk } from "./sign-texts.ts";
@@ -591,6 +592,11 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   }, savedEntities) : [];
   if (heldMoves.size && !worldStopsMobs(functions, blocks.map(({command}) => command), savedEntities)) heldMoves.clear();
   if (glowClears.size && !worldGlows(functions, blocks.map(({command}) => command))) glowClears.clear();
+  const waterMappings = mappings ?? ctx?.mappings;
+  const overWater = ctx && runtime && waterMappings ? writesOverWater(blocks, source => {
+    const parsed = ctx.parser.parse(source);
+    return parsed.ok ? toCommandIR(source, parsed.nodes) : undefined;
+  }, functions, waterMappings, (dimension, x, z) => world.chunk(dimension, x, z), ctx.blockDefaults) : new Set<CommandBlockInfo>();
   const groups = groupCommandChains(blocks);
   /** Groups that compiled to runtime chains, with the block that needed the runtime (absent when pulled in). */
   const compiled: Compiled = new Map();
@@ -648,7 +654,12 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     const fade = members.some(block => compared.has(key(block.dimension, block.pos))) ? undefined : fades[0];
     const runsFade = fade && compileJoined(index, joined).whole;
     if (!runsFade && reports) for (const block of fades) results.get(key(block.dimension, block.pos))!.entry.issues.push({severity: "warning", message: keptGlowing});
-    const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : runsTilt ? tilt : runsNudge ? nudge : runsFade ? fade : undefined);
+    // Bedrock would leave the water of the blocks that these replace (#2262).
+    const soaks = !unsupported && !runsPulse && !runsTurn && !runsTilt && !runsNudge && !runsFade && !group.reason && overWater.size ? members.filter(block => overWater.has(block)) : [];
+    const soak = members.some(block => compared.has(key(block.dimension, block.pos))) ? undefined : soaks[0];
+    const runsSoak = soak && compileJoined(index, joined).whole;
+    if (!runsSoak && reports) for (const block of soaks) results.get(key(block.dimension, block.pos))!.entry.issues.push({severity: "warning", message: keptWater});
+    const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : runsTilt ? tilt : runsNudge ? nudge : runsFade ? fade : runsSoak ? soak : undefined);
     if (group.reason) {
       chains.push({ ...site, status: "unsupported", reason: group.reason });
     } else if (!needsRuntime) {
@@ -670,7 +681,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       compiled.set(index, { chain: result.chain, at });
       if (result.deferred) deferredSeeds.push(index);
       chains.push({ ...site, status: "runtime", launcherId: `${chainLaunchPrefix}${index}`, ...(result.deferred ? { deferred: true as const } : {}),
-        reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : runsTilt ? standPitchChain : runsNudge ? heldMobChain : runsFade ? glowingClearChain : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
+        reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : runsTilt ? standPitchChain : runsNudge ? heldMobChain : runsFade ? glowingClearChain : runsSoak ? waterChain : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
         at, ...(result.skipped.length ? { skipped: result.skipped } : {}), ...(result.unresolved.length ? { unresolved: result.unresolved } : {}) });
     }
   }

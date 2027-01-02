@@ -19,7 +19,7 @@ export function placeSign(dimension: string, position: [number, number, number],
     if (sign.mode === "replace" && block.matches(sign.id, sign.states)) {
       // Java reports success for an NBT-only change. Native BE setblock reports zero for this permutation.
       const component = block.getComponent("minecraft:sign");
-      if (!component || sameSign(readSign(block, component), next)) return false;
+      if (!component || !block.isWaterlogged && sameSign(readSign(block, component), next)) return false;
     } else {
       const states = Object.entries(sign.states).map(([key, value]) => `${JSON.stringify(key)}=${JSON.stringify(value)}`);
       const permutation = states.length ? ` [${states.join(",")}]` : "";
@@ -28,6 +28,8 @@ export function placeSign(dimension: string, position: [number, number, number],
 
     const placed = target.getBlock(at), component = placed?.getComponent("minecraft:sign");
     if (!placed || !component) throw Error("placed block has no sign component");
+    // Java replaces the water too (#2262).
+    if (placed.isWaterlogged) placed.setWaterlogged(false);
     writeSign(placed, component, next);
     placedSignClicks(dimension, position, sign.clicks);
     return true;
