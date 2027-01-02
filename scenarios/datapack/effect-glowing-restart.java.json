@@ -1,0 +1,29 @@
+{
+  "java": "26.4.1",
+  "state": {
+    "scores": {
+      "r": {
+        "#stacked_stronger": 1,
+        "#cleared": 1,
+        "#endless": 0,
+        "#all": 4,
+        "#stacked_same": 0,
+        "#finite_shorter": 0,
+        "#short": 0,
+        "#finite_longer": 1,
+        "#finite_weaker": 0
+      },
+      "ok": {
+        "#stacked_stronger": 1,
+        "#cleared": 1,
+        "#endless": 0,
+        "#all": 1,
+        "#stacked_same": 0,
+        "#finite_shorter": 0,
+        "#short": 0,
+        "#finite_longer": 1,
+        "#finite_weaker": 0
+      }
+    }
+  }
+}

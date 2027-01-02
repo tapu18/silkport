@@ -1,0 +1,18 @@
+{
+  "java": "26.4.1",
+  "state": {
+    "scores": {
+      "r": {
+        "#all_again_ok": -1,
+        "#longer_ok": 1,
+        "#named_ok": 1,
+        "#new_ok": 1,
+        "#weak_ok": -1,
+        "#count": 1,
+        "#named_again_ok": -1,
+        "#all_ok": 1,
+        "#after": 1
+      }
+    }
+  }
+}

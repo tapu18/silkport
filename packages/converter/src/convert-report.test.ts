@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { attributeSupport, bossbarDisplayLoss, CommandParser, compileMacroTemplate, damageCauseLoss, displayWarnings, equipmentReasons, initialEntityKeys, initialStateWarning, mannequinReasons, nbt, numberFormatLoss, prepareEntityInitialState, rewriteSelectorString, runtimeCommandRejection, serializeCommandIR, toCommandIR, type CommandTreeNode, type InitialStateIssue, type NbtTag, spectateViewLoss, summonShapeErrors } from "@je2be/core";
+import { attributeSupport, bossbarDisplayLoss, CommandParser, compileMacroTemplate, damageCauseLoss, displayWarnings, equipmentReasons, glowingDisplayLoss, initialEntityKeys, initialStateWarning, mannequinReasons, nbt, numberFormatLoss, prepareEntityInitialState, rewriteSelectorString, runtimeCommandRejection, serializeCommandIR, toCommandIR, type CommandTreeNode, type InitialStateIssue, type NbtTag, spectateViewLoss, summonShapeErrors } from "@je2be/core";
 import { describe, expect, it } from "vitest";
 import { classifyReason, collectWarnings, describeScope, HAZARD_RULES, isJapanese, MARKDOWN_ROWS_PER_CODE, remedyKind, reportCodes, renderMarkdownReport, UNDECIDED, type ReportWarning, type WarningArea } from "./convert-report.ts";
 import { describeDetail } from "./convert-report/detail-rules.ts";
@@ -473,6 +473,7 @@ it.each([
   ["number format of an objective (#810)", "scoreboard objectives modify a numberformat blank", numberFormatLoss, "CMD_SCORE_NUMBER_FORMAT"],
   ["changed cause of a damage (#962)", "damage @p 4", `${damageCauseLoss}minecraft:generic`, "CMD_DAMAGE_CAUSE"],
   ["approximated view of spectate (#1137)", "spectate @e[limit=1] @p", spectateViewLoss, "CMD_SPECTATE_VIEW"],
+  ["glow that BE does not show (#2204)", "effect give @s glowing", glowingDisplayLoss, "CMD_GLOWING_DISPLAY"],
   ["attribute that BE does not show (#961)", "attribute @s gravity base set 0", `attribute gravity: ${(attributeSupport.gravity as {reason: string}).reason}`, "CMD_ATTRIBUTE"],
 ])("keeps the %s as a caution when its chain runs in the runtime", (_label, java, message, code) => {
   const input = (status: "runtime" | "unsupported"): ConvertReport => ({...empty, commands: {

@@ -28,6 +28,7 @@ export { bossbarText } from "./features/bossbar/display.ts";
 export { bossbarNbt, readBossbarNbt } from "./features/bossbar/state.ts";
 export { damageType, ignoresArmor, ignoresResistance, naturalDamageType, scaleDamage, unscaleDamage, type DamageType, type Difficulty } from "./features/damage/types.ts";
 export type { DamageRequest } from "./features/damage/command.ts";
+export { elapseLayers, type EffectLayer, type EffectLayers } from "./features/effect/layers.ts";
 export { bedrockEffect } from "./features/effect/ids.ts";
 export { bedrockEntityType, javaEntityType } from "./command/bedrock-command-ids.ts";
 export { deserializeCommandIR, deserializeStorage, serializeStorage, storablePart } from "./command/ir-codec.ts";

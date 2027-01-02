@@ -215,15 +215,15 @@ const effects: Readonly<Record<string, number>> = {
   random: 0, shuffle: 0, broadcast: 0, worldTime: 0, showClickText: 0, readEntityAttributes: 0,
   summonMarker: 0, summonInteraction: 0, summonDisplay: 0, summonEntity: 0,
   killEntity: 0, writeEntityFields: 0, writeEntityTransform: 0, settleTeleport: 0,
-  unlockRecipes: 0, spectate: PLACE, writeExperience: PLACE | FIELDS, writeEntityAttribute: PLACE | FIELDS,
+  unlockRecipes: 0, spectate: PLACE, writeExperience: PLACE | FIELDS, writeEntityAttribute: PLACE | FIELDS, writeGlowing: FIELDS,
   editBlockNbt: 0, blockNbtStore: 0, placeContainer: BLOCKS | ENTITIES, placeSign: BLOCKS | ENTITIES, placeLectern: BLOCKS | ENTITIES, writeBlock: BLOCKS | ENTITIES,
 };
 /** Delegated commands that change nothing a line can read. */
 const passing = /^(?:particle|playsound|stopsound|say|tellraw|titleraw|title|me|msg|tell|w)$/;
 /** Reads whose answer is compared by reading again, by what may change it. */
-const entityReads = new Set(["entityPredicateFlag", "readEntityEffect", "readEntityEquipment", "readEntitySlot", "lookedAtEntity", "relatedEntities", "entityMotion", "entityUuid", "readEntityField", "readFallingBlock", "readDisplayNbt", "readEntityItemNbt", "readExperience"]);
+const entityReads = new Set(["entityPredicateFlag", "readEntityEffect", "readGlowing", "hasEffects", "readEntityEquipment", "readEntitySlot", "lookedAtEntity", "relatedEntities", "entityMotion", "entityUuid", "readEntityField", "readFallingBlock", "readDisplayNbt", "readEntityItemNbt", "readExperience"]);
 const blockReads = new Set(["readFluid", "isBlockLoaded", "readBlock", "readBlockCandidates", "readBlockNbt", "countBlockItems", "matchBlock", "heightmapY", "readLanding"]);
-const otherReads = new Set(["worldSpawn", "isLoaded", "readBiome", "gameRule", "clockPaused", "difficulty"]);
+const otherReads = new Set(["anyGlowing", "worldSpawn", "isLoaded", "readBiome", "gameRule", "clockPaused", "difficulty"]);
 /** Called by the session itself, or only to report. */
 const ignored = new Set(["blockWriteRun", "diagnostic", "unsupportedLine", "functionFailure", "functionStarted", "executionCharged", "hasNativeBlockCondition", "takeRewards"]);
 /** Entities without drops, riders or a body: nothing else changes with them. */
