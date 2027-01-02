@@ -26,6 +26,15 @@
   - `store result … run return run execute store success …` は 1、逆は 5。storage の `int 1` と `byte 2` は `10b`
   - `return run` を 2 つ重ねても、前から順に書く
   - 後ろの命令が失敗すると、どちらの store も 0 を書く
+- `execute store result score #a r run return run <先>` を、`execute store result score #caller r run function …` で呼んだとき（26.4.1 と 1.20.4 で同じ。存在しない関数の照合は 26.4.1 だけ。`-` は書かない）：
+
+| 先 | `#a` | `#caller` |
+| --- | --- | --- |
+| 空のタグの `function`、存在しない関数の `function` | 0 | - |
+| `return` のない関数の `function` | - | 0 |
+| `return` のない関数・`return 5`・`return 7` のタグの `function` | 5 | 5 |
+| `execute if score …`（不成立）`run …` | - | 0 |
+| `execute unless function #<空のタグ> run return 3` | - | - |
 
 ## ランタイム
 
@@ -35,4 +44,5 @@
 
 - [`datapack/store-order`](../../../scenarios/datapack/store-order.json)（[26.4.1](../../../scenarios/datapack/store-order.java.json)・[1.20.2](../../../scenarios/datapack/store-order.java.1.20.2.json)）
 - [`datapack/store-order-return`](../../../scenarios/datapack/store-order-return.json)（[26.4.1](../../../scenarios/datapack/store-order-return.java.json)・[1.20.4](../../../scenarios/datapack/store-order-return.java.1.20.4.json)）
+- 存在しない関数：[`convert/missing-function-chain`](../../../scenarios/convert/missing-function-chain.json)（[26.4.1](../../../scenarios/convert/missing-function-chain.java.json)）の `#returned_store`・`#returned_store_caller`
 - 記録とランタイムの照合：`packages/bridge/src/runtime-function-result.data.test.ts`（Node）、`packages/bridge/src/scenario/scenarios.servers.test.ts`（BDS）

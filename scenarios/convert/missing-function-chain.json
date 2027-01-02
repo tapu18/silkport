@@ -41,6 +41,9 @@
         "execute unless function #t:void run scoreboard players set #unless_void r 1",
         "scoreboard players set #tagged r 7",
         "execute store result score #tagged r run function #t:both",
+        "scoreboard players set #returned_store r 7",
+        "scoreboard players set #returned_store_caller r 7",
+        "execute store result score #returned_store_caller r run function t:returns_store",
         "scoreboard players add #after_outcome r 1"
       ],
       "t:returns_tag": ["return run function #t:missing_tag", "scoreboard players add #past_return r 1"],
@@ -48,6 +51,7 @@
       "t:returns_twice": ["return run function t:returns", "scoreboard players add #past_return r 1"],
       "t:returns_other": ["return run scoreboard players get #nobody r", "scoreboard players add #past_return r 1"],
       "t:returns_condition": ["return run execute if function t:missing run return 1", "scoreboard players add #past_condition r 1"],
+      "t:returns_store": ["execute store result score #returned_store r run return run function t:missing", "scoreboard players add #past_return r 1"],
       "t:three": ["return 3"],
       "t:returns": [
         "scoreboard players add #returns r 1",
