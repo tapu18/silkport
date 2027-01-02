@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import AdmZip from "adm-zip";
 import { zipSync } from "fflate";
-import { CommandParser, damageTypeUnsupported, defaultExecutionContext, loadDatapacks, deserializeCommandIR, executeCommand, frameStructureId, mapLook, MappingLookup, nbt, nbtToPlain, readNbt, readSnbtCompound, plainFrameItem, StringReader, RuntimeState, toCommandIR, type CommandIR, rewriteNativeCommand, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
+import { CommandParser, damageTypeUnsupported, defaultExecutionContext, loadDatapacks, deserializeCommandIR, executeCommand, frameStructureId, mapLook, MappingLookup, nbt, nbtToPlain, numberFormatLoss, readNbt, readSnbtCompound, plainFrameItem, StringReader, RuntimeState, toCommandIR, type CommandIR, rewriteNativeCommand, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
 import { clickText } from "@je2be/core/host";
 import { describe, expect, it, vi } from "vitest";
 import { collectDatapacks } from "./datapacks.ts";
@@ -53,7 +53,11 @@ vi.mock("./java-grammars.ts", async (importOriginal) => ({
     }}}}}},
     }}, objectives: {type: "literal", children: {add: {type: "literal", children: {objective: {type: "argument", parser: "brigadier:string", properties: {type: "word"}, children: {
       criteria: {type: "argument", parser: "minecraft:objective_criteria", executable: true, children: {displayName: {type: "argument", parser: "minecraft:component", executable: true}}},
-    }}}}}}}},
+    }}}}, modify: {type: "literal", children: {objective: {type: "argument", parser: "minecraft:objective", children: {numberformat: {type: "literal", children: {
+      blank: {type: "literal", executable: true},
+      fixed: {type: "literal", children: {contents: {type: "argument", parser: "minecraft:component", executable: true}}},
+      styled: {type: "literal", children: {style: {type: "argument", parser: "minecraft:style", executable: true}}},
+    }}}}}}}}}},
     function: {type: "literal", children: {name: {type: "argument", parser: "minecraft:function", executable: true}}},
     attribute: {type: "literal", children: {target: {type: "argument", parser: "minecraft:entity", properties: {type: "entities", amount: "single"}, children: {
       attribute: {type: "argument", parser: "minecraft:resource", properties: {registry: "minecraft:attribute"}, children: {
@@ -1051,6 +1055,17 @@ it("reports runtime scoreboard alias loss at its function line without omitting 
       error: expect.stringContaining("per-score display names"),
     }]);
     expect(classifyReason("datapack", result.report.diagnostics[0]!.reason)).toMatchObject({code: "DP_SCORE_DISPLAY"});
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
+it("runs the number format of an objective and reports that BE shows plain numbers (#810)", () => {
+  const lines = ["blank", 'fixed {"text":"-"}', 'styled {"color":"red"}'].map(format => `scoreboard objectives modify shown numberformat ${format}`);
+  const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}]]);
+  try {
+    const result = collectDatapacks(world, {mappings, blocksJson: ""});
+    expect(result.packs[0]!.functions["demo:a"]).toHaveLength(3);
+    expect(result.nativeCommands).toEqual([]);
+    expect(result.report.diagnostics).toEqual(lines.map((command, at) => ({pack: "one", path: `data/demo/function/a.mcfunction:${at + 1}`, reason: "score display approximated", command, error: numberFormatLoss})));
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
