@@ -1,6 +1,6 @@
 ## 数値配列の要素をパスで読み書きする（#1534）
 
-2026-12-26、Java 26.3。シナリオ [`datapack/storage-arrays`](../../../scenarios/datapack/storage-arrays.json)（`.java.json` が記録）。中核（Node）は `packages/bridge/src/runtime-storage-ir.data.test.ts`、BDS は同じシナリオで照合し、成否・結果・状態が一致した（BDS は 3 回）。
+2026-12-26、Java 26.3。シナリオ [`datapack/storage-arrays`](../../../scenarios/datapack/storage-arrays.json)（26.3 の記録は `.java.26.3.json`。26.4 で変わった点は[版上げの実測](../01-環境-サーバー/994-java-26-4-1.md)）。中核（Node）は `packages/bridge/src/runtime-storage-ir.data.test.ts`、BDS は同じシナリオで照合し、成否・結果・状態が一致した（BDS は 3 回）。
 
 Java は `[B;…]`・`[I;…]`・`[L;…]` をリストと同じようにパスで扱う。`a[]`・`a[番号]` の条件、`set`・`append`・`prepend`・`insert`・`remove`、`execute store` が効く。
 

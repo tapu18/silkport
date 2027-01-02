@@ -9,7 +9,7 @@ import { LecternStructures } from "./lectern-structures.ts";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { eventCriterion, isSupportedCriterion, loadDatapacks, minedBlockTable, usedItemTable, movingBlockStates, RuntimeState, serializeStorage, storablePart, versionRulesFor, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
+import { eventCriterion, isSupportedCriterion, resistedLoss, loadDatapacks, minedBlockTable, usedItemTable, movingBlockStates, RuntimeState, serializeStorage, storablePart, versionRulesFor, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
 import { stopMobEvents, writePendingTicks, type PendingTick } from "./bedrock-db.ts";
@@ -73,7 +73,8 @@ export interface SkippedScore {
 /** 保存済みの目的変数の設定のうち、ランタイムが再現しないもの（#855） */
 export interface UnsupportedObjective {
   objective: string;
-  kind: "criterion" | "render_type";
+  /** `criterion_partial`: 対応する判定基準だが、数えないものがある（#2182） */
+  kind: "criterion" | "criterion_partial" | "render_type";
   /** 保存されている値（CriteriaName・RenderType） */
   value: string;
 }
@@ -169,6 +170,7 @@ export function selectTeamMembers(members: readonly [holder: string, team: strin
 export function unsupportedObjectives(objectives: readonly ObjectiveScores[]): UnsupportedObjective[] {
   return objectives.flatMap(({ objective, criterion, renderType }): UnsupportedObjective[] => [
     ...(criterion !== undefined && !isSupportedCriterion(criterion) ? [{ objective, kind: "criterion" as const, value: criterion }] : []),
+    ...(criterion !== undefined && resistedLoss(criterion) ? [{ objective, kind: "criterion_partial" as const, value: criterion }] : []),
     ...(renderType !== undefined ? [{ objective, kind: "render_type" as const, value: renderType }] : []),
   ]);
 }

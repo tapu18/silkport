@@ -1,4 +1,5 @@
 // 理由の文字列に頼らず、警告を作る場所で決まるコードの規則。
+import { RESISTED_CRITERION, RESISTED_REMEDY } from "./used-loss.ts";
 import type { HazardKind } from "../chain-hazards.ts";
 import { deferredBedrock, deferredMacro, deferredNbt, deferredRepeatOrder, deferredReward, deferredSuccess, deferredTrigger, sharedStatePrefix, type ChainDecision } from "../command-chains.ts";
 import { lostStandPitch } from "../stand-turns.ts";
@@ -129,6 +130,10 @@ export const SCORE_OBJECTIVE_RULES: Record<UnsupportedObjective["kind"], FixedRu
     code: "SCORE_CRITERION_UNSUPPORTED", severity: "action",
     message: "scoreboard.dat に保存された目的変数の判定基準（air・xp や統計など）に、ランタイムが対応していない。目的変数と保存された値は移すが dummy と同じ扱いになり、ゲーム中の出来事では値が変わらない。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない",
     remedy: "Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる",
+  },
+  criterion_partial: {
+    code: "SCORE_CRITERION_PARTIAL", severity: "caution",
+    message: `scoreboard.dat に保存された目的変数の${RESISTED_CRITERION}`, remedy: RESISTED_REMEDY,
   },
   render_type: {
     code: "SCORE_RENDER_TYPE_UNSUPPORTED", severity: "caution",

@@ -137,6 +137,7 @@ const BY_TYPE: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   evoker: { attack_damage: 2, follow_range: 12, max_health: 24, movement_speed: 0.5 },
   fox: { attack_damage: 2, follow_range: 32, max_health: 10, movement_speed: 0.30000001192092896, safe_fall_distance: 5, tempt_range: 10 },
   frog: { attack_damage: 10, follow_range: 16, max_health: 10, movement_speed: 1, step_height: 1, tempt_range: 10 },
+  frostbite: { armor: 2, attack_damage: 3, follow_range: 35, max_health: 24, movement_speed: 0.20999999344348907, spawn_reinforcements: 0 },
   ghast: { camera_distance: 8, flying_speed: 0.06, follow_range: 100, max_health: 10 },
   giant: { attack_damage: 50, camera_distance: 16, follow_range: 16, max_health: 100, movement_speed: 0.5 },
   glow_squid: { follow_range: 16, max_health: 10 },
@@ -207,6 +208,7 @@ const BY_TYPE: Readonly<Record<string, Readonly<Record<string, number>>>> = {
 export const JAVA_SPAWN_BASES: Readonly<Record<string, Readonly<Record<string, JavaSpawnBase>>>> = {
   donkey: { max_health: { nbt: 53, natural: "random" } },
   drowned: { spawn_reinforcements: { nbt: 0, natural: "random" } },
+  frostbite: { spawn_reinforcements: { nbt: 0, natural: "random" } },
   goat: { attack_damage: { nbt: 2, natural: "age" } },
   hoglin: { attack_damage: { nbt: 6, natural: "age" } },
   horse: { jump_strength: { nbt: 0.7, natural: "random" }, max_health: { nbt: 53, natural: "random" }, movement_speed: { nbt: 0.22499999403953552, natural: "random" } },

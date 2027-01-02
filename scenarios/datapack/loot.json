@@ -129,38 +129,6 @@
           }
         ]
       },
-      "probe:no_loot_context": {
-        "pools": [
-          {
-            "rolls": 1,
-            "entries": [
-              {
-                "type": "minecraft:item",
-                "name": "minecraft:coal",
-                "modifier": [
-                  {
-                    "type": "minecraft:set_count",
-                    "count": 3
-                  },
-                  {
-                    "type": "minecraft:apply_bonus",
-                    "enchantment": "minecraft:fortune",
-                    "formula": "minecraft:ore_drops"
-                  },
-                  {
-                    "type": "minecraft:explosion_decay"
-                  },
-                  {
-                    "type": "minecraft:enchanted_count_increase",
-                    "enchantment": "minecraft:looting",
-                    "count": 5
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
       "probe:five": {
         "pools": [
           {
@@ -1163,8 +1131,6 @@
         "loot replace entity Probe hotbar.2 loot probe:gear_modifiers",
         "execute store success score model_edit r if items entity Probe hotbar.2 iron_sword[custom_model_data={strings:[\"first\",\"second\"]}]",
         "execute store success score wear r if entity @a[nbt={Inventory:[{id:\"minecraft:iron_sword\",components:{\"minecraft:damage\":125}}]}]",
-        "loot replace entity Probe hotbar.3 loot probe:no_loot_context",
-        "execute store result score missing_context n if items entity Probe hotbar.3 coal",
         "clear Probe",
         "loot replace entity Probe hotbar.0 loot probe:data",
         "execute store success score merged r if items entity Probe hotbar.0 iron_sword[custom_data={a:1b,k:{x:1b,y:2b},b:300s,c:70000,f:1.5f,t:1b,s:\"x\",l:[1b,2b]}]",

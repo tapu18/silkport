@@ -819,6 +819,9 @@
     "packages/runtime-host/src/player-criteria.servers.test.ts": {
       "seconds": 90
     },
+    "packages/runtime-host/src/damage-criteria.servers.test.ts": {
+      "seconds": 115
+    },
     "poc/player-criteria/player-criteria.servers.test.ts": {
       "seconds": 26
     },

@@ -2,6 +2,7 @@ import { system, world, type Entity, type EntityDamageSource, type ItemStack, ty
 import { achieveAdvancements, itemComponentsProperty, restartedCriteria, type AdvancementEvent, type EventCriterion, type ExecutionResult, type ItemOperation, type RewardCall, type RuntimeState } from "@je2be/core/host";
 import { attackerOf, carried, credited, creditHit, damage, entity, inventoryOf, item, killScores, sameStack, settledByCommand, settleDeath } from "./advancement-events.ts";
 import { craftingOpen } from "./crafting.ts";
+import { countCommandHit, countsDamage } from "./damage-statistics.ts";
 import { takeCommandHit } from "./damage.ts";
 
 // Java grants an advancement inside the command that achieves it and runs the reward before the next line. Bedrock's
@@ -65,9 +66,9 @@ const nativeItems = /(?:^|\srun )(?:give|clear|replaceitem)\s/m, nativeKill = /(
 /** Watches the commands of one session. Nothing is read without an advancement or a score criterion that listens. */
 export class CommandEvents {
   private readonly state: RuntimeState;
-  private readonly score: (holder: string, criteria: readonly EventCriterion[]) => void;
+  private readonly score: (holder: string, criteria: readonly EventCriterion[], amount?: number) => void;
   private rewards: RewardCall[] = [];
-  constructor(state: RuntimeState, score: (holder: string, criteria: readonly EventCriterion[]) => void) {
+  constructor(state: RuntimeState, score: (holder: string, criteria: readonly EventCriterion[], amount?: number) => void) {
     this.state = state;
     this.score = score;
   }
@@ -128,10 +129,11 @@ export class CommandEvents {
     return this.counting(() => [world.getEntity(id)], () => this.hits(run));
   }
   private hits(run: () => ExecutionResult): ExecutionResult {
-    const {triggers} = this.state.advancements;
-    if (!triggers.has("player_hurt_entity") && !triggers.has("player_killed_entity") && !triggers.has("entity_hurt_player") && !this.countsKills()) return run();
+    const {triggers} = this.state.advancements, damaged = countsDamage(this.state);
+    if (!damaged && !triggers.has("player_hurt_entity") && !triggers.has("player_killed_entity") && !triggers.has("entity_hurt_player") && !this.countsKills()) return run();
     const result = run(), hit = takeCommandHit();
     if (!result.success || !hit?.victim.isValid) return result;
+    if (damaged) countCommandHit(hit.victim, hit.source, hit, this.score);
     const {victim, source, type, dealt, unseen} = hit, attacker = attackerOf(source), done = damage(source, {type, dealt});
     if (!unseen) current().hits.push(hitKey(victim.id, source));
     creditHit(victim, source);

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { damageType, damageTypeIds, naturalDamageType, scaleDamage, unscaleDamage } from "./types.ts";
+import { changedJavaDamageTypes, damageType, damageTypeIds, naturalDamageType, scaleDamage, unscaleDamage } from "./types.ts";
 
 it("covers Java 26.3's damage types with causes that scripts may use", () => {
   expect(damageTypeIds).toHaveLength(51);
@@ -8,6 +8,11 @@ it("covers Java 26.3's damage types with causes that scripts may use", () => {
   expect(damageType("magic")).toBe(damageType("minecraft:magic"));
   expect(damageType("my:magic")).toBeUndefined();
   expect(damageType("toString")).toBeUndefined();
+});
+
+it("lets generic_kill through the cooldown from Java 26.4 (#994)", () => {
+  expect([undefined, 5023].map(changedJavaDamageTypes)).toEqual([{}, {}]);
+  expect(changedJavaDamageTypes(5136)).toEqual({"minecraft:generic_kill": {...damageType("generic_kill"), bypassesCooldown: true}});
 });
 
 it("scales damage to players like Java (#962)", () => {

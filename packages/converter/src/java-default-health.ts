@@ -3,14 +3,14 @@
 import { child, type NbtCompound, type NbtTag } from "@je2be/core";
 
 /**
- * Java 26.3 で召喚した直後の Health（実測、packages/bridge/src/java-default-health.servers.test.ts）。
+ * Java 26.4.1 で召喚した直後の Health（実測、packages/bridge/src/java-default-health.servers.test.ts）。
  * 召喚ごとに値が変わる種類（slime・magma_cube は大きさで変わる）は載せない。それらは max_health を属性として保存する。
  */
 export const JAVA_DEFAULT_HEALTH: Readonly<Record<string, number>> = {
   allay: 20, armadillo: 12, armor_stand: 20, axolotl: 14, bat: 6, bee: 10, blaze: 20, bogged: 16, breeze: 30,
   camel: 32, camel_husk: 32, cat: 10, cave_spider: 12, chicken: 4, cod: 3, copper_golem: 12, cow: 10, creaking: 1,
   creeper: 20, dolphin: 10, donkey: 53, drowned: 20, elder_guardian: 80, ender_dragon: 200, enderman: 40, endermite: 8,
-  evoker: 24, fox: 10, frog: 10, ghast: 10, giant: 100, glow_squid: 10, goat: 10, guardian: 30, happy_ghast: 20,
+  evoker: 24, fox: 10, frog: 10, frostbite: 24, ghast: 10, giant: 100, glow_squid: 10, goat: 10, guardian: 30, happy_ghast: 20,
   hoglin: 40, horse: 53, husk: 20, illusioner: 32, iron_golem: 100, llama: 53, mannequin: 20, mooshroom: 10, mule: 53,
   nautilus: 15, ocelot: 10, panda: 20, parched: 16, parrot: 6, phantom: 20, pig: 10, piglin: 16, piglin_brute: 50,
   pillager: 24, polar_bear: 30, pufferfish: 3, rabbit: 3, ravager: 100, salmon: 3, sheep: 8, shulker: 30,

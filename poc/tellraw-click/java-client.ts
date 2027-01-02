@@ -1,4 +1,5 @@
-// Minimal offline loopback client for the unsigned command path in Java 26.3.
+// Minimal offline loopback client for the unsigned command path in the fixed Java server.
+import AdmZip from "adm-zip";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createConnection, type Socket } from "node:net";
@@ -7,7 +8,8 @@ import { deflateSync, inflateSync } from "node:zlib";
 import type { JavaServer } from "../../packages/bridge/src/java.ts";
 import { paths } from "../../packages/bridge/src/paths.ts";
 
-const protocolVersion = 777; // version.json in the fixed Java server jar
+/** Of the fixed server, from `version.json` in its jar. */
+const fixedProtocol = (): number => (JSON.parse(new AdmZip(join(paths.javaServer, "server.jar")).readAsText("version.json")) as {protocol_version: number}).protocol_version;
 type Phase = "handshake" | "login" | "configuration" | "play";
 type Direction = "clientbound" | "serverbound";
 type PacketIds = Record<Phase, Record<Direction, Record<string, { protocol_id: number }>>>;
@@ -47,12 +49,14 @@ export class ClickClient {
   private readonly ids: PacketIds;
   private phase: Phase = "handshake";
   private compression = -1;
+  /** From 26.4 the threshold comes first, and counts from the packet after `login_acknowledged`. */
+  private threshold = -1;
   private incoming: Buffer = Buffer.alloc(0);
   private ticking?: ReturnType<typeof setInterval>;
   readonly messages: Buffer[] = [];
   /** Texts set by `title`, by the packet that carried them. */
   readonly titles: { packet: string; data: Buffer }[] = [];
-  private protocol = protocolVersion;
+  private protocol = 0;
   /** Block interaction sequences acknowledged by the server. */
   acknowledged = 0;
   error?: Error;
@@ -74,7 +78,7 @@ export class ClickClient {
   }
 
   /** Defaults to the fixed server. Another release passes its server directory, packets report and protocol. */
-  static connect(name: string, server: {directory: string; packets: string; protocol: number} = {directory: paths.javaServer, packets: join(dirname(paths.commandsReport), "packets.json"), protocol: protocolVersion}) {
+  static connect(name: string, server: {directory: string; packets: string; protocol: number} = {directory: paths.javaServer, packets: join(dirname(paths.commandsReport), "packets.json"), protocol: fixedProtocol()}) {
     const props = readFileSync(join(server.directory, "server.properties"), "utf8");
     const port = Number(/^server-port=(\d+)$/m.exec(props)?.[1]);
     if (!port) throw new Error("Missing Java server port");
@@ -223,8 +227,10 @@ export class ClickClient {
     if (is("disconnect") || is("login_disconnect")) throw new Error(`Java disconnected: ${data}`);
     if (this.phase === "login") {
       if (is("login_compression")) this.compression = readVarInt(data)!.value;
+      if (is("setup_compression")) this.threshold = readVarInt(data)!.value;
       if (is("login_finished")) {
         this.send("login_acknowledged");
+        if (this.threshold >= 0) this.compression = this.threshold;
         this.phase = "configuration";
       }
     } else if (this.phase === "configuration") {

@@ -299,7 +299,7 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 
 <!-- generated:score-criteria -->
 
-対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.jump`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sleep_in_bed`、`minecraft.custom:minecraft.sleep_in_straw_bed`、`minecraft.custom:minecraft.sneak_time`、`minecraft.custom:minecraft.time_since_death`、`minecraft.custom:minecraft.time_since_rest`、`minecraft.custom:minecraft.total_world_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
+対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.damage_absorbed`、`minecraft.custom:minecraft.damage_dealt`、`minecraft.custom:minecraft.damage_dealt_absorbed`、`minecraft.custom:minecraft.damage_dealt_resisted`、`minecraft.custom:minecraft.damage_resisted`、`minecraft.custom:minecraft.damage_taken`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.jump`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sleep_in_bed`、`minecraft.custom:minecraft.sleep_in_straw_bed`、`minecraft.custom:minecraft.sneak_time`、`minecraft.custom:minecraft.time_since_death`、`minecraft.custom:minecraft.time_since_rest`、`minecraft.custom:minecraft.total_world_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
 
 <!-- /generated -->
 
@@ -357,6 +357,23 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | `killed`・`killed_by` の `mannequin` | 代替エンティティは攻撃せず、通常のダメージも受けない |
 | `teamkill.<色>`・`killedByTeam.<色>` | チームの色で決まるが、ランタイムが持つのは所属だけで、色を持たない。色を変える `team modify` も実行しない（#2156） |
 
+受けたダメージ・与えたダメージの基準は、量の 10 倍を Java と同じ場合に足す（[実測](../findings/05-コマンドの意味の違い/2182-damage-criteria.md)）。
+
+| 基準（`minecraft.custom:minecraft.…`） | 誰に足すか | 量 |
+| --- | --- | --- |
+| `damage_taken` | 受けたプレイヤー | 防具・耐性・衝撃吸収を引いた後の量。`kill` は数えない |
+| `damage_absorbed` | 受けたプレイヤー | 衝撃吸収が引いた量 |
+| `damage_resisted` | 受けたプレイヤー | 耐性が引いた量 |
+| `damage_dealt` | 殴ったプレイヤー | 減らした体力。`damage` 命令・矢・飼っているオオカミの分は、Java も数えない |
+| `damage_dealt_absorbed`・`damage_dealt_resisted` | モブにダメージを与えたプレイヤー | 衝撃吸収・耐性が引いた量。`damage` 命令と矢も数える。相手がプレイヤーなら、相手の `damage_absorbed`・`damage_resisted` だけが増える |
+
+- `damage` 命令の分は、命令の次の行で読める。衝撃吸収がある相手を倒した分だけは、次の tick 関数から読める。攻撃や効果（`effect give … instant_damage` を含む）の分も、次の tick 関数から読める。
+- 耐性 V 以上で 0 になった攻撃や効果のダメージは、BE が元の量を知らせないため、`damage_resisted`・`damage_dealt_resisted` に数えない。変換レポートに注意を出す（`DP_SCORE_CRITERION_PARTIAL`・`SCORE_CRITERION_PARTIAL`）。`damage` 命令の分は数える。
+
+| 未対応の基準 | 理由 |
+| --- | --- |
+| `damage_blocked_by_shield` | 盾で防いだことも、防いだ量も、BE の通知と読み取りにない |
+
 `minecraft.used:minecraft.<アイテム>` は、次の操作の回数を数える。Java で増える時点は、全アイテムで[測った結果](../findings/05-コマンドの意味の違い/2054-used-criteria.md)による。
 
 | 操作 | Java で増える時点 | BE の手段 | 対応 |
@@ -365,7 +382,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | 食べる・飲む | 食べ終えたとき。途中でやめると数えない | `itemCompleteUse` | ○（下の表の作物を除く） |
 | 弓を射る、トライデントを投げる | 放ったとき。引いた時間が短いと数えない | `itemReleaseUse` | ○ |
 | クロスボウを射る | 装填では増えず、撃ったとき | 区別できない | × |
-| ブロックとして置く、ブロックに使う（クワ、火打石、骨粉、バケツ、ボート、スポーンエッグなど） | 成功したとき。スイレンの葉とカエルの卵は数えない | `playerInteractWithBlock` と `playerPlaceBlock` | ○ |
+| ブロックとして置く、ブロックに使う（クワ、火打石、骨粉、バケツ、ボート、スポーンエッグなど） | 成功したとき。スイレンの葉とカエルの卵は 26.4 から数える（26.3 までは数えない。作品の版に合わせる） | `playerInteractWithBlock` と `playerPlaceBlock` | ○ |
 | アイテムを受け取るブロックに使う（ジュークボックス、書見台、植木鉢、棚、リスポーンアンカー、焚き火での調理） | 増えない | 数えない | ○ |
 | 道具でブロックを壊す | サバイバルかアドベンチャーで壊したとき。ブロックに合わない道具でも数える | `playerBreakBlock` | ○ |
 | 道具・武器で攻撃する | ダメージが入ったとき。クリエイティブでも数える。ハサミは数えない | `entityHitEntity` と `entityHurt` | ○（槍を除く） |

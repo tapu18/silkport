@@ -3,7 +3,7 @@ import { currentId } from "../../command/renamed-ids.ts";
 import { nbt, type NbtCompound, type NbtTag } from "../../nbt/nbt.ts";
 import { componentChildren, decodeComponent, normalizeComponent, parseComponent, unwrapElement } from "../text/component.ts";
 
-// The components of a stack that a world of Java 1.20.5 to 1.21.4 saved, as Java 26.3 reads them after its upgrade (#1993).
+// The components of a stack that a world of Java 1.20.5 to 1.21.4 saved, as Java 26.4.1 reads them after its upgrade (#1993, #994).
 // Compared with those versions in packages/bridge/src/saved-display-components.servers.test.ts.
 
 const key = (name: string) => "minecraft:" + name;
@@ -174,7 +174,11 @@ function heldData(value: NbtTag): NbtTag {
 /** A stack inside a component of 26.3, which leaves out a count of 1. */
 export const singleStack = (stack: NbtCompound): NbtCompound => numeric(stack.value.get("count")) === 1 ? without(stack, "count") : stack;
 
-/** One component of 1.20.5 to 1.21.4 in the form of 26.3, or undefined where that has none. */
+/** A compound with the named sounds where it has none. */
+const withUsual = (value: NbtTag, sounds: Record<string, string>): NbtTag => value.type !== "compound" ? value
+  : nbt.compound(new Map([...Object.entries(sounds).map(([name, id]): [string, NbtTag] => [name, nbt.string(key(id))]), ...value.value]));
+
+/** One component of 1.20.5 to 1.21.4 in the form of 26.4.1, or undefined where that has none. */
 export function upgradeComponent(name: string, value: NbtTag): NbtTag | undefined {
   switch (name) {
     case key("custom_name"): case key("item_name"): return jsonText(value);
@@ -205,6 +209,9 @@ export function upgradeComponent(name: string, value: NbtTag): NbtTag | undefine
         const data = field(bee, "entity_data");
         return bee.type === "compound" && data ? nbt.compound(new Map(bee.value).set("entity_data", heldData(data))) : bee;
       }));
+    // 26.4 saves these sounds even when they are the usual ones.
+    case key("consumable"): return withUsual(value, { sound: "entity.generic.eat" });
+    case key("equippable"): return withUsual(value, { equip_sound: "item.armor.equip_generic", shearing_sound: "item.shears.snip" });
     case key("map_color"): return;
     default: return value;
   }
@@ -228,7 +235,7 @@ export function hiddenComponents(names: readonly string[]): NbtTag {
   return nbt.list("string", [...names].sort((a, b) => slot(a) - slot(b)).map(nbt.string));
 }
 
-/** Items that 26.3 gives a plain `consumable`, which their saved stack then leaves out. From the item components report. */
+/** Items that 26.4.1 gives a `consumable` with only the usual sound, which their saved stack then leaves out. From the item components report. */
 export const PLAIN_FOOD: ReadonlySet<string> = new Set([
   "apple", "baked_potato", "beef", "beetroot", "beetroot_soup", "bread", "carrot", "cod", "cooked_beef", "cooked_chicken", "cooked_cod", "cooked_mutton", "cooked_porkchop", "cooked_rabbit", "cooked_salmon",
   "cookie", "glow_berries", "golden_carrot", "melon_slice", "mushroom_stew", "mutton", "porkchop", "potato", "pumpkin_pie", "rabbit", "rabbit_stew", "salmon", "suspicious_stew", "sweet_berries", "tropical_fish",
@@ -248,12 +255,12 @@ function upgradeFood(id: string, value: NbtTag): [string, NbtTag][] {
     })) }),
   });
   const food: [string, NbtTag] = [key("food"), without(without(value, "effects"), "eat_seconds")];
-  return consumable.value.size || !PLAIN_FOOD.has(id) ? [food, [key("consumable"), consumable]] : [food];
+  return consumable.value.size || !PLAIN_FOOD.has(id) ? [food, [key("consumable"), upgradeComponent(key("consumable"), consumable)!]] : [food];
 }
 
 const CONSUMABLE_DATA_VERSION = 4080; // 1.21.2
 const FLAT_DATA_VERSION = 4325; // 1.21.5
-const removedNames = new Set(["hide_tooltip", "hide_additional_tooltip", "fire_resistant", "map_color"].map(name => "!" + key(name)));
+const removedNames = new Set(["hide_tooltip", "hide_additional_tooltip", "map_color"].map(name => "!" + key(name)));
 
 /** Whether a stack has the components of 1.20.5 to 1.21.4, by the version of its world. */
 export const hasOldComponents = (stack: NbtTag | undefined, dataVersion: number | undefined): stack is NbtCompound =>
@@ -296,7 +303,8 @@ export function upgradeComponentStack(stack: NbtCompound, dataVersion: number): 
   for (const [name, one] of saved.value) {
     if (name === key("hide_tooltip") || name === key("hide_additional_tooltip") || removedNames.has(name)) continue;
     try {
-      const parts = name.startsWith("!") ? [[name, one] as const] : upgrade(name, one);
+      // 26.3 dropped the removal of `fire_resistant` (#994).
+      const parts = name === "!" + key("fire_resistant") ? [["!" + key("damage_resistant"), one] as const] : name.startsWith("!") ? [[name, one] as const] : upgrade(name, one);
       if (numeric(field(one, "show_in_tooltip")) === 0 && name !== key("custom_data")) hidden.add(name);
       for (const [target, part] of parts) if (part) components.set(target, part);
     } catch (error) {

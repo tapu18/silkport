@@ -1,6 +1,6 @@
 ## サーバーの管理・開発用の命令（#389）
 
-Java 26.3 と BDS 1.26.71.1（2027-01-01）。Java は [`java.servers.test.ts`](../../../poc/server-admin-commands/java.servers.test.ts)（[結果](../../../poc/server-admin-commands/results.java.json)）、BE は [`bedrock.servers.test.ts`](../../../poc/server-admin-commands/bedrock.servers.test.ts)（[結果](../../../poc/server-admin-commands/results.bedrock.json)）で記録した。形ごとの方式は[台帳の上書き](../../compatibility-verdicts.jsonl)（`issue: 389`）にある。
+Java 26.3 と BDS 1.26.71.1（2027-01-01）。固定版を上げた Java 26.4.1 でも、同じテストの結果は 26.3 の記録と一致した（#994）。Java は [`java.servers.test.ts`](../../../poc/server-admin-commands/java.servers.test.ts)（[結果](../../../poc/server-admin-commands/results.java.json)）、BE は [`bedrock.servers.test.ts`](../../../poc/server-admin-commands/bedrock.servers.test.ts)（[結果](../../../poc/server-admin-commands/results.bedrock.json)）で記録した。形ごとの方式は[台帳の上書き](../../compatibility-verdicts.jsonl)（`issue: 389`）にある。
 
 対象は 28 命令の 100 形。許諾作品 3 本の 12,707 行（コマンドブロックと関数）では、`execute … run` の中を含めて 0 行だった。
 

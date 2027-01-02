@@ -37,9 +37,15 @@ it("counts the clicks on blocks that Java counts, by the events of Bedrock", () 
   }
   // Java clicks the bare block with these, and the client then uses them in the air: see `pour` and `boats_ground`.
   const passed = /^on_(?:stone|grass) (?:\w+_(?:boat|raft)|(?!powder_snow)\w+_bucket)$/;
-  // Mushrooms need the dark in Java, a jigsaw block an operator, and a dye a sign with a text.
-  expect(wrong.filter(one => !passed.test(one)).sort()).toEqual(["on_grass brown_mushroom", "on_grass jigsaw", "on_grass red_mushroom", "on_stone brown_mushroom", "on_stone jigsaw", "on_stone red_mushroom", "sign glow_ink_sac", "sign red_dye"]);
+  // Java needs an operator for a jigsaw block, and a dye a sign with a text.
+  expect(wrong.filter(one => !passed.test(one)).sort()).toEqual(["on_grass jigsaw", "on_stone jigsaw", "sign glow_ink_sac", "sign red_dye"]);
   expect(counted("pour").length).toBeGreaterThan(8);
+});
+
+it("counts lily pads and frogspawn from Java 26.4 only (#994)", () => {
+  const counts = (uncountedWaterPlants?: boolean) => ["lily_pad", "frogspawn", "stone"].map(item => countsOnBlock({item, block: "minecraft:water", placed: true, changed: true, sneaking: false, uncountedWaterPlants}));
+  expect(counts()).toEqual([true, true, true]);
+  expect(counts(true)).toEqual([false, false, true]);
 });
 
 it("does not support the items that Bedrock keeps as one", () => {

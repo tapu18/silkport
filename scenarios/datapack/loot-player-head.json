@@ -1,5 +1,5 @@
 {
-  "description": "ルートテーブルの fill_player_head が、loot の実行者がプレイヤーのときだけ頭のアイテムに持ち主の名前と UUID を書くことを Java 26.3 と照合する。プレイヤーの所持品・チェスト・落下アイテムから読み、丸ごとの写しとフィルタでも確かめる。末尾が _name・_id のスコアは、10 なら本人の値、11 なら違う値、0 なら値がない（#2135）",
+  "description": "ルートテーブルの fill_player_head が、loot の実行者がプレイヤーのときだけ頭のアイテムに持ち主の名前と UUID を書くことを Java 26.4.1 と照合する。プレイヤーの所持品・チェスト・落下アイテムから読み、丸ごとの写しとフィルタでも確かめる。末尾が _name・_id のスコアは、10 なら本人の値、11 なら違う値、0 なら値がない。相手を指す entity は、26.4 が関数ごと読み込まないので、1.20.4・1.20.5 のシナリオだけで見る（#2135、#994）",
   "players": [
     "Probe"
   ],
@@ -24,25 +24,6 @@
                   {
                     "type": "minecraft:fill_player_head",
                     "entity": "this"
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "t:other": {
-        "pools": [
-          {
-            "rolls": 1,
-            "entries": [
-              {
-                "type": "minecraft:item",
-                "name": "minecraft:player_head",
-                "modifier": [
-                  {
-                    "type": "minecraft:fill_player_head",
-                    "entity": "attacker"
                   }
                 ]
               }
@@ -148,18 +129,6 @@
         "execute if data storage t: name run scoreboard players add #server_name t 10",
         "execute if data storage t: id store success score #server_id t run data modify storage t: id set from entity Probe UUID",
         "execute if data storage t: id run scoreboard players add #server_id t 10",
-        "execute as Probe run loot replace entity Probe container.12 loot t:other",
-        "execute store success score #other_has t if data entity Probe Inventory[{Slot:12b}].components.\"minecraft:profile\"",
-        "data remove storage t: name",
-        "data remove storage t: id",
-        "data modify storage t: name set from entity Probe Inventory[{Slot:12b}].components.\"minecraft:profile\".name",
-        "data modify storage t: id set from entity Probe Inventory[{Slot:12b}].components.\"minecraft:profile\".id",
-        "scoreboard players set #other_name t 0",
-        "scoreboard players set #other_id t 0",
-        "execute if data storage t: name store success score #other_name t run data modify storage t: name set value \"Probe\"",
-        "execute if data storage t: name run scoreboard players add #other_name t 10",
-        "execute if data storage t: id store success score #other_id t run data modify storage t: id set from entity Probe UUID",
-        "execute if data storage t: id run scoreboard players add #other_id t 10",
         "execute as Probe run loot replace entity Probe container.13 loot t:stick",
         "execute store success score #stick_has t if data entity Probe Inventory[{Slot:13b}].components.\"minecraft:profile\"",
         "data remove storage t: name",

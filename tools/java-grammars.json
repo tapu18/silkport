@@ -231,6 +231,28 @@
       "metadataUrl": "https://piston-meta.mojang.com/v1/packages/f28ad96ed5d65e2438da836144a3de15bb9cafe7/26.2.json",
       "metadataSha1": "f28ad96ed5d65e2438da836144a3de15bb9cafe7",
       "functionDirectory": "function"
+    },
+    {
+      "version": "26.3",
+      "dataVersion": 5023,
+      "packFormat": 121,
+      "packMinor": 0,
+      "url": "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar",
+      "sha1": "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c",
+      "metadataUrl": "https://piston-meta.mojang.com/v1/packages/bf32ea63c2916b974ab4eaa7af9b7b5a333b6448/26.3.json",
+      "metadataSha1": "bf32ea63c2916b974ab4eaa7af9b7b5a333b6448",
+      "functionDirectory": "function"
+    },
+    {
+      "version": "26.4",
+      "dataVersion": 5136,
+      "packFormat": 129,
+      "packMinor": 0,
+      "url": "https://piston-data.mojang.com/v1/objects/61082a6d523bb729ae1e775a0c3c74bdee576c27/server.jar",
+      "sha1": "61082a6d523bb729ae1e775a0c3c74bdee576c27",
+      "metadataUrl": "https://piston-meta.mojang.com/v1/packages/f0190f5f04fb8e549dbb7daff8a58763d07aba77/26.4.json",
+      "metadataSha1": "f0190f5f04fb8e549dbb7daff8a58763d07aba77",
+      "functionDirectory": "function"
     }
   ]
 }
