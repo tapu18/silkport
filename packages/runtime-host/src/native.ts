@@ -18,6 +18,7 @@ import { movesEntities, watchPlaces } from "./no-ai.ts";
 import { spawnPending } from "./pending-markers.ts";
 import { currentEntity, currentId, presentEntity } from "./replaced-entities.ts";
 import { mixesSharedIds, watchRemembered, watchWaterlogged, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
+import { watchLeftoverWater } from "./leftover-water.ts";
 import { keepMovedPlayers } from "./nether-portals.ts";
 import { watchSpectators } from "./spectators.ts";
 import { watchTurns } from "./stand-pitch.ts";
@@ -127,6 +128,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   const settleBlocks = trackBlockWrite(dimension, context.position, native.written ?? native.command);
   const settleRemembered = remembered && watchRemembered(dimension, remembered, native.command);
   const settleWater = remembered && watchWaterlogged(dimension, remembered, native.written ?? native.command);
+  const settleLeftover = watchLeftoverWater(dimension, context.position, native.written ?? native.command, remembered?.wet ?? false);
   const settleSpectators = watchSpectators();
   const follow = native.follow?.();
   const settleTurns = watchTurns(native.command, () => context.executor === undefined ? undefined : currentEntity(context.executor));
@@ -149,6 +151,7 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   // Bedrock changes nothing, and fails, where only the facing that it does not have differs.
   const turned = settleRemembered?.(applied) ?? 0;
   const watered = settleWater?.(applied) ?? 0;
+  const dried = result.ok && settleLeftover?.(applied) || 0;
   if (applied && /(?:^|\brun )(?:tp|teleport) /.test(native.command)) {
     keepMovedPlayers();
     if (hasFrames()) settleFrames();
@@ -161,10 +164,11 @@ export function executeNative(context: ExecutionContext, native: NativeCommand):
   if (result.value.status === "unknown") return result.value;
   if (watered) return {success: true, result: watered};
   if (turned) return {success: true, result: remembered!.name === "clone" ? count || result.value.successCount || turned : turned};
+  if (dried && !applied) return {success: true, result: dried};
   const left = held?.ok && result.value.successCount > 0 ? attempt(heldTotal) : undefined;
   const removed = held?.ok && left?.ok ? held.value - left.value : undefined;
   return result.value.successCount > 0
-    ? {success: true, result: count || removed || native.reached || result.value.successCount}
+    ? {success: true, result: count !== undefined && dried ? count + dried : count || removed || native.reached || result.value.successCount}
     : {success: false, error: NATIVE_FAILED};
 }
 

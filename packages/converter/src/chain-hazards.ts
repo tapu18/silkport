@@ -375,7 +375,7 @@ const COMMAND_BLOCK_KEYS = new Set(["Command", "auto", "powered", "conditionMet"
 /** 実行位置を変える execute のサブコマンド。これがあると座標を静的に決めない */
 const MOVES = new Set(["positioned", "at", "align", "in", "anchored", "rotated", "facing"]);
 
-type Box = { min: Pos; max: Pos };
+export type Box = { min: Pos; max: Pos };
 
 function resolve(node: Nodes[number] | undefined, origin: Pos | undefined): Pos | undefined {
   if (!origin || node?.value?.kind !== "coordinates") return undefined;
@@ -384,6 +384,13 @@ function resolve(node: Nodes[number] | undefined, origin: Pos | undefined): Pos 
   return coordinates.map((c, axis) => Math.floor(c.kind === "absolute" ? c.value : origin[axis]! + c.value)) as Pos;
 }
 const box = (a: Pos, b: Pos): Box => ({ min: a.map((v, i) => Math.min(v, b[i]!)) as Pos, max: a.map((v, i) => Math.max(v, b[i]!)) as Pos });
+
+/** コマンドの2つの座標の引数が囲む範囲。実行位置が変わるか origin がなければ、絶対座標だけを解決する */
+export function resolveCoordinates(ir: CommandIR, [from, to]: readonly [string, string], origin: Pos | undefined): Box | undefined {
+  const fixed: Pos = origin && !ir.context.some(step => MOVES.has(step.kind)) ? origin : [NaN, NaN, NaN];
+  const [a, b] = [from, to].map(name => resolve(named(ir.command?.nodes ?? [], name), fixed));
+  return a && b && [...a, ...b].every(Number.isFinite) ? box(a, b) : undefined;
+}
 
 /** NBT のパスや値がコマンドブロックの項目に触れるか */
 function touchesCommandBlockKeys(nodes: Nodes): boolean {
