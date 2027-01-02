@@ -32,7 +32,7 @@ describe("server test duration table", () => {
       "2026-12-23T13:54:40.5Z      ✓ java matches the golden data 10926ms",
       "2026-12-23T13:54:40.5Z      ✓ bedrock matches the golden data 15412ms",
       "2026-12-23T13:54:40.5Z      \x1b[33m\x1b[2m✓\x1b[22m\x1b[39m java matches the golden data\x1b[33m 13074\x1b[2mms\x1b[22m\x1b[39m",
-      "2026-12-23T13:54:40.5Z      ↓ java matches the golden data（PR で Java 側の前提が変わらないため省略。#1331）",
+      "2026-12-23T13:54:40.5Z      ↓ java matches the golden data（Java 側の前提が変わらない PR か定期の全件のため省略。#1331、#2234）",
     ].join("\n"))).toEqual({ seconds: 24, count: 2 });
   });
 

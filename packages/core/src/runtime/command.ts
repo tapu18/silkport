@@ -200,7 +200,7 @@ export function describeBudget(budget: BudgetDiagnostic): string {
 export const defaultExecutionBudget: ExecutionBudget = {instructions: 100000, depth: 128, branches: 10000};
 export type Outcome = ExecutionResult & {
   returned?: boolean; explicitReturn?: boolean; rewards?: RewardCall[];
-  /** `return run` of a missing function: the function ends, but nothing that waits for its result hears of it (#1379). */
+  /** `return run` of a missing function or an empty tag: the function ends, but nothing that waits for its result hears of it (#1379). */
   abandoned?: boolean;
   /** What the functions a line called count as run commands: one for each call, and each of its lines (#1666). */
   calledCommands?: number;
@@ -208,7 +208,7 @@ export type Outcome = ExecutionResult & {
   stored?: boolean;
 };
 type NativeRequest = {kind: "native"; command: NonNullable<CommandIR["command"]>; context: ExecutionContext; source: string};
-type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller, or in front of the `return run` of this line, that also take this line's results (#1666, #1652). */ stores?: readonly Store[] | undefined} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
+type Request = {kind: "command"; ir: CommandIR; depth: number; context: ExecutionContext; origin?: FunctionLine; /** Stores of the caller, or in front of the `return run` of this line, that also take this line's results (#1666, #1652). */ stores?: readonly Store[] | undefined; /** What `return run` runs: the first function with a result ends it (#1653). */ returning?: boolean} | {kind: "branch"} | {kind: "checkTime"} | NativeRequest | {kind: "click"; ir: CommandIR; context: ExecutionContext}
   | {kind: "closures"; id: string; depth: number; context: ExecutionContext; expansion?: Expansion | undefined};
 export type Frame<T = Outcome> = Generator<Request, T, Outcome>;
 /** Called before each delegated command or click display, with the request, so a host can project state the command may read. */
@@ -262,16 +262,17 @@ export function executeCommand(state: RuntimeState, ir: CommandIR, budget: Execu
 
 /**
  * Interpret one command within an execution. Closures call it for what they do not run themselves, with the `depth` and
- * `origin` of their line; `counted` when they have already charged the command. Throws `ExecutionStop`.
+ * `origin` of their line; `counted` when they have already charged the command, `returning` for what `return run` runs.
+ * Throws `ExecutionStop`.
  */
-export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execution, context: ExecutionContext, depth = 0, initial?: FunctionLine, counted = false): Outcome | {status: "unknown"} {
+export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execution, context: ExecutionContext, depth = 0, initial?: FunctionLine, counted = false, returning = false): Outcome | {status: "unknown"} {
   const {budget, beforeNative, continueAfterUnknownNative, timeExpired} = execution;
   const frames: Frame[] = [];
   // The function line each frame belongs to, so delegated commands can name where they came from.
   const origins: (FunctionLine | undefined)[] = [];
   // The source and depth of each frame, for budget diagnostics.
   const lines: {source: string; depth: number}[] = [];
-  let request: Request = {kind: "command", ir, depth, context, ...(initial && {origin: initial})};
+  let request: Request = {kind: "command", ir, depth, context, returning, ...(initial && {origin: initial})};
   let value: Outcome = {success: true, result: 0};
   let unknown = false;
   const exceeded = (limit: BudgetLimit, origin: FunctionLine | undefined, line: {source: string; depth: number}): ExecutionStop =>
@@ -307,7 +308,7 @@ export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execut
       } else {
         origins.push(origin);
         lines.push(line);
-        frames.push(execute(state, request.ir, request.depth, request.context, request.stores));
+        frames.push(execute(state, request.ir, request.depth, request.context, request.stores, request.returning));
       }
     } else if (request.kind === "closures") {
       // A chain whose delegated commands run later evaluates branches that a closure would stop at.
@@ -362,7 +363,7 @@ function directFamily(state: RuntimeState, ir: CommandIR): typeof synchronousFam
   return route.kind === "family" ? route.family : undefined;
 }
 
-function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: ExecutionContext, stores: readonly Store[] = []): Frame {
+function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: ExecutionContext, stores: readonly Store[] = [], returning = false): Frame {
   if (ir.macro) return fail("macro requires function arguments");
   const prepared = prepareExecute(state, ir);
   if (typeof prepared === "string") return fail(prepared);
@@ -395,9 +396,10 @@ function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: Ex
   let succeeded = false;
   let calledCommands = 0;
   let last: Outcome = failure;
+  const first = returning && returnsFirst(ir);
   for (const branch of branches) {
     if (branches.length > 1) yield {kind: "checkTime"};
-    let outcome: Outcome = branch.conditionOutcome ?? (yield* executeTerminal(state, ir, depth, branch));
+    let outcome: Outcome = branch.conditionOutcome ?? (yield* executeTerminal(state, ir, depth, branch, returning));
     if (!outcome.success && outcome.error.startsWith("unsupported")) {
       if (!state.host?.unsupportedLine) return outcome;
       // The line fails like a Java command, so its stores see the failure (#679).
@@ -411,7 +413,7 @@ function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: Ex
       // Java applies the command's result and all criterion updates before running the reward functions.
       outcome = yield* runRewards([...rewards, ...achieved ?? []], depth, result);
     }
-    if (outcome.returned) return outcome;
+    if (outcome.returned || first) return outcome;
     last = outcome;
     if (outcome.success) { total += outcome.result; succeeded = true; }
   }
@@ -422,6 +424,9 @@ const fail = (error: string): ExecutionResult => ({success: false, error});
 /** Prefix of a line's failure when the host continues after unsupported lines (#679). Does not start with `unsupported`. */
 export const SKIPPED = "skipped: ";
 export const UNKNOWN_FUNCTION = "unknown function";
+export const EMPTY_TAG = "the function tag is empty";
+/** Whether `return run` of this line ends with its first branch: Java returns after the function of one, even without a result (#1653). */
+export const returnsFirst = ({command}: CommandIR): boolean => command?.name === "function" && !command.legacyResult;
 const NO_RESULT = "no result";
 /** A command that never reported a result, such as a function that ended without `return`. Stores are not written. */
 export const noResult = (): ExecutionResult => fail(NO_RESULT);
@@ -500,7 +505,7 @@ function routeTerminal(ir: CommandIR): TerminalRoute {
   return rejection ? {kind: "rejected", error: rejection.startsWith("unsupported") ? rejection : "unsupported: " + rejection} : {kind: "world"};
 }
 
-function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {context, stores}: ExecuteBranch): Frame {
+function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {context, stores}: ExecuteBranch, returning: boolean): Frame {
   let outcome: Outcome;
   const command = ir.command;
   if (!command) outcome = fail("missing command");
@@ -508,8 +513,8 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
     const value = command.nodes[0]?.value;
     if (command.run) {
       // What runs writes the stores in front of `return run` before its own (#1652).
-      const ran = yield {kind: "command", ir: command.run, depth, context, stores: stores.length ? stores : undefined};
-      if (!ran.success && ran.error === UNKNOWN_FUNCTION) outcome = {...ran, returned: true, abandoned: true};
+      const ran = yield {kind: "command", ir: command.run, depth, context, stores: stores.length ? stores : undefined, returning: true};
+      if (!ran.success && (ran.error === UNKNOWN_FUNCTION || ran.error === EMPTY_TAG)) outcome = {...ran, returned: true, abandoned: true};
       // Java returns failure when the run command produced no result (#468).
       else outcome = isNoResult(ran) && !ran.abandoned ? {success: false, error: "return fail", returned: true} : {...ran, returned: true};
       if (stores.length) outcome.stored = true;
@@ -535,7 +540,11 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
         let total = 0;
         let results = 0;
         let single: Outcome | undefined;
+        // `return run` takes the result of the first function that has one, and runs no other (#1653).
+        const first = returning && !legacy;
+        let ended = false;
         for (const name of names) {
+          if (ended) break;
           // A tag fans out to each of its functions; a plain call continues the caller's branch (#681).
           if (target.tag) yield {kind: "branch"};
           state.host?.functionStarted?.(name);
@@ -544,7 +553,7 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
             if (single.success) single = {...single, explicitReturn: true};
             else if (!isNoResult(single)) state.host?.functionFailure?.(name, 0, single.error);
             if (nested) applyStores({stores}, single);
-            if (!isNoResult(single)) { results++; if (single.success) total += single.result; }
+            if (!isNoResult(single)) { results++; if (single.success) total = (total + single.result) | 0; ended = first; }
             continue;
           }
           // Lines are decoded on the first call (#774); a pack the converter did not write could still fail here.
@@ -561,7 +570,8 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
             const ran = yield {kind: "closures", id: name, depth: depth + 1, context, expansion: expansion ?? undefined};
             if (ran !== INTERPRET) {
               single = ran;
-              if (!isNoResult(ran)) { results++; if (ran.success) total += ran.result; }
+              if (!isNoResult(ran)) { results++; if (ran.success) total = (total + ran.result) | 0; }
+              ended = first && (ran.abandoned || !isNoResult(ran));
               continue;
             }
           }
@@ -601,15 +611,16 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
           const result: Outcome = returned?.abandoned ? {...noResult(), abandoned: true} : returned ? (returned.success ? {success: true, result: returned.result, explicitReturn: true} : {success: false, error: returned.error, explicitReturn: true}) : noResult();
           single = result;
           commands += 1 + ran;
-          if (returned && !returned.abandoned) { results++; if (result.success) total += result.result; }
+          if (returned && !returned.abandoned) { results++; if (result.success) total = (total + result.result) | 0; }
           else if (legacy) total += ran;
+          ended = first && !!returned;
         }
         // A tag of several functions succeeds with the sum when any returned, even by `return fail`; one function reports its own result.
         if (legacy && !(single && !single.success && single.error.startsWith("unsupported"))) {
           return nested ? {success: true, result: 0, stored: true, calledCommands: commands} : {success: true, result: total};
         }
         // Java 1.20.3 and later fail the call of a tag without functions, so the stores take 0 (#1666).
-        outcome = !names.length ? fail("the function tag is empty") : !target.tag || names.length === 1 || (single && !single.success && single.error.startsWith("unsupported")) ? single ?? noResult()
+        outcome = !names.length ? fail(EMPTY_TAG) : ended || !target.tag || names.length === 1 || (single && !single.success && single.error.startsWith("unsupported")) ? single ?? noResult()
           : results ? {success: true, result: total} : noResult();
       }
     }
