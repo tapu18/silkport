@@ -1,6 +1,6 @@
 # 毎 tick の読み取りで数える統計（#2183）
 
-Java 26.3 と BDS 1.26.71.1。`total_world_time`・`time_since_death`・`time_since_rest`・`sleep_in_bed`・`sleep_in_straw_bed`・`jump` の増え方を、[`tick-statistics.servers.test.ts`](../../../packages/runtime-host/src/tick-statistics.servers.test.ts) で比べた。Java で保存したワールドを変換し、`#minecraft:tick` の関数が毎 tick 読む値の変化の順を照合する。Java は素の接続のプレイヤー、BDS は GameTest の擬似プレイヤー。
+Java 26.3 と BDS 1.26.71.1（Java 26.4.1 でも同じテストが成功）。`total_world_time`・`time_since_death`・`time_since_rest`・`sleep_in_bed`・`sleep_in_straw_bed`・`jump` の増え方を、[`tick-statistics.servers.test.ts`](../../../packages/runtime-host/src/tick-statistics.servers.test.ts) で比べた。Java で保存したワールドを変換し、`#minecraft:tick` の関数が毎 tick 読む値の変化の順を照合する。Java は素の接続のプレイヤー、BDS は GameTest の擬似プレイヤー。
 
 ## Java の増え方
 
