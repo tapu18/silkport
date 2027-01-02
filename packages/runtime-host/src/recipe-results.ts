@@ -1,5 +1,5 @@
 import type { Entity, ItemStack, Player } from "@minecraft/server";
-import { rollLoot, type Craft, type CraftingRecipe, type RecipeResult, type RuntimeState } from "@je2be/core/host";
+import { rollLoot, type Craft, type CraftedItems, type CraftingRecipe, type RecipeResult, type RuntimeState } from "@je2be/core/host";
 import { entity } from "./advancement-events.ts";
 import { arrivalsOf, isCrafting } from "./crafting.ts";
 import { writeItemStack } from "./dropped-item.ts";
@@ -11,13 +11,15 @@ import { storedItemComponents } from "./item-nbt.ts";
 // as soon as it leaves the cursor, which scripts cannot write (#1640).
 
 let results: readonly RecipeResult[] = [];
+let crafted: CraftedItems = {items: [], recipes: []};
 let itemIds: ReadonlyMap<string, string> = new Map();
 let merged: {from: ReadonlyMap<string, CraftingRecipe>; size: number; recipes: ReadonlyMap<string, CraftingRecipe>} | undefined;
 /** Crafted items that are still plain: on the cursor, or back in the grid. */
 const owed = new Map<string, {recipe: string; id: string; count: number; /** Nothing held it in the last tick. */ gone?: boolean}[]>();
 
-export function setRecipeResults(recipes: readonly RecipeResult[], ids: ReadonlyMap<string, string>): void {
+export function setRecipeResults(recipes: readonly RecipeResult[], ids: ReadonlyMap<string, string>, counted: CraftedItems = {items: [], recipes: []}): void {
   results = recipes;
+  crafted = counted;
   itemIds = ids;
   merged = undefined;
   owed.clear();
@@ -25,13 +27,19 @@ export function setRecipeResults(recipes: readonly RecipeResult[], ids: Readonly
 
 /** The recipes to detect. A recipe with a completed result comes before a vanilla one with the same grid. */
 export function craftable({advancements: {crafts}}: RuntimeState): ReadonlyMap<string, CraftingRecipe> {
-  if (!results.length) return crafts;
+  if (!results.length && !crafted.recipes.length) return crafts;
   if (merged?.from !== crafts || merged.size !== crafts.size) {
     const recipes = new Map(results.map(([id, craft]) => [id, craft]));
-    for (const [id, craft] of crafts) if (!recipes.has(id)) recipes.set(id, craft);
+    for (const [id, craft] of [...crafts, ...crafted.recipes]) if (!recipes.has(id)) recipes.set(id, craft);
     merged = {from: crafts, size: crafts.size, recipes};
   }
   return merged.recipes;
+}
+
+/** What a craft adds to `minecraft.crafted`: Java counts the items and not the crafts (#2181). */
+export function craftedCount(state: RuntimeState, {recipe}: Craft): [item: string, count: number] | undefined {
+  const result = craftable(state).get(recipe)?.result, item = result && crafted.items.find(([id]) => id === result.id)?.[1];
+  return item === undefined ? undefined : [item, result!.count];
 }
 
 const isPlain = (stack: ItemStack): boolean => stack.nameTag === undefined && !stack.getRawLore().length && !storedItemComponents(stack).value.size;
