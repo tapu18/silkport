@@ -46,7 +46,7 @@ function load(s: Scenario, version: string) {
     else expect(run(line), line).toMatchObject({ success: true });
   }
   for (const [id, lines] of Object.entries(s.datapack!.functions)) state.functions.set(id, lines.filter(line => !line.startsWith("#")).map(parse));
-  for (const [id, tag] of Object.entries(s.datapack!.functionTags!)) state.functionTags.set(id, tag.values.map(value => typeof value === "string" ? value : value.id));
+  for (const [id, tag] of Object.entries(s.datapack!.functionTags ?? {})) state.functionTags.set(id, tag.values.map(value => typeof value === "string" ? value : value.id));
   return { state, run };
 }
 
@@ -67,6 +67,17 @@ describe.each([["1.20.2", "1.20.2"], ["1.20.3", "1.20.3"], [fixedJavaVersion, un
     for (const [index, block] of placed.entries()) if (block.kind === "impulse" && run(block.command).success === true) run(placed[index + 1]!.command);
     expect(Object.fromEntries(state.scores.objectives.get("cb")!)).toEqual(golden(s).scores!.cb);
   });
+});
+
+// `return run` came with 1.20.3.
+it.each([
+  ["datapack/store-order", "1.20.2", "1.20.2"], ["datapack/store-order", fixedJavaVersion, undefined],
+  ["datapack/store-order-return", "1.20.4", "1.20.4"], ["datapack/store-order-return", fixedJavaVersion, undefined],
+])("writes the stores of %s from the first to the last in Java %s (#1652)", (id, version, recorded) => {
+  const s = scenario(id);
+  const { state, run } = load(s, version);
+  for (const action of s.actions) if ("run" in action) run(action.run);
+  expect({ scores: { r: Object.fromEntries(state.scores.objectives.get("r")!) }, storage: { "t:order": nbtToPlain(state.storage.get("t:order")) } }).toEqual(readGolden(s, undefined, recorded)!.state);
 });
 
 it.each([["1.20.2", []], ["1.20.3", [true, false]]])("keeps lines that report to the caller's stores out of block write runs in Java %s (#1692)", (version, expected) => {

@@ -1,0 +1,174 @@
+{
+  "description": "#1652。return run の前と後ろの両方に execute store があり、書き込み先が同じとき、どの値が残るか。関数を呼んだ行の store（#名前_caller）も確かめる。呼ぶ前の値は -1。return run の先が空のタグ・return のない関数・複数の関数のタグ・成立しない条件の形も含む",
+  "setup": [
+    "scoreboard objectives add r dummy",
+    "scoreboard players set #outer_result r -1",
+    "scoreboard players set #outer_result_caller r -1",
+    "scoreboard players set #outer_success r -1",
+    "scoreboard players set #outer_success_caller r -1",
+    "scoreboard players set #inner_function r -1",
+    "scoreboard players set #inner_function_caller r -1",
+    "scoreboard players set #twice r -1",
+    "scoreboard players set #twice_caller r -1",
+    "scoreboard players set #storage r -1",
+    "scoreboard players set #storage_caller r -1",
+    "scoreboard players set #three r -1",
+    "scoreboard players set #three_caller r -1",
+    "scoreboard players set #separate r -1",
+    "scoreboard players set #separate_caller r -1",
+    "scoreboard players set #value r -1",
+    "scoreboard players set #value_caller r -1",
+    "scoreboard players set #failure r -1",
+    "scoreboard players set #failure_caller r -1",
+    "scoreboard players set #separate_inner r -1",
+    "scoreboard players set #empty_tag r -1",
+    "scoreboard players set #empty_tag_caller r -1",
+    "scoreboard players set #no_return r -1",
+    "scoreboard players set #no_return_caller r -1",
+    "scoreboard players set #several r -1",
+    "scoreboard players set #several_caller r -1",
+    "scoreboard players set #unmet r -1",
+    "scoreboard players set #unmet_caller r -1",
+    "scoreboard players set #empty_unless r -1",
+    "scoreboard players set #empty_unless_caller r -1"
+  ],
+  "datapack": {
+    "functions": {
+      "t:five": [
+        "return 5"
+      ],
+      "t:outer_result": [
+        "execute store result score #outer_result r run return run execute store success score #outer_result r run scoreboard players set #b r 5",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:outer_success": [
+        "execute store success score #outer_success r run return run execute store result score #outer_success r run scoreboard players set #b r 5",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:inner_function": [
+        "execute store result score #inner_function r run return run execute store success score #inner_function r run function t:five",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:twice": [
+        "execute store result score #twice r run return run execute store success score #twice r run return run execute store result storage t:order twice int 1 run scoreboard players set #b r 5",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:storage": [
+        "execute store result storage t:order scaled int 1 run return run execute store result storage t:order scaled byte 2 run scoreboard players set #b r 5",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:three": [
+        "execute store success score #three r store result score #three r run return run execute store success score #three r run scoreboard players set #b r 5",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:separate": [
+        "execute store result score #separate r run return run execute store success score #separate_inner r run scoreboard players set #b r 5",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:value": [
+        "execute store result score #value r store success score #value r run return 7",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:failure": [
+        "execute store result score #failure r run return run execute store success score #failure r run scoreboard players get #nobody r",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:void": [
+        "scoreboard players add #void_ran r 1"
+      ],
+      "t:seven": [
+        "scoreboard players add #seven_ran r 1",
+        "return 7"
+      ],
+      "t:empty_tag": [
+        "execute store result score #empty_tag r run return run function #t:empty",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:no_return": [
+        "execute store result score #no_return r run return run function t:void",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:several": [
+        "execute store result score #several r run return run function #t:several",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:unmet": [
+        "execute store result score #unmet r run return run execute if score #b r matches 99 run scoreboard players set #b r 5",
+        "scoreboard players add #past_return r 1"
+      ],
+      "t:empty_unless": [
+        "execute store result score #empty_unless r run return run execute unless function #t:empty run return 3",
+        "scoreboard players add #past_return r 1"
+      ]
+    },
+    "functionTags": {
+      "t:empty": {
+        "values": []
+      },
+      "t:several": {
+        "values": [
+          "t:void",
+          "t:five",
+          "t:seven"
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "run": "execute store result score #outer_result_caller r run function t:outer_result"
+    },
+    {
+      "run": "execute store result score #outer_success_caller r run function t:outer_success"
+    },
+    {
+      "run": "execute store result score #inner_function_caller r run function t:inner_function"
+    },
+    {
+      "run": "execute store result score #twice_caller r run function t:twice"
+    },
+    {
+      "run": "execute store result score #storage_caller r run function t:storage"
+    },
+    {
+      "run": "execute store result score #three_caller r run function t:three"
+    },
+    {
+      "run": "execute store result score #separate_caller r run function t:separate"
+    },
+    {
+      "run": "execute store result score #value_caller r run function t:value"
+    },
+    {
+      "run": "execute store result score #failure_caller r run function t:failure"
+    },
+    {
+      "run": "execute store result score #empty_tag_caller r run function t:empty_tag"
+    },
+    {
+      "run": "execute store result score #no_return_caller r run function t:no_return"
+    },
+    {
+      "run": "execute store result score #several_caller r run function t:several"
+    },
+    {
+      "run": "execute store result score #unmet_caller r run function t:unmet"
+    },
+    {
+      "run": "execute store result score #empty_unless_caller r run function t:empty_unless"
+    }
+  ],
+  "observe": {
+    "scores": [
+      "r"
+    ],
+    "storage": [
+      "t:order"
+    ]
+  },
+  "bedrockRuntime": "actions",
+  "requiredObservations": [
+    "scores.r",
+    "storage.t:order"
+  ]
+}

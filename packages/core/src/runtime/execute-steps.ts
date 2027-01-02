@@ -581,5 +581,6 @@ export function compileModifier(step: ExecuteStep, host?: ExecutionHost, textFor
 
 export function applyStores(branch: Pick<ExecuteBranch, "stores">, outcome: Outcome): void {
   if (isNoResult(outcome) || outcome.abandoned) return;
-  for (let i = branch.stores.length - 1; i >= 0; i--) branch.stores[i]!(outcome);
+  // As in Java, from the first of the line: the last one stays where several write the same place (#1652).
+  for (const store of branch.stores) store(outcome);
 }
