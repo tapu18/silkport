@@ -213,6 +213,8 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `clone`（押されている感圧板） | 上に何も乗らない写し先は、Java では元の感圧板が次に調べる tick に戻り、BE では写した次の tick に戻る。石の感圧板だけを測った | [実測](../findings/06-ブロック-座標/1778-saved-block-tick-differences.md) |
 | `fill`・`clone`（32,768 ブロックを超える範囲） | BE は何も変えずに失敗する。`fill` は `max_block_modifications` の値まで、ランタイムが分割して実行する。`clone` と、`fill` の `hollow`・`outline` は実行できず、変換レポートが行ごとに知らせる | 同上 |
 | `effect give`（成否と結果の値） | ランタイムは変わった対象を数えて Java に合わせる。粒子の表示だけが変わる場合は Java が成功、変換後は失敗になる。同じ tick に即時効果を重ねた2回目は Java が失敗、変換後は成功になる（#1119）。コマンドブロックのまま残るチェーンは合わせず、効果が変わらなくても後ろの条件付きブロックが動く（#1120）。残る効果は一致する | [実測](../findings/05-コマンドの意味の違い/917-effect-give-result.md) |
+| `effect give … glowing` | 光は表示しない（警告 `DP_GLOWING_DISPLAY`・`CMD_GLOWING_DISPLAY`）。対象・残り時間・重ねがけ・成否・結果の値と、時間切れ・死亡・牛乳・再起動での消え方は Java と同じ（プレイヤーの再参加は BDS では未確認、#2256）。不死のトーテムでは消えない。モブがほかの種類に変わると引き継がない（#2256）。`active_effects` や predicate では読めない（#1021） | [実測](../findings/05-コマンドの意味の違い/2204-effect-glowing.md) |
+| `effect clear`（成否と結果の値） | 結果を読む行では、効果を持っていた対象を数えて Java に合わせる。コマンドブロックのまま残るチェーンは合わせない | 同上 |
 | `kill`（防具立て） | BE の `kill` は装備だけを落とす。ランタイムの `kill` でも、コマンドブロックに残る `kill` でも、Java と同じく落ちないように直す。成否と比較器の強さも Java と一致した | [ランタイム](../findings/05-コマンドの意味の違い/709-armor-stand-kill-drops.md)、[コマンドブロック](../findings/05-コマンドの意味の違い/741-native-kill-equipment.md) |
 | `kill`（装備を持つ mob） | ゾンビの装備（落下確率が既定か 0）は Java と同じく落ちず、狐がくわえたものは同じく落ちる。確実に落ちる `drop_chances` の装備とアレイの手持ちは、Java だけが落とす。`DeathLootTable` は使えず、種類の戦利品が落ちる（#1972） | [実測](../findings/05-コマンドの意味の違い/742-mob-kill-drops.md) |
 | 複数の対象を取る命令（比較器の強さ） | コマンドブロックに残る `kill`（防具立てを選ばないもの）・`effect`・`tp`・`give`・`clear`・`xp`・`gamemode`・`title`・`spawnpoint`・`scoreboard players reset` は、読む比較器の強さが対象の数になる（`tp <対象> <エンティティ>` は対象の数＋1で、1体でも 2）。Java は 1。比較器が点くかどうかと、条件付きブロックの動きは同じ。強さを見分ける回路だけが影響を受ける | [実測](../findings/05-コマンドの意味の違い/1959-native-target-count.md) |
@@ -220,6 +222,7 @@ Java は、容器が次に開けられる・ホッパーで抜かれる・壊さ
 | `spawnpoint`・`setworldspawn` | リスポーン時の向きを落とす | [形の表](#spawnpoint) |
 | `forceload` | コマンドで追加した領域の部分的な解除、重なり、`remove all` の影響は Java と違い得る（警告あり）。相対座標と 100〜256 チャンクの範囲はランタイムが実行し、追加・解除の結果の値も一致した。Java で保存済みのチャンクの解除は、ランタイムが実行するときだけ効く | [単独チャンク](../findings/05-コマンドの意味の違い/462-forceload.md)、[相対座標・分割](../findings/05-コマンドの意味の違い/684-forceload-relative.md)、[保存済みの解除](../findings/05-コマンドの意味の違い/1960-saved-forceload-remove.md) |
 | `scoreboard objectives add`・`modify … displayname`（色・書式） | 固定の文字の色・書式は `§` コードにして表示名に入れる。16 進の色は 16 色のうち近い色にし、取り消し線・下線は落とす（警告あり）。画面での見た目は確かめていない | [実測](../findings/05-コマンドの意味の違い/787-styled-objective-name.md) |
+| `scoreboard objectives modify … numberformat` | 成否と結果の値は Java と同じ。BE のスコアボードに書式がないため、`blank`・`fixed`・`styled` のどれでも数値をそのまま表示する（警告あり） | [実測](../findings/05-コマンドの意味の違い/810-objective-number-format.md) |
 | `scoreboard players display name` | 別名は保存するが、画面には元の保持者名が出る | [実測](../findings/05-コマンドの意味の違い/386-score-display-runtime.md) |
 | `scoreboard objectives add`（統計の基準） | [対応する評価基準](#スコアの評価基準)だけ。ほかの基準の目的は作れず、行が失敗する | [実測](../findings/05-コマンドの意味の違い/scoreboard-の評価基準-385.md) |
 | `scoreboard players operation` | 割り算と余りの丸め方、桁あふれは BE のコマンドと Java で違うが、ランタイムが Java の結果に合わせる。`*` を使う行はコマンドブロックでもランタイムで動かす。`*` の並び順は再現しない | [実測](../findings/05-コマンドの意味の違い/01-コマンドの意味の違い.md) |
@@ -869,12 +872,12 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 | 形 | 判定 | 実行先・制限 |
 | --- | --- | --- |
-| `scoreboard objectives add <objective> <criteria>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`。受け付けない理由: この評価基準・数値書式に未対応 |
-| `scoreboard objectives add <objective> <criteria> <displayName>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`、`{storage:"a:b",nbt:"c"}`。受け付けない理由: この評価基準・数値書式に未対応／スコアボードの表示設定のこの形に未対応 |
+| `scoreboard objectives add <objective> <criteria>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`。受け付けない理由: この評価基準に未対応 |
+| `scoreboard objectives add <objective> <criteria> <displayName>` | △ | 受け付けない値の例: `minecraft.mined:minecraft.red_bed`、`air`、`{storage:"a:b",nbt:"c"}`。受け付けない理由: この評価基準に未対応／スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives list` | × | スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives modify <objective> displayautoupdate <value>` | × | スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives modify <objective> displayname <displayName>` | △ | 受け付けない値の例: `{storage:"a:b",nbt:"c"}`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |
-| `scoreboard objectives modify <objective> numberformat …` | × | この評価基準・数値書式に未対応 |
+| `scoreboard objectives modify <objective> numberformat …` | ○ | ランタイム |
 | `scoreboard objectives modify <objective> rendertype (hearts\|integer)` | × | スコアボードの表示設定のこの形に未対応 |
 | `scoreboard objectives remove <objective>` | ○ | ランタイム |
 | `scoreboard objectives setdisplay <slot> …` | △ | 受け付けない値の例: `sidebar.team.red`。受け付けない理由: スコアボードの表示設定のこの形に未対応 |

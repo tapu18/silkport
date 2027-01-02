@@ -86,7 +86,7 @@ function storagePaths(ir: CommandIR): Map<string, unknown[]> {
 
 /** Commands whose effect is over at once, so that leaving one out is seen. */
 const onceCommands = /^(?:particle|playsound|stopsound|say|tellraw|titleraw|title|summon|give|loot|damage|me|msg|tell|w)$/;
-const hostReads = /^(?:entityPredicateFlag|lookedAtEntity|isBlockLoaded|relatedEntities|entityMotion|entityUuid|hasNativeBlockCondition|matchBlock|worldSpawn|isLoaded|heightmapY|worldTime|clockPaused|difficulty|gameRule|read[A-Z]\w*)$/;
+const hostReads = /^(?:anyGlowing|hasEffects|entityPredicateFlag|lookedAtEntity|isBlockLoaded|relatedEntities|entityMotion|entityUuid|hasNativeBlockCondition|matchBlock|worldSpawn|isLoaded|heightmapY|worldTime|clockPaused|difficulty|gameRule|read[A-Z]\w*)$/;
 const ignored = new Set(["blockWriteRun", "executionCharged", "functionStarted", "takeRewards", "diagnostic", "unsupportedLine"]);
 
 const terminal = (ir: CommandIR): NonNullable<CommandIR["command"]> | undefined => {

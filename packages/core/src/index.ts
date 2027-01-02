@@ -43,6 +43,7 @@ export { craftedLoss, type CraftedItems } from "./runtime/crafted-items.ts";
 export { countedWhenMined, minedBlockTable, type MinedBlockTable } from "./runtime/mined-blocks.ts";
 export { minedTools, unminedBlocks } from "./runtime/mined-tools.ts";
 export { JAVA_ATTRIBUTES, JAVA_SPAWN_BASES, javaDefaultAttribute, javaDefaultAttributes, type JavaAttributeRange, type JavaSpawnBase } from "./features/attribute/java-attributes.ts";
+export { clearsAllEffects, givesGlowing, glowingDisplayLoss, isGlowingCommand } from "./features/effect/glowing.ts";
 export { bedrockEffect } from "./features/effect/ids.ts";
 export { DEFAULT_FONT, drawPackText, fontId, fontKey, translationParts, type PackFont, type PackTexts } from "./features/text/pack-text.ts";
 export { nbtTextRuntimeReason } from "./features/text/components.ts";
@@ -52,6 +53,7 @@ export { profileText, textKind, textKinds, textStyles, type TextKind, type TextP
 export { bedrockGameRule, gameRuleByJavaName, gameRules, unsupportedGameRuleEffect, type GameRuleImpact } from "./features/game_rule/rules.ts";
 export { bossbarDisplayLoss } from "./features/bossbar/command.ts";
 export { bossbarNbt } from "./features/bossbar/state.ts";
+export { numberFormatLoss } from "./features/score/display.ts";
 export { spectateViewLoss } from "./features/spectate/command.ts";
 export { attributeSupport } from "./features/attribute/loss.ts";
 export { upgradeAttributeList } from "./command/normalize-1-21.ts";
