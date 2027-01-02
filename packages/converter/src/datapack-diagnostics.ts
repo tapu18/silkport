@@ -40,6 +40,7 @@ export function approximationReason(command: string | undefined, warning: string
   if (command === "scoreboard") return "score display approximated";
   if (command === "bossbar") return "bossbar display approximated";
   if (command === "spectate") return "spectator view approximated";
+  if (command === "effect") return "glowing not shown";
   if (command === "attribute") return "attribute without effect";
   if (command === "damage") return "damage cause approximated";
   if (command === "forceload") return "native rewrite changed";

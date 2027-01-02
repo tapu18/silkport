@@ -35,7 +35,7 @@ export const runtimeReasons = {
   summonInteraction: ["summon の interaction が未対応", 2, 182],
   summonType: ["summon のエンティティ種別が未対応", 2, 1213],
   scoreDisplay: ["scoreboard の表示設定（動的な表示名など）が未対応（要 Issue 化）", 0, 0],
-  scoreObjective: ["scoreboard の統計等の基準・numberformat が未対応", 2, 810],
+  scoreObjective: ["scoreboard の評価基準（残りの統計、air・xp）が未対応", 2, 2266],
   score: ["scoreboard の未対応の形（要 Issue 化）", 0, 0],
   native: ["中核の受け手・BE 委譲がない命令（下の個別の命令を除く）", 2, 179],
   nativeNoForm: ["BE に表す手段がない tp・tag・tellraw（keybind など）", 0, "BE に受け皿なし。変換レポートが行ごとに理由を示す"],
@@ -241,9 +241,8 @@ function scoreReason(nodes: NonNullable<CommandIR["command"]>["nodes"]): Runtime
     return value && (value.kind === "name" || value.kind === "word" || value.kind === "string") ? value.value : undefined;
   };
   if (group === "objectives") {
-    // Criteria other than dummy/trigger/events and numberformat have no runtime form (#810).
+    // Criteria that the runtime neither counts nor reads (#2266).
     if (op === "add" && !isSupportedCriterion(word("criteria"))) return "scoreObjective";
-    if (op === "modify" && nodes.some(n => n.name === "numberformat")) return "scoreObjective";
     return "scoreDisplay";
   }
   if (op === "display") return "scoreDisplay";

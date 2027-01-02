@@ -1,6 +1,7 @@
 import type { BaseCi } from './base-ci.ts';
 import type { Context } from './context.ts';
 import { failedTestsOf } from './full-ci.ts';
+import { attemptJobs } from './github.ts';
 import type { GitHub } from './github.ts';
 import { checksFailed, fullQueueJob, hasLabel, headRun, inertBaseChange, mergeablePr, needsWorkerNow, waitsForCi } from './policy.ts';
 import type { PullRequest, WorkflowRun } from './policy.ts';
@@ -86,7 +87,7 @@ export function createQuarantine({ config, log }: Pick<Context, 'config' | 'log'
     for (let n = 1; n <= attempt; n++) {
       const key = `${id}/${n}`;
       if (!queueOnly.has(key)) {
-        const { jobs } = await api<{ jobs: { name: string; conclusion: string | null }[] }>(`repos/${config.repo}/actions/runs/${id}/attempts/${n}/jobs?per_page=100`);
+        const jobs = await attemptJobs(api, config.repo, id, n);
         const failed = jobs.filter(job => !['success', 'skipped', 'neutral'].includes(job.conclusion ?? ''));
         queueOnly.set(key, failed.length > 0 && failed.every(job => job.name === fullQueueJob));
       }
@@ -97,7 +98,7 @@ export function createQuarantine({ config, log }: Pick<Context, 'config' | 'log'
   const failedIn = async (id: number, attempt: number): Promise<string> => {
     const key = `${id}/${attempt}`;
     if (!failedNames.has(key)) {
-      const names = (await failedTestsOf({ log }, github, id)).map(({ name }) => name);
+      const names = (await failedTestsOf({ config, log }, github, id, attempt)).map(({ name }) => name);
       failedNames.set(key, names.slice(0, namesShown).join('、') + (names.length > namesShown ? `、ほか ${names.length - namesShown} 件` : ''));
     }
     return failedNames.get(key)!;

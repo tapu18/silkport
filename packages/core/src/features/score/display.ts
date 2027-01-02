@@ -12,3 +12,7 @@ export const scoreDisplayText = (nodes: ParsedNode[], name: string): string | un
 export const staticScoreDisplay = (value: NbtTag): {text: string; notes: string[]} | undefined => styledText(value, false);
 
 export const scoreDisplayLoss = "BE keeps numeric scores and holder identities; per-score display names, hearts, number formats and team-colored sidebars cannot be projected by the scoreboard API (#386).";
+
+/** `numberformat` changes only how Java draws the scores, which BE always shows as plain numbers (#810). */
+export const numberFormatLoss = "scoreboard: BE に数値の書式（numberformat）がないため、書式を付けずに数値をそのまま表示する";
+export const isNumberFormat = (nodes: readonly ParsedNode[]): boolean => nodes[1]?.name === "modify" && nodes.some(node => node.kind === "literal" && node.name === "numberformat");

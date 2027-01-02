@@ -527,5 +527,5 @@ function collectStates(own: readonly Line[], rest: readonly Line[], target: Cont
 }
 
 /** 形を決められない行が、この種類の状態に触れる語を含むか */
-const stateWords: Record<string, RegExp> = { score: /scor|trigger/, tag: /tag/i, team: /team/i, storage: /storage/, bossbar: /bossbar/, items: /give|item|clear|loot|data/i, advancement: /advancement/ };
+const stateWords: Record<string, RegExp> = { score: /scor|trigger/, tag: /tag/i, team: /team/i, storage: /storage/, bossbar: /bossbar/, items: /give|item|clear|loot|data/i, advancement: /advancement/, effect: /effect/ };
 const mayTouch = (kind: string, command: string): boolean => /\$\(/.test(command) && (stateWords[kind]?.test(command) ?? true);

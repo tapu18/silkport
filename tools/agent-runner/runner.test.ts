@@ -25,7 +25,7 @@ async function fixture() {
   const bin = join(root, 'bin');
   await mkdir(bin);
   const dataPath = join(root, 'fixture.json');
-  const initial: { issues: (Issue & { milestone?: { title: string } })[]; prs: PullRequest[]; calls: string[][]; tree?: string; branch?: string; baseCode?: string; headCode?: string; checkoutBranch?: string; dirty?: boolean; ffFails?: boolean; lockChanged?: boolean; remoteHead?: string; pushHead?: string; workerFails?: boolean; /** Unfinished or finished workflow_dispatch runs on the PR branch, from any workflow. */ manualRuns?: WorkflowRun[]; /** The worker leaves its PR as a draft and starts a manual run without pushing. */ workerDispatches?: boolean; /** The worker reruns the failed CI jobs of its PR without pushing. */ workerRerunsCi?: boolean; managerLog?: string[]; launchFails?: boolean; managerFails?: boolean; managerPrompts?: string[]; workerPrompts?: string[]; baseRuns?: WorkflowRun[]; fullRuns?: (WorkflowRun & { createdAt: string })[]; /** Converter OS runs on main, and the jobs of a run from the Actions API. */ converterRuns?: WorkflowRun[]; converterJobs?: Record<string, object[]>; jobLogs?: Record<string, string>; baseJobs?: Record<string, { name: string; conclusion: string | null; databaseId?: number; url?: string }[]>; baseDiff?: string[]; workerLog?: string[]; /** Per issue: what its worker does. `hold` waits for release(). */ workers?: Record<number, { hold?: boolean; log?: string[]; launchFails?: boolean }>; running?: number[]; branches?: Record<string, string>; runs?: WorkflowRun[]; /** Actions jobs by ID, with their check-run annotations. */ jobs?: Record<string, JobDetails & { annotations: { message: string }[] }>; actionRuns?: Record<string, { status: string; run_attempt: number }>; /** Jobs of one run attempt from the Actions API, by `run/attempt`. */ attemptJobs?: Record<string, { name: string; conclusion: string | null }[]>; /** Commits on the base missing from the PR head. */ behindBy?: number; /** `gh pr reopen` fails this many times. */ reopenFails?: number; /** Files the PR changes, the quarantine list by commit, and the merge base (default: the base's tip). */ prDiff?: string[]; quarantine?: Record<string, string>; mergeBase?: string } = {
+  const initial: { issues: (Issue & { milestone?: { title: string } })[]; prs: PullRequest[]; calls: string[][]; tree?: string; branch?: string; baseCode?: string; headCode?: string; checkoutBranch?: string; dirty?: boolean; ffFails?: boolean; lockChanged?: boolean; remoteHead?: string; pushHead?: string; workerFails?: boolean; /** Unfinished or finished workflow_dispatch runs on the PR branch, from any workflow. */ manualRuns?: WorkflowRun[]; /** The worker leaves its PR as a draft and starts a manual run without pushing. */ workerDispatches?: boolean; /** The worker reruns the failed CI jobs of its PR without pushing. */ workerRerunsCi?: boolean; managerLog?: string[]; launchFails?: boolean; managerFails?: boolean; managerPrompts?: string[]; workerPrompts?: string[]; baseRuns?: WorkflowRun[]; fullRuns?: (WorkflowRun & { createdAt: string })[]; /** Converter OS runs on main, and the jobs of a run from the Actions API. */ converterRuns?: WorkflowRun[]; converterJobs?: Record<string, object[]>; jobLogs?: Record<string, string>; baseJobs?: Record<string, { name: string; conclusion: string | null; id?: number; html_url?: string }[]>; baseDiff?: string[]; workerLog?: string[]; /** Per issue: what its worker does. `hold` waits for release(). */ workers?: Record<number, { hold?: boolean; log?: string[]; launchFails?: boolean }>; running?: number[]; branches?: Record<string, string>; runs?: WorkflowRun[]; /** Actions jobs by ID, with their check-run annotations. */ jobs?: Record<string, JobDetails & { annotations: { message: string }[] }>; actionRuns?: Record<string, { status: string; run_attempt: number }>; /** Jobs of one run attempt from the Actions API, by `run/attempt`. */ attemptJobs?: Record<string, { name: string; conclusion: string | null; id?: number; html_url?: string }[]>; /** Commits on the base missing from the PR head. */ behindBy?: number; /** `gh pr reopen` fails this many times. */ reopenFails?: number; /** Files the PR changes, the quarantine list by commit, and the merge base (default: the base's tip). */ prDiff?: string[]; quarantine?: Record<string, string>; mergeBase?: string } = {
     issues: [{ number: 7, title: 'Task', body: '### 完了条件\n- [ ] Tested', state: 'OPEN', labels: [{ name: 'status:ready' }], comments: [] }],
     prs: [], calls: [],
   };
@@ -83,7 +83,6 @@ if (tool === 'git') {
   else if (args[0] === 'run' && args[1] === 'list' && value('--workflow') === 'converter-os.yml') out(d.converterRuns ?? []);
   else if (args[0] === 'run' && args[1] === 'list' && value('--event') === 'workflow_dispatch') out(value('--branch') === 'main' ? [] : (d.manualRuns ?? []));
   else if (args[0] === 'run' && args[1] === 'list') out(value('--event') === 'schedule' ? (d.fullRuns ?? [{databaseId:41,attempt:1,headSha:'base',event:'schedule',status:'completed',conclusion:'success',createdAt:new Date().toISOString()}]) : value('--branch') === 'main' ? (d.baseRuns ?? [{databaseId:42,attempt:1,headSha:'base',event:'push',status:'completed',conclusion:'success'}]) : (d.runs ?? [{headSha:'abc',event:'pull_request',status:'completed',conclusion:'success'}]));
-  else if (args[0] === 'run' && args[1] === 'view') out({ jobs: (d.baseJobs ?? {})[args[2]] ?? [] });
   else if (args[0] === 'run' && args[1] === 'rerun') { /* The API may still report the old attempt on the next poll. */ }
   else if (args[0] === 'pr' && args[1] === 'list') out(d.prs.filter(pr => args.includes('--head') ? pr.headRefName === value('--head') : pr.state === 'OPEN'));
   else if (args[0] === 'pr' && args[1] === 'view') out(d.prs.find(pr => pr.number === Number(args[2])));
@@ -107,7 +106,7 @@ if (tool === 'git') {
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+\/jobs\?/.test(args[1])) out({ jobs: d.converterJobs[args[1].split('/').at(-2)] });
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+\/attempts\/\d+\/jobs\?/.test(args[1])) {
     const parts = args[1].split('/');
-    out({ jobs: (d.attemptJobs ?? {})[parts[5] + '/' + parts[7]] ?? [] });
+    out({ jobs: (d.attemptJobs ?? {})[parts[5] + '/' + parts[7]] ?? (d.baseJobs ?? {})[parts[5]] ?? [] });
   }
   else if (args[0] === 'api' && /^repos\/owner\/repo\/actions\/runs\/\d+$/.test(args[1])) out(d.actionRuns[args[1].split('/').at(-1)]);
   else if (args[0] === 'api' && /\/actions\/jobs\/\d+\/logs$/.test(args[1])) out((d.jobLogs ?? {})[args[1].split('/').at(-2)] ?? '');
@@ -118,6 +117,11 @@ if (tool === 'git') {
   else if (args[0] === 'api' && args[1].startsWith('repos/owner/repo/issues?state=open&since=')) {
     const open = d.issues.filter(i => i.state === 'OPEN').map(i => ({ number: i.number, body: i.body, labels: i.labels, milestone: i.milestone ?? null }));
     out([open]);
+  }
+  else if (args[0] === 'api' && args[1].startsWith('repos/owner/repo/issues/comments/')) {
+    const comment = d.issues.flatMap(i => i.comments).find(c => c.url?.endsWith('#issuecomment-' + args[1].split('/').at(-1)));
+    comment.body = args.at(-1).slice('body='.length);
+    out({});
   }
   else if (args[0] === 'api' && args[1] === 'graphql') {
     const item = d.issues.find(i => i.number === Number(args.find(arg => arg.startsWith('number=')).slice(7)));
@@ -136,9 +140,13 @@ if (tool === 'git') {
     if (args[1] === 'list' && args.includes('--search')) {
       out(d.issues.filter(i => i.title.includes(value('--search').startsWith('"') ? value('--search').split('"')[1] : value('--search').split(' ')[0]) && (value('--state') === 'all' || i.state === 'OPEN')));
     }
-    else if (args[1] === 'list') out(d.issues.filter(i => has(i, 'status:ready') && i.state === 'OPEN' && (!args.includes('--milestone') || i.milestone?.title === value('--milestone'))));
+    else if (args[1] === 'list') out(d.issues.filter(i => has(i, value('--label')) && i.state === 'OPEN' && (!args.includes('--milestone') || i.milestone?.title === value('--milestone'))));
     else if (args[1] === 'view') out(item);
-    else if (args[1] === 'comment') item.comments.push({body: value('--body'), author: { login: 'runner' }, viewerDidAuthor: true});
+    else if (args[1] === 'comment') {
+      const url = 'https://github.com/owner/repo/issues/' + item.number + '#issuecomment-' + item.number + String(item.comments.length).padStart(3, '0');
+      item.comments.push({body: value('--body'), author: { login: 'runner' }, viewerDidAuthor: true, createdAt: new Date().toISOString(), url});
+      out(url);
+    }
     else if (args[1] === 'create') {
       const number = Math.max(...d.issues.map(i => i.number), 0) + 1;
       const labels = args.flatMap((arg, i) => arg === '--label' ? [{name: args[i+1]}] : []);
@@ -676,13 +684,12 @@ it('leaves a quarantine PR that waits for its full run to the queue (#1689)', as
 /** A quarantine PR whose full run failed after its turn: the first attempt only waited in the queue. */
 const failedQuarantineFixture = async () => {
   const f = await quarantineFixture();
-  const servers = [{ name: 'servers / mixed-3', conclusion: 'failure', databaseId: 60, url: 'job-url' }, { name: 'servers / result', conclusion: 'failure', databaseId: 61, url: 'result-url' }];
+  const servers = [{ name: 'servers / mixed-3', conclusion: 'failure', id: 60, html_url: 'job-url' }, { name: 'servers / result', conclusion: 'failure', id: 61, html_url: 'result-url' }];
   const fail = (attempt: number, head: { sha: string; run: number } = { sha: 'abc', run: 50 }) => f.update(d => {
     d.prs[0]!.statusCheckRollup = [{ name: 'servers / result', status: 'COMPLETED', conclusion: 'FAILURE' }];
     d.runs = [{ databaseId: head.run, attempt, headSha: head.sha, event: 'pull_request', status: 'completed', conclusion: 'failure' }];
     d.attemptJobs = { [`${head.run}/1`]: [{ name: 'check', conclusion: 'success' }, { name: '全件の順番待ち', conclusion: 'failure' }, { name: 'servers / result', conclusion: 'skipped' }] };
     for (let n = 2; n <= attempt; n++) d.attemptJobs[`${head.run}/${n}`] = servers;
-    d.baseJobs = { [head.run]: servers };
     d.jobLogs = { 60: ' FAIL  poc/x/hanging.servers.test.ts > keeps the frame\n' };
   });
   const count = async (what: string) => (await f.load()).calls.filter(call => call[0] === 'gh' && call[2] === what).length;
@@ -942,7 +949,7 @@ it('keeps merging while a scheduled full run is red, reruns it once and files a 
   const nightly = { ...failedBaseRun, databaseId: 50, event: 'schedule', createdAt: '2026-12-24T00:00:00Z' };
   await f.update(d => {
     d.fullRuns = [nightly];
-    d.baseJobs = { 50: [checkJob, { name: 'servers / mixed-6', conclusion: 'failure', databaseId: 60, url: 'https://github.com/owner/repo/actions/runs/50/job/60' },
+    d.baseJobs = { 50: [checkJob, { name: 'servers / mixed-6', conclusion: 'failure', id: 60, html_url: 'https://github.com/owner/repo/actions/runs/50/job/60' },
       { name: 'servers / result', conclusion: 'failure' }] };
     d.jobLogs = { 60: ' FAIL  poc/a/a.servers.test.ts > keeps working (initial run, 1st retry)\n' };
     d.prs[0]!.statusCheckRollup = greenChecks;
@@ -1429,6 +1436,90 @@ it('keeps the PM schedule when PM hits a quota and lets workers continue', async
   expect(state.manager).toBeUndefined();
   expect(state.limits.claude.until).toBeGreaterThan(Date.now() + 500_000);
   expect(state.tasks).toHaveLength(1); // The worker claimed in the same tick.
+});
+
+// Shape of a real Claude Code log after its login expired (#2264).
+const loginExpired = [
+  JSON.stringify({ type: 'system', subtype: 'init', session_id: 'test' }),
+  JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: 'Failed to authenticate: this login reached its time limit and cannot be renewed.' }] }, error: 'authentication_failed' }),
+  JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again' }),
+];
+
+/** A claimed #7 on claude with an owner inbox; `again` ends the hold and polls until the next launch is over. */
+async function inboxFixture(manager?: object) {
+  const f = await fixture();
+  await writeFile(f.config, JSON.stringify({ repo: 'owner/repo', agent: 'claude', agentArgs: ['--permission-mode', 'auto'], ...(manager ? { manager } : {}) }));
+  await f.update(d => { d.issues.push({ number: 175, title: '所有者の判断の受付', body: '', state: 'OPEN', labels: [{ name: 'owner-inbox' }], comments: [],
+    author: { login: 'collaborator' }, createdAt: '2026-01-01T00:00:00Z' } as Issue); });
+  const notices = async () => (await f.load()).issues.find(item => item.number === 175)!.comments;
+  const again = async () => {
+    await f.updateState(d => { if (d.limits?.claude) d.limits.claude.until = Date.now() - 1; });
+    return f.run();
+  };
+  return { ...f, notices, again };
+}
+
+it('tells the owner inbox once while launches keep failing before work, and adds the recovery to the same comment (#2264)', async () => {
+  const f = await inboxFixture();
+  await f.run(); // Claim #7.
+  await f.update(d => { d.workerLog = loginExpired; });
+  await f.run();
+  await f.run(); // Held: one failure may be a passing outage.
+  expect((await f.state()).failures.claude).toMatchObject({ count: 1 });
+  expect(await f.notices()).toHaveLength(0);
+  const { since } = (await f.state()).failures.claude;
+  await f.again();
+  await f.run(); // The poll after the second failure writes the notice.
+  const [notice] = await f.notices();
+  for (const text of ['`claude`', new Date(since).toISOString().slice(0, 19), 'this login reached its time limit', '`claude auth login`', 'claude setup-token', '.git/agent-runner/7-']) expect(notice!.body).toContain(text);
+  expect(notice!.body).not.toContain(f.root);
+  expect(notice!.body).not.toContain('復旧：');
+  await f.again();
+  await f.run();
+  expect((await f.state()).failures.claude).toMatchObject({ count: 3 });
+  // A crash between commenting and saving does not repeat it either.
+  await f.updateState(d => { delete d.failures.claude.notified; });
+  await f.run();
+  expect(await f.notices()).toHaveLength(1);
+  await f.update(d => { delete d.workerLog; });
+  await f.again();
+  await f.run();
+  expect(await f.notices()).toHaveLength(1);
+  expect((await f.notices())[0]!.body).toContain('**復旧：');
+  expect((await f.state()).failures).toEqual({});
+});
+
+it('does not write to the owner inbox for quotas, however often they repeat (#2264)', async () => {
+  const f = await inboxFixture();
+  await f.run();
+  await f.update(d => { d.workerLog = claudeQuota; });
+  await f.run();
+  await f.again();
+  await f.again();
+  await f.run();
+  expect((await f.load()).workerPrompts).toHaveLength(3);
+  expect((await f.state()).failures).toBeUndefined();
+  expect(await f.notices()).toHaveLength(0);
+});
+
+it('does not count PM runs that failed before work, and its notice does not trigger PM (#2264)', async () => {
+  const f = await inboxFixture({ enabled: true, agent: 'claude', agentArgs: ['--permission-mode', 'auto'], intervalSeconds: 7200, minIntervalSeconds: 1, runWhenIdle: false });
+  const previous = { day: new Date().toISOString().slice(0, 10), runs: 1, lastStartedAt: Date.now() - 7300_000, lastFinishedAt: Date.now() - 7250_000 };
+  await f.update(d => { d.managerLog = loginExpired; d.issues[0]!.labels = []; });
+  await f.run('--dry-run');
+  await mkdir(join(f.root, '.git', 'agent-runner'), { recursive: true });
+  await writeFile(join(f.root, '.git', 'agent-runner', 'state.json'), JSON.stringify({ version: 1, repo: 'owner/repo', day: '', runs: 0, tasks: [], manager: previous }));
+  expect((await f.run()).stdout).toContain('claude が作業前に失敗');
+  expect((await f.state()).manager).toEqual(previous);
+  await f.again();
+  expect((await f.state()).manager).toEqual(previous);
+  await f.run();
+  expect(await f.notices()).toHaveLength(1);
+  // The runner's own comment is newer than this PM run, but it is no answer from the owner.
+  await f.updateState(d => { d.manager.lastStartedAt = d.manager.lastFinishedAt = Date.now() - 60_000; });
+  await f.update(d => { delete d.managerLog; });
+  await f.again();
+  expect((await f.load()).managerPrompts).toHaveLength(2);
 });
 
 it('runs PM with independent agent/args and report, persists schedule, then resumes worker tasks', async () => {

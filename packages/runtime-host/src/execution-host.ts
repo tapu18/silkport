@@ -10,6 +10,7 @@ import { damageEntity } from "./damage.ts";
 import { readExperience, writeExperience } from "./experience.ts";
 import { dimensionOf } from "./dimension.ts";
 import { blockIs } from "./direct-reads.ts";
+import { anyGlowing, hasJavaEffect, readGlowing, writeGlowing } from "./glowing.ts";
 import { heightOf } from "./heightmap.ts";
 import { landingOf } from "./landing.ts";
 import { readDisplay, spawnDisplay } from "./display.ts";
@@ -242,6 +243,13 @@ export function executionHost(runNative: NonNullable<ExecutionHost["runNative"]>
         const active = entity.getEffect(type);
         return active ? {effect: {amplifier: active.amplifier, duration: active.duration}} : {};
       });
+      return result.ok ? result.value : undefined;
+    },
+    readGlowing: id => readGlowing(currentId(id)),
+    writeGlowing: (id, layers) => { writeGlowing(currentId(id), layers); },
+    anyGlowing,
+    hasEffects: id => {
+      const result = attempt(() => { const entity = currentEntity(id); return entity?.isValid ? hasJavaEffect(entity) : undefined; });
       return result.ok ? result.value : undefined;
     },
     readEntityEquipment: (id, slot, candidates) => {

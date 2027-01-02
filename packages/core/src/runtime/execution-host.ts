@@ -5,6 +5,7 @@ import type { AttributeId, AttributeModifiers, AttributeRecord, EntityAttributes
 import type { ContainerPlacement } from "../features/block_nbt/placement.ts";
 import type { DamageRequest } from "../features/damage/command.ts";
 import type { Difficulty } from "../features/damage/types.ts";
+import type { EffectLayers } from "../features/effect/layers.ts";
 import type { EntityInitialState } from "../features/entity/initial-state.ts";
 import type { FallingJavaBlock } from "../features/entity/special-summon.ts";
 import type { SummonInitial } from "../features/entity/summon.ts";
@@ -127,6 +128,14 @@ export interface ExecutionHost {
   entityPredicateFlag?(id: string, flag: string): boolean | undefined;
   /** A Java effect ID on an entity, without `effect` when it is not active. Duration is in ticks, -1 when infinite. */
   readEntityEffect?(id: string, effect: string): {effect?: {amplifier: number; duration: number}} | undefined;
+  /** The glowing effect on an entity, which Bedrock does not have (#2204): empty without it. */
+  readGlowing?(id: string): EffectLayers;
+  /** Keep the glow of a living entity from now on. It runs down with the ticks of the entity. */
+  writeGlowing?(id: string, layers: EffectLayers): void;
+  /** Whether any entity may glow. */
+  anyGlowing?(): boolean;
+  /** Whether Bedrock has an effect on the entity that Java has too. Undefined when it is unavailable. */
+  hasEffects?(id: string): boolean | undefined;
   /**
    * The stack in one slot, without `item` when the slot is empty. Java's equipment predicate never matches an entity that
    * is not living. Types whose slots can only be probed by ID compare `candidates` (Java IDs) and may leave fields out.

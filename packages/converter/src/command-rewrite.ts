@@ -1,6 +1,7 @@
 import { assessEntityNbt } from "@je2be/core";
 import type { LecternStructures } from "./lectern-structures.ts";
 import { heldMobChain, movesStoppedMob, movedHeldMob, worldStopsMobs } from "./held-moves.ts";
+import { clearsGlowing, glowingClearChain, keptGlowing, worldGlows } from "./glowing-clears.ts";
 import { losesStandPitch, lostStandPitch, standPitchChain } from "./stand-turns.ts";
 import { signClicksInChunk, type SignClickReport } from "./sign-clicks.ts";
 import { signTextsInChunk } from "./sign-texts.ts";
@@ -529,6 +530,8 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
   const standTurns = new Map<string, NonNullable<ReturnType<typeof losesStandPitch>>>();
   /** Sources that may move or turn a mob which the runtime keeps as it is (#1306, #1954). */
   const heldMoves = new Set<string>();
+  /** Sources that clear every effect, the glow that the runtime keeps among them (#2204). */
+  const glowClears = new Set<string>();
   for (const block of blocks) {
     if (!block.command.trim()) continue;
     const source = block.command;
@@ -547,6 +550,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       const turns = ir && losesStandPitch(ir);
       if (turns) standTurns.set(source, turns);
       if (ir && movesStoppedMob(ir)) heldMoves.add(source);
+      if (ir && clearsGlowing(ir)) glowClears.add(source);
       const normalized = ir && normalizeCommandIR(ir, ctx.sourceVersion ?? fixedJavaVersion, ctx.blockDefaults);
       if (ir) worldLines.push({ where: reportSite(block.dimension, block.pos), dimension: block.dimension, ir: normalized?.ok ? normalized.ir : ir });
       if (normalized?.ok) {
@@ -586,6 +590,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     return [...commands, ...signs, ...(runtime?.scheduled ?? []).map(ir => ({ir, kinds: executorKinds.none}))];
   }, savedEntities) : [];
   if (heldMoves.size && !worldStopsMobs(functions, blocks.map(({command}) => command), savedEntities)) heldMoves.clear();
+  if (glowClears.size && !worldGlows(functions, blocks.map(({command}) => command))) glowClears.clear();
   const groups = groupCommandChains(blocks);
   /** Groups that compiled to runtime chains, with the block that needed the runtime (absent when pulled in). */
   const compiled: Compiled = new Map();
@@ -638,7 +643,12 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
     const nudge = members.some(block => compared.has(key(block.dimension, block.pos))) ? undefined : nudges[0];
     const runsNudge = nudge && compileJoined(index, joined).whole;
     if (!runsNudge && reports) for (const block of nudges) results.get(key(block.dimension, block.pos))!.entry.issues.push({severity: "warning", message: movedHeldMob});
-    const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : runsTilt ? tilt : runsNudge ? nudge : undefined);
+    // The runtime keeps the glow, which Bedrock does not clear (#2204).
+    const fades = !unsupported && !runsPulse && !runsTurn && !runsTilt && !runsNudge && !group.reason && glowClears.size ? members.filter(block => glowClears.has(block.command)) : [];
+    const fade = members.some(block => compared.has(key(block.dimension, block.pos))) ? undefined : fades[0];
+    const runsFade = fade && compileJoined(index, joined).whole;
+    if (!runsFade && reports) for (const block of fades) results.get(key(block.dimension, block.pos))!.entry.issues.push({severity: "warning", message: keptGlowing});
+    const needsRuntime = unsupported ?? (runsPulse ? pulse : runsTurn ? turn : runsTilt ? tilt : runsNudge ? nudge : runsFade ? fade : undefined);
     if (group.reason) {
       chains.push({ ...site, status: "unsupported", reason: group.reason });
     } else if (!needsRuntime) {
@@ -660,7 +670,7 @@ export function prepareWorldCommands(javaDir: string, res: RewriteResources, map
       compiled.set(index, { chain: result.chain, at });
       if (result.deferred) deferredSeeds.push(index);
       chains.push({ ...site, status: "runtime", launcherId: `${chainLaunchPrefix}${index}`, ...(result.deferred ? { deferred: true as const } : {}),
-        reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : runsTilt ? standPitchChain : runsNudge ? heldMobChain : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
+        reason: result.deferred === "success" ? deferredSuccess : result.deferred === "nbt" ? deferredNbt : result.deferred === "reward" ? deferredReward : result.deferred === "trigger" ? deferredTrigger : result.deferred === "macro" ? deferredMacro : result.deferred === "bedrock" ? deferredBedrock : result.deferred ? deferredReads : runsTurn ? "BE で失われるボタン・レバーの向きを覚えるため、チェーン全体をランタイムで実行する" : runsTilt ? standPitchChain : runsNudge ? heldMobChain : runsFade ? glowingClearChain : pulse ? "LOAD ストラクチャーブロックを起動し得る命令があり、チェーン全体をランタイムで実行する" : "BE コマンド 1 個に変換できない命令があり、チェーン全体をランタイムで実行する",
         at, ...(result.skipped.length ? { skipped: result.skipped } : {}), ...(result.unresolved.length ? { unresolved: result.unresolved } : {}) });
     }
   }

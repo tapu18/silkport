@@ -11,7 +11,7 @@ vi.mock("@minecraft/server", () => ({
 vi.mock("./host-api.ts", () => ({nativeCommand: (_: string, command: string) => ({ok: true, value: {status: "known", successCount: runBedrock(command)}})}));
 import { containerLockKey, type Block, type BlockValue, type Position } from "@je2be/core/host";
 import type { Vector3 } from "@minecraft/server";
-import { forgetFacing, mixesSharedIds, rememberStructure, RememberedBlockRegistry, setRememberedBlocks, watchRemembered, withRememberedFacing, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
+import { forgetFacing, mixesSharedIds, rememberStructure, RememberedBlockRegistry, setRememberedBlocks, watchRemembered, watchWaterlogged, withRememberedFacing, writeSelected, type RememberedWrite } from "./remembered-blocks.ts";
 
 const button = "minecraft:stone_button", blocks = fake.blocks as Map<string, State>;
 const air: State = {id: "minecraft:air", states: {}}, floor: State = {id: button, states: {facing_direction: 1}};
@@ -21,7 +21,10 @@ const taken = (id: string, actual: string) => id === actual || id === "minecraft
 const text = ({x, y, z}: Vector3) => `${x} ${y} ${z}`;
 /** `never`: no block was ever placed in the section. `wet`: it has held a waterlogged block. As BDS answers (#1477). */
 let section: "never" | "wet" | undefined;
+const wet = new Set<string>();
 const blockAt = (at: Vector3) => ({
+  get isWaterlogged() { return wet.has(text(at)); },
+  setWaterlogged: (on: boolean) => { if (on) wet.add(text(at)); else wet.delete(text(at)); },
   typeId: get(text(at)).id,
   matches: (id: string, states: Record<string, unknown> = {}) => taken(id, get(text(at)).id) && Object.entries(states).every(([key, value]) => get(text(at)).states[key] === value),
   permutation: {type: {id: get(text(at)).id}, getAllStates: () => get(text(at)).states},
@@ -58,6 +61,7 @@ const key = (x: number) => containerLockKey("minecraft:overworld", [x, 0, 0]);
 
 beforeEach(() => {
   blocks.clear();
+  wet.clear();
   section = undefined;
   saved.clear();
   fake.commands.length = 0;
@@ -159,4 +163,32 @@ it("takes the facings of a structure, turned with it", () => {
   expect([8, 9].map(facingAt)).toEqual([4, "south"]);
   rememberStructure("overworld", undefined, 'structure load "t:other" 8 0 0');
   expect(facingAt(8)).toBe(4);
+});
+
+it("puts water into the placed blocks and counts like Java (#2223)", () => {
+  const slab: State = {id: "minecraft:oak_slab", states: {"minecraft:vertical_half": "bottom"}};
+  const form = 'minecraft:oak_slab ["minecraft:vertical_half"="bottom"]';
+  const fill = (modes: string[], place: number[], applied: boolean) => {
+    const settle = watchWaterlogged("overworld", write("fill", [[0, 0, 0], [2, 0, 0]], {wet: true, modes: new Set(modes)}), ["fill 0 0 0 2 0 0", form, ...modes].join(" "))!;
+    for (const x of place) blocks.set(`${x} 0 0`, slab);
+    return settle(applied);
+  };
+  blocks.set("0 0 0", slab);
+  blocks.delete("2 0 0");
+  expect(fill(["keep"], [2], true)).toBe(1);
+  expect([...wet]).toEqual(["2 0 0"]);
+  expect(fill([], [1], true)).toBe(2);
+  expect([...wet].sort()).toEqual(["0 0 0", "1 0 0", "2 0 0"]);
+  expect(fill([], [], false)).toBe(0);
+  expect(fill(["destroy"], [], false)).toBe(3);
+  // Bedrock fails where only the water differs.
+  wet.delete("1 0 0");
+  expect(fill(["outline"], [], false)).toBe(1);
+  // Nothing is written outside the loaded blocks or after another failure.
+  blocks.set("0 0 0", air);
+  wet.clear();
+  const failed = watchWaterlogged("overworld", write("setblock", [[0, 0, 0]], {wet: true}), `setblock 0 0 0 ${form}`)!;
+  expect(failed(false)).toBe(0);
+  expect(wet.size).toBe(0);
+  expect(watchWaterlogged("overworld", write("setblock", [[0, 0, 0]]), `setblock 0 0 0 ${form}`)).toBeUndefined();
 });

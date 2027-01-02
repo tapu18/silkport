@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateConfig } from './config.ts';
 import { createFullCi, fullIntervalMs, fullRunsPerDay } from './full-ci.ts';
-import type { GitHub } from './github.ts';
+import type { AttemptJob, GitHub } from './github.ts';
 import { activeClaims } from './policy.ts';
 import type { State } from './state.ts';
 
@@ -14,12 +14,14 @@ const run = (databaseId: number, rest: Partial<Run> = {}): Run => ({ databaseId,
   conclusion: 'failure', createdAt: `2026-12-24T0${databaseId % 10}:00:00Z`, ...rest });
 const fail = (...tests: string[]) => tests.map(test => `2026-12-24T00:00:00.0000000Z  FAIL  ${test} (initial run, 1st retry)`).join('\n');
 const A = 'poc/a/a.servers.test.ts > works', B = 'packages/bridge/src/b.servers.test.ts > converts';
+const job = (id: number, name: string, conclusion: string | null, html_url = ''): AttemptJob => ({ id, run_id: 0, run_attempt: 2, name, conclusion, html_url });
 
 function setup(runs: Run[], logs: Record<number, string>) {
   const issues: Item[] = [];
   const calls: string[][] = [], messages: string[] = [];
   const state: State = { version: 1, repo: 'owner/repo', day: '', runs: 0, tasks: [] };
-  const world = { runs, logs, issues, calls, messages, state, offline: false, changed: ['packages/core/src/index.ts'], skipped: new Set<number>(), jobReads: 0 };
+  const world = { runs, logs, issues, calls, messages, state, offline: false, changed: ['packages/core/src/index.ts'], skipped: new Set<number>(), jobReads: 0,
+    /** Jobs of a run instead of the one failed job. */ jobs: {} as Record<number, AttemptJob[]> };
   const value = (args: string[], name: string) => args[args.indexOf(name) + 1]!;
   const github = {
     json: async (args: string[]) => {
@@ -28,20 +30,23 @@ function setup(runs: Run[], logs: Record<number, string>) {
         expect(value(args, '--branch')).toBe('main');
         return world.runs.filter(({ event }) => event === value(args, '--event'));
       }
-      if (args[0] === 'run') world.jobReads++;
-      // As listed by GitHub when the plan selects no server test.
-      if (args[0] === 'run' && world.skipped.has(Number(args[2]))) return { jobs: [{ databaseId: 1, name: 'check', conclusion: 'success', url: '' },
-        { databaseId: 2, name: 'servers / result', conclusion: 'success', url: '' }, { databaseId: 3, name: 'servers / ${{ matrix.name }}', conclusion: 'skipped', url: '' }] };
-      // One failed job per run; its log is keyed by the run ID.
-      if (args[0] === 'run') return { jobs: [{ databaseId: 1, name: 'check', conclusion: 'success', url: '' },
-        { databaseId: Number(args[2]), name: 'servers / mixed-1', conclusion: 'failure', url: `https://github.com/owner/repo/actions/runs/${args[2]}/job/9` },
-        { databaseId: 2, name: 'servers / result', conclusion: 'failure', url: '' }] };
       const view = (item: Item) => ({ ...item, labels: item.labels.map(name => ({ name })) });
       if (args[1] === 'view') return view(issues.find(({ number }) => number === Number(args[2]))!);
       const search = value(args, '--search');
       const term = search.startsWith('"') ? search.split('"')[1]! : search.split(' ')[0]!;
       const text = (item: Item) => search.endsWith('in:title') ? item.title : [item.title, item.body, ...item.comments.map(({ body }) => body)].join('\n');
       return issues.filter(item => text(item).includes(term) && (value(args, '--state') === 'all' || item.state === 'OPEN')).map(view);
+    },
+    api: async (path: string) => {
+      if (world.offline) throw new Error('offline');
+      const [, id, attempt, page] = /^repos\/owner\/repo\/actions\/runs\/(\d+)\/attempts\/(\d+)\/jobs\?per_page=100&page=(\d+)$/.exec(path)!.map(Number);
+      expect(attempt).toBe(world.runs.find(({ databaseId }) => databaseId === id)!.attempt);
+      world.jobReads++;
+      // As listed by GitHub when the plan selects no server test.
+      const jobs = world.skipped.has(id!) ? [job(1, 'check', 'success'), job(2, 'servers / result', 'success'), job(3, 'servers / ${{ matrix.name }}', 'skipped')]
+        // One failed job per run; its log is keyed by the run ID.
+        : world.jobs[id!] ?? [job(1, 'check', 'success'), job(id!, 'servers / mixed-1', 'failure', `https://github.com/owner/repo/actions/runs/${id}/job/9`), job(2, 'servers / result', 'failure')];
+      return { jobs: jobs.slice((page! - 1) * 100, page! * 100) };
     },
     jobLog: async (id: number) => world.logs[id] ?? '',
     git: async (args: string[]) => {
@@ -160,6 +165,32 @@ describe('scheduled full runs (#1343)', () => {
     w.offline = true;
     await expect(w.fullCi.refresh()).resolves.toBeUndefined();
     expect(w.messages.at(-1)).toContain('自動マージは続けます');
+  });
+});
+
+describe('jobs left queued by a rerun (#2248)', () => {
+  const queued = (count: number) => Array.from({ length: count }, (_, i) => job(900 + i, 'servers / mixed-33', null));
+  const result = job(2, 'servers / result', 'failure');
+
+  it.each([['on the first page', 11], ['on the second page', 120]])('reads the failed job among queued ones of the same name %s and uses the marked issue', async (_, count) => {
+    const w = setup([run(52)], { 600: fail(A) });
+    w.jobs[52] = [job(1, 'check', 'success'), ...queued(count), job(600, 'servers / mixed-33', 'failure', 'https://github.com/owner/repo/actions/runs/52/job/600'), ...queued(1), result];
+    w.issues.push(filedBy('collaborator', 7, 'a が main で落ちる', { body: mark(A) }));
+    await w.fullCi.refresh();
+    expect(w.issues.map(({ number }) => number)).toEqual([7]);
+    expect(w.issues[0]!.comments).toHaveLength(1);
+    expect(w.issues[0]!.comments[0]!.body).toContain(`\`${A}\`（[servers / mixed-33](https://github.com/owner/repo/actions/runs/52/job/600)）`);
+    expect(w.state.fullRecovery?.[52]?.issues).toEqual([7]);
+  });
+
+  it('does not put two runs without a failed job in the same issue', async () => {
+    const w = setup([run(52)], {});
+    w.jobs[52] = w.jobs[53] = [...queued(2), result];
+    await w.fullCi.refresh();
+    w.runs.unshift(run(53));
+    await w.fullCi.refresh();
+    expect(w.issues.map(({ title }) => title)).toEqual([52, 53].map(id => `agent-runner full CI run ${id}: 実行の結論 failure（run ${id}）`));
+    expect(w.issues.map(({ comments }) => comments.length)).toEqual([0, 0]);
   });
 });
 
@@ -322,6 +353,64 @@ describe('full runs that cron does not start (#1445)', () => {
     vi.setSystemTime(Date.parse('2026-12-27T03:53:52Z'));
     await w.fullCi.refresh();
     expect(starts(w)).toEqual([dispatch]);
+  });
+
+  describe('at the daily limit after a failure (#2239)', () => {
+    // The runs on main before 2027-01-01T17:23Z. The last cron run began 13 minutes after the one this runner started.
+    const began = ['01-01T11:15', '01-01T11:02', '01-01T08:00', '01-01T04:58', '01-01T01:55', '2026-12-31T23:43', '2026-12-31T19:56', '2026-12-31T17:23']
+      .map(at => `${at.startsWith('2026') ? at : `2027-${at}`}:00Z`);
+    const day = (newest: Partial<Run> = {}) => {
+      const w = setup(began.map((createdAt, i) => run(60 - i, { createdAt, ...(i < 2 ? {} : { conclusion: 'success', headSha: good }), ...(i ? {} : newest) })), { 60: fail(A) });
+      w.issues.push(filedBy('runner', 90, `agent-runner full CI run 59: ${A}`, { createdAt: '2027-01-01T12:00:00Z', body: mark(A), labels: ['status:ready'] }));
+      vi.setSystemTime(Date.parse('2027-01-01T14:15:00Z')); // 3 hours after the last run began.
+      return w;
+    };
+    const close = (w: ReturnType<typeof setup>) => Object.assign(w.issues[0]!, { state: 'CLOSED', closedAt: '2027-01-01T13:08:00Z' });
+
+    it('starts one run, once, when every recovery issue of the newest run is closed', async () => {
+      expect(began).toHaveLength(fullRunsPerDay);
+      const w = day();
+      close(w);
+      await w.fullCi.refresh();
+      expect(w.state.fullRecovery?.[60]?.issues).toEqual([90]);
+      expect(starts(w)).toEqual([dispatch]);
+      expect(w.state.fullExtra).toEqual([90]);
+      expect(w.messages.at(-1)).toMatch(/#90 が閉じたので/);
+      // The interval has passed again, but the same failure does not get a second run over the limit.
+      vi.setSystemTime(Date.parse('2027-01-01T17:22:59Z'));
+      await w.fullCi.refresh();
+      expect(starts(w)).toHaveLength(1);
+      vi.setSystemTime(Date.parse('2027-01-01T17:23:00Z'));
+      await w.fullCi.refresh();
+      expect(starts(w)).toHaveLength(2);
+    });
+
+    it('waits while one of the recovery issues is open, and starts when it closes', async () => {
+      const w = day();
+      w.logs[60] = fail(A, B);
+      close(w);
+      await w.fullCi.refresh(); // Files B.
+      expect(w.state.fullRecovery?.[60]?.issues).toEqual([90, 101]);
+      await w.fullCi.refresh();
+      expect(starts(w)).toEqual([]);
+      expect(w.state.fullExtra).toBeUndefined();
+      expect(w.messages.at(-1)).toMatch(/見送ります.*2027-01-01T17:23:00\.000Z/);
+      Object.assign(w.issues[1]!, { state: 'CLOSED', closedAt: '2027-01-01T14:15:00Z' });
+      await w.fullCi.refresh();
+      expect(starts(w)).toEqual([dispatch]);
+    });
+
+    it.each([
+      ['succeeded', 2, 59],
+      ['succeeded when somebody reran it after it was reported', 3, 60],
+    ])('waits when the newest run %s', async (_, attempt, reported) => {
+      const w = day({ conclusion: 'success', attempt });
+      close(w);
+      w.state.fullRecovery = { [reported]: { issues: [90] } };
+      await w.fullCi.refresh();
+      expect(starts(w)).toEqual([]);
+      expect(w.messages).toEqual([expect.stringMatching(/見送ります/)]);
+    });
   });
 
   it('does not count a cancelled run as started', async () => {
