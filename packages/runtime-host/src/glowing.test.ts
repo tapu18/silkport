@@ -5,6 +5,7 @@ const bedrock = vi.hoisted(() => ({entities: new Map<string, any>(), world: new 
 vi.mock("@minecraft/server", () => {
   const events = (phase: string) => new Proxy({}, {get: (_, name) => ({subscribe: (run: Listener) => { bedrock.on[`${phase}.${String(name)}`] = run; }})});
   return {
+    EntityHealCause: {TotemOfUndying: "TotemOfUndying"}, EntityInitializationCause: {Born: "Born", Transformed: "Transformed"},
     system: {currentTick: 0, run: (run: () => void) => { bedrock.later.push(run); }},
     world: {
       getEntity: (id: string) => bedrock.entities.get(id), getDimension: () => ({getEntities: () => [...bedrock.entities.values()]}),
@@ -16,13 +17,14 @@ vi.mock("@minecraft/server", () => {
 });
 vi.mock("./attributes.ts", () => ({ownBoost: () => false}));
 vi.mock("./entity-nbt.ts", () => ({hasVirtualInvisibility: (entity: {virtual?: boolean}) => entity.virtual === true}));
+const { system } = await import("@minecraft/server");
 const { ageClock } = await import("./age-clock.ts");
 const { anyGlowing, hasJavaEffect, readGlowing, tickGlowing, trackGlowing, writeGlowing } = await import("./glowing.ts");
 trackGlowing();
 
 const property = "je2be:glowing";
 const mob = (id: string, kept = new Map<string, unknown>()) => {
-  const entity = {id, isValid: true, kept, location: {x: 0, y: 0, z: 0}, dimension: {isChunkLoaded: () => false},
+  const entity = {id, typeId: "minecraft:cow", isValid: true, kept, location: {x: 0, y: 0, z: 0}, dimension: {id: "minecraft:overworld", isChunkLoaded: () => false},
     getDynamicProperty: (key: string) => kept.get(key), setDynamicProperty: (key: string, value: unknown) => { if (value === undefined) kept.delete(key); else kept.set(key, value); }};
   bedrock.entities.set(id, entity);
   return entity;
@@ -34,7 +36,7 @@ const leave = (entity: ReturnType<typeof mob>) => {
   bedrock.on["after.entityRemove"]!({removedEntityId: entity.id});
 };
 const layer = (duration: number, amplifier = 0) => ({amplifier, duration, visible: true});
-beforeEach(() => { for (const id of [...bedrock.entities.keys()]) writeGlowing(id, []); tick(); bedrock.entities.clear(); bedrock.world.clear(); });
+beforeEach(() => { (system as {currentTick: number}).currentTick++; for (const id of [...bedrock.entities.keys()]) writeGlowing(id, []); tick(); bedrock.entities.clear(); bedrock.world.clear(); });
 
 it("runs down with the runtime's ticks, and leaves nothing behind when it is over (#2204)", () => {
   const cow = mob("a");
@@ -83,6 +85,40 @@ it("ends with the death of a player and with milk, but not when the player joins
   tick();
   spawn(false); tick();
   expect([readGlowing("p"), player.kept.size]).toEqual([[], 0]);
+});
+
+it("ends with a totem of undying, not with other healing (#2256)", () => {
+  const cow = mob("a"), heal = (cause: string) => bedrock.on["before.entityHeal"]!({healedEntity: cow, healSource: {cause}});
+  writeGlowing("a", [layer(-1)]);
+  heal("Regeneration");
+  expect(readGlowing("a")).toHaveLength(1);
+  heal("TotemOfUndying");
+  expect(readGlowing("a")).toEqual([]);
+});
+
+it("moves the acting effect to what the mob turned into, or split into (#2256)", () => {
+  /** The glow of a mob that appears after one with two layers left. */
+  const next = (from: string, to: string, cause: string, {x = 0, late = 0, dimension = "minecraft:overworld"} = {}) => {
+    const before = Object.assign(mob("old"), {typeId: from}), after = Object.assign(mob("new"), {typeId: to, location: {x, y: 0, z: 0}});
+    after.dimension.id = dimension;
+    writeGlowing("old", [layer(100, 2), layer(600)]);
+    writeGlowing("new", []);
+    tick(10);
+    bedrock.on["before.entityRemove"]!({removedEntity: before});
+    (system as {currentTick: number}).currentTick += late;
+    bedrock.on["after.entitySpawn"]!({entity: after, cause});
+    bedrock.on["after.entityRemove"]!({removedEntityId: "old"});
+    (system as {currentTick: number}).currentTick++;
+    return readGlowing("new");
+  };
+  const moved = [layer(90, 2)];
+  expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed")).toEqual(moved);
+  expect(next("minecraft:slime", "minecraft:slime", "Born", {x: 0.5})).toEqual(moved);
+  expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed", {x: 0.5})).toEqual([]);
+  expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed", {late: 1})).toEqual([]);
+  expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed", {dimension: "minecraft:nether"})).toEqual([]);
+  expect(next("minecraft:pig", "minecraft:pig", "Born")).toEqual([]);
+  expect(next("minecraft:pig", "minecraft:zombie_pigman", "Spawned")).toEqual([]);
 });
 
 it("continues on a player who comes back (#2204)", () => {
