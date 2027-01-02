@@ -254,6 +254,18 @@ register("je2be", "simulated_player", (test) => {
 // Player input that the client sends; the converted runtime observes it via normal world events.
 // Only the structure-free pack (representative map) accepts these requests.
 const inputHandler = `
+function around(player, tag) {
+  const at = ({x, y, z}) => [x, y, z].map(n => Math.round(n * 100) / 100), all = player.dimension.getEntities({excludeTypes: ["minecraft:player"]});
+  const inventory = player.getComponent("minecraft:inventory")?.container, held = {};
+  for (let i = 0; i < (inventory?.size ?? 0); i++) { const stack = inventory.getItem(i); if (stack) held[i] = stack.typeId + " x" + stack.amount; }
+  return {
+    health: player.getComponent("minecraft:health")?.currentValue, at: at(player.location), inventory: held,
+    // Bedrock has no component that reads what a mob holds (#1136), so an item that left the hand shows only among \`items\` or in the inventory.
+    targets: all.filter(e => e.hasTag(tag)).map(e => ({type: e.typeId, at: at(e.location)})),
+    items: all.filter(e => e.typeId === "minecraft:item").map(e => ({item: e.getComponent("minecraft:item")?.itemStack.typeId, at: at(e.location)})),
+    near: player.dimension.getEntities({location: player.location, maxDistance: 8, excludeTypes: ["minecraft:player", "minecraft:item"]}).map(e => ({type: e.typeId, at: at(e.location)})),
+  };
+}
 system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
   if (id !== "je2be:sim") return;
   let request;
@@ -271,6 +283,7 @@ system.afterEvents.scriptEventReceive.subscribe(({id, message}) => {
     else if (request.op === "stop") result = player.stopUsingItem()?.typeId ?? null;
     else if (request.op === "select") player.selectedSlotIndex = request.slot;
     else if (request.op === "interact") result = player.interactWithEntity(target());
+    else if (request.op === "around") result = around(player, request.tag);
     else if (request.op === "attack") result = player.attackEntity(target());
     // GameTest's interactWithBlock does not raise playerInteractWithBlock for a sign; using an item does (#589).
     else if (request.op === "useOnBlock") result = player.useItemOnBlock(new ItemStack(request.item), request.block, request.face, request.faceLocation);
@@ -293,6 +306,8 @@ export type SimulatedInput =
   | { op: "use" | "stop" | "drop" | "disconnect"; name: string }
   | { op: "select"; name: string; slot: number }
   | { op: "interact" | "attack"; name: string; tag: string }
+  /** Changes nothing: the player, the entities with the tag, all dropped items and the mobs near the player, to explain a click that failed (#2199). */
+  | { op: "around"; name: string; tag: string }
   /**
    * Right-click a block with an item (`SimulatedPlayer.useItemOnBlock`). `faceLocation` is relative to the block's north-west bottom corner.
    */
