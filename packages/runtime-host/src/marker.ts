@@ -33,7 +33,7 @@ function spawnHeld(marker: PendingMarker): Entity {
   try {
     for (const [key, value] of marker.properties) entity.setDynamicProperty(key, value);
     if (!marker.properties.has(javaUuidProperty)) entity.setDynamicProperty(javaUuidProperty, randomUuid());
-    copyCustomData(marker as unknown as Entity, entity);
+    copyCustomData(marker as unknown as Entity)?.(entity);
     if (marker.nameTag) entity.nameTag = marker.nameTag;
     for (const tag of marker.tags) entity.addTag(tag);
     entity.setRotation(marker.getRotation());

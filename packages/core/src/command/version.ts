@@ -52,6 +52,12 @@ export const singleBoatType = (dataVersion: number | undefined): boolean => data
  */
 export const locksByName = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
 
+/**
+ * Whether a mob that turns into another one, or splits, keeps its name but not its tags, team and effects: up to Java 1.21.1
+ * (#2286, docs/findings/05-コマンドの意味の違い/2286-mob-changes.md).
+ */
+export const changedMobsKeepLittle = (dataVersion: number | undefined): boolean => dataVersion !== undefined && dataVersion < 4080;
+
 /** The versions whose babies and rabbits have other eye heights than the newest: 26.1, and all up to 1.21.11 (#801, poc/eye-height). */
 export type OldEyeHeights = "26.1" | "1.21.11";
 /** Undefined for the newest heights, since 26.2. */
@@ -113,6 +119,7 @@ export const versionRuleTable = {
   lowInteractionEyes,
   singleBoatType,
   locksByName,
+  changedMobsKeepLittle,
   oldEyeHeights,
   potionRules,
   windBurstRules,

@@ -3,7 +3,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 type Listener = (event: any) => void;
 const bedrock = vi.hoisted(() => ({entities: new Map<string, any>(), world: new Map<string, unknown>(), on: {} as Record<string, Listener>, later: [] as (() => void)[]}));
 vi.mock("@minecraft/server", () => {
-  const events = (phase: string) => new Proxy({}, {get: (_, name) => ({subscribe: (run: Listener) => { bedrock.on[`${phase}.${String(name)}`] = run; }})});
+  const events = (phase: string) => new Proxy({}, {get: (_, name) => ({subscribe: (run: Listener) => {
+    const key = `${phase}.${String(name)}`, before = bedrock.on[key];
+    bedrock.on[key] = event => { before?.(event); run(event); };
+  }})});
   return {
     EntityHealCause: {TotemOfUndying: "TotemOfUndying"}, EntityInitializationCause: {Born: "Born", Event: "Event", Transformed: "Transformed"},
     system: {currentTick: 0, run: (run: () => void) => { bedrock.later.push(run); }},
@@ -20,7 +23,10 @@ vi.mock("./entity-nbt.ts", () => ({hasVirtualInvisibility: (entity: {virtual?: b
 const { system } = await import("@minecraft/server");
 const { ageClock } = await import("./age-clock.ts");
 const { anyGlowing, hasJavaEffect, readGlowing, tickGlowing, trackGlowing, writeGlowing } = await import("./glowing.ts");
+const { trackSuccessors } = await import("./successors.ts");
+const { setVersionRules } = await import("./version-rules.ts");
 trackGlowing();
+trackSuccessors();
 
 const property = "je2be:glowing";
 const mob = (id: string, kept = new Map<string, unknown>()) => {
@@ -120,6 +126,9 @@ it("moves the acting effect to what the mob turned into, or split into (#2256)",
   expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed", {dimension: "minecraft:nether"})).toEqual([]);
   expect(next("minecraft:pig", "minecraft:pig", "Born")).toEqual([]);
   expect(next("minecraft:pig", "minecraft:zombie_pigman", "Spawned")).toEqual([]);
+  // Java up to 1.21.1 (#2286).
+  setVersionRules({changedMobsKeepLittle: true});
+  try { expect(next("minecraft:pig", "minecraft:zombie_pigman", "Transformed")).toEqual([]); } finally { setVersionRules(undefined); }
 });
 
 it("continues on a player who comes back (#2204)", () => {

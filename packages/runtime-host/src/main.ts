@@ -57,6 +57,8 @@ import { restoreBookshelves, trackBookshelves } from "./bookshelf.ts";
 import { setMovingBlocks, trackPistons } from "./moving-pistons.ts";
 import { trackBlockEvents } from "./written-blocks.ts";
 import { trackPlacedRest } from "./placed-rest.ts";
+import { trackMobChanges } from "./mob-changes.ts";
+import { settleSuccessors, trackSuccessors } from "./successors.ts";
 import { setVersionRules } from "./version-rules.ts";
 
 export const DATAPACKS_LOG_MARK = "[je2be] datapacks loaded:";
@@ -83,6 +85,8 @@ trackStopped();
 trackPassengers();
 trackDamage();
 trackEnded(() => created);
+trackSuccessors();
+trackMobChanges(() => created?.state.scores.teams);
 trackPotions();
 registerDispensers();
 trackWindBursts();
@@ -186,6 +190,7 @@ world.afterEvents.worldLoad.subscribe(() => {
       findShots();
       fillSavedLoot(state);
       forgetReplaced();
+      settleSuccessors();
       restorePaintings();
     });
     smoke?.phase("tick");
