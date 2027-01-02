@@ -8,7 +8,7 @@ import {
   CMD_DISPLAY_MODEL, CMD_INVALID, CMD_REWRITE_CHANGED, functionDirectoryRule,
   GENERATED_STRUCTURE_RULES, HAZARD_RULES, ITEM_CONTAINER_LOCK, ITEM_RULES, LOAD_BLOCK_RULES, omittedRule,
   recipeRule, runtimeCommandRule, runtimeRule, SAVED_BLOCK_RULES, SCORE_CRAFTED_RULES, SCORE_OBJECTIVE_RULES, SCORE_TEAM_MEMBER_MISSING, SCORE_TEAM_UNSUPPORTED,
-  SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
+  SCORE_JUMP_INPUT, SCORE_TRIGGER_INPUT, skippedBlockRule, TIER3_BEDROCK, TIER3_REJECTED, rewriteWarningRule,
   WORLD_BORDER_UNSUPPORTED, WORLD_BOSSBAR_DISPLAY, WORLD_BOSSBAR_PLAYERS, WORLD_BOSSBAR_UNREADABLE, WORLD_SCHEDULE_MISSING, WORLD_SCHEDULE_OMITTED, WORLD_SCHEDULE_UNREADABLE, WORLD_CUSTOM_DIMENSION, WORLD_DIFFICULTY_LOCK_UNSUPPORTED, WORLD_SPAWN_DIMENSION, WORLD_SPAWN_RAISED,
   WORLD_GENERATED_STRUCTURES, WORLD_RESOURCE_PACK, WORLD_RESOURCE_PACK_MODEL, WORLD_RESOURCE_PACK_TEXT, WORLD_RESOURCE_PACK_UNREADABLE,
 } from "./fixed-rules.ts";
@@ -164,6 +164,7 @@ export function collectWarnings(report: ConvertReport): ReportWarning[] {
     add("score", severity, `判定基準 minecraft.crafted:${route.item === undefined ? "<マクロ>" : `minecraft.${route.item}`}`, "", craftedDetail(route), rule);
   }
   for (const objective of report.scores.triggers ?? []) add("score", "caution", `スコア ${objective}`, "", `/trigger ${objective}`, SCORE_TRIGGER_INPUT, { references: readers.get(objective) });
+  for (const objective of report.scores.jumps ?? []) add("score", "caution", `スコア ${objective}`, "", criterionLabel("minecraft.custom:minecraft.jump"), SCORE_JUMP_INPUT, { references: readers.get(objective) });
   for (const team of report.scores.teams ?? []) {
     const what = [`メンバー ${team.members}`, ...Object.entries(team.options).map(([key, value]) => `${key}=${value}`)].join("、");
     // Java 26.x は既定から変えた設定だけを保存する。設定がなければ、所属のほかに失われるものはない。

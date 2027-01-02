@@ -113,6 +113,7 @@ export { apartKey, itemComponentsProperty, joinLore, savedLoreLine, splitLore, t
 export { VANILLA_ITEM_KEYS } from "./command/legacy-item-keys.ts";
 export { parseJsonText } from "./features/item/name.ts";
 
+export { unnamedPlacement } from "./features/block/rewrite.ts";
 export { countsBlocks } from "./features/block/fill-count.ts";
 export { BEDROCK_BLOCK_LIMIT, volumeIssue, writtenVolume } from "./features/block/volume.ts";
 export { nativeCommandLines } from "./command/rewrite-ir.ts";

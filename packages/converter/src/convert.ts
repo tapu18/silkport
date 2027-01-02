@@ -9,7 +9,7 @@ import { LecternStructures } from "./lectern-structures.ts";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { isSupportedCriterion, resistedLoss, loadDatapacks, minedBlockTable, usedItemTable, movingBlockStates, RuntimeState, serializeStorage, storablePart, versionRulesFor, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
+import { eventCriterion, isSupportedCriterion, resistedLoss, loadDatapacks, minedBlockTable, usedItemTable, movingBlockStates, RuntimeState, serializeStorage, storablePart, versionRulesFor, type Datapacks, type MappingTables, type ObjectiveScores, type PlacedEntity, type RememberedBlocks, type RuntimeChain, type SavedTeam, type ContainerLockTable, type DispenserTable, type LoadBlockTable, type SignClickTable, type SignTextTable, type TemplateContents } from "@je2be/core";
 import { unavailableTemplates } from "./load-blocks.ts";
 import { DEFAULT_CHUNKER_FORMAT, SCRIPT_API_VERSION } from "./bedrock-target.ts";
 import { stopMobEvents, writePendingTicks, type PendingTick } from "./bedrock-db.ts";
@@ -88,7 +88,9 @@ export interface ConvertReport {
     unsupported?: UnsupportedObjective[];
     /** プレイヤーが /trigger で変える目的変数（保存済みと、関数・コマンドブロックで追加するもの）。BE では /je2be:trigger で入力する（#724） */
     triggers?: string[];
-    /** unsupported と triggers の目的変数を読む行（#1800）。見つかったものだけ */
+    /** 跳んだ回数（minecraft.jump）を数える目的変数。保存済みと、関数・コマンドブロックで追加するもの（#2183） */
+    jumps?: string[];
+    /** unsupported と triggers・jumps の目的変数を読む行（#1800）。見つかったものだけ */
     references?: ({ objective: string } & References)[];
     /** scoreboard.dat に保存されたチーム。所属だけを移す（#642・#758）。missing は、再配置しないため所属を移せないエンティティの数 */
     teams?: (SavedTeam & { missing?: number })[] };
@@ -176,13 +178,18 @@ export function unsupportedObjectives(objectives: readonly ObjectiveScores[]): U
   ]);
 }
 
-/** 行頭か `execute ... run`・`return run` の後ろにある、trigger の目的変数の追加。文章の中の同じ文字列は拾わない */
-const rawTriggerObjective = /^\s*\/?(?:(?:execute .*?|return) run )*scoreboard objectives add (\S+) trigger(?:\s|$)/;
+/** 行頭か `execute ... run`・`return run` の後ろにある、目的変数の追加。文章の中の同じ文字列は拾わない */
+const rawObjective = /^\s*\/?(?:(?:execute .*?|return) run )*scoreboard objectives add (\S+) (\S+)(?:\s|$)/;
+const isTrigger = (criterion: string) => criterion === "trigger";
+const isJump = (criterion: string) => eventCriterion(criterion) === "minecraft.custom:minecraft.jump";
 
-/** 保存済みの trigger の目的変数と、解析済みの命令（runtime）・命令の原文（sources）が trigger として追加する目的変数 */
-export function triggerObjectives(objectives: readonly ObjectiveScores[], runtime: unknown, sources: readonly string[] = []): string[] {
-  const names = new Set(objectives.filter(o => o.criterion === "trigger").map(o => o.objective));
-  visitSerializedCommands(runtime, serialized => serialized.includes("objectives") && serialized.includes("trigger"), ({ name, nodes }, macro) => {
+export const triggerObjectives = (objectives: readonly ObjectiveScores[], runtime: unknown, sources?: readonly string[]): string[] => objectivesWith(isTrigger, "trigger", objectives, runtime, sources);
+export const jumpObjectives = (objectives: readonly ObjectiveScores[], runtime: unknown, sources?: readonly string[]): string[] => objectivesWith(isJump, "jump", objectives, runtime, sources);
+
+/** 判定基準が合う、保存済みの目的変数と、解析済みの命令（runtime）・命令の原文（sources）が追加する目的変数。word は、その判定基準が必ず含む文字列 */
+function objectivesWith(matches: (criterion: string) => boolean, word: string, objectives: readonly ObjectiveScores[], runtime: unknown, sources: readonly string[] = []): string[] {
+  const names = new Set(objectives.filter(o => o.criterion !== undefined && matches(o.criterion)).map(o => o.objective));
+  visitSerializedCommands(runtime, serialized => serialized.includes("objectives") && serialized.includes(word), ({ name, nodes }, macro) => {
     if (name !== "scoreboard" || nodes[0]?.name !== "objectives" || nodes[1]?.name !== "add") return;
     const text = (argument: string) => {
       const node = nodes.find(node => node.kind === "argument" && node.name === argument);
@@ -191,12 +198,12 @@ export function triggerObjectives(objectives: readonly ObjectiveScores[], runtim
       const value = node.value;
       return value && "value" in value && typeof value.value === "string" ? value.value : undefined;
     };
-    const objective = text("objective");
-    if (objective && text("criteria") === "trigger") names.add(objective);
+    const objective = text("objective"), criterion = text("criteria");
+    if (objective && criterion !== undefined && matches(criterion)) names.add(objective);
   });
   for (const source of sources) {
-    const match = rawTriggerObjective.exec(source);
-    if (match) names.add(match[1]!);
+    const match = rawObjective.exec(source);
+    if (match && matches(match[2]!)) names.add(match[1]!);
   }
   return [...names].sort();
 }
@@ -453,7 +460,8 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       configureOutputWorld(outDir, new Map([...rules, ...initial.settings]));
     }
     const blockIssues = [...savedBlocks?.issues ?? [], ...savedLoot?.issues ?? []];
-    const triggers = triggerObjectives(objectives, [runtimeChains, datapackData], commands?.commandBlocks.map(block => block.java));
+    const added = [[runtimeChains, datapackData], commands?.commandBlocks.map(block => block.java)] as const;
+    const triggers = triggerObjectives(objectives, ...added), jumps = jumpObjectives(objectives, ...added);
     const report: ConvertReport = {
       ...(gameRules && { gameRules }),
       ...(initial.difficultyLock && { difficultyLock: initial.difficultyLock }),
@@ -464,7 +472,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       ...(bossbarReport && { bossbars: bossbarReport }),
       ...(scheduleReport && { schedules: scheduleReport }),
       scores: { objectives: objectives.length, participants: objectives.reduce((n, o) => n + o.scores.length, 0)
-        + entities.reduce((n, e) => n + e.scores.length, 0), skipped, ...(unsupported.length ? { unsupported } : {}), ...(triggers.length ? { triggers } : {}), ...(teams.length ? { teams } : {}) },
+        + entities.reduce((n, e) => n + e.scores.length, 0), skipped, ...(unsupported.length ? { unsupported } : {}), ...(triggers.length ? { triggers } : {}), ...(jumps.length ? { jumps } : {}), ...(teams.length ? { teams } : {}) },
       ...(crafted?.routes.length ? { craftedRoutes: crafted.routes } : {}),
       entities: placed.report,
       ...(forceload.report.scheduled || forceload.report.omitted.length || forceload.report.errors.length ? {savedForceload: forceload.report} : {}),
