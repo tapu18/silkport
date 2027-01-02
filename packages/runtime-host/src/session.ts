@@ -1,4 +1,4 @@
-import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, countsBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, forgetLines, functionCall, isTickCriterion, LineClosures, readsResult, resolvePosition, restartedCriteria, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch, type TickCriterion } from "@je2be/core/host";
+import { BEDROCK_BLOCK_LIMIT, BLOCK_LIMIT_RULE, COMMAND_LIMIT, countsBlocks, DELEGATED_RESULT, delegatedResultKnown, entityTarget, executeCommand, forgetLines, functionCall, isTickCriterion, LineClosures, readsResult, resolvePosition, restartedCriteria, rewriteRuntimeNative, selectRuntimeEntities, storesResult, RuntimeState, type BlockReadTable, type ChainOrder, type CommandIR, type CommandResult, type EventCriterion, type ExecutionBudget, type ExecutionContext, type ExecutionHost, type ExecutionResult, type FunctionLine, type RecipeTable, type RuntimeBlockTable, type ScoreChanges, type ScoreWatch, type TickCriterion } from "@je2be/core/host";
 import { world, type Entity } from "@minecraft/server";
 import { shownActionBar } from "./bossbars.ts";
 import { BlockReads } from "./block-reads.ts";
@@ -13,6 +13,7 @@ import { PlayerStates } from "./player-state.ts";
 import { holderTarget, FakePlayers, onlinePlayers, projectHolder, readDisplaySlots, readScores } from "./holders.ts";
 import { nativeCommand } from "./host-api.ts";
 import { directReads } from "./direct-reads.ts";
+import { javaBudget } from "./kept-rules.ts";
 import { LineSkips } from "./line-skips.ts";
 import { bedrockDimension, executeNative, scoreBlindTerminal, type NativeCommand, type NativeCommandResolver } from "./native.ts";
 import { probeHooks, type ReuseObserver } from "./probe-hooks.ts";
@@ -175,6 +176,7 @@ function resolvedLocals(command: NonNullable<CommandIR["command"]>, native: stri
 /** Safety limits of one execution. Inside a tick, the tick's own deadline applies instead of `timeExpired`; without either, `launchDeadline` from the call. */
 export interface ExecutionLimits { budget?: ExecutionBudget; timeExpired?: () => boolean }
 
+type Tail<T extends unknown[]> = T extends [unknown, unknown, unknown?, ...infer Rest] ? Rest : never;
 const known = (result: CommandResult): ExecutionResult => "status" in result ? {success: false, error: "unknown native result"} : result;
 /** Calls from a Bedrock implementation back into converted functions, each of which needs native stack (#1152). */
 const REWRITE_DEPTH = 16;
@@ -306,7 +308,7 @@ export class RuntimeSession {
         try {
           const {writing} = this;
           if (writing) {
-            const result = executeCommand(this.state, functionCall(id), undefined, context, writing.beforeNative, false, writing.timeExpired);
+            const result = executeCommand(this.state, functionCall(id), javaBudget(), context, writing.beforeNative, false, writing.timeExpired);
             if (budgetFailure(result) !== undefined) writing.stop.overrun ??= result;
             return known(result);
           }
@@ -667,7 +669,7 @@ export class RuntimeSession {
     this.beginRestricted();
     this.restricted = true;
     this.chainCommands = chainCommands;
-    try { return amongCommandBlocks(() => executeCommand(this.state, ir, undefined, context, undefined, chainCommands !== undefined, timeExpired)); }
+    try { return amongCommandBlocks(() => this.run(ir, undefined, context, undefined, chainCommands !== undefined, timeExpired)); }
     finally { this.restricted = false; this.chainCommands = undefined; }
   }
   runNative(dimension: string, command: string, completion: "synchronous" | "deferred") {
@@ -696,6 +698,18 @@ export class RuntimeSession {
     const run = this.execute(ir, context);
     if (run.status === "executed") throwOnBudget(ir.source, run.core);
   }
+  private forks: number | undefined;
+  /** Run a command within the limits that the game rules give now (#2238). */
+  private run(ir: CommandIR, budget: ExecutionBudget = javaBudget(), ...rest: Tail<Parameters<typeof executeCommand>>): CommandResult {
+    // No line runs here, except around a Bedrock implementation, whose writes keep nothing of it.
+    if (this.forks !== budget.forks && !this.rewriteDepth) { this.forks = budget.forks; this.skips?.forkLimitChanged(); }
+    const result = executeCommand(this.state, ir, budget, ...rest);
+    if (!("status" in result) && !result.success && result.error === COMMAND_LIMIT) {
+      const message = `${ir.source}: stopped after ${budget.commands} commands, as Java does (max_command_sequence_length)`;
+      this.diagnostics.once(message, `[je2be] ${message}`);
+    }
+    return result;
+  }
   private executeWritable(ir: CommandIR, context?: ExecutionContext, limits?: ExecutionLimits) {
     const scores = this.state.scores;
     const watch = scores.watch();
@@ -718,7 +732,7 @@ export class RuntimeSession {
     };
     let core: ReturnType<typeof executeCommand>;
     try {
-      try { core = executeCommand(this.state, ir, limits?.budget, context, writing.beforeNative, false, writing.timeExpired); }
+      try { core = this.run(ir, limits?.budget, context, writing.beforeNative, false, writing.timeExpired); }
       finally { this.writing = outer; }
       projection = flush();
     } finally {

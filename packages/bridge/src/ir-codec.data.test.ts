@@ -12,7 +12,7 @@ const invalid = new Map([
   ["convert/chain-skipped-blocks", ["playsound random.orb @p ~~~ 5 1", "scoreboard players  set #b0 cb 1"]],
 ]);
 /** Scenarios of an older Java version with item arguments (#1643, #1449, #1461), texts (#1667) or game rule names (#879) that 26.3 does not read. */
-const older = new Set(["convert/legacy-written-items", "convert/lenient-text-1-20-2", "convert/boat-type-1-21-1", "convert/legacy-player-key", "convert/renamed-item-1-20-4", "convert/interaction-eyes-1-20-5", "convert/loot-player-head-1-20-4", "convert/loot-player-head-1-20-5"]);
+const older = new Set(["convert/legacy-written-items", "convert/lenient-text-1-20-2", "convert/boat-type-1-21-1", "convert/legacy-player-key", "convert/renamed-item-1-20-4", "convert/interaction-eyes-1-20-5", "convert/loot-player-head-1-20-4", "convert/loot-player-head-1-20-5", "convert/command-limits-1-20-4"]);
 
 it("round trips all Java scenario commands with the generated grammar", () => {
   const parser = new CommandParser(JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode, {textFormat: "snbt"});

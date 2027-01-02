@@ -41,6 +41,7 @@ import { serializeCommandIR } from "../../core/src/command/ir-codec.ts";
 import { selectorParser } from "../../bridge/src/scenario/entity-nbt-selector.ts";
 import { probeHooks } from "./probe-hooks.ts";
 import { ageClock } from "./age-clock.ts";
+import { changeKeptRule } from "./kept-rules.ts";
 import type { SkipMode, SkipOptions } from "./line-skips.ts";
 import { RuntimeSession } from "./host.ts";
 import { budgetFailure } from "./tick-budget.ts";
@@ -484,6 +485,34 @@ it("does as without it after a launch between ticks that ran out of time halfway
     for (const mode of ["skip", "check"] as const) expect(play(mode), `seed ${seed} ${mode} ${closures}`).toEqual(all);
   }
   expect(stopped).toBeGreaterThan(500);
+});
+
+it("stops at Java's command limit where it does without it, and knows nothing of the lines it stopped in (#2238)", () => {
+  let stopped = 0, skipped = 0;
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const set = (id: string, value: number) => changeKeptRule(id, value);
+  try {
+    for (let seed = 1; seed <= 20; seed++) {
+      const functions = randomFunctions(seeded(seed));
+      const play = (mode?: SkipMode, closures = false) => {
+        const {w, history} = playRandom(functions, seed, mode, closures, undefined, ({run}, tick) => {
+          // Ticks without a limit in between, so that lines are kept when it comes.
+          set("max_command_sequence_length", tick % 4 === 3 ? 3 + tick * 2 : 65536);
+          set("max_command_forks", tick % 8 === 5 ? 2 : 65536);
+          run("scoreboard players add turn p 1");
+        });
+        if (mode === "skip") skipped += w.skips().counts.skipped;
+        stopped += warn.mock.calls.length;
+        warn.mockClear();
+        expect(w.reports, `seed ${seed}`).toEqual([]);
+        return history;
+      };
+      const all = play();
+      for (const closures of [false, true]) for (const mode of [undefined, "skip", "check"] as const) expect(play(mode, closures), `seed ${seed} ${mode} ${closures}`).toEqual(all);
+    }
+  } finally { set("max_command_sequence_length", 65536); set("max_command_forks", 65536); warn.mockRestore(); }
+  expect(stopped).toBeGreaterThan(50);
+  expect(skipped).toBeGreaterThan(500);
 });
 
 it.each([false, true])("does as without it with markers that wait for their spawn, and with those that become entities halfway (closures: %s, #1877)", closures => {

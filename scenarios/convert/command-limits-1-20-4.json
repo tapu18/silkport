@@ -1,0 +1,687 @@
+{
+  "description": "コマンド数の上限（maxCommandChainLength）と分岐の上限（maxCommandForkCount）を小さくし、関数の呼び出し・修飾句・分岐・return・関数の条件・マクロ・再帰が止まる位置と、store の成否が Java と一致すること（#2238）。k<上限>.<名前> は行の数、f<上限>.<名前> は分岐。99 は store が書かれなかった印。tick タグと予約の関数ごとに数え直すことも見る",
+  "java": {
+    "version": "1.20.4"
+  },
+  "setup": [
+    "scoreboard objectives add n dummy",
+    "scoreboard players set #one n 1",
+    "summon marker 1 -50 1 {Tags:[\"m\",\"m1\"]}",
+    "summon marker 2 -50 1 {Tags:[\"m\",\"m2\"]}",
+    "summon marker 3 -50 1 {Tags:[\"m\",\"m3\"]}",
+    "summon marker 4 -50 1 {Tags:[\"m\",\"m4\"]}",
+    "summon marker 5 -50 1 {Tags:[\"m\",\"m5\"]}"
+  ],
+  "datapack": {
+    "functions": {
+      "c:line": [
+        "execute if score #one n matches 1 positioned 1 2 3 run scoreboard players add line n 1",
+        "execute if score #none n matches 1 if score #one n matches 1 run scoreboard players add line n 1",
+        "execute as @e[tag=m,limit=3] if entity @s[tag=none] at @s run scoreboard players add line n 1",
+        "scoreboard players add line n 1",
+        "scoreboard players add line n 1",
+        "scoreboard players add line n 1",
+        "scoreboard players add line n 1",
+        "scoreboard players add line n 1",
+        "scoreboard players add line n 1"
+      ],
+      "c:fan": [
+        "execute as @e[tag=m,limit=3] at @s run scoreboard players add fan n 1",
+        "scoreboard players add fan2 n 1",
+        "scoreboard players add fan2 n 1",
+        "scoreboard players add fan2 n 1",
+        "scoreboard players add fan2 n 1",
+        "scoreboard players add fan2 n 1",
+        "scoreboard players add fan2 n 1",
+        "scoreboard players add fan2 n 1",
+        "scoreboard players add fan2 n 1"
+      ],
+      "c:call": [
+        "execute store result score call.r n store success score call.s n run function p:ret",
+        "scoreboard players add call n 1"
+      ],
+      "c:callfan": [
+        "execute as @e[tag=m,limit=3] run function p:callfan",
+        "scoreboard players add callfan2 n 1",
+        "scoreboard players add callfan2 n 1"
+      ],
+      "c:tag": [
+        "execute store result score tag.r n store success score tag.s n run function #p:both",
+        "scoreboard players add tag n 1"
+      ],
+      "c:back": [
+        "execute store result score back.r n store success score back.s n run function p:back",
+        "scoreboard players add back2 n 1"
+      ],
+      "c:fall": [
+        "execute store result score fall.r n store success score fall.s n run function p:fall",
+        "scoreboard players add fall2 n 1"
+      ],
+      "c:cond": [
+        "execute if function p:yes positioned 1 2 3 if score #one n matches 1 run scoreboard players add cond n 1",
+        "scoreboard players add cond2 n 1"
+      ],
+      "c:condfan": [
+        "execute as @e[tag=m,limit=3] if function p:yes run scoreboard players add condfan n 1",
+        "scoreboard players add condfan2 n 1",
+        "scoreboard players add condfan2 n 1",
+        "scoreboard players add condfan2 n 1"
+      ],
+      "c:condno": [
+        "execute unless function p:no run scoreboard players add condno n 1",
+        "scoreboard players add condno2 n 1",
+        "scoreboard players add condno2 n 1",
+        "scoreboard players add condno2 n 1",
+        "scoreboard players add condno2 n 1",
+        "scoreboard players add condno2 n 1",
+        "scoreboard players add condno2 n 1"
+      ],
+      "c:condrest": [
+        "execute if function p:zero positioned 1 2 3 if score #one n matches 1 run scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1",
+        "scoreboard players add condrest n 1"
+      ],
+      "c:condnone": [
+        "execute as @e[tag=none] if function p:yes positioned 1 2 3 if score #one n matches 1 run scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1",
+        "scoreboard players add condnone n 1"
+      ],
+      "c:condmid": [
+        "execute as @e[tag=m,limit=3] at @s if function p:yes if entity @s[tag=none] positioned 1 2 3 run scoreboard players add condmid n 1",
+        "scoreboard players add condmid n 1",
+        "scoreboard players add condmid n 1",
+        "scoreboard players add condmid n 1"
+      ],
+      "c:nostore": [
+        "execute store result score nostore missing if score #one n matches 1 positioned 1 2 3 run scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1",
+        "scoreboard players add nostore n 1"
+      ],
+      "c:empty": [
+        "function #p:empty",
+        "function p:nothing",
+        "return run function p:nothing"
+      ],
+      "c:chain": [
+        "execute store result score chain.r n store success score chain.s n run function p:chain",
+        "scoreboard players add chain n 1"
+      ],
+      "c:condret": [
+        "execute store result score condret.r n store success score condret.s n run function p:condret"
+      ],
+      "c:retnone": [
+        "execute store result score retnone.r n store success score retnone.s n run function p:retnone"
+      ],
+      "c:last": [
+        "execute store result score last.r n if entity @e[tag=m]",
+        "execute as @e[tag=m,limit=3] if score #one n matches 1",
+        "scoreboard players add last n 1",
+        "scoreboard players add last n 1",
+        "scoreboard players add last n 1",
+        "scoreboard players add last n 1",
+        "scoreboard players add last n 1",
+        "scoreboard players add last n 1"
+      ],
+      "c:macro": [
+        "function p:macro {a:1}",
+        "function p:macro {a:2}",
+        "scoreboard players add macro n 1"
+      ],
+      "c:rec": [
+        "scoreboard players add rec n 1",
+        "function c:rec"
+      ],
+      "c:early": [
+        "execute as @e[tag=m,limit=3] run return run scoreboard players add early n 1",
+        "scoreboard players add early2 n 1"
+      ],
+      "c:failed": [
+        "execute if score #one missing matches 1 if score #one n matches 1 run scoreboard players add failed n 1",
+        "scoreboard players add failed missing 1",
+        "execute as @e[tag=m,limit=3] if score @s missing matches 1 run scoreboard players add failed n 1",
+        "scoreboard players add failed n 1",
+        "scoreboard players add failed n 1",
+        "scoreboard players add failed n 1",
+        "scoreboard players add failed n 1",
+        "scoreboard players add failed n 1",
+        "scoreboard players add failed n 1",
+        "scoreboard players add failed n 1"
+      ],
+      "c:forked": [
+        "execute as @e[tag=m,limit=5] at @s run scoreboard players add forked n 1",
+        "scoreboard players add forked2 n 1",
+        "scoreboard players add forked2 n 1",
+        "scoreboard players add forked2 n 1",
+        "scoreboard players add forked2 n 1",
+        "scoreboard players add forked2 n 1",
+        "scoreboard players add forked2 n 1",
+        "scoreboard players add forked2 n 1",
+        "scoreboard players add forked2 n 1",
+        "scoreboard players add forked2 n 1"
+      ],
+      "p:ret": [
+        "scoreboard players add call n 1",
+        "return 3"
+      ],
+      "p:callfan": [
+        "scoreboard players add callfan n 1",
+        "scoreboard players add callfan n 1"
+      ],
+      "p:back": [
+        "return run execute as @e[tag=m,tag=!m4,tag=!m5] if entity @s[tag=m1] run scoreboard players add back n 1"
+      ],
+      "p:fall": [
+        "return run function p:two"
+      ],
+      "p:two": [
+        "scoreboard players add fall n 1",
+        "scoreboard players add fall n 1"
+      ],
+      "p:yes": [
+        "return 1"
+      ],
+      "p:zero": [
+        "return 0"
+      ],
+      "p:condret": [
+        "execute if function p:yes run return 5"
+      ],
+      "p:retnone": [
+        "return run execute if score #none n matches 1 run scoreboard players add retnone n 1"
+      ],
+      "p:nothing": [],
+      "p:chain": [
+        "return run function p:chain2"
+      ],
+      "p:chain2": [
+        "return run execute if score #one n matches 1 run return run function p:chain3"
+      ],
+      "p:chain3": [
+        "scoreboard players add chain n 1",
+        "return 4"
+      ],
+      "p:no": [
+        "scoreboard players add condno n 1",
+        "return 0"
+      ],
+      "p:macro": [
+        "$scoreboard players add macro n $(a)"
+      ],
+      "p:a": [
+        "scoreboard players add tag n 1",
+        "return 2"
+      ],
+      "p:b": [
+        "scoreboard players add tag n 1",
+        "return 5"
+      ],
+      "p:forkback": [
+        "return run execute as @e[tag=m,tag=!m4,tag=!m5] if entity @s[tag=m1] run scoreboard players add forkback n 1",
+        "scoreboard players add forkback.past n 1"
+      ],
+      "f:fork1": [
+        "execute store result score fork1.r n store success score fork1.s n run execute as @e[tag=m,limit=1] run scoreboard players add fork1 n 1",
+        "scoreboard players add fork1.after n 1"
+      ],
+      "f:fork2": [
+        "execute store result score fork2.r n store success score fork2.s n run execute as @e[tag=m,limit=2] run scoreboard players add fork2 n 1",
+        "scoreboard players add fork2.after n 1"
+      ],
+      "f:fork3": [
+        "execute store result score fork3.r n store success score fork3.s n run execute as @e[tag=m,limit=3] run scoreboard players add fork3 n 1",
+        "scoreboard players add fork3.after n 1"
+      ],
+      "f:fork4": [
+        "execute store result score fork4.r n store success score fork4.s n run execute as @e[tag=m,limit=4] run scoreboard players add fork4 n 1",
+        "scoreboard players add fork4.after n 1"
+      ],
+      "f:forks": [
+        "execute store result score pair.r n store success score pair.s n run execute as @e[tag=m,limit=2] as @e[tag=m,limit=2] run scoreboard players add pair n 1",
+        "execute store result score narrow.r n store success score narrow.s n run execute as @e[tag=m,limit=5] if entity @s[tag=m1] run scoreboard players add narrow n 1",
+        "execute store result score at.r n store success score at.s n run execute as @e[tag=m,limit=2] at @s if score #one n matches 1 run scoreboard players add at n 1",
+        "execute as @e[tag=m,limit=3] store success score inner.s n run scoreboard players add inner n 1"
+      ],
+      "f:forkback": [
+        "execute store result score forkback.r n store success score forkback.s n run function p:forkback",
+        "scoreboard players add forkback.after n 1"
+      ],
+      "f:forkcond": [
+        "execute store result score forkcond.r n store success score forkcond.s n run execute as @e[tag=m,limit=3] if score #one n matches 1",
+        "scoreboard players add forkcond.after n 1",
+        "execute as @e[tag=m,limit=3] if function p:yes run scoreboard players add forkif n 1"
+      ],
+      "t:start": [
+        "scoreboard players set #k n 1",
+        "scoreboard players set #f n 0",
+        "gamerule maxCommandForkCount 4",
+        "function t:next"
+      ],
+      "t:next": [
+        "scoreboard players add #k n 1",
+        "execute store result storage t:s k int 1 run scoreboard players get #k n",
+        "function t:clear",
+        "execute if score #k n matches 2 run gamerule maxCommandChainLength 2",
+        "execute if score #k n matches 3 run gamerule maxCommandChainLength 3",
+        "execute if score #k n matches 4 run gamerule maxCommandChainLength 4",
+        "execute if score #k n matches 5 run gamerule maxCommandChainLength 5",
+        "execute if score #k n matches 6 run gamerule maxCommandChainLength 6",
+        "execute if score #k n matches 7 run gamerule maxCommandChainLength 7",
+        "execute if score #k n matches 8 run gamerule maxCommandChainLength 8",
+        "execute if score #k n matches 9 run gamerule maxCommandChainLength 9",
+        "execute if score #k n matches 10 run gamerule maxCommandChainLength 10",
+        "execute if score #k n matches 11 run gamerule maxCommandChainLength 11",
+        "execute if score #k n matches 12 run gamerule maxCommandChainLength 12",
+        "schedule function c:line 1t append",
+        "schedule function c:fan 1t append",
+        "schedule function c:call 1t append",
+        "schedule function c:callfan 1t append",
+        "schedule function c:tag 1t append",
+        "schedule function c:back 1t append",
+        "schedule function c:fall 1t append",
+        "schedule function c:cond 1t append",
+        "schedule function c:condfan 1t append",
+        "schedule function c:condno 1t append",
+        "schedule function c:condrest 1t append",
+        "schedule function c:condnone 1t append",
+        "schedule function c:condmid 1t append",
+        "schedule function c:nostore 1t append",
+        "schedule function c:empty 1t append",
+        "schedule function c:chain 1t append",
+        "schedule function c:condret 1t append",
+        "schedule function c:retnone 1t append",
+        "schedule function c:last 1t append",
+        "schedule function c:macro 1t append",
+        "schedule function c:rec 1t append",
+        "schedule function c:early 1t append",
+        "schedule function c:failed 1t append",
+        "schedule function c:forked 1t append",
+        "schedule function t:full 1t append",
+        "schedule function t:after 2t"
+      ],
+      "t:full": [
+        "gamerule maxCommandChainLength 65536"
+      ],
+      "t:clear": [
+        "scoreboard players set line n 0",
+        "scoreboard players set fan n 0",
+        "scoreboard players set fan2 n 0",
+        "scoreboard players set call.r n 99",
+        "scoreboard players set call.s n 99",
+        "scoreboard players set call n 0",
+        "scoreboard players set callfan2 n 0",
+        "scoreboard players set tag.r n 99",
+        "scoreboard players set tag.s n 99",
+        "scoreboard players set tag n 0",
+        "scoreboard players set back.r n 99",
+        "scoreboard players set back.s n 99",
+        "scoreboard players set back2 n 0",
+        "scoreboard players set fall.r n 99",
+        "scoreboard players set fall.s n 99",
+        "scoreboard players set fall2 n 0",
+        "scoreboard players set cond n 0",
+        "scoreboard players set cond2 n 0",
+        "scoreboard players set condfan n 0",
+        "scoreboard players set condfan2 n 0",
+        "scoreboard players set condno n 0",
+        "scoreboard players set condno2 n 0",
+        "scoreboard players set condrest n 0",
+        "scoreboard players set condnone n 0",
+        "scoreboard players set condmid n 0",
+        "scoreboard players set nostore n 0",
+        "scoreboard players set chain.r n 99",
+        "scoreboard players set chain.s n 99",
+        "scoreboard players set chain n 0",
+        "scoreboard players set condret.r n 99",
+        "scoreboard players set condret.s n 99",
+        "scoreboard players set retnone.r n 99",
+        "scoreboard players set retnone.s n 99",
+        "scoreboard players set last.r n 99",
+        "scoreboard players set last n 0",
+        "scoreboard players set macro n 0",
+        "scoreboard players set rec n 0",
+        "scoreboard players set early n 0",
+        "scoreboard players set early2 n 0",
+        "scoreboard players set failed n 0",
+        "scoreboard players set forked n 0",
+        "scoreboard players set forked2 n 0",
+        "scoreboard players set callfan n 0",
+        "scoreboard players set back n 0",
+        "scoreboard players set fall n 0",
+        "scoreboard players set retnone n 0"
+      ],
+      "t:after": [
+        "function t:keep with storage t:s",
+        "execute if score #k n matches 12 run function t:nextf",
+        "execute if score #k n matches ..11 run function t:next"
+      ],
+      "t:keep": [
+        "$scoreboard players operation k$(k).line n = line n",
+        "$scoreboard players operation k$(k).fan n = fan n",
+        "$scoreboard players operation k$(k).fan2 n = fan2 n",
+        "$scoreboard players operation k$(k).call.r n = call.r n",
+        "$scoreboard players operation k$(k).call.s n = call.s n",
+        "$scoreboard players operation k$(k).call n = call n",
+        "$scoreboard players operation k$(k).callfan2 n = callfan2 n",
+        "$scoreboard players operation k$(k).tag.r n = tag.r n",
+        "$scoreboard players operation k$(k).tag.s n = tag.s n",
+        "$scoreboard players operation k$(k).tag n = tag n",
+        "$scoreboard players operation k$(k).back.r n = back.r n",
+        "$scoreboard players operation k$(k).back.s n = back.s n",
+        "$scoreboard players operation k$(k).back2 n = back2 n",
+        "$scoreboard players operation k$(k).fall.r n = fall.r n",
+        "$scoreboard players operation k$(k).fall.s n = fall.s n",
+        "$scoreboard players operation k$(k).fall2 n = fall2 n",
+        "$scoreboard players operation k$(k).cond n = cond n",
+        "$scoreboard players operation k$(k).cond2 n = cond2 n",
+        "$scoreboard players operation k$(k).condfan n = condfan n",
+        "$scoreboard players operation k$(k).condfan2 n = condfan2 n",
+        "$scoreboard players operation k$(k).condno n = condno n",
+        "$scoreboard players operation k$(k).condno2 n = condno2 n",
+        "$scoreboard players operation k$(k).condrest n = condrest n",
+        "$scoreboard players operation k$(k).condnone n = condnone n",
+        "$scoreboard players operation k$(k).condmid n = condmid n",
+        "$scoreboard players operation k$(k).nostore n = nostore n",
+        "$scoreboard players operation k$(k).chain.r n = chain.r n",
+        "$scoreboard players operation k$(k).chain.s n = chain.s n",
+        "$scoreboard players operation k$(k).chain n = chain n",
+        "$scoreboard players operation k$(k).condret.r n = condret.r n",
+        "$scoreboard players operation k$(k).condret.s n = condret.s n",
+        "$scoreboard players operation k$(k).retnone.r n = retnone.r n",
+        "$scoreboard players operation k$(k).retnone.s n = retnone.s n",
+        "$scoreboard players operation k$(k).last.r n = last.r n",
+        "$scoreboard players operation k$(k).last n = last n",
+        "$scoreboard players operation k$(k).macro n = macro n",
+        "$scoreboard players operation k$(k).rec n = rec n",
+        "$scoreboard players operation k$(k).early n = early n",
+        "$scoreboard players operation k$(k).early2 n = early2 n",
+        "$scoreboard players operation k$(k).failed n = failed n",
+        "$scoreboard players operation k$(k).forked n = forked n",
+        "$scoreboard players operation k$(k).forked2 n = forked2 n",
+        "$scoreboard players operation k$(k).callfan n = callfan n",
+        "$scoreboard players operation k$(k).back n = back n",
+        "$scoreboard players operation k$(k).fall n = fall n",
+        "$scoreboard players operation k$(k).retnone n = retnone n"
+      ],
+      "t:nextf": [
+        "scoreboard players set #k n 13",
+        "scoreboard players add #f n 1",
+        "execute store result storage t:s f int 1 run scoreboard players get #f n",
+        "function t:clearf",
+        "execute if score #f n matches 1 run gamerule maxCommandForkCount 1",
+        "execute if score #f n matches 2 run gamerule maxCommandForkCount 2",
+        "execute if score #f n matches 3 run gamerule maxCommandForkCount 3",
+        "execute if score #f n matches 4 run gamerule maxCommandForkCount 4",
+        "execute if score #f n matches 5 run gamerule maxCommandForkCount 5",
+        "schedule function f:fork1 1t append",
+        "schedule function f:fork2 1t append",
+        "schedule function f:fork3 1t append",
+        "schedule function f:fork4 1t append",
+        "schedule function f:forks 1t append",
+        "schedule function f:forkback 1t append",
+        "schedule function f:forkcond 1t append",
+        "schedule function t:fullf 1t append",
+        "schedule function t:afterf 2t"
+      ],
+      "t:clearf": [
+        "scoreboard players set fork1.r n 99",
+        "scoreboard players set fork1.s n 99",
+        "scoreboard players set fork1 n 0",
+        "scoreboard players set fork1.after n 0",
+        "scoreboard players set fork2.r n 99",
+        "scoreboard players set fork2.s n 99",
+        "scoreboard players set fork2 n 0",
+        "scoreboard players set fork2.after n 0",
+        "scoreboard players set fork3.r n 99",
+        "scoreboard players set fork3.s n 99",
+        "scoreboard players set fork3 n 0",
+        "scoreboard players set fork3.after n 0",
+        "scoreboard players set fork4.r n 99",
+        "scoreboard players set fork4.s n 99",
+        "scoreboard players set fork4 n 0",
+        "scoreboard players set fork4.after n 0",
+        "scoreboard players set pair.r n 99",
+        "scoreboard players set pair.s n 99",
+        "scoreboard players set pair n 0",
+        "scoreboard players set narrow.r n 99",
+        "scoreboard players set narrow.s n 99",
+        "scoreboard players set narrow n 0",
+        "scoreboard players set at.r n 99",
+        "scoreboard players set at.s n 99",
+        "scoreboard players set at n 0",
+        "scoreboard players set inner.s n 99",
+        "scoreboard players set inner n 0",
+        "scoreboard players set forkback.r n 99",
+        "scoreboard players set forkback.s n 99",
+        "scoreboard players set forkback.after n 0",
+        "scoreboard players set forkcond.r n 99",
+        "scoreboard players set forkcond.s n 99",
+        "scoreboard players set forkcond.after n 0",
+        "scoreboard players set forkif n 0",
+        "scoreboard players set forkback n 0",
+        "scoreboard players set forkback.past n 0"
+      ],
+      "t:fullf": [
+        "gamerule maxCommandForkCount 65536"
+      ],
+      "t:afterf": [
+        "function t:keepf with storage t:s",
+        "execute if score #f n matches 5 run function t:own",
+        "execute if score #f n matches ..4 run function t:nextf"
+      ],
+      "t:keepf": [
+        "$scoreboard players operation f$(f).fork1.r n = fork1.r n",
+        "$scoreboard players operation f$(f).fork1.s n = fork1.s n",
+        "$scoreboard players operation f$(f).fork1 n = fork1 n",
+        "$scoreboard players operation f$(f).fork1.after n = fork1.after n",
+        "$scoreboard players operation f$(f).fork2.r n = fork2.r n",
+        "$scoreboard players operation f$(f).fork2.s n = fork2.s n",
+        "$scoreboard players operation f$(f).fork2 n = fork2 n",
+        "$scoreboard players operation f$(f).fork2.after n = fork2.after n",
+        "$scoreboard players operation f$(f).fork3.r n = fork3.r n",
+        "$scoreboard players operation f$(f).fork3.s n = fork3.s n",
+        "$scoreboard players operation f$(f).fork3 n = fork3 n",
+        "$scoreboard players operation f$(f).fork3.after n = fork3.after n",
+        "$scoreboard players operation f$(f).fork4.r n = fork4.r n",
+        "$scoreboard players operation f$(f).fork4.s n = fork4.s n",
+        "$scoreboard players operation f$(f).fork4 n = fork4 n",
+        "$scoreboard players operation f$(f).fork4.after n = fork4.after n",
+        "$scoreboard players operation f$(f).pair.r n = pair.r n",
+        "$scoreboard players operation f$(f).pair.s n = pair.s n",
+        "$scoreboard players operation f$(f).pair n = pair n",
+        "$scoreboard players operation f$(f).narrow.r n = narrow.r n",
+        "$scoreboard players operation f$(f).narrow.s n = narrow.s n",
+        "$scoreboard players operation f$(f).narrow n = narrow n",
+        "$scoreboard players operation f$(f).at.r n = at.r n",
+        "$scoreboard players operation f$(f).at.s n = at.s n",
+        "$scoreboard players operation f$(f).at n = at n",
+        "$scoreboard players operation f$(f).inner.s n = inner.s n",
+        "$scoreboard players operation f$(f).inner n = inner n",
+        "$scoreboard players operation f$(f).forkback.r n = forkback.r n",
+        "$scoreboard players operation f$(f).forkback.s n = forkback.s n",
+        "$scoreboard players operation f$(f).forkback.after n = forkback.after n",
+        "$scoreboard players operation f$(f).forkcond.r n = forkcond.r n",
+        "$scoreboard players operation f$(f).forkcond.s n = forkcond.s n",
+        "$scoreboard players operation f$(f).forkcond.after n = forkcond.after n",
+        "$scoreboard players operation f$(f).forkif n = forkif n",
+        "$scoreboard players operation f$(f).forkback n = forkback n",
+        "$scoreboard players operation f$(f).forkback.past n = forkback.past n"
+      ],
+      "t:own": [
+        "scoreboard players set #f n 6",
+        "gamerule maxCommandChainLength 6",
+        "scoreboard players set #tick n 1",
+        "schedule function t:own_a 1t append",
+        "schedule function #t:own 1t append",
+        "schedule function t:change 1t append",
+        "schedule function t:changed 1t append",
+        "schedule function t:full 1t append",
+        "schedule function t:done 2t"
+      ],
+      "t:own_a": [
+        "scoreboard players add own_a n 1",
+        "scoreboard players add own_a n 1",
+        "scoreboard players add own_a n 1",
+        "scoreboard players add own_a n 1",
+        "scoreboard players add own_a n 1",
+        "scoreboard players add own_a n 1",
+        "scoreboard players add own_a n 1",
+        "scoreboard players add own_a n 1"
+      ],
+      "t:own_b": [
+        "scoreboard players add own_b n 1",
+        "scoreboard players add own_b n 1",
+        "scoreboard players add own_b n 1",
+        "scoreboard players add own_b n 1",
+        "scoreboard players add own_b n 1",
+        "scoreboard players add own_b n 1",
+        "scoreboard players add own_b n 1",
+        "scoreboard players add own_b n 1"
+      ],
+      "t:own_c": [
+        "scoreboard players add own_c n 1",
+        "scoreboard players add own_c n 1",
+        "scoreboard players add own_c n 1",
+        "scoreboard players add own_c n 1",
+        "scoreboard players add own_c n 1",
+        "scoreboard players add own_c n 1",
+        "scoreboard players add own_c n 1",
+        "scoreboard players add own_c n 1"
+      ],
+      "t:change": [
+        "gamerule maxCommandChainLength 3",
+        "scoreboard players add change n 1",
+        "scoreboard players add change n 1",
+        "scoreboard players add change n 1",
+        "scoreboard players add change n 1",
+        "scoreboard players add change n 1",
+        "scoreboard players add change n 1",
+        "scoreboard players add change n 1",
+        "scoreboard players add change n 1"
+      ],
+      "t:changed": [
+        "scoreboard players add changed n 1",
+        "scoreboard players add changed n 1",
+        "scoreboard players add changed n 1",
+        "scoreboard players add changed n 1",
+        "scoreboard players add changed n 1",
+        "scoreboard players add changed n 1",
+        "scoreboard players add changed n 1",
+        "scoreboard players add changed n 1"
+      ],
+      "t:ticked": [
+        "scoreboard players add ticked n 1",
+        "scoreboard players add ticked n 1",
+        "scoreboard players add ticked n 1",
+        "scoreboard players add ticked n 1",
+        "scoreboard players add ticked n 1",
+        "scoreboard players add ticked n 1",
+        "scoreboard players add ticked n 1",
+        "scoreboard players add ticked n 1"
+      ],
+      "t:tick_b": [
+        "execute if score #tick n matches 1 run function t:ticked_b"
+      ],
+      "t:ticked_b": [
+        "scoreboard players add ticked_b n 1",
+        "scoreboard players add ticked_b n 1",
+        "scoreboard players add ticked_b n 1",
+        "scoreboard players add ticked_b n 1",
+        "scoreboard players add ticked_b n 1",
+        "scoreboard players add ticked_b n 1",
+        "scoreboard players add ticked_b n 1",
+        "scoreboard players add ticked_b n 1"
+      ],
+      "t:tick_c": [
+        "scoreboard players set #tick n 0"
+      ],
+      "t:tick_a": [
+        "execute if score #tick n matches 1 run function t:ticked"
+      ],
+      "t:done": [
+        "execute store result score #chain n run gamerule maxCommandChainLength",
+        "execute store result score #forks n run gamerule maxCommandForkCount"
+      ]
+    },
+    "functionTags": {
+      "p:both": {
+        "values": [
+          "p:a",
+          "p:b"
+        ]
+      },
+      "p:empty": {
+        "values": []
+      },
+      "t:own": {
+        "values": [
+          "t:own_b",
+          "t:own_c"
+        ]
+      },
+      "minecraft:tick": {
+        "values": [
+          "t:tick_a",
+          "t:tick_b",
+          "t:tick_c"
+        ]
+      }
+    }
+  },
+  "actions": [
+    {
+      "commandBlocks": [
+        {
+          "pos": [
+            4,
+            -58,
+            8
+          ],
+          "kind": "impulse",
+          "facing": "south",
+          "command": "function t:start",
+          "alwaysActive": false
+        }
+      ]
+    },
+    {
+      "ticks": 1
+    }
+  ],
+  "play": [
+    {
+      "run": "setblock 3 -58 8 minecraft:redstone_block"
+    },
+    {
+      "ticks": 60
+    }
+  ],
+  "observe": {
+    "scores": [
+      "n"
+    ]
+  },
+  "requiredObservations": [
+    "scores.n"
+  ]
+}

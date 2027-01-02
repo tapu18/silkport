@@ -131,8 +131,11 @@ export interface LineObserver {
    * An outcome replaces running the line: it would have the same one and change nothing. `kept` tells that later calls of
    * the function use the same `ir` object, which lines expanded from a macro do not.
    */
-  enter(ir: CommandIR, context: ExecutionContext, kept: boolean, name: string, number: number): Outcome | undefined;
-  leave(outcome: Outcome): void;
+  enter(ir: CommandIR, context: ExecutionContext, kept: boolean, name: string, number: number, execution: Execution): Outcome | undefined;
+  leave(outcome: Outcome, execution: Execution): void;
+  /** Where the observer is now. `unwind` goes back there when an execution stopped inside lines that never `leave`. */
+  mark?(): unknown;
+  unwind?(mark: unknown): void;
 }
 
 /** Runs a function whose lines were assembled into closures (#1627). */
@@ -171,12 +174,22 @@ export function advanceScheduledTick(state: RuntimeState, budget: ExecutionBudge
   return outcomes;
 }
 
-/** Per-invocation safety limits, independent of Java's unmeasured limits.
+/** Per-invocation limits. `instructions`, `depth` and `branches` are for safety and have no counterpart in Java.
  * A branch is charged once for each context a fan-out creates: each entity an `as`/`at`/`on` step selects (except `@s`,
  * which keeps its branch) and each function a tag runs. Conditions and plain function calls continue their branch (#681).
  */
-export interface ExecutionBudget { instructions: number; depth: number; branches: number }
-type BudgetLimit = keyof ExecutionBudget | "time";
+export interface ExecutionBudget {
+  instructions: number; depth: number; branches: number;
+  /**
+   * Java's `max_command_sequence_length` (#2238): at least 1, unlimited when absent. The execution ends when it has counted
+   * this many, and what follows goes on. A command counts once in each branch and once more for each step of its `execute`,
+   * a function once for each call, and `return` and `if function` not at all (docs/findings/05-コマンドの意味の違い/2238-command-limits.md).
+   */
+  commands?: number;
+  /** Java's `max_command_forks` (#2238): a line fails when one of its `execute` steps gives this many branches. Unlimited when absent. */
+  forks?: number;
+}
+type BudgetLimit = "instructions" | "depth" | "branches" | "time";
 /** Where and how far execution got when a budget stopped it (#681). */
 export interface BudgetDiagnostic {
   limit: BudgetLimit;
@@ -226,6 +239,10 @@ export interface Execution {
   readonly timeExpired: (() => boolean) | undefined;
   instructions: number;
   branches: number;
+  /** What Java counts against `ExecutionBudget.commands`. */
+  commands: number;
+  readonly commandLimit: number;
+  readonly forkLimit: number;
   /** Inside a run of lines that only write blocks (#1692). */
   writing: boolean;
 }
@@ -242,20 +259,34 @@ export function budgetStop(state: RuntimeState, {instructions, branches}: Execut
   if (origin) state.host?.functionFailure?.(origin.function, origin.line, budgetErrors[limit], source);
   return new ExecutionStop({success: false, error: budgetErrors[limit], budget: {limit, ...origin && {origin: {...origin}}, source, instructions, branches, depth}}, true);
 }
+/** The result of an execution that reached `ExecutionBudget.commands`. As in Java, it is no failure of the line, and nothing that waited for a result hears of it. */
+export const COMMAND_LIMIT = "stopped at the command limit";
+export const FORK_LIMIT = "too many execute branches";
+/** Before everything that Java takes from its queue: the execution ends there when it has used up its commands. */
+export function checkCommands({commands, commandLimit}: Execution): void {
+  if (commands >= commandLimit) throw new ExecutionStop({success: false, error: COMMAND_LIMIT}, true);
+}
+/** Java counts every step of an `execute`, also after one that left no branch, except `if function`. */
+const countsStep = ({kind, nodes}: CommandIR["context"][number]): boolean => !((kind === "if" || kind === "unless") && nodes[0]?.name === "function");
+/** Whether what `return run` ran gave no result: a function without one, or an `execute` without a branch left. */
+export const fallsThrough = ({context, command}: CommandIR, error: string): boolean =>
+  error === NO_RESULT || !!command && context.length > 0 && (error === "condition failed" || error === "no execution targets");
 /** The answer to a `closures` request for a function that the interpreter has to run. */
 const INTERPRET: Outcome = {success: false, error: "interpret"};
 
 /** Execute supported commands using an explicit stack of suspended frames. The host may supply a shared tick deadline. */
 export function executeCommand(state: RuntimeState, ir: CommandIR, budget: ExecutionBudget = defaultExecutionBudget, context: ExecutionContext = defaultExecutionContext(state.host), beforeNative?: BeforeNative, continueAfterUnknownNative = false, timeExpired?: () => boolean): CommandResult {
   if (Object.values(budget).some(limit => !Number.isSafeInteger(limit) || limit < 0)) return {success: false, error: "invalid execution budget"};
-  const execution: Execution = {budget, beforeNative, continueAfterUnknownNative, timeExpired, instructions: 0, branches: 0, writing: false};
+  const execution: Execution = {budget, beforeNative, continueAfterUnknownNative, timeExpired, instructions: 0, branches: 0, commands: 0, commandLimit: budget.commands ?? Infinity, forkLimit: budget.forks ?? Infinity, writing: false};
+  const mark = state.lines?.mark?.();
   try {
     const outcome = runCommand(state, ir, execution, {...context, dimension: dimensionId(context.dimension)});
-    state.host?.executionCharged?.(execution.instructions, execution.branches);
+    state.host?.executionCharged?.(execution.instructions, execution.branches, execution.commands);
     return "status" in outcome ? outcome : outcome.success ? {success: true, result: outcome.result} : {success: false, error: outcome.error};
   } catch (error) {
     if (!(error instanceof ExecutionStop)) throw error;
-    if (error.charged) state.host?.executionCharged?.(execution.instructions, execution.branches);
+    state.lines?.unwind?.(mark);
+    if (error.charged) state.host?.executionCharged?.(execution.instructions, execution.branches, execution.commands);
     return error.result;
   } finally { if (execution.writing) state.host?.blockWriteRun?.(false); }
 }
@@ -292,11 +323,14 @@ export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execut
       else {
         if (++execution.instructions > budget.instructions) throw exceeded("instructions", origin, line);
         if (request.depth > budget.depth) throw exceeded("depth", origin, line);
+        checkCommands(execution);
         if ((!request.stores && writesBlocksOnly(request.ir)) !== execution.writing) state.host?.blockWriteRun?.(execution.writing = !execution.writing);
       }
       const family = directFamily(state, request.ir);
       // Same outcome as the frame below for a plain line whose terminal a synchronous family evaluates, without a generator.
       if (family) {
+        checkCommands(execution);
+        execution.commands++;
         value = family.execute(state, request.ir, request.context);
         if (request.stores) applyStores({stores: request.stores}, value);
         const rewards = state.host?.takeRewards?.();
@@ -308,7 +342,7 @@ export function runCommand(state: RuntimeState, ir: CommandIR, execution: Execut
       } else {
         origins.push(origin);
         lines.push(line);
-        frames.push(execute(state, request.ir, request.depth, request.context, request.stores, request.returning));
+        frames.push(execute(state, request.ir, request.depth, request.context, execution, request.stores, request.returning));
       }
     } else if (request.kind === "closures") {
       // A chain whose delegated commands run later evaluates branches that a closure would stop at.
@@ -363,22 +397,31 @@ function directFamily(state: RuntimeState, ir: CommandIR): typeof synchronousFam
   return route.kind === "family" ? route.family : undefined;
 }
 
-function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: ExecutionContext, stores: readonly Store[] = [], returning = false): Frame {
+function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: ExecutionContext, execution: Execution, stores: readonly Store[] = [], returning = false): Frame {
   if (ir.macro) return fail("macro requires function arguments");
   const prepared = prepareExecute(state, ir);
-  if (typeof prepared === "string") return fail(prepared);
+  if (typeof prepared === "string") {
+    execution.commands += ir.context.length + (ir.command ? 1 : 0);
+    return fail(prepared);
+  }
   const modifiers = prepared;
   let branches: ExecuteBranch[] = [{context, stores}];
   let failure: Outcome = fail("no execution targets");
   for (const [index, modifier] of modifiers.entries()) {
     const next: ExecuteBranch[] = [];
-    const terminal = !ir.command && index === modifiers.length - 1;
+    const terminal = !ir.command && index === modifiers.length - 1, step = ir.context[index]!;
+    // A condition without `run` is the command itself.
+    if (countsStep(step) && !terminal) execution.commands++;
     for (const branch of branches) {
       // Many branches can each run a slow step that yields nothing, so let the deadline stop between them (#1364).
       if (branches.length > 1) yield {kind: "checkTime"};
       const result = yield* modifier!(state, branch, depth, ir.source, terminal);
       if ("success" in result) {
-        if (result.error !== "condition failed") return result;
+        if (result.error !== "condition failed") {
+          // Java drops only the branch, except for a `store`.
+          if (step.kind !== "store") execution.commands += ir.context.slice(index + 1, ir.command ? undefined : -1).filter(countsStep).length;
+          return result;
+        }
         if (!result.skipStores) applyStores(branch, result);
         failure = result;
       } else {
@@ -386,6 +429,8 @@ function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: Ex
       }
     }
     branches = next;
+    // Java fails the line as a whole, and nothing that waits for its result hears of it.
+    if (branches.length >= execution.forkLimit) return fail(FORK_LIMIT);
   }
 
   if (!ir.command && branches.some(branch => branch.conditionOutcome === undefined)) {
@@ -399,7 +444,8 @@ function* execute(state: RuntimeState, ir: CommandIR, depth: number, context: Ex
   const first = returning && returnsFirst(ir);
   for (const branch of branches) {
     if (branches.length > 1) yield {kind: "checkTime"};
-    let outcome: Outcome = branch.conditionOutcome ?? (yield* executeTerminal(state, ir, depth, branch, returning));
+    let outcome: Outcome = branch.conditionOutcome ?? (yield* executeTerminal(state, ir, depth, branch, execution, returning));
+    if (branch.conditionOutcome) { checkCommands(execution); execution.commands++; }
     if (!outcome.success && outcome.error.startsWith("unsupported")) {
       if (!state.host?.unsupportedLine) return outcome;
       // The line fails like a Java command, so its stores see the failure (#679).
@@ -505,15 +551,19 @@ function routeTerminal(ir: CommandIR): TerminalRoute {
   return rejection ? {kind: "rejected", error: rejection.startsWith("unsupported") ? rejection : "unsupported: " + rejection} : {kind: "world"};
 }
 
-function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {context, stores}: ExecuteBranch, returning: boolean): Frame {
+function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {context, stores}: ExecuteBranch, execution: Execution, returning: boolean): Frame {
   let outcome: Outcome;
   const command = ir.command;
+  if (command && command.name !== "return" && command.name !== "function") { checkCommands(execution); execution.commands++; }
   if (!command) outcome = fail("missing command");
   else if (command.name === "return") {
     const value = command.nodes[0]?.value;
     if (command.run) {
       const ran = yield {kind: "command", ir: command.run, depth, context, returning: true};
+      // Java ends the function in a step of its own when nothing has.
+      if (!ran.success && !ran.abandoned && fallsThrough(command.run, ran.error)) checkCommands(execution);
       if (!ran.success && (ran.error === UNKNOWN_FUNCTION || ran.error === EMPTY_TAG)) outcome = {...ran, returned: true, abandoned: true};
+      else if (!ran.success && ran.error === FORK_LIMIT) outcome = {...noResult(), returned: true, abandoned: true};
       // Java returns failure when the run command produced no result (#468).
       else outcome = isNoResult(ran) && !ran.abandoned ? {success: false, error: "return fail", returned: true} : {...ran, returned: true};
     }
@@ -547,6 +597,8 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
           if (target.tag) yield {kind: "branch"};
           state.host?.functionStarted?.(name);
           if (state.bedrockFunctions.has(name)) {
+            checkCommands(execution);
+            execution.commands++;
             single = state.host?.bedrockFunction?.(name, context, input.value) ?? fail("no Bedrock implementation");
             if (single.success) single = {...single, explicitReturn: true};
             else if (!isNoResult(single)) state.host?.functionFailure?.(name, 0, single.error);
@@ -563,6 +615,8 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
             state.host?.functionFailure?.(name, 0, error);
             continue;
           }
+          checkCommands(execution);
+          execution.commands++;
           // Closures neither count their commands nor give each result to the stores of a caller, as a legacy call needs.
           if (state.closures && !legacy) {
             const ran = yield {kind: "closures", id: name, depth: depth + 1, context, expansion: expansion ?? undefined};
@@ -581,10 +635,10 @@ function* executeTerminal(state: RuntimeState, ir: CommandIR, depth: number, {co
             const {lines} = state;
             // A line whose result the caller's stores take writes to them, unlike in a call without stores (#1666).
             const kept = !lineStores && stored.lines[index] === line;
-            let result = lines?.enter(line, context, kept, name, number);
+            let result = lines?.enter(line, context, kept, name, number, execution);
             if (!result) {
               const finished = yield {kind: "command", ir: line, depth: depth + 1, context, origin: {function: name, line: number}, stores: lineStores};
-              lines?.leave(finished);
+              lines?.leave(finished, execution);
               result = finished;
             }
             ran += 1 + (result.calledCommands ?? 0);

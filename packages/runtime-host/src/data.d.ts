@@ -26,6 +26,8 @@ export const schedules: InitPackData["schedules"];
 export const teams: InitPackData["teams"];
 export const teamMembers: InitPackData["teamMembers"];
 export const maxBlockModifications: InitPackData["maxBlockModifications"];
+export const maxCommandChainLength: InitPackData["maxCommandChainLength"];
+export const maxCommandForkCount: InitPackData["maxCommandForkCount"];
 export const netherPortalsClosed: InitPackData["netherPortalsClosed"];
 export const versionRules: InitPackData["versionRules"];
 export const dispensers: InitPackData["dispensers"];

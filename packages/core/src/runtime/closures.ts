@@ -6,7 +6,7 @@ import { lecternPlacement } from "../features/lectern/placement.ts";
 import { dataGetResult, storageLists } from "../features/storage/runtime.ts";
 import type { NbtTag } from "../nbt/nbt.ts";
 import {
-  budgetStop, compileExecute, ExecutionStop, functionCall, isNoResult, noResult, returnsFirst, runCommand, SKIPPED, terminalRoute, writesBlocksOnly,
+  budgetStop, checkCommands, compileExecute, ExecutionStop, fallsThrough, FORK_LIMIT, functionCall, isNoResult, noResult, returnsFirst, runCommand, SKIPPED, terminalRoute, writesBlocksOnly,
   type Execution, type FunctionClosures, type Outcome, type RuntimeState,
 } from "./command.ts";
 import { dimensionId, entityTarget, findEntity, hasTag, scoreHolder, selectRuntimeEntities, type EntityHint, type ExecutionContext, type ExecutionHost, type FunctionLine, type Position, type Rotation, type RuntimeEntity } from "./context.ts";
@@ -95,6 +95,8 @@ class ClosureRuntime {
   /** The last step of a selecting line that left out a branch, and why. The line fails with it when no branch is left. */
   last = -1;
   why = NONE;
+  /** How many branches the execution may have while the line selects. */
+  private most = Infinity;
   picked: C[] = [];
   held: Held[] = [];
   constructor(state: RuntimeState) { this.state = state; this.host = state.host!; }
@@ -109,14 +111,22 @@ class ClosureRuntime {
     this.time(site, depth);
     if (++execution.instructions > budget.instructions) throw budgetStop(this.state, execution, "instructions", site.origin, site.source, depth);
     if (depth > budget.depth) throw budgetStop(this.state, execution, "depth", site.origin, site.source, depth);
+    checkCommands(execution);
     if (site.writes !== execution.writing) this.host.blockWriteRun?.(execution.writing = !execution.writing);
   }
+  /** Count a command, or the call of a function, as Java does (#2238). */
+  spend(): void { checkCommands(this.execution); this.execution.commands++; }
+  /**
+   * A line starts to select. When it makes fewer branches than `max_command_forks` in all, none of its steps reached it;
+   * otherwise the interpreter runs the line again and counts them by step.
+   */
+  selecting(): void { const {budget, branches, forkLimit} = this.execution; this.most = Math.min(budget.branches, branches + forkLimit - 1); }
   /** A selection made `count` branches. False when they are too many. */
   fan(count: number, site: Site, depth: number): boolean {
     if (!count) return true;
     this.time(site, depth);
     const {execution} = this;
-    return (execution.branches += count) <= execution.budget.branches;
+    return (execution.branches += count) <= this.most;
   }
 
   // Failures
@@ -320,7 +330,7 @@ class Assembler {
     const count = body.length;
     const observed: FunctionBody = (c, d) => {
       for (let i = 0; i < count; i++) {
-        const site = sites[i]!, observer = state.lines!, kept = observer.enter(site.ir, c, stored[i] === site.ir, id, site.origin.line);
+        const site = sites[i]!, observer = state.lines!, kept = observer.enter(site.ir, c, stored[i] === site.ir, id, site.origin.line, rt.execution);
         let result: R;
         rt.passed = rt.returned = false;
         rt.forget();
@@ -329,7 +339,7 @@ class Assembler {
           if (!interpreted[i]) rt.charge(site, d);
           state.executing = site.origin;
           result = body[i]!(c, d);
-          observer.leave(rt.outcome(result));
+          observer.leave(rt.outcome(result), rt.execution);
         }
         if (rt.returned) { rt.returned = false; return result; }
       }
@@ -384,14 +394,17 @@ class Assembler {
     const terminal = this.finish(run, stores, !!rewards, site);
     const report = (result: R): R => wanted ? result : rt.settle(at, result);
     if (!ir.context.length) return {kind, run: wanted ? terminal as Value : (c, d) => report(terminal(c, d, undefined))};
+    // Java counts all of them, also after one that left no branch, but for those behind a `store` that failed.
+    const count = ir.context.length;
+    const refund = (i: number): void => { if (ir.context[i]!.kind === "store") rt.execution.commands -= count - 1 - i; };
     if (!fan) {
-      const steps = this.steps(ir, terminal, error => error, () => error => error);
-      return {kind, run: wanted ? steps as Value : (c, d) => report(steps(c, d, undefined))};
+      const steps = this.steps(ir, terminal, i => error => { refund(i); return error; }, () => error => error);
+      return {kind, run: (c, d) => { rt.execution.commands += count; const result = steps(c, d, undefined); return wanted ? result : report(result); }};
     }
 
     const push: Next = dynamic ? (c, _d, h) => { rt.picked.push(c); rt.held.push(h); return undefined; } : c => { rt.picked.push(c); return undefined; };
     const delegates = ir.context.some(({kind, nodes}) => (kind === "if" || kind === "unless") && nodes[0]?.name === "block");
-    const select = this.steps(ir, push, error => { rt.aborted = true; return error; }, i => error => {
+    const select = this.steps(ir, push, i => error => { rt.aborted = true; refund(i); return error; }, i => error => {
       if (i >= rt.last) { rt.last = i; rt.why = error; }
       return undefined;
     });
@@ -400,26 +413,29 @@ class Assembler {
     return {kind, run: (c, d) => {
       // A condition that Bedrock tests cannot be tested again.
       if (delegates && rt.chain) return report(rt.whole(ir, c, d, site.origin, wanted));
-      const {execution} = rt, {branches} = execution;
+      const {execution} = rt, {branches, commands} = execution;
       const picked: C[] = rt.picked = [], held: Held[] | undefined = dynamic ? rt.held = [] : undefined;
       rt.last = -1;
+      rt.selecting();
+      execution.commands += count;
       const stopped = select(c, d, undefined);
       if (rt.aborted) {
         rt.aborted = false;
         if (execution.branches - branches <= 1 && stopped !== TOO_MANY) return report(stopped);
         // The interpreter would have counted the branches of each step before the one that failed, and may have stopped there.
         execution.branches = branches;
+        execution.commands = commands;
         return report(rt.whole(ir, c, d, site.origin, wanted));
       }
       let total = 0, succeeded = false, last: R = rt.why;
-      const count = picked.length;
-      for (let i = 0; i < count; i++) {
-        if (count > 1) rt.time(site, d);
+      const all = picked.length;
+      for (let i = 0; i < all; i++) {
+        if (all > 1) rt.time(site, d);
         last = terminal(picked[i]!, d, held && held[i]);
         if (rt.returned || first) return report(last);
         if (typeof last === "number") { total += last; succeeded = true; }
       }
-      if (count > 1 && succeeded) { rt.passed = false; return total; }
+      if (all > 1 && succeeded) { rt.passed = false; return total; }
       return report(last);
     }};
   }
@@ -457,7 +473,11 @@ class Assembler {
     return {kind, run: (c, d) => {
       rt.charge(inner, d);
       const result = go(c, d);
+      // Java ends the function in a step of its own when nothing has.
+      if (result === undefined || typeof result === "string" && !rt.passed && fallsThrough(run, result)) checkCommands(rt.execution);
       rt.returned = true;
+      // A line with too many branches ends it without a result.
+      if (result === FORK_LIMIT && !rt.passed) return null;
       // Java fails when what ran gave no result.
       return result === undefined ? "return fail" : typeof result === "string" && !rt.passed ? skip(result) : result;
     }};
@@ -466,11 +486,11 @@ class Assembler {
   // The steps of `execute`
 
   /** Chain the steps from the last one. */
-  private steps(ir: CommandIR, last: Next, abort: Abort, drop: (step: number) => Abort): Next {
+  private steps(ir: CommandIR, last: Next, abort: (step: number) => Abort, drop: (step: number) => Abort): Next {
     let next = last, held = ir.context.filter(choosing).length;
     for (let i = ir.context.length - 1; i >= 0; i--) {
       this.drop = drop(i);
-      next = this.step(ir.context[i]!, ir, next, abort, () => --held);
+      next = this.step(ir.context[i]!, ir, next, abort(i), () => --held);
     }
     return next;
   }
@@ -662,12 +682,12 @@ class Assembler {
       const direct = command.name === "scoreboard" ? this.scoreboard(nodes) : command.name === "data" ? this.data(ir, nodes) : undefined;
       // A plain line gives the reason as it is, and one with steps marks what is unsupported.
       const marked = (run: Value): Value => ir.context.length ? (c, d) => { const result = run(c, d); return typeof result === "string" ? skip(result) : result; } : run;
-      return direct ? {kind: "full", run: marked(direct)} : {kind: "family", run: marked(c => rt.family(ir, c, site)), rewards: true};
+      return direct ? {kind: "full", run: marked((c, d) => { rt.spend(); return direct(c, d); })} : {kind: "family", run: marked(c => { rt.spend(); return rt.family(ir, c, site); }), rewards: true};
     }
     const block = nodes[1]?.value;
     if (route.kind === "world" && plainNative.has(command.name) && !(block?.kind === "block" && (block.sign || block.container)) && !lecternPlacement(command, irTextFormat(ir))
       && !(rt.host.writeBlock && isRuntimeSetblock(command))) {
-      return {kind: "native", run: (c, d) => { const result = rt.delegate(command, ir.source, c, site, d); return typeof result === "string" ? skip(result) : result; }, rewards: true};
+      return {kind: "native", run: (c, d) => { rt.spend(); const result = rt.delegate(command, ir.source, c, site, d); return typeof result === "string" ? skip(result) : result; }, rewards: true};
     }
     // The interpreter would run the rewards before the stores of this line.
     if (ir.context.some(step => step.kind === "store")) no(`store of ${command.name}`);
@@ -682,6 +702,7 @@ class Assembler {
       if (!body) return rt.interpret(terminal, c, d, site.origin, true);
       use.used = functions.clock;
       host.functionStarted?.(id);
+      rt.spend();
       const result = body(c, d + 1);
       rt.forget();
       rt.passed = result !== undefined && result !== null;
@@ -880,7 +901,8 @@ export class LineClosures implements FunctionClosures {
   run(id: string, execution: Execution, context: C, depth: number, expansion?: Expansion): Outcome | undefined {
     const {state} = this;
     // Without `unsupportedLine`, an unsupported line stops its callers too.
-    if (depth > this.depth || !state.host?.unsupportedLine) return;
+    // With so few branches allowed, a line can have too many without a selection, which closures do not notice.
+    if (depth > this.depth || !state.host?.unsupportedLine || execution.forkLimit <= 1) return;
     if (this.rt?.host !== state.host || this.version !== state.functions.version) this.reset();
     const rt = this.rt!, body = expansion ? this.expanded(expansion) : this.slot(id).body ??= this.assemble(id);
     if (!body) return;
