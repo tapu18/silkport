@@ -1,7 +1,12 @@
 // pack.mcmeta の filter が遮断したバニラのレシピを、BE でも作れないようにする（#1719）。
 // 根拠は docs/findings/05-コマンドの意味の違い/1719-pack-filter.md。
 import { readFileSync } from "node:fs";
-import { recipeLockItem } from "./recipes.ts";
+
+/**
+ * An item no player gets, defined in the output pack. BE needs an unlock condition, and `recipe give` changes nothing
+ * for a recipe whose condition is `None`. Java never unlocks a pack recipe by itself.
+ */
+export const recipeLockItem = "je2be:recipe_lock";
 
 /** Java's recipe types by the block that uses them. A pack filter is converted for a whole group. */
 export type RecipeGroup = "crafting" | "stonecutting" | "cooking" | "smithing" | "brewing";

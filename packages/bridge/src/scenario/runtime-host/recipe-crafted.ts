@@ -18,7 +18,15 @@ const definitions: Record<string, object> = {
   either: {recipes: ["probe:shaped", "probe:shapeless"]},
 };
 export const craftNames = [...Object.keys(definitions), "crafter"];
+/** Objectives of `minecraft.crafted` (#2181). The rewards count in objectives named after items, so these need other names. */
+export const craftedCriteria: Record<string, string> = Object.fromEntries(["stick", "crafting_table", "golden_shovel", "emerald", "stone", "netherite_axe"]
+  .map(item => [`made_${item}`, `minecraft.crafted:minecraft.${item}`]));
+/** What the reward of a craft reads from `made_stick`. */
+export const seenByReward = "seen_stick";
+/** Every objective of the trials, with its criterion. */
+export const craftObjectives: Record<string, string> = {...Object.fromEntries([...craftNames, seenByReward].map(name => [name, "dummy"])), ...craftedCriteria};
 export const craftDatapack: ScenarioDatapack = {functions: {}, advancements: {}, recipes: {
+  "probe:cut": {type: "minecraft:stonecutting", ingredient: "minecraft:flint", result: {id: "minecraft:emerald", count: 3}},
   "probe:shaped": {type: "minecraft:crafting_shaped", pattern: ["AB"], key: {A: "minecraft:amethyst_shard", B: "minecraft:flint"}, result: {id: "minecraft:golden_shovel"}},
   "probe:shapeless": {type: "minecraft:crafting_shapeless", ingredients: ["minecraft:flint", "minecraft:brick", "minecraft:brick"], result: {id: "minecraft:emerald", count: 2}},
 }};
@@ -27,6 +35,7 @@ for (const name of craftNames) {
   craftDatapack.advancements![`probe:${name}`] = {criteria: {test: {trigger: `minecraft:${trigger}`, conditions}}, rewards: {function: `probe:reward_${name}`}};
   craftDatapack.functions[`probe:reward_${name}`] = [`scoreboard players add @s ${name} 1`, `advancement revoke @s only probe:${name}`];
 }
+craftDatapack.functions["probe:reward_stick"]!.push(`scoreboard players operation @s ${seenByReward} = @s made_stick`);
 
 /**
  * `items` go to the hotbar from its first slot. `lay` puts `count` of a hotbar slot into cells of the grid, counted from the
@@ -65,5 +74,11 @@ const results: Record<string, [string, string, number]> = {
   hand_table: ["minecraft:crafting_table", "crafting_table", 1], pack_shaped: ["probe:shaped", "golden_shovel", 1], pack_shapeless: ["probe:shapeless", "emerald", 2],
 };
 
+/** Screens without a grid, whose results Java counts when they are clicked, but not when they are shift-clicked: what to shift-click in, the button to press, and the slot of the result (#2181). */
+export const otherScreens: Record<string, {block: string; items: string[]; button?: number; result: number; hotbar: number; makes: string}> = {
+  stonecutter: {block: "stonecutter", items: ["flint"], button: 0, result: 1, hotbar: 29, makes: "emerald"},
+  smithing_table: {block: "smithing_table", items: ["netherite_upgrade_smithing_template", "diamond_axe", "netherite_ingot"], result: 3, hotbar: 31, makes: "netherite_axe"},
+};
+
 /** Bedrock shows neither how many items lie in a cell nor who is near a crafter, and a furnace is no crafting grid. */
-export const undetectedCrafts = ["stick_two_of", "smelted", "crafter"];
+export const undetectedCrafts = ["stick_two_of", "smelted", "crafter", "made_stone"];

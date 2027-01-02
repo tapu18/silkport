@@ -115,6 +115,17 @@
 | ほかのキー（`BurnTime` など） | 読み書きできない。`setblock` では警告して省く。`Items` がなく `LootTable` だけの `setblock` は失敗する |
 | 1.20.4 以前の書き方 | `Count` は新しい形に直す。`tag` は、書くアイテムでは[この範囲](items-and-text.md#コマンドに書くアイテムの旧形式の-tag)、条件と読み取りのパスでは[別の範囲](items-and-text.md#条件とパスに書く旧アイテム-tag)を直す。パスで `tag` の中へ書く行の範囲は[別の表](items-and-text.md#旧アイテム-tag-への書き込み)。容器の `Items[…].Count` は byte で読み書きする（[実測](../findings/09-コマンドの文法-Java-26-3/1617-legacy-container-counts.md)）。容器とエンティティから storage にアイテムごと写した値は旧い形になる（[範囲](items-and-text.md#旧形式のアイテムを-storage-に写す)） |
 
+### パスのない写す元
+
+`data modify … from <写す元>` にパスを書かないと、写す元の全体を 1 つの複合として写す（[実測](../findings/05-コマンドの意味の違い/2133-whole-source.md)、[シナリオ](../../scenarios/datapack/nbt-whole-source.json)）。写す先は、パスのある行と同じ範囲で書ける。
+
+| 写す元 | 扱い |
+| --- | --- |
+| `storage <ID>` | エンティティ・ブロック・storage のどれへも写せる。値のない ID は空の複合になる |
+| `entity <落下アイテム>` | エンティティ・ブロック・storage のどれへも写せる。[読めるキー](entities.md#落下アイテムの-nbt-全体)だけが入る（警告 `DP_DROPPED_ITEM_NBT`） |
+| `entity`（ほかの種類） | 不可。読めないキーが欠けた写しになるため、理由を付けて拒否する（`DP_ENTITY_NBT`、ブロックへ写す行は `DP_BLOCK_NBT`） |
+| `block <位置>` | 不可。`id` や名前など読めないキーが欠けた写しになるため、理由を付けて拒否する（`DP_BLOCK_NBT`、エンティティへ写す行は `DP_ENTITY_NBT`）。`Items` などのパスを書けば写せる |
+
 ### 大きいチェスト
 
 `data`・`execute`・`setblock …{Items:[…]}`・`item`・`loot` は、つながったチェストの座標ごとに、その半分の 27 枠を読み書きする（[実測](../findings/04-Script-API/956-large-chest-halves.md)、[シナリオ](../../scenarios/datapack/large-chest.json)）。Java では単独のまま並ぶチェストが BE でつながった場合も同じ。
@@ -299,7 +310,7 @@ Java のブロックの状態のうち、BE のブロックにないものは、
 
 <!-- generated:score-criteria -->
 
-対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.damage_absorbed`、`minecraft.custom:minecraft.damage_dealt`、`minecraft.custom:minecraft.damage_dealt_absorbed`、`minecraft.custom:minecraft.damage_dealt_resisted`、`minecraft.custom:minecraft.damage_resisted`、`minecraft.custom:minecraft.damage_taken`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sneak_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
+対応する評価基準：`dummy`、`trigger`、`deathCount`、`playerKillCount`、`totalKillCount`、`minecraft.custom:minecraft.damage_absorbed`、`minecraft.custom:minecraft.damage_dealt`、`minecraft.custom:minecraft.damage_dealt_absorbed`、`minecraft.custom:minecraft.damage_dealt_resisted`、`minecraft.custom:minecraft.damage_resisted`、`minecraft.custom:minecraft.damage_taken`、`minecraft.custom:minecraft.deaths`、`minecraft.custom:minecraft.leave_game`、`minecraft.custom:minecraft.mob_kills`、`minecraft.custom:minecraft.play_time`、`minecraft.custom:minecraft.player_kills`、`minecraft.custom:minecraft.sneak_time`、`health`、`food`、`level`、`armor`、`minecraft.mined:minecraft.<ブロック>`（下の表のブロックを除く）、`minecraft.used:minecraft.<アイテム>`（下の表のアイテムを除く）、`minecraft.crafted:minecraft.<アイテム>`（下に挙げるアイテムを除く）、`minecraft.killed:minecraft.<種類>`・`minecraft.killed_by:minecraft.<種類>`（下に挙げる種類を除く）
 
 <!-- /generated -->
 
@@ -388,7 +399,7 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 
 | 未対応のアイテム | 理由 |
 | --- | --- |
-| `*_map`、`arrow`、`<色>_banner`、`<色>_bed`、`debug_stick`、`furnace_minecart`、`hopper_minecart`、`knowledge_book`、`spectral_arrow`、`test_block`、`test_instance_block`、`tipped_arrow` | BE では、ほかの Java のアイテムと同じアイテムになり、どちらを使ったか区別できない |
+| `*_map`、`arrow`、`<色>_banner`、`<色>_bed`、`debug_stick`、`furnace_minecart`、`hopper_minecart`、`knowledge_book`、`spectral_arrow`、`test_block`、`test_instance_block`、`tipped_arrow` | BE では、ほかの Java のアイテムと同じアイテムになり、どちらのアイテムか区別できない |
 | `crossbow` | BE の通知では、クロスボウの装填と発射を区別できない |
 | `shield` | 盾で防いだことを知らせる通知が BE にない |
 | `copper_spear`、`diamond_spear`、`golden_spear`、`iron_spear`、`netherite_spear`、`stone_spear`、`wooden_spear` | 槍で攻撃したときに Java が数える条件を確かめていない |
@@ -398,6 +409,14 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 <!-- /generated -->
 
 改名前の名前（`grass`・`scute`・`chain`）も未対応にする。アイテムの成分（`consumable`・`tool` など）で変えた性質は反映しない。
+
+`minecraft.crafted:minecraft.<アイテム>` は、作業台と持ち物の 2×2 で作った個数を数える（[実測](../findings/04-Script-API/2181-crafted-criteria.md)）。
+
+- Java と同じく、回数ではなくできた個数を足す。1 回で 4 本できる棒は 4 増える。同じクラフトで達成する進捗の報酬は、足した後の値を読む。
+- 数えるのは、バニラとデータパックの定形・不定形のレシピ。拾う、`give`、クラフターの出力では、Java と同じく増えない。
+- かまど・溶鉱炉・燻製器からの取り出し、石切台、鍛冶台、村人との取引、染色・修理・地図の拡張などのクラフトは数えない。かまどと、クリックで取る石切台・鍛冶台は Java では増える（石切台・鍛冶台のシフトクリックは Java でも増えない）。取引などの Java での増え方は測っていない。
+- 変換レポートは、アイテムごとに数えない作り方を警告 `SCORE_CRAFTED_UNCOUNTED` に出す。数えられるレシピが 1 つもないアイテムは、値が増えないため要対応の `SCORE_CRAFTED_NEVER` にする。
+- ベッド、旗、`spectral_arrow`、`tipped_arrow`、`furnace_minecart` など、BE でほかのアイテムと区別できないものと、改名前の名前は未対応（理由は上の表の 1 行目と同じ。`arrow` と `hopper_minecart` は数える）。
 
 ワールドに保存済みの目的変数も同じ基準で調べる。未対応の基準は `dummy` として値だけを移し、警告 `SCORE_CRITERION_UNSUPPORTED` を出す。ハート表示などの `RenderType` は数値で表示し、警告 `SCORE_RENDER_TYPE_UNSUPPORTED` を出す。
 
@@ -585,36 +604,38 @@ Java 26.3 にないブロックの名前（改名前の `grass` など）も未�
 | `data modify entity <target> <targetPath> (append\|merge\|prepend) compute …` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> (append\|merge\|prepend) from block <source>` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> (append\|merge\|prepend) from block <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`、`~ ~ ~`、`Items[0].count`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> (append\|merge\|prepend) from (entity\|storage) <source>` | × | エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> (append\|merge\|prepend) from (entity\|storage) <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> (append\|merge\|prepend) from entity <source>` | × | エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> (append\|merge\|prepend) from entity <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> (append\|merge\|prepend) from storage <source> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> (append\|merge\|prepend) string block <source>` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> (append\|merge\|prepend) string block <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`、`~ ~ ~`、`Items[0].count`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> (append\|merge\|prepend) string (entity\|storage) <source>` | × | エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> (append\|merge\|prepend) string (entity\|storage) <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> (append\|merge\|prepend) string entity <source>` | × | エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> (append\|merge\|prepend) string entity <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> (append\|merge\|prepend) string storage <source> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> (append\|merge\|prepend) value <value>` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> insert <index> compute …` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> insert <index> from block <source>` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> insert <index> from block <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`、`~ ~ ~`、`Items[0].count`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> insert <index> from (entity\|storage) <source>` | × | エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> insert <index> from (entity\|storage) <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> insert <index> from entity <source>` | × | エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> insert <index> from entity <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> insert <index> from storage <source> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> insert <index> string block <source>` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> insert <index> string block <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`、`~ ~ ~`、`Items[0].count`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> insert <index> string (entity\|storage) <source>` | × | エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> insert <index> string (entity\|storage) <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> insert <index> string entity <source>` | × | エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> insert <index> string entity <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> insert <index> string storage <source> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> insert <index> value <value>` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set compute …` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set from block <source>` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set from block <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`、`~ ~ ~`、`Items[0].count`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set from entity <source>` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set from entity <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> set from storage <source>` | × | エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> set from storage <source> <sourcePath>` | △ | 受け付ける値の例: `Tags`、`Pos[0]`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> set from storage <source> …` | △ | 受け付ける値の例: `Tags`、`Pos[0]`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set string block <source>` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set string block <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`、`~ ~ ~`、`Items[0].count`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set string entity <source>` | × | エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set string entity <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> set string storage <source>` | × | エンティティの NBT のこの読み書きに未対応 |
-| `data modify entity <target> <targetPath> set string storage <source> <sourcePath> …` | △ | 受け付ける値の例: `Tags`、`Pos[0]`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
+| `data modify entity <target> <targetPath> set string storage <source> …` | △ | 受け付ける値の例: `Tags`、`Pos[0]`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify entity <target> <targetPath> set value <value>` | △ | 受け付ける値の例: `Tags`、`Pos[0]`。受け付けない理由: エンティティの NBT のこの読み書きに未対応 |
 | `data modify storage <target> <targetPath> (append\|merge\|prepend\|set) compute …` | × | compute（数値プロバイダー）に未対応 |
 | `data modify storage <target> <targetPath> (append\|merge\|prepend\|set) from block <source>` | × | このブロック NBT に未対応 |

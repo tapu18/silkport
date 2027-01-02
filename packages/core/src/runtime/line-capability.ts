@@ -261,7 +261,7 @@ export function wholeItemReadWarnings(ir: CommandIR): string[] {
   let line = ir;
   while (line.command?.run) line = line.command.run;
   const {name, nodes = []} = line.command ?? {};
-  if (name !== "data" || entityNbtForm(line)?.status !== "runtime") return [];
+  if (name !== "data" || (entityNbtForm(line) ?? blockNbtForm(line))?.status !== "runtime") return [];
   const at = nodes.findIndex(({name: word, kind}, index) => kind === "literal" && word === "entity" && (index === 1 ? nodes[0]?.name === "get" : nodes[index - 1]?.name === "from"));
   return at > 0 && nodes[at + 1] && !nodes[at + 2] ? [wholeItemRead] : [];
 }

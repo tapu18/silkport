@@ -6,7 +6,7 @@ import type { StartupQueue } from "./startup-queue.ts";
 import { throwOnBudget, launchDeadline } from "./tick-budget.ts";
 import { attackerOf, carried, creditHit, damage, entity, hits, inventoryOf, item, onDeath, sameStack, settleDeath } from "./advancement-events.ts";
 import { carriedChange, craftsOf, endCraftingTick, registerCrafting } from "./crafting.ts";
-import { completeCrafts, craftable, forgetCrafts } from "./recipe-results.ts";
+import { completeCrafts, craftable, craftedCount, forgetCrafts } from "./recipe-results.ts";
 import { achievedChange, achievedDeath, achievedHit } from "./command-events.ts";
 
 /** The tick of each player's last action that can wear the held item. The inventory event of the wear follows in the same tick (#897). */
@@ -50,7 +50,12 @@ export function runAdvancementTick(runtime: RuntimeSession): void {
     const crafts = craftsOf(p, craftable(runtime.state));
     // Java hands out the complete item, so the reward of the craft already sees it.
     completeCrafts(runtime.state, p, crafts);
-    for (const craft of crafts) dispatchAdvancement(runtime, {trigger: "recipe_crafted", player, craft});
+    for (const craft of crafts) {
+      // As in Java, the reward of a craft already sees its score.
+      const made = craftedCount(runtime.state, craft);
+      if (made) runtime.recordCrafted(p.name, ...made);
+      dispatchAdvancement(runtime, {trigger: "recipe_crafted", player, craft});
+    }
     dispatchAdvancement(runtime, {trigger: "tick", player});
     const stack = using.get(p.id);
     if (stack) dispatchAdvancement(runtime, {trigger: "using_item", player, item: stack});
