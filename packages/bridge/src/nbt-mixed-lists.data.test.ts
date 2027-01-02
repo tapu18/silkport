@@ -2,6 +2,7 @@
 // (1.21.4 and 1.21.5, storage-mixed-lists.data.test.ts). The expected results are Java's own records of
 // scenarios/datapack/nbt-mixed-lists.json. Stacks need the real host: BDS runs that scenario, and
 // scenarios/convert/nbt-mixed-lists-1-21-4.json for the older version.
+import { fixedJavaVersion } from "@je2be/converter";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -43,7 +44,7 @@ function world(version: string) {
   } };
 }
 
-describe.each([["1.21.4", ".java.1.21.4"], ["1.21.5", ".java.1.21.5"], ["26.3", ".java"]])("Java %s", (version, suffix) => {
+describe.each([["1.21.4", ".java.1.21.4"], ["1.21.5", ".java.1.21.5"], [fixedJavaVersion, ".java"]])("Java %s", (version, suffix) => {
   it.each(["block", "tool", "marker"])("matches the records of the %s", route => {
     const golden = read(suffix), { state, run } = world(version);
     expect(golden.java).toBe(version);

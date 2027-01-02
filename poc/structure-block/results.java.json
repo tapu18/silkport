@@ -343,6 +343,13 @@
         "Running function probe:pulse"
       ]
     },
+    "after save": {
+      "found": "stone",
+      "powered": "1b",
+      "out": [
+        "Changed the block at 20, 81, 20"
+      ]
+    },
     "double": {
       "found": "emerald_block",
       "powered": "0b",

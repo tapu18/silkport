@@ -1,0 +1,21 @@
+{
+  "java": "26.3",
+  "state": {
+    "scores": {
+      "r": {
+        "flow_fluid_water": 0,
+        "stone_fluid_flowing": 0,
+        "slab_fluid_flowing": 0,
+        "lava_fluid_water": 0,
+        "stone_fluid_water": 0,
+        "slab_fluid_water": 1,
+        "air_fluid_flowing": 0,
+        "flow_fluid_flowing": 1,
+        "source_fluid_flowing": 0,
+        "lava_fluid_flowing": 0,
+        "air_fluid_water": 0,
+        "source_fluid_water": 1
+      }
+    }
+  }
+}

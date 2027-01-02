@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { gameRuleByJavaName, readBedrockLevelDat } from "@je2be/core";
-import { collectInitialGameRules, collectWarnings, convertWorld, DEFAULT_CHUNKER_FORMAT, JavaWorld, javaGrammarSources, renderMarkdownReport, setupJavaGrammar } from "@je2be/converter";
+import { fixedJavaVersion, collectInitialGameRules, collectWarnings, convertWorld, DEFAULT_CHUNKER_FORMAT, JavaWorld, javaGrammarSources, renderMarkdownReport, setupJavaGrammar } from "@je2be/converter";
 import { BedrockServer } from "./bedrock.ts";
 import { JavaServer } from "./java.ts";
 import { paths } from "./paths.ts";
@@ -42,13 +42,13 @@ const chunkerValues = {
 };
 
 it.each([
-  { version: "26.3", source: "data/minecraft/game_rules.dat", legacy: false },
+  { version: fixedJavaVersion, source: "data/minecraft/game_rules.dat", legacy: false },
   { version: "1.21.11", source: "level.dat Data.game_rules", legacy: false },
   { version: "1.21.10", source: "level.dat Data.GameRules", legacy: true },
 ])("converts saved rules from Java $version and retains them after BDS restart", async ({ version, source, legacy }) => {
   const work = mkdtempSync(join(tmpdir(), "je2be-game-rules-"));
   try {
-    const runtime = version === "26.3" ? undefined : await setupJavaGrammar(javaGrammarSources().find(entry => entry.version === version)!);
+    const runtime = version === fixedJavaVersion ? undefined : await setupJavaGrammar(javaGrammarSources().find(entry => entry.version === version)!);
     const java = await JavaServer.start({ ...(runtime && { runtime }), forceload: [0, 0, 0, 0] });
     const world = new JavaWorld(java.worldDirectory);
     const unsupportedRule = legacy ? "maxEntityCramming" : "minecraft:max_entity_cramming";
@@ -96,7 +96,7 @@ it.each([
     const warnings = collectWarnings(report);
     expect(warnings).toMatchObject([{ area: "game_rule", severity: "caution", code: "GAME_RULE_UNSUPPORTED", where: source, what: `${unsupportedRule} = 9` }]);
     expect(renderMarkdownReport(report, warnings, {
-      converterVersion: "test", chunkerVersion: config.chunker.version, mappingJavaVersion: "26.3",
+      converterVersion: "test", chunkerVersion: config.chunker.version, mappingJavaVersion: fixedJavaVersion,
     })).toContain("GAME_RULE_UNSUPPORTED");
 
     const checkRules = async (bds: BedrockServer) => {

@@ -6,25 +6,25 @@
     "sha256": "6fac98f0c8202efc3135a9e9e42aa61963ec42d1c5cbb40caf231e7b14a24ef6"
   },
   "java": {
-    "version": "26.3",
-    "dataVersion": 5023,
-    "packFormat": 121,
+    "version": "26.4.1",
+    "dataVersion": 5141,
+    "packFormat": 129,
     "packMinor": 0,
-    "url": "https://piston-data.mojang.com/v1/objects/33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c/server.jar",
-    "sha1": "33680f5f2ac32864d6d7cf5e56a705fdb3e05f4c"
+    "url": "https://piston-data.mojang.com/v1/objects/20079a472e74225dc17f924ae69eb7710b372f58/server.jar",
+    "sha1": "20079a472e74225dc17f924ae69eb7710b372f58"
   },
   "carpet": {
-    "minecraftVersion": "26.3",
+    "minecraftVersion": "26.4.1",
     "launcher": {
       "loaderVersion": "0.20.1",
       "installerVersion": "1.1.2",
-      "url": "https://meta.fabricmc.net/v2/versions/loader/26.3/0.20.1/1.1.2/server/jar",
-      "sha256": "70446947655b4f8f286aba896aa4c19a255e8ca8a730636ef2a6017ae4415d95"
+      "url": "https://meta.fabricmc.net/v2/versions/loader/26.4.1/0.20.1/1.1.2/server/jar",
+      "sha256": "5365b199724555828813b4f4853d69540abbb09a9ab77df35f0c8ec0d22c8437"
     },
     "mod": {
-      "version": "26.3+v260915",
-      "url": "https://github.com/gnembon/fabric-carpet/releases/download/v26.3/fabric-carpet-26.3%2Bv260915.jar",
-      "sha256": "7c40b93e807ed914064176898037117097446c6cc76e6a80a856c8bf7f7659f9"
+      "version": "26.4.1+v261219",
+      "url": "https://github.com/gnembon/fabric-carpet/releases/download/v26.4.1/fabric-carpet-26.4.1%2Bv261219.jar",
+      "sha256": "52e418c67dbc2170f9775cb9ca1a2570177f45876b3e53a54485f26fdcdadfbc"
     }
   },
   "bedrock": {

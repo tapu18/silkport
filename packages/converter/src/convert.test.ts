@@ -49,6 +49,8 @@ describe("unsupportedObjectives (#855)", () => {
     expect(unsupportedObjectives([
       { objective: "hp", criterion: "air", renderType: "hearts", scores: [] },
       { objective: "damage", criterion: "minecraft.custom:minecraft.damage_taken", scores: [] },
+      { objective: "blocked", criterion: "minecraft.custom:minecraft.damage_blocked_by_shield", scores: [] },
+      { objective: "resisted", criterion: "minecraft.custom:minecraft.damage_resisted", scores: [] },
       { objective: "powder", criterion: "minecraft.mined:minecraft.red_concrete_powder", scores: [] },
       { objective: "bed", criterion: "minecraft.mined:minecraft.red_bed", scores: [] },
       { objective: "old", criterion: "minecraft.mined:minecraft.grass", scores: [] },
@@ -58,7 +60,8 @@ describe("unsupportedObjectives (#855)", () => {
     ])).toEqual([
       { objective: "hp", kind: "criterion", value: "air" },
       { objective: "hp", kind: "render_type", value: "hearts" },
-      { objective: "damage", kind: "criterion", value: "minecraft.custom:minecraft.damage_taken" },
+      { objective: "blocked", kind: "criterion", value: "minecraft.custom:minecraft.damage_blocked_by_shield" },
+      { objective: "resisted", kind: "criterion_partial", value: "minecraft.custom:minecraft.damage_resisted" },
       { objective: "bed", kind: "criterion", value: "minecraft.mined:minecraft.red_bed" },
       { objective: "old", kind: "criterion", value: "minecraft.mined:minecraft.grass" },
       { objective: "shield", kind: "criterion", value: "minecraft.used:minecraft.shield" },
@@ -66,7 +69,7 @@ describe("unsupportedObjectives (#855)", () => {
     ]);
   });
   it("対応済みの判定基準では警告しない", () => {
-    const criteria = [undefined, "dummy", "trigger", ...Object.values(eventCriteria), ...stateCriteria];
+    const criteria = [undefined, "dummy", "trigger", ...Object.values(eventCriteria).filter(criterion => !criterion.endsWith("_resisted")), ...stateCriteria];
     expect(unsupportedObjectives(criteria.map((criterion, i) => ({ objective: `o${i}`, ...(criterion && { criterion }), scores: [] })))).toEqual([]);
   });
 });

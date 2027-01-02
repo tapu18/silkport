@@ -97,5 +97,38 @@
       "wide:functions/nbt"
     ],
     "metadataErrors": 0
+  },
+  "26.4.1": {
+    "enabled": [
+      "old1",
+      "old10",
+      "own",
+      "wide"
+    ],
+    "loaded": {
+      "wide": [
+        "function/plain",
+        "function/components"
+      ],
+      "old1": [
+        "function/plain",
+        "function/components"
+      ],
+      "old10": [
+        "function/plain",
+        "function/components"
+      ],
+      "own": [
+        "function/plain",
+        "function/components"
+      ]
+    },
+    "failed": [
+      "old10:function/nbt",
+      "old1:function/nbt",
+      "own:function/nbt",
+      "wide:function/nbt"
+    ],
+    "metadataErrors": 0
   }
 }

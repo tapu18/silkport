@@ -42,6 +42,8 @@ export class JavaClient {
   readonly #ids: Ids;
   #state: State = "handshake";
   #compression = -1;
+  /** From 26.4 the threshold comes first, and counts from the packet after `login_acknowledged`. */
+  #threshold = -1;
   #buffer = Buffer.alloc(0);
   #sequence = 0;
   #window = 0;
@@ -135,8 +137,10 @@ export class JavaClient {
     if (name === "keep_alive") return this.#send("keep_alive", body);
     if (name === "ping") return this.#send("pong", body);
     if (name === "login_compression") this.#compression = readVarint(body)![0];
+    else if (name === "setup_compression") this.#threshold = readVarint(body)![0];
     else if (name === "login_finished") {
       this.#send("login_acknowledged");
+      if (this.#threshold >= 0) this.#compression = this.#threshold;
       this.#state = "configuration";
       // Language, view distance, chat, colors, skin parts, main hand, text filtering, server listing, particles.
       this.#send("client_information", string("en_us"), Buffer.from([4, 0, 1, 0, 1, 0, 1, 0]));

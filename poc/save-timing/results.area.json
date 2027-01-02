@@ -1,0 +1,52 @@
+{
+ "date": "2027-01-01T13:32:25.577Z",
+ "bedrock": "1.26.71.1",
+ "scriptCommands": {
+  "save hold": 0,
+  "save query": 0,
+  "save resume": 0,
+  "save-all": "CommandError: Error occurred with parsing command params: Syntax error: Unexpected \"save-all\": at \">>save-all<<\"\n"
+ },
+ "events": [
+  { "at": 123, "what": "start", "tick": 1 },
+  { "at": 130205, "what": "end of the undisturbed run", "tick": 2603 },
+  { "at": 130467, "what": "ticking area removed", "tick": 2608 },
+  { "at": 137010, "what": "save hold ready", "tick": 2739 },
+  { "at": 138111, "what": "save resume", "tick": 2761 }
+ ],
+ "flushes": [
+  { "at": 3008, "ticks": { "structure": 40 } },
+  { "at": 8019, "ticks": { "scoreboard": 82, "structure": 140, "block": 120, "entity": 120 } },
+  { "at": 13028, "ticks": { "scoreboard": 182, "structure": 240 } },
+  { "at": 18041, "ticks": { "scoreboard": 283, "structure": 340 } },
+  { "at": 23052, "ticks": { "scoreboard": 383, "structure": 440 } },
+  { "at": 27960, "ticks": { "scoreboard": 484, "structure": 540 } },
+  { "at": 32972, "ticks": { "property": 592, "scoreboard": 585, "structure": 640, "block": 625, "entity": 625 } },
+  { "at": 37984, "ticks": { "scoreboard": 686, "structure": 740 } },
+  { "at": 42996, "ticks": { "scoreboard": 787, "structure": 840 } },
+  { "at": 48004, "ticks": { "scoreboard": 887, "structure": 940 } },
+  { "at": 53015, "ticks": { "scoreboard": 987, "structure": 1040 } },
+  { "at": 58025, "ticks": { "scoreboard": 1088, "structure": 1140 } },
+  { "at": 63040, "ticks": { "property": 1192, "scoreboard": 1188, "structure": 1240, "block": 1207, "entity": 1207 } },
+  { "at": 68046, "ticks": { "scoreboard": 1289, "structure": 1340 } },
+  { "at": 73057, "ticks": { "scoreboard": 1389, "structure": 1440 } },
+  { "at": 77966, "ticks": { "scoreboard": 1490, "structure": 1540 } },
+  { "at": 82972, "ticks": { "scoreboard": 1591, "structure": 1640 } },
+  { "at": 87979, "ticks": { "scoreboard": 1691, "structure": 1740, "block": 1709, "entity": 1709 } },
+  { "at": 92985, "ticks": { "property": 1793, "scoreboard": 1792, "structure": 1840 } },
+  { "at": 97992, "ticks": { "scoreboard": 1892, "structure": 1940 } },
+  { "at": 103003, "ticks": { "scoreboard": 1992, "structure": 2040 } },
+  { "at": 108013, "ticks": { "scoreboard": 2093, "structure": 2140 } },
+  { "at": 113021, "ticks": { "scoreboard": 2194, "structure": 2240, "block": 2212, "entity": 2212 } },
+  { "at": 118029, "ticks": { "scoreboard": 2294, "structure": 2340 } },
+  { "at": 123037, "ticks": { "property": 2394, "scoreboard": 2394, "structure": 2440 } },
+  { "at": 128048, "ticks": { "scoreboard": 2495, "structure": 2540 } },
+  { "at": 133055, "ticks": { "scoreboard": 2595, "structure": 2640, "block": 2606, "entity": 2606 } },
+  { "at": 137963, "ticks": { "property": 2728, "scoreboard": 2728, "structure": 2740 } },
+  { "at": 142971, "ticks": { "scoreboard": 2828, "structure": 2840 } }
+ ],
+ "ifKilled": {
+  "lostTicks": { "structure": { "mean": 68, "max": 119 }, "scoreboard": { "mean": 118, "max": 172 }, "block": { "mean": 297, "max": 634 }, "entity": { "mean": 297, "max": 634 }, "property": { "mean": 350, "max": 667 } },
+  "comparedWithBlocks": { "property": { "meanDistance": 114, "newerShare": 0.28, "maxNewer": 182, "maxOlder": 517 }, "scoreboard": { "meanDistance": 188, "newerShare": 0.79, "maxNewer": 463, "maxOlder": 40 } }
+ }
+}

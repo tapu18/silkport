@@ -1,5 +1,5 @@
 {
- "java": "26.3",
+ "java": "26.4.1",
  "samples": 30,
  "other": [
   "acacia_boat",
@@ -33,6 +33,7 @@
   "furnace_minecart",
   "glow_item_frame",
   "hopper_minecart",
+  "ice_ball",
   "interaction",
   "item",
   "item_display",
@@ -159,14 +160,20 @@
  "observed": {
   "donkey": {
    "max_health": [
-    17,
-    29
+    16,
+    30
    ]
   },
   "drowned": {
    "spawn_reinforcements": [
-    0.005049660696156052,
-    0.09857458947328204
+    0.011419581249617209,
+    0.09978013193703808
+   ]
+  },
+  "frostbite": {
+   "spawn_reinforcements": [
+    0.001045127081513717,
+    0.09921521326990378
    ]
   },
   "hoglin": {
@@ -177,28 +184,28 @@
   },
   "horse": {
    "jump_strength": [
-    0.5407393428472368,
-    0.858113090285865
+    0.49460033256875696,
+    0.9469939508168755
    ],
    "max_health": [
-    17,
+    15,
     28
    ],
    "movement_speed": [
-    0.15981442175258115,
-    0.28470804363181557
+    0.18675877532667096,
+    0.31555179016065793
    ]
   },
   "husk": {
    "spawn_reinforcements": [
-    0.001618616410109887,
-    0.09715028932842991
+    0.0015055186520492635,
+    0.09031338214639553
    ]
   },
   "llama": {
    "max_health": [
-    17,
-    29
+    16,
+    28
    ]
   },
   "magma_cube": {
@@ -221,24 +228,20 @@
   },
   "mule": {
    "max_health": [
-    16,
-    29
+    15,
+    30
    ]
   },
   "panda": {
    "max_health": [
     10,
     20
-   ],
-   "movement_speed": [
-    0.07000000029802322,
-    0.15000000596046448
    ]
   },
   "skeleton_horse": {
    "jump_strength": [
-    0.4601879084425985,
-    0.8626067002966479
+    0.4976417579345517,
+    0.9295202381003335
    ]
   },
   "slime": {
@@ -257,7 +260,7 @@
   },
   "trader_llama": {
    "max_health": [
-    15,
+    16,
     30
    ]
   },
@@ -269,24 +272,24 @@
   },
   "zombie": {
    "spawn_reinforcements": [
-    0.0015329933891276666,
-    0.09612868054619435
+    0.002215953396005102,
+    0.09749566074213796
    ]
   },
   "zombie_horse": {
    "jump_strength": [
-    0.5394682058757581,
-    0.6581981004054437
+    0.5496046523128506,
+    0.6718413539217145
    ],
    "movement_speed": [
-    0.22100708064709365,
-    0.27243816203822835
+    0.23504364581825704,
+    0.27685609467245736
    ]
   },
   "zombie_villager": {
    "spawn_reinforcements": [
-    0.0052236503639817,
-    0.09497912177202884
+    0.001721830000284675,
+    0.09687061561142753
    ]
   }
  },
@@ -319,6 +322,7 @@
    "evoker",
    "fox",
    "frog",
+   "frostbite",
    "ghast",
    "giant",
    "glow_squid",
@@ -384,6 +388,7 @@
   ],
   "knockback_resistance": [
    "drowned",
+   "frostbite",
    "husk",
    "zombie",
    "zombie_villager",
@@ -391,10 +396,18 @@
   ],
   "movement_speed": [
    "drowned",
+   "frostbite",
    "husk",
    "piglin",
    "zombie",
-   "zombie_villager"
+   "zombie_villager",
+   "zombified_piglin"
+  ],
+  "max_health": [
+   "zombified_piglin"
+  ],
+  "spawn_reinforcements": [
+   "zombified_piglin"
   ]
  }
 }

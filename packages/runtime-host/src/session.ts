@@ -182,7 +182,7 @@ const REWRITE_DEPTH = 16;
 export class RuntimeSession {
   readonly state: RuntimeState;
   private readonly blockReads = new BlockReads();
-  private readonly queuedScoreEvents: [holder: string, criteria: readonly EventCriterion[]][] = [];
+  private readonly queuedScoreEvents: [holder: string, criteria: readonly EventCriterion[], amount: number][] = [];
   private readonly players = new PlayerStates();
   private consistent = true;
   private unknownNative = false;
@@ -226,10 +226,10 @@ export class RuntimeSession {
   constructor(state = new RuntimeState(), resolveNative?: NativeCommandResolver, options: SessionOptions = {}) {
     this.state = state;
     state.scores.watchPlayers = () => { this.players.start(); };
-    this.events = new CommandEvents(state, (holder, criteria) => {
+    this.events = new CommandEvents(state, (holder, criteria, amount) => {
       // Inside a command the execution's own watch projects the change.
-      if (this.writing) this.changeEventScores(holder, criteria);
-      else this.recordScoreEvent(holder, criteria);
+      if (this.writing) this.changeEventScores(holder, criteria, amount);
+      else this.recordScoreEvent(holder, criteria, amount);
     });
     this.diagnostics = options.diagnostics ?? new Diagnostics(options.warn);
     const direct = state.host ? undefined : directReads;
@@ -586,16 +586,16 @@ export class RuntimeSession {
   }
 
   /** Apply a game event through the same deferred projection used by restricted commands. */
-  recordScoreEvent(holder: string, criteria: readonly EventCriterion[]): void {
-    if (this.consistent) this.changeEventScores(holder, criteria, () => { this.beginRestricted(); });
+  recordScoreEvent(holder: string, criteria: readonly EventCriterion[], amount = 1): void {
+    if (this.consistent) this.changeEventScores(holder, criteria, amount, () => { this.beginRestricted(); });
   }
   /** Add the crafted items before the reward of their craft. */
   recordCrafted(holder: string, item: string, count: number): void {
     if (!this.consistent) return;
-    this.changeEventScores(holder, [`minecraft.crafted:minecraft.${item}`], () => { this.beginRestricted(); }, count);
+    this.changeEventScores(holder, [`minecraft.crafted:minecraft.${item}`], count, () => { this.beginRestricted(); });
     this.syncScores();
   }
-  private changeEventScores(holder: string, criteria: readonly EventCriterion[], before?: () => void, amount = 1): void {
+  private changeEventScores(holder: string, criteria: readonly EventCriterion[], amount = 1, before?: () => void): void {
     for (const [objective, criterion] of this.state.scores.eventCriteria) {
       if (!criteria.includes(criterion)) continue;
       before?.();
@@ -607,12 +607,12 @@ export class RuntimeSession {
    * Keep an event that Bedrock reports before the tick's command blocks but Java counts after them: the next tick tag is
    * the first to see it (#1425, #1485).
    */
-  queueScoreEvent(holder: string, criteria: readonly EventCriterion[]): void { this.queuedScoreEvents.push([holder, criteria]); }
+  queueScoreEvent(holder: string, criteria: readonly EventCriterion[], amount = 1): void { this.queuedScoreEvents.push([holder, criteria, amount]); }
 
   /** Apply the queued events. Call after the chains of the tick's command blocks and before the tick tag. */
   recordQueuedScoreEvents(): void {
     if (!this.queuedScoreEvents.length) return;
-    for (const [holder, criteria] of this.queuedScoreEvents.splice(0)) this.recordScoreEvent(holder, criteria);
+    for (const event of this.queuedScoreEvents.splice(0)) this.recordScoreEvent(...event);
     this.syncScores();
   }
 

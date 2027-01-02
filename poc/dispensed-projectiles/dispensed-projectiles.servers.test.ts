@@ -11,6 +11,7 @@ import { loadScenarioDatapack, startScenarioJava } from "../../packages/bridge/s
 import { scenarioJavaVersion } from "../../packages/bridge/src/scenario/java-version.ts";
 import { floor, period, rounds, sites, summarize, wall, type Flight, type Summary, type Vec } from "./shots.ts";
 
+const { java: { version: fixedJavaVersion } } = JSON.parse(readFileSync(new URL("../../tools/servers.json", import.meta.url), "utf8")) as { java: { version: string } };
 const here = dirname(fileURLToPath(import.meta.url)), file = join(here, "results.json");
 type Results = Record<string, Record<string, Summary>>;
 const read = (): Results => existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) as Results : {};
@@ -31,7 +32,7 @@ function check(edition: string, flights: Flight[]): void {
   }
 }
 
-it.each(["1.20.4", "26.3"])("measures the shots of Java %s", async version => {
+it.each(["1.20.4", fixedJavaVersion])("measures the shots of Java %s", async version => {
   const old = version === "1.20.4", runtime = old ? await scenarioJavaVersion({version}) : undefined;
   const shooting = sites.filter(({item}) => !(old && item === "wind_charge"));
   const power = (block: string) => shooting.map(({at: [x, y, z]}) => `setblock ${x - 1} ${y} ${z} ${block}`);

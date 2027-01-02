@@ -69,7 +69,7 @@ it("keeps the inputs next to the results", () => {
 
 it.each(versions)("records how %s reads the attributes of a summon", async version => {
   const source = javaGrammarSources().find(entry => entry.version === version);
-  const java = await JavaServer.start(version === "26.3" ? {} : { runtime: await setupJavaGrammar(source!) });
+  const java = await JavaServer.start({ runtime: await setupJavaGrammar(source!) });
   const results: Record<string, unknown> = {};
   const generic = ["1.20.4", "1.20.6", "1.21.1"].includes(version), max = generic ? "minecraft:generic.max_health" : "minecraft:max_health";
   try {

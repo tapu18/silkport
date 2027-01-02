@@ -1,3 +1,4 @@
+import { fixedJavaVersion } from "@je2be/converter";
 import { readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
@@ -185,6 +186,6 @@ it("records Java right/left click watchers with deletion, wrong target and range
   } finally { await java.stop(); }
   expect(observations).toEqual(["saved","summoned"].map(tag => ({tag,count:1,first:true,second:false,outside:false,wrong:false,attack:true})));
   const path = new URL("./interaction-clicks.java.json", import.meta.url);
-  if (process.env.JE2BE_RECORD === "1") writeFileSync(path, JSON.stringify({java:"26.3",observations},null,2)+"\n");
-  else expect({java:"26.3",observations}).toEqual(JSON.parse(readFileSync(path,"utf8")));
+  if (process.env.JE2BE_RECORD === "1") writeFileSync(path, JSON.stringify({java:fixedJavaVersion,observations},null,2)+"\n");
+  else expect({java:fixedJavaVersion,observations}).toEqual(JSON.parse(readFileSync(path,"utf8")));
 });

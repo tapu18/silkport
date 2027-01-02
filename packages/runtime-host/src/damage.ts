@@ -1,5 +1,6 @@
 import { type EntityDamageCause, type EntityDamageSource, GameMode, ItemStack, system, world, type Entity, type Player, type Vector3 } from "@minecraft/server";
-import { armorFactor, damageType, defaultBase, ignoresArmor, ignoresResistance, javaEntityType, scaleDamage, unscaleDamage, type DamageRequest, type DamageType, type Difficulty, type ExecutionResult } from "@je2be/core/host";
+import { armorFactor, damageType, defaultBase, ignoresArmor, ignoresResistance, javaEntityType, resistedPart, scaleDamage, unscaleDamage, type DamageRequest, type DamageType, type Difficulty, type ExecutionResult } from "@je2be/core/host";
+import { resistedByCommand } from "./damage-statistics.ts";
 import { hasVirtualInvisibility } from "./entity-nbt.ts";
 import { isDying, markDying, reachInvulnerable } from "./entity-state.ts";
 import { killEntity } from "./kill.ts";
@@ -21,8 +22,8 @@ let landed: {id: string; event?: {cancel: boolean}; source?: EntityDamageSource;
 /** Whether the hit an event reports comes from `damageEntity`. */
 export const hurtByCommand = (entity: Entity) => landed?.id === entity.id;
 
-/** What the last `damageEntity` did, for the advancements it achieves. `unseen`: Bedrock reports no such hit. */
-export interface CommandHit { victim: Entity; source: EntityDamageSource; type: string; dealt: number; unseen?: true }
+/** What the last `damageEntity` did, for the advancements and scores that it changes. `lost`: the health it took. `unseen`: Bedrock reports no such hit. */
+export interface CommandHit { victim: Entity; source: EntityDamageSource; type: string; dealt: number; lost: number; fatal: boolean; unseen?: true }
 let commandHit: CommandHit | undefined;
 /** The hit since the last call. */
 export function takeCommandHit(): CommandHit | undefined {
@@ -50,15 +51,19 @@ export function trackDamage(): void {
   world.afterEvents.entityRemove.subscribe(({removedEntityId}) => { hits.delete(removedEntityId); });
 }
 
-/** The part of a hit that armor and resistance leave, for a cause that ignores both. Worn armor of mobs cannot be read. */
-function reduced(entity: Entity, cause: string, damage: number): number {
-  if (!ignoresArmor(cause)) {
-    const worn = entity.getComponent("minecraft:equippable");
-    damage *= armorFactor(damage, worn?.totalArmor ?? defaultBase(javaEntityType(entity.typeId), "armor") ?? 0, worn?.totalToughness ?? 0);
-  }
-  const resistance = ignoresResistance(cause) ? undefined : entity.getEffect("resistance");
-  return resistance ? damage * Math.max(0, 1 - 0.2 * (resistance.amplifier + 1)) : damage;
+/** The part of a hit that armor leaves. Worn armor of mobs cannot be read. */
+function pastArmor(entity: Entity, cause: string, damage: number): number {
+  if (ignoresArmor(cause)) return damage;
+  const worn = entity.getComponent("minecraft:equippable");
+  return damage * armorFactor(damage, worn?.totalArmor ?? defaultBase(javaEntityType(entity.typeId), "armor") ?? 0, worn?.totalToughness ?? 0);
 }
+/** How much of the damage resistance takes away, up to 1. */
+function resistance(entity: Entity, cause: string): number {
+  const effect = ignoresResistance(cause) ? undefined : entity.getEffect("resistance");
+  return effect ? resistedPart(effect.amplifier) : 0;
+}
+/** The part of a hit that armor and resistance leave, for a cause that ignores both. */
+const reduced = (entity: Entity, cause: string, damage: number): number => pastArmor(entity, cause, damage) * (1 - resistance(entity, cause));
 const fireproof = (entity: Entity) => entity.getEffect("fire_resistance") !== undefined || entity.hasComponent("minecraft:fire_immune");
 
 type Source = {direct?: Entity | undefined; causing?: Entity | undefined; from?: Vector3 | undefined};
@@ -91,8 +96,9 @@ function hurtLiving(entity: Entity, type: DamageType, {type: id, amount}: Damage
       const before = type.bypassesCooldown ? undefined : last;
       if (before && dealt <= before.amount) return immune;
       hits.set(entity.id, {tick: before?.tick ?? system.currentTick, amount: dealt});
-      health.setCurrentValue(Math.max(0, health.currentValue - reduced(entity, type.cause, dealt - (before?.amount ?? 0))));
-      commandHit = {victim: entity, source: {cause: type.cause as EntityDamageCause, ...(attacker && {damagingEntity: attacker})}, type: id, dealt, unseen: true};
+      const lost = reduced(entity, type.cause, dealt - (before?.amount ?? 0));
+      health.setCurrentValue(Math.max(0, health.currentValue - lost));
+      commandHit = {victim: entity, source: {cause: type.cause as EntityDamageCause, ...(attacker && {damagingEntity: attacker})}, type: id, dealt, lost, fatal: health.currentValue <= 0, unseen: true};
       return succeed;
     }
   }
@@ -118,7 +124,8 @@ function hurtLiving(entity: Entity, type: DamageType, {type: id, amount}: Damage
     if (before === undefined) attacker = undefined;
     else given = before;
   }
-  const velocity = entity.getVelocity(), cause = own ? "override" : type.cause;
+  const resisting = resistance(entity, type.cause), resisted = resisting && (own || resisting === 1) ? pastArmor(entity, type.cause, last && !type.bypassesCooldown ? dealt - last.amount : dealt) * resisting : undefined;
+  const velocity = entity.getVelocity(), healthBefore = health.currentValue, cause = own ? "override" : type.cause;
   const hurt = () => entity.applyDamage(given, projectile && !own ? {damagingProjectile: projectile, ...(attacker && attacker !== projectile && {damagingEntity: attacker})}
     : {cause: cause as EntityDamageCause, ...(attacker && {damagingEntity: attacker})});
   landed = {id: entity.id, full: false};
@@ -127,7 +134,9 @@ function hurtLiving(entity: Entity, type: DamageType, {type: id, amount}: Damage
     else hurt();
     const {event, source} = landed, full = landed.full || type.bypassesCooldown === true;
     if (!event || !source || event.cancel) return immune;
-    commandHit = {victim: entity, source, type: id, dealt};
+    // Bedrock shows none of what resistance took from these hits.
+    if (resisted !== undefined) resistedByCommand(entity, resisted);
+    commandHit = {victim: entity, source, type: id, dealt, lost: entity.isValid ? healthBefore - health.currentValue : 0, fatal: !entity.isValid || health.currentValue <= 0};
     if (!entity.isValid) return succeed;
     hits.set(entity.id, hit);
     if (health.currentValue <= 0) {

@@ -1,6 +1,6 @@
 # 召喚の NBT の Team（#2164）
 
-2027-01-02 に Java で記録し、変換後のランタイムを BDS 1.26.71.1 で動かして比べた。根拠は [`datapack/summon-team`](../../../scenarios/datapack/summon-team.json)（26.3 と、版別の記録 `summon-team.java.<版>.json`）と [`convert/summon-team-1-21-11`](../../../scenarios/convert/summon-team-1-21-11.json)。BE は 26.3 と 1.21.11 の記録に、それぞれ3回続けて一致した。
+2027-01-02 に Java で記録し、変換後のランタイムを BDS 1.26.71.1 で動かして比べた。根拠は [`datapack/summon-team`](../../../scenarios/datapack/summon-team.json)（26.4.1 と、26.3 までの版別の記録 `summon-team.java.<版>.json`）と [`convert/summon-team-1-21-11`](../../../scenarios/convert/summon-team-1-21-11.json)。BE は 26.3 と 1.21.11 の記録に、それぞれ3回続けて一致した。固定版を上げた 26.4.1 の記録は 26.3 と同じ値で、BE も一致した（#994）。
 
 - 召喚した個体は `Team` のチームに入り、同じ関数の次の行の `team=` で選べる。後の `team join` で移り、`team empty` の人数に入る
 - ないチームの名前、空の文字列、文字列でない値（`1b`）、大文字小文字の違う名前（`Red`）では、召喚は成功し、所属はない。後から同じ名前のチームを作っても入らない
@@ -14,7 +14,7 @@
 | 版 | 防具立て・豚・村人 | marker・ブロック表示・interaction・落下アイテム |
 | --- | --- | --- |
 | 1.20.6・1.21.4・1.21.11・26.1・26.2 | 入る | 入らない |
-| 26.3 | 入る | 入る |
+| 26.3・26.4.1 | 入る | 入る |
 
 変換では、26.2 以前のワールドに `summonTeamOnlyLiving` を渡し、生物の種類だけを入れる。
 

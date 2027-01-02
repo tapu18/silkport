@@ -150,6 +150,19 @@ it("restores a consistent committed generation after SIGKILL and deletes uncommi
   }
 });
 
+it("loses at most the last save period of BDS after SIGKILL while chunks are loaded", async () => {
+  // BDS saves dynamic properties every 600 ticks once chunks are loaded, and writes the files every 5 s (#392).
+  bds = await BedrockServer.start({behaviorPacks: [writePack(RESTORE)]});
+  await expect.poll(async () => (await clock(bds!))["#tick"] ?? 0, {timeout: 120_000, interval: 1000}).toBeGreaterThan(1100);
+  const killed = (await clock(bds))["#tick"]!;
+  bds = await bds.restart({kill: true});
+  await tickAbove(bds, 0);
+  const restored = await clock(bds);
+  expect(restored["#restored"]).toBeGreaterThan(killed - 800);
+  expect(restored).toMatchObject({"#loads": 2, "#big": BIG});
+  expect(runtimeLog(bds)).toEqual([]);
+});
+
 it("stops with an explicit error on restart when a committed chunk is missing", async () => {
   bds = await BedrockServer.start({tickingArea: false, behaviorPacks: [writePack(RESTORE)]});
   await tickAbove(bds, 0);

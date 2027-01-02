@@ -79,6 +79,13 @@ const OUT_OF_SCOPE: Record<string, string> = {
   "+ swing <targets:minecraft:entity> offhand <animation:minecraft:swing_animation> <duration:minecraft:time>": "26.3 で追加",
 };
 
+/** 26.4 の effect はタグも受け取る。ID の書き方と、パーサが作る値は変わらない（#994）。 */
+const EFFECT_FORMS = ["clear", "give", "give infinite", "give infinite <amplifier:brigadier:integer>",
+  "give infinite <amplifier:brigadier:integer> <hideParticles:brigadier:bool>", "give <seconds:brigadier:integer>",
+  "give <seconds:brigadier:integer> <amplifier:brigadier:integer>",
+  "give <seconds:brigadier:integer> <amplifier:brigadier:integer> <hideParticles:brigadier:bool>"];
+const effectForms = (type: string) => EFFECT_FORMS.map(form => form.replace(/^\w+/, `effect $& <targets:minecraft:entity> <effect:${type}>`));
+
 it("accounts for argument name/type changes between adjacent Java command reports", async () => {
   const grammars = [];
   for (const source of javaGrammarSources()) grammars.push(await setupJavaGrammar(source));
@@ -116,5 +123,6 @@ it("accounts for argument name/type changes between adjacent Java command report
     // マクロの引数の新設（1.20.2）。1.20.1 以前の入力にはない。
     "1.20.1→1.20.2": ["+ function <name:minecraft:function> <arguments:minecraft:nbt_compound_tag>"],
     "26.2→26.3": Object.keys(OUT_OF_SCOPE).sort(),
+    "26.3→26.4": [...effectForms("minecraft:resource").map(form => `- ${form}`), ...effectForms("minecraft:resource_or_tag").map(form => `+ ${form}`)].sort(),
   });
 });

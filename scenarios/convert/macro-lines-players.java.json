@@ -1,9 +1,8 @@
 {
-  "java": "26.3",
+  "java": "26.4.1",
   "state": {
     "scores": {
       "t": {
-        "#give_unknown": 0,
         "#give_torch": 2,
         "#ran_take_vanilla": 3,
         "#take_again": 0,
@@ -14,7 +13,7 @@
         "#give_stick": 2,
         "#take_next_tick": 0,
         "#give_again": 0,
-        "#ran_give": 5,
+        "#ran_give": 4,
         "#ran_give_vanilla": 2,
         "#give_back": 2,
         "#take_stick": 2,

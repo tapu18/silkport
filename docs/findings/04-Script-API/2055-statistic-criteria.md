@@ -8,7 +8,7 @@ Java 26.3 と BDS 1.26.71.1、安定版 `@minecraft/server` 2.11.0。`minecraft.
 | 毎 tick | 毎 tick 読んだ値から足す。通知と組み合わせるものを含む | 27 | 2 |
 | なし | 表す通知も、読み取れる値もない | 2 | 0 |
 
-`custom` のうち 4 個（`deaths`・`leave_game`・`play_time`・`sneak_time`）は以前から、`mob_kills`・`player_kills` は #2053 で対応済み。
+`custom` のうち 4 個（`deaths`・`leave_game`・`play_time`・`sneak_time`）は以前から、`mob_kills`・`player_kills` は #2053、ダメージの 6 個は #2182 で対応済み。
 
 試したのは `damage_taken`（`damage_absorbed` を含む）・`jump`・`crafted` だけで、どれも通常の操作では Java と同じ値を出せた。**そのほかの行の区分は型定義からの見込みで、Java での増え方も含めて未確認。**
 
@@ -93,13 +93,13 @@ Carpet の偽プレイヤーと GameTest の擬似プレイヤーは、クラフ
 | `clean_shulker_box` | イベント | 大釜への操作の、前後の手持ちの違い。BE に同じ操作があるかも未確認 | `beforeItemStack` 18506、`itemStack` 18540 | 未確認 |
 | `climb_one_cm` | 毎 tick | 登る間の位置の差を足す | `isClimbing` 8854、`location` 8951 | 未確認 |
 | `crouch_one_cm` | 毎 tick | 接地して忍び足の間の位置の差を足す | `isSneaking` 8903、`isOnGround` 8885、`location` 8951 | 未確認 |
-| `damage_absorbed` | イベント | 通知のダメージと体力の減りの差 | `damage` 11165、`newValue` 10959 | **実測**（下記） |
+| `damage_absorbed` | イベント | **対応済み** | `damage` 11165、`newValue` 10959 | 実測（[#2182](../05-コマンドの意味の違い/2182-damage-criteria.md)） |
 | `damage_blocked_by_shield` | なし | 盾で防いだことも、防いだ量も、通知と読み取りにない | 該当なし | 未確認 |
-| `damage_dealt` | イベント | 攻撃者がプレイヤーの通知を数える | `damagingEntity` 25089、`damage` 11165 | 未確認 |
-| `damage_dealt_absorbed` | イベント | 相手の側で `damage_absorbed` と同じ差を取る | `damagingEntity` 25089、`newValue` 10959 | 未確認 |
-| `damage_dealt_resisted` | イベント | 相手の側で `damage_resisted` と同じ逆算をする | `damagingEntity` 25089、`getEffect` 9455 | 未確認 |
-| `damage_resisted` | イベント | 通知のダメージは耐性の後の値。効果の強さから逆算する。耐性 V で 0 になる場合は未確認 | `damage` 11165、`getEffect` 9455 | 未確認（通知の値だけ実測） |
-| `damage_taken` | イベント | 体力の減りの 10 倍を四捨五入して足す。`kill` は除く | `oldValue` 10965、`newValue` 10959、`damage` 11165 | **実測**（下記） |
+| `damage_dealt` | イベント | **対応済み** | `damagingEntity` 25089、`damage` 11165 | 実測（[#2182](../05-コマンドの意味の違い/2182-damage-criteria.md)） |
+| `damage_dealt_absorbed` | イベント | **対応済み** | `damagingEntity` 25089、`newValue` 10959 | 実測（[#2182](../05-コマンドの意味の違い/2182-damage-criteria.md)） |
+| `damage_dealt_resisted` | イベント | **対応済み**。命令によらないダメージが耐性 V 以上で 0 になった分は数えられない | `damagingEntity` 25089、`getEffect` 9455 | 実測（[#2182](../05-コマンドの意味の違い/2182-damage-criteria.md)） |
+| `damage_resisted` | イベント | **対応済み**。命令によらないダメージが耐性 V 以上で 0 になった分は数えられない | `damage` 11165、`getEffect` 9455 | 実測（[#2182](../05-コマンドの意味の違い/2182-damage-criteria.md)） |
+| `damage_taken` | イベント | **対応済み** | `oldValue` 10965、`newValue` 10959、`damage` 11165 | 実測（[#2182](../05-コマンドの意味の違い/2182-damage-criteria.md)） |
 | `deaths` | イベント | **対応済み** | `deadEntity` 10536 | 実測（#385） |
 | `drop` | イベント | 落とした通知の回数 | `items` 11552 | 未確認 |
 | `eat_cake_slice` | イベント | ケーキへの操作が成功した通知 | `block` 18512 | 未確認 |

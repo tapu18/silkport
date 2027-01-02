@@ -2,6 +2,7 @@
 import { bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, damageTypeUnsupported, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
 import { SAVED_FORCELOAD_LIMITS } from "../saved-forceload.ts";
 import { JAPANESE, UNDECIDED } from "./text.ts";
+import { RESISTED_CRITERION, RESISTED_REMEDY } from "./used-loss.ts";
 import type { Rule, WarningArea } from "./types.ts";
 
 // execute on target / attacker の実行者が interaction と確定しない行（#1064）
@@ -222,6 +223,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
   ],
   datapack: [
     { code: "DP_SCORE_DISPLAY", pattern: /^score display approximated$/, message: "スコアの表示を近似する。保持者の別名は表示に反映せず、元の保持者名と数値を使う。目的の表示名は、BE にない色・書式を近い色に寄せるか落とす", remedy: "JSON レポートの error で内容を確認する" },
+    { code: "DP_SCORE_CRITERION_PARTIAL", pattern: /^score criterion approximated$/, message: `関数が作る目的変数の${RESISTED_CRITERION}`, remedy: RESISTED_REMEDY },
     { code: "DP_BOSSBAR_DISPLAY", pattern: /^bossbar display approximated$/, message: `関数の ${BOSSBAR_DISPLAY}`, remedy: BOSSBAR_REMEDY },
     { code: "DP_COPPER_GOLEM_STOP", pattern: /^copper golem stop approximated$/, message: `関数の行の ${GOLEM_STOP}`, remedy: GOLEM_STOP_REMEDY },
     { code: "DP_SPECTATE_VIEW", pattern: /^spectator view approximated$/, message: `関数の ${SPECTATE_VIEW}`, remedy: SPECTATE_REMEDY },

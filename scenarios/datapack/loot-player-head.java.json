@@ -1,13 +1,11 @@
 {
-  "java": "26.3",
+  "java": "26.4.1",
   "state": {
     "scores": {
       "t": {
         "#copied_id": 10,
-        "#other_name": 0,
         "#player_has": 1,
         "#block_name": 10,
-        "#other_id": 0,
         "#spawned_has": 1,
         "#stick_has": 0,
         "#storage_id": 10,
@@ -39,10 +37,9 @@
         "#mine_id": 10,
         "#spawned_id": 10,
         "#server_id": 0,
-        "#stick_name": 0,
         "#give_name": 10,
-        "#copied_name": 10,
-        "#other_has": 0
+        "#stick_name": 0,
+        "#copied_name": 10
       }
     }
   }
