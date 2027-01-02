@@ -98,14 +98,14 @@ it("keeps the origin of an item through copies, but not in storage", () => {
   expect(Reflect.ownKeys({...moved})).toEqual(["type", "value"]);
   expect(JSON.stringify(moved)).not.toContain("origin");
 });
-// Recorded on Java 26.3 (#1534, scenarios/datapack/storage-arrays.json).
-it("edits the elements of numeric arrays like those of a list", () => {
+// Recorded on Java 26.3 and 26.4.1 (#1534, #2191, scenarios/datapack/storage-arrays.json).
+it.each([[true, "44b,-1b", "-1L"], [false, "44b,127b", "-2L"]])("edits the elements of numeric arrays like those of a list, with old fractions %s", (oldFractions, bytes, long) => {
   const root = parseSnbt("{a:[I;1,2],b:[B;1b],l:[L;1L]}");
   expect(getNbtPath(root, path("a[]"))).toEqual([parseSnbt("1"), parseSnbt("2")]);
   expect(insertNbtPath(root, path("a"), 1, [parseSnbt("5L"), parseSnbt('"x"'), parseSnbt("-1.5d")])).toBe(1);
-  expect(insertNbtPath(root, path("b"), -1, [parseSnbt("300"), parseSnbt("10000000000.0d")])).toBe(1);
-  expect(insertNbtPath(root, path("l"), -1, [parseSnbt("-1.5f"), parseSnbt("-1.5d"), parseSnbt("10000000000000000000.0d")])).toBe(1);
-  expect(root).toEqual(parseSnbt("{a:[I;1,5,-2,2],b:[B;1b,44b,-1b],l:[L;1L,-1L,-2L,9223372036854775807L]}"));
+  expect(insertNbtPath(root, path("b"), -1, [parseSnbt("300"), parseSnbt("10000000000.0d")], {oldFractions})).toBe(1);
+  expect(insertNbtPath(root, path("l"), -1, [parseSnbt("-1.5f"), parseSnbt("-1.5d"), parseSnbt("10000000000000000000.0d")], {oldFractions})).toBe(1);
+  expect(root).toEqual(parseSnbt(`{a:[I;1,5,-2,2],b:[B;1b,${bytes}],l:[L;1L,${long},-2L,9223372036854775807L]}`));
   expect(removeNbtPath(root, path("a[1]"))).toBe(1);
   expect(setNbtPath(root, path("a[-1]"), parseSnbt("9"))).toBe(1);
   expect(setNbtPath(root, path("a[0]"), parseSnbt('"x"'))).toBe(0);

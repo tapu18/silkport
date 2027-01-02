@@ -85,7 +85,7 @@ export function readings(directory: string): Record<string, unknown> {
       .sort((a, b) => a[2] - b[2] || a[0] - b[0]).map(pos => [pos.join(" "), blockAt(chunks.find(chunk => Number(child(chunk, "xPos")?.value) === pos[0] >> 4)!, ...pos, known) ?? null])),
     placedItems: () => ({ restores: keyed(inChunks(chunk => placedItemsInChunk(chunk, "minecraft:overworld", version, placedItems, mappings)).map(({ pos, slot, item }) => ({ pos, slot, item })), placeOf),
       issues: placedItems.issues.map(({ kind, pos, slots, item, within, fields }) => `${pos.join(" ")} #${slots?.join() ?? ""} ${[...within ?? [], item].join(" > ")}: ${kind} ${fields.join(", ")}`).sort(), items: placedItems.items }),
-    savedBlocks: () => { for (const chunk of chunks) savedBlocksInChunk(chunk, "minecraft:overworld", savedBlocks, known); return { issues: keyed(savedBlocks.issues, placeOf), loot: keyed(savedBlocks.loot, placeOf) }; },
+    savedBlocks: () => { for (const chunk of chunks) savedBlocksInChunk(chunk, "minecraft:overworld", savedBlocks); return { issues: keyed(savedBlocks.issues, placeOf), loot: keyed(savedBlocks.loot, placeOf) }; },
     ticks: () => keyed(inChunks(chunk => savedTicksInChunk(chunk, "minecraft:overworld", mappings, known)).map(({ pos, block }) => ({ pos, block })), placeOf),
     containerLocks: () => keyed(inChunks(chunk => containerLocksInChunk(chunk, "minecraft:overworld", undefined, version, known).issues), placeOf),
     loadBlocks: () => inChunks(chunk => loadBlocksInChunk(chunk, "minecraft:overworld", known).table),

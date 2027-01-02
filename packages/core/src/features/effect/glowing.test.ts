@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { addLayer, elapseLayers, type EffectLayer, type EffectLayers } from "./layers.ts";
-import { clearGlowing, glowingDisplayLoss, glowingRuntime } from "./glowing.ts";
+import { clearGlowing, glowingDisplayLoss, glowingRuntime, isGlowingCommand } from "./glowing.ts";
 import { RuntimeState } from "../../runtime/command.ts";
 import { runtimeCommandRejection } from "../../runtime/runtime-command.ts";
 import { defaultExecutionContext, type RuntimeEntity } from "../../runtime/context.ts";
@@ -78,4 +78,9 @@ it("warns where the glow is given, and leaves other effects to Bedrock (#2204)",
   expect(assess(literal("clear"), all, glowing)).toMatchObject({status: "runtime", warnings: []});
   expect(assess(literal("clear"), all).status).toBe("unsupported");
   expect(runtimeCommandRejection(line(literal("clear"), all))).toBeUndefined();
+});
+
+it("does not take an effect tag of the same name for the effect (#2191)", () => {
+  const tag = argument("effect", {kind: "resource", id: "minecraft:glowing", tag: true});
+  expect([glowing, tag].map(effect => isGlowingCommand(line(literal("give"), all, effect).command))).toEqual([true, false]);
 });

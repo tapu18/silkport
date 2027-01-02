@@ -14,7 +14,7 @@ import { datapacks } from "./datapacks.js";
 import { initialize } from "./initialize.ts";
 import { RuntimeSession } from "./host.ts";
 import { registerScoreCriteria } from "./score-criteria.ts";
-import { BLOCK_LIMIT_RULE, COMMAND_LIMIT_RULE, FORK_LIMIT_RULE, loadDatapacks, NETHER_PORTAL_RULE } from "@je2be/core/host";
+import { BLOCK_LIMIT_RULE, COMMAND_LIMIT_RULE, FORK_LIMIT_RULE, loadDatapacks, macroReferenceCheck, NETHER_PORTAL_RULE } from "@je2be/core/host";
 import { commitState, type Properties } from "./persistence.ts";
 import { restoreKeptRules, saveKeptRules } from "./kept-rules.ts";
 import { returnFromNether, watchNetherPortals } from "./nether-portals.ts";
@@ -125,6 +125,7 @@ world.afterEvents.worldLoad.subscribe(() => {
   initialize(data.objectives, data.entities, storage, data.savedForceload, data.bossbars, initialTeams(data), data.schedules).then(state => {
     state.versionRules = data.versionRules ?? {};
     state.packTexts = data.packTexts;
+    if (data.macroReferences) state.macros.refuses = macroReferenceCheck(data.macroReferences);
     // Like Java, a tag naming an unloaded function is skipped; the rest of the world still starts (#630).
     const loadStart = Date.now();
     const {skippedTags} = loadDatapacks(state, datapacks);

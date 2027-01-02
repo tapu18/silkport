@@ -78,6 +78,17 @@ const value = (reply: string) => reply.replace(/^.*?data: /, "");
 const aimOf = ({target, aim}: Trial): [number, number, number] => !target ? [8.5, -50, 8.5] : aim === "beside" ? [14, -59, 10] : aim === "farther" ? [14, -59, 10.5] : [14, -58.4, 8.5];
 /** How far the villager may be from where the probe saw it when the potion broke. */
 const drift = 0.1;
+/** Where the player stands. */
+const stand = [8.5, -60, 8.5];
+/** Players tick while Java is frozen, so an effect of the player runs down until the next command reads it (#2241). */
+const late = 10;
+/** The outcomes with the durations of the drinks that were read late put back to the recorded ones. */
+const onTime = (outcomes: Record<string, Outcome>, expected: Record<string, Outcome> = {}): Record<string, Outcome> =>
+  Object.fromEntries(Object.entries(outcomes).map(([name, outcome]) => [name, trials[name]!.target || !outcome.effects ? outcome : {...outcome,
+    effects: outcome.effects.map(([id, amplifier, duration], index): [string, number, number] => {
+      const full = expected[name]?.effects?.[index]?.[2] ?? duration;
+      return [id, amplifier, duration <= full && duration >= full - late ? full : duration];
+    })}]));
 
 async function throwInJava(java: JavaServer, version: string, name: string, trial: Trial, slot: number): Promise<Outcome> {
   const {target, plate, rides, from} = trial, sel = target ? "@e[tag=target,limit=1]" : bot;
@@ -88,7 +99,7 @@ async function throwInJava(java: JavaServer, version: string, name: string, tria
   };
   await run("kill @e[type=!player]");
   await run(`setblock 14 -60 8 ${plate ? "stone_pressure_plate" : "air"}`);
-  for (const command of [`clear ${bot}`, `effect clear ${bot}`, `effect give ${bot} instant_health 1 10`, `tp ${bot} 8.5 -60 8.5`]) await run(command);
+  for (const command of [`clear ${bot}`, `effect clear ${bot}`, `effect give ${bot} instant_health 1 10`, `tp ${bot} ${stand.join(" ")}`]) await run(command);
   await javaTicks(java, 3);
   if (rides) await run("function probe:rider");
   else if (target) await run(`summon ${target} 14.0 -60 8.5 {NoAI:1b,Tags:["target"],Health:${target === "zombie" ? 10 : 20}f}`);
@@ -101,6 +112,9 @@ async function throwInJava(java: JavaServer, version: string, name: string, tria
   // Read before the use, which may be over by the time of the next command (#1912).
   const taken = value(await run(`data get entity ${bot} Inventory`));
   if (!taken.includes(trial.item)) throw Error(`${name}: the player does not hold the potion\n${replies.join("\n")}`);
+  // From half a block farther away, the potion breaks on the floor before the target (#2241).
+  const at = value(await run(`data get entity ${bot} Pos`)).slice(1, -1).split(",").map(parseFloat);
+  if (stand.some((place, axis) => !(Math.abs(at[axis]! - place) < 0.05))) throw Error(`${name}: the player is not in place\n${replies.join("\n")}`);
   await run(`player ${bot} use ${target ? "once" : "continuous"}`);
   let result: Outcome = {gone: false};
   for (let tick = 0; tick < 45; tick++) {
@@ -116,6 +130,8 @@ async function throwInJava(java: JavaServer, version: string, name: string, tria
   }
   await run(`player ${bot} stop`);
   if (value(await run(`data get entity ${bot} Inventory`)) === taken) throw Error(`${name}: the player did not use the potion\n${replies.join("\n")}`);
+  // The damage of a drink knocks the player away in a random direction, and a teleport does not stop that (#2241).
+  if (!target) await javaTicks(java, 25);
   if (!plate) return result;
   await javaTicks(java, 25);
   return {...result, powered: /passed/.test(await run("execute if block 14 -60 8 stone_pressure_plate[powered=true]"))};
@@ -244,7 +260,7 @@ it.each(["1.20.4", fixedJavaVersion])("gives the custom effects of potions as Ja
       await java.exec(`gamemode survival ${bot}`);
       const outcomes: Record<string, Outcome> = {};
       for (const [slot, [name, trial]] of Object.entries(trials).entries()) if (!trial.weakened) outcomes[name] = await throwInJava(java, version, name, trial, slot);
-      recorded = {trials: outcomes, spread: await spreadInJava(java, version)};
+      recorded = {trials: onTime(outcomes, read()[version]?.trials), spread: await spreadInJava(java, version)};
     } finally { await java.stop(); }
     if (process.env.JE2BE_RECORD) writeFileSync(golden, JSON.stringify({...read(), [version]: recorded}, null, 1) + "\n");
     expect(recorded).toEqual(read()[version]);

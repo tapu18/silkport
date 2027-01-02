@@ -377,7 +377,7 @@ class Assembler {
         stores.push({success, index: dynamic++, write: ([id], stored) => {
           // A called function has set its own line, and the host names this one when the write fails.
           state.executing = site.origin;
-          storeInEntity(rt.host, id!, path, number(stored), format);
+          storeInEntity(rt.host, id!, path, number(stored), format, rt.state.versionRules.oldArrayFractions);
         }});
         continue;
       }
@@ -753,7 +753,7 @@ class Assembler {
       const {id} = target.value, value = nodes[6]?.value;
       if (operation?.name === "get") return () => rt.dataGet(getNbtPath(storage.get(id), steps), scale, "expected one value");
       if (operation?.name === "modify" && nodes[4]?.name === "set" && nodes[5]?.name === "value" && value?.kind === "nbt" && nodes.length === 7) {
-        const [step] = steps, tag = value.value, lists = storageLists(irTextFormat(ir));
+        const [step] = steps, tag = value.value, lists = storageLists(irTextFormat(ir), rt.state.versionRules);
         if (steps.length === 1 && step?.kind === "key" && (tag.type === "byte" || tag.type === "int" || tag.type === "string")) {
           const {key} = step, {type, value} = tag;
           return () => rt.setKey(id, key, type, value);

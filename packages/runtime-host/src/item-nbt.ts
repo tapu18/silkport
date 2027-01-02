@@ -473,7 +473,7 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
     const legacy = !edit && endsAtLegacyCount(path);
     if (legacy && value) value = writtenLegacyCount(value);
     const result = editItem(stack, root => {
-      const changed = edit ? edit(root) : update(root, path, value, merge, storageLists(textFormat)), item = child(root, "Item");
+      const changed = edit ? edit(root) : update(root, path, value, merge, storageLists(textFormat, versionRules)), item = child(root, "Item");
       if (changed && legacy && item?.type === "compound" && !settleLegacyCount(item)) {
         root.value.delete("Item");
         return changed;
@@ -492,7 +492,7 @@ export function entityItems(toBedrock: ReadonlyMap<string, string>, scores: Runt
   function write(entity: Entity, path: readonly NbtPathNode[], value: NbtTag | undefined, merge: boolean, options: ItemNbtWrite = {}) {
     if (key(path[0]) === "Item" && (entity.typeId === "minecraft:item" || isFrame(entity))) return writeItem(entity, path, value, merge, options);
     checkComponentPath(path);
-    const lists = storageLists(options.textFormat);
+    const lists = storageLists(options.textFormat, versionRules);
     const source = key(path[0]);
     const field = source === legacyInventory ? "Inventory" : source;
     if (source === legacyInventory) path = [keyPart("Inventory"), ...path.slice(1)];
