@@ -14,6 +14,8 @@ export const actFunctions = (bot: string): Record<string, string[]> => ({
     "tp @e[type=!player] 40 -60 40",
     "kill @e[type=!player]",
     `effect clear ${bot}`,
+    // Health does not come back by itself here, and a totem leaves less than an ender pearl takes (#2219).
+    `effect give ${bot} instant_health 1 10 true`,
     `$gamemode $(mode) ${bot}`,
     `$tp ${bot} 8.5 -60 5.5 0 $(pitch)`,
     "fill 5 -60 3 11 -56 11 air strict",
@@ -37,6 +39,8 @@ export async function javaActor(java: JavaServer, client: ClickClient, bot: stri
   for (const rule of ["block_drops false", "spawn_mobs false", "natural_health_regeneration false", "mob_griefing false"]) await run(`gamerule ${rule}`);
   await run(`attribute ${bot} block_break_speed base set 1024`);
   await run(`attribute ${bot} block_interaction_range base set 16`);
+  // The client does not fall. Java throws out a player who floats where a pearl has landed, but not one without gravity (#2219).
+  await run(`attribute ${bot} gravity base set 0`);
   // A player who has just joined cannot be hurt.
   await ticks(80);
   await run(fast);
@@ -44,18 +48,24 @@ export async function javaActor(java: JavaServer, client: ClickClient, bot: stri
     const {act, block = "air", face = "up", creative, mob = "pig", arrow, text, hit, pass, twice, early = 12, loadOnly, hungry, worn, command, look} = trial;
     const position = face === "down" ? above : at, pitch = act === "liquid" ? 30 : pass ? 12 : look ?? -90, [side, cursor] = faces[face];
     const uses = () => client.useItem(pitch);
+    const sync = () => client.sync().catch(async error => {
+      // Java answers nothing that a dead player does.
+      const state = [];
+      for (const path of ["Health", "Pos", "DeathTime"]) state.push(await run(`data get entity ${bot} ${path}`).catch(String));
+      throw new Error(`${id} (${act} ${block}): ${(error as Error).message}. ${state.join("; ")}`, {cause: error});
+    });
     const held = id === "name_tag" ? "name_tag[custom_name=a]" : id === "potion" && act === "on" ? "potion[potion_contents={potion:water}]" : worn ? `${id}[damage=${worn}]` : id;
     const prepared = await run(`function probe:prepare {mode:"${creative ? "creative" : "survival"}",pitch:${pitch},position:"${position.join(" ")}",block:"${block}",item:"${held}"}`);
     expect(prepared, id).not.toMatch(/fail|error|unknown/i);
     if (arrow) await run(`give ${bot} arrow`);
     if (text) await run(`data modify block ${position.join(" ")} front_text.messages set value ["a","a","a","a"]`);
     // Java ignores what a player does before the client has confirmed the teleport.
-    await client.sync();
+    await sync();
     let target: number[] | undefined;
     if (act === "attack" || act === "entity" || act === "command") {
       await run(`function probe:mob {mob:"${mob}"}`);
       target = [...(await run("data get entity @e[tag=mob,limit=1] UUID")).matchAll(/-?\d+(?=[,\]])/g)].map(Number);
-      await client.sync();
+      await sync();
     }
     if (hungry || consumables.includes(id) && !creative && (act === "hold" || act === "release")) {
       await run(`effect give ${bot} hunger 5 255 true`);
@@ -69,22 +79,22 @@ export async function javaActor(java: JavaServer, client: ClickClient, bot: stri
     if (act === "air" || act === "liquid" || act === "hold" || act === "release") uses();
     if (act === "on") client.useItemOn(position, side, cursor);
     if (act === "dig") client.startDigging(position);
-    if (early) await client.sync();
-    if (pass) { uses(); await client.sync(); }
+    if (early) await sync();
+    if (pass) { uses(); await sync(); }
     if (twice) {
       await run("tick rate 20");
       await ticks(12);
       uses();
-      await client.sync();
+      await sync();
       await run(fast);
     }
     if (act === "hold") await ticks(60);
     if (act === "release") {
       if (early) await ticks(id === "crossbow" ? 30 : early);
       client.releaseItem();
-      await client.sync();
+      await sync();
       // A loaded crossbow shoots at the next use.
-      if (id === "crossbow" && arrow && !loadOnly) { uses(); await client.sync(); }
+      if (id === "crossbow" && arrow && !loadOnly) { uses(); await sync(); }
       await run(fast);
     }
     if (hit) await run(`damage ${bot} ${hit} mob_attack at 8.5 -60 9.5`);
