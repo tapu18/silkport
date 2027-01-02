@@ -52,14 +52,14 @@ it("knows with which actions Java counts each used item (#2054)", async () => {
       for (const [name, trial] of Object.entries(special(items, consumables))) if (!only || only.includes(name)) await measure(name, trial, trial.items!);
       // #2219: however late the next item comes after a pearl has landed, the bot whom the totem has just saved is there to use it.
       const {totem, egg_block} = special(items, consumables), nothing = async () => {};
-      const health = () => run(`data get entity ${bot} Health`);
       await act("totem_of_undying", totem!, nothing);
-      expect(Number(/: ([\d.]+)f/.exec(await health())?.[1])).toBeLessThanOrEqual(5);
+      expect(Number(/: ([\d.]+)f/.exec(await run(`data get entity ${bot} Health`))?.[1])).toBeLessThanOrEqual(5);
       // The hit before the totem protects from the next one for a moment.
       await java.waitGameTicks(40);
       await act("ender_pearl", egg_block!, nothing);
       await java.waitGameTicks(2000);
-      expect(await health()).toMatch(/: 15\.0f/);
+      // It has landed above the floor. Hunger lowers the health as well, so that does not tell.
+      expect(Number(/: (-?[\d.]+)d/.exec(await run(`data get entity ${bot} Pos[1]`))?.[1])).toBeGreaterThan(-59.5);
       await act("carrot_on_a_stick", egg_block!, nothing);
     });
   } finally { await java.stop(); }
