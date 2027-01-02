@@ -101,10 +101,10 @@ export const GLOWING_KEPT_RULE: FixedRule = {
   message: "effect clear が BE のコマンドブロックに残り、effect give … glowing で付けた発光の効果が消えない。その後の glowing の成否が Java と変わる場合がある",
   remedy: "Java 側でこのコマンドをデータパックの関数に移す",
 };
-/** water-writes.ts の keptWater（#2262） */
+/** water-writes.ts の keptWater（#2262、#2285） */
 export const WATER_KEPT_RULE: FixedRule = {
   code: "CMD_WATER_KEPT",
-  message: "水没したブロックか水の上へ、空気か乾いたブロックを置くコマンドが BE のコマンドブロックに残り、水が残って流れる場合がある",
+  message: "水没したブロックか水の上へ空気か乾いたブロックを置く・写すコマンドか、水没したブロックを移すコマンドが BE のコマンドブロックに残り、水が残って流れる場合がある",
   remedy: "Java 側でこのコマンドをデータパックの関数に移す",
 };
 /** core の書き換えの警告のうち、専用のコードを持つもの */
