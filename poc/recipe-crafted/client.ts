@@ -1,16 +1,18 @@
-// #1633: Beta APIs 無効の BDS に接続クライアントを参加させ、変換したワールドで実際にクラフトして、recipe_crafted の達成を
+// #1633: Beta APIs 無効の BDS に接続クライアントを参加させ、変換したワールドで実際にクラフトして、recipe_crafted の達成と minecraft.crafted のスコア（#2181）を
 // Java の記録（packages/runtime-host/src/recipe-crafted.java.json）と照合する。GameTest は使わない。CI では流さない。
 // 実行方法は docs/findings/04-Script-API/1633-recipe-crafted.md。
 import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
-import { craftDatapack, craftNames, craftResult, craftTrials, undetectedCrafts } from "../../packages/bridge/src/scenario/runtime-host/recipe-crafted.ts";
+import { craftDatapack, craftObjectives, craftResult, craftTrials, seenByReward, undetectedCrafts } from "../../packages/bridge/src/scenario/runtime-host/recipe-crafted.ts";
 import type { Scenario } from "../../packages/bridge/src/scenario/types.ts";
 import { prepareClientServers } from "../protocol-client.ts";
 import { CraftClient, cursor, gridStart, table } from "./craft-client.ts";
 
 type Results = Record<string, Record<string, number>>;
 const name = "CraftProbe";
+/** The scores are never reset here, so what the reward saw is a running total. */
+const names = Object.keys(craftObjectives).filter(id => id !== seenByReward);
 const java = JSON.parse(readFileSync(new URL("../../packages/runtime-host/src/recipe-crafted.java.json", import.meta.url), "utf8")) as Results;
 
 const servers = await prepareClientServers();
@@ -20,7 +22,7 @@ const { buildConvertedWorld } = await import("../../packages/bridge/src/scenario
 let converted: Awaited<ReturnType<typeof buildConvertedWorld>> | undefined, bds: InstanceType<typeof BedrockServer> | undefined;
 try {
   const scenario = {id: "recipe-crafted", description: "recipe_crafted（#1633）", actions: [], observe: {}, datapack: craftDatapack,
-    setup: ["gamerule spawn_mobs false", ...craftNames.map(id => `scoreboard objectives add ${id} dummy`)]} as Scenario;
+    setup: ["gamerule spawn_mobs false", ...Object.entries(craftObjectives).map(([id, criterion]) => `scoreboard objectives add ${id} ${criterion}`)]} as Scenario;
   converted = await buildConvertedWorld(scenario, []);
   const server = bds = await BedrockServer.start({world: converted.world, worldSettings: "preserve", betaApis: false});
   await server.waitForLog(line => line.includes("[je2be] initialized"), 30_000, "init");
@@ -90,7 +92,7 @@ try {
     await delay(300);
     assert.deepEqual(status.filter(one => one !== "ok"), [], `${trial}: ${status}`);
     const now = await scores();
-    results[trial] = Object.fromEntries(craftNames.flatMap(id => { const gained = (now.get(id) ?? 0) - (before.get(id) ?? 0); return gained ? [[id, gained]] : []; }));
+    results[trial] = Object.fromEntries(names.flatMap(id => { const gained = (now.get(id) ?? 0) - (before.get(id) ?? 0); return gained ? [[id, gained]] : []; }));
     before = now;
     console.log(trial, JSON.stringify(results[trial]));
     await server.exec("kill @e[type=item]");
@@ -98,7 +100,7 @@ try {
   assert.deepEqual(server.log.filter(line => /Experiment\(s\) active|advancement event stopped/.test(line)), []);
   if (!only.length) writeFileSync(new URL("./results.client.json", import.meta.url), "{\n" + Object.entries(results).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n}\n");
   const expected = Object.fromEntries(Object.keys(results).map(trial => [trial,
-    Object.fromEntries(Object.entries(java[trial] ?? java.table_click!).filter(([id]) => !undetectedCrafts.includes(id)))]));
+    Object.fromEntries(Object.entries(java[trial] ?? java.table_click!).filter(([id]) => id !== seenByReward && !undetectedCrafts.includes(id)))]));
   assert.deepEqual(results, expected);
   console.log("matches Java");
 } catch (error) {

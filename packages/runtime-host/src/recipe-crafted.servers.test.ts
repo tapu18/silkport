@@ -7,7 +7,7 @@ import { writeInitPack, fixedJavaVersion, javaGrammarSources, setupJavaGrammar }
 import { collectDatapacks } from "../../converter/src/datapacks.ts";
 import { jsonLines, layFloorSource } from "../../bridge/src/poc-kit.ts";
 import { loadScenarioDatapack, startScenarioJava } from "../../bridge/src/scenario/datapack.ts";
-import { craftDatapack, craftNames, craftResult, craftTrials, undetectedCrafts } from "../../bridge/src/scenario/runtime-host/recipe-crafted.ts";
+import { craftDatapack, craftedCriteria, craftObjectives, craftResult, craftTrials, otherScreens, undetectedCrafts } from "../../bridge/src/scenario/runtime-host/recipe-crafted.ts";
 
 const player = "CraftProbe";
 const golden = new URL("./recipe-crafted.java.json", import.meta.url);
@@ -22,12 +22,20 @@ async function recordJava(): Promise<{results: Results; converted: ReturnType<ty
   try {
     const run = (command: string) => java.exec(command);
     await run("fill 0 79 0 20 79 20 stone");
-    for (const name of craftNames) await run(`scoreboard objectives add ${name} dummy`);
+    for (const [name, criterion] of Object.entries(craftObjectives)) await run(`scoreboard objectives add ${name} ${criterion}`);
     await run("whitelist off");
     client = await JavaClient.join(java.port, player);
     await run(`gamemode survival ${player}`);
     await loadScenarioDatapack(java, craftDatapack, []);
     const results: Results = {};
+    const reset = async () => { for (const objective of Object.keys(craftObjectives)) await run(`scoreboard players set ${player} ${objective} 0`); };
+    const scoresOf = async () => {
+      const scores = (await java.dump({scores: true})).scores!;
+      return Object.fromEntries(Object.keys(craftObjectives).flatMap(objective => {
+        const score = scores.find(o => o.objective === objective)?.scores.find(s => s.participant === player)?.score;
+        return score ? [[objective, score]] : [];
+      }));
+    };
     for (const [name, {items, screen, lay, take, instead}] of Object.entries(craftTrials)) {
       await run(`clear ${player}`);
       await run("kill @e[type=item]");
@@ -36,7 +44,7 @@ async function recordJava(): Promise<{results: Results; converted: ReturnType<ty
       for (const [slot, [id, count]] of items.entries()) await run(`item replace entity ${player} hotbar.${slot} with ${id} ${count}`);
       if (screen === "table") await run("setblock 8 80 10 crafting_table");
       await java.waitGameTicks(5);
-      for (const objective of craftNames) await run(`scoreboard players set ${player} ${objective} 0`);
+      await reset();
       if (screen === "table") await client.openBlock([8, 80, 10]);
       const [first, hotbar] = screen === "table" ? [1, 37] : [1, 36];
       for (const [slot, cell, count] of lay) {
@@ -64,12 +72,31 @@ async function recordJava(): Promise<{results: Results; converted: ReturnType<ty
       await java.waitGameTicks(instead === "pickup" || instead === "crafter" ? 60 : 3);
       if (screen === "table" || instead === "furnace") client.closeScreen();
       await java.waitGameTicks(3);
-      const scores = (await java.dump({scores: true})).scores!;
-      results[name] = Object.fromEntries(craftNames.flatMap(objective => {
-        const score = scores.find(o => o.objective === objective)?.scores.find(s => s.participant === player)?.score;
-        return score ? [[objective, score]] : [];
-      }));
+      results[name] = await scoresOf();
       if (process.env.JE2BE_RECORD === "1") console.log(name, JSON.stringify(results[name]), await run(`data get entity ${player} Inventory`));
+    }
+    for (const [screen, {block, items, button, result, hotbar, makes}] of Object.entries(otherScreens)) for (const take of ["left", "shift"] as const) {
+      const name = `${screen}_${take}`;
+      await run(`clear ${player}`);
+      for (const [slot, id] of items.entries()) await run(`item replace entity ${player} hotbar.${slot} with ${id}`);
+      await run(`setblock 8 80 10 ${block}`);
+      await java.waitGameTicks(5);
+      await reset();
+      await client.openBlock([8, 80, 10]);
+      for (const slot of items.keys()) client.click(hotbar + slot, "shift");
+      await java.waitGameTicks(2);
+      if (button !== undefined) client.press(button);
+      await java.waitGameTicks(2);
+      client.click(result, take);
+      if (take === "left") client.click(hotbar + 5);
+      await java.waitGameTicks(3);
+      client.closeScreen();
+      await java.waitGameTicks(3);
+      results[name] = await scoresOf();
+      // An item made here shows that the clicks worked, whether or not Java counts it.
+      const inventory = await run(`data get entity ${player} Inventory`);
+      if (process.env.JE2BE_RECORD === "1") console.log(name, JSON.stringify(results[name]), inventory);
+      expect(inventory, name).toContain(`id: "minecraft:${makes}"`);
     }
     return {results, converted: collectDatapacks(java.worldDirectory, {mappings: new MappingLookup(tables), blocksJson: paths.blocksReport})};
   } finally {
@@ -87,13 +114,20 @@ it("counts the crafts that Java counts when the changes of a crafting screen are
     "test: unsupported ingredient count", "test: unsupported trigger minecraft:crafter_recipe_crafted",
   ]);
 
+  const crafted = converted.craftedRoutes!(new Set(Object.keys(craftedCriteria).map(name => name.slice("made_".length))));
+  expect(crafted.routes).toMatchObject([
+    {item: "crafting_table", counted: true, missed: {}}, {item: "emerald", counted: true, missed: {stonecutting: ["probe:cut"]}},
+    {item: "golden_shovel", counted: true}, {item: "netherite_axe", counted: false, missed: {smithing: ["minecraft:netherite_axe_smithing"]}},
+    {item: "stick", counted: true, missed: {}}, {item: "stone", counted: false, missed: {cooking: ["minecraft:stone"]}},
+  ]);
+
   // A simulated player opens the table but cannot use its grid: a script makes the changes that a client's crafts were
   // seen to make (poc/recipe-crafted). The 2x2 grid, the cursor and the recipe book are only in that client's run.
   const trials = Object.entries(craftTrials).filter(([, {instead}]) => !instead || instead === "give" || instead === "pickup")
     .map(([name, trial]) => ({name, ...trial, result: craftResult(name)}));
   const dir = mkdtempSync(join(paths.servers, "recipe-crafted-"));
   try {
-    writeInitPack(dir, {objectives: craftNames.map(objective => ({objective, scores: []})), datapacks: {schemaVersion: 1, packs: converted.packs}, items: tables.items});
+    writeInitPack(dir, {objectives: Object.entries(craftObjectives).map(([objective, criterion]) => ({objective, criterion, scores: []})), craftedItems: crafted.table, datapacks: {schemaVersion: 1, packs: converted.packs}, items: tables.items});
     const pack = join(dir, "behavior_packs", "je2be_init"), manifestPath = join(pack, "manifest.json");
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
     manifest.dependencies.push({module_name: "@minecraft/server-gametest", version: "1.0.0-beta"});
@@ -104,7 +138,7 @@ import { GameMode, ItemStack, system, world } from "@minecraft/server";
 import { spawnSimulatedPlayer } from "@minecraft/server-gametest";
 import { session } from "./main.js";
 ${layFloorSource}
-const names = ${JSON.stringify(craftNames)};
+const names = ${JSON.stringify(Object.keys(craftObjectives))};
 let started = false, count = 0, opened = [];
 world.afterEvents.blockContainerOpened.subscribe(({block, openSource}) => opened.push([block.typeId, openSource.entity?.typeId]));
 system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
@@ -139,7 +173,8 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
         if (instead === "give") p.runCommand("give @s stick 4");
         if (instead === "pickup") dim.spawnItem(new ItemStack("minecraft:stick", 4), p.location);
         await system.waitTicks(instead === "pickup" ? 40 : 3);
-        console.warn("CRAFT_TRIAL " + JSON.stringify({name, opened, sticks: inventory.getItem(1)?.amount ?? 0,
+        const shown = Object.fromEntries(${JSON.stringify(Object.keys(craftedCriteria))}.flatMap(n => { const score = world.scoreboard.getObjective(n)?.getScores().find(({participant}) => participant.displayName === p.name)?.score; return score ? [[n, score]] : []; }));
+        console.warn("CRAFT_TRIAL " + JSON.stringify({name, opened, shown, sticks: inventory.getItem(1)?.amount ?? 0,
           met: Object.fromEntries(names.flatMap(n => { const score = session.state.scores.get(p.name, n); return score ? [[n, score]] : []; }))}));
       } finally { p.disconnect(); await system.waitTicks(2); }
       for (const e of dim.getEntities({excludeTypes: ["minecraft:player"]})) e.remove();
@@ -154,11 +189,13 @@ system.afterEvents.scriptEventReceive.subscribe(async ({id}) => {
       bds.console("scriptevent probe:crafts run");
       expect(await bds.waitForLog(l => l.includes("CRAFT_DONE"), 60_000, "crafting comparison")).not.toContain("ERROR");
       expect(bds.log.filter(l => l.includes("advancement event"))).toEqual([]);
-      const seen = jsonLines<{name: string; opened: string[][]; sticks: number; met: Record<string, number>}>(bds.log, "CRAFT_TRIAL");
+      const seen = jsonLines<{name: string; opened: string[][]; shown: Record<string, number>; sticks: number; met: Record<string, number>}>(bds.log, "CRAFT_TRIAL");
       expect(seen.map(({name, opened}) => [name, opened])).toEqual(trials.map(({name}) => [name, [["minecraft:crafting_table", "minecraft:player"]]]));
       expect(seen.filter(({name}) => name === "give" || name === "pickup").map(({sticks}) => sticks)).toEqual([4, 4]);
       expect(Object.fromEntries(seen.map(({name, met}) => [name, met]))).toEqual(Object.fromEntries(trials.map(({name}) =>
         [name, Object.fromEntries(Object.entries(results[name]!).filter(([objective]) => !undetectedCrafts.includes(objective)))])));
+      // Bedrock's own scoreboard has the same scores.
+      for (const {name, met, shown} of seen) expect(shown, name).toEqual(Object.fromEntries(Object.entries(met).filter(([objective]) => objective in craftedCriteria)));
     } finally { await bds.stop(); }
   } finally { rmSync(dir, {recursive: true, force: true}); }
 }, 180_000);

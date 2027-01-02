@@ -12,7 +12,7 @@ import { collectEntityTypeTags } from "./entity-type-tags.ts";
 import { missingGrammarGuidance } from "./grammar-guidance.ts";
 import { loadGrammarTree, loadJavaGrammars, parseCommandTree } from "./java-grammars.ts";
 import { applyPackFilter } from "./pack-filter.ts";
-import { convertRecipes, craftingRecipe, type ConvertedRecipes } from "./recipes.ts";
+import { convertRecipes, craftedRoutes, craftingRecipe, type ConvertedRecipes } from "./recipes.ts";
 import { TemplateStructures, templatePath } from "./template-structures.ts";
 import { readJavaValidationContext } from "./validation-context.ts";
 import { loadVanillaRecipes } from "./vanilla-recipes.ts";
@@ -55,6 +55,7 @@ export function collectDatapacks(world: string, rewrite?: DatapackRewrite, imple
     packs, templates, blockTags, functionSites: collection.functionSites, omittedFunctions: omittedFunctions(collection), lootProblems: collection.lootProblems, ...(converted && {recipes: converted.recipes}), ...(collection.blockedRecipes.size && {blockedRecipes: [...collection.blockedRecipes]}),
     ...((entityTypeTags || Object.keys(damage.tags).length) && {registryTags: {...(entityTypeTags && {entity_type: entityTypeTags}), ...(Object.keys(damage.tags).length && {damage_type: {tags: damage.tags}})}}),
     ...(Object.keys(damage.types).length && {damageTypes: damage.types}),
+    ...(rewrite && {craftedRoutes: (needs: ReadonlySet<string> | "all") => craftedRoutes(needs, { sources: collection.recipeSources, known: converted?.recipes.known ?? {}, blocked: collection.blockedRecipes, mappings: rewrite.mappings, vanilla: loadVanillaRecipes() })}),
     nativeCommands: [...native.commands].filter((entry): entry is [string, string] => entry[1] !== null),
     ...(rewrite && macroBlocks.size ? { macroBlocks: runtimeBlockTable(macroBlocks.keys(), rewrite.mappings, id => macroBlocks.get(id)?.(id)) } : {}),
     report: { functions: packs.reduce((n, p) => n + Object.keys(p.functions).length, 0), omitted: [...collection.omitted].sort(), nativeLines, diagnostics,

@@ -1,6 +1,6 @@
 import { MappingLookup } from "@je2be/core";
 import { expect, it } from "vitest";
-import { convertRecipes, craftingRecipe, recipeLockItem } from "./recipes.ts";
+import { convertRecipes, craftedRoutes, craftingRecipe, recipeLockItem } from "./recipes.ts";
 import type { VanillaRecipes } from "./vanilla-recipes.ts";
 
 const items = ["stick", "flint", "brick", "diamond", "paper", "gunpowder", "oak_planks", "birch_planks", "gold_block", "iron_sword", "water_bucket", "potion", "red_dye", "leather_boots", "short_grass", "iron_chain", "turtle_scute"]
@@ -175,4 +175,39 @@ it("only compares with BE's built-in recipes when a pack filter blocks the vanil
   ]), new Set(), mappings, vanilla, new Set(["crafting"]));
   expect(recipes.known).toEqual({ "a:gold": true, "a:rocket": false, "minecraft:stick": false });
   expect(problems.map(({ error }) => error)).toEqual([expect.stringContaining("minecraft:firework_rocket"), expect.stringContaining("BE では作れない")]);
+});
+
+it("collects the recipes of minecraft.crafted items and the ways the runtime does not see (#2181)", () => {
+  const game: VanillaRecipes = { ...vanilla, recipes: new Map([...vanilla.recipes,
+    ["stick_cut", { type: "minecraft:stonecutting", ingredient: "minecraft:oak_planks", result: { id: "minecraft:stick" } }],
+    ["brick", { type: "minecraft:smelting", ingredient: "minecraft:flint", result: { id: "minecraft:brick" } }],
+    ["brick_fire", { type: "minecraft:campfire_cooking", ingredient: "minecraft:flint", result: { id: "minecraft:brick" } }],
+    ["trim", { type: "minecraft:smithing_trim", base: "minecraft:iron_sword", template: "minecraft:flint", addition: "minecraft:diamond" }],
+  ]) };
+  const routes = (needs: string[] | "all", raw: Record<string, unknown> = {}, { blocked = [] as "crafting"[], read: installed = game as VanillaRecipes | null, version = "26.3" } = {}) => {
+    const read = installed ?? undefined, sources = new Map(Object.entries(raw).map(([id, value]) => [id, { pack: "p", path: id, file: id, version, raw: value }]));
+    const { recipes: { known } } = convertRecipes(sources, new Set(), mappings, read);
+    return craftedRoutes(needs === "all" ? needs : new Set(needs), { sources, known, blocked: new Set(blocked), mappings, vanilla: read });
+  };
+  const planks = ["minecraft:oak_planks", "minecraft:birch_planks"];
+  const vanillaStick = ["minecraft:stick", { cells: [planks, planks], result: { id: "minecraft:stick", count: 1 } }];
+  const pack = loose(["flint", "brick"], { id: "minecraft:stick", count: 3 });
+  expect(routes(["stick"], { "a:stick": pack, "a:lost": loose(["water_bucket", "flint"], { id: "minecraft:stick" }), "a:other": loose(["paper"]) })).toEqual({
+    table: { items: [["minecraft:stick", "stick"]], recipes: [["a:stick", { cells: [["minecraft:flint"], ["minecraft:brick"]], result: { id: "minecraft:stick", count: 3 } }], vanillaStick] },
+    routes: [{ item: "stick", counted: true, missed: { crafting: ["a:lost"], stonecutting: ["minecraft:stick_cut"] } }],
+  });
+  // A pack filter took the vanilla recipe away, and a pack replaced the other one.
+  expect(routes(["stick"], { "minecraft:stick_cut": {} }, { blocked: ["crafting"] })).toEqual({ table: { items: [], recipes: [] }, routes: [{ item: "stick", counted: false, missed: {} }] });
+  // Campfires drop what they cook. Dyeing, repairing and trimming return an item that Java counts.
+  expect(routes(["brick", "iron_sword", "leather_boots", "flint"]).routes).toEqual([
+    { item: "brick", counted: false, missed: { cooking: ["minecraft:brick"] } }, { item: "flint", counted: false, missed: {} },
+    { item: "iron_sword", counted: false, missed: { crafting: ["minecraft:repair_item"], smithing: ["minecraft:trim"] } },
+    { item: "leather_boots", counted: false, missed: { crafting: ["minecraft:boots"] } }]);
+  // Recipes of older versions name the item alone.
+  expect(routes(["brick"], { "a:cook": { type: "smelting", ingredient: { item: "flint" }, result: "brick" } }, { version: "1.20.4" }).routes).toMatchObject([{ missed: { cooking: ["a:cook", "minecraft:brick"] } }]);
+  expect(routes(["stick"], {}, { read: null }).routes).toEqual([{ item: "stick", counted: false, missed: {}, unread: true }]);
+  const all = routes("all");
+  expect(all.routes).toMatchObject([{ counted: true, missed: { cooking: ["minecraft:brick"] } }]);
+  expect(all.table.items).toContainEqual(["minecraft:iron_chain", "iron_chain"]);
+  expect(routes([])).toEqual({ table: { items: [], recipes: [] }, routes: [] });
 });

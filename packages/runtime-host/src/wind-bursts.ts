@@ -131,7 +131,27 @@ export function tickWindBursts(): void {
   }
 }
 
+/** Farther than a charge that touches a player is from the player's feet. */
+const TOUCHING = 4;
+/**
+ * A breeze's charge that touches a player stays there for some ticks before Bedrock tells of the hit. If the player has left by then,
+ * a listener to `projectileHitEntity`, even an empty one, makes Bedrock end with an uncaught exception (#2185). So the charge goes too.
+ */
+function forgetLeaver({dimension, location: {x, y, z}}: Player): void {
+  const near = [...flying].filter(([, {at}]) => Math.hypot(at.x - x, at.y - y, at.z - z) <= TOUCHING).map(([id]) => id);
+  if (!near.length) return;
+  const {id: left} = dimension;
+  // The event may not change the world.
+  system.run(() => {
+    for (const id of near) {
+      const charge = world.getEntity(id);
+      if (charge?.isValid && charge.dimension.id === left) charge.remove();
+    }
+  });
+}
+
 export function trackWindBursts(): void {
+  world.beforeEvents.playerLeave.subscribe(({player}) => forgetLeaver(player));
   const launched = ({entity}: {entity: Entity}) => { if (entity.isValid && charges.has(entity.typeId)) follow(entity); };
   world.afterEvents.entitySpawn.subscribe(launched);
   world.afterEvents.entityLoad.subscribe(launched);

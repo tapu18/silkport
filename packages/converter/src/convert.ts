@@ -1,5 +1,5 @@
 import { visitSerializedCommands } from "./serialized-commands.ts";
-import { blockReadNeeds, blockReadTable, comparedMovingBlocks, minedBlockNeeds, usedItemNeeds, namedBlockTags } from "./block-reads.ts";
+import { craftedItemNeeds, blockReadNeeds, blockReadTable, comparedMovingBlocks, minedBlockNeeds, usedItemNeeds, namedBlockTags } from "./block-reads.ts";
 import { localPathRemover } from "./local-paths.ts";
 import { LecternStructures } from "./lectern-structures.ts";
 // Java ワールドを BE ワールドに変換する（#61、docs/design.md 4章・docs/design/world-writeback.md）。
@@ -37,6 +37,7 @@ import type { BedrockRewrite } from "./bedrock-rewrites.ts";
 import type { Tier3Result } from "./tier3-rewrites.ts";
 import { restorePlacedItems, restoresPotion, type PlacedItemReport, type PlacedItemRestore } from "./placed-items.ts";
 import type { SavedBlockIssue, SavedBlocks } from "./saved-blocks.ts";
+import type { CraftedRoutes } from "./recipes.ts";
 import { writeTextPack } from "./resource-pack-text.ts";
 import { readResourcePack, type ResourcePackModels } from "./resource-pack.ts";
 import { resolveSavedLoot, writeSavedLoot, type SavedLoot } from "./saved-loot.ts";
@@ -91,6 +92,8 @@ export interface ConvertReport {
     references?: ({ objective: string } & References)[];
     /** scoreboard.dat に保存されたチーム。所属だけを移す（#642・#758）。missing は、再配置しないため所属を移せないエンティティの数 */
     teams?: (SavedTeam & { missing?: number })[] };
+  /** 判定基準 minecraft.crafted のアイテムごとに、数えるレシピがあるかと、数えられない作り方（#2181）。rewrite を渡したときだけ */
+  craftedRoutes?: CraftedRoutes[];
   storage: { entries: number; errors: { source: string; reason: string }[] };
   /** 保存済みのカスタムボスバー（#657）。1 本もなければ省く */
   bossbars?: SavedBossbarReport;
@@ -367,6 +370,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
     let displayCommands: DisplayCommandWarning[] = [];
     let resourceIssues: string[] = [];
     const packTexts = resources.models?.texts.used(JSON.stringify([datapackData, runtimeChains, signCommands, commands?.commandBlocks.map(block => block.java), storageEntries.map(({chunks}) => chunks.join(""))]));
+    const crafted = datapacks.craftedRoutes?.(craftedItemNeeds(objectives.map(o => o.criterion), [datapackData, runtimeChains, signCommands]));
     // Display model warnings are cautions. All action warnings are available before emitting a BE world.
     if (outDir !== undefined) {
       const chunkerArgs = ["-jar", opts.chunkerJar, "-i", input, "-f", format, "-o", outDir];
@@ -416,6 +420,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
         movingBlocks,
         minedBlocks,
         usedItems,
+        ...(crafted && {craftedItems: crafted.table}),
         signClicks,
         signTexts,
         savedMaps,
@@ -459,6 +464,7 @@ function runConversion(javaDir: string, opts: ConvertOptions, outDir?: string): 
       ...(scheduleReport && { schedules: scheduleReport }),
       scores: { objectives: objectives.length, participants: objectives.reduce((n, o) => n + o.scores.length, 0)
         + entities.reduce((n, e) => n + e.scores.length, 0), skipped, ...(unsupported.length ? { unsupported } : {}), ...(triggers.length ? { triggers } : {}), ...(teams.length ? { teams } : {}) },
+      ...(crafted?.routes.length ? { craftedRoutes: crafted.routes } : {}),
       entities: placed.report,
       ...(forceload.report.scheduled || forceload.report.omitted.length || forceload.report.errors.length ? {savedForceload: forceload.report} : {}),
       ...(customDimensions.length ? { customDimensions } : {}),
