@@ -1,5 +1,5 @@
 // 分野ごとの規則と、変換の JSON の reason・issues の分類。
-import { bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, damageTypeUnsupported, glowingDisplayLoss, mannequinReasons, numberFormatLoss, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
+import { autoUpdateLoss, bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, damageTypeUnsupported, glowingDisplayLoss, mannequinReasons, numberFormatLoss, renderTypeLoss, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
 import { SAVED_FORCELOAD_LIMITS } from "../saved-forceload.ts";
 import { JAPANESE, UNDECIDED } from "./text.ts";
 import { RESISTED_CRITERION, RESISTED_REMEDY } from "./used-loss.ts";
@@ -110,7 +110,7 @@ const DAMAGE_TYPE_REMEDY = "JSON レポートの、種別の定義について�
 const RUNTIME_COMMAND_FORMS: { suffix: string; pattern: string; message: string; remedy: string; chainEffect?: string }[] = [
   { suffix: "SCORE_CRITERION", pattern: "scoreboard: unsupported score form: criterion ", message: "scoreboard objectives add の判定基準（air・xp や統計など）に、ランタイムが対応していないものがある。目的変数が作られないため、これを使う後の命令も失敗する。air（残りの酸素）と xp（Java の経験値の累計）は、BE から値を読めない", remedy: "Java 側で、判定基準を dummy にしてコマンドで値を更新する形にできるか確かめる" },
   { suffix: "SCORE_OBJECTIVE_NAME", pattern: "scoreboard: unsupported score form: display name", message: "scoreboard objectives add の表示名に、動的な値（セレクタ・翻訳キーなど）がある。目的変数が作られないため、これを使う後の命令も失敗する", remedy: "Java 側で表示名を固定の文字にする（色・書式は付けてよい）" },
-  { suffix: "SCORE_DISPLAY", pattern: "scoreboard: BE keeps numeric scores", message: "スコアボードの表示設定（動的な表示名、保持者ごとの数値の書式、ハート表示、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない", remedy: "Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する" },
+  { suffix: "SCORE_DISPLAY", pattern: "scoreboard: BE keeps numeric scores", message: "スコアボードの表示設定（動的な表示名、チーム色のサイドバーなど）は BE のスコアボードで再現できない。スコアの値には影響しない", remedy: "Java 側で、見せたい文字を tellraw や title などスコアボード以外で表示する" },
   { suffix: "BOSSBAR_NAME", pattern: "bossbar: name: ", message: "bossbar の名前の nbt 成分が、ランタイムで読めない値を参照している。名前は変わらず、add ではボスバーが作られない", remedy: "Java 側で名前を固定の文字・スコア・storage の値にする" },
   { suffix: "STORAGE", pattern: "data: unsupported storage form", message: "data … storage に、ランタイムが対応していない値の取得元（from block など）か書き方がある", remedy: "JSON レポートで未対応の形を確認する" },
   { suffix: "RANDOM_SEQUENCE", pattern: "random: (?:named sequence|sequence seed)", message: "random に乱数列の名前かシードを指定している。BE では Java と同じ順の値を再現できない", remedy: "Java 側で乱数列の名前・シードを外して random value <範囲> の形にする。決まった順の値が必要なら、値を storage やスコアに並べて順に読む", chainEffect: "この命令は失敗する" },
@@ -184,7 +184,9 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CMD_ITEM_APPEARANCE", pattern: /^アイテムの見た目: /, message: ITEM_APPEARANCE, remedy: ITEM_LOSS_REMEDY },
     { code: "CMD_ITEM_EFFECT", pattern: /^アイテムの効果: /, message: ITEM_EFFECT, remedy: ITEM_LOSS_REMEDY },
     { code: "CMD_BOSSBAR_DISPLAY", pattern: new RegExp(`^${bossbarDisplayLoss}$`), message: BOSSBAR_DISPLAY, remedy: BOSSBAR_REMEDY },
-    { code: "CMD_SCORE_NUMBER_FORMAT", pattern: new RegExp(`^${numberFormatLoss}$`), message: "目的変数の数値の書式（numberformat）は BE にないため、書式を付けずに数値をそのまま表示する。スコアの値と、コマンドの成否・結果は Java と同じ", remedy: "数値を隠す・別の文字にする演出が必要なら、title や tellraw などスコアボード以外で表示する" },
+    { code: "CMD_SCORE_NUMBER_FORMAT", pattern: new RegExp(`^${numberFormatLoss}$`), message: "スコアの数値の書式（numberformat。目的変数・保持者ごとの両方）は BE にないため、書式を付けずに数値をそのまま表示する。スコアの値と、コマンドの成否・結果は Java と同じ", remedy: "数値を隠す・別の文字にする演出が必要なら、title や tellraw などスコアボード以外で表示する" },
+    { code: "CMD_SCORE_RENDER_TYPE", pattern: new RegExp(`^${renderTypeLoss}$`), message: "スコアの描画方法（rendertype）の設定は BE にないため、ハートにせず数値をそのまま表示する。スコアの値と、コマンドの成否・結果は Java と同じ", remedy: "ハートで見せる必要があるなら、title や tellraw などスコアボード以外で表示する" },
+    { code: "CMD_SCORE_AUTO_UPDATE", pattern: new RegExp(`^${autoUpdateLoss}$`), message: "スコアの表示の自動更新（displayautoupdate）の設定は BE にないため、設定しても表示は変わらない。スコアの値と、コマンドの成否・結果は Java と同じ", remedy: "通常は対応不要。表示の更新に頼る演出があれば、ゲーム内で見え方を確かめる" },
     { code: "CMD_GLOWING_DISPLAY", pattern: new RegExp(`^${glowingDisplayLoss}$`), message: GLOWING_DISPLAY, remedy: GLOWING_REMEDY },
     { code: "CMD_SPECTATE_VIEW", pattern: new RegExp(`^${spectateViewLoss}$`), message: SPECTATE_VIEW, remedy: SPECTATE_REMEDY },
     { code: "CMD_ATTRIBUTE", pattern: ATTRIBUTE_LOSS, message: ATTRIBUTE, remedy: ATTRIBUTE_REMEDY },
@@ -228,7 +230,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CHAIN_UNSUPPORTED", pattern: JAPANESE, message: "チェーンの命令にランタイム・BE のどちらでも実行できないものがある" },
   ],
   datapack: [
-    { code: "DP_SCORE_DISPLAY", pattern: /^score display approximated$/, message: "スコアの表示を近似する。保持者の別名は表示に反映せず、元の保持者名と数値を使う。目的の数値の書式（numberformat）は付けない。目的の表示名は、BE にない色・書式を近い色に寄せるか落とす", remedy: "JSON レポートの error で内容を確認する" },
+    { code: "DP_SCORE_DISPLAY", pattern: /^score display approximated$/, message: "スコアの表示を近似する。保持者の別名は表示に反映せず、元の保持者名と数値を使う。数値の書式（numberformat）・ハート表示（rendertype）・表示の自動更新（displayautoupdate）の設定は表示に反映しない。目的の表示名は、BE にない色・書式を近い色に寄せるか落とす", remedy: "JSON レポートの error で内容を確認する" },
     { code: "DP_SCORE_CRITERION_PARTIAL", pattern: /^score criterion approximated$/, message: `関数が作る目的変数の${RESISTED_CRITERION}`, remedy: RESISTED_REMEDY },
     { code: "DP_BOSSBAR_DISPLAY", pattern: /^bossbar display approximated$/, message: `関数の ${BOSSBAR_DISPLAY}`, remedy: BOSSBAR_REMEDY },
     { code: "DP_COPPER_GOLEM_STOP", pattern: /^copper golem stop approximated$/, message: `関数の行の ${GOLEM_STOP}`, remedy: GOLEM_STOP_REMEDY },

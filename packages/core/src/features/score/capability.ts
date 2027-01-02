@@ -1,4 +1,4 @@
-import { isNumberFormat, numberFormatLoss, scoreDisplay, scoreDisplayText, scoreDisplayLoss } from "./display.ts";
+import { scoreDisplay, scoreDisplayText, scoreDisplayLoss, scoreSettingLoss } from "./display.ts";
 import { resistedLoss } from "../../runtime/damage-criteria.ts";
 import { criterionLoss, isSupportedCriterion } from "../../runtime/scores.ts";
 import { entityTarget } from "../../runtime/context.ts";
@@ -30,11 +30,11 @@ export function assessScore(input: CapabilityInput): CapabilityResult {
     return v && (v.kind === "name" || v.kind === "word" || v.kind === "string") ? v.value : undefined;
   };
   const group = nodes[0]?.name, op = nodes[1]?.name;
-  const numberFormat = group === "objectives" && isNumberFormat(nodes);
+  const setting = scoreSettingLoss(nodes);
   let supported = command?.name === "trigger";
   if (command?.name === "scoreboard" && group === "objectives") {
     if (op === "setdisplay") supported = !!text("slot") && ["sidebar", "list", "below_name"].includes(text("slot")!);
-    else if (op === "modify") supported = numberFormat || (nodes.some(n => n.name === "displayname") && scoreDisplayText(nodes, "displayName") !== undefined);
+    else if (op === "modify") supported = setting !== undefined || (nodes.some(n => n.name === "displayname") && scoreDisplayText(nodes, "displayName") !== undefined);
     else supported = !!text("objective") && (op === "remove" || (op === "add" && isSupportedCriterion(text("criteria")))) && (!nodes.some(n => n.name === "displayName") || scoreDisplayText(nodes, "displayName") !== undefined);
   } else if (command?.name === "scoreboard" && group === "players") {
     const holder = text("targets") ?? text("target");
@@ -42,7 +42,7 @@ export function assessScore(input: CapabilityInput): CapabilityResult {
     const selection = nodes.find(n => n.name === "target" || n.name === "targets")?.value;
     const selected = selection?.kind === "selector" && !!entityTarget(selection);
     if (selected || holder) {
-      if (op === "display" && objective) supported = nodes.some(n => n.name === "name" && n.kind === "literal") && (!nodes.some(n => n.kind === "argument" && n.name === "name") || scoreDisplayText(nodes, "name") !== undefined);
+      if (op === "display" && objective) supported = setting !== undefined || nodes.some(n => n.name === "name" && n.kind === "literal") && (!nodes.some(n => n.kind === "argument" && n.name === "name") || scoreDisplayText(nodes, "name") !== undefined);
       else if (op === "reset" || (op === "enable" && objective)) supported = true;
       else if (objective && op === "get") supported = true;
       else if (objective && op === "operation") {
@@ -58,5 +58,5 @@ export function assessScore(input: CapabilityInput): CapabilityResult {
   // An alias is not shown in BE at all, so only an objective's label has differences of its own.
   const label = supported && group === "objectives" ? scoreDisplay(nodes, "displayName") : undefined;
   const partial = supported && group === "objectives" && op === "add" ? resistedLoss(text("criteria") ?? "") : undefined;
-  return { status: supported ? "runtime" : "unsupported", reason: supported ? "score runtime" : unsupportedForm(group, op, text, nodes.some(n => n.name === "displayName")), warnings: numberFormat ? [numberFormatLoss] : op === "display" ? [scoreDisplayLoss] : [...(label?.notes ?? []).map(note => `objective display name: ${note}`), ...(partial ? [partial] : [])], requiredContext: [] };
+  return { status: supported ? "runtime" : "unsupported", reason: supported ? "score runtime" : unsupportedForm(group, op, text, nodes.some(n => n.name === "displayName")), warnings: setting !== undefined ? [setting] : op === "display" ? [scoreDisplayLoss] : [...(label?.notes ?? []).map(note => `objective display name: ${note}`), ...(partial ? [partial] : [])], requiredContext: [] };
 }
