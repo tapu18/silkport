@@ -387,7 +387,7 @@ canary 関連の変更を含む PR（単体テスト `tools/version-*.test.ts` �
    BDS を上げたら `node tools/bedrock-recipe-ids.ts` で、バニラのレシピの ID の一覧（`packages/converter/src/bedrock-recipe-ids.json`）を作り直す。ずれると `poc/crafting-recipes/pack-filter.servers.test.ts` が失敗する（#1719）。
    Java を上げるときは `tools/servers.json` の `carpet`（擬似プレイヤー検証用）も同じ版に上げる。候補は artifact の `detected.json` の `candidate.carpet` にある。`java.version` とずれると `tools/version-series.test.ts` が失敗する。`carpet.status` が `waiting` なら Java の版上げの PR はマージせず、Issue に Carpet の対応待ちと書いて `status:blocked` にする。修正版には専用の Carpet が出ないことがある（`26.1.1`・`26.1.2` 用のリリースはない。2026-12-14 に GitHub のリリース一覧で確認）。その場合の扱いは PM が決める。
 2. `npm ci && npm run setup:servers && npm run setup:mappings && npm run docs:compatibility && npm run build:pack && npm run check && npm run test:servers` を実行する。`docs:compatibility` が書き換えた[要素ごとの表](compatibility/README.md)も確かめて同じ PR に入れる。新しい版に必要な JRE や対応表があれば、出典・版を確認して更新する。
-3. `npm run scenarios:record` で Java の正解を再記録し、差分の意味を実機で確認する。`docs/compatibility-ledger.md` の手順で台帳を再生成し、差分と根拠を確認して反映する。配布マップを使う場合は同文書の非公開入力の扱いに従う。
+3. `npm run scenarios:record` で Java の正解を再記録し、差分の意味を実機で確認する。件数が多いので、手元でなく CI で分けて記録できる（#994）。作業ブランチを push し、`gh workflow run version-canary.yml --ref <ブランチ> -f only_fuzz=true -f record=true` で起動する。固定版と版が合わないシナリオと、`JE2BE_RECORD` を読むテストを `tools/record-goldens.ts` が分割し、artifact `record-<名前>` に差分（`.patch`）とログを出す。`gh run download` で取り、値の変化を確かめてから `git apply` で取り込む。CI は遅いので、防護時間など実時間に左右される値が変わったときは手元でも記録して比べる。`docs/compatibility-ledger.md` の手順で台帳を再生成し、差分と根拠を確認して反映する。配布マップを使う場合は同文書の非公開入力の扱いに従う。
 4. API、ID、文法、保存形式の失敗をそれぞれ調査して修正し、実測と根拠を記録する。CI と関連する実機テストが通ることを確認して PR にする。
 
 ### Geyser 対応表の版上げ

@@ -1044,6 +1044,16 @@ it("reports runtime scoreboard alias loss at its function line without omitting 
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
+it("reports which hits the criteria for resisted damage miss, and nothing for the other damage criteria (#2182)", () => {
+  const lines = ["damage_resisted", "damage_taken", "damage_dealt_resisted"].map(name => `scoreboard objectives add ${name} minecraft.custom:minecraft.${name}`);
+  const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}]]);
+  try {
+    const {diagnostics} = collectDatapacks(world, {mappings, blocksJson: ""}).report;
+    expect(diagnostics).toEqual([0, 2].map(at => ({pack: "one", path: `data/demo/function/a.mcfunction:${at + 1}`, reason: "score criterion approximated", command: lines[at], error: expect.stringContaining("full resistance")})));
+    expect(classifyReason("datapack", diagnostics[0]!.reason)).toMatchObject({code: "DP_SCORE_CRITERION_PARTIAL"});
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
 it("reports what BE cannot show of a styled objective name, and nothing for named colors (#787)", () => {
   const lines = ['scoreboard objectives add a dummy {"text":"A","color":"gold","bold":true}',
     'scoreboard objectives add b dummy {"text":"B","color":"#ff5454"}', 'scoreboard objectives add c dummy {"text":"C","underlined":true}'];

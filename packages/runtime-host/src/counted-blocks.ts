@@ -2,7 +2,7 @@ import type { Block } from "@minecraft/server";
 import type { Heightmap } from "@je2be/core/host";
 import { isNoFloor } from "./no-floor.ts";
 
-// Java の 4 種のハイトマップの高さ（#2051）。どのブロックを数えるかは Java 26.3 の全状態の実測（poc/heightmaps/results.java.json）に
+// Java の 4 種のハイトマップの高さ（#2051）。どのブロックを数えるかは Java 26.4.1 の全状態の実測（poc/heightmaps/results.java.json）に
 // 合わせ、対応表の Bedrock の ID と合うことを counted-blocks.data.test.ts で確かめる。Java の状態で結果を変えるのは waterlogged だけ。
 
 const fluids = /^minecraft:(?:(?:flowing_)?(?:water|lava)|bubble_column|kelp|seagrass)$/;

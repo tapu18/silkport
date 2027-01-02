@@ -4,14 +4,14 @@ import { join } from "node:path";
 import { blockStateKey, MappingLookup, type BlockMapping, type MappingTables } from "@je2be/core";
 import overrides from "./chunker-block-overrides.json" with { type: "json" };
 
-// #111 の実測を #323 で検証し、#850 で Geyser の表を、#1393 で Chunker を上げて再計測した組み合わせ。版を上げるときは再計測する。
+// #111 の実測を #323 で検証し、#850 で Geyser の表を、#1393 で Chunker を、#994 で Java と Geyser の表を上げて再計測した組み合わせ。版を上げるときは再計測する。
 // 一致しない入力では対応表の上書きを使わない。固定版とのずれは tools/version-series.test.ts が検査する（#844）。
 export const measured = {
   format: "BEDROCK_R26_70",
   chunkerSha256: "298d90e76042787fca2ff67aafe56fbfedac70a9bc1d2b5ba6381c6127feb0cc",
-  geyserRevision: "03224e6f18805cfccff3bea37770320cb62193d2",
-  geyserBlocksSha256: "a62af58974b4058f405fc42d5dbdd1645e60408cf52dd7a7cef508bb05d3250e",
-  javaBlocksSha256: "7a0de8aaf7b04d00c40b8ffdc4cfe75184cff2e821d336a020573201867105a4",
+  geyserRevision: "4d3f66faca828944622b037076e63267bfc89dca",
+  geyserBlocksSha256: "bf4e1df51d7f1736f7d1968f1867c3c5db68193b011871ded46ef6a20b2de78d",
+  javaBlocksSha256: "0d77188e52156b52e77e90d706071add8d1873a6f3af673f73535eca1629f2c4",
 };
 const primary = new Map(overrides.map(row => [blockStateKey(row.java), row.bedrock]));
 

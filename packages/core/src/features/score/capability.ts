@@ -1,4 +1,5 @@
 import { scoreDisplay, scoreDisplayText, scoreDisplayLoss } from "./display.ts";
+import { resistedLoss } from "../../runtime/damage-criteria.ts";
 import { criterionLoss, isSupportedCriterion } from "../../runtime/scores.ts";
 import { entityTarget } from "../../runtime/context.ts";
 import type { CapabilityInput, CapabilityResult } from "../capability.ts";
@@ -55,5 +56,6 @@ export function assessScore(input: CapabilityInput): CapabilityResult {
   }
   // An alias is not shown in BE at all, so only an objective's label has differences of its own.
   const label = supported && group === "objectives" ? scoreDisplay(nodes, "displayName") : undefined;
-  return { status: supported ? "runtime" : "unsupported", reason: supported ? "score runtime" : unsupportedForm(group, op, text, nodes.some(n => n.name === "displayName")), warnings: op === "display" ? [scoreDisplayLoss] : (label?.notes ?? []).map(note => `objective display name: ${note}`), requiredContext: [] };
+  const partial = supported && group === "objectives" && op === "add" ? resistedLoss(text("criteria") ?? "") : undefined;
+  return { status: supported ? "runtime" : "unsupported", reason: supported ? "score runtime" : unsupportedForm(group, op, text, nodes.some(n => n.name === "displayName")), warnings: op === "display" ? [scoreDisplayLoss] : [...(label?.notes ?? []).map(note => `objective display name: ${note}`), ...(partial ? [partial] : [])], requiredContext: [] };
 }

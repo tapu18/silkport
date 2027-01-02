@@ -1,11 +1,12 @@
 // Every number that a rewritten command passes to BE, over all command forms of the Java grammar (#1758).
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { CommandParser, MappingLookup, rewriteCommand, rewriteNativeCommand, type CommandTreeNode, type RewriteContext } from "@je2be/core";
+import { CommandParser, MappingLookup, rewriteCommand, rewriteNativeCommand, type RewriteContext } from "@je2be/core";
+import { parseCommandTree } from "@je2be/converter";
 import { paths } from "../packages/bridge/src/paths.ts";
 import { executableShapes, executeModifiers, shapeProbes } from "./compatibility-inventory.ts";
 
-const tree = JSON.parse(readFileSync(paths.commandsReport, "utf8")) as CommandTreeNode;
+const tree = parseCommandTree(readFileSync(paths.commandsReport, "utf8"));
 const parser = new CommandParser(tree, { textFormat: "snbt" });
 // The check job has no Geyser table. These tables map every ID.
 const mappings = new MappingLookup({ schemaVersion: 1, source: { repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {} }, blocks: [

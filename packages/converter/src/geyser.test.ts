@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nbt, type NbtCompound } from "@je2be/core";
-import { normalizeGeyserMappings, soundAdjustments, soundIds, verifyMappingSource } from "./geyser.ts";
+import { normalizeGeyserMappings, particleIds, soundAdjustments, soundIds, verifyMappingSource } from "./geyser.ts";
 
 // 最小の独自 fixture。Geyser のゲームデータをテストに複写しない。
 const root = (): NbtCompound => nbt.compound({
@@ -17,6 +17,12 @@ const report = () => ({
 });
 
 describe("Geyser normalization", () => {
+  it("keeps the Bedrock particle of enchant, which Geyser shows by its own code since Java 26.4 (#994)", () => {
+    expect(particleIds({ "minecraft:enchant": { built_in: {} }, "minecraft:crit": { bedrock_id: "minecraft:basic_crit_particle" }, "minecraft:dust": { built_in: {} } })).toEqual({
+      "minecraft:crit": "minecraft:basic_crit_particle", "minecraft:enchant": "minecraft:enchanting_table_particle",
+    });
+  });
+
   it("joins by JE numeric state ID, restores omitted names, and preserves NBT state types", () => {
     const tables = normalizeGeyserMappings(root(), {
       "minecraft:bricks": { bedrock_identifier: "minecraft:brick_block", bedrock_data: 4, firstBlockRuntimeId: 100, component: "not copied" },

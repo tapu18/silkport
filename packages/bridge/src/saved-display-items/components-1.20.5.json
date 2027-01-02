@@ -169,7 +169,7 @@
  },
  "every additional part": {
   "saved": "{components: {\"minecraft:bundle_contents\": [{count: 4, id: \"minecraft:emerald\"}], \"minecraft:map_decorations\": {a: {x: 1.0d, z: 2.0d, type: \"minecraft:red_x\", rotation: 3.0f}}, \"minecraft:instrument\": \"minecraft:ponder_goat_horn\", \"minecraft:fireworks\": {flight_duration: 2b}, \"minecraft:block_state\": {axis: \"x\"}, \"minecraft:container\": [{item: {count: 4, id: \"minecraft:emerald\"}, slot: 0}], \"minecraft:hide_additional_tooltip\": {}, \"minecraft:bucket_entity_data\": {Age: 1}, \"minecraft:charged_projectiles\": [{count: 1, id: \"minecraft:arrow\"}], \"minecraft:entity_data\": {id: \"minecraft:pig\"}, \"minecraft:map_id\": 3, \"minecraft:firework_explosion\": {shape: \"star\"}, \"minecraft:base_color\": \"red\", \"minecraft:written_book_content\": {title: {raw: \"T\"}, author: \"A\"}, \"minecraft:lodestone_tracker\": {tracked: 0b}, \"minecraft:suspicious_stew_effects\": [{duration: 100, id: \"minecraft:speed\"}], \"minecraft:banner_patterns\": [{color: \"lime\", pattern: \"minecraft:cross\"}], \"minecraft:pot_decorations\": [\"minecraft:brick\", \"minecraft:brick\", \"minecraft:brick\", \"minecraft:angler_pottery_sherd\"], \"minecraft:ominous_bottle_amplifier\": 2, \"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}, \"minecraft:block_entity_data\": {x: 1, id: \"minecraft:chest\"}, \"minecraft:map_color\": 255}, count: 1, id: \"minecraft:stick\"}",
-  "upgraded": "{components: {\"minecraft:bundle_contents\": [{count: 4, id: \"minecraft:emerald\"}], \"minecraft:map_decorations\": {a: {rotation: 3.0f, x: 1.0d, z: 2.0d, type: \"minecraft:red_x\"}}, \"minecraft:instrument\": \"minecraft:ponder_goat_horn\", \"minecraft:fireworks\": {flight_duration: 2b}, \"minecraft:block_state\": {axis: \"x\"}, \"minecraft:container\": [{item: {count: 4, id: \"minecraft:emerald\"}, slot: 0}], \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:bundle_contents\", \"minecraft:instrument\", \"minecraft:fireworks\", \"minecraft:block_state\", \"minecraft:container\", \"minecraft:charged_projectiles\", \"minecraft:map_id\", \"minecraft:firework_explosion\", \"minecraft:written_book_content\", \"minecraft:banner_patterns\", \"minecraft:pot_decorations\", \"minecraft:potion_contents\", \"minecraft:block_entity_data\"]}, \"minecraft:bucket_entity_data\": {Age: 1}, \"minecraft:charged_projectiles\": [{id: \"minecraft:arrow\"}], \"minecraft:entity_data\": {id: \"minecraft:pig\"}, \"minecraft:map_id\": 3, \"minecraft:firework_explosion\": {shape: \"star\"}, \"minecraft:base_color\": \"red\", \"minecraft:written_book_content\": {author: \"A\", title: {raw: \"T\"}}, \"minecraft:lodestone_tracker\": {tracked: 0b}, \"minecraft:suspicious_stew_effects\": [{duration: 100, id: \"minecraft:speed\"}], \"minecraft:banner_patterns\": [{color: \"lime\", pattern: \"minecraft:cross\"}], \"minecraft:pot_decorations\": {left: {id: \"minecraft:brick\"}, back: {id: \"minecraft:brick\"}, right: {id: \"minecraft:brick\"}, front: {id: \"minecraft:angler_pottery_sherd\"}}, \"minecraft:ominous_bottle_amplifier\": 2, \"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}, \"minecraft:block_entity_data\": {x: 1, id: \"minecraft:chest\"}}, count: 1, id: \"minecraft:stick\"}"
+  "upgraded": "{components: {\"minecraft:bundle_contents\": [{count: 4, id: \"minecraft:emerald\"}], \"minecraft:map_decorations\": {a: {rotation: 3.0f, x: 1.0d, z: 2.0d, type: \"minecraft:red_x\"}}, \"minecraft:instrument\": \"minecraft:ponder_goat_horn\", \"minecraft:fireworks\": {flight_duration: 2b}, \"minecraft:block_state\": {axis: \"x\"}, \"minecraft:container\": [{item: {count: 4, id: \"minecraft:emerald\"}, slot: 0}], \"minecraft:tooltip_display\": {hidden_components: [\"minecraft:bundle_contents\", \"minecraft:instrument\", \"minecraft:fireworks\", \"minecraft:block_state\", \"minecraft:container\", \"minecraft:charged_projectiles\", \"minecraft:map_id\", \"minecraft:firework_explosion\", \"minecraft:written_book_content\", \"minecraft:banner_patterns\", \"minecraft:pot_decorations\", \"minecraft:potion_contents\", \"minecraft:block_entity_data\"]}, \"minecraft:bucket_entity_data\": {Age: 1}, \"minecraft:charged_projectiles\": [{id: \"minecraft:arrow\"}], \"minecraft:entity_data\": {id: \"minecraft:pig\"}, \"minecraft:map_id\": 3, \"minecraft:firework_explosion\": {shape: \"star\"}, \"minecraft:base_color\": \"red\", \"minecraft:written_book_content\": {author: \"A\", title: {raw: \"T\"}}, \"minecraft:suspicious_stew_effects\": [{duration: 100, id: \"minecraft:speed\"}], \"minecraft:lodestone_tracker\": {tracked: 0b}, \"minecraft:banner_patterns\": [{color: \"lime\", pattern: \"minecraft:cross\"}], \"minecraft:pot_decorations\": {left: {id: \"minecraft:brick\"}, back: {id: \"minecraft:brick\"}, right: {id: \"minecraft:brick\"}, front: {id: \"minecraft:angler_pottery_sherd\"}}, \"minecraft:ominous_bottle_amplifier\": 2, \"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}, \"minecraft:block_entity_data\": {x: 1, id: \"minecraft:chest\"}}, count: 1, id: \"minecraft:stick\"}"
  },
  "potion": {
   "saved": "{components: {\"minecraft:potion_contents\": {potion: \"minecraft:swiftness\", custom_color: 255}}, count: 1, id: \"minecraft:splash_potion\"}",
@@ -369,7 +369,7 @@
  },
  "removed old parts": {
   "saved": "{components: {\"!minecraft:enchantments\": {}, \"!minecraft:rarity\": {}}, count: 1, id: \"minecraft:leather_boots\"}",
-  "upgraded": "{components: {\"!minecraft:enchantments\": {}, \"!minecraft:rarity\": {}}, count: 1, id: \"minecraft:leather_boots\"}"
+  "upgraded": "{components: {\"!minecraft:rarity\": {}, \"!minecraft:enchantments\": {}}, count: 1, id: \"minecraft:leather_boots\"}"
  },
  "every pot side": {
   "saved": "{components: {\"minecraft:pot_decorations\": [\"minecraft:angler_pottery_sherd\", \"minecraft:archer_pottery_sherd\", \"minecraft:arms_up_pottery_sherd\", \"minecraft:blade_pottery_sherd\"]}, count: 1, id: \"minecraft:decorated_pot\"}",
@@ -433,15 +433,15 @@
  },
  "food": {
   "saved": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2, can_always_eat: 1b, eat_seconds: 0.5f}}, count: 1, id: \"minecraft:stick\"}",
-  "upgraded": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2, can_always_eat: 1b}, \"minecraft:consumable\": {consume_seconds: 0.5f}}, count: 1, id: \"minecraft:stick\"}"
+  "upgraded": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2, can_always_eat: 1b}, \"minecraft:consumable\": {sound: \"minecraft:entity.generic.eat\", consume_seconds: 0.5f}}, count: 1, id: \"minecraft:stick\"}"
  },
  "simple food": {
   "saved": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2}}, count: 1, id: \"minecraft:stick\"}",
-  "upgraded": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2}, \"minecraft:consumable\": {}}, count: 1, id: \"minecraft:stick\"}"
+  "upgraded": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2}, \"minecraft:consumable\": {sound: \"minecraft:entity.generic.eat\"}}, count: 1, id: \"minecraft:stick\"}"
  },
  "food with effects": {
   "saved": "{components: {\"minecraft:food\": {saturation: 1.5f, effects: [{probability: 0.5f, effect: {duration: 100, amplifier: 1b, show_icon: 1b, id: \"minecraft:speed\"}}], nutrition: 2}}, count: 1, id: \"minecraft:stick\"}",
-  "upgraded": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2}, \"minecraft:consumable\": {on_consume_effects: [{effects: [{duration: 100, show_icon: 1b, amplifier: 1b, id: \"minecraft:speed\"}], probability: 0.5f, type: \"minecraft:apply_effects\"}]}}, count: 1, id: \"minecraft:stick\"}"
+  "upgraded": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2}, \"minecraft:consumable\": {on_consume_effects: [{effects: [{duration: 100, show_icon: 1b, amplifier: 1b, id: \"minecraft:speed\"}], probability: 0.5f, type: \"minecraft:apply_effects\"}], sound: \"minecraft:entity.generic.eat\"}}, count: 1, id: \"minecraft:stick\"}"
  },
  "game attributes": {
   "saved": "{components: {\"minecraft:attribute_modifiers\": {modifiers: [{name: \"Weapon modifier\", amount: 4.0d, slot: \"mainhand\", type: \"minecraft:generic.attack_damage\", uuid: [I; -885041709, 1683771192, -1533567981, -1556236849], operation: \"add_value\"}, {name: \"Weapon modifier\", amount: -2.0d, slot: \"mainhand\", type: \"minecraft:generic.attack_speed\", uuid: [I; -98353636, 1098926181, -1340359474, -1752847197], operation: \"add_value\"}, {name: \"Armor modifier\", amount: 2.0d, slot: \"feet\", type: \"minecraft:generic.armor\", uuid: [I; -2074234244, -970700449, -1935712224, -1448768661], operation: \"add_value\"}, {name: \"Random spawn bonus\", amount: 2.0d, type: \"minecraft:generic.luck\", uuid: [I; 1, 1, 1, 1], operation: \"add_multiplied_total\"}]}}, count: 1, id: \"minecraft:iron_sword\"}",
@@ -453,7 +453,7 @@
  },
  "food with two effects": {
   "saved": "{components: {\"minecraft:food\": {saturation: 1.5f, effects: [{effect: {duration: 100, show_icon: 1b, id: \"minecraft:speed\"}}, {probability: 0.5f, effect: {duration: 100, show_icon: 1b, id: \"minecraft:haste\"}}], nutrition: 2}}, count: 1, id: \"minecraft:stick\"}",
-  "upgraded": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2}, \"minecraft:consumable\": {on_consume_effects: [{effects: [{duration: 100, show_icon: 1b, id: \"minecraft:speed\"}], type: \"minecraft:apply_effects\"}, {effects: [{duration: 100, show_icon: 1b, id: \"minecraft:haste\"}], probability: 0.5f, type: \"minecraft:apply_effects\"}]}}, count: 1, id: \"minecraft:stick\"}"
+  "upgraded": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2}, \"minecraft:consumable\": {on_consume_effects: [{effects: [{duration: 100, show_icon: 1b, id: \"minecraft:speed\"}], type: \"minecraft:apply_effects\"}, {effects: [{duration: 100, show_icon: 1b, id: \"minecraft:haste\"}], probability: 0.5f, type: \"minecraft:apply_effects\"}], sound: \"minecraft:entity.generic.eat\"}}, count: 1, id: \"minecraft:stick\"}"
  },
  "own food": {
   "saved": "{components: {\"minecraft:food\": {saturation: 1.5f, nutrition: 2}}, count: 1, id: \"minecraft:apple\"}",
@@ -489,6 +489,6 @@
  },
  "removed fire resistance": {
   "saved": "{components: {\"!minecraft:fire_resistant\": {}}, count: 1, id: \"minecraft:netherite_sword\"}",
-  "upgraded": "{count: 1, id: \"minecraft:netherite_sword\"}"
+  "upgraded": "{components: {\"!minecraft:damage_resistant\": {}}, count: 1, id: \"minecraft:netherite_sword\"}"
  }
 }

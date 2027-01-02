@@ -21,14 +21,14 @@ describe("Geyser mapping tables", () => {
   afterAll(async () => { await bds?.stop(); });
 
   it("generates reproducible tables with provenance and the upstream license", () => {
-    expect(tables.blocks).toHaveLength(35723);
-    expect(tables.items).toHaveLength(1658);
+    expect(tables.blocks).toHaveLength(37840);
+    expect(tables.items).toHaveLength(1686);
     const original = readFileSync(join(output, "mappings.json"));
     generateGeyserMappings(source, paths.blocksReport, output);
     expect(readFileSync(join(output, "mappings.json"))).toEqual(original);
     expect(readFileSync(join(output, "LICENSE.geyser.txt"))).toEqual(readFileSync(join(source, "LICENSE")));
     expect(readFileSync(join(output, "NOTICE.txt"), "utf8")).toContain(tables.source.revision);
-    expect(tables.source.javaVersion).toBe("26.3");
+    expect(tables.source.javaVersion).toBe("26.4.1");
     expect(tables.source.bedrockVersion).toBe("1.26.70");
   });
 

@@ -1,3 +1,4 @@
+import { fixedJavaVersion } from "@je2be/converter";
 import { readFileSync, writeFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { datapack, setup } from "./loot-text/cases.ts";
@@ -7,9 +8,9 @@ import { scenarioJavaVersion } from "./scenario/java-version.ts";
 
 const golden = new URL("./loot-text/java.json", import.meta.url);
 
-for (const version of ["1.20.4", "1.20.5", "26.3"]) it(`records the names and lore of loot functions on Java ${version} (#1846)`, async () => {
+for (const version of ["1.20.4", "1.20.5", "26.3", fixedJavaVersion]) it(`records the names and lore of loot functions on Java ${version} (#1846)`, async () => {
   const pack = datapack(version), runtime = await scenarioJavaVersion({ version });
-  const java = await startScenarioJava(pack, runtime), json = version !== "26.3";
+  const java = await startScenarioJava(pack, runtime), json = version !== "26.3" && version !== fixedJavaVersion;
   try {
     await java.exec("tick freeze");
     for (const command of [...setup, `data modify storage probe:s json set value ${json ? `'{"text":"J","color":"red"}'` : `{text:"J",color:"red"}`}`]) {

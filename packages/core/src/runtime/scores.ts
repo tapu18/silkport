@@ -1,4 +1,5 @@
 import { TeamState } from "../features/team/state.ts";
+import { damageCriteria } from "./damage-criteria.ts";
 import { countedKillType, type TypedKillCriterion } from "./kill-criteria.ts";
 import { countedWhenMined } from "./mined-blocks.ts";
 import { usedLoss, type UsedCriterion, type UsedLoss } from "./used-items.ts";
@@ -7,6 +8,7 @@ export const eventCriteria = {
   "deathCount": "deathCount",
   "playerKillCount": "playerKillCount",
   "totalKillCount": "totalKillCount",
+  ...damageCriteria,
   "custom:deaths": "minecraft.custom:minecraft.deaths",
   "custom:leave_game": "minecraft.custom:minecraft.leave_game",
   "custom:mob_kills": "minecraft.custom:minecraft.mob_kills",

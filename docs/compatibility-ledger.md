@@ -145,7 +145,7 @@ JSONL の `command` 行は文法の形ごとに集計する。次の表は `scor
 | `trigger` | 14 | runtime | 固定版 BDS に Java と同じプレイヤー向け `/trigger` 入力はない。ランタイムのカスタムコマンド `/je2be:trigger <目的変数> [add\|set <値>]`（権限 Any、source のプレイヤー本人）で入力し、有効化・消費は #446・#416 と共有する。Java との照合は `scenarios/convert/trigger-input`（#724）。入力するコマンド名が Java と違うため、変換レポートで案内する。実クライアントのチャット入力と権限は #421 で確かめる。 |
 | `minecraft.custom:minecraft.bell_ring` | 1 | impossible | 固定版 API に発音したことと発音者を返す鐘イベントがない。ブロックへの操作だけでは、当たった面や別の要因による発音を区別できない。 |
 | `health` | 1 | runtime | tick 関数の直前に体力を読み、変わった値だけを書く。吸収量を返す API は固定版にないため、効果の強さと受けたダメージから数える（#2052）。 |
-| `custom:damage_taken` | 1 | runtime（未実装） | `entityHealthChanged` の減りの 10 倍を四捨五入すると、`kill` を除いて Java と一致した（#2055、[実測](findings/04-Script-API/2055-statistic-criteria.md)）。 |
+| `custom:damage_taken` | 1 | runtime | `entityHurt` と、それに続く `entityHealthChanged` の組から数える。`kill` は除く。ほかのダメージの統計 5 個も同じ方式（#2182、[実測](findings/05-コマンドの意味の違い/2182-damage-criteria.md)）。 |
 | `minecraft.used:zombie_spawn_egg` | 1 | runtime | ブロックへの使用に成功したときの `playerInteractWithBlock`。エンティティへの使用は、Java も数えない（#2054）。 |
 | `minecraft.custom:minecraft.jump` | 1 | runtime（未実装） | 通知はない。`isJumping`・接地・水の有無を tick ごとに読むと、擬似プレイヤーでは Java と一致した（#2055、[実測](findings/04-Script-API/2055-statistic-criteria.md)）。 |
 | `minecraft.custom:minecraft.sprint_one_cm`、`minecraft.custom:minecraft.walk_one_cm` | 各2 | impossible | 位置差と姿勢は観測できるが、Java の移動区分、タイミング、丸めで集計した距離は得られない。 |

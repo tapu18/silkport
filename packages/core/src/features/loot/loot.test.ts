@@ -194,6 +194,9 @@ it("chooses by weight, stops alternatives at the first success and keeps empty s
   const never = {condition: {type: "random_chance", chance: 0}};
   expect(ids(roll(pool({type: "alternatives", children: [item("stone", never), item("dirt"), item("sand")]})))).toEqual(["dirt*1"]);
   expect(ids(roll(pool({type: "sequence", children: [item("stone"), item("dirt", never), item("sand")]}), "26.3", () => 0.99))).toEqual(["stone*1"]);
+  // A group of one child fails with it up to 26.3 (#994).
+  const group = pool({type: "alternatives", children: [{type: "group", children: [item("stone", never)]}, item("dirt")]});
+  expect(["26.3", "26.4", "26.4.1"].map(version => ids(roll(group, version)))).toEqual([["dirt*1"], [], []]);
   expect(ids(roll(pool(item("stone", {modifier: {type: "set_count", count: 0}}))))).toEqual([undefined]);
   expect(ids(roll(pool({type: "empty"})))).toEqual([]);
 });

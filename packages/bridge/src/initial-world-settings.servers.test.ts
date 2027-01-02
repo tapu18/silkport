@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { child, nbt, readBedrockLevelDat, writeNbt } from "@je2be/core";
-import { analyzeWorldConversion, collectWarnings, convertWorld, DEFAULT_CHUNKER_FORMAT, javaGrammarSources, readGzipNbt, renderMarkdownReport, setupJavaGrammar } from "@je2be/converter";
+import { fixedJavaVersion, analyzeWorldConversion, collectWarnings, convertWorld, DEFAULT_CHUNKER_FORMAT, javaGrammarSources, readGzipNbt, renderMarkdownReport, setupJavaGrammar } from "@je2be/converter";
 import { BedrockServer } from "./bedrock.ts";
 import { JavaServer } from "./java.ts";
 import { paths } from "./paths.ts";
@@ -28,13 +28,13 @@ async function query(bds: BedrockServer, command: string, response: RegExp): Pro
 }
 
 it.each([
-  { version: "26.3", weather: "rain", time: 13000, duration: 6000, locked: true },
-  { version: "26.3", weather: "thunder", time: 66000, duration: 7000, locked: false },
-  { version: "26.3", weather: "clear", time: 0, duration: 8500, locked: false },
+  { version: fixedJavaVersion, weather: "rain", time: 13000, duration: 6000, locked: true },
+  { version: fixedJavaVersion, weather: "thunder", time: 66000, duration: 7000, locked: false },
+  { version: fixedJavaVersion, weather: "clear", time: 0, duration: 8500, locked: false },
   { version: "1.21.11", weather: "rain", time: 13000, duration: 6000, locked: true },
 ])("preserves the initial world settings of Java $version ($weather)", async ({ version, weather, time, duration, locked }) => {
   const work = mkdtempSync(join(tmpdir(), "je2be-world-settings-"));
-  const modern = version === "26.3";
+  const modern = version === fixedJavaVersion;
   const raining = Number(weather !== "clear");
   const thundering = Number(weather === "thunder");
   try {
@@ -134,7 +134,7 @@ it.each([
       expect.objectContaining({ area: "world_setting", where: `level.dat Data.${lockPath}` }),
     ] : []);
     const markdown = renderMarkdownReport(report, warnings, {
-      converterVersion: "test", chunkerVersion: config.chunker.version, mappingJavaVersion: "26.3",
+      converterVersion: "test", chunkerVersion: config.chunker.version, mappingJavaVersion: fixedJavaVersion,
     });
     expect(markdown.includes(difficultyLockCode)).toBe(locked);
 
@@ -170,8 +170,8 @@ it.each([
 });
 
 // 26.x・1.21.9 以降・1.21.8 以前で保存場所が違う（#867）
-it.each(["26.3", "1.21.11", "1.21.8"])("reports a changed world border of Java %s, but not the default one", async version => {
-  const runtime = version === "26.3" ? undefined : await setupJavaGrammar(javaGrammarSources().find(entry => entry.version === version)!);
+it.each([fixedJavaVersion, "1.21.11", "1.21.8"])("reports a changed world border of Java %s, but not the default one", async version => {
+  const runtime = version === fixedJavaVersion ? undefined : await setupJavaGrammar(javaGrammarSources().find(entry => entry.version === version)!);
   const borderWarnings = async (commands: string[]) => {
     const java = await JavaServer.start({ ...(runtime && { runtime }), forceload: [0, 0, 0, 0] });
     try {
@@ -184,7 +184,7 @@ it.each(["26.3", "1.21.11", "1.21.8"])("reports a changed world border of Java %
   };
   expect(await borderWarnings([])).toEqual([]);
   const perDimension = version !== "1.21.8";
-  const file = (modern: string, legacy: string) => version === "26.3" ? `dimensions/minecraft/${modern}/data/minecraft/world_border.dat` : legacy;
+  const file = (modern: string, legacy: string) => version === fixedJavaVersion ? `dimensions/minecraft/${modern}/data/minecraft/world_border.dat` : legacy;
   expect(await borderWarnings([
     "worldborder center 12 -34", "worldborder set 10000",
     ...(perDimension ? ["execute in minecraft:the_nether run worldborder set 130"] : []),
