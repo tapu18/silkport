@@ -53,6 +53,8 @@ export interface RewriteIRContext {
   savedMaps?: ReadonlySet<number>;
   /** Fonts and translations of the resource pack bundled with the world (#2069). */
   packTexts?: PackTexts;
+  /** Loot tables that Java does not let `loot` use, with the reason (#2191). */
+  refusedLootTables?: ReadonlyMap<string, string>;
   /** The block tags of the world, for `fill … replace #<tag>` (#1422). */
   blockTags?: BlockTagSource;
   /** Conversion and runtime share options; the IR engine never parses source text. */

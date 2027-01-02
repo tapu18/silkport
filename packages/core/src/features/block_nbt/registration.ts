@@ -88,7 +88,7 @@ export const blockNbtRuntime = {
     const {nodes} = ir.command!;
     if (form.kind === "loot") return fillFromTable(state, ir, context, form);
     const readSource = sourceReader(state, ir, context);
-    if (form.kind === "storage") return executeStorageCommand(state.storage, ir, readSource);
+    if (form.kind === "storage") return executeStorageCommand(state, ir, readSource);
     if (form.kind === "read") {
       const root = readBlockRoot(state, context, form.target, ir.source, true);
       if ("success" in root) return root;
@@ -107,11 +107,11 @@ export const blockNbtRuntime = {
     const last = values.at(-1);
     if (form.operation === "modify" && nodes[4]?.name === "set" && path?.length === 1 && leastItems(path) === 0 && last?.type === "list" && !last.value.length) {
       const count = countBlockItems(state, context, form.target, ir.source);
-      if (count === 0 || count === false) return editNbt(nodes, () => nbt.compound(count === 0 ? {Items: nbt.list("compound", [])} : {}), values, storageLists(irTextFormat(ir)));
+      if (count === 0 || count === false) return editNbt(nodes, () => nbt.compound(count === 0 ? {Items: nbt.list("compound", [])} : {}), values, storageLists(irTextFormat(ir), state.versionRules));
     }
     const edits = path && endsAtLegacyCount(path) ? values.map(writtenLegacyCount) : values;
     return editBlock(state, context.dimension, blockPosition(form.target, ir.source, context, host),
-      root => editNbt(nodes, () => root, edits, storageLists(irTextFormat(ir))), irTextFormat(ir), path,
+      root => editNbt(nodes, () => root, edits, storageLists(irTextFormat(ir), state.versionRules)), irTextFormat(ir), path,
       literal?.kind === "nbt" ? literal.bedrockBlocks : undefined);
   },
 };

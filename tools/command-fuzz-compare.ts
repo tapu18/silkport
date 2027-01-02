@@ -1,6 +1,7 @@
 // Java で記録した列を中核のランタイムで流し、1 手ごとに比べる（#1494）。Java も BDS も使わない。
 // 差が出たら状態を Java の記録に合わせ直すので、差は「直前の状態と命令 1 つ」の形で 1 件ずつ独立に出る。
-import { CommandParser, deserializeCommandIR, executeCommand, functionHostProfile, normalizeCommandIR, parseSnbt, runtimeLineRejection, RuntimeState, serializeCommandIR, toCommandIR, type CommandIR, type NbtCompound, type NbtTag } from "../packages/core/src/index.ts";
+import { CommandParser, deserializeCommandIR, executeCommand, functionHostProfile, normalizeCommandIR, parseSnbt, runtimeLineRejection, RuntimeState, serializeCommandIR, toCommandIR, versionRulesFor, type CommandIR, type NbtCompound, type NbtTag, type VersionRules } from "../packages/core/src/index.ts";
+import { javaGrammarSources } from "../packages/converter/src/java-grammars.ts";
 import { canonical, OBJECTIVES, resultHolder, successHolder, type FuzzSequence } from "./command-fuzz-generate.ts";
 
 /** 1 手の後の Java。スコアは `scoreboard players get`、storage は `data get storage` の応答そのまま。 */
@@ -48,7 +49,7 @@ export function scoreValue(response: string): number | undefined {
 
 /**
  * 比べるための文字列。キーの順は見ない。-0 と 0 も区別しない。Java は -0.0 を 0.0 として持つ（実測）が、
- * 中核に残る符号は、比較・`string`・`data get` のどれからも読めない（マクロの穴からは読める。#1657）。
+ * 中核に残る符号は、比較・`string`・`data get`・マクロの穴（#1657）のどれからも読めない。
  * 絵文字の片割れは、RCON の応答では `?` になる（実測）。
  */
 export function show(tag: NbtTag): string {
@@ -62,9 +63,12 @@ export function show(tag: NbtTag): string {
 export class FuzzComparer {
   private readonly parser: CommandParser;
   private readonly version: string;
+  /** 変換後のワールドと同じく、作品の版の動き。 */
+  private readonly rules: VersionRules;
   constructor(parser: CommandParser, version: string) {
     this.parser = parser;
     this.version = version;
+    this.rules = versionRulesFor(javaGrammarSources().find(source => source.version === version)?.dataVersion);
   }
 
   /** 変換後のパックと同じく、正規化と直列化を通した命令。 */
@@ -82,6 +86,7 @@ export class FuzzComparer {
   compare(sequence: FuzzSequence, java: readonly JavaStep[]): Difference[] {
     const { index, storage, holders } = sequence, differences: Difference[] = [];
     const state = new RuntimeState();
+    state.versionRules = this.rules;
     let afterFailedInsert = false;
     for (const objective of OBJECTIVES) state.scores.addObjective(objective, "dummy");
     const snapshot = () => holders.length

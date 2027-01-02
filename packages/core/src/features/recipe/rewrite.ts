@@ -42,12 +42,16 @@ export function rewriteRecipe(nodes: ParsedNode[], ed: RecipeEditor, recipes?: R
   ed.warn("recipe は、BE に同じ ID のレシピがなければ何もせずに失敗する");
 }
 
+/** Matches the recipe IDs that a macro `recipe` line can name. */
+export function macroRecipePattern(template: MacroTemplate): RegExp | undefined {
+  const argument = template.arguments.find(one => one.parser === "minecraft:resource_key" || one.parser === "minecraft:resource_location");
+  return argument && new RegExp(`^(?:minecraft:)?${argument.parts.map(part => typeof part === "string" ? part.replace(/[^a-z0-9_]/g, "\\$&") : ".*").join("")}$`);
+}
+
 /** The pack recipes a macro `recipe` line can name, by whether the output pack has them. */
 export function macroRecipes(template: MacroTemplate, recipes: RecipeTable): { converted: string[]; unconverted: string[] } {
-  const argument = template.arguments.find(one => one.parser === "minecraft:resource_key" || one.parser === "minecraft:resource_location");
-  const found = { converted: [] as string[], unconverted: [] as string[] };
-  if (!argument) return found;
-  const pattern = new RegExp(`^${argument.parts.map(part => typeof part === "string" ? part.replace(/[^a-z0-9_]/g, "\\$&") : ".*").join("")}$`);
+  const pattern = macroRecipePattern(template), found = { converted: [] as string[], unconverted: [] as string[] };
+  if (!pattern) return found;
   for (const [id, converted] of Object.entries(recipes)) if (pattern.test(id)) found[converted ? "converted" : "unconverted"].push(id);
   return found;
 }

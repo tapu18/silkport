@@ -11,6 +11,8 @@ export interface Case {
   /** 散らす豚の数と、繰り返す回数 */
   pigs: number;
   repeat?: number;
+  /** BE では乱数でまれに失敗する。成功回数は照合せず、1 回以上の成功だけを見る（#2259、results.bedrock-rates.json） */
+  bedrockMayFail?: boolean;
 }
 const roof: Case["layers"] = [[-50, "stone"]];
 const base = { distance: 0, range: 10, pigs: 5 };
@@ -43,7 +45,7 @@ export const centers: Case[] = [["24", "24"], ["24.0", "24.0"], ["24.5", "24.5"]
 
 /** 間隔と範囲：成功した回数を数える */
 export const tight: Case[] = ([[0, 1, 3], [0, 1.5, 3], [1, 1, 3], [0.5, 1, 3], [1, 2, 3], [1.5, 2, 3], [4, 5, 3], [4.5, 5, 3], [5, 5, 3], [6, 5, 3], [9, 10, 3], [10, 10, 3], [20, 10, 2], [30, 10, 2], [3, 5, 10], [3, 5, 20], [5, 5, 50], [5, 5, 1], [50, 10, 1]] as const)
-  .map(([distance, range, pigs]) => ({ key: `distance ${distance} range ${range} pigs ${pigs}`, distance, range, pigs, repeat: 10 }));
+  .map(([distance, range, pigs]) => ({ key: `distance ${distance} range ${range} pigs ${pigs}`, distance, range, pigs, repeat: 10, ...(distance === 3 && pigs === 10 && { bedrockMayFail: true }) }));
 
 export const groups = { heights, surfaces, centers, tight };
 

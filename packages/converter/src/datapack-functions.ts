@@ -1,6 +1,6 @@
 import {
   packTypeOf,
-  boatSelectorWarnings, blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, placesLecterns, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareMacroClickText, storedClickProblems, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
+  boatSelectorWarnings, checksReferences, loadReference, blockItemValueRejection, blockItemWarnings, signTextWarnings, entityItemValueRejection, equipmentReadWarnings, itemWriteReplaces, itemWriteWarnings, compileMacroTemplate, customDimensions, executeSummonWarnings, frameSelectorWarnings, functionHostProfile, isEarlierJavaRelease, isItemLoss, itemCommandRejection, itemCommandWarnings, lecternPlacement, lineJumps, lostStateWarnings, lootCommandRejection, lootCommandTable, macroLineRejection, macroLineWarnings, macroRecipes, macroStaticBlocks, normalizeCommandIR, placesLecterns, predicateReferences, prepareBlockPlacement, prepareBlockPredicates, prepareClickText, prepareMacroClickText, storedClickProblems, prepareFallingBlocks, prepareItemBlocks, prepareMacroFallingBlocks, prepareMovingBlocks, runtimeBlockTable, runtimeFamilies, runtimeLineRejection, selectorNameWarnings, serializeCommandIR, setIrTextFormat, textCommandPlan, toCommandIR, unconvertedLine, wholeItemReadWarnings,
   type ArgumentValue, type CommandIR,
 } from "@je2be/core";
 import type { FunctionCall, NativeLine, PackReader } from "./datapack-collection.ts";
@@ -10,6 +10,7 @@ import type { LecternStructures } from "./lectern-structures.ts";
 import { readFunctionLines, type FunctionLine } from "./mcfunction-lines.ts";
 import { frameMapWarnings } from "./frame-maps.ts";
 import type { ConvertedRecipes } from "./recipes.ts";
+import type { LoadSite } from "./unloaded-functions.ts";
 
 /** A function while its lines compile. Its side results count only if Java loads it. */
 type FunctionDraft = {
@@ -20,6 +21,8 @@ type FunctionDraft = {
   nativeLines: NativeLine[];
   /** Functions named by its lines, tags aside. */
   calls: Omit<FunctionCall, "caller">[];
+  /** Lines that name what Java looks up when it loads the function. */
+  loads: Omit<LoadSite, "caller">[];
 };
 type LineSite = { pack: string; path: string; command: string; effectOnly?: EffectOnly };
 
@@ -52,7 +55,7 @@ function calledFunctions(ir: CommandIR): Set<string> {
  */
 export function compileFunction(reader: PackReader, key: string, id: string, bytes: Buffer): void {
   const { name, pack, collection, rewrite } = reader;
-  const draft: FunctionDraft = { lines: [], numbers: [], lecterns: [], nativeLines: [], calls: [] };
+  const draft: FunctionDraft = { lines: [], numbers: [], lecterns: [], nativeLines: [], calls: [], loads: [] };
   // Java 1.20.2 added the continuation of a line and macros. Before it, a line with `$` is a command that Java cannot read (#1668).
   const modern = !isEarlierJavaRelease(reader.grammar.version, "1.20.2");
   const source = readFunctionLines(bytes.toString("utf8"), modern);
@@ -72,12 +75,19 @@ export function compileFunction(reader: PackReader, key: string, id: string, byt
   if (jumps) (pack.functionLines ??= {})[id] = jumps;
   for (const book of draft.lecterns) rewrite?.lecterns?.add(book);
   for (const call of draft.calls) collection.functionCalls.push({...call, caller: id});
+  for (const load of draft.loads) collection.loadSites.push({...load, caller: id});
   for (const native of draft.nativeLines) reader.nativeLines.push(native);
 }
 
 function addLine({ grammar }: PackReader, draft: FunctionDraft, ir: CommandIR, number: number): void {
   draft.lines.push(serializeCommandIR({ grammarVersion: grammar.version, textFormat: grammar.textFormat, ir }));
   draft.numbers.push(number);
+}
+
+/** Note what Java looks up when it reads the line (#2191). */
+function collectLoads({ grammar }: PackReader, draft: FunctionDraft, ir: CommandIR, { pack, path, command }: LineSite): void {
+  const named = checksReferences(grammar.version) ? loadReference(ir) : undefined;
+  if (named) draft.loads.push({pack, path, command, named, ...(ir.macro && {macro: ir.macro})});
 }
 
 function diagnoseDimensionConditions({ collection }: PackReader, ir: CommandIR, site: LineSite): void {
@@ -108,6 +118,7 @@ function compileMacroLine(reader: PackReader, draft: FunctionDraft, { text, line
   }
   site = withEffect(site, effectOnly(template.ir));
   diagnoseDimensionConditions(reader, template.ir, site);
+  collectLoads(reader, draft, template.ir, site);
   const blocks = macroStaticBlocks(template.ir);
   const falling = prepareMacroFallingBlocks(template.ir, nativeContext);
   if (falling) collection.diagnostics.push({...site, reason: falling});
@@ -125,13 +136,13 @@ function judgeMacroLine(reader: PackReader, ir: CommandIR, blocks: ReturnType<ty
     ? {executor: "unchecked", mappings: nativeContext.mappings, blocks: runtimeBlockTable(blocks, nativeContext.mappings, nativeContext.blockDefaults), ...(recipes && {recipes})} : {executor: "unchecked"});
   const terminal = terminalOf(ir).command?.name;
   const recipeLine = terminal === "recipe";
-  if (recipeLine) recipeLines.push(recipes => {
+  if (recipeLine) recipeLines.push({pack: site.pack, path: site.path, report: recipes => {
     const rejected = judge(recipes), {unconverted} = macroRecipes(ir.macro!, recipes);
     // Naming only unconverted recipes is the same problem as the one below.
     if (rejected && !(unconverted.length && rejected.error.startsWith("recipe "))) diagnostics.push({...site, reason: macroRejectionReasons[rejected.kind], error: rejected.error});
     if (unconverted.length) diagnostics.push({...site, reason: "native rewrite unsupported",
       error: `recipe ${unconverted.join(", ")}: 定義を BE に変換できなかったレシピをマクロの値で指し得る`});
-  });
+  }});
   const rejection = recipeLine ? undefined : judge();
   if (!rejection) diagnoseSummons(reader, ir, site);
   const text = textCommandPlan(ir);
@@ -174,6 +185,7 @@ function compileLine(reader: PackReader, draft: FunctionDraft, line: FunctionLin
   const placement = prepareLine(reader, ir, site);
   addLine(reader, draft, ir, line.line);
   for (const id of calledFunctions(ir)) draft.calls.push({...site, id});
+  collectLoads(reader, draft, ir, site);
   for (const id of predicateReferences(ir)) predicateSites.push({pack: site.pack, path: site.path, id});
   diagnoseDimensionConditions(reader, ir, site);
   const placed = placement !== undefined && "placement" in placement;

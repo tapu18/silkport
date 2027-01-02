@@ -892,7 +892,7 @@ it("bundles functions with unsupported macro lines and keeps their diagnostics (
 
 it("grades recipe lines by what BE can do with the recipe (#896)", () => {
   const lines = ["recipe give @a demo:plate", "recipe take @a demo:plate", "$recipe give @a demo:$(id)", "recipe give @a stick", "recipe take @a *", "$recipe give @a $(id)"];
-  const world = packWorld([["one", 42, "function", {"a.mcfunction": `${lines.join("\n")}\n`}]]);
+  const world = packWorld([["one", 42, "function", {"a.mcfunction": `${lines.join("\n")}\n`}]], 4189);
   try {
     const result = collectDatapacks(world, {mappings, blocksJson: ""});
     expect(result.nativeCommands).toEqual([["recipe give @a stick", "recipe give @a minecraft:stick"], ["recipe take @a *", "recipe take @a *"]]);
@@ -914,7 +914,7 @@ it("delegates lines for converted recipes and reports lines for the others (#104
     ["two", 42, "function", {"a.mcfunction": `${lines.join("\n")}\n`}],
     ["two", 42, "recipe", {"plate.json": recipe("minecraft:flint"), "cook.json": JSON.stringify({type: "minecraft:smelting"})}],
     ["two", 42, "recipe/tools", {"axe.json": recipe("minecraft:stick", "minecraft:flint")}],
-  ]);
+  ], 4189);
   try {
     const known = new MappingLookup({schemaVersion: 1, source: {repository: "", revision: "", javaVersion: "", bedrockVersion: "", sha256: {}}, blocks: [],
       items: ["stick", "flint"].map(id => ({javaId: `minecraft:${id}`, bedrockId: `minecraft:${id}`}))});
@@ -930,6 +930,30 @@ it("delegates lines for converted recipes and reports lines for the others (#104
       [undefined, "DP_RECIPE_UNSUPPORTED", "action"], [lines[2], "DP_RECIPE_UNCONVERTED", "action"], [lines[3], "DP_RECIPE_UNCONVERTED", "action"],
       [lines[5], "DP_RECIPE_UNCONVERTED", "action"], [lines[6], "DP_RECIPE_GIVE", "action"],
     ]));
+  } finally { rmSync(world, {recursive: true, force: true}); }
+});
+
+it("leaves out a function that names an unknown recipe, as Java 26.4 does (#2191)", () => {
+  const gone = "recipe give @a demo:gone", macro = "$recipe give @a demo:g$(id)";
+  const world = packWorld([
+    ["one", 42, "recipe", {"plate.json": "{}"}],
+    ["one", 42, "function", {"a.mcfunction": `function demo:b\n${gone}\n`, "b.mcfunction": "recipe give @a demo:plate\n", "c.mcfunction": `${gone}\n`}],
+    ["two", 42, "function", {"c.mcfunction": "function demo:a\n", "m.mcfunction": `${macro}\n`}],
+    ["two", 42, "tags/function", {"both.json": JSON.stringify({values: ["demo:a", "demo:b"]})}],
+  ]);
+  try {
+    const result = collectDatapacks(world, {mappings, blocksJson: ""});
+    // Only the top-most definition counts, so `demo:c` stays.
+    expect(result.packs.map(pack => Object.keys(pack.functions))).toEqual([["demo:b", "demo:c"], ["demo:c", "demo:m"]]);
+    expect([...result.omittedFunctions]).toEqual([]);
+    expect(result.macroReferences).toEqual({recipes: []});
+    const warnings = collectWarnings({scores: {skipped: []}, entities: {skipped: [], fields: []}, storage: {errors: []}, datapacks: result.report} as unknown as ConvertReport);
+    const graded = warnings.map(({code, severity, what, where}) => [code, severity, what ?? where]);
+    expect(graded).toEqual(expect.arrayContaining([
+      ["DP_FUNCTION_UNLOADED", "caution", gone], ["DP_FUNCTION_MISSING", "caution", "function demo:a"],
+    ]));
+    expect(graded.filter(([code]) => code === "DP_FUNCTION_UNLOADED")).toHaveLength(1);
+    expect(warnings.map(({code}) => code)).toContain("DP_TAG_NOT_LOADED");
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 

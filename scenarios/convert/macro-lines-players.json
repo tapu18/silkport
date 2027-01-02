@@ -206,8 +206,6 @@
     "players.B.level"
   ],
   "knownDiffs": {
-    "scores.t.#give_unknown": "26.4 から、ないレシピを渡した recipe give は失敗でなく構文の誤りになり、関数のその行が読まれない。BE は 26.3 までの 0 を返す（#2191）",
-    "scores.t.#ran_give": "26.4 から、ないレシピのマクロ行で関数の呼び出しごと失敗し、回数が増えない（#2191）",
     "scores.t.#give_again": "BE の recipe は同じ tick の中で先に行った give・take を見ない（#1687）",
     "scores.t.#give_back": "BE の recipe は同じ tick の中で先に行った give・take を見ない（#1687）",
     "scores.t.#take_again": "BE の recipe は同じ tick の中で先に行った give・take を見ない（#1687）",
