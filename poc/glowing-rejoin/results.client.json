@@ -1,0 +1,144 @@
+{
+ "java": [
+  {
+   "#give": 1,
+   "#weaker": 0,
+   "#offline": 0,
+   "#longer": 1
+  },
+  {
+   "#give": 1,
+   "#weaker": 0,
+   "#offline": 0,
+   "#longer": 1
+  }
+ ],
+ "bedrock": [
+  {
+   "#give": 1,
+   "#weaker": 0,
+   "#offline": 0,
+   "#longer": 1
+  },
+  {
+   "#give": 1,
+   "#weaker": 0,
+   "#offline": 0,
+   "#longer": 1
+  }
+ ],
+ "chunksFromPlayer": [
+  {
+   "chunk": 0,
+   "loaded": true,
+   "spawned": true,
+   "selectable": true,
+   "ticks": 100
+  },
+  {
+   "chunk": 1,
+   "loaded": true,
+   "spawned": true,
+   "selectable": true,
+   "ticks": 100
+  },
+  {
+   "chunk": 2,
+   "loaded": true,
+   "spawned": true,
+   "selectable": true,
+   "ticks": 100
+  },
+  {
+   "chunk": 3,
+   "loaded": true,
+   "spawned": true,
+   "selectable": true,
+   "ticks": 100
+  },
+  {
+   "chunk": 4,
+   "loaded": true,
+   "spawned": true,
+   "selectable": true,
+   "ticks": 100
+  },
+  {
+   "chunk": 5,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 6,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 7,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 8,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 9,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 10,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 11,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 12,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 13,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 14,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  },
+  {
+   "chunk": 15,
+   "loaded": false,
+   "spawned": false,
+   "selectable": false,
+   "ticks": null
+  }
+ ]
+}

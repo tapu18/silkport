@@ -53,7 +53,7 @@ export { profileText, textKind, textKinds, textStyles, type TextKind, type TextP
 export { bedrockGameRule, COMMAND_LIMIT_RULE, FORK_LIMIT_RULE, JAVA_COMMAND_LIMIT, gameRuleByJavaName, gameRules, unsupportedGameRuleEffect, type GameRuleImpact } from "./features/game_rule/rules.ts";
 export { bossbarDisplayLoss } from "./features/bossbar/command.ts";
 export { bossbarNbt } from "./features/bossbar/state.ts";
-export { numberFormatLoss } from "./features/score/display.ts";
+export { autoUpdateLoss, numberFormatLoss, renderTypeLoss, scoreSettingLosses } from "./features/score/display.ts";
 export { spectateViewLoss } from "./features/spectate/command.ts";
 export { attributeSupport } from "./features/attribute/loss.ts";
 export { upgradeAttributeList } from "./command/normalize-1-21.ts";

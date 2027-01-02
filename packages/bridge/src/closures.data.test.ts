@@ -431,7 +431,7 @@ const macroWork: Functions = {
     "$say $(k) $(n)", "$execute if score #runs o matches 5.. run return $(n)", "$execute facing 0 0 0 run scoreboard players add #$(k) o $(n)", "$function t:$(k)", "$execute as @e[tag=one] run function t:deeper {k:\"$(k)\",n:$(n)}",
   ],
   "t:deeper": ["$scoreboard players add @s o $(n)", "$execute if score @s o matches ..20 run return run function t:deeper {k:\"x$(k)\",n:$(n)}", "$tag @s add $(k)"],
-  // 小数は文字にした形で置き換わる。-0.0 と 0.0 は違う文字になる。
+  // 小数は文字にした形で置き換わる。-0.0 は 0.0 と同じ文字になる（scenarios/datapack/macro-decimals、#1657）。
   "t:decimals": ["{x:0.0d}", "{x:-0.0d}", "{x:-0.0f}", "{x:0}", "{x:0.1f}", "{x:0.1d}", "{x:1e20d}", "{x:\"0\"}", "{x:\"-0\"}"].flatMap(args => [`function t:decimal ${args}`, `function t:decimal ${args}`]),
   "t:decimal": ["$say $(x)", "$data modify storage s:s x set value \"$(x)\""],
   // 値の区切りが動いただけの引数。
@@ -457,7 +457,7 @@ it("reuses expanded macros with the results, reports and budget use of expanding
   const {closures} = run({functions: macroWork, id: "t:calls", prepare: macroTags}, "closures");
   expect(closures!.reasons).toEqual({"execute facing": closures!.reasons["execute facing"]});
   expect(run({functions: macroWork, id: "t:decimals", prepare: macroTags}, "closures").seen.changes.filter(text => / say /.test(text)).map(text => / say (\S+)/.exec(text)![1]))
-    .toEqual(Array.from({length: 2}, () => ["0", "-0", "-0", "0", "0.100000001490116", "0.1", "100000000000000000000", "0", "-0"].flatMap(text => [text, text])).flat());
+    .toEqual(Array.from({length: 2}, () => ["0", "0", "0", "0", ".100000001490116", ".1", "100000000000000000000", "0", "-0"].flatMap(text => [text, text])).flat());
 });
 
 it("stops expanded macros where the interpreter does", () => {

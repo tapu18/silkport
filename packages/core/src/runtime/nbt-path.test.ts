@@ -11,3 +11,13 @@ it("resolves negative indices and compound filters in list order", () => {
   expect(getNbtPath(root, path('list[-1].v'))).toEqual([parseSnbt('30')]);
   expect(getNbtPath(root, path('list[9]'))).toEqual([]);
 });
+
+// Recorded on Java in scenarios/datapack/nbt-path-dots.json (#1659)
+it("reads a trailing dot as nothing and rejects a filter after a dot", () => {
+  const read = (s: string) => readNbtPath(new StringReader(s));
+  for (const path of ["out", "out.a", "out{a:7}", "{a:7}", "list[0]", "list[]"]) expect(read(`${path}.`)).toEqual(read(path));
+  const scaled = new StringReader("out. 2");
+  expect(readNbtPath(scaled)).toEqual(read("out"));
+  expect(scaled.cursor).toBe(4);
+  for (const path of ["out.{a:7}", "out.{a:7}.a", "list[0].{b:1}", "out..", "out..a", "."]) expect(() => read(path)).toThrow();
+});
