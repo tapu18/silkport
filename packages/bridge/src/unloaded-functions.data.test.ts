@@ -23,12 +23,23 @@ const unloaded = (notRun: string[]) => notRun.filter(id => !macros[id]).sort();
 /** Calls with fixed names that fail. The converter says so at once. */
 const refusedCalls = (notRun: string[]) => notRun.filter(id => /^macro_(loot|predicate|loot_missing)_fixed$/.test(id)).sort();
 
+/** Lines with ranges that Java cannot read: the line itself is wrong, whatever it names (#1656). */
+const isRange = (id: string) => id.startsWith("range_");
+
 describe("a world of Java 26.4.1", () => {
   const result = convertCases(undefined, paths.commandsReport), kept = keptFunctions(result);
 
   it("leaves out the functions that Java does not load, and only those", () => {
-    expect(Object.keys(functionsOf()).filter(id => !kept.includes(id)).sort()).toEqual(unloaded(java.notRun));
-    expect(reported(result, "function not loaded by Java")).toEqual(unloaded(java.notRun));
+    const lost = unloaded(java.notRun), unreadable = lost.filter(isRange);
+    expect(Object.keys(functionsOf()).filter(id => !kept.includes(id)).sort()).toEqual(lost);
+    expect(reported(result, "command parse failed")).toEqual(unreadable);
+    expect(reported(result, "function not loaded by Java")).toEqual(lost.filter(id => !unreadable.includes(id)));
+  });
+
+  it("reports macro lines that fail for every value because of an argument without holes (#1656)", () => {
+    const invalid = result.report.diagnostics.filter(one => one.reason.startsWith("invalid argument")).map(one => /function\/(.*)\.mcfunction/.exec(one.path)![1]!);
+    expect(invalid.sort()).toEqual(java.notRun.filter(id => /^macro_(range|text)_/.test(id)).sort());
+    expect(invalid).toHaveLength(3);
   });
 
   it("does not load a tag with such a function, as Java", () => {
@@ -65,7 +76,8 @@ describe.each(earlierVersions)("a world of Java %s", version => {
   it("leaves out the functions that Java does not load, and only those", () => {
     const lost = unloaded(earlier[version]!).filter(id => !unread(id));
     expect(Object.keys(functionsOf(version)).filter(id => !kept.includes(id) && !unread(id)).sort()).toEqual(lost);
-    expect(reported(result, "function not loaded by Java").filter(id => !unread(id))).toEqual(lost);
+    expect(reported(result, "function not loaded by Java").filter(id => !unread(id))).toEqual(lost.filter(id => !isRange(id)));
+    expect(reported(result, "command parse failed").filter(isRange)).toEqual(lost.filter(isRange));
     expect(reported(result, "function call refused by Java")).toEqual(refusedCalls(earlier[version]!));
   });
 });

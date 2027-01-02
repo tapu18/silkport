@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import AdmZip from "adm-zip";
 import { zipSync } from "fflate";
-import { CommandParser, damageTypeUnsupported, defaultExecutionContext, loadDatapacks, deserializeCommandIR, executeCommand, frameStructureId, mapLook, MappingLookup, nbt, nbtToPlain, numberFormatLoss, readNbt, readSnbtCompound, plainFrameItem, StringReader, RuntimeState, toCommandIR, type CommandIR, rewriteNativeCommand, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
+import { autoUpdateLoss, CommandParser, damageTypeUnsupported, defaultExecutionContext, loadDatapacks, deserializeCommandIR, executeCommand, frameStructureId, mapLook, MappingLookup, nbt, nbtToPlain, numberFormatLoss, readNbt, readSnbtCompound, plainFrameItem, renderTypeLoss, StringReader, RuntimeState, toCommandIR, type CommandIR, rewriteNativeCommand, writeNbt, type NbtTag, type PlacedEntity } from "@je2be/core";
 import { clickText } from "@je2be/core/host";
 import { describe, expect, it, vi } from "vitest";
 import { collectDatapacks } from "./datapacks.ts";
@@ -41,6 +41,10 @@ vi.mock("./java-grammars.ts", async (importOriginal) => ({
       targets: {type: "argument", parser: "minecraft:score_holder", children: {objective: {type: "argument", parser: "minecraft:objective", children: {
         name: {type: "argument", parser: "minecraft:component", executable: true},
       }}}},
+    }}, numberformat: {type: "literal", children: {
+      targets: {type: "argument", parser: "minecraft:score_holder", children: {objective: {type: "argument", parser: "minecraft:objective", executable: true, children: {
+        blank: {type: "literal", executable: true},
+      }}}},
     }}}},
     list: {type: "literal", children: {target: {type: "argument", parser: "minecraft:score_holder", executable: true}}},
     reset: {type: "literal", children: {targets: {type: "argument", parser: "minecraft:score_holder", executable: true, children: {
@@ -57,7 +61,8 @@ vi.mock("./java-grammars.ts", async (importOriginal) => ({
       blank: {type: "literal", executable: true},
       fixed: {type: "literal", children: {contents: {type: "argument", parser: "minecraft:component", executable: true}}},
       styled: {type: "literal", children: {style: {type: "argument", parser: "minecraft:style", executable: true}}},
-    }}}}}}}}}},
+    }}, rendertype: {type: "literal", children: {hearts: {type: "literal", executable: true}}},
+    displayautoupdate: {type: "literal", children: {value: {type: "argument", parser: "brigadier:bool", executable: true}}}}}}}}}}},
     function: {type: "literal", children: {name: {type: "argument", parser: "minecraft:function", executable: true}}},
     attribute: {type: "literal", children: {target: {type: "argument", parser: "minecraft:entity", properties: {type: "entities", amount: "single"}, children: {
       attribute: {type: "argument", parser: "minecraft:resource", properties: {registry: "minecraft:attribute"}, children: {
@@ -1082,14 +1087,21 @@ it("reports runtime scoreboard alias loss at its function line without omitting 
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 
-it("runs the number format of an objective and reports that BE shows plain numbers (#810)", () => {
-  const lines = ["blank", 'fixed {"text":"-"}', 'styled {"color":"red"}'].map(format => `scoreboard objectives modify shown numberformat ${format}`);
+it("runs the lines that only set how scores are drawn and reports that BE shows plain numbers (#810, #2267)", () => {
+  const losses = new Map([
+    ...["blank", 'fixed {"text":"-"}', 'styled {"color":"red"}'].map(format => [`scoreboard objectives modify shown numberformat ${format}`, numberFormatLoss] as const),
+    ["scoreboard objectives modify shown rendertype hearts", renderTypeLoss],
+    ["scoreboard objectives modify shown displayautoupdate true", autoUpdateLoss],
+    ["scoreboard players display numberformat Alice shown blank", numberFormatLoss],
+    ["scoreboard players display numberformat Alice shown", numberFormatLoss],
+  ]);
+  const lines = [...losses.keys()];
   const world = packWorld([["one", 42, "function", {"a.mcfunction": lines.join("\n") + "\n"}]]);
   try {
     const result = collectDatapacks(world, {mappings, blocksJson: ""});
-    expect(result.packs[0]!.functions["demo:a"]).toHaveLength(3);
+    expect(result.packs[0]!.functions["demo:a"]).toHaveLength(lines.length);
     expect(result.nativeCommands).toEqual([]);
-    expect(result.report.diagnostics).toEqual(lines.map((command, at) => ({pack: "one", path: `data/demo/function/a.mcfunction:${at + 1}`, reason: "score display approximated", command, error: numberFormatLoss})));
+    expect(result.report.diagnostics).toEqual(lines.map((command, at) => ({pack: "one", path: `data/demo/function/a.mcfunction:${at + 1}`, reason: "score display approximated", command, error: losses.get(command)})));
   } finally { rmSync(world, {recursive: true, force: true}); }
 });
 

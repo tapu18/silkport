@@ -21,8 +21,17 @@
   "effect_clear_tag_missing",
   "effect_execute_tag_missing",
   "effect_vanilla_tag_missing",
+  "range_over",
+  "range_to_over",
+  "range_from_under",
+  "range_swapped",
+  "range_scores_swapped",
+  "range_distance_swapped",
   "macro_effect_tag",
-  "macro_effect_tag_missing"
+  "macro_effect_tag_missing",
+  "macro_range_swapped",
+  "macro_range_over",
+  "macro_text_color"
  ],
  "1.20.5": [
   "loot_execute_missing",
@@ -40,6 +49,12 @@
   "effect_clear_tag_missing",
   "effect_execute_tag_missing",
   "effect_vanilla_tag_missing",
+  "range_over",
+  "range_to_over",
+  "range_from_under",
+  "range_swapped",
+  "range_scores_swapped",
+  "range_distance_swapped",
   "loot_broken",
   "item_modify_broken",
   "predicate_broken",
@@ -49,7 +64,10 @@
   "macro_predicate_missing",
   "macro_predicate_fixed",
   "macro_effect_tag",
-  "macro_effect_tag_missing"
+  "macro_effect_tag_missing",
+  "macro_range_swapped",
+  "macro_range_over",
+  "macro_text_color"
  ],
  "1.21.1": [
   "loot_execute_missing",
@@ -67,6 +85,12 @@
   "effect_clear_tag_missing",
   "effect_execute_tag_missing",
   "effect_vanilla_tag_missing",
+  "range_over",
+  "range_to_over",
+  "range_from_under",
+  "range_swapped",
+  "range_scores_swapped",
+  "range_distance_swapped",
   "loot_broken",
   "item_modify_broken",
   "predicate_broken",
@@ -76,7 +100,10 @@
   "macro_predicate_missing",
   "macro_predicate_fixed",
   "macro_effect_tag",
-  "macro_effect_tag_missing"
+  "macro_effect_tag_missing",
+  "macro_range_swapped",
+  "macro_range_over",
+  "macro_text_color"
  ],
  "1.21.11": [
   "loot_execute_missing",
@@ -94,6 +121,12 @@
   "effect_clear_tag_missing",
   "effect_execute_tag_missing",
   "effect_vanilla_tag_missing",
+  "range_over",
+  "range_to_over",
+  "range_from_under",
+  "range_swapped",
+  "range_scores_swapped",
+  "range_distance_swapped",
   "loot_broken",
   "item_modify_broken",
   "predicate_broken",
@@ -103,7 +136,10 @@
   "macro_predicate_missing",
   "macro_predicate_fixed",
   "macro_effect_tag",
-  "macro_effect_tag_missing"
+  "macro_effect_tag_missing",
+  "macro_range_swapped",
+  "macro_range_over",
+  "macro_text_color"
  ],
  "26.2": [
   "loot_execute_missing",
@@ -121,6 +157,12 @@
   "effect_clear_tag_missing",
   "effect_execute_tag_missing",
   "effect_vanilla_tag_missing",
+  "range_over",
+  "range_to_over",
+  "range_from_under",
+  "range_swapped",
+  "range_scores_swapped",
+  "range_distance_swapped",
   "loot_broken",
   "item_modify_broken",
   "predicate_broken",
@@ -130,7 +172,10 @@
   "macro_predicate_missing",
   "macro_predicate_fixed",
   "macro_effect_tag",
-  "macro_effect_tag_missing"
+  "macro_effect_tag_missing",
+  "macro_range_swapped",
+  "macro_range_over",
+  "macro_text_color"
  ],
  "26.3": [
   "loot_inline_table_missing",
@@ -152,12 +197,21 @@
   "effect_clear_tag_missing",
   "effect_execute_tag_missing",
   "effect_vanilla_tag_missing",
+  "range_over",
+  "range_to_over",
+  "range_from_under",
+  "range_swapped",
+  "range_scores_swapped",
+  "range_distance_swapped",
   "macro_loot_missing",
   "macro_loot_missing_fixed",
   "macro_modifier_missing",
   "macro_predicate_missing",
   "macro_predicate_fixed",
   "macro_effect_tag",
-  "macro_effect_tag_missing"
+  "macro_effect_tag_missing",
+  "macro_range_swapped",
+  "macro_range_over",
+  "macro_text_color"
  ]
 }

@@ -79,6 +79,12 @@
   "effect_clear_tag_missing",
   "effect_execute_tag_missing",
   "effect_vanilla_tag_missing",
+  "range_over",
+  "range_to_over",
+  "range_from_under",
+  "range_swapped",
+  "range_scores_swapped",
+  "range_distance_swapped",
   "macro_loot_bonus",
   "macro_loot_fixed",
   "macro_recipe_missing",
@@ -91,7 +97,10 @@
   "macro_predicate_fixed",
   "macro_advancement_missing",
   "macro_effect_tag_missing",
-  "macro_recipe_fixed"
+  "macro_recipe_fixed",
+  "macro_range_swapped",
+  "macro_range_over",
+  "macro_text_color"
  ],
  "tagRuns": 0,
  "effectTag": {
