@@ -1,5 +1,5 @@
 // 分野ごとの規則と、変換の JSON の reason・issues の分類。
-import { bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, damageTypeUnsupported, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
+import { bossbarDisplayLoss, damageCauseLoss, damageTypeLoss, damageTypeUnsupported, glowingDisplayLoss, mannequinReasons, spectateViewLoss, summonShapeErrors, type initialEntityKeys } from "@je2be/core";
 import { SAVED_FORCELOAD_LIMITS } from "../saved-forceload.ts";
 import { JAPANESE, UNDECIDED } from "./text.ts";
 import { RESISTED_CRITERION, RESISTED_REMEDY } from "./used-loss.ts";
@@ -93,6 +93,10 @@ const ATTRIBUTE = "attribute が、BE で変えられない属性か値を設定
 const ATTRIBUTE_REMEDY = "JSON レポートの詳細で属性と理由を確認する。進行に必要なら、Java 側で BE でも働く効果（effect）などに置き換える";
 const SPECTATE_REMEDY = "演出の場面を実際に見て、カメラの動きと、終わった後に視点が戻ることを確かめる";
 
+// 発光は、対象と残り時間だけをランタイムが持つ（core の features/effect/glowing.ts、#2204）
+const GLOWING_DISPLAY = "effect give … glowing の発光は表示されない。どの個体がいつまで光るかと、コマンドの成否・結果の値は Java と同じに扱う";
+const GLOWING_REMEDY = "光で目標の位置を知らせる場面では、Java 側で、粒子や名前の表示など BE でも見える目印を足す";
+
 // damage は BE の applyDamage で行い、BE にない原因は防具・効果の扱いが同じ原因で代える（core の features/damage、#962）
 const DAMAGE_CAUSE = "damage のダメージ種別（generic・in_wall など）に当たる原因が BE にないため、防具と効果の扱いが同じ別の原因で与える。ダメージの量・成否は Java と同じ種別の扱いにし、死亡メッセージが変わる";
 const DAMAGE_REMEDY = "このダメージで倒れる場面があれば、死亡メッセージを確かめる。気になる場合は showDeathMessages を切る";
@@ -180,6 +184,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "CMD_ITEM_APPEARANCE", pattern: /^アイテムの見た目: /, message: ITEM_APPEARANCE, remedy: ITEM_LOSS_REMEDY },
     { code: "CMD_ITEM_EFFECT", pattern: /^アイテムの効果: /, message: ITEM_EFFECT, remedy: ITEM_LOSS_REMEDY },
     { code: "CMD_BOSSBAR_DISPLAY", pattern: new RegExp(`^${bossbarDisplayLoss}$`), message: BOSSBAR_DISPLAY, remedy: BOSSBAR_REMEDY },
+    { code: "CMD_GLOWING_DISPLAY", pattern: new RegExp(`^${glowingDisplayLoss}$`), message: GLOWING_DISPLAY, remedy: GLOWING_REMEDY },
     { code: "CMD_SPECTATE_VIEW", pattern: new RegExp(`^${spectateViewLoss}$`), message: SPECTATE_VIEW, remedy: SPECTATE_REMEDY },
     { code: "CMD_ATTRIBUTE", pattern: ATTRIBUTE_LOSS, message: ATTRIBUTE, remedy: ATTRIBUTE_REMEDY },
     { code: "CMD_DAMAGE_TYPE", pattern: new RegExp(`^${damageTypeLoss}`), message: "damage のダメージ種別がデータパックのもので、性質の近い BE の原因で与える。死亡メッセージは変わる", remedy: DAMAGE_TYPE_REMEDY },
@@ -226,6 +231,7 @@ export const RULES: Record<WarningArea, Rule[]> = {
     { code: "DP_SCORE_CRITERION_PARTIAL", pattern: /^score criterion approximated$/, message: `関数が作る目的変数の${RESISTED_CRITERION}`, remedy: RESISTED_REMEDY },
     { code: "DP_BOSSBAR_DISPLAY", pattern: /^bossbar display approximated$/, message: `関数の ${BOSSBAR_DISPLAY}`, remedy: BOSSBAR_REMEDY },
     { code: "DP_COPPER_GOLEM_STOP", pattern: /^copper golem stop approximated$/, message: `関数の行の ${GOLEM_STOP}`, remedy: GOLEM_STOP_REMEDY },
+    { code: "DP_GLOWING_DISPLAY", pattern: /^glowing not shown$/, message: `関数の ${GLOWING_DISPLAY}`, remedy: GLOWING_REMEDY },
     { code: "DP_SPECTATE_VIEW", pattern: /^spectator view approximated$/, message: `関数の ${SPECTATE_VIEW}`, remedy: SPECTATE_REMEDY },
     { code: "DP_ATTRIBUTE", pattern: /^attribute without effect$/, message: `関数の ${ATTRIBUTE}`, remedy: ATTRIBUTE_REMEDY },
     { code: "DP_DAMAGE_CAUSE", pattern: /^damage cause approximated$/, message: `関数の ${DAMAGE_CAUSE}`, remedy: DAMAGE_REMEDY },
